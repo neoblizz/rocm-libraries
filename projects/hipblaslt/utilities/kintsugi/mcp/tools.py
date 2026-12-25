@@ -29,6 +29,12 @@ one applies when the request does not say:
    writes the library as logic YAML. A request for all data types builds one library for every
    input type the architecture's shipped logic serves.
 
+Library-free servers (started with --library-free): no tool reads a logic tree or a built
+library, and an audit hook enforces it. A library build then synthesizes its kernels zero-shot:
+TensileLite's generator certifies each kernel from the target's ISA facts, Origami ranks them as
+the runtime will, and the kernel count of each (type, layout) is set by a regret certificate,
+not by a budget. find_logic, rank_kernels and optimize_gemm need the logic tree and are refused.
+
 Backends: roofline (built in, always available), origami-analytical and formocast (need
 origami-score, which models gfx942, gfx950 and gfx1201), gpu (needs the hipblaslt-bench the
 server was started with, and a visible GPU). 'auto' picks origami-analytical when origami-score
@@ -458,6 +464,65 @@ class Handlers:
     def _root(self):
         return self.server.logic_root
 
+    def _library_free(self):
+        return bool(getattr(self.server, "library_free", False))
+
+    def _refuse_library_free(self, tool):
+        if self._library_free():
+            raise InvalidArguments(
+                f"{tool} reads the logic tree, and this server is library-free (--library-free): "
+                "use kintsugi_build_library, which synthesizes kernels zero-shot"
+            )
+
+    def _zero_shot_types(self, request, progress=None):
+        """The zero-shot verdicts for the request: (served, not_served) of the types it asks for."""
+        from ..advisor.zeroshot import driver
+
+        served, not_served = driver.served_types(request.arch, progress)
+        if request.all_types:
+            return served, not_served
+        label = driver.label_of(request.spec.a, request.spec.b)
+        return (
+            [v for v in served if v["type"] == label],
+            [v for v in not_served if v["type"] == label]
+            or (
+                []
+                if any(v["type"] == label for v in served)
+                else [
+                    {
+                        "type": label or str(request.spec.a),
+                        "reason": "not a type Kintsugi can synthesize",
+                    }
+                ]
+            ),
+        )
+
+    def _zero_shot_notes(self, result):
+        """Replace the notes that describe a pool, a target or a budget, which zero-shot has not."""
+        drop = ("data types:", "time budget:", "efficiency basis:", "performance goal:")
+        notes = [
+            note
+            for note in result.get("assumptions", [])
+            if not note.startswith(drop) and "shipped variant" not in note
+        ]
+        notes += [
+            "source: zero-shot (library-free server): kernels are synthesized from TensileLite's "
+            "generator and the target's ISA facts; no shipped or earlier library is read",
+            "data types: every input type TensileLite certifies a kernel for on the target, "
+            "found from first principles (not from shipped logic)",
+            "kernel count: set per (type, layout) by a regret certificate against the best "
+            "synthesized kernel at each size; no kernel budget and no time budget",
+            "layouts: one library per layout (NN, NT, TN, TT)",
+            "epilogue: bias, activation and alpha-vector scaling as runtime switches of every "
+            "kernel (dropped for a type whose generator refuses them); no gradient, aux output "
+            "or A/B scaling",
+            "performance goal: the selection minimizes the worst and tail regret over log-space "
+            "sizes, boundary strata and adversarially searched holes, so a size not known in "
+            "advance is covered; the regret is a model forecast. Only a GPU measurement can show "
+            "how close the library comes to peak.",
+        ]
+        result["assumptions"] = notes
+
     def _output(self, arguments):
         """The output directory: a new directory inside the work directory, checked now.
 
@@ -478,6 +543,8 @@ class Handlers:
         with contextlib.suppress(ValueError):
             from ..advisor import corpus
 
+            if self._library_free():
+                raise ValueError  # the logic tree is not looked at, not even to stat it
             if target.is_relative_to(corpus.logic_root(self._root())):
                 raise InvalidArguments("output_dir must not be inside the logic tree")
         if target.exists() and (not target.is_dir() or any(target.iterdir())):
@@ -500,7 +567,14 @@ class Handlers:
         result = {"modes": {}, "backends": {}}
         root = self._root()
         files = 0
+        if self._library_free():
+            result["logic_tree"] = {
+                "library_free": True,
+                "detail": "this server reads no logic tree or built library (--library-free)",
+            }
         try:
+            if self._library_free():
+                raise LookupError
             entries = corpus.scan(root)
             files = len(entries)
             result["logic_tree"] = {
@@ -511,6 +585,8 @@ class Handlers:
             }
         except ValueError as error:
             result["logic_tree"] = {"error": str(error)}
+        except LookupError:
+            pass
         generator = _importable("tensilelite.Kintsugi.logic_loader")
         scorer = os.environ.get("KINTSUGI_SCORER", "origami-score")
         has_scorer = bool(shutil.which(scorer))
@@ -554,7 +630,20 @@ class Handlers:
                 "writes": "Equality logic YAML of measured winners, overlay CSV of measured edits",
             },
         }
-        if not ready:
+        if self._library_free():
+            result["modes"] = {
+                "analytical": {"available": False, "needs": "the logic tree"},
+                "gpu": {"available": False, "needs": "the logic tree"},
+                "library": {
+                    "available": generator["available"] and has_scorer,
+                    "source": "zero-shot",
+                    "needs": "TensileLite's generator and origami-score",
+                    "writes": "Origami (Prediction) logic YAML, one per data type and layout, "
+                    "with a regret certificate and a library-free audit",
+                },
+            }
+            result["library_free"] = True
+        elif not ready:
             result["note"] = "The logic tree has no readable logic file: no mode can run."
         elif not generator["available"]:
             result["note"] = (
@@ -567,7 +656,23 @@ class Handlers:
         request = self._request(arguments)
         result = request.as_dict()
         result["ready"] = not request.questions
-        if request.all_types and result["ready"] and request.mode == "library":
+        if self._library_free() and result["ready"] and request.mode == "library":
+            served, not_served = self._zero_shot_types(request)
+            result["source"] = "zero-shot"
+            result["data_types"] = {
+                "served": [v["type"] for v in served],
+                "origami_unscoreable": [v["type"] for v in served if not v["origami_scoreable"]],
+                "not_served": [{"type": v["type"], "reason": v["reason"]} for v in not_served],
+                "found_by": "TensileLite's generator and Origami's profile of the target",
+            }
+            self._zero_shot_notes(result)
+            if not served:
+                result["ready"] = False
+                result["questions"] = [
+                    f"Kintsugi cannot synthesize this data type on {request.arch}: "
+                    + "; ".join(f"{v['type']}: {v['reason']}" for v in not_served)
+                ]
+        elif request.all_types and result["ready"] and request.mode == "library":
             from ..advisor import engine
 
             try:
@@ -599,6 +704,7 @@ class Handlers:
         return result
 
     def find_logic(self, arguments, listener=None):
+        self._refuse_library_free("kintsugi_find_logic")
         from ..advisor import corpus
 
         request = self._request(arguments)
@@ -620,6 +726,7 @@ class Handlers:
         }
 
     def rank_kernels(self, arguments, listener=None):
+        self._refuse_library_free("kintsugi_rank_kernels")
         from ..advisor import engine
 
         request = self._request(arguments, mode="analytical")
@@ -638,6 +745,7 @@ class Handlers:
         )
 
     def optimize_gemm(self, arguments, listener=None):
+        self._refuse_library_free("kintsugi_optimize_gemm")
         from ..advisor import engine, gpu
 
         request = self._request(arguments)
@@ -707,6 +815,8 @@ class Handlers:
             }
         if request.questions:
             return {"needs_input": request.questions, "request": request.as_dict()}
+        if self._library_free():
+            return self._zero_shot_build(request, arguments, listener)
         root, hardware = self._root(), arguments.get("hardware")
         if request.all_types:
             # Answer now, rather than start a job that cannot build any type.
@@ -732,6 +842,49 @@ class Handlers:
                 hardware_override=hardware,
                 progress=job.progress,
             )
+
+        return self._job("library", arguments, work, listener)
+
+    def _zero_shot_build(self, request, arguments, listener):
+        from ..advisor.zeroshot import driver
+
+        stated = [
+            name
+            for name in ("max_kernels", "target_efficiency", "time_budget_s", "problems")
+            if arguments.get(name) is not None
+        ]
+        if request.max_kernels is not None or request.problems:
+            stated.append("a kernel cap or sizes in the description")
+        if stated:
+            return {
+                "needs_input": [
+                    "A zero-shot library sets its kernel count by a regret certificate over sizes "
+                    "it samples itself; it takes no kernel cap, target, time budget or size list "
+                    f"(given: {', '.join(stated)}). Build without them?"
+                ],
+                "request": request.as_dict(),
+            }
+        served, not_served = self._zero_shot_types(request)
+        if not served:
+            return {
+                "needs_input": [
+                    f"Kintsugi cannot synthesize this data type on {request.arch}: "
+                    + "; ".join(f"{v['type']}: {v['reason']}" for v in not_served)
+                ],
+                "request": request.as_dict(),
+            }
+        output = self._output(arguments)
+        deny = [self._root() or os.environ.get("KINTSUGI_LOGIC_ROOT")]
+        labels = [v["type"] for v in served]
+
+        def work(job):
+            directory = output or job.directory
+            directory.mkdir(parents=True, exist_ok=True)
+            result = driver.build_all(
+                request.arch, directory, deny=deny, progress=job.progress, types=labels
+            )
+            result["request"] = request.as_dict()
+            return result
 
         return self._job("library", arguments, work, listener)
 

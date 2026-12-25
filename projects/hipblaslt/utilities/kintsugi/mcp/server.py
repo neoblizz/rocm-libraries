@@ -57,9 +57,12 @@ def _identifier(message):
 class Server:
     """One client session: protocol state, the tool handlers and their jobs."""
 
-    def __init__(self, work_dir, *, logic_root=None, bench=None, default_wait=50.0):
+    def __init__(
+        self, work_dir, *, logic_root=None, bench=None, default_wait=50.0, library_free=False
+    ):
         self.work_dir = Path(work_dir)
         self.logic_root = logic_root
+        self.library_free = library_free
         self.bench = bench
         self.default_wait = default_wait
         self.jobs = Jobs(self.work_dir)
@@ -328,6 +331,15 @@ def arguments(argv):
     parser.add_argument(
         "--wait", type=float, default=50.0, help="seconds a tool waits before returning a job"
     )
+    parser.add_argument(
+        "--library-free",
+        action="store_true",
+        default=os.environ.get("KINTSUGI_LIBRARY_FREE", "") not in ("", "0"),
+        help="never read an existing kernel library (default: KINTSUGI_LIBRARY_FREE): library "
+        "builds synthesize kernels zero-shot from TensileLite's generator and Origami alone, "
+        "under an audit hook that refuses and records any read of a logic tree or built "
+        "library; the tools that need the logic tree are refused",
+    )
     return parser.parse_args(argv)
 
 
@@ -346,6 +358,20 @@ def main(argv=None):
         logic_root=str(Path(options.logic_root).resolve()) if options.logic_root else None,
         bench=bench_executable(options.bench) or options.bench,
         default_wait=options.wait,
+        library_free=options.library_free,
     )
-    server.serve(sys.stdin.buffer, protocol)
+    if not options.library_free:
+        server.serve(sys.stdin.buffer, protocol)
+        return 0
+    from ..advisor.zeroshot.guard import LibraryFree
+
+    # The whole session is guarded: the logic tree (the operator's or the default one) and every
+    # built library are refused; the work directory, where the jobs write, stays open.
+    guard = LibraryFree(
+        denied_roots=[server.logic_root or os.environ.get("KINTSUGI_LOGIC_ROOT")],
+        allowed_roots=[server.work_dir],
+        log_path=server.work_dir / "library-free-audit.json",
+    )
+    with guard:
+        server.serve(sys.stdin.buffer, protocol)
     return 0

@@ -104,8 +104,12 @@ void validate(const problem_t& problem, const hardware_t& hardware, const config
                      static_cast<size_t>(config.vector_width_a),
                      static_cast<size_t>(config.vector_width_b)})
     if (!width || width > 64) throw std::invalid_argument("invalid vector width");
+  // {1, 1, 64} is the runtime's encoding of a kernel without a matrix instruction (dot2 / MAC
+  // lanes, TensileLite's makeOrigamiConfig): the hipBLASLt runtime ranks such kernels with it.
   const auto instructions = hardware.get_valid_matrix_instructions(problem.mi_dtype);
-  if (std::find(instructions.begin(), instructions.end(), config.mi) == instructions.end())
+  const bool no_instruction = config.mi == dim3_t{1, 1, 64};
+  if (!no_instruction &&
+      std::find(instructions.begin(), instructions.end(), config.mi) == instructions.end())
     throw std::invalid_argument("unsupported matrix instruction");
   const auto params = config.has_tensile_params() ? config.tensile() : tensile_params_t{};
   const auto wave   = params.wavefront_size ? static_cast<size_t>(params.wavefront_size)

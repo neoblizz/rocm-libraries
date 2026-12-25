@@ -1,0 +1,1062 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""Synthesize one Origami library from first principles: no existing library is read.
+
+For one (architecture, data type, layout):
+
+1. **Seed** (``seed_genomes``): kernels from the target's ISA facts alone. The gfx12 WMMA tile
+   (16x16x16, wave32) with wave tiles, wave groups and depths over powers of two; for a data
+   type without a matrix instruction, MAC kernels over thread tiles and wave-multiple work
+   groups. TensileLite's generator (``oracle.Oracle``) certifies each one.
+2. **Frontier** (``map_elites``): MAP-Elites over the regimes of the sizes (aspect x arithmetic
+   intensity x CU saturation). Each niche keeps its best kernels by Origami-predicted
+   throughput over its sizes; offspring are legal mutations of elites (one or two genes), kept
+   only when the generator certifies them. The union of elites and of each size's champion is
+   the frontier.
+3. **Sizes** (``shapes``): log-space Sobol over the practical box plus boundary strata; a held
+   out Sobol sample with another seed is never used for selection.
+4. **Selection** (``select``): Saturate to a worst-case floor, then facility-location greedy
+   with DRO up-weighting of failing regimes until every regime meets the regret targets and the
+   gain flattens; the exact minimum cover and the online submodular bound certify it.
+5. **Holes**: dense Sobol plus local refinement of the worst sizes searches for the largest
+   regret; holes become training sizes and targets of more MAP-Elites, and the loop repeats
+   until the certificate passes or stalls.
+
+A type whose kernels Origami cannot rank (no matrix instruction on the target, so the runtime
+model rejects every kernel and the runtime falls back to its arithmetic-intensity order) is
+built explicitly as ``origami_unscoreable``: its kernels are compared with the advisor's
+roofline model and chosen under the runtime's real fallback order, and the result says so.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import math
+import random
+import tempfile
+import time
+from pathlib import Path
+
+import numpy as np
+
+from .. import library as advisor_library
+from .. import models
+from . import oracle as oracle_module
+from . import select as selection
+from . import shapes as shape_module
+from .scoring import RuntimeScorer, admits, runtime_fields, runtime_pick, tile_intensity
+
+SCHEMA = "kintsugi.zero-shot/1"
+WAVE_TILES = (1, 2, 3, 4, 5, 6, 7, 8)
+WAVE_GROUPS = ((1, 1), (1, 2), (2, 1), (2, 2), (1, 4), (4, 1), (2, 4), (4, 2))
+DEPTHS = (16, 32, 64, 128, 256, 512)
+THREAD_TILES = (1, 2, 3, 4, 6, 8)
+MAC_DEPTHS = (4, 8, 16, 32, 64)
+DEFAULT_TARGETS = {"worst": 0.05, "p95": 0.03, "flat": 1e-3, "hole_rounds": 4}
+
+
+# --- genomes ---------------------------------------------------------------------------------
+
+
+def mi_params(genome, instruction):
+    params = {
+        "MatrixInstruction": [
+            *instruction,
+            1,
+            genome["wt0"],
+            genome["wt1"],
+            genome["wg0"],
+            genome["wg1"],
+        ],
+        "DepthU": genome["du"],
+        "PrefetchGlobalRead": genome["pgr"],
+        "1LDSBuffer": genome["lds1"],
+    }
+    if genome["sk"]:
+        params["StreamK"] = 3
+    else:
+        params["GlobalSplitU"] = -1  # the runtime splits a CU-starved grid (AutoGSU)
+    return params
+
+
+def mac_params(genome):
+    return {
+        "MatrixInstruction": [],
+        "ThreadTile": [genome["tt0"], genome["tt1"]],
+        "WorkGroup": [32 * genome["wa"], genome["wb"], genome["lsu"]],
+        "DepthU": genome["du"],
+        "GlobalReadVectorWidthA": genome["grvw"],
+        "GlobalReadVectorWidthB": genome["grvw"],
+        "VectorWidthA": genome["vw"],
+        "VectorWidthB": genome["vw"],
+        "ScheduleIterAlg": 1,
+        "PrefetchGlobalRead": genome["pgr"],
+        "GlobalSplitU": -1,
+    }
+
+
+def seed_genomes(mode):
+    """The first-principles seed grid of a mode (``mi`` or ``mac``)."""
+    out = []
+    if mode == "mi":
+        for wt0 in (1, 2, 4, 8):
+            for wt1 in (1, 2, 4, 8):
+                for wg0, wg1 in WAVE_GROUPS:
+                    for du in (16, 32, 64, 128, 256):
+                        out.append(
+                            dict(wt0=wt0, wt1=wt1, wg0=wg0, wg1=wg1, du=du, pgr=2, lds1=0, sk=0)
+                        )
+    else:
+        for tt0 in (2, 4, 8):
+            for tt1 in (2, 4, 8):
+                for wa, wb in ((1, 4), (1, 8), (2, 2), (2, 4)):
+                    for du in (8, 16, 32):
+                        for grvw in (1, 4):
+                            out.append(
+                                dict(
+                                    tt0=tt0,
+                                    tt1=tt1,
+                                    wa=wa,
+                                    wb=wb,
+                                    lsu=1,
+                                    du=du,
+                                    grvw=grvw,
+                                    vw=grvw if grvw > 1 else 1,
+                                    pgr=1,
+                                )
+                            )
+    return out
+
+
+GENES = {
+    "mi": {
+        "wt0": WAVE_TILES,
+        "wt1": WAVE_TILES,
+        "wg": WAVE_GROUPS,
+        "du": DEPTHS,
+        "pgr": (1, 2),
+        "lds1": (0, 1),
+        "sk": (0, 1),
+    },
+    "mac": {
+        "tt0": THREAD_TILES,
+        "tt1": THREAD_TILES,
+        "wa": (1, 2),
+        "wb": (1, 2, 4, 8),
+        "lsu": (1, 2, 4),
+        "du": MAC_DEPTHS,
+        "grvw": (1, 2, 4),
+        "vw": (1, 2, 4),
+        "pgr": (1, 2),
+    },
+}
+
+
+def _merge(segments):
+    """Join neighbouring [low, high, kernel] segments that share a kernel."""
+    merged = []
+    for segment in segments:
+        if merged and merged[-1][2] == segment[2]:
+            merged[-1] = [merged[-1][0], segment[1], segment[2]]
+        else:
+            merged.append(list(segment))
+    return merged
+
+
+def mutate(genome, mode, rng):
+    """A legal-looking move: one or two genes stepped to a neighbouring value."""
+    child = dict(genome)
+    genes = GENES[mode]
+    for _ in range(rng.choice((1, 1, 2))):
+        gene = rng.choice(sorted(genes))
+        if gene == "wg":
+            child["wg0"], child["wg1"] = rng.choice(WAVE_GROUPS)
+            continue
+        values = genes[gene]
+        here = values.index(child[gene]) if child[gene] in values else 0
+        step = rng.choice((-1, 1))
+        child[gene] = values[min(len(values) - 1, max(0, here + step))]
+        if child[gene] == genome[gene]:
+            child[gene] = rng.choice(values)
+    return child
+
+
+# --- one synthesis ---------------------------------------------------------------------------
+
+
+class Synthesis:
+    """The state of one (arch, type, layout) synthesis."""
+
+    def __init__(self, arch, label, layout, *, seed=20261225, progress=print, targets=None):
+        self.arch, self.label, self.layout = arch, label, layout
+        self.seed = seed
+        self.rng = random.Random(seed)
+        self.progress = progress
+        self.targets = dict(DEFAULT_TARGETS, **(targets or {}))
+        self.started = time.monotonic()
+        self.notes = []
+        self.epilogue = True
+        try:
+            self.oracle = oracle_module.Oracle(arch, oracle_module.problem_type(label, layout))
+        except Exception as error:  # the generator refused the epilogue features for this type
+            self.notes.append(f"epilogue features refused by TensileLite ({error}); built without")
+            self.epilogue = False
+            self.oracle = oracle_module.Oracle(
+                arch, oracle_module.problem_type(label, layout, False)
+            )
+        self.logic_type = oracle_module.logic(arch, self.oracle, [])[0]["ProblemType"]
+        self.types = models.Types.of(self.logic_type)
+        override = None
+        if models.type_class(self.types.a, self.types.b, self.types.compute) == "f64":
+            base = models.HARDWARE.get(arch)
+            if base is not None and "f64" not in base.peak_tflops:
+                peaks = dict(base.peak_tflops, f64=base.peak_tflops["f32"] / 32)
+                override = {"peak_tflops": peaks}
+                self.notes.append("fp64 peak assumed 1/32 of fp32 (no nominal fp64 peak on record)")
+        self.device = models.hardware(arch, None, override)
+        self.roofline = models.Roofline(self.device)
+        self.scorer = RuntimeScorer(arch, self.logic_type)
+        self.mode = None
+        self.instruction = None
+        self.bands = {}  # MAC kernels: kernel row -> (AI low, AI high) of its routing band
+        self.kernels = []  # certificates of every legal kernel scored so far
+        self.index = {}  # digest -> row
+        self.refused = 0
+        self.refusals = {}
+        self.train, self.heldout, self.validation = [], [], []
+        self._validation_cache = (None, None)
+        self._fallback_local = []
+        self.lat = np.zeros((0, 0))
+        self.adm = np.zeros((0, 0), dtype=bool)
+        self.util = np.zeros((0, 0))
+
+    # --- sizes -----------------------------------------------------------------------------
+
+    def ridge(self):
+        peak = self.device.peak(self.types.a, self.types.b, self.types.compute) * 1e12
+        return peak / (self.device.hbm_gbps * 1e9)
+
+    def _annotate(self, shapes):
+        bytes_a = models.TYPE_BYTES.get(self.types.a, 2)
+        bytes_b = models.TYPE_BYTES.get(self.types.b, 2)
+        bytes_d = models.TYPE_BYTES.get(self.types.d, 2)
+        ridge = self.ridge()
+        for shape in shapes:
+            m, n, k = shape["m"], shape["n"], shape["k"]
+            shape["bytes"] = m * k * bytes_a + k * n * bytes_b + m * n * bytes_d
+            shape["cus"] = self.device.compute_units
+            shape["regime"] = shape_module.regime(shape, ridge)
+            shape["ideal_us"] = models.ideal_us(shape, self.types, self.device)
+        return shapes
+
+    def make_sizes(self):
+        train = shape_module.sobol(512, self.seed) + shape_module.boundary_strata(self.seed, 32)
+        self.train = self._annotate(shape_module.dedupe(train))
+        self.heldout = self._annotate(
+            shape_module.dedupe(shape_module.sobol(1024, self.seed + 7919, stratum="heldout"))
+        )
+        # Sizes that choose a MAC library's band count; never the held-out ones.
+        self.validation = self._annotate(
+            shape_module.dedupe(shape_module.sobol(512, self.seed + 31337, stratum="validation"))
+        )
+
+    # --- scoring ---------------------------------------------------------------------------
+
+    def _stored(self, certificate):
+        return {**certificate.state, "CUCount": None, "SolutionIndex": 0}
+
+    def _utility(self, certificates, shapes):
+        """(latency, admitted, utility): utility is ideal/latency (0 where not usable)."""
+        solutions = [self._stored(item) for item in certificates]
+        admitted = admits(solutions, shape_module.to_problems(shapes), self.logic_type)
+        if self.mode == "mi":
+            latency, reasons = self.scorer.matrix(solutions, shape_module.to_problems(shapes))
+            model = latency
+        else:
+            latency, reasons = self.scorer.matrix(solutions, shape_module.to_problems(shapes))
+            model = np.full(latency.shape, np.inf)
+            for row, solution in enumerate(solutions):
+                geometry = models.Geometry.of(solution, self.logic_type)
+                for column, shape in enumerate(shapes):
+                    value, _ = self.roofline.latency(geometry, shape, self.types)
+                    if value is not None:
+                        model[row, column] = value
+        for why, count in reasons.items():
+            self.refusals[f"origami: {why}"] = self.refusals.get(f"origami: {why}", 0) + count
+        ideal = np.array([shape["ideal_us"] for shape in shapes])
+        utility = np.where(admitted & np.isfinite(model), ideal[None, :] / model, 0.0)
+        return latency, admitted, utility
+
+    def add(self, genomes):
+        """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
+        params = [
+            mi_params(g, self.instruction) if self.mode == "mi" else mac_params(g) for g in genomes
+        ]
+        certificates = self.oracle.derive_many(params)
+        new, rows = [], []
+        for genome, certificate in zip(genomes, certificates):
+            if not certificate.legal:
+                self.refused += 1
+                reason = (certificate.reasons or ["refused"])[0][:90]
+                self.refusals[reason] = self.refusals.get(reason, 0) + 1
+                continue
+            if certificate.digest in self.index:
+                rows.append(self.index[certificate.digest])
+                continue
+            certificate.genome_compact = genome
+            self.index[certificate.digest] = len(self.kernels) + len(new)
+            rows.append(self.index[certificate.digest])
+            new.append(certificate)
+        if new:
+            latency, admitted, utility = self._utility(new, self.train)
+            self.kernels += new
+            self.lat = np.vstack([self.lat, latency]) if self.lat.size else latency
+            self.adm = np.vstack([self.adm, admitted]) if self.adm.size else admitted
+            self.util = np.vstack([self.util, utility]) if self.util.size else utility
+        return sorted(set(rows))
+
+    def add_sizes(self, shapes):
+        """Append training sizes (holes) and score every kernel on them."""
+        shapes = self._annotate([dict(shape) for shape in shapes])
+        if not self.kernels:
+            self.train += shapes
+            return
+        latency, admitted, utility = self._utility(self.kernels, shapes)
+        self.train += shapes
+        self.lat = np.hstack([self.lat, latency])
+        self.adm = np.hstack([self.adm, admitted])
+        self.util = np.hstack([self.util, utility])
+
+    # --- seeding ---------------------------------------------------------------------------
+
+    def choose_mode(self):
+        """``mi`` if the generator and Origami accept the target's matrix instruction, else ``mac``."""
+        probe = dict(wt0=2, wt1=2, wg0=2, wg1=2, du=32, pgr=2, lds1=0, sk=0)
+        tried = []
+        for instruction in ([16, 16, 16, 1], [16, 16, 32, 1], [32, 32, 8, 1], [16, 16, 4, 1]):
+            certificate = self.oracle.derive(mi_params(probe, instruction))
+            if not certificate.legal:
+                tried.append(f"{instruction}: {str(certificate.reasons[:1])[:160]}")
+                continue
+            result = self.scorer.probe(
+                runtime_fields(self._stored(certificate)),
+                {"m": 1024, "n": 1024, "k": 1024, "batch": 1},
+            )
+            if result["status"] == "ok" and result.get("mi_known"):
+                self.mode, self.instruction = "mi", instruction
+                return {"mode": "mi", "matrix_instruction": instruction, "refused": tried}
+            if result["status"] == "ok":
+                tried.append(
+                    f"{instruction}: TensileLite derives it, but Origami's {self.arch} profile "
+                    "has no such instruction for this type (placeholder latency): not used"
+                )
+            else:
+                tried.append(f"{instruction}: legal, but Origami: {result['detail']}")
+        self.mode = "mac"
+        return {"mode": "mac", "matrix_instruction": None, "refused": tried}
+
+    # --- MAP-Elites --------------------------------------------------------------------------
+
+    def niches(self):
+        names = sorted({shape["regime"] for shape in self.train})
+        return {name: np.array([s["regime"] == name for s in self.train]) for name in names}
+
+    def fitness(self, rows, mask):
+        """Geometric-mean efficiency (vs each size's roofline) over a niche's sizes."""
+        values = np.maximum(self.util[np.ix_(rows, np.where(mask)[0])], 1e-6)
+        return np.exp(np.log(values).mean(axis=1))
+
+    def map_elites(self, generations, offspring, elites=6, focus=None):
+        niches = self.niches() if focus is None else focus
+        archive = {}
+        rows = np.arange(len(self.kernels))
+        for name, mask in niches.items():
+            if mask.any() and len(rows):
+                fit = self.fitness(rows, mask)
+                archive[name] = [int(rows[i]) for i in np.argsort(-fit)[:elites]]
+        history = []
+        for generation in range(generations):
+            parents = [k for members in archive.values() for k in members] or list(
+                range(len(self.kernels))
+            )
+            if not parents:
+                break
+            children = [
+                mutate(self.kernels[self.rng.choice(parents)].genome_compact, self.mode, self.rng)
+                for _ in range(offspring)
+            ]
+            before = len(self.kernels)
+            self.add(children)
+            new = np.arange(before, len(self.kernels))
+            improved = 0
+            for name, mask in niches.items():
+                if not mask.any():
+                    continue
+                pool = np.array(sorted(set(archive.get(name, [])) | set(new.tolist())), dtype=int)
+                if not len(pool):
+                    continue
+                fit = self.fitness(pool, mask)
+                best = [int(pool[i]) for i in np.argsort(-fit)[:elites]]
+                if set(best) != set(archive.get(name, [])):
+                    improved += 1
+                archive[name] = best
+            history.append(
+                {"generation": generation, "new_legal": int(len(new)), "niches_improved": improved}
+            )
+        return archive, history
+
+    def frontier(self, archive):
+        rows = {k for members in archive.values() for k in members}
+        champions = np.argmax(self.util, axis=0)
+        rows |= {int(k) for k, best in zip(champions, self.util.max(axis=0)) if best > 0}
+        return sorted(rows)
+
+    # --- selection ---------------------------------------------------------------------------
+
+    def efficiency(self, frontier, util=None):
+        util = self.util if util is None else util
+        sub = util[frontier]
+        best = sub.max(axis=0)
+        servable = best > 0
+        E = np.where(servable[None, :], sub / np.where(servable, best, 1.0)[None, :], 0.0)
+        return E, servable
+
+    def choose(self, frontier):
+        E, servable = self.efficiency(frontier)
+        regimes = [shape["regime"] for shape in self.train]
+        weights = np.where(servable, 1.0, 0.0)
+        weights = weights / max(weights.sum(), 1)
+        floor = 1.0 - self.targets["worst"]
+        if self.mode == "mi":
+            seed_set, sat_trace = selection.saturate(E, weights, floor)
+            chosen, fl_trace = selection.refine(
+                E[:, servable],
+                weights[servable],
+                [r for r, ok in zip(regimes, servable) if ok],
+                seed_set,
+                worst_target=self.targets["worst"],
+                p95_target=self.targets["p95"],
+                flat=self.targets["flat"],
+            )
+            f = selection.coverage(E, chosen)
+        else:
+            chosen, sat_trace, fl_trace, f = self.choose_fallback(frontier, E)
+            self._fallback_local = list(chosen)
+            self.bands = {}
+            banded = self.choose_bands(frontier, E, servable)
+            entry = {"routing": "arithmetic-intensity bands"}
+            if banded is not None:
+                entry.update(
+                    fallback_validation=banded["fallback_validation"],
+                    chosen=banded["chosen"],
+                    per_band_count=banded["trace"],
+                )
+            if banded is not None and banded["chosen"] is not None:
+                chosen, f = banded["local"], banded["f"]
+                self.bands = {frontier[i]: band for i, band in zip(chosen, banded["bands"])}
+                entry["used"] = True
+            else:
+                entry["used"] = False
+                entry["why_not"] = (
+                    "no band count beat the runtime's fallback order on the validation sizes"
+                )
+            fl_trace = fl_trace + [entry]
+        mask = servable
+        summary = selection.stats(f[mask], [r for r, s in zip(regimes, mask) if s])
+        unservable = [
+            {key: self.train[x][key] for key in ("m", "n", "k", "stratum")}
+            for x in np.where(~servable)[0][:12]
+        ]
+        summary["unservable_sizes"] = int((~servable).sum())
+        summary["unservable_examples"] = unservable
+        return {
+            "rows": [frontier[i] for i in chosen],
+            "local": chosen,
+            "E": E,
+            "weights": weights,
+            "servable": servable,
+            "saturate": sat_trace,
+            "refine": fl_trace,
+            "train_regret": summary,
+            "floor": floor,
+        }
+
+    def choose_fallback(self, frontier, E):
+        """MAC kernels: the runtime launches by its rejected-kernel order (tile intensity)."""
+        sizes = [
+            (
+                self.kernels[k].state["MacroTile0"],
+                self.kernels[k].state["MacroTile1"],
+                self.kernels[k].state["DepthU"],
+            )
+            for k in frontier
+        ]
+        intensity = [tile_intensity(self.kernels[k].state) for k in frontier]
+        buffer = [0] * len(frontier)
+        lat = self.lat[frontier]
+        adm = self.adm[frontier]
+        problems = shape_module.to_problems(self.train)
+        chosen, trace = [], []
+        current = np.zeros(E.shape[1])
+        while True:
+            best, best_value, best_f = None, float(np.mean(current)), None
+            for candidate in range(len(frontier)):
+                if candidate in chosen:
+                    continue
+                members = chosen + [candidate]
+                picks = runtime_pick(lat, adm, intensity, buffer, sizes, problems, members)
+                f = np.array([E[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
+                if float(np.mean(f)) > best_value + 1e-4:
+                    best, best_value, best_f = candidate, float(np.mean(f)), f
+            if best is None:
+                trace.append(
+                    {"stop": "no kernel raises the mean under the runtime's fallback order"}
+                )
+                break
+            chosen.append(best)
+            current = best_f
+            trace.append({"kernel": best, "mean": best_value})
+        return chosen, [], trace, current
+
+    def intensity(self, shapes):
+        """Each size's arithmetic intensity as the runtime's AI predicates compute it (beta 0)."""
+        return np.array(
+            [models.arithmetic_intensity(p, self.types) for p in shape_module.to_problems(shapes)]
+        )
+
+    def choose_bands(self, frontier, E, servable, max_bands=24, cut_points=160):
+        """MAC kernels: route sizes to kernels by problem arithmetic intensity.
+
+        Origami rejects every MAC kernel, so the runtime launches the first kernel of its
+        tile-intensity order whose predicates admit the size. The AI predicates
+        (``AssertAIGreaterThanEqual`` and ``AssertAILessThanEqual``) partition the AI axis into
+        bands with one kernel each: every size is admitted by exactly one kernel's band, so the
+        runtime's pick is that kernel. An exact dynamic program finds, for each band count, the
+        partition (over ``cut_points`` quantile cut candidates) and kernels that maximize the
+        summed efficiency; the band count is the smallest whose mean is within ``flat`` of the
+        best over all counts. Kernels are distinct across bands (one solution each).
+        """
+        columns = np.where(servable)[0]
+        if len(columns) == 0 or len(frontier) == 0:
+            return None
+        ai = self.intensity([self.train[x] for x in columns])
+        order = np.argsort(ai, kind="stable")
+        values, Es = ai[order], E[:, columns[order]]
+        n = len(values)
+        prefix = np.concatenate([np.zeros((Es.shape[0], 1)), np.cumsum(Es, axis=1)], axis=1)
+        distinct = [i for i in range(1, n) if values[i] > values[i - 1] * (1 + 1e-9)]
+        if len(distinct) > cut_points:
+            picks = np.linspace(0, len(distinct) - 1, cut_points).round().astype(int)
+            distinct = sorted({distinct[i] for i in picks})
+        cuts = [0] + distinct + [n]
+        C = len(cuts)
+        gain = np.full((C, C), -np.inf)
+        best_kernel = np.zeros((C, C), dtype=int)
+        for i in range(C - 1):
+            block = prefix[:, cuts[i + 1 :]] - prefix[:, [cuts[i]]]  # kernels x later cuts
+            best_kernel[i, i + 1 :] = np.argmax(block, axis=0)
+            gain[i, i + 1 :] = block.max(axis=0)
+        bands_max = min(max_bands, C - 1)
+        value = np.full((bands_max + 1, C), -np.inf)
+        back = np.zeros((bands_max + 1, C), dtype=int)
+        value[0, 0] = 0.0
+        for b in range(1, bands_max + 1):
+            for j in range(1, C):
+                options = value[b - 1, :j] + gain[:j, j]
+                i = int(np.argmax(options))
+                value[b, j], back[b, j] = options[i], i
+        totals = value[1:, C - 1]
+
+        def partition(count):
+            segments, j = [], C - 1
+            for b in range(count, 0, -1):
+                i = back[b, j]
+                segments.append([cuts[i], cuts[j], int(best_kernel[i, j])])
+                j = i
+            segments.reverse()
+            merged = _merge(segments)
+            while True:  # make kernels distinct: one solution per kernel
+                seen, clash = {}, None
+                for index, (_, _, kernel) in enumerate(merged):
+                    if kernel in seen:
+                        clash = (seen[kernel], index)
+                        break
+                    seen[kernel] = index
+                if clash is None:
+                    break
+                loss = []
+                for index in clash:
+                    lo, hi, kernel = merged[index]
+                    block = prefix[:, hi] - prefix[:, lo]
+                    block[[k for _, _, k in merged]] = -np.inf
+                    alternative = int(np.argmax(block))
+                    if not np.isfinite(block[alternative]):  # every kernel in use: join a neighbour
+                        alternative = merged[index - 1][2] if index > 0 else merged[index + 1][2]
+                        cost = np.inf
+                    else:
+                        cost = float(prefix[kernel, hi] - prefix[kernel, lo] - block[alternative])
+                    loss.append((cost, index, alternative))
+                _, index, alternative = min(loss)
+                merged[index][2] = alternative
+                merged = _merge(merged)
+            bands = []
+            for position, (lo, hi, _) in enumerate(merged):
+                low = -1 if position == 0 else float(math.sqrt(values[lo - 1] * values[lo]))
+                high = (
+                    -1
+                    if position == len(merged) - 1
+                    else float(math.sqrt(values[hi - 1] * values[hi]))
+                )
+                bands.append((low, high))
+            return [kernel for _, _, kernel in merged], bands
+
+        def routed(local, bands, ai, E_any):
+            f = np.zeros(E_any.shape[1])
+            for (low, high), kernel in zip(bands, local):
+                inside = (ai >= low if low > 0 else True) & (ai <= high if high > 0 else True)
+                f = np.where(inside, E_any[kernel], f)
+            return f
+
+        # The band count is chosen on a validation sample of its own (never the held-out one):
+        # the smallest count whose validation mean is within ``flat`` of the best count's, among
+        # counts whose validation worst is no worse than the fallback order's.
+        E_val, ok_val = self.validation_efficiency(frontier)
+        ai_val = self.intensity(self.validation)
+        fallback_val = self.fallback_validation(frontier, E_val)
+        candidates = []
+        for count in range(1, bands_max + 1):
+            if not np.isfinite(totals[count - 1]):
+                continue
+            local, bands = partition(count)
+            f_val = routed(local, bands, ai_val, E_val)[ok_val]
+            candidates.append(
+                {
+                    "bands": len(local),
+                    "train_mean": float(totals[count - 1] / n),
+                    "validation_mean": float(f_val.mean()) if f_val.size else 0.0,
+                    "validation_worst_regret": float(1 - f_val.min()) if f_val.size else 1.0,
+                    "partition": (local, bands),
+                }
+            )
+        trace = [{key: c[key] for key in c if key != "partition"} for c in candidates]
+        fit = [
+            c
+            for c in candidates
+            if c["validation_worst_regret"] <= fallback_val["worst_regret"] + 1e-9
+        ]
+        if not fit:
+            return {"trace": trace, "fallback_validation": fallback_val, "chosen": None}
+        best = max(c["validation_mean"] for c in fit)
+        chosen = min(
+            (c for c in fit if c["validation_mean"] >= best - self.targets["flat"]),
+            key=lambda c: c["bands"],
+        )
+        if chosen["validation_mean"] <= fallback_val["mean"] + self.targets["flat"]:
+            return {"trace": trace, "fallback_validation": fallback_val, "chosen": None}
+        local, bands = chosen["partition"]
+        f = routed(local, bands, self.intensity(self.train), E) * servable
+        return {
+            "local": local,
+            "bands": bands,
+            "f": f,
+            "mean": float(np.mean(f[servable])),
+            "chosen": {key: chosen[key] for key in chosen if key != "partition"},
+            "fallback_validation": fallback_val,
+            "trace": trace,
+        }
+
+    def validation_efficiency(self, frontier):
+        """Efficiency of the frontier's kernels at the validation sizes (vs the frontier's best)."""
+        key = tuple(frontier)
+        if self._validation_cache[0] != key:
+            certificates = [self.kernels[k] for k in frontier]
+            latency, admitted, utility = self._utility(certificates, self.validation)
+            best = utility.max(axis=0)
+            ok = best > 0
+            E = np.where(ok[None, :], utility / np.where(ok, best, 1.0)[None, :], 0.0)
+            self._validation_cache = (key, (E, ok, latency, admitted))
+        E, ok, _, _ = self._validation_cache[1]
+        return E, ok
+
+    def fallback_validation(self, frontier, E_val):
+        """The fallback order's mean and worst regret at the validation sizes."""
+        _, ok, latency, admitted = self._validation_cache[1]
+        local = self._fallback_local
+        sizes = [
+            (
+                self.kernels[k].state["MacroTile0"],
+                self.kernels[k].state["MacroTile1"],
+                self.kernels[k].state["DepthU"],
+            )
+            for k in frontier
+        ]
+        intensity = [tile_intensity(self.kernels[k].state) for k in frontier]
+        picks = runtime_pick(
+            latency,
+            admitted,
+            intensity,
+            [0] * len(frontier),
+            sizes,
+            shape_module.to_problems(self.validation),
+            local,
+        )
+        f = np.array([E_val[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])[ok]
+        return {
+            "mean": float(f.mean()) if f.size else 0.0,
+            "worst_regret": float(1 - f.min()) if f.size else 1.0,
+        }
+
+    def band_mask(self, rows, shapes):
+        """Admission of each of ``rows`` at ``shapes`` by its AI band (all True without bands)."""
+        out = np.ones((len(rows), len(shapes)), dtype=bool)
+        if not self.bands:
+            return out
+        ai = self.intensity(shapes)
+        for r, row in enumerate(rows):
+            low, high = self.bands.get(row, (-1, -1))
+            if low > 0:
+                out[r] &= ai >= low
+            if high > 0:
+                out[r] &= ai <= high
+        return out
+
+    # --- verification and holes ----------------------------------------------------------------
+
+    def regret_on(self, shapes, chosen_rows, frontier):
+        """Regret of the chosen set at ``shapes`` against the frontier's best there."""
+        certificates = [self.kernels[k] for k in frontier]
+        latency, admitted, utility = self._utility(certificates, shapes)
+        best = utility.max(axis=0)
+        position = {k: i for i, k in enumerate(frontier)}
+        local = [position[k] for k in chosen_rows]
+        if self.mode == "mi":
+            got = utility[local].max(axis=0)
+        else:
+            sizes = [
+                (
+                    self.kernels[k].state["MacroTile0"],
+                    self.kernels[k].state["MacroTile1"],
+                    self.kernels[k].state["DepthU"],
+                )
+                for k in frontier
+            ]
+            intensity = [tile_intensity(self.kernels[k].state) for k in frontier]
+            if self.bands:
+                admitted = admitted.copy()
+                admitted[local] &= self.band_mask(list(chosen_rows), shapes)
+            picks = runtime_pick(
+                latency,
+                admitted,
+                intensity,
+                [0] * len(frontier),
+                sizes,
+                shape_module.to_problems(shapes),
+                local,
+            )
+            got = np.array([utility[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
+        servable = best > 0
+        regret = np.where(servable, 1.0 - got / np.where(servable, best, 1.0), np.nan)
+        return regret, servable, got, best
+
+    def hunt(self, chosen_rows, frontier, count=4096, refine_top=24):
+        """Adversarial search for the worst regret: dense Sobol, then local refinement."""
+        dense = self._annotate(
+            shape_module.dedupe(
+                shape_module.sobol(
+                    count, self.seed + 104729 + len(self.train), stratum="adversarial"
+                )
+            )
+        )
+        regret, servable, _, _ = self.regret_on(dense, chosen_rows, frontier)
+        order = [i for i in np.argsort(-np.nan_to_num(regret, nan=-1)) if servable[i]][:refine_top]
+        local = []
+        for i in order:
+            base = dense[i]
+            for scale in (0.5, 0.2, 0.05):
+                for axis in ("m", "n", "k"):
+                    for sign in (-1, 1):
+                        shape = dict(base)
+                        hi = shape_module.BOX[axis][1]
+                        shape[axis] = int(
+                            min(hi, max(1, round(base[axis] * math.exp(sign * scale))))
+                        )
+                        shape["stratum"] = "adversarial-refine"
+                        local.append(shape)
+            for delta in (-1, 1):
+                for axis in ("m", "n", "k"):
+                    shape = dict(base)
+                    shape[axis] = int(min(shape_module.BOX[axis][1], max(1, base[axis] + delta)))
+                    shape["stratum"] = "adversarial-refine"
+                    local.append(shape)
+        local = self._annotate(shape_module.dedupe(local))
+        regret2, servable2, _, _ = (
+            self.regret_on(local, chosen_rows, frontier)
+            if local
+            else (np.array([]), np.array([], bool), None, None)
+        )
+        shapes = dense + local
+        regrets = np.concatenate([regret, regret2])
+        valid = np.concatenate([servable, servable2])
+        holes = [
+            dict(shapes[i], regret=float(regrets[i]))
+            for i in np.argsort(-np.nan_to_num(regrets, nan=-1))
+            if valid[i] and regrets[i] > self.targets["worst"]
+        ]
+        worst = float(np.nanmax(np.where(valid, regrets, np.nan))) if valid.any() else 0.0
+        return {"searched": len(shapes), "worst": worst, "holes": holes}
+
+    # --- writing -----------------------------------------------------------------------------
+
+    def write(self, rows, out_dir, taken_uids=()):
+        certificates = [self.kernels[k] for k in rows]
+        if self.bands:
+            certificates = [
+                dataclasses.replace(
+                    certificate,
+                    state={
+                        **certificate.state,
+                        "AssertAIGreaterThanEqual": self.bands[k][0],
+                        "AssertAILessThanEqual": self.bands[k][1],
+                    },
+                )
+                for k, certificate in zip(rows, certificates)
+            ]
+        logic, uids = oracle_module.logic(
+            self.arch, self.oracle, certificates, taken_uids=taken_uids
+        )
+        name = f"{self.arch}_{self.oracle.problem_name}.yaml"
+        target = Path(out_dir) / name
+        note = (
+            "Generated by hipBLASLt Kintsugi (zero-shot Origami library). Every kernel was "
+            "synthesized from TensileLite's generator and Origami's model alone; no shipped or "
+            "earlier library was read. The selection rests on a model's forecast, not a "
+            "measurement. Rebuild the library and time it before relying on it."
+        )
+        data = advisor_library.render(logic, note).encode("utf-8")
+        return target, data, logic, uids
+
+
+def kernel_record(certificate):
+    state = certificate.state
+    return {
+        "genome": certificate.genome_compact,
+        "macro_tile": [state["MacroTile0"], state["MacroTile1"], state["DepthU"]],
+        "matrix_instruction": state.get("MatrixInstruction"),
+        "wave_group": state.get("MIWaveGroup"),
+        "wave_tile": state.get("MIWaveTile"),
+        "threads": state.get("NumThreads"),
+        "global_split_u": state.get("GlobalSplitU"),
+        "stream_k": state.get("TileProcessingStrategy") == "StreamK",
+        "lds_bytes": state.get("LdsNumBytes"),
+        "certificate_sha256": certificate.digest,
+        "solution_name": state.get("SolutionNameMin"),
+    }
+
+
+def synthesize(
+    arch,
+    label,
+    layout,
+    out_dir,
+    *,
+    progress=print,
+    targets=None,
+    seed=20261225,
+    generations=40,
+    offspring=48,
+    taken_uids=(),
+):
+    """Synthesize, verify and write one library. Returns the result record (JSON-ready)."""
+    started = time.monotonic()
+    say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
+    synth = Synthesis(arch, label, layout, seed=seed, progress=progress, targets=targets)
+    record = {
+        "schema": SCHEMA,
+        "arch": arch,
+        "type": label,
+        "layout": layout,
+        "problem_type": synth.oracle.problem_name,
+        "requested_problem_type": synth.oracle.requested_type,
+        "epilogue": synth.epilogue,
+        "isa_facts": synth.oracle.facts,
+        "scorer_module": synth.scorer.module_path,
+        "targets": synth.targets,
+        "notes": synth.notes,
+    }
+    record["seeding"] = synth.choose_mode()
+    synth.make_sizes()
+    record["sizes"] = {
+        "train": len(synth.train),
+        "heldout": len(synth.heldout),
+        "strata": {
+            name: sum(1 for s in synth.train if s["stratum"] == name)
+            for name in sorted({s["stratum"] for s in synth.train})
+        },
+        "regimes": {
+            name: sum(1 for s in synth.train if s["regime"] == name)
+            for name in sorted({s["regime"] for s in synth.train})
+        },
+        "box": shape_module.BOX,
+        "ridge_flop_per_byte": synth.ridge(),
+    }
+    if synth.mode == "mac":
+        record["origami_unscoreable"] = {
+            "reason": "the target has no matrix instruction for this type; Origami's runtime "
+            "model rejects every kernel without one (is_config_feasible: dot2 only for M < 3), "
+            "so the runtime launches by its fallback order (tile arithmetic intensity)",
+            "selection_model": "advisor roofline (explicit, not Origami), chosen under the "
+            "runtime's fallback order",
+        }
+    seeds = seed_genomes(synth.mode)
+    say(f"seeding {len(seeds)} first-principles genomes ({synth.mode})")
+    synth.add(seeds)
+    record["seed_legal"] = len(synth.kernels)
+    record["seed_refused"] = synth.refused
+    if not synth.kernels:
+        record.update(
+            outcome="failed",
+            reason="TensileLite refused every seed genome",
+            refusals=synth.refusals,
+        )
+        return record
+    say(f"{len(synth.kernels)} legal seeds; MAP-Elites {generations} x {offspring}")
+    archive, history = synth.map_elites(generations, offspring)
+    record["map_elites"] = {
+        "generations": generations,
+        "offspring_per_generation": offspring,
+        "niches": {name: len(members) for name, members in archive.items()},
+        "legal_kernels": len(synth.kernels),
+        "refused": synth.refused,
+        "history_tail": history[-5:],
+        "improving_generations": sum(1 for item in history if item["niches_improved"]),
+    }
+    rounds = []
+    frontier = synth.frontier(archive)
+    choice = synth.choose(frontier)
+    for round_ in range(synth.targets["hole_rounds"] + 1):
+        rows = choice["rows"]
+        heldout, servable, _, _ = synth.regret_on(synth.heldout, rows, frontier)
+        held = selection.stats(
+            1 - heldout[servable], [s["regime"] for s, ok in zip(synth.heldout, servable) if ok]
+        )
+        hunt = synth.hunt(rows, frontier)
+        rounds.append(
+            {
+                "round": round_,
+                "kernels": len(rows),
+                "frontier": len(frontier),
+                "train_regret": choice["train_regret"]["all"],
+                "heldout_regret": held["all"],
+                "heldout_regimes_failing": selection.meets(
+                    held, synth.targets["worst"], synth.targets["p95"]
+                ),
+                "adversarial_searched": hunt["searched"],
+                "adversarial_worst_regret": hunt["worst"],
+                "holes_above_target": len(hunt["holes"]),
+                "worst_holes": [
+                    {k: h[k] for k in ("m", "n", "k", "regret", "regime", "stratum")}
+                    for h in hunt["holes"][:8]
+                ],
+            }
+        )
+        say(
+            f"round {round_}: {len(rows)} kernels, held-out worst regret {held['all']['worst']:.3f}, "
+            f"adversarial worst {hunt['worst']:.3f}, {len(hunt['holes'])} holes"
+        )
+        passed = not hunt["holes"] and held["all"]["worst"] <= synth.targets["worst"] + 1e-12
+        if passed or round_ == synth.targets["hole_rounds"]:
+            rounds[-1]["stop"] = "certificate passes" if passed else "hole rounds exhausted"
+            break
+        if synth.mode != "mi" and not synth.bands:
+            rounds[-1]["stop"] = "the runtime's fallback order cannot use more kernels"
+            break
+        holes = hunt["holes"][:64]
+        before = len(synth.kernels)
+        synth.add_sizes(holes)
+        focus = {}
+        for hole_regime in sorted({hole["regime"] for hole in holes}):
+            mask = np.zeros(len(synth.train), dtype=bool)
+            for offset, hole in enumerate(holes):
+                if hole["regime"] == hole_regime:
+                    mask[len(synth.train) - len(holes) + offset] = True
+            focus["hole:" + hole_regime] = mask
+        synth.map_elites(max(8, generations // 4), offspring, focus=focus)
+        rounds[-1]["new_kernels_from_hole_search"] = len(synth.kernels) - before
+        new_frontier = synth.frontier({"all": frontier})
+        if len(synth.kernels) == before and set(new_frontier) == set(frontier):
+            rounds[-1]["stop"] = "stalled: hole-targeted search found no new kernel"
+        frontier = sorted(set(new_frontier) | set(frontier))
+        choice = synth.choose(frontier)
+    record["rounds"] = rounds
+    rows = choice["rows"]
+    # certificates of the final set
+    E, weights = choice["E"], choice["weights"]
+    if synth.mode == "mi":
+        record["facility_location"] = selection.certificate(E, weights, choice["local"])
+        record["minimum_cover"] = selection.minimum_cover(E[:, choice["servable"]], choice["floor"])
+    if synth.bands:
+        record["routing"] = {
+            "kind": "arithmetic-intensity bands (AssertAIGreaterThanEqual / AssertAILessThanEqual)",
+            "why": "Origami rejects every MAC kernel, so the runtime launches the first kernel of "
+            "its tile-intensity order that admits the size; the bands admit exactly one kernel "
+            "at every intensity, so the runtime launches the band's kernel",
+            "intensity": "flops over A, B and D bytes with beta 0, as the runtime computes it; "
+            "with beta nonzero the runtime's intensity is lower, so a size near a boundary may "
+            "go to the neighbouring band's kernel",
+            "bands": [
+                {
+                    "kernel": synth.kernels[row].state.get("SolutionNameMin"),
+                    "ai_low": low,
+                    "ai_high": high,
+                }
+                for row, (low, high) in sorted(synth.bands.items(), key=lambda item: item[1][0])
+            ],
+        }
+    record["train_regret"] = choice["train_regret"]
+    record["saturate_trace"] = choice["saturate"][-3:]
+    record["refine_trace"] = choice["refine"][-3:]
+    record["refine_stop"] = (choice["refine"][-1] if choice["refine"] else {}).get("stop")
+    record["refusals_top"] = dict(sorted(synth.refusals.items(), key=lambda item: -item[1])[:8])
+    # write and load with TensileLite's own library creation path
+    target, data, logic, uids = synth.write(rows, out_dir, taken_uids=taken_uids)
+    # Validate a staged copy in a directory of its own: libraries of other layouts may be
+    # written to the same directory at the same time.
+    with tempfile.TemporaryDirectory(prefix=".staging-", dir=out_dir) as staging:
+        staged = Path(staging) / target.name
+        staged.write_bytes(data)
+        verdict = advisor_library.validate(staged, None, None)
+    record["validation"] = verdict
+    if verdict["status"] in ("accepted", "unchecked"):
+        verdict["sha256"] = advisor_library.publish(target, data)
+        record["logic_file"] = str(target)
+    else:
+        record["logic_file"] = None
+    record["kernels"] = [
+        dict(kernel_record(synth.kernels[k]), solution_uid=uid) for k, uid in zip(rows, uids)
+    ]
+    record["kernel_count"] = len(rows)
+    record["origami_calls"] = synth.scorer.calls
+    record["generator_derivations"] = synth.oracle.derived
+    final = rounds[-1]
+    record["certificate"] = {
+        "passes": final.get("stop") == "certificate passes",
+        "worst_target": synth.targets["worst"],
+        "p95_target": synth.targets["p95"],
+        "heldout_worst": final["heldout_regret"]["worst"],
+        "heldout_p95": final["heldout_regret"]["p95"],
+        "adversarial_worst": final["adversarial_worst_regret"],
+        "residual_holes": final["holes_above_target"],
+        "regret_reference": (
+            "the frontier's best kernel at each size (Origami runtime latency)"
+            if synth.mode == "mi"
+            else "the frontier's best kernel at each size (roofline; Origami cannot rank these)"
+        ),
+    }
+    record["outcome"] = (
+        "accepted"
+        if record["logic_file"] and verdict["status"] == "accepted"
+        else ("unchecked" if record["logic_file"] else "failed")
+    )
+    record["elapsed_s"] = round(time.monotonic() - started, 2)
+    return record

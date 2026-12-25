@@ -1,6 +1,9 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/string.h>
 
+#include <algorithm>
+#include <cmath>
+#include <exception>
 #include <initializer_list>
 #include <limits>
 
@@ -94,10 +97,17 @@ config_t make_config(const nb::dict& solution, const nb::dict& type) {
   config.mt              = {nb::cast<size_t>(solution["MacroTile0"]),
                             nb::cast<size_t>(solution["MacroTile1"]),
                             nb::cast<size_t>(solution["DepthU"])};
-  const auto instruction = solution["MatrixInstruction"];
-  config.mi              = {nb::cast<size_t>(instruction[0]),
-                            nb::cast<size_t>(instruction[1]),
-                            nb::cast<size_t>(instruction[2])};
+  // A kernel without a matrix instruction (MatrixInstruction [] or [0, 0, 0]) is ranked by the
+  // runtime with the dot2 lane widths {1, 1, 64} (TensileLite's makeOrigamiConfig).
+  const auto instruction = nb::cast<nb::list>(solution["MatrixInstruction"]);
+  if (nb::len(instruction) >= 3)
+    config.mi = {nb::cast<size_t>(instruction[0]),
+                 nb::cast<size_t>(instruction[1]),
+                 nb::cast<size_t>(instruction[2])};
+  else if (nb::len(instruction) == 0)
+    config.mi = {0, 0, 0};
+  else
+    throw nb::value_error("expected an empty or complete MatrixInstruction");
   if (config.mi == dim3_t{0, 0, 0}) config.mi = {1, 1, 64};
   config.stream_k                       = field(solution, "StreamK");
   config.grid_selection                 = grid_selection_t::data_parallel;
@@ -250,9 +260,56 @@ nb::dict score_kernels(const std::string& name,
        floor_occupancy ? floored_occupancy : nullptr});
 }
 
+// The latency the hipBLASLt runtime ranks a kernel of an Origami (Prediction) library with:
+// rank_configs_analytical's compute_ranked_latency, which refuses a tile that does not fit in
+// LDS and otherwise takes compute_total_latency, without the edit scorer's launch checks. The
+// grid is the kernel's own data-parallel grid: an automatic split (GlobalSplitU -1 or 0) is
+// ranked unsplit, as the runtime ranks it.
+nb::dict rank_latency(const std::string& arch,
+                      const nb::dict& type,
+                      const nb::dict& solution,
+                      const nb::dict& shape) {
+  nb::dict output;
+  output["us"]       = nb::none();
+  output["mi_known"] = false;
+  try {
+    const auto hardware = profile(arch);
+    check_compute_units(solution, hardware);
+    const auto problem = make_problem(shape, type);
+    auto config        = make_config(solution, type);
+    // Whether the hardware profile knows this matrix instruction for the type: an unknown one
+    // is costed with a placeholder latency, so its score says nothing about the kernel.
+    const auto known   = hardware.get_valid_matrix_instructions(problem.mi_dtype);
+    output["mi_known"] = std::find(known.begin(), known.end(), config.mi) != known.end();
+    if (config.occupancy < 1) config.occupancy = 1;
+    if (config.tensile().global_split_u <= 0) config.tensile().global_split_u = 1;
+    if (!gemm::check_lds_capacity(
+            hardware, config.mt, gemm::lds_dtype_a(problem, hardware), problem.b_dtype)) {
+      output["status"] = "rejected";
+      output["detail"] = "LDS capacity exceeded";
+      return output;
+    }
+    const double cycles = gemm::compute_total_latency(problem, hardware, config);
+    const double us     = cycles / (hardware.compute_clock_ghz * 1000);
+    if (!(cycles > 0) || !std::isfinite(us) || cycles >= std::numeric_limits<double>::max()) {
+      output["status"] = "rejected";
+      output["detail"] = "the model rejected the launch";
+      return output;
+    }
+    output["status"] = "ok";
+    output["detail"] = "";
+    output["us"]     = us;
+  } catch (const std::exception& error) {
+    output["status"] = "unsupported";
+    output["detail"] = error.what();
+  }
+  return output;
+}
+
 }  // namespace
 
 NB_MODULE(_origami_edit_delta, module) {
+  module.def("rank_latency", &rank_latency);
   module.def("score", &score_edit);
   module.def("score_kernels", &score_kernels);
   module.def("hardware_profile", &hardware_profile);
