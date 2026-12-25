@@ -353,8 +353,10 @@ _AMOUNT = (
     + "|".join(sorted(_WORD_NUMBERS, key=len, reverse=True))
     + r")"
 )
+# A spelled amount needs a space before its unit, so "as" is not "a s" (one second).
 _DURATION = re.compile(
-    rf"(?<![a-z0-9]){_AMOUNT}\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)(?![a-z0-9])"
+    rf"(?<![a-z0-9]){_AMOUNT}(?:(?<=\d)\s*|\s+)"
+    r"(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)(?![a-z0-9])"
 )
 
 

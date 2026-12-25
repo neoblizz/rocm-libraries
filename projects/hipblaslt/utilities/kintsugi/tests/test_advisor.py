@@ -228,6 +228,13 @@ def test_budgets_targets_and_backends():
     twenty = parse_text("Origami library for bf16 gfx950, no GPU, in twenty minutes")
     assert twenty.time_budget_s == 1200
     assert parse_text("library fp16 gfx942 within 1 hour 30 minutes").time_budget_s == 5400
+    # "as much as possible" is not "a s" (one second), even with "in advance" nearby.
+    plain = parse_text(
+        "Origami library for fp16 on gfx942 for any MNK not known in advance, "
+        "as fast as possible"
+    )
+    assert plain.time_budget_s == 600
+    assert parse_text("library fp16 gfx942 within 90s").time_budget_s == 90
     roofline = parse_text("library fp16 gfx942 80% of roofline")
     assert roofline.basis == "roofline" and roofline.backend == "auto"
     assert parse_text("library fp16 gfx942 not formocast, use roofline").backend == "roofline"
