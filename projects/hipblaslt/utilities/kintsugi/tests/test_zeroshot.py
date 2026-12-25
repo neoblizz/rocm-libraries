@@ -1,0 +1,267 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""Zero-shot (library-free) Origami libraries: the guard, the sampling, the selection and the
+runtime's ranking order on the CPU, and, with TensileLite and a current origami-score, one small
+synthesis end to end and the library-free MCP server."""
+
+import json
+import os
+
+import numpy as np
+import pytest
+from kintsugi.advisor.zeroshot import guard, scoring, select, shapes
+from kintsugi.mcp.server import Server
+from kintsugi.mcp.tools import InvalidArguments
+
+from .advisor_cases import needs_generator
+
+
+def scorer_ready():
+    """A scorer module with ``rank_latency`` that reports ``mi_known`` (the zero-shot build)."""
+    try:
+        module, _ = scoring.native_module()
+    except (ValueError, ImportError, OSError):
+        return False
+    return hasattr(module, "rank_latency")
+
+
+def _reports_mi_known():
+    if not scorer_ready():
+        return False
+    module, _ = scoring.native_module()
+    result = module.rank_latency(
+        "gfx1201",
+        {"DataType": "h", "DestDataType": "h", "ComputeDataType": "s"},
+        {"MatrixInstruction": []},
+        {"m": 1, "n": 1, "k": 1, "batch": 1},
+    )
+    return "mi_known" in result
+
+
+needs_scorer = pytest.mark.skipif(
+    not _reports_mi_known(), reason="requires an origami-score built with rank_latency's mi_known"
+)
+
+
+# --- guard -----------------------------------------------------------------------------------
+
+
+def test_guard_refuses_library_paths_and_records_every_access(tmp_path):
+    logic = tmp_path / "x" / "Tensile" / "Logic" / "asm_full"
+    logic.mkdir(parents=True)
+    (logic / "a.yaml").write_text("x: 1\n")
+    denied = tmp_path / "earlier"
+    denied.mkdir()
+    (denied / "lib.yaml").write_text("x: 1\n")
+    mine = tmp_path / "out"
+    mine.mkdir()
+    (mine / "TensileLibrary_mine.yaml").write_text("x: 1\n")
+    plain = tmp_path / "plain.txt"
+    plain.write_text("ok")
+    audit = tmp_path / "audit.json"
+    with guard.LibraryFree(denied_roots=[denied], allowed_roots=[mine], log_path=audit) as active:
+        assert plain.read_text() == "ok"
+        assert (mine / "TensileLibrary_mine.yaml").read_text()  # the job's own directory
+        for path in (logic / "a.yaml", denied / "lib.yaml", tmp_path / "TensileLibrary.dat"):
+            with pytest.raises(PermissionError):
+                open(path, "rb")
+        with pytest.raises(PermissionError):
+            os.listdir(logic)
+    report = json.loads(audit.read_text())
+    assert report["library_free"] is False
+    assert len(active.violations) == 4
+    assert {v["event"] for v in report["violations"]} == {"open", "os.listdir"}
+    assert str(plain) in report["paths"]
+    # off again: the hook stays installed but records and refuses nothing
+    assert (logic / "a.yaml").read_text() == "x: 1\n"
+    with guard.LibraryFree() as clean:
+        plain.read_text()
+    assert clean.report()["library_free"] is True
+
+
+def test_guard_allows_one_active_guard_per_process():
+    with guard.LibraryFree():
+        with pytest.raises(RuntimeError):
+            guard.LibraryFree().__enter__()
+
+
+def test_audit_trace_separates_reads_from_metadata():
+    trace = [
+        '12 openat(AT_FDCWD, "/src/Tensile/Logic/asm_full/a.yaml", O_RDONLY) = 3\n',
+        '12 newfstatat(AT_FDCWD, "/data/earlier", {st_mode=S_IFDIR}, 0) = 0\n',
+        '12 openat(AT_FDCWD, "/usr/lib/libc.so.6", O_RDONLY|O_CLOEXEC) = 3\n',
+        '13 execve("/opt/x/TensileLibrary_gfx1201.co", ["x"], 0x0) = -1 ENOENT\n',
+    ]
+    result = guard.audit_trace(trace, guard.LibraryFree(denied_roots=["/data/earlier"]))
+    assert result["lines"] == 4
+    assert [v["call"] for v in result["violations"]] == ["openat", "execve"]
+    assert [v["call"] for v in result["metadata"]] == ["newfstatat"]
+
+
+# --- sizes -----------------------------------------------------------------------------------
+
+
+def test_sobol_sizes_stay_in_the_box_and_cover_it_in_log_space():
+    sample = shapes.sobol(512, 7)
+    for axis in ("m", "n", "k"):
+        values = np.array([s[axis] for s in sample])
+        low, high = shapes.BOX[axis]
+        assert values.min() >= low and values.max() <= high
+        # log-uniform: about half the sizes below the box's geometric middle
+        middle = np.sqrt(low * high)
+        assert 0.35 < float(np.mean(values < middle)) < 0.65
+    assert shapes.sobol(64, 7) == shapes.sobol(64, 7)  # seeded
+    assert len(shapes.dedupe(sample + sample)) == len(shapes.dedupe(sample))
+
+
+def test_boundary_strata_include_skinny_and_tiny_sizes():
+    strata = shapes.boundary_strata(3, per_stratum=8)
+    names = {s["stratum"] for s in strata}
+    assert len(names) >= 4
+    assert any(min(s["m"], s["n"]) <= 16 for s in strata)
+
+
+# --- selection -------------------------------------------------------------------------------
+
+
+def test_saturate_reaches_the_floor_and_minimum_cover_is_exact():
+    # Three sizes; kernel 3 alone covers everything at 0.95, kernels 0-2 cover one size each.
+    E = np.array(
+        [
+            [1.0, 0.1, 0.1],
+            [0.1, 1.0, 0.1],
+            [0.1, 0.1, 1.0],
+            [0.96, 0.96, 0.96],
+        ]
+    )
+    weights = np.full(3, 1 / 3)
+    chosen, _ = select.saturate(E, weights, 0.95)
+    assert select.coverage(E, chosen).min() >= 0.95
+    cover = select.minimum_cover(E, 0.95)
+    assert cover["integer_kernels"] == 1 and cover["integer_status"] == "optimal"
+    stats = select.stats(select.coverage(E, [3]), ["a", "a", "b"])
+    assert stats["all"]["worst"] == pytest.approx(0.04)
+    assert select.meets(stats, 0.05, 0.05) == []
+    assert select.meets(stats, 0.01, 0.05) == ["a", "b"]
+
+
+def test_certificate_bounds_the_facility_location_optimum():
+    rng = np.random.default_rng(1)
+    E = rng.random((12, 40))
+    weights = np.full(40, 1 / 40)
+    chosen, _ = select.refine(
+        E, weights, ["r"] * 40, [], worst_target=0.0, p95_target=0.0, flat=0.0
+    )
+    certificate = select.certificate(E, weights, chosen[:4])
+    assert certificate["value"] <= certificate["upper_bound_same_size"] + 1e-12
+    assert 0.0 < certificate["certified_ratio"] <= 1.0 + 1e-12
+
+
+# --- the runtime's ranking -------------------------------------------------------------------
+
+
+def test_runtime_order_ranks_rejected_kernels_by_tile_intensity():
+    inf = float("inf")
+    sizes = [(64, 64, 32), (128, 128, 32), (32, 32, 32)]
+    intensities = [10.0, 30.0, 5.0]
+    # every kernel rejected: the order is tile intensity, highest first
+    assert scoring.runtime_order([inf] * 3, intensities, [0] * 3, sizes, {"m": 9, "n": 9}) == [
+        1,
+        0,
+        2,
+    ]
+    # scored kernels come first, by latency
+    assert scoring.runtime_order([inf, 5.0, 2.0], intensities, [0] * 3, sizes, {"m": 9, "n": 9})[
+        :2
+    ] == [2, 1]
+    admitted = np.array([[True], [False], [True]])
+    picks = scoring.runtime_pick(
+        np.full((3, 1), inf), admitted, intensities, [0] * 3, sizes, [{"m": 9, "n": 9}], [0, 1, 2]
+    )
+    assert picks.tolist() == [0]  # kernel 1 ranks first but does not admit the size
+
+
+def test_bands_merge_neighbours_with_one_kernel():
+    from kintsugi.advisor.zeroshot.synth import _merge
+
+    assert _merge([[0, 2, 5], [2, 4, 5], [4, 9, 1]]) == [[0, 4, 5], [4, 9, 1]]
+
+
+# --- the library-free MCP server -------------------------------------------------------------
+
+
+def test_a_library_free_server_never_scans_the_logic_tree(tmp_path, monkeypatch):
+    from kintsugi.advisor import corpus
+
+    def refuse(*_args, **_kwargs):
+        raise AssertionError("the logic tree was scanned")
+
+    monkeypatch.setattr(corpus, "scan", refuse)
+    monkeypatch.setattr(corpus, "match", refuse)
+    server = Server(tmp_path, logic_root=str(tmp_path / "Tensile" / "Logic"), library_free=True)
+    result = server.handlers.call("kintsugi_capabilities", {})
+    assert result["library_free"] is True
+    assert result["modes"]["library"]["source"] == "zero-shot"
+    assert not result["modes"]["analytical"]["available"]
+    for tool in ("kintsugi_find_logic", "kintsugi_rank_kernels"):
+        with pytest.raises(InvalidArguments, match="library-free"):
+            server.handlers.call(tool, {"description": "bf16 NN on gfx1201", "problems": ["8x8x8"]})
+
+
+def test_a_zero_shot_build_takes_no_budget_or_cap(tmp_path):
+    server = Server(tmp_path, library_free=True)
+    result = server.handlers.call(
+        "kintsugi_build_library",
+        {"description": "an Origami library of bf16 for gfx1201", "max_kernels": 4},
+    )
+    assert "no kernel cap" in result["needs_input"][0]
+
+
+@needs_generator
+@needs_scorer
+def test_zero_shot_types_come_from_the_generator_and_origami(tmp_path):
+    server = Server(tmp_path, library_free=True)
+    parsed = server.handlers.call(
+        "kintsugi_parse_request",
+        {
+            "description": "Build an Origami library for gfx1201 for every data type you "
+            "support, for any MNK"
+        },
+    )
+    assert parsed["ready"] and parsed["source"] == "zero-shot"
+    served = parsed["data_types"]["served"]
+    assert {"fp16", "bf16", "fp8", "bf8", "int8", "fp32", "fp64"} <= set(served)
+    assert set(parsed["data_types"]["origami_unscoreable"]) == {"fp32", "fp64"}
+    refused = {item["type"] for item in parsed["data_types"]["not_served"]}
+    assert {"tf32", "fp4"} <= refused
+
+
+@needs_generator
+@needs_scorer
+def test_a_small_synthesis_is_library_free_and_loads(tmp_path):
+    from kintsugi.advisor.zeroshot import synth
+
+    out = tmp_path / "lib"
+    out.mkdir()
+    with guard.LibraryFree(allowed_roots=[tmp_path]) as active:
+        record = synth.synthesize(
+            "gfx1201",
+            "fp16",
+            "NN",
+            out,
+            progress=lambda _m: None,
+            generations=1,
+            offspring=8,
+            targets={"hole_rounds": 0},
+        )
+    assert not active.violations
+    assert record["seeding"]["mode"] == "mi"
+    assert record["outcome"] == "accepted", record.get("validation")
+    assert record["kernel_count"] >= 1
+    assert record["certificate"]["regret_reference"].startswith("the frontier's best")
+    assert (
+        record["facility_location"]["value"]
+        <= record["facility_location"]["upper_bound_same_size"] + 1e-12
+    )
+    assert len(list(out.glob("gfx1201_*.yaml"))) == 1
