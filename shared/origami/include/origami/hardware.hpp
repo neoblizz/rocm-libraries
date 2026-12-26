@@ -1186,6 +1186,39 @@ class ORIGAMI_EXPORT hardware_t {
   }
 
   /**
+   * @brief Vector-ALU fused multiply-adds one CU retires per clock for a type, issued
+   *        one per lane (v_fma_f32 / v_fmac_f32, v_fma_f64), 0 when the rate is unknown.
+   *
+   * Every SIMD retires one FMA per lane per clock in f32: simds_per_cu x simd_lanes, 64 on
+   * CDNA (4 SIMD16) and on RDNA (2 SIMD32).  This is the single-issue rate: RDNA's VOPD
+   * dual issue (v_dual_fmac_f32) is not counted.  f64 runs at the f32 rate on CDNA
+   * (gfx90a/942/950) and at 1/16 of it on RDNA (gfx11xx, gfx12xx, gfx117x).  gfx1250 and
+   * gfx1251 report 0: their vector rates are unmeasured, and they run f32 and f64 GEMMs on
+   * matrix instructions.  Other types report 0.
+   */
+  static constexpr size_t get_vector_fma_per_clk_per_cu(architecture_t arch,
+                                                        data_type_t dtype) noexcept {
+    if (arch == architecture_t::gfx1250 || arch == architecture_t::gfx1251 ||
+        arch == architecture_t::Count)
+      return 0;
+    const size_t f32 = get_simds_per_cu(arch) * get_simd_lanes(arch);
+    const bool cdna  = arch == architecture_t::gfx90a || arch == architecture_t::gfx942 ||
+                      arch == architecture_t::gfx950;
+    switch (dtype) {
+      case data_type_t::Float: return f32;
+      case data_type_t::Double: return cdna ? f32 : f32 / 16;
+      default: return 0;
+    }
+  }
+
+  /**
+   * @brief Vector-ALU FMAs per clock per CU for this hardware instance's architecture.
+   */
+  constexpr size_t vector_fma_per_clk_per_cu(data_type_t dtype) const noexcept {
+    return get_vector_fma_per_clk_per_cu(arch, dtype);
+  }
+
+  /**
    * @brief Check if the hardware described by properties is supported.
    *
    * Determines whether the GPU architecture represented by the device

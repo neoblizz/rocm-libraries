@@ -240,10 +240,28 @@ ORIGAMI_EXPORT bool check_lds_capacity(const hardware_t& hardware,
                         const data_type_t& b_dtype);
 
 /**
+ * @brief Whether a config is a vector-FMA kernel: one without a matrix instruction, for a
+ *        type the architecture has no matrix instruction for (f32 and f64 on RDNA).
+ *
+ * Such a kernel carries mi = {1, 1, 64}, the encoding of "no matrix instruction" that
+ * TensileLite's makeOrigamiConfig gives every solution whose MatrixInstruction is empty.  On
+ * an architecture with matrix instructions for problem.mi_dtype the same encoding stays a
+ * dot2 kernel and keeps its rules (see is_config_feasible); a vector-FMA kernel is costed at
+ * the architecture's vector FMA rate (hardware_t::vector_fma_per_clk_per_cu) instead of a
+ * matrix-instruction latency.  mi = {0, 0, 0} (config_t's default) is never a vector-FMA
+ * kernel.
+ */
+ORIGAMI_EXPORT bool is_vector_fma_config(const problem_t& problem,
+                                         const hardware_t& hardware,
+                                         const config_t& config);
+
+/**
  * @brief Check kernel feasibility short-circuit rules used before latency ranking.
  *
  * Mirrors the pre-latency rejection rules in compute_total_latency (small-tile,
  * dot2, and cache-hint gates). Returns false when the config should be dropped.
+ * The dot2 gate (dot2 only for M < 3) does not apply to a vector-FMA kernel
+ * (is_vector_fma_config), which has no other way to run.
  */
 ORIGAMI_EXPORT bool is_config_feasible(const problem_t& problem,
                                        const hardware_t& hardware,
@@ -443,6 +461,10 @@ ORIGAMI_EXPORT double compute_cvt_overhead(const problem_t& problem,
 
 /**
  * @brief Compute the latency to process a single macro-tile for the given problem and hardware.
+ *
+ * A matrix-instruction kernel takes the instruction's latency times the instructions per
+ * MT_M x MT_N x MT_K; a vector-FMA kernel (is_vector_fma_config) takes its MT_M x MT_N x MT_K
+ * FMAs at the CU's vector FMA rate.  Both are CU-wide cycles with every SIMD busy.
  *
  * @param problem Problem description (M, N, K, etc.)
  * @param hardware Hardware characteristics (@see origami::hardware_t)

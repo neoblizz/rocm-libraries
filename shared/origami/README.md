@@ -97,6 +97,18 @@ int main() {
 }
 ```
 
+### Kernels without a matrix instruction
+
+A kernel without a matrix instruction is passed with `config.mi = {1, 1, 64}`, as TensileLite's
+`makeOrigamiConfig` passes every solution whose `MatrixInstruction` is empty. Where the
+architecture has a matrix instruction for `problem.mi_dtype`, that is a dot2 kernel, ranked only
+for M < 3. Where it has none (f32 and f64 on RDNA, for example gfx1201), it is a vector-FMA kernel
+(`origami::gemm::is_vector_fma_config`): it is feasible for any M, and its per-tile compute is its
+MT_M x MT_N x MT_K FMAs at the CU's single-issue vector FMA rate
+(`hardware_t::vector_fma_per_clk_per_cu`), with the rest of the tile model (memory, occupancy,
+K-loop, epilogue, launch) unchanged. The config's default `mi = {0, 0, 0}` is never read as a
+vector-FMA kernel.
+
 ## Supported GPUs
 
 | LLVM Target | GPUs | Functional | Optimized |
