@@ -484,3 +484,19 @@ def test_python_runtime_order_matches_origami_rank_configs():
         )
         native = scorer.native_order(solutions, shape)
         assert python[0] == native[0], (shape, python[:5], native[:5])
+
+
+def test_mac_thread_tiles_must_be_multiples_of_the_vector_width():
+    # The MAC writer walks a thread tile in ThreadTile//VectorWidth steps: run 7's fp32 kernels
+    # with ThreadTile 6 or 3 over VectorWidth 4 or 2 wrote NaN into the last third of each tile.
+    from kintsugi.advisor.zeroshot.oracle import Oracle, problem_type
+    from kintsugi.advisor.zeroshot.synth import mac_params, seed_genomes
+
+    oracle = Oracle("gfx1201", problem_type("fp32", "NT"))
+    base = dict(seed_genomes("mac")[0], wg0=8, wg1=16, lsu=1, du=32, grvw=4, pgr=1, gate=0)
+    good = oracle.derive(mac_params(dict(base, tt0=8, tt1=8, vw=4)))
+    assert good.legal, good.reasons
+    for tt0, tt1, vw in ((6, 6, 4), (6, 8, 4), (2, 3, 2)):
+        bad = oracle.derive(mac_params(dict(base, tt0=tt0, tt1=tt1, vw=vw, grvw=vw)))
+        assert not bad.legal
+        assert any("multiple of VectorWidth" in reason for reason in bad.reasons), bad.reasons
