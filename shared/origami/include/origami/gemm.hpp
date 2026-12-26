@@ -241,15 +241,17 @@ ORIGAMI_EXPORT bool check_lds_capacity(const hardware_t& hardware,
 
 /**
  * @brief Whether a config is a vector-FMA kernel: one without a matrix instruction, for a
- *        type the architecture has no matrix instruction for (f32 and f64 on RDNA).
+ *        type the architecture has no matrix instruction for and whose vector FMA rate is
+ *        known.  Today that is exactly f32 and f64 on the RDNA targets (gfx11xx, gfx12xx).
  *
  * Such a kernel carries mi = {1, 1, 64}, the encoding of "no matrix instruction" that
- * TensileLite's makeOrigamiConfig gives every solution whose MatrixInstruction is empty.  On
- * an architecture with matrix instructions for problem.mi_dtype the same encoding stays a
- * dot2 kernel and keeps its rules (see is_config_feasible); a vector-FMA kernel is costed at
- * the architecture's vector FMA rate (hardware_t::vector_fma_per_clk_per_cu) instead of a
- * matrix-instruction latency.  mi = {0, 0, 0} (config_t's default) is never a vector-FMA
- * kernel.
+ * TensileLite's makeOrigamiConfig gives every solution whose MatrixInstruction is empty.  It is
+ * costed at the architecture's single-issue vector FMA rate
+ * (hardware_t::vector_fma_per_clk_per_cu) instead of a matrix-instruction latency.  Every
+ * other {1, 1, 64} config (f32 / f64 on CDNA and gfx125x, f16 / bf16, complex, integer types)
+ * keeps the legacy dot2 rule of is_config_feasible; that rule does not identify the kernel's
+ * opcode.  mi = {0, 0, 0} (config_t's default) is never a vector-FMA kernel.  This only
+ * classifies the config: is_config_feasible also checks that its launch fields are possible.
  */
 ORIGAMI_EXPORT bool is_vector_fma_config(const problem_t& problem,
                                          const hardware_t& hardware,
@@ -261,7 +263,9 @@ ORIGAMI_EXPORT bool is_vector_fma_config(const problem_t& problem,
  * Mirrors the pre-latency rejection rules in compute_total_latency (small-tile,
  * dot2, and cache-hint gates). Returns false when the config should be dropped.
  * The dot2 gate (dot2 only for M < 3) does not apply to a vector-FMA kernel
- * (is_vector_fma_config), which has no other way to run.
+ * (is_vector_fma_config), which has no other way to run; such a kernel is instead rejected
+ * when A or B is not a floating-point type no wider than mi_dtype, D has no type, or the
+ * wavefront is not 0 (the default), 32 or 64.
  */
 ORIGAMI_EXPORT bool is_config_feasible(const problem_t& problem,
                                        const hardware_t& hardware,

@@ -12,8 +12,10 @@
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <cmath>
 #include <cstddef>
 #include <limits>
+#include <tuple>
 #include <vector>
 #include "common.hpp"
 
@@ -134,7 +136,8 @@ TEST_CASE("Vector FMA: which configs are vector-FMA kernels", "[gemm][vector_fma
     REQUIRE(origami::gemm::is_vector_fma_config(p, gfx1100, kernel(64, 64, 16, kNoMI)));
     // config_t's default instruction is not the "no instruction" encoding.
     REQUIRE_FALSE(origami::gemm::is_vector_fma_config(p, gfx1201, kernel(64, 64, 16, {0, 0, 0})));
-    // CDNA and gfx1250 have f32 / f64 matrix instructions: {1, 1, 64} keeps its dot2 meaning.
+    // CDNA and gfx1250 have f32 / f64 matrix instructions: {1, 1, 64} keeps the legacy dot2
+    // rule there (which does not say what opcode the kernel uses).
     for (auto arch : {arch_t::gfx90a, arch_t::gfx942, arch_t::gfx950, arch_t::gfx1250})
       REQUIRE_FALSE(
           origami::gemm::is_vector_fma_config(p, device(arch), kernel(64, 64, 16, kNoMI)));
@@ -170,7 +173,8 @@ TEST_CASE("Vector FMA: f32 and f64 kernels are feasible on gfx1201", "[gemm][vec
 
 TEST_CASE("Vector FMA: dot2 rules are unchanged where matrix instructions exist",
           "[gemm][vector_fma]") {
-  // Dot2 only for M < 3, on CDNA (f16 dot2, and the f32 / f64 {1, 1, 64} encoding).
+  // The legacy dot2 rule (only for M < 3) still applies on CDNA: to f16 dot2 and to the
+  // f32 / f64 {1, 1, 64} encoding, whose kernels are not costed as vector FMA there.
   for (auto arch : {arch_t::gfx942, arch_t::gfx950}) {
     const auto hw = device(arch);
     for (auto type : {data_type_t::Half, data_type_t::Float, data_type_t::Double}) {
@@ -222,8 +226,10 @@ TEST_CASE("Vector FMA: total latency stays within the gfx1201 roofline", "[gemm]
     const double large = achieved_fraction(type, 4096, tensilelite_mac(128, 128, 16, 32, 32));
     REQUIRE(large < 1.0);
     REQUIRE(large > 0.4);
-    // A small GEMM is launch / memory bound: far below the peak.
-    REQUIRE(achieved_fraction(type, 64, tensilelite_mac(16, 16, 8, 8, 8)) < 0.1);
+    // A small GEMM is launch / memory bound: far below the peak (and still scored).
+    const double small = achieved_fraction(type, 64, tensilelite_mac(16, 16, 8, 8, 8));
+    REQUIRE(small > 0.0);
+    REQUIRE(small < 0.1);
   }
   // f64 runs at 1/16 of the f32 rate: a compute-bound f64 GEMM is many times slower.
   const auto p32     = problem(4096, 4096, 4096, data_type_t::Float);
@@ -283,13 +289,47 @@ TEST_CASE("Vector FMA: a vector-FMA kernel's edge rows are charged once", "[gemm
 }
 
 TEST_CASE("Vector FMA: one-LDS-buffer kernels use the vector K-step", "[gemm][vector_fma]") {
-  const auto hw    = device(arch_t::gfx1201);
-  const auto p     = problem(2048, 2048, 2048, data_type_t::Float);
-  const double two = origami::gemm::compute_total_latency(p, hw, kernel(128, 128, 32, kNoMI, 0));
-  const double one = origami::gemm::compute_total_latency(p, hw, kernel(128, 128, 32, kNoMI, 1));
-  REQUIRE(two < kRejected);
-  REQUIRE(one < kRejected);
-  REQUIRE(one >= two);
+  const auto hw = device(arch_t::gfx1201);
+  const auto p  = problem(2048, 2048, 2048, data_type_t::Float);
+  {
+    // 128 x 128 x 32: writing the tile (256 clocks) takes as long as its last K-step
+    // (128 x 128 / 64 = 256 clocks), so one buffer exposes nothing.
+    const double two = origami::gemm::compute_total_latency(p, hw, kernel(128, 128, 32, kNoMI, 0));
+    const double one = origami::gemm::compute_total_latency(p, hw, kernel(128, 128, 32, kNoMI, 1));
+    REQUIRE(two < kRejected);
+    REQUIRE(one < kRejected);
+    REQUIRE(one >= two);
+  }
+  // 32 x 32 x 32, occupancy 1, PrefetchGlobalRead 2: writing the tile (64 clocks) outlasts the
+  // last K-step (32 x 32 / 64 = 16 clocks), so each of the 62 main and 1 drain iterations
+  // exposes the write and two barriers: (64 + 2 x 100) x 63.
+  auto c                           = kernel(32, 32, 32, kNoMI, 0);
+  c.occupancy                      = 1;
+  c.tensile().prefetch_global_read = 2;
+  auto c1                          = c;
+  c1.tensile().one_lds_buffer      = 1;
+  const auto two = origami::gemm::compute_tile_latency_terms(p, hw, c, {p, hw, c});
+  const auto one = origami::gemm::compute_tile_latency_terms(p, hw, c1, {p, hw, c1});
+  REQUIRE(two.L_single_lds_buffer == 0.0);
+  REQUIRE(one.L_single_lds_buffer == Approx(16632.0));
+  REQUIRE(one.L_tile_total > two.L_tile_total);
+}
+
+TEST_CASE("Vector FMA: the epilogue has no AccVGPR copy", "[gemm][vector_fma]") {
+  // gfx1201 copies WMMA (and dot2) results out of accumulation registers; a vector-FMA kernel
+  // accumulates in VGPRs.  The same f32 tile read as an f16-compute {1, 1, 64} (dot2) kernel
+  // differs only in that copy.
+  const auto hw   = device(arch_t::gfx1201);
+  const auto p    = problem(1024, 1024, 1024, data_type_t::Float);
+  auto p_dot2     = p;
+  p_dot2.mi_dtype = data_type_t::Half;
+  const auto c    = kernel(64, 64, 16, kNoMI);
+  REQUIRE(origami::gemm::is_vector_fma_config(p, hw, c));
+  REQUIRE_FALSE(origami::gemm::is_vector_fma_config(p_dot2, hw, c));
+  const double vector = origami::gemm::compute_epilogue_latency(p, hw, c, {p, hw, c});
+  const double dot2   = origami::gemm::compute_epilogue_latency(p_dot2, hw, c, {p_dot2, hw, c});
+  REQUIRE(vector > 0.0);
+  REQUIRE(vector < dot2);
 }
 
 TEST_CASE("Vector FMA: matrix-instruction kernels keep their latencies", "[gemm][vector_fma]") {
@@ -371,5 +411,201 @@ TEST_CASE("Vector FMA: matrix-instruction kernels keep their latencies", "[gemm]
     REQUIRE(origami::gemm::is_config_feasible(p, hw, c));
     REQUIRE(origami::gemm::compute_mt_compute_latency(p, hw, c) == g.mt_compute);
     REQUIRE(origami::gemm::compute_total_latency(p, hw, c) == Approx(g.latency).epsilon(1e-12));
+  }
+}
+
+TEST_CASE("Vector FMA: analytical Stream-K grids are scored without recursion",
+          "[gemm][vector_fma][streamk]") {
+  // config.grid_selection = analytical used to re-enter grid selection from its own scoring
+  // loop until the stack overflowed, as soon as a feasible config had at most one tile per CU.
+  const auto hw = device(arch_t::gfx1201);
+  for (auto type : {data_type_t::Float, data_type_t::Double}) {
+    for (size_t mn : {64, 256}) {  // one tile, and 16 tiles on 64 CUs
+      INFO("type " << origami::datatype_to_string(type) << " M = N = " << mn);
+      auto c                      = kernel(64, 64, 16, kNoMI);
+      c.stream_k                  = 3;
+      c.grid_selection            = origami::grid_selection_t::analytical;
+      c.workspace_size            = size_t{1} << 30;
+      c.workspace_size_per_elem_c = 4;
+      const auto p                = problem(mn, mn, 1024, type);
+      const double latency        = origami::gemm::compute_total_latency(p, hw, c);
+      REQUIRE(latency > 0.0);
+      REQUIRE(latency < kRejected);
+      const auto ranked = origami::rank_configs(p, hw, {c});
+      REQUIRE(ranked.size() == 1);
+      REQUIRE(ranked.front().latency == Approx(latency));
+    }
+  }
+  // A matrix-instruction kernel takes the same path.
+  auto c                      = kernel(64, 64, 32, {16, 16, 16});
+  c.stream_k                  = 3;
+  c.grid_selection            = origami::grid_selection_t::analytical;
+  c.workspace_size            = size_t{1} << 30;
+  c.workspace_size_per_elem_c = 4;
+  REQUIRE(origami::gemm::compute_total_latency(problem(64, 64, 1024, data_type_t::Half), hw, c) <
+          kRejected);
+}
+
+TEST_CASE("Vector FMA: empty problems are rejected, not divided by", "[gemm][vector_fma]") {
+  const auto hw = device(arch_t::gfx1201);
+  for (auto type : {data_type_t::Float, data_type_t::Double}) {
+    for (size_t mt_k : {16, 32}) {  // K * bits aligned to 128 B only at 32 (f32) / 16 (f64)
+      for (auto a_t : {origami::transpose_t::N, origami::transpose_t::T}) {
+        for (auto b_t : {origami::transpose_t::N, origami::transpose_t::T}) {
+          for (int sk : {0, 5}) {
+            auto c           = kernel(64, 64, mt_k, kNoMI);
+            c.stream_k       = sk;
+            c.grid_selection = sk ? origami::grid_selection_t::k_split_aware
+                                  : origami::grid_selection_t::data_parallel;
+            for (auto [m, n, batch] :
+                 {std::tuple<size_t, size_t, size_t>{0, 64, 1}, {64, 0, 1}, {64, 64, 0}}) {
+              INFO("type " << origami::datatype_to_string(type) << " MT_K " << mt_k << " M " << m
+                           << " N " << n << " batch " << batch << " StreamK " << sk);
+              auto p        = problem(m, n, 1024, type);
+              p.a_transpose = a_t;
+              p.b_transpose = b_t;
+              p.batch       = batch;
+              (void)origami::gemm::is_config_feasible(p, hw, c);
+              REQUIRE(origami::gemm::compute_total_latency(p, hw, c) == kRejected);
+              REQUIRE(origami::rank_configs(p, hw, {c}).size() == 1);
+            }
+          }
+        }
+      }
+    }
+    // K = 0 still writes the output (an epilogue), so it is scored.
+    const double k0 = origami::gemm::compute_total_latency(
+        problem(64, 64, 0, type), hw, kernel(64, 64, 16, kNoMI));
+    REQUIRE(k0 > 0.0);
+    REQUIRE(k0 < kRejected);
+  }
+}
+
+TEST_CASE("Vector FMA: Stream-K grids are charged their busiest CU's iterations",
+          "[gemm][vector_fma][streamk]") {
+  // f64 64 x (64 t) x 4096 on 64 CUs: t tiles of 256 64 x 64 x 16 iterations (16384 clocks each
+  // at 4 FMAs per clock).  No schedule finishes before the busiest CU's share of the FMAs.
+  const auto hw = device(arch_t::gfx1201);
+  for (size_t tiles : {63, 64, 65}) {
+    for (bool uniform : {false, true}) {
+      for (int sk : {0, 3, 5}) {
+        auto c                      = kernel(64, 64, 16, kNoMI);
+        c.occupancy                 = 1;
+        c.stream_k                  = sk;
+        c.grid_selection            = sk ? origami::grid_selection_t::number_of_cus
+                                         : origami::grid_selection_t::data_parallel;
+        c.workspace_size            = size_t{1} << 30;
+        c.workspace_size_per_elem_c = 8;
+        auto p                      = problem(64, 64 * tiles, 4096, data_type_t::Double);
+        p.uniform_summation_order   = uniform;
+        INFO("tiles " << tiles << " uniform " << uniform << " StreamK " << sk);
+        const double latency = origami::gemm::compute_total_latency(p, hw, c);
+        REQUIRE(latency < kRejected);
+        const double iters        = static_cast<double>(tiles) * 256.0;
+        const double busiest_iter = std::ceil(iters / 64.0);
+        REQUIRE(latency >= busiest_iter * 16384.0);
+      }
+    }
+  }
+  // With a CU budget the busiest CU has more to do.
+  auto c                      = kernel(64, 64, 16, kNoMI);
+  c.occupancy                 = 1;
+  c.stream_k                  = 3;
+  c.grid_selection            = origami::grid_selection_t::number_of_cus;
+  c.workspace_size            = size_t{1} << 30;
+  c.workspace_size_per_elem_c = 8;
+  auto p                      = problem(64, 64 * 63, 4096, data_type_t::Double);
+  p.num_cus                   = 32;
+  REQUIRE(origami::gemm::compute_total_latency(p, hw, c) >=
+          std::ceil(63.0 * 256.0 / 32.0) * 16384.0);
+}
+
+TEST_CASE("Vector FMA: the K-loop counts each full iteration once", "[gemm][vector_fma]") {
+  // Main, drain and terminal iterations sum to the full iterations for PrefetchGlobalRead
+  // 0, 1 and 2, with K below, at and above DepthU.
+  const auto hw = device(arch_t::gfx1201);
+  for (size_t k : {8, 16, 17, 32, 160}) {
+    for (int pgr : {0, 1, 2}) {
+      INFO("K " << k << " PGR " << pgr);
+      const auto p                     = problem(64, 64, k, data_type_t::Double);
+      auto c                           = kernel(64, 64, 16, kNoMI);
+      c.tensile().prefetch_global_read = pgr;
+      const auto t   = origami::gemm::compute_tile_latency_terms(p, hw, c, {p, hw, c});
+      const long nll = t.k_iters > 0 ? 1 : 0;
+      REQUIRE(t.num_main_iters + t.num_ngll_iters + nll == t.k_iters);
+    }
+  }
+}
+
+TEST_CASE("Vector FMA: short-K and batched waste is bounded by one K-window",
+          "[gemm][vector_fma]") {
+  const auto hw = device(arch_t::gfx1201);
+  const auto c  = kernel(64, 64, 16, kNoMI);
+  for (auto type : {data_type_t::Float, data_type_t::Double}) {
+    INFO("type " << origami::datatype_to_string(type));
+    auto latency = [&](size_t k, size_t batch) {
+      auto p  = problem(64, 64, k, type);
+      p.batch = batch;
+      return origami::gemm::compute_total_latency(p, hw, c);
+    };
+    // A K-window wider than K costs at most the full window: K = 1 is no slower than K = 16,
+    // and K = 17 about as fast as K = 32 (its tail window loads without overlapping compute).
+    REQUIRE(latency(1, 1) <= latency(16, 1));
+    REQUIRE(latency(15, 1) <= latency(16, 1));
+    REQUIRE(latency(17, 1) <= 1.05 * latency(32, 1));
+    // Two batches of one tile each fit one timestep: no more than the tile again.
+    REQUIRE(latency(16, 2) <= 2.0 * latency(16, 1));
+    REQUIRE(latency(32, 2) <= 2.0 * latency(32, 1));
+    // The waste is charged: the window's unused depth is still paid.
+    const auto p = problem(64, 64, 1, type);
+    const auto t = origami::gemm::compute_tile_latency_terms(p, hw, c, {p, hw, c});
+    REQUIRE(t.L_du_waste == Approx(15.0 / 16.0 * t.L_compute * t.eff_scale));
+  }
+}
+
+TEST_CASE("Vector FMA: occupancy counts workgroups per WGP", "[gemm][vector_fma]") {
+  // TensileLite's CUOccupancy is per WGP (4 SIMDs) on RDNA, two physical CUs of 2 SIMDs.
+  const auto hw = device(arch_t::gfx1201);
+  const auto p  = problem(4096, 4096, 4096, data_type_t::Float);
+  for (int occupancy : {1, 2, 4}) {
+    auto c       = kernel(64, 64, 16, kNoMI);
+    c.occupancy  = occupancy;
+    const auto t = origami::gemm::compute_tile_latency_terms(p, hw, c, {p, hw, c});
+    REQUIRE(t.wgs_per_cu == Approx(occupancy / 2.0));
+  }
+}
+
+TEST_CASE("Vector FMA: impossible launches are rejected", "[gemm][vector_fma]") {
+  const auto hw = device(arch_t::gfx1201);
+  const auto c  = kernel(64, 64, 16, kNoMI);
+  for (size_t m : {1, 64}) {
+    INFO("M " << m);
+    const auto ok = problem(m, 64, 64, data_type_t::Float);
+    REQUIRE(origami::gemm::is_config_feasible(ok, hw, c));
+    // A wavefront TensileLite does not build.
+    auto w7                     = c;
+    w7.tensile().wavefront_size = 7;
+    REQUIRE_FALSE(origami::gemm::is_config_feasible(ok, hw, w7));
+    REQUIRE(origami::gemm::compute_total_latency(ok, hw, w7) == kRejected);
+    for (int w : {32, 64}) {
+      auto cw                     = c;
+      cw.tensile().wavefront_size = w;
+      REQUIRE(origami::gemm::is_config_feasible(ok, hw, cw));
+    }
+    // No D.
+    auto no_d    = ok;
+    no_d.d_dtype = data_type_t::None;
+    REQUIRE_FALSE(origami::gemm::is_config_feasible(no_d, hw, c));
+    // Integer inputs, and an input wider than the FMA type.
+    auto i8    = ok;
+    i8.a_dtype = i8.b_dtype = data_type_t::Int8;
+    REQUIRE_FALSE(origami::gemm::is_config_feasible(i8, hw, c));
+    auto wide    = ok;
+    wide.b_dtype = data_type_t::Double;
+    REQUIRE_FALSE(origami::gemm::is_config_feasible(wide, hw, c));
+    // A narrower float input converted on load is possible.
+    auto half    = ok;
+    half.a_dtype = data_type_t::Half;
+    REQUIRE(origami::gemm::is_config_feasible(half, hw, c));
   }
 }
