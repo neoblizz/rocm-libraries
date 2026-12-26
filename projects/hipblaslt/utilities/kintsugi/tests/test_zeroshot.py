@@ -188,6 +188,40 @@ def test_bands_merge_neighbours_with_one_kernel():
     assert _merge([[0, 2, 5], [2, 4, 5], [4, 9, 1]]) == [[0, 4, 5], [4, 9, 1]]
 
 
+def test_seeds_and_moves_reach_narrow_reads_and_large_vector_tiles():
+    import random
+
+    from kintsugi.advisor.zeroshot.synth import mac_params, mi_params, mutate, seed_genomes
+
+    mi = seed_genomes("mi")
+    # A leading free size of 1 needs a global read width of 1.
+    assert any(genome.get("grvw") == 1 for genome in mi)
+    assert mi_params(dict(mi[0], grvw=1), [16, 16, 16, 1])["GlobalReadVectorWidthA"] == 1
+    assert "GlobalReadVectorWidthA" not in mi_params(dict(mi[0], grvw=0), [16, 16, 16, 1])
+    rng = random.Random(1)
+    legacy = {k: v for k, v in mi[0].items() if k != "grvw"}  # genomes of an earlier record
+    children = [mutate(legacy, "mi", rng) for _ in range(200)]  # no KeyError on a new gene
+    assert {child.get("grvw", 0) for child in children} >= {0, 1}
+    mac = seed_genomes("mac")
+    groups = {tuple(mac_params(g)["WorkGroup"][:2]) for g in mac}
+    assert (16, 16) in groups
+    assert max(g["tt0"] * g["tt1"] for g in mac) >= 128
+
+
+def test_vector_rate_rewards_register_blocking():
+    from types import SimpleNamespace
+
+    from kintsugi.advisor import models
+    from kintsugi.advisor.zeroshot.synth import Synthesis
+
+    fake = SimpleNamespace(
+        types=SimpleNamespace(a="S", b="S", compute="S"), device=models.hardware("gfx1201")
+    )
+    rate = lambda tile: Synthesis.vector_rate(fake, {"ThreadTile": tile})  # noqa: E731
+    assert rate([1, 2]) < rate([4, 4]) < rate([8, 8]) <= 1.0
+    assert rate([16, 8]) == 1.0
+
+
 # --- the library-free MCP server -------------------------------------------------------------
 
 
@@ -263,6 +297,11 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path):
     assert record["build_check"]["chip_id_failures"] == 0
     assert record["kernel_count"] >= 1
     assert record["certificate"]["regret_reference"].startswith("the frontier's best")
+    # every sampled size a kernel can serve is either covered or reported as uncovered
+    uncovered = record["certificate"]["uncovered"]
+    assert set(uncovered) >= {"train", "heldout", "adversarial"}
+    if any(uncovered[key] for key in ("train", "heldout", "adversarial")):
+        assert not record["certificate"]["passes"]
     assert (
         record["facility_location"]["value"]
         <= record["facility_location"]["upper_bound_same_size"] + 1e-12

@@ -407,8 +407,13 @@ class Roofline:
             ),
         }
 
-    def latency(self, geometry, problem, types):
-        """``(microseconds, None)``, or ``(None, reason)`` when no split fits the loop count."""
+    def latency(self, geometry, problem, types, vector_rate=None):
+        """``(microseconds, None)``, or ``(None, reason)`` when no split fits the loop count.
+
+        ``vector_rate``: the fraction of the peak a kernel without a matrix instruction reaches
+        (default 1/8, a flat guess); a caller that models the kernel's register blocking passes
+        its own.
+        """
         device = self.device
         m, n, k, batch = problem["m"], problem["n"], problem["k"], problem["batch"]
         if geometry.swap:
@@ -419,7 +424,8 @@ class Roofline:
         resident = max(1, min(resident, 16 // waves if waves < 16 else 1))
         busy = min(1.0, waves * resident / 4)
         peak = device.peak(types.a, types.b, types.compute) * 1e12
-        rate = peak / device.compute_units * busy * (1.0 if geometry.matrix else 0.125)
+        vector = 0.125 if vector_rate is None else vector_rate
+        rate = peak / device.compute_units * busy * (1.0 if geometry.matrix else vector)
         clock = device.clock_ghz * 1e9
         bandwidth = device.l2_bytes_per_clock_per_cu * clock
         a_bytes, b_bytes = TYPE_BYTES.get(types.a, 2), TYPE_BYTES.get(types.b, 2)

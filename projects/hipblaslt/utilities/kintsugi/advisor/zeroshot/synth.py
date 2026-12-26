@@ -51,7 +51,23 @@ SCHEMA = "kintsugi.zero-shot/1"
 WAVE_TILES = (1, 2, 3, 4, 5, 6, 7, 8)
 WAVE_GROUPS = ((1, 1), (1, 2), (2, 1), (2, 2), (1, 4), (4, 1), (2, 4), (4, 2))
 DEPTHS = (16, 32, 64, 128, 256, 512)
-THREAD_TILES = (1, 2, 3, 4, 6, 8)
+THREAD_TILES = (1, 2, 3, 4, 6, 8, 12, 16)
+# Work groups of a vector (MAC) kernel: whole wave32 waves, square and skewed, 64-512 threads.
+MAC_WORKGROUPS = (
+    (16, 16),
+    (32, 8),
+    (8, 32),
+    (16, 8),
+    (8, 16),
+    (32, 4),
+    (64, 4),
+    (32, 16),
+    (16, 32),
+    (64, 2),
+)
+# LDS bytes a CU reads per clock (RDNA: 128). A vector kernel reads ThreadTile0 + ThreadTile1
+# operands from LDS for ThreadTile0 x ThreadTile1 FMAs, so small thread tiles are LDS bound.
+LDS_BYTES_PER_CLOCK = 128
 MAC_DEPTHS = (4, 8, 16, 32, 64)
 DEFAULT_TARGETS = {"worst": 0.05, "p95": 0.03, "flat": 1e-3, "hole_rounds": 4}
 
@@ -73,6 +89,11 @@ def mi_params(genome, instruction):
         "PrefetchGlobalRead": genome["pgr"],
         "1LDSBuffer": genome["lds1"],
     }
+    if genome.get("grvw"):
+        # A leading free size below the global read vector width is not admitted
+        # (LeadingFree0/1SizesGreaterOrEqual): narrow reads are what serve M or N of 1.
+        params["GlobalReadVectorWidthA"] = genome["grvw"]
+        params["GlobalReadVectorWidthB"] = genome["grvw"]
     if genome["sk"]:
         params["StreamK"] = 3
     else:
@@ -84,7 +105,7 @@ def mac_params(genome):
     return {
         "MatrixInstruction": [],
         "ThreadTile": [genome["tt0"], genome["tt1"]],
-        "WorkGroup": [32 * genome["wa"], genome["wb"], genome["lsu"]],
+        "WorkGroup": [genome["wg0"], genome["wg1"], genome["lsu"]],
         "DepthU": genome["du"],
         "GlobalReadVectorWidthA": genome["grvw"],
         "GlobalReadVectorWidthB": genome["grvw"],
@@ -105,20 +126,50 @@ def seed_genomes(mode):
                 for wg0, wg1 in WAVE_GROUPS:
                     for du in (16, 32, 64, 128, 256):
                         out.append(
-                            dict(wt0=wt0, wt1=wt1, wg0=wg0, wg1=wg1, du=du, pgr=2, lds1=0, sk=0)
+                            dict(
+                                wt0=wt0,
+                                wt1=wt1,
+                                wg0=wg0,
+                                wg1=wg1,
+                                du=du,
+                                pgr=2,
+                                lds1=0,
+                                sk=0,
+                                grvw=0,
+                            )
                         )
+        # Narrow global reads (the generator's default width is the widest legal one), so that
+        # a leading free size of 1 has a kernel.
+        for wt0 in (1, 2):
+            for wt1 in (1, 2):
+                for wg0, wg1 in WAVE_GROUPS:
+                    for du in (16, 32, 64):
+                        for grvw in (1, 2):
+                            out.append(
+                                dict(
+                                    wt0=wt0,
+                                    wt1=wt1,
+                                    wg0=wg0,
+                                    wg1=wg1,
+                                    du=du,
+                                    pgr=2,
+                                    lds1=0,
+                                    sk=0,
+                                    grvw=grvw,
+                                )
+                            )
     else:
-        for tt0 in (2, 4, 8):
-            for tt1 in (2, 4, 8):
-                for wa, wb in ((1, 4), (1, 8), (2, 2), (2, 4)):
+        for tt0 in (2, 4, 8, 16):
+            for tt1 in (2, 4, 8, 16):
+                for wg0, wg1 in MAC_WORKGROUPS:
                     for du in (8, 16, 32):
                         for grvw in (1, 4):
                             out.append(
                                 dict(
                                     tt0=tt0,
                                     tt1=tt1,
-                                    wa=wa,
-                                    wb=wb,
+                                    wg0=wg0,
+                                    wg1=wg1,
                                     lsu=1,
                                     du=du,
                                     grvw=grvw,
@@ -138,12 +189,12 @@ GENES = {
         "pgr": (1, 2),
         "lds1": (0, 1),
         "sk": (0, 1),
+        "grvw": (0, 1, 2, 4),  # 0: the generator's default (widest legal)
     },
     "mac": {
         "tt0": THREAD_TILES,
         "tt1": THREAD_TILES,
-        "wa": (1, 2),
-        "wb": (1, 2, 4, 8),
+        "wg": MAC_WORKGROUPS,
         "lsu": (1, 2, 4),
         "du": MAC_DEPTHS,
         "grvw": (1, 2, 4),
@@ -171,13 +222,14 @@ def mutate(genome, mode, rng):
     for _ in range(rng.choice((1, 1, 2))):
         gene = rng.choice(sorted(genes))
         if gene == "wg":
-            child["wg0"], child["wg1"] = rng.choice(WAVE_GROUPS)
+            child["wg0"], child["wg1"] = rng.choice(WAVE_GROUPS if mode == "mi" else MAC_WORKGROUPS)
             continue
         values = genes[gene]
+        child.setdefault(gene, values[0])
         here = values.index(child[gene]) if child[gene] in values else 0
         step = rng.choice((-1, 1))
         child[gene] = values[min(len(values) - 1, max(0, here + step))]
-        if child[gene] == genome[gene]:
+        if child[gene] == genome.get(gene, values[0]):
             child[gene] = rng.choice(values)
     return child
 
@@ -309,8 +361,9 @@ class Synthesis:
             model = np.full(latency.shape, np.inf)
             for row, solution in enumerate(solutions):
                 geometry = models.Geometry.of(solution, self.logic_type)
+                rate = self.vector_rate(solution)
                 for column, shape in enumerate(shapes):
-                    value, _ = self.roofline.latency(geometry, shape, self.types)
+                    value, _ = self.roofline.latency(geometry, shape, self.types, vector_rate=rate)
                     if value is not None:
                         model[row, column] = value
         for why, count in reasons.items():
@@ -318,6 +371,16 @@ class Synthesis:
         ideal = np.array([shape["ideal_us"] for shape in shapes])
         utility = np.where(admitted & np.isfinite(model), ideal[None, :] / model, 0.0)
         return latency, admitted, utility
+
+    def vector_rate(self, solution):
+        """The fraction of the vector FMA peak a MAC kernel can issue: LDS operand bound."""
+        tile = solution.get("ThreadTile") or [1, 1]
+        t0, t1 = max(1, int(tile[0])), max(1, int(tile[1]))
+        element = models.TYPE_BYTES.get(self.types.a, 4)
+        peak = self.device.peak(self.types.a, self.types.b, self.types.compute) * 1e12
+        fma_per_clock = peak / (2 * self.device.compute_units * self.device.clock_ghz * 1e9)
+        lds_fma_per_clock = LDS_BYTES_PER_CLOCK * t0 * t1 / ((t0 + t1) * element)
+        return min(1.0, lds_fma_per_clock / fma_per_clock)
 
     def add(self, genomes):
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
@@ -829,13 +892,23 @@ class Synthesis:
         shapes = dense + local
         regrets = np.concatenate([regret, regret2])
         valid = np.concatenate([servable, servable2])
+        # A size no frontier kernel admits is a hole of regret 1: the runtime finds no solution.
+        uncovered = [dict(shapes[i], regret=1.0, uncovered=True) for i in np.where(~valid)[0]]
         holes = [
             dict(shapes[i], regret=float(regrets[i]))
             for i in np.argsort(-np.nan_to_num(regrets, nan=-1))
             if valid[i] and regrets[i] > self.targets["worst"]
         ]
         worst = float(np.nanmax(np.where(valid, regrets, np.nan))) if valid.any() else 0.0
-        return {"searched": len(shapes), "worst": worst, "holes": holes}
+        if uncovered:
+            worst = 1.0
+        return {
+            "searched": len(shapes),
+            "worst": worst,
+            "holes": holes,
+            "uncovered": len(uncovered),
+            "uncovered_holes": uncovered,
+        }
 
     # --- writing -----------------------------------------------------------------------------
 
@@ -972,6 +1045,7 @@ def synthesize(
             1 - heldout[servable], [s["regime"] for s, ok in zip(synth.heldout, servable) if ok]
         )
         hunt = synth.hunt(rows, frontier)
+        uncovered = [s for s, ok in zip(synth.heldout, servable) if not ok]
         rounds.append(
             {
                 "round": round_,
@@ -982,6 +1056,14 @@ def synthesize(
                 "heldout_regimes_failing": selection.meets(
                     held, synth.targets["worst"], synth.targets["p95"]
                 ),
+                # sizes no kernel of the frontier admits: outside the regret statistics above,
+                # and a failed certificate while any remain
+                "heldout_uncovered": len(uncovered),
+                "heldout_uncovered_examples": [
+                    {k: s[k] for k in ("m", "n", "k", "regime")} for s in uncovered[:8]
+                ],
+                "train_uncovered": choice["train_regret"]["unservable_sizes"],
+                "adversarial_uncovered": hunt["uncovered"],
                 "adversarial_searched": hunt["searched"],
                 "adversarial_worst_regret": hunt["worst"],
                 "holes_above_target": len(hunt["holes"]),
@@ -989,20 +1071,34 @@ def synthesize(
                     {k: h[k] for k in ("m", "n", "k", "regret", "regime", "stratum")}
                     for h in hunt["holes"][:8]
                 ],
+                "uncovered_holes": [
+                    {k: h[k] for k in ("m", "n", "k", "regime", "stratum")}
+                    for h in hunt["uncovered_holes"][:8]
+                ],
             }
         )
         say(
             f"round {round_}: {len(rows)} kernels, held-out worst regret {held['all']['worst']:.3f}, "
-            f"adversarial worst {hunt['worst']:.3f}, {len(hunt['holes'])} holes"
+            f"adversarial worst {hunt['worst']:.3f}, {len(hunt['holes'])} holes, "
+            f"uncovered {choice['train_regret']['unservable_sizes']} train / {len(uncovered)} "
+            f"held-out / {hunt['uncovered']} adversarial"
         )
-        passed = not hunt["holes"] and held["all"]["worst"] <= synth.targets["worst"] + 1e-12
+        passed = (
+            not hunt["holes"]
+            and not hunt["uncovered"]
+            and not uncovered
+            and not choice["train_regret"]["unservable_sizes"]
+            and held["all"]["worst"] <= synth.targets["worst"] + 1e-12
+        )
         if passed or round_ == synth.targets["hole_rounds"]:
             rounds[-1]["stop"] = "certificate passes" if passed else "hole rounds exhausted"
             break
         if synth.mode != "mi" and not synth.bands:
             rounds[-1]["stop"] = "the runtime's fallback order cannot use more kernels"
             break
-        holes = hunt["holes"][:64]
+        # Uncovered sizes first (up to half the slots), then the worst regret holes.
+        covered_slots = 64 - min(32, len(hunt["uncovered_holes"]))
+        holes = hunt["uncovered_holes"][:32] + hunt["holes"][:covered_slots]
         before = len(synth.kernels)
         synth.add_sizes(holes)
         focus = {}
@@ -1081,6 +1177,13 @@ def synthesize(
         "heldout_p95": final["heldout_regret"]["p95"],
         "adversarial_worst": final["adversarial_worst_regret"],
         "residual_holes": final["holes_above_target"],
+        "uncovered": {
+            "train": final["train_uncovered"],
+            "heldout": final["heldout_uncovered"],
+            "adversarial": final["adversarial_uncovered"],
+            "meaning": "sizes no kernel of the frontier admits (the runtime would find no "
+            "solution); counted as regret 1 holes, never inside the regret statistics",
+        },
         "regret_reference": (
             "the frontier's best kernel at each size (Origami runtime latency)"
             if synth.mode == "mi"
