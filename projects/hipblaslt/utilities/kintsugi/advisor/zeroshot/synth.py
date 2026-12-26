@@ -65,9 +65,10 @@ MAC_WORKGROUPS = (
     (16, 32),
     (64, 2),
 )
-# LDS bytes a CU reads per clock (RDNA: 128). A vector kernel reads ThreadTile0 + ThreadTile1
-# operands from LDS for ThreadTile0 x ThreadTile1 FMAs, so small thread tiles are LDS bound.
-LDS_BYTES_PER_CLOCK = 128
+# LDS bytes a CU reads per clock: RDNA's LDS serves 128 bytes per clock to a work-group processor
+# (two CUs), so 64 per CU. A vector kernel reads ThreadTile0 + ThreadTile1 operands from LDS for
+# ThreadTile0 x ThreadTile1 FMAs, so small thread tiles are LDS bound.
+LDS_BYTES_PER_CLOCK = 64
 MAC_DEPTHS = (4, 8, 16, 32, 64)
 DEFAULT_TARGETS = {"worst": 0.05, "p95": 0.03, "flat": 1e-3, "hole_rounds": 4}
 
@@ -102,7 +103,7 @@ def mi_params(genome, instruction):
 
 
 def mac_params(genome):
-    return {
+    params = {
         "MatrixInstruction": [],
         "ThreadTile": [genome["tt0"], genome["tt1"]],
         "WorkGroup": [genome["wg0"], genome["wg1"], genome["lsu"]],
@@ -115,6 +116,15 @@ def mac_params(genome):
         "PrefetchGlobalRead": genome["pgr"],
         "GlobalSplitU": -1,
     }
+    gate = genome.get("gate", 0)
+    if gate:
+        # Origami rejects every vector kernel, so the runtime launches the admitted kernel of
+        # highest tile intensity: a size gate keeps a large tile off sizes it would leave idle,
+        # and the runtime falls through to the next smaller tile there.
+        tile0 = genome["tt0"] * genome["wg0"]
+        tile1 = genome["tt1"] * genome["wg1"]
+        params["AssertSizeGreaterThan"] = {0: gate * tile0 - 1, 1: gate * tile1 - 1}
+    return params
 
 
 def seed_genomes(mode):
@@ -164,19 +174,23 @@ def seed_genomes(mode):
                 for wg0, wg1 in MAC_WORKGROUPS:
                     for du in (8, 16, 32):
                         for grvw in (1, 4):
-                            out.append(
-                                dict(
-                                    tt0=tt0,
-                                    tt1=tt1,
-                                    wg0=wg0,
-                                    wg1=wg1,
-                                    lsu=1,
-                                    du=du,
-                                    grvw=grvw,
-                                    vw=grvw if grvw > 1 else 1,
-                                    pgr=1,
+                            # Large thread tiles also with size gates (1, 2 or 4 tiles per side).
+                            gates = (0, 1, 2, 4) if min(tt0, tt1) >= 8 else (0,)
+                            for gate in gates:
+                                out.append(
+                                    dict(
+                                        tt0=tt0,
+                                        tt1=tt1,
+                                        wg0=wg0,
+                                        wg1=wg1,
+                                        lsu=1,
+                                        du=du,
+                                        grvw=grvw,
+                                        vw=grvw if grvw > 1 else 1,
+                                        pgr=1,
+                                        gate=gate,
+                                    )
                                 )
-                            )
     return out
 
 
@@ -200,6 +214,7 @@ GENES = {
         "grvw": (1, 2, 4),
         "vw": (1, 2, 4),
         "pgr": (1, 2),
+        "gate": (0, 1, 2, 4),  # AssertSizeGreaterThan at this many macro tiles per side
     },
 }
 
@@ -1114,9 +1129,6 @@ def synthesize(
         )
         if passed or round_ == synth.targets["hole_rounds"]:
             rounds[-1]["stop"] = "certificate passes" if passed else "hole rounds exhausted"
-            break
-        if synth.mode != "mi" and not synth.bands:
-            rounds[-1]["stop"] = "the runtime's fallback order cannot use more kernels"
             break
         # Uncovered sizes first (up to half the slots), then the worst regret holes.
         covered_slots = 64 - min(32, len(hunt["uncovered_holes"]))

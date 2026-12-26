@@ -206,6 +206,9 @@ def test_seeds_and_moves_reach_narrow_reads_and_large_vector_tiles():
     groups = {tuple(mac_params(g)["WorkGroup"][:2]) for g in mac}
     assert (16, 16) in groups
     assert max(g["tt0"] * g["tt1"] for g in mac) >= 128
+    gated = mac_params(dict(mac[0], tt0=8, tt1=8, wg0=16, wg1=16, gate=2))
+    assert gated["AssertSizeGreaterThan"] == {0: 255, 1: 255}  # two 128-wide tiles per side
+    assert "AssertSizeGreaterThan" not in mac_params(dict(mac[0], gate=0))
 
 
 def test_vector_rate_rewards_register_blocking():
@@ -219,7 +222,7 @@ def test_vector_rate_rewards_register_blocking():
     )
     rate = lambda tile: Synthesis.vector_rate(fake, {"ThreadTile": tile})  # noqa: E731
     assert rate([1, 2]) < rate([4, 4]) < rate([8, 8]) <= 1.0
-    assert rate([16, 8]) == 1.0
+    assert rate([16, 16]) > 0.99 and rate([16, 8]) < 0.7  # 64 LDS bytes per clock per CU
 
 
 def test_narrow_read_kernels_serve_only_sizes_too_small_for_wide_reads():
