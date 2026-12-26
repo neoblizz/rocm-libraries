@@ -222,6 +222,24 @@ def test_vector_rate_rewards_register_blocking():
     assert rate([16, 8]) == 1.0
 
 
+def test_narrow_read_kernels_serve_only_sizes_too_small_for_wide_reads():
+    from types import SimpleNamespace
+
+    from kintsugi.advisor.zeroshot.synth import Synthesis
+
+    def limits(a, trans_a, trans_b):
+        fake = SimpleNamespace(
+            types=SimpleNamespace(a=a, b=a),
+            logic_type={"TransposeA": trans_a, "TransposeB": trans_b},
+        )
+        return Synthesis.narrow_limits(fake)
+
+    assert limits("H", False, False) == {0: 8}  # NN: M leads A
+    assert limits("H", False, True) == {0: 8, 1: 8}  # NT: M leads A, N leads B
+    assert limits("H", True, True) == {1: 8}  # TT: N leads B
+    assert limits("F8", True, False) == {0: 16, 1: 16}  # TN: nothing leads; only tiny sizes
+
+
 # --- the library-free MCP server -------------------------------------------------------------
 
 

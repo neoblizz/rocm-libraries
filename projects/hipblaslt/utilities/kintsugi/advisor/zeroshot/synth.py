@@ -382,11 +382,33 @@ class Synthesis:
         lds_fma_per_clock = LDS_BYTES_PER_CLOCK * t0 * t1 / ((t0 + t1) * element)
         return min(1.0, lds_fma_per_clock / fma_per_clock)
 
+    def narrow_limits(self):
+        """Where a narrow-read WMMA kernel may serve: a leading free size below a full vector.
+
+        Origami's latency does not see the global read width, so a narrow copy of a tile ties
+        with the wide one and the runtime's tie-break cannot tell them apart. Narrow kernels
+        exist to serve M or N of 1 (LeadingFree0/1SizesGreaterOrEqual), so they carry
+        AssertAnySizeLessThan on the leading free sizes at the 16-byte vector width.
+        """
+        width = max(
+            1,
+            16
+            // max(models.TYPE_BYTES.get(self.types.a, 2), models.TYPE_BYTES.get(self.types.b, 2)),
+        )
+        trans_a = bool(self.logic_type.get("TransposeA"))
+        trans_b = bool(self.logic_type.get("TransposeB"))
+        leading = [index for index, lead in ((0, not trans_a), (1, trans_b)) if lead] or [0, 1]
+        return {index: width for index in leading}
+
     def add(self, genomes):
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
         params = [
             mi_params(g, self.instruction) if self.mode == "mi" else mac_params(g) for g in genomes
         ]
+        if self.mode == "mi":
+            for genome, item in zip(genomes, params):
+                if genome.get("grvw"):
+                    item["AssertAnySizeLessThan"] = self.narrow_limits()
         certificates = self.oracle.derive_many(params)
         new, rows = [], []
         for genome, certificate in zip(genomes, certificates):
