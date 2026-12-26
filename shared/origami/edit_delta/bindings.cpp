@@ -6,9 +6,12 @@
 #include <exception>
 #include <initializer_list>
 #include <limits>
+#include <optional>
+#include <vector>
 
 #include "origami/edit_delta.hpp"
 #include "origami/gemm.hpp"
+#include "origami/origami.hpp"
 #include "origami/simulator/tensilelite/formocast_simulator.hpp"
 
 namespace nb = nanobind;
@@ -25,6 +28,20 @@ hardware_t profile(const std::string& name) {
   if (name == "gfx1201")
     return hardware_t::get_hardware_for_arch(arch::gfx1201, 64, 131072, 524288, 8388608, 2970000);
   throw nb::value_error("unsupported hardware profile");
+}
+
+// The hardware the hipBLASLt runtime ranks with: hardware_t::get_hardware_for_properties applied
+// to the device properties HIP reports for the target (multiProcessorCount in WGPs on RDNA,
+// sharedMemPerBlock, l2CacheSize, clockRate and memoryClockRate). These are device properties, not
+// performance data. A target without a recorded property set uses its nominal profile.
+hardware_t runtime_profile(const std::string& name) {
+  using arch = hardware_t::architecture_t;
+  if (name == "gfx1201") {
+    // 32 WGPs (64 CUs), 64 KiB LDS per workgroup, 8 MiB L2, SCLK 2400 MHz, MCLK 1258 MHz.
+    const auto constants = hardware_t::get_arch_constants(arch::gfx1201, std::nullopt, 64);
+    return hardware_t(arch::gfx1201, 64, 65536, 524288, constants, 1, 8388608, 2.4, 1.258);
+  }
+  return profile(name);
 }
 
 nb::dict hardware_profile(const std::string& arch) {
@@ -93,10 +110,10 @@ problem_t make_problem(const nb::dict& shape, const nb::dict& type) {
 
 config_t make_config(const nb::dict& solution, const nb::dict& type) {
   config_t config;
-  config.index           = nb::cast<size_t>(solution["SolutionIndex"]);
-  config.mt              = {nb::cast<size_t>(solution["MacroTile0"]),
-                            nb::cast<size_t>(solution["MacroTile1"]),
-                            nb::cast<size_t>(solution["DepthU"])};
+  config.index = nb::cast<size_t>(solution["SolutionIndex"]);
+  config.mt    = {nb::cast<size_t>(solution["MacroTile0"]),
+                  nb::cast<size_t>(solution["MacroTile1"]),
+                  nb::cast<size_t>(solution["DepthU"])};
   // A kernel without a matrix instruction (MatrixInstruction [] or [0, 0, 0]) is ranked by the
   // runtime with the dot2 lane widths {1, 1, 64} (TensileLite's makeOrigamiConfig).
   const auto instruction = nb::cast<nb::list>(solution["MatrixInstruction"]);
@@ -159,6 +176,91 @@ config_t make_config(const nb::dict& solution, const nb::dict& type) {
   params.unroll_major_lds_b        = field(solution, "UnrollMajorLDSB", -1);
   params.lds_transpose_read_a      = field(solution, "enableLDSTrA");
   params.lds_transpose_read_b      = field(solution, "enableLDSTrB");
+  return config;
+}
+
+// The config the runtime ranks a solution of an Origami (Prediction) library with: TensileLite's
+// makeOrigamiConfig (UtilsOrigami.hpp) field for field, plus the two fields the library loader
+// sets (Serialization/PredictionLibrary.hpp). Fields makeOrigamiConfig leaves out keep Origami's
+// defaults (grid selection k_split_aware, GlobalSplitU 1, ...), as at run time.
+config_t make_runtime_config(const nb::dict& solution) {
+  config_t config;
+  config.index           = field(solution, "SolutionIndex");
+  config.mt              = {nb::cast<size_t>(solution["MacroTile0"]),
+                            nb::cast<size_t>(solution["MacroTile1"]),
+                            nb::cast<size_t>(solution["DepthU"])};
+  const auto instruction = nb::cast<nb::list>(solution["MatrixInstruction"]);
+  config.mi              = {1, 1, 64};
+  if (nb::len(instruction) >= 3) {
+    const dim3_t mi = {nb::cast<size_t>(instruction[0]),
+                       nb::cast<size_t>(instruction[1]),
+                       nb::cast<size_t>(instruction[2])};
+    if (!(mi == dim3_t{0, 0, 0})) config.mi = mi;
+  } else if (nb::len(instruction) != 0) {
+    throw nb::value_error("expected an empty or complete MatrixInstruction");
+  }
+  const bool temporal = field(solution, "_HasTemporalHint") != 0;
+  auto hint           = [&](const char* name, bool load) {
+    const int value = field(solution, name);
+    return load ? (value == 1 || value == 3 ? 4 : 0) : (value == 1 ? 4 : 0);
+  };
+  config.hand_optimized_main_loop = field(solution, "UseCustomMainLoopSchedule") > 0;
+  config.subtile                  = field(solution, "UseSubtileImpl") != 0;
+  config.occupancy                = std::max(field(solution, "CUOccupancy"), 1);
+  config.workgroup_mapping        = field(solution, "WorkGroupMapping");
+  config.cache_hints_a  = temporal ? hint("TemporalHintA", true) : field(solution, "NonTemporalA");
+  config.cache_hints_b  = temporal ? hint("TemporalHintB", true) : field(solution, "NonTemporalB");
+  config.cache_hints_d  = temporal ? hint("TemporalHintD", false) : field(solution, "NonTemporalD");
+  config.workspace_size = std::numeric_limits<size_t>::max();
+  config.workspace_size_per_elem_c = field(solution, "_WorkspaceSizePerElemC");
+  config.stream_k                  = field(solution, "StreamK");
+  config.grvw_a                    = nb::cast<size_t>(solution["GlobalReadVectorWidthA"]);
+  config.grvw_b                    = nb::cast<size_t>(solution["GlobalReadVectorWidthB"]);
+  config.gwvw_d                    = nb::cast<size_t>(solution["StoreVectorWidth"]);
+  config.vector_width_a            = nb::cast<int>(solution["VectorWidthA"]);
+  config.vector_width_b            = nb::cast<int>(solution["VectorWidthB"]);
+  if (solution.contains("ClusterDim") && !solution["ClusterDim"].is_none()) {
+    const auto cluster = nb::cast<nb::list>(solution["ClusterDim"]);
+    config.cluster_dim = {nb::len(cluster) > 0 ? nb::cast<size_t>(cluster[0]) : 1,
+                          nb::len(cluster) > 1 ? nb::cast<size_t>(cluster[1]) : 1,
+                          nb::len(cluster) > 2 ? nb::cast<size_t>(cluster[2]) : 1};
+  }
+  tensile_params_t params;
+  params.local_split_u                 = field(solution, "LocalSplitU", 1);
+  params.direct_to_vgpr_a              = field(solution, "DirectToVgprA") != 0;
+  params.direct_to_vgpr_b              = field(solution, "DirectToVgprB") != 0;
+  params.direct_to_lds_a               = field(solution, "DirectToLdsA") != 0;
+  params.direct_to_lds_b               = field(solution, "DirectToLdsB") != 0;
+  params.wavefront_size                = nb::cast<int>(solution["WavefrontSize"]);
+  params.wave_group_m                  = nb::cast<int>(solution["MIWaveGroup"][0]);
+  params.wave_group_n                  = nb::cast<int>(solution["MIWaveGroup"][1]);
+  params.prefetch_global_read          = nb::cast<int>(solution["PrefetchGlobalRead"]);
+  params.buffer_load                   = field(solution, "BufferLoad", 1) != 0;
+  params.buffer_store                  = field(solution, "BufferStore", 1) != 0;
+  params.workgroup_mapping_xcc         = field(solution, "WorkGroupMappingXCC", 1);
+  params.workgroup_mapping_xcc_group   = field(solution, "WorkGroupMappingXCCGroup", -1);
+  params.one_lds_buffer                = field(solution, "1LDSBuffer") == 1;
+  params.source_swap                   = field(solution, "SourceSwap") != 0;
+  params.unroll_major_lds_a            = solution.contains("UnrollMajorLDSA")
+                                             ? static_cast<int>(field(solution, "UnrollMajorLDSA") != 0)
+                                             : -1;
+  params.unroll_major_lds_b            = solution.contains("UnrollMajorLDSB")
+                                             ? static_cast<int>(field(solution, "UnrollMajorLDSB") != 0)
+                                             : -1;
+  params.lds_transpose_read_a          = field(solution, "enableLDSTrA") != 0;
+  params.lds_transpose_read_b          = field(solution, "enableLDSTrB") != 0;
+  params.tdm_inst                      = field(solution, "TDMInst");
+  params.prefetch_gl2                  = field(solution, "PrefetchGL2");
+  params.prefetch_local_read           = field(solution, "PrefetchLocalRead", 1);
+  params.half_plr                      = field(solution, "HalfPLR");
+  params.multicast                     = field(solution, "Multicast") != 0;
+  params.adaptive_gemm                 = field(solution, "AdaptiveGemm");
+  params.temporal_hint_a               = temporal ? field(solution, "TemporalHintA") : -1;
+  params.temporal_hint_b               = temporal ? field(solution, "TemporalHintB") : -1;
+  params.temporal_hint_d               = temporal ? field(solution, "TemporalHintD") : -1;
+  params.tdm_fuse                      = field(solution, "TDMFuse");
+  params.stream_k_per_tile_extra_iters = field(solution, "_PerTileExtraIters") != 0;
+  config.backend                       = params;
   return config;
 }
 
@@ -263,8 +365,8 @@ nb::dict score_kernels(const std::string& name,
 // The latency the hipBLASLt runtime ranks a kernel of an Origami (Prediction) library with:
 // rank_configs_analytical's compute_ranked_latency, which refuses a tile that does not fit in
 // LDS and otherwise takes compute_total_latency, without the edit scorer's launch checks. The
-// grid is the kernel's own data-parallel grid: an automatic split (GlobalSplitU -1 or 0) is
-// ranked unsplit, as the runtime ranks it.
+// config is the runtime's (make_runtime_config) and the hardware is the runtime's
+// properties-based profile (runtime_profile), so the ranking is the runtime's ranking.
 nb::dict rank_latency(const std::string& arch,
                       const nb::dict& type,
                       const nb::dict& solution,
@@ -273,16 +375,14 @@ nb::dict rank_latency(const std::string& arch,
   output["us"]       = nb::none();
   output["mi_known"] = false;
   try {
-    const auto hardware = profile(arch);
+    const auto hardware = runtime_profile(arch);
     check_compute_units(solution, hardware);
     const auto problem = make_problem(shape, type);
-    auto config        = make_config(solution, type);
+    const auto config  = make_runtime_config(solution);
     // Whether the hardware profile knows this matrix instruction for the type: an unknown one
     // is costed with a placeholder latency, so its score says nothing about the kernel.
     const auto known   = hardware.get_valid_matrix_instructions(problem.mi_dtype);
     output["mi_known"] = std::find(known.begin(), known.end(), config.mi) != known.end();
-    if (config.occupancy < 1) config.occupancy = 1;
-    if (config.tensile().global_split_u <= 0) config.tensile().global_split_u = 1;
     if (!gemm::check_lds_capacity(
             hardware, config.mt, gemm::lds_dtype_a(problem, hardware), problem.b_dtype)) {
       output["status"] = "rejected";
@@ -306,10 +406,39 @@ nb::dict rank_latency(const std::string& arch,
   return output;
 }
 
+// The order origami::rank_configs (analytical) lists ``solutions`` in for one problem, with the
+// runtime's configs and hardware: indexes into ``solutions`` and their latencies. Used to test
+// that the Python replay of the runtime's order (scoring.runtime_order) is exact.
+nb::list rank_order(const std::string& arch,
+                    const nb::dict& type,
+                    const nb::list& solutions,
+                    const nb::dict& shape) {
+  const auto hardware = runtime_profile(arch);
+  const auto problem  = make_problem(shape, type);
+  std::vector<config_t> configs;
+  for (size_t i = 0; i < nb::len(solutions); ++i) {
+    auto config  = make_runtime_config(nb::cast<nb::dict>(solutions[i]));
+    config.index = i;
+    configs.push_back(config);
+  }
+  memoize_non_temporal_availability(configs);
+  const auto ranked = rank_configs(problem, hardware, configs, rank_options_t{});
+  nb::list out;
+  for (const auto& result : ranked) {
+    nb::list item;
+    item.append(result.config.index);
+    item.append(result.latency);
+    out.append(item);
+  }
+  return out;
+}
+
 }  // namespace
 
 NB_MODULE(_origami_edit_delta, module) {
   module.def("rank_latency", &rank_latency);
+  module.def("rank_order", &rank_order);
+  module.attr("RANK_PARITY") = 2;
   module.def("score", &score_edit);
   module.def("score_kernels", &score_kernels);
   module.def("hardware_profile", &hardware_profile);

@@ -23,6 +23,9 @@ from pathlib import Path
 
 import numpy as np
 
+# The binding generation the synthesis needs: runtime config, runtime hardware and rank_order.
+RANK_PARITY = 2
+
 ACCUMULATION = {
     None: 0,
     "None": 0,
@@ -52,11 +55,52 @@ def native_module(executable=None):
     )
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
-    if not hasattr(module, "rank_latency"):
+    if getattr(module, "RANK_PARITY", 0) < RANK_PARITY or not hasattr(module, "rank_order"):
         raise ValueError(
-            f"{candidates[0]} predates rank_latency: rebuild origami-score from shared/origami"
+            f"{candidates[0]} predates the runtime-parity rank_latency/rank_order bindings: "
+            "rebuild origami-score from shared/origami"
         )
     return module, str(candidates[0])
+
+
+def probe_native(executable=None, arch="gfx1201"):
+    """Whether the scorer's native module can serve zero-shot synthesis, by calling it.
+
+    Returns ``{"available", "module", "detail"}``. Presence of the executable is not enough: an
+    older module lacks the runtime-parity entry points, and that is reported as unavailable.
+    """
+    try:
+        module, path = native_module(executable)
+        result = module.rank_latency(
+            arch,
+            {"DataType": 4, "DestDataType": 4, "ComputeDataType": 0},
+            {
+                "MacroTile0": 64,
+                "MacroTile1": 64,
+                "DepthU": 32,
+                "MatrixInstruction": [16, 16, 16, 1],
+                "GlobalReadVectorWidthA": 8,
+                "GlobalReadVectorWidthB": 8,
+                "StoreVectorWidth": 4,
+                "VectorWidthA": 1,
+                "VectorWidthB": 1,
+                "WavefrontSize": 32,
+                "MIWaveGroup": [2, 2],
+                "PrefetchGlobalRead": 2,
+                "CUOccupancy": 1,
+                "WorkGroupMapping": 8,
+                "CUCount": None,
+            },
+            {"m": 1024, "n": 1024, "k": 1024, "batch": 1},
+        )
+    except Exception as error:  # noqa: BLE001 - reported, never raised
+        return {"available": False, "module": None, "detail": str(error)}
+    ok = result.get("status") == "ok" and "mi_known" in result
+    return {
+        "available": bool(ok),
+        "module": path,
+        "detail": "" if ok else f"rank_latency probe returned {result}",
+    }
 
 
 def runtime_fields(solution):
@@ -74,6 +118,8 @@ def runtime_fields(solution):
     except (KeyError, TypeError, ValueError):
         fields["StreamK"] = 0
     fields["_GlobalAccumulation"] = ACCUMULATION.get(fields.get("_GlobalAccumulation"), 0)
+    support = fields.get("InternalSupportParams") or {}
+    fields["_PerTileExtraIters"] = int(bool(support.get("SupportStreamKPerTileExtraIters", False)))
     return fields
 
 
@@ -106,19 +152,36 @@ class RuntimeScorer:
             return result["us"], None
         return None, result["detail"] or result["status"]
 
-    def matrix(self, solutions, shapes):
-        """Latency array (kernels x sizes), ``inf`` where the model rejects; and the reasons."""
+    def matrix(self, solutions, shapes, require_known=False):
+        """Latency array (kernels x sizes), ``inf`` where the model rejects; and the reasons.
+
+        With ``require_known`` a latency computed for a matrix instruction the hardware profile
+        does not know (a placeholder cost) is treated as no score.
+        """
         prepared = [runtime_fields(solution) for solution in solutions]
         out = np.full((len(prepared), len(shapes)), np.inf)
         reasons = {}
         for row, solution in enumerate(prepared):
             for column, shape in enumerate(shapes):
-                value, why = self.latency(solution, shape)
-                if value is None:
-                    reasons[why] = reasons.get(why, 0) + 1
+                self.calls += 1
+                result = self.native.rank_latency(self.arch, self.problem_type, solution, shape)
+                if result["status"] != "ok":
+                    why = result["detail"] or result["status"]
+                elif require_known and not result.get("mi_known"):
+                    why = "matrix instruction unknown to the hardware profile"
                 else:
-                    out[row, column] = value
+                    out[row, column] = result["us"]
+                    continue
+                reasons[why] = reasons.get(why, 0) + 1
         return out, reasons
+
+    def native_order(self, solutions, shape):
+        """origami::rank_configs' own order of ``solutions`` at ``shape`` (indexes)."""
+        prepared = [runtime_fields(solution) for solution in solutions]
+        return [
+            int(item[0])
+            for item in self.native.rank_order(self.arch, self.problem_type, prepared, shape)
+        ]
 
 
 def admits(solutions, shapes, problem_type):
@@ -141,7 +204,7 @@ def admits(solutions, shapes, problem_type):
     return out
 
 
-def runtime_order(latency_column, intensities, buffer_rank, sizes, problem):
+def runtime_order(latency_column, intensities, buffer_rank, sizes, problem, occupancy=None, cus=64):
     """The order ``rank_configs_analytical`` lists kernels in for one problem (indexes).
 
     Scored kernels by latency, ties (equal within 1e-9) by buffer preference, tile arithmetic
@@ -183,16 +246,38 @@ def runtime_order(latency_column, intensities, buffer_rank, sizes, problem):
             # The dimension sort, then the final larger-tile sort that decides all but exact
             # macro-tile ties (rank_configs_analytical applies them in this order).
             same.sort(key=dimension)
-            same.sort(key=lambda index: (-sizes[index][0], -sizes[index][1], -sizes[index][2]))
+
+            def occupancy_fit(index):
+                # Bit-identical macro tiles: the occupancy closest to the grid's waves per CU.
+                if occupancy is None:
+                    return 0.0
+                mt_m, mt_n, _ = sizes[index]
+                tiles = (
+                    -(-m // max(mt_m, 1)) * -(-n // max(mt_n, 1)) * max(problem.get("batch", 1), 1)
+                )
+                need = min(max(math.ceil(tiles / max(cus, 1)), 1.0), 4.0)
+                return abs(max(occupancy[index], 1) - need)
+
+            same.sort(
+                key=lambda index: (
+                    -sizes[index][0],
+                    -sizes[index][1],
+                    -sizes[index][2],
+                    occupancy_fit(index),
+                )
+            )
             tied = same + others
         valid = tied + rest
     invalid.sort(key=lambda index: -intensities[index])
     return valid + invalid
 
 
-def runtime_pick(latency, admitted, intensities, buffer_rank, sizes, shapes, members):
+def runtime_pick(
+    latency, admitted, intensities, buffer_rank, sizes, shapes, members, occupancy=None
+):
     """For each size, the kernel of ``members`` the runtime launches (or -1)."""
     members = list(members)
+    sub_occupancy = None if occupancy is None else [occupancy[k] for k in members]
     picks = np.full(len(shapes), -1, dtype=int)
     if not members:
         return picks
@@ -200,7 +285,9 @@ def runtime_pick(latency, admitted, intensities, buffer_rank, sizes, shapes, mem
     sub_buffer = [buffer_rank[k] for k in members]
     sub_sizes = [sizes[k] for k in members]
     for column, shape in enumerate(shapes):
-        order = runtime_order(latency[members, column], sub_intensity, sub_buffer, sub_sizes, shape)
+        order = runtime_order(
+            latency[members, column], sub_intensity, sub_buffer, sub_sizes, shape, sub_occupancy
+        )
         for position in order:
             kernel = members[position]
             if admitted[kernel, column]:

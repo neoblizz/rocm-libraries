@@ -631,11 +631,17 @@ class Handlers:
             },
         }
         if self._library_free():
+            from ..advisor.zeroshot.scoring import probe_native
+
+            # The zero-shot path needs the scorer's runtime-parity entry points: call them.
+            native = probe_native(scorer)
+            origami["zero_shot_native"] = native
             result["modes"] = {
                 "analytical": {"available": False, "needs": "the logic tree"},
                 "gpu": {"available": False, "needs": "the logic tree"},
                 "library": {
-                    "available": generator["available"] and has_scorer,
+                    "available": generator["available"] and native["available"],
+                    "scorer_detail": native["detail"],
                     "source": "zero-shot",
                     "needs": "TensileLite's generator and origami-score",
                     "writes": "Origami (Prediction) logic YAML, one per data type and layout, "
