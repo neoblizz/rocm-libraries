@@ -351,12 +351,22 @@ class Synthesis:
     def make_sizes(self):
         train = shape_module.sobol(512, self.seed) + shape_module.boundary_strata(self.seed, 32)
         self.train = self._annotate(shape_module.dedupe(train))
+        # The splits are disjoint after integer rounding: held-out sizes are never trained on,
+        # and validation sizes are neither.
         self.heldout = self._annotate(
-            shape_module.dedupe(shape_module.sobol(1024, self.seed + 7919, stratum="heldout"))
+            shape_module.exclude(
+                shape_module.dedupe(shape_module.sobol(1024, self.seed + 7919, stratum="heldout")),
+                self.train,
+            )
         )
         # Sizes that choose a MAC library's band count; never the held-out ones.
         self.validation = self._annotate(
-            shape_module.dedupe(shape_module.sobol(512, self.seed + 31337, stratum="validation"))
+            shape_module.exclude(
+                shape_module.dedupe(
+                    shape_module.sobol(512, self.seed + 31337, stratum="validation")
+                ),
+                self.train + self.heldout,
+            )
         )
 
     # --- scoring ---------------------------------------------------------------------------
@@ -369,7 +379,10 @@ class Synthesis:
         solutions = [self._stored(item) for item in certificates]
         admitted = admits(solutions, shape_module.to_problems(shapes), self.logic_type)
         if self.mode == "mi":
-            latency, reasons = self.scorer.matrix(solutions, shape_module.to_problems(shapes))
+            # A placeholder cost for an instruction the profile does not know is no score.
+            latency, reasons = self.scorer.matrix(
+                solutions, shape_module.to_problems(shapes), require_known=True
+            )
             model = latency
         else:
             latency, reasons = self.scorer.matrix(solutions, shape_module.to_problems(shapes))
@@ -624,6 +637,7 @@ class Synthesis:
             for k in frontier
         ]
         intensity = [tile_intensity(self.kernels[k].state) for k in frontier]
+        occupancy = self.order_inputs(frontier)[2]
         buffer = [0] * len(frontier)
         lat = self.lat[frontier]
         adm = self.adm[frontier]
@@ -636,7 +650,9 @@ class Synthesis:
                 if candidate in chosen:
                     continue
                 members = chosen + [candidate]
-                picks = runtime_pick(lat, adm, intensity, buffer, sizes, problems, members)
+                picks = runtime_pick(
+                    lat, adm, intensity, buffer, sizes, problems, members, occupancy=occupancy
+                )
                 f = np.array([E[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
                 if float(np.mean(f)) > best_value + 1e-4:
                     best, best_value, best_f = candidate, float(np.mean(f)), f
@@ -831,6 +847,7 @@ class Synthesis:
             sizes,
             shape_module.to_problems(self.validation),
             local,
+            occupancy=self.order_inputs(frontier)[2],
         )
         f = np.array([E_val[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])[ok]
         return {
@@ -854,6 +871,36 @@ class Synthesis:
 
     # --- verification and holes ----------------------------------------------------------------
 
+    def order_inputs(self, rows):
+        """Macro tiles, tile intensities and occupancies of ``rows``: the runtime's tie-breaks."""
+        states = [self.kernels[k].state for k in rows]
+        sizes = [(s["MacroTile0"], s["MacroTile1"], s["DepthU"]) for s in states]
+        intensity = [tile_intensity(s) for s in states]
+        occupancy = [max(1, int(s.get("CUOccupancy", 1) or 1)) for s in states]
+        return sizes, intensity, occupancy
+
+    def dispatched_train(self, chosen_rows, frontier):
+        """Efficiency at the training sizes of the kernel the runtime dispatches from the set."""
+        sizes, intensity, occupancy = self.order_inputs(frontier)
+        position = {k: i for i, k in enumerate(frontier)}
+        local = [position[k] for k in chosen_rows]
+        lat, adm, util = self.lat[frontier], self.adm[frontier], self.util[frontier]
+        picks = runtime_pick(
+            lat,
+            adm,
+            intensity,
+            [0] * len(frontier),
+            sizes,
+            shape_module.to_problems(self.train),
+            local,
+            occupancy=occupancy,
+        )
+        best = util.max(axis=0)
+        servable = best > 0
+        got = np.array([util[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
+        f = np.where(servable, got / np.where(servable, best, 1.0), 0.0)
+        return f, servable, picks
+
     def regret_on(self, shapes, chosen_rows, frontier):
         """Regret of the chosen set at ``shapes`` against the frontier's best there."""
         certificates = [self.kernels[k] for k in frontier]
@@ -861,42 +908,42 @@ class Synthesis:
         best = utility.max(axis=0)
         position = {k: i for i, k in enumerate(frontier)}
         local = [position[k] for k in chosen_rows]
-        if self.mode == "mi":
-            got = utility[local].max(axis=0)
-        else:
-            sizes = [
-                (
-                    self.kernels[k].state["MacroTile0"],
-                    self.kernels[k].state["MacroTile1"],
-                    self.kernels[k].state["DepthU"],
-                )
-                for k in frontier
-            ]
-            intensity = [tile_intensity(self.kernels[k].state) for k in frontier]
-            if self.bands:
-                admitted = admitted.copy()
-                admitted[local] &= self.band_mask(list(chosen_rows), shapes)
-            picks = runtime_pick(
-                latency,
-                admitted,
-                intensity,
-                [0] * len(frontier),
-                sizes,
-                shape_module.to_problems(shapes),
-                local,
-            )
-            got = np.array([utility[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
+        # The kernel the runtime dispatches from the set (its order and the size predicates),
+        # for MI and MAC libraries alike; the best member's efficiency is kept for comparison.
+        sizes, intensity, occupancy = self.order_inputs(frontier)
+        if self.bands:
+            admitted = admitted.copy()
+            admitted[local] &= self.band_mask(list(chosen_rows), shapes)
+        picks = runtime_pick(
+            latency,
+            admitted,
+            intensity,
+            [0] * len(frontier),
+            sizes,
+            shape_module.to_problems(shapes),
+            local,
+            occupancy=occupancy,
+        )
+        got = np.array([utility[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
         servable = best > 0
+        self.last_member_best = utility[local].max(axis=0) if local else np.zeros(len(shapes))
+        # A size the frontier serves but the chosen set does not is a regret-1 size (served
+        # by nothing at run time), counted separately as ``unserved``.
+        self.last_unserved = int((servable & (picks < 0)).sum())
         regret = np.where(servable, 1.0 - got / np.where(servable, best, 1.0), np.nan)
         return regret, servable, got, best
 
     def hunt(self, chosen_rows, frontier, count=4096, refine_top=24):
         """Adversarial search for the worst regret: dense Sobol, then local refinement."""
+        reserved = self.heldout + self.validation
         dense = self._annotate(
-            shape_module.dedupe(
-                shape_module.sobol(
-                    count, self.seed + 104729 + len(self.train), stratum="adversarial"
-                )
+            shape_module.exclude(
+                shape_module.dedupe(
+                    shape_module.sobol(
+                        count, self.seed + 104729 + len(self.train), stratum="adversarial"
+                    )
+                ),
+                reserved,
             )
         )
         regret, servable, _, _ = self.regret_on(dense, chosen_rows, frontier)
@@ -920,7 +967,8 @@ class Synthesis:
                     shape[axis] = int(min(shape_module.BOX[axis][1], max(1, base[axis] + delta)))
                     shape["stratum"] = "adversarial-refine"
                     local.append(shape)
-        local = self._annotate(shape_module.dedupe(local))
+        # One sample: refinements that repeat a dense size or a reserved size are dropped.
+        local = self._annotate(shape_module.exclude(shape_module.dedupe(local), dense + reserved))
         regret2, servable2, _, _ = (
             self.regret_on(local, chosen_rows, frontier)
             if local
@@ -940,6 +988,7 @@ class Synthesis:
         if uncovered:
             worst = 1.0
         return {
+            "unique_holes": len({shape_module.key(h) for h in holes}),
             "searched": len(shapes),
             "worst": worst,
             "holes": holes,
@@ -1043,9 +1092,11 @@ def synthesize(
     }
     if synth.mode == "mac":
         record["origami_unscoreable"] = {
-            "reason": "the target has no matrix instruction for this type; Origami's runtime "
-            "model rejects every kernel without one (is_config_feasible: dot2 only for M < 3), "
-            "so the runtime launches by its fallback order (tile arithmetic intensity)",
+            "reason": "the target has no matrix instruction for this type; Origami has no "
+            "validated vector-FMA cost: its runtime model rejects a kernel without one except "
+            "at M < 3 (dot2 lanes), where it returns a latency the runtime ranks by; elsewhere "
+            "the runtime launches by its fallback order (tile arithmetic intensity). The "
+            "dispatch replay models both; the utility is the advisor roofline",
             "selection_model": "advisor roofline (explicit, not Origami), chosen under the "
             "runtime's fallback order",
         }
@@ -1077,19 +1128,38 @@ def synthesize(
     choice = synth.choose(frontier)
     for round_ in range(synth.targets["hole_rounds"] + 1):
         rows = choice["rows"]
-        heldout, servable, _, _ = synth.regret_on(synth.heldout, rows, frontier)
-        held = selection.stats(
-            1 - heldout[servable], [s["regime"] for s, ok in zip(synth.heldout, servable) if ok]
+        heldout, servable, _, held_best = synth.regret_on(synth.heldout, rows, frontier)
+        held_unserved = synth.last_unserved
+        member = np.where(
+            servable, 1.0 - synth.last_member_best / np.where(servable, held_best, 1.0), np.nan
+        )
+        held_regimes = [s["regime"] for s, ok in zip(synth.heldout, servable) if ok]
+        held = selection.stats(1 - heldout[servable], held_regimes)
+        held_member = selection.stats(1 - member[servable], held_regimes)
+        train_f, train_servable, _ = synth.dispatched_train(rows, frontier)
+        train = selection.stats(
+            train_f[train_servable],
+            [s["regime"] for s, ok in zip(synth.train, train_servable) if ok],
         )
         hunt = synth.hunt(rows, frontier)
+        hunt_unserved = synth.last_unserved
         uncovered = [s for s, ok in zip(synth.heldout, servable) if not ok]
         rounds.append(
             {
                 "round": round_,
                 "kernels": len(rows),
                 "frontier": len(frontier),
-                "train_regret": choice["train_regret"]["all"],
+                "train_regret": train["all"],
+                "train_regimes_failing": selection.meets(
+                    train, synth.targets["worst"], synth.targets["p95"]
+                ),
                 "heldout_regret": held["all"],
+                "heldout_regimes": held["regimes"],
+                # regret if the runtime always launched the set's best member (no dispatch error)
+                "heldout_regret_best_member": held_member["all"],
+                "heldout_unserved_by_set": held_unserved,
+                "adversarial_unserved_by_set": hunt_unserved,
+                "adversarial_unique_holes": hunt["unique_holes"],
                 "heldout_regimes_failing": selection.meets(
                     held, synth.targets["worst"], synth.targets["p95"]
                 ),
@@ -1115,24 +1185,48 @@ def synthesize(
             }
         )
         say(
-            f"round {round_}: {len(rows)} kernels, held-out worst regret {held['all']['worst']:.3f}, "
+            f"round {round_}: {len(rows)} kernels, held-out worst regret {(held['all'] or {}).get('worst', float('nan')):.3f}, "
             f"adversarial worst {hunt['worst']:.3f}, {len(hunt['holes'])} holes, "
             f"uncovered {choice['train_regret']['unservable_sizes']} train / {len(uncovered)} "
             f"held-out / {hunt['uncovered']} adversarial"
         )
-        passed = (
-            not hunt["holes"]
-            and not hunt["uncovered"]
-            and not uncovered
-            and not choice["train_regret"]["unservable_sizes"]
-            and held["all"]["worst"] <= synth.targets["worst"] + 1e-12
+        verdict_ = selection.certificate_verdict(
+            train=train,
+            heldout=held,
+            targets=synth.targets,
+            uncovered={
+                "train (frontier)": choice["train_regret"]["unservable_sizes"],
+                "heldout (frontier)": len(uncovered),
+                "adversarial (frontier)": hunt["uncovered"],
+                "heldout (selected set)": held_unserved,
+                "adversarial (selected set)": hunt_unserved,
+            },
+            holes_above_target=hunt["unique_holes"],
         )
-        if passed or round_ == synth.targets["hole_rounds"]:
-            rounds[-1]["stop"] = "certificate passes" if passed else "hole rounds exhausted"
+        rounds[-1]["certificate_reasons"] = verdict_["reasons"]
+        passed = verdict_["passes"]
+        if passed:
+            rounds[-1]["stop"] = "certificate passes"
             break
+        if round_ == synth.targets["hole_rounds"]:
+            rounds[-1]["stop"] = "resource cutoff: hole rounds exhausted (certificate fails)"
+            break
+        if round_ >= 2 and len(rounds) >= 3:
+            recent = [r["adversarial_worst_regret"] for r in rounds[-3:]]
+            if min(recent[1:]) > recent[0] - 1e-3:
+                rounds[-1]["stop"] = "no progress: adversarial worst regret flat for 2 rounds"
+                break
         # Uncovered sizes first (up to half the slots), then the worst regret holes.
         covered_slots = 64 - min(32, len(hunt["uncovered_holes"]))
-        holes = hunt["uncovered_holes"][:32] + hunt["holes"][:covered_slots]
+        # Unique sizes not already trained on (a repeated size would only re-weight it).
+        holes = shape_module.exclude(
+            shape_module.dedupe(hunt["uncovered_holes"][:32] + hunt["holes"]), synth.train
+        )
+        holes = holes[: 32 + covered_slots]
+        rounds[-1]["feedback_sizes"] = [
+            {k: h[k] for k in ("m", "n", "k", "regime", "stratum")} | {"regret": h["regret"]}
+            for h in holes
+        ]
         before = len(synth.kernels)
         synth.add_sizes(holes)
         focus = {}
@@ -1142,11 +1236,16 @@ def synthesize(
                 if hole["regime"] == hole_regime:
                     mask[len(synth.train) - len(holes) + offset] = True
             focus["hole:" + hole_regime] = mask
-        synth.map_elites(max(8, generations // 4), offspring, focus=focus)
+        focused, _ = synth.map_elites(max(8, generations // 4), offspring, focus=focus)
         rounds[-1]["new_kernels_from_hole_search"] = len(synth.kernels) - before
-        new_frontier = synth.frontier({"all": frontier})
+        # The focused elites join the frontier (and so the regret reference).
+        new_frontier = synth.frontier({"all": frontier, **focused})
+        rounds[-1]["focused_elites"] = len(
+            {k for members in focused.values() for k in members} - set(frontier)
+        )
         if len(synth.kernels) == before and set(new_frontier) == set(frontier):
             rounds[-1]["stop"] = "stalled: hole-targeted search found no new kernel"
+            break
         frontier = sorted(set(new_frontier) | set(frontier))
         choice = synth.choose(frontier)
     record["rounds"] = rounds
@@ -1205,10 +1304,16 @@ def synthesize(
     final = rounds[-1]
     record["certificate"] = {
         "passes": final.get("stop") == "certificate passes",
+        "reasons": final.get("certificate_reasons", []),
+        "stop": final.get("stop"),
+        "regret_of": "the kernel the runtime dispatches (runtime-parity Origami order)",
+        "heldout_worst_best_member": (final.get("heldout_regret_best_member") or {}).get("worst"),
+        "train_worst": (final.get("train_regret") or {}).get("worst"),
+        "train_p95": (final.get("train_regret") or {}).get("p95"),
         "worst_target": synth.targets["worst"],
         "p95_target": synth.targets["p95"],
-        "heldout_worst": final["heldout_regret"]["worst"],
-        "heldout_p95": final["heldout_regret"]["p95"],
+        "heldout_worst": (final["heldout_regret"] or {}).get("worst"),
+        "heldout_p95": (final["heldout_regret"] or {}).get("p95"),
         "adversarial_worst": final["adversarial_worst_regret"],
         "residual_holes": final["holes_above_target"],
         "uncovered": {

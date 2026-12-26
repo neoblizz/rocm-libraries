@@ -121,8 +121,14 @@ def _worker(arch, label, layout, out_dir, deny, options):
     audit_path = Path(out_dir) / "audit" / f"{slug(label)}_{layout}.json"
     log = []
     started = time.time()
+    # Earlier jobs beside this one are denied: the worker reads back only its own job.
+    siblings = [
+        path
+        for path in guard_module.existing_children(Path(out_dir).parent, keep=[out_dir])
+        if Path(path).is_dir()
+    ]
     guard = guard_module.LibraryFree(
-        denied_roots=deny, allowed_roots=[out_dir], log_path=audit_path
+        denied_roots=[*deny, *siblings], allowed_roots=[out_dir], log_path=audit_path
     )
     with guard:
         try:
@@ -241,6 +247,24 @@ def build_all(arch, out_dir, *, deny=(), workers=None, progress=print, options=N
         if row["origami_scoreable"] is not None:
             entry["origami_scoreable"] = row["origami_scoreable"]
     audits = [r.get("library_free_audit") or {} for r in records]
+    audited = len(audits) == len(tasks) and all(
+        a.get("library_free") is True and Path(a.get("file", "")).is_file() for a in audits
+    )
+    if not audited:
+        # A missing or failed audit withdraws every library of the job: nothing is published
+        # whose synthesis cannot be shown library-free.
+        quarantine = out_dir / "withdrawn-audit"
+        quarantine.mkdir(exist_ok=True)
+        for record in records:
+            logic = record.get("logic_file")
+            if logic and Path(logic).is_file():
+                Path(logic).rename(quarantine / Path(logic).name)
+                record["logic_file"] = None
+                record["outcome"] = "withdrawn: library-free audit missing or failed"
+        rows = sorted(
+            (_summary(r) for r in records),
+            key=lambda r: order.get((r["type"], r["layout"]), 1 << 30),
+        )
     outcome = (
         "accepted"
         if rows and all(r["outcome"] == "accepted" for r in rows)
@@ -260,8 +284,7 @@ def build_all(arch, out_dir, *, deny=(), workers=None, progress=print, options=N
         "library_free": {
             "worker_audits": len(audits),
             "violations": sum(a.get("violations", 0) for a in audits),
-            "all_library_free": all(a.get("library_free") for a in audits)
-            and len(audits) == len(tasks),
+            "all_library_free": audited,
             "audit_dir": str(out_dir / "audit"),
         },
         "options": options,

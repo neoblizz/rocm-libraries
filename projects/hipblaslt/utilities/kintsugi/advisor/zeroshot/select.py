@@ -87,7 +87,12 @@ def minimum_cover(E, floor, time_limit=60.0):
     if ip.x is not None:
         result["integer_kernels"] = int(round(ip.fun))
         result["integer_status"] = "optimal" if ip.status == 0 else f"time limit ({ip.message})"
-        result["integer_bound"] = float(getattr(ip, "mip_dual_bound", ip.fun) or ip.fun)
+        # A zero dual bound is a bound; a missing one is unknown, never the incumbent.
+        dual = getattr(ip, "mip_dual_bound", None)
+        if ip.status == 0 and dual is None:
+            dual = ip.fun  # proven optimal: the incumbent is the bound
+        result["integer_bound"] = None if dual is None else float(dual)
+        result["integer_gap"] = None if dual is None else float(ip.fun - dual)
     else:
         result["integer_status"] = f"no solution ({ip.message})"
     return result
@@ -107,7 +112,8 @@ def stats(f, regimes, weights=None):
             "mean": float(np.mean(values)),
             "p95": float(np.quantile(values, 0.95)),
             "worst": float(np.max(values)),
-            "cvar95": float(np.mean(tail)),
+            # mean of the worst ceil(5% n) regrets (rounded upper-tail mean, not fractional CVaR)
+            "tail_mean_5pct": float(np.mean(tail)),
         }
 
     result = {"all": summary(regret), "regimes": {}}
@@ -118,6 +124,7 @@ def stats(f, regimes, weights=None):
 
 
 def meets(summary, worst_target, p95_target):
+    """Names of the regimes of ``summary`` whose worst or p95 regret misses its target."""
     failing = []
     for name, item in summary["regimes"].items():
         if item and (item["worst"] > worst_target + 1e-12 or item["p95"] > p95_target + 1e-12):
@@ -186,6 +193,41 @@ def certificate(E, weights, chosen):
         "upper_bound_same_size": bound,
         "certified_ratio": value / bound if bound > 0 else 1.0,
         "certified_gap": max(0.0, bound - value),
-        "greedy_guarantee": "1 - 1/e for the pure greedy prefix",
+        "greedy_guarantee": "none for the final sequence (the objective's weights change between "
+        "steps); the bound above is valid for any set of this size on the fixed matrix",
         "kernels": k,
     }
+
+
+def certificate_verdict(
+    *, train, heldout, targets, uncovered, holes_above_target, missing_scores=0
+):
+    """The one acceptance predicate of a zero-shot certificate, with every reason it fails.
+
+    ``train`` and ``heldout`` are ``stats`` summaries of the regret of the kernel the runtime
+    dispatches; both must exist and meet the worst and p95 targets overall and in every regime.
+    ``uncovered`` maps split name -> count of sizes no selected kernel serves; every count must be
+    zero, as must the adversarial holes above target and the sizes without a model score.
+    """
+    worst, p95 = targets["worst"], targets["p95"]
+    reasons = []
+    for name, summary in (("train", train), ("heldout", heldout)):
+        if not summary or not summary.get("all"):
+            reasons.append(f"{name}: empty split")
+            continue
+        overall = summary["all"]
+        if overall["worst"] > worst + 1e-12:
+            reasons.append(f"{name}: worst {overall['worst']:.4f} > {worst:g}")
+        if overall["p95"] > p95 + 1e-12:
+            reasons.append(f"{name}: p95 {overall['p95']:.4f} > {p95:g}")
+        failing = meets(summary, worst, p95)
+        if failing:
+            reasons.append(f"{name}: {len(failing)} regimes miss a target")
+    for name, count in sorted(uncovered.items()):
+        if count:
+            reasons.append(f"{name}: {count} sizes not served")
+    if holes_above_target:
+        reasons.append(f"adversarial: {holes_above_target} holes above the worst target")
+    if missing_scores:
+        reasons.append(f"{missing_scores} served sizes without a model score")
+    return {"passes": not reasons, "reasons": reasons}

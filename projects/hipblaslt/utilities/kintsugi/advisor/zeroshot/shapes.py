@@ -77,12 +77,11 @@ def boundary_strata(seed, per_stratum=48):
     out = []
     tiny = [1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33]
     for index in range(per_stratum):
-        small = tiny[index % len(tiny)]
+        # Every tiny value on both axes (index // len(tiny) varies the partner size).
+        small = tiny[(index // 2) % len(tiny)]
         big = halton(1, seed + 100 + index, (64, 64, 64), (32768, 32768, 32768), "")[0]
-        if index % 2:
-            out.append(_shape(small, big["n"], big["k"], "tiny_m"))
-        else:
-            out.append(_shape(big["m"], small, big["k"], "tiny_n"))
+        out.append(_shape(small, big["n"], big["k"], "tiny_m"))
+        out.append(_shape(big["m"], small, big["k"], "tiny_n"))
     primes = _primes(2, 16384, 3 * per_stratum, rng)
     for index in range(per_stratum):
         out.append(_shape(*primes[3 * index : 3 * index + 3], "prime"))
@@ -98,6 +97,16 @@ def boundary_strata(seed, per_stratum=48):
         k = int(side * (0.5 + rng.random()))
         out.append(_shape(side, side, k, "large_square"))
     return out
+
+
+def key(shape):
+    return (shape["m"], shape["n"], shape["k"], shape.get("batch", 1))
+
+
+def exclude(shapes, reserved):
+    """``shapes`` without any size of ``reserved`` (after integer rounding)."""
+    taken = {key(shape) for shape in reserved}
+    return [shape for shape in shapes if key(shape) not in taken]
 
 
 def dedupe(shapes):

@@ -56,9 +56,14 @@ def _path(argument):
     if isinstance(argument, int):
         return None  # a file descriptor: its path was checked when it was opened
     try:
-        return os.fspath(argument)
+        path = os.fspath(argument)
     except TypeError:
         return None
+    return os.fsdecode(path) if isinstance(path, bytes) else path
+
+
+def _inside(path, root):
+    return path == root or path.startswith(root + os.sep)
 
 
 class LibraryFree:
@@ -85,21 +90,45 @@ class LibraryFree:
     # --- rules ---------------------------------------------------------------------------
 
     def reason(self, path):
-        """Why ``path`` is denied, or None."""
+        """Why ``path`` is denied, or None.
+
+        The path is checked as written (made absolute) and as resolved through symbolic links,
+        so a link cannot lead into a denied root. Built library file names are denied
+        everywhere, allowed roots included. Between a denied and an allowed root the more
+        specific (deeper) one decides, so an earlier job inside the work directory stays denied.
+        """
+        if isinstance(path, bytes):
+            path = os.fsdecode(path)
         text = str(path)
         if not text:
             return None
         absolute = os.path.abspath(text)
-        if any(absolute == root or absolute.startswith(root + os.sep) for root in self.allowed):
+        candidates = [absolute]
+        try:
+            resolved = os.path.realpath(absolute)
+        except (OSError, ValueError):
+            resolved = absolute
+        if resolved != absolute:
+            candidates.append(resolved)
+        for candidate in candidates:
+            why = self._reason(candidate)
+            if why:
+                return why
+        return None
+
+    def _reason(self, absolute):
+        if DENIED_NAMES.match(os.path.basename(absolute)):
+            return "a built kernel library file"
+        allowed = max((len(r) for r in self.allowed if _inside(absolute, r)), default=-1)
+        denied = [r for r in self.denied if _inside(absolute, r)]
+        deepest = max(denied, key=len, default=None)
+        if deepest is not None and len(deepest) > allowed:
+            return f"inside the denied library root {deepest}"
+        if allowed >= 0:
             return None
-        for root in self.denied:
-            if absolute == root or absolute.startswith(root + os.sep):
-                return f"inside the denied library root {root}"
         for fragment in DENIED_FRAGMENTS:
             if fragment in absolute + "/":
                 return f"a kernel library path ({fragment.strip('/')})"
-        if DENIED_NAMES.match(os.path.basename(absolute)):
-            return "a built kernel library file"
         return None
 
     # --- hook ----------------------------------------------------------------------------
@@ -201,3 +230,20 @@ def audit_trace(trace_lines, guard=None):
                 entry = {"call": call, "line": line.strip()[:400], "path": path, "reason": why}
                 (violations if call in _READS else metadata).append(entry)
     return {"lines": count, "paths": len(paths), "violations": violations, "metadata": metadata}
+
+
+def existing_children(directory, keep=()):
+    """Entries of ``directory`` that exist now (earlier jobs, caches), except ``keep``.
+
+    Called before a guard starts, so that the guard can deny what was there before the session:
+    a job may read only what it writes itself.
+    """
+    directory = Path(directory)
+    keep = {os.path.abspath(str(item)) for item in keep}
+    if not directory.is_dir():
+        return []
+    return sorted(
+        str(entry.resolve())
+        for entry in directory.iterdir()
+        if os.path.abspath(str(entry)) not in keep and str(entry.resolve()) not in keep
+    )

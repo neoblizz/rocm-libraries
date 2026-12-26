@@ -363,12 +363,15 @@ def main(argv=None):
     if not options.library_free:
         server.serve(sys.stdin.buffer, protocol)
         return 0
-    from ..advisor.zeroshot.guard import LibraryFree
-
     # The whole session is guarded: the logic tree (the operator's or the default one) and every
     # built library are refused; the work directory, where the jobs write, stays open.
+    from ..advisor.zeroshot.guard import LibraryFree, existing_children
+
+    # What the work directory held before this session (earlier jobs and their libraries) is
+    # denied too: a job reads back only what this session writes.
+    earlier = existing_children(server.work_dir)
     guard = LibraryFree(
-        denied_roots=[server.logic_root or os.environ.get("KINTSUGI_LOGIC_ROOT")],
+        denied_roots=[server.logic_root or os.environ.get("KINTSUGI_LOGIC_ROOT"), *earlier],
         allowed_roots=[server.work_dir],
         log_path=server.work_dir / "library-free-audit.json",
     )

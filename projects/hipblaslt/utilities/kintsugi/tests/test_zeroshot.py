@@ -56,13 +56,13 @@ def test_guard_refuses_library_paths_and_records_every_access(tmp_path):
     (denied / "lib.yaml").write_text("x: 1\n")
     mine = tmp_path / "out"
     mine.mkdir()
-    (mine / "TensileLibrary_mine.yaml").write_text("x: 1\n")
+    (mine / "gfx1201_mine.yaml").write_text("x: 1\n")
     plain = tmp_path / "plain.txt"
     plain.write_text("ok")
     audit = tmp_path / "audit.json"
     with guard.LibraryFree(denied_roots=[denied], allowed_roots=[mine], log_path=audit) as active:
         assert plain.read_text() == "ok"
-        assert (mine / "TensileLibrary_mine.yaml").read_text()  # the job's own directory
+        assert (mine / "gfx1201_mine.yaml").read_text()  # the job's own directory
         for path in (logic / "a.yaml", denied / "lib.yaml", tmp_path / "TensileLibrary.dat"):
             with pytest.raises(PermissionError):
                 open(path, "rb")
@@ -318,6 +318,8 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path):
     assert record["build_check"]["chip_id_failures"] == 0
     assert record["kernel_count"] >= 1
     assert record["certificate"]["regret_reference"].startswith("the frontier's best")
+    assert record["certificate"]["regret_of"].startswith("the kernel the runtime dispatches")
+    assert "reasons" in record["certificate"]
     # every sampled size a kernel can serve is either covered or reported as uncovered
     uncovered = record["certificate"]["uncovered"]
     assert set(uncovered) >= {"train", "heldout", "adversarial"}
@@ -328,3 +330,157 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path):
         <= record["facility_location"]["upper_bound_same_size"] + 1e-12
     )
     assert len(list(out.glob("gfx1201_*.yaml"))) == 1
+
+
+# --- Stage 3 review fixes -------------------------------------------------------------------
+
+
+def _summary(worst, p95, regime="balanced/compute/saturated"):
+    item = {"sizes": 100, "mean": p95 / 2, "p95": p95, "worst": worst, "tail_mean_5pct": worst}
+    return {"all": dict(item), "regimes": {regime: dict(item)}}
+
+
+TARGETS = {"worst": 0.05, "p95": 0.03}
+
+
+def test_certificate_fails_on_heldout_p95_above_target():
+    # A held-out regime with uniform 4% regret meets the 5% worst target but not the 3% p95.
+    verdict = select.certificate_verdict(
+        train=_summary(0.01, 0.01),
+        heldout=_summary(0.04, 0.04),
+        targets=TARGETS,
+        uncovered={},
+        holes_above_target=0,
+    )
+    assert not verdict["passes"]
+    assert any("heldout: p95" in reason for reason in verdict["reasons"])
+
+
+def test_certificate_fails_on_training_regret_with_clean_heldout():
+    verdict = select.certificate_verdict(
+        train=_summary(0.20, 0.20),
+        heldout=_summary(0.0, 0.0),
+        targets=TARGETS,
+        uncovered={},
+        holes_above_target=0,
+    )
+    assert not verdict["passes"]
+    assert any(reason.startswith("train:") for reason in verdict["reasons"])
+
+
+def test_certificate_fails_on_empty_splits_unserved_sizes_and_holes():
+    clean = _summary(0.0, 0.0)
+    assert select.certificate_verdict(
+        train=clean, heldout=clean, targets=TARGETS, uncovered={"x": 0}, holes_above_target=0
+    )["passes"]
+    for kwargs in (
+        {"heldout": {"all": None, "regimes": {}}},
+        {"uncovered": {"heldout (selected set)": 1}},
+        {"holes_above_target": 3},
+    ):
+        arguments = dict(
+            train=clean, heldout=clean, targets=TARGETS, uncovered={}, holes_above_target=0
+        )
+        arguments.update(kwargs)
+        assert not select.certificate_verdict(**arguments)["passes"], kwargs
+
+
+def test_minimum_cover_reports_a_bound_only_when_known():
+    E = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
+    result = select.minimum_cover(E, 0.95)
+    assert result["integer_status"] == "optimal"
+    assert result["integer_kernels"] == 1
+    assert result["integer_bound"] is not None and result["integer_bound"] <= 1 + 1e-9
+
+
+def test_boundary_strata_cross_every_tiny_value_with_both_axes():
+    strata = shapes.boundary_strata(3, per_stratum=32)
+    tiny_m = {s["m"] for s in strata if s["stratum"] == "tiny_m"}
+    tiny_n = {s["n"] for s in strata if s["stratum"] == "tiny_n"}
+    for value in (1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33):
+        assert value in tiny_m and value in tiny_n, value
+
+
+def test_exclude_drops_reserved_sizes():
+    a = [shapes._shape(1, 2, 3, "x"), shapes._shape(4, 5, 6, "x")]
+    assert shapes.exclude(a, [shapes._shape(4, 5, 6, "y")]) == a[:1]
+
+
+def test_guard_denies_earlier_jobs_links_bytes_and_built_libraries(tmp_path):
+    work = tmp_path / "work"
+    earlier = work / "library-old"
+    earlier.mkdir(parents=True)
+    (earlier / "old.yaml").write_text("x: 1\n")
+    denied = guard.existing_children(work)
+    job = work / "library-new"
+    job.mkdir()
+    (job / "link.yaml").symlink_to(earlier / "old.yaml")
+    rules = guard.LibraryFree(denied_roots=denied, allowed_roots=[work])
+    assert rules.reason(earlier / "old.yaml")  # an earlier job inside the allowed work dir
+    assert rules.reason(job / "link.yaml")  # a link into it
+    assert rules.reason(os.fsencode(str(earlier / "old.yaml")))  # a byte path
+    assert rules.reason(job / "TensileLibrary.dat")  # a built library name, even when allowed
+    assert rules.reason(job / "x" / ".." / ".." / "library-old" / "old.yaml")
+    assert rules.reason(job / "mine.yaml") is None
+
+
+def test_runtime_order_breaks_identical_tiles_by_occupancy():
+    sizes = [(64, 64, 32), (64, 64, 32)]
+    # one tile on 64 CUs: the occupancy-1 copy fits the grid better
+    order = scoring.runtime_order(
+        [1.0, 1.0], [10.0, 10.0], [0, 0], sizes, {"m": 64, "n": 64}, occupancy=[2, 1]
+    )
+    assert order == [1, 0]
+
+
+def test_old_scorer_modules_are_reported_unavailable(tmp_path):
+    result = scoring.probe_native(str(tmp_path / "no-such-origami-score"))
+    assert result["available"] is False and result["detail"]
+
+
+@needs_scorer
+def test_python_runtime_order_matches_origami_rank_configs():
+    """The CPU replay of the runtime's order is origami::rank_configs' order (runtime config)."""
+    rng = np.random.default_rng(5)
+    problem_type = {
+        "DataType": 4,
+        "DestDataType": 4,
+        "ComputeDataType": 0,
+        "TransposeA": False,
+        "TransposeB": False,
+    }
+    solutions = []
+    for index in range(40):
+        mt0, mt1 = (int(v) for v in rng.choice([16, 32, 64, 128, 256], size=2))
+        solutions.append(
+            {
+                "MacroTile0": mt0,
+                "MacroTile1": mt1,
+                "DepthU": int(rng.choice([32, 64, 128])),
+                "MatrixInstruction": [16, 16, 16, 1],
+                "GlobalReadVectorWidthA": 8,
+                "GlobalReadVectorWidthB": 8,
+                "StoreVectorWidth": 4,
+                "VectorWidthA": 1,
+                "VectorWidthB": 1,
+                "WavefrontSize": 32,
+                "MIWaveGroup": [2, 2],
+                "PrefetchGlobalRead": 2,
+                "CUOccupancy": int(rng.choice([1, 2])),
+                "WorkGroupMapping": 8,
+                "CUCount": None,
+                "SolutionIndex": index,
+            }
+        )
+    scorer = scoring.RuntimeScorer("gfx1201", problem_type)
+    sizes = [(s["MacroTile0"], s["MacroTile1"], s["DepthU"]) for s in solutions]
+    intensity = [scoring.tile_intensity(s) for s in solutions]
+    occupancy = [s["CUOccupancy"] for s in solutions]
+    for m, n, k in ((1, 1024, 1024), (64, 64, 65536), (4096, 4096, 4096), (777, 33, 5000)):
+        shape = {"m": m, "n": n, "k": k, "batch": 1}
+        latency, _ = scorer.matrix(solutions, [shape])
+        python = scoring.runtime_order(
+            latency[:, 0], intensity, [0] * len(solutions), sizes, shape, occupancy
+        )
+        native = scorer.native_order(solutions, shape)
+        assert python[0] == native[0], (shape, python[:5], native[:5])
