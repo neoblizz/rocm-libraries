@@ -309,12 +309,8 @@ size_t grid_analytical(const problem_t& problem,
   size_t max_hw_split = std::floor(cu_count / grid);
   size_t MAX_SPLIT    = std::min(biggest_allowable_split, max_hw_split);
 
-  // The largest split that fits.  This loop used to score every split with
-  // gemm::compute_total_latency(problem, hardware, config), which never applied the trial split
-  // and kept the last split whatever its latency, so it always chose MAX_SPLIT; and since
-  // compute_total_latency selects the grid with config.grid_selection, a config whose policy is
-  // analytical re-entered this function until the stack overflowed.  Choosing MAX_SPLIT
-  // directly keeps every result the loop returned and drops the recursion.
+  // Choose the largest split that fits without scoring splits: scoring re-enters grid selection
+  // through compute_total_latency, which recursed for an analytical-policy config.
   const size_t best_split = std::max<size_t>(MAX_SPLIT, 1);
 
   size_t best_grid = best_split * grid;

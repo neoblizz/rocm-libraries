@@ -102,26 +102,15 @@ int main() {
 A kernel without a matrix instruction is passed with `config.mi = {1, 1, 64}`, as TensileLite's
 `makeOrigamiConfig` passes every solution whose `MatrixInstruction` is empty.
 
-- **Costed as vector FMA:** f32 and f64 (`problem.mi_dtype`) on the RDNA targets, which have no
-  matrix instruction for either type (gfx1100/1101, gfx1150-1153, gfx1170/1171,
-  gfx1200/1201). `origami::gemm::is_vector_fma_config` identifies these. They are feasible for any
-  M. Per tile, they cost MT_M x MT_N x MT_K FMAs at the CU's single-issue vector FMA rate
-  (`hardware_t::vector_fma_per_clk_per_cu`). The rest of the tile model (memory, K-loop,
-  epilogue, launch) is shared with matrix-instruction kernels, with these vector-only rules:
-  - occupancy counts workgroups per WGP;
-  - the DepthU waste is at most one K-window;
-  - a Stream-K grid pays for the iterations its busiest CU runs.
-
-  A and B must be floating-point types no wider than `mi_dtype`, D must be set, and the wavefront
-  must be 0 (the architecture default), 32 or 64.
-- **Legacy dot2 rule (unchanged):** every other `{1, 1, 64}` config, including f32 and f64 on
-  CDNA and gfx1250/1251 and f16/bf16 anywhere, is ranked only for M < 3. Complex and integer
-  vector kernels are not modeled.
-- **Not modeled:** VOPD dual issue (`UseDualFMAC`), thread tiles and wave counts, which
-  `config_t` does not carry. The rates come from ISA widths and public peak figures, not from
-  measured kernels. The f64 rate (1/16 of f32) is taken from gfx1201 and assumed for every RDNA
-  target. Stream-K partials and reductions use the shared four-byte reduction model, and a fixed
-  GlobalSplitU is scored unsplit.
+- **Costed as vector FMA:** f32 and f64 (`problem.mi_dtype`) on RDNA targets, which have no
+  matrix instruction for either type (`origami::gemm::is_vector_fma_config`). They are feasible
+  for any M and cost MT_M x MT_N x MT_K FMAs per tile at the CU's single-issue vector FMA rate
+  (`hardware_t::vector_fma_per_clk_per_cu`). A Stream-K grid pays for the iterations its
+  busiest CU runs.
+- **Legacy dot2 rule (unchanged):** every other `{1, 1, 64}` config is ranked only for M < 3.
+- **Assumptions:** the rates come from ISA widths and public peak figures, not measured kernels;
+  VOPD dual issue (`UseDualFMAC`) is not modeled; the RDNA f64 rate (1/16 of f32) is assumed
+  for every RDNA target.
 
 The config's default `mi = {0, 0, 0}` is never read as a vector-FMA kernel.
 

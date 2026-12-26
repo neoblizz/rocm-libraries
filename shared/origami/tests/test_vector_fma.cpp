@@ -58,14 +58,12 @@ origami::problem_t problem(size_t m, size_t n, size_t k, data_type_t type) {
   return p;
 }
 
-// A data-parallel kernel.  The wave group defaults to 2 per tile dimension of at least 64.
+// A data-parallel kernel.  The wave group is 2 per tile dimension of at least 64.
 origami::config_t kernel(size_t mt_m,
                          size_t mt_n,
                          size_t mt_k,
                          origami::dim3_t mi,
-                         int one_lds_buffer = 0,
-                         int wave_group_m   = 0,
-                         int wave_group_n   = 0) {
+                         int one_lds_buffer = 0) {
   origami::config_t c;
   c.mt              = {mt_m, mt_n, mt_k};
   c.mi              = mi;
@@ -74,8 +72,8 @@ origami::config_t kernel(size_t mt_m,
   c.grid_selection  = origami::grid_selection_t::data_parallel;
   auto& tp          = c.tensile();
   tp.one_lds_buffer = one_lds_buffer;
-  tp.wave_group_m   = wave_group_m > 0 ? wave_group_m : ((mt_m >= 64) ? 2 : 1);
-  tp.wave_group_n   = wave_group_n > 0 ? wave_group_n : ((mt_n >= 64) ? 2 : 1);
+  tp.wave_group_m   = (mt_m >= 64) ? 2 : 1;
+  tp.wave_group_n   = (mt_n >= 64) ? 2 : 1;
   return c;
 }
 
@@ -248,11 +246,10 @@ TEST_CASE("Vector FMA: total latency stays within the gfx1201 roofline", "[gemm]
 TEST_CASE("Vector FMA: ranking among gfx1201 f32 and f64 kernels", "[gemm][vector_fma]") {
   const auto hw = device(arch_t::gfx1201);
   // Tiles of the shipped gfx1201 SGEMM logic (ThreadTile 2 x 2 and 4 x 4).
-  const std::vector<origami::config_t> base = {tensilelite_mac(16, 16, 8, 8, 8),
-                                               tensilelite_mac(32, 32, 8, 16, 16),
-                                               tensilelite_mac(64, 64, 16, 16, 16),
-                                               tensilelite_mac(128, 128, 16, 32, 32)};
-  std::vector<origami::config_t> configs    = base;
+  std::vector<origami::config_t> configs = {tensilelite_mac(16, 16, 8, 8, 8),
+                                            tensilelite_mac(32, 32, 8, 16, 16),
+                                            tensilelite_mac(64, 64, 16, 16, 16),
+                                            tensilelite_mac(128, 128, 16, 32, 32)};
   for (size_t i = 0; i < configs.size(); ++i) configs[i].index = i;
 
   for (auto type : {data_type_t::Float, data_type_t::Double}) {

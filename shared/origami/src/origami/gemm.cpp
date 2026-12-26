@@ -711,7 +711,7 @@ bool is_vector_fma_config(const problem_t& problem,
   // {1, 1, 64}: TensileLite's makeOrigamiConfig encoding of an empty MatrixInstruction.
   if (config.mi.m != 1 || config.mi.n != 1 || config.mi.k != 64) return false;
   if (hardware.vector_fma_per_clk_per_cu(problem.mi_dtype) == 0) return false;
-  // Where the type has matrix instructions, {1, 1, 64} is a dot2 kernel.
+  // Where the type has matrix instructions, {1, 1, 64} keeps the legacy dot2 rule.
   return !has_matrix_instruction(hardware, problem.mi_dtype);
 }
 
@@ -3203,9 +3203,8 @@ static double tile_latency_impl(const problem_t&      problem,
   const double M_problem = static_cast<double>(problem.size.m);
   const bool submi_gemv =
       (problem.size.m == 1 && problem.size.k >= heuristic_defaults_t::SUBMI_GEMV_K_MIN);
-  const double m_edge_ratio = (!submi_gemv && !vector_fma && M_problem > 0.0 && M_problem <= m_dd)
-                                  ? (m_dd - M_problem) / M_problem
-                                  : 0.0;
+  const double m_edge_ratio = (!submi_gemv && M_problem > 0.0 && M_problem <= m_dd)
+      ? (m_dd - M_problem) / M_problem : 0.0;
 
   // A vector-FMA kernel's DepthU waste is bounded by the FMAs of the one partly used K-window:
   // the multiples of a whole iteration below are fitted on matrix-instruction kernels, and
