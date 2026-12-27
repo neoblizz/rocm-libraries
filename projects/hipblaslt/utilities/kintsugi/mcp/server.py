@@ -83,8 +83,15 @@ class Server:
         self.write_lock = threading.Lock()
         self.state_lock = threading.Lock()
         self.provenance = None  # provenance.base of a library-free session, taken before its guard
+        self.session_guard = None  # the session's LibraryFree guard, once serving
         self.version = None  # negotiated protocol version, once initialized
         self.initialized = False
+
+    def session_attestation(self):
+        """The session's library-free state for a job record, read when the job ends."""
+        from ..advisor.zeroshot import attest
+
+        return attest.session(self.session_guard, self.work_dir / "library-free-audit.json")
 
     # --- transport -----------------------------------------------------------------------
 
@@ -375,7 +382,25 @@ def arguments(argv):
         help="settings every zero-shot build carries (needs --library-free), such as "
         '\'{"in_process": {"StreamK": 3}, "post_selection": "shipped"}\'',
     )
+    parser.add_argument(
+        "--require-masks",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="refuse to start unless HIP_, ROCR_ and CUDA_VISIBLE_DEVICES are all -1 (default: "
+        "on with --library-free)",
+    )
     options = parser.parse_args(argv)
+    if options.require_masks is None:
+        options.require_masks = options.library_free
+    if options.require_masks:
+        from ..advisor.zeroshot.provenance import DEVICE_MASKS
+
+        unmasked = [name for name in DEVICE_MASKS if os.environ.get(name) != "-1"]
+        if unmasked:
+            parser.error(
+                f"{', '.join(unmasked)} must be -1 for a library-free server (synthesis is "
+                "CPU-only); set them, or pass --no-require-masks"
+            )
     if options.always_on:
         from ..advisor.zeroshot.always_on import AlwaysOnError, parse
 
@@ -424,6 +449,7 @@ def main(argv=None):
         allowed_roots=[server.work_dir],
         log_path=server.work_dir / "library-free-audit.json",
     )
+    server.session_guard = guard
     with guard:
         server.serve(sys.stdin.buffer, protocol)
     return 0

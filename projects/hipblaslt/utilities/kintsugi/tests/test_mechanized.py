@@ -4,6 +4,7 @@
 """Zero-shot steps the MCP performs or checks itself, through the tool surface; CPU fakes only."""
 
 import json
+import os
 import stat
 from pathlib import Path
 
@@ -421,3 +422,76 @@ def test_an_incomplete_job_is_frozen_with_its_verdict(tmp_path, monkeypatch):
     _, job, out = _frozen_job(tmp_path, monkeypatch, labels=("a", "b"), gate_passes=False)
     assert job["state"] == "incomplete" and job["result"]["freeze"]["status"] == "frozen"
     assert json.loads((out / "freeze.json").read_text())["verdict"]["status"] == "incomplete"
+
+
+# --- 6. library-free attestation in the record -----------------------------------------------
+
+
+def test_the_job_records_the_session_and_a_session_violation_is_incomplete(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import guard
+
+    fakes.install(monkeypatch)
+    server = Server(tmp_path, library_free=True)
+    job = build(server)
+    session = job["result"]["library_free"]["session"]
+    assert session["status"] == "no session guard" and "device_masks" in session
+    assert session["external_trace"]["status"] in ("pending", "not traced")
+    server.session_guard = guard.LibraryFree(denied_roots=[str(tmp_path / "Logic")])
+    server.session_guard.violations.append({"path": "x"})
+    job = build(server)
+    session = job["result"]["library_free"]["session"]
+    assert session["status"] == "guarded" and session["violations"] == 1
+    assert str(tmp_path / "Logic") in session["deny_roots"]
+    assert job["state"] == "incomplete"
+    assert "session audit recorded 1 violations" in job["result"]["verdict"]["reasons"][0]
+
+
+def test_tracer_detection_reads_tracer_pid(tmp_path):
+    from kintsugi.advisor.zeroshot import attest
+
+    status = tmp_path / "status"
+    status.write_text("Name:\tpython\nTracerPid:\t0\n")
+    assert attest.tracer(status) == {"status": "ok", "traced": False, "pid": None, "comm": None}
+    status.write_text(f"Name:\tpython\nTracerPid:\t{os.getpid()}\n")
+    traced = attest.tracer(status)
+    assert traced["traced"] and traced["pid"] == os.getpid() and traced["comm"]
+    assert attest.session(None, status_path=status)["external_trace"]["status"] == "pending"
+    assert attest.tracer(tmp_path / "missing")["status"] == "unavailable"
+
+
+def test_a_library_free_server_needs_every_device_mask(monkeypatch):
+    from kintsugi.mcp import server as server_module
+
+    for mask in ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"):
+        monkeypatch.setenv(mask, "-1")
+    assert server_module.arguments(["--library-free"]).require_masks is True
+    monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "0")
+    with pytest.raises(SystemExit):
+        server_module.arguments(["--library-free"])
+    assert server_module.arguments(["--library-free", "--no-require-masks"]).require_masks is False
+    assert server_module.arguments([]).require_masks is False
+
+
+# --- 6. external trace attestation -----------------------------------------------------------
+
+
+def test_attest_binds_a_trace_review_to_the_freeze(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import attest, guard
+
+    server, job, out = _frozen_job(tmp_path, monkeypatch)
+    del server
+    monkeypatch.setattr(attest, "deny_roots", lambda root, job: [str(tmp_path / "L")])
+    trace = tmp_path / "trace.txt"
+    trace.write_text(f'openat(AT_FDCWD, "{tmp_path}/ok.py", O_RDONLY) = 3\n')
+    assert attest.main([str(trace), "--job", str(out)]) == 0
+    clean = json.loads((out / attest.OUTPUT).read_text())
+    assert clean["status"] == "clean" and clean["freeze_digest"] == job["result"]["freeze"]["digest"]
+    trace.write_text('openat(AT_FDCWD, "x.yaml", O_RDONLY) = 3\n')  # relative, no initial cwd
+    assert attest.main([str(trace), "--job", str(out)]) == 1
+    assert json.loads((out / attest.OUTPUT).read_text())["status"] == "inconclusive"
+    trace.write_text(f'openat(AT_FDCWD, "{tmp_path}/L/a.yaml", O_RDONLY) = 3\n')
+    assert attest.main([str(trace), "--job", str(out)]) == 1
+    assert json.loads((out / attest.OUTPUT).read_text())["status"] == "violations"
+    assert attest.load(out, "0" * 64)["status"] == "refused"
+    assert attest.main([str(trace), "--job", str(tmp_path)]) == 2  # not frozen
+    del guard

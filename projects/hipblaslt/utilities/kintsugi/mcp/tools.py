@@ -1088,6 +1088,7 @@ class Handlers:
                 always_on=settings,
                 session=getattr(self.server, "provenance", None),
                 probe=native,
+                attestation=getattr(self.server, "session_attestation", None),
             )
             result["effective_request"] = dict(
                 effective, types=sorted(labels or result["scope"]["types"])

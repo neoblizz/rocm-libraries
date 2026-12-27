@@ -25,6 +25,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 from . import always_on as always_on_module
+from . import attest as attest_module
 from . import coverage
 from . import freeze as freeze_module
 from . import guard as guard_module
@@ -163,8 +164,14 @@ def verdict(result):
     gate = result.get("coverage") or {}
     if gate.get("passes") is not True:
         reasons += [f"coverage: {why}" for why in gate.get("reasons") or ["gate not passed"]]
-    if (result.get("library_free") or {}).get("all_library_free") is not True:
+    library_free = result.get("library_free") or {}
+    if library_free.get("all_library_free") is not True:
         reasons.append("library-free: a worker audit is missing or failed")
+    if (library_free.get("session") or {}).get("violations"):
+        reasons.append(
+            f"library-free: the session audit recorded {library_free['session']['violations']} "
+            "violations"
+        )
     for row in rows:
         name = f"{row.get('type')} {row.get('layout')}"
         if row.get("outcome") != "accepted":
@@ -192,13 +199,15 @@ def build_all(
     always_on=None,
     session=None,
     probe=None,
+    attestation=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``always_on``: see
     ``always_on.parse``; omitted, the build is unchanged. ``session``: ``provenance.base`` taken
-    before a guard started (collected here if omitted); ``probe``: the scorer probe of ``arch``.
+    before a guard started (collected here if omitted); ``probe``: the scorer probe of ``arch``;
+    ``attestation``: returns the session's library-free record at job end (``attest.session``).
     """
     started = time.monotonic()
     settings = always_on_module.parse(always_on)
@@ -325,6 +334,7 @@ def build_all(
             "violations": sum(a.get("violations", 0) for a in audits),
             "all_library_free": audited,
             "audit_dir": str(out_dir / "audit"),
+            "session": (attestation or (lambda: attest_module.session(None)))(),
         },
         "options": options,
         "always_on": {

@@ -206,30 +206,173 @@ _TRACE_PATH = re.compile(
     r'readlink|readlinkat|chdir|mkdir|mkdirat|unlink|unlinkat|rename|renameat2?)\([^"]*"([^"]+)"'
 )
 _READS = {"open", "openat", "openat2", "execve", "execveat"}
+_PATH_CALLS = {
+    "open", "openat", "openat2", "execve", "execveat", "stat", "newfstatat", "lstat", "statx",
+    "access", "faccessat", "faccessat2", "readlink", "readlinkat", "chdir", "mkdir", "mkdirat",
+    "unlink", "unlinkat", "rename", "renameat", "renameat2",
+}  # fmt: skip
+# Calls whose first argument is a directory fd the path is relative to.
+_AT_CALLS = {
+    "openat", "openat2", "execveat", "newfstatat", "statx", "faccessat", "faccessat2",
+    "readlinkat", "mkdirat", "unlinkat", "renameat", "renameat2",
+}  # fmt: skip
+_FORKS = {"clone", "clone3", "fork", "vfork"}
+# "[pid 12] " or "12 " (strace -o with -f), then an optional -t/-tt/-ttt timestamp.
+_PREFIX = re.compile(
+    r"^\s*(?:\[pid\s+(\d+)\]|(\d+)\s)?\s*(?:\d+:\d+:\d+(?:\.\d+)?\s+|\d+\.\d+\s+)?"
+)
+_CALL = re.compile(r"(\w+)\((.*)$", re.S)
+_RESUMED = re.compile(r"<\.\.\.\s+(\w+)\s+resumed>(.*)$", re.S)
+_UNFINISHED = " <unfinished ...>"
+_RESULT = re.compile(r"\)\s*=\s*(-?\d+)(?:<([^>]*)>)?")
+_QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"')
+_DIRFD = re.compile(r"^\s*(AT_FDCWD|-?\d+)(?:<([^>]*)>)?\s*,\s*$")
 
 
-def audit_trace(trace_lines, guard=None):
-    """Check an ``strace -f -e trace=%file`` log against the guard's rules.
+def _trace_events(trace_lines):
+    """(pid, call, text, raw line) per completed call, split ``<unfinished ...>`` calls joined.
 
-    Returns ``{"lines", "paths", "violations", "metadata"}``. A violation is an open or exec of
-    a denied path (a directory listing needs an open first): content could have been read. A
-    ``metadata`` entry is a stat, access, readlink or similar of a denied path: it reveals that
-    the path exists, not what it holds. ``guard`` supplies extra denied roots; without it only
-    the fixed rules apply.
+    A joined call is placed where it resumed, so its result is known when it takes effect.
     """
-    rules = guard or LibraryFree()
-    paths, violations, metadata = set(), [], []
-    count = 0
+    count, events, pending = 0, [], {}
     for line in trace_lines:
         count += 1
-        for match in _TRACE_PATH.finditer(line):
-            call, path = match.group(1), match.group(2)
+        head = _PREFIX.match(line)
+        pid = head.group(1) or head.group(2)
+        pid = int(pid) if pid else None
+        body = line[head.end() :].rstrip("\n")
+        resumed = _RESUMED.match(body)
+        if resumed:
+            start = pending.get(pid)
+            if start is None or start[0] != resumed.group(1):
+                continue  # the start was cut from the trace: nothing to check
+            del pending[pid]
+            call, text = start[0], start[1] + resumed.group(2)
+            events.append((pid, call, text, start[2] + " ... " + line.strip()))
+            continue
+        called = _CALL.match(body)
+        if not called:
+            continue  # "+++ exited", "--- SIG", "strace: Process N attached"
+        call, text = called.group(1), called.group(2)
+        if text.endswith(_UNFINISHED):
+            pending[pid] = (call, text[: -len(_UNFINISHED)], line.strip())
+            continue
+        events.append((pid, call, text, line.strip()))
+    for pid, (call, text, raw) in pending.items():
+        events.append((pid, call, text, raw))  # never resumed: no result
+    return count, events
+
+
+def _result(text):
+    found = list(_RESULT.finditer(text))
+    if not found:
+        return None, None
+    return int(found[-1].group(1)), found[-1].group(2)
+
+
+def audit_trace(trace_lines, guard=None, initial_cwd=None):
+    """Check an ``strace -f -e trace=%file`` log against the guard's rules.
+
+    Returns ``{"lines", "paths", "violations", "metadata", "unresolved", "status"}``. A
+    violation is an open or exec of a denied path (a directory listing needs an open first):
+    content could have been read. A ``metadata`` entry is a stat, access, readlink or similar of
+    a denied path: it reveals that the path exists, not what it holds. ``guard`` supplies extra
+    denied roots; without it only the fixed rules apply.
+
+    Relative paths resolve against each process's working directory: ``initial_cwd`` for the
+    traced command, inherited across clone/fork, moved by a successful chdir/fchdir. A relative
+    path whose base is unknown (no ``initial_cwd``, an untracked dirfd, an unresolvable fchdir,
+    a pid of unknown origin) is listed in ``unresolved``, and ``status`` is then
+    ``inconclusive`` unless there is a violation. Directory fds are tracked from successful
+    opens; ``strace -y`` fd paths are used when present and are exact (dup2 is not traced).
+    """
+    rules = guard or LibraryFree()
+    count, events = _trace_events(trace_lines)
+
+    # Parent of each child pid, so a child seen before its parent's clone returns inherits.
+    parents = {}
+    for pid, call, text, _ in events:
+        child, _ = _result(text)
+        if call in _FORKS and child is not None and child > 0:
+            parents[child] = (pid, "CLONE_FS" in text, "CLONE_FILES" in text)
+
+    start = os.path.abspath(initial_cwd) if initial_cwd else None
+    procs = {None: ({"cwd": start}, {})}  # pid -> (fs state, fd table); None is the initial one
+    claimed = []  # the first pid with no known parent is the initial process
+
+    def proc(pid):
+        if pid in procs:
+            return procs[pid]
+        if pid in parents:
+            parent, share_fs, share_files = parents[pid]
+            fs, files = proc(parent) if parent != pid else ({"cwd": None}, {})
+            fs = fs if share_fs else dict(fs)
+            files = files if share_files else dict(files)
+            state = (fs, files)
+        elif not claimed:
+            claimed.append(pid)
+            state = procs[None]
+        else:
+            state = ({"cwd": None}, {})  # unknown origin: unknown cwd
+        procs[pid] = state
+        return state
+
+    paths, violations, metadata, unresolved = set(), [], [], []
+    for pid, call, text, raw in events:
+        fs, files = proc(pid)
+        result, result_path = _result(text)
+        if call in _FORKS and result is not None and result > 0:
+            proc(result)  # snapshot now: the parent may chdir later
+            continue
+        if call == "fchdir":
+            if result == 0:
+                fd = re.match(r"\s*(\d+)(?:<([^>]*)>)?", text)
+                fs["cwd"] = (fd.group(2) or files.get(int(fd.group(1)))) if fd else None
+            continue
+        if call not in _PATH_CALLS:
+            continue
+        quoted = _QUOTED.search(text)
+        if not quoted or not quoted.group(1):
+            continue
+        path = quoted.group(1)
+        base, why = fs["cwd"], "the process working directory is unknown"
+        if call in _AT_CALLS:
+            dirfd = _DIRFD.match(text[: quoted.start()])
+            if not dirfd:
+                base, why = None, "the dirfd argument could not be parsed"
+            elif dirfd.group(1) != "AT_FDCWD":
+                base = dirfd.group(2) or files.get(int(dirfd.group(1)))
+                why = f"dirfd {dirfd.group(1)} is not a tracked directory"
+        if os.path.isabs(path):
+            resolved = os.path.normpath(path)
+        elif base is not None:
+            resolved = os.path.normpath(os.path.join(base, path))
+        else:
+            resolved = None
+            entry = {"call": call, "line": raw[:400], "path": path, "pid": pid, "why": why}
+            unresolved.append(entry)
             paths.add(path)
-            why = rules.reason(path)
-            if why:
-                entry = {"call": call, "line": line.strip()[:400], "path": path, "reason": why}
+        if resolved is not None:
+            paths.add(resolved)
+            reason = rules.reason(resolved)
+            if reason:
+                entry = {"call": call, "line": raw[:400], "path": resolved, "reason": reason}
                 (violations if call in _READS else metadata).append(entry)
-    return {"lines": count, "paths": len(paths), "violations": violations, "metadata": metadata}
+        if call == "chdir" and result == 0:
+            fs["cwd"] = resolved
+        elif call in {"open", "openat", "openat2"} and result is not None and result >= 0:
+            files[result] = result_path or resolved
+            if files[result] is None:
+                del files[result]
+    status = "violations" if violations else "inconclusive" if unresolved else "clean"
+    return {
+        "lines": count,
+        "paths": len(paths),
+        "violations": violations,
+        "metadata": metadata,
+        "unresolved": unresolved,
+        "status": status,
+    }
 
 
 def existing_children(directory, keep=()):
