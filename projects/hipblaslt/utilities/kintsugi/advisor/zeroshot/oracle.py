@@ -25,7 +25,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 
 from ..corpus import _GENERATOR_LOCK
-from . import coverage
+from . import axes, coverage
 
 # The epilogue of the hipBLASLt API a library serves out of the box: a bias vector, the fused
 # activations and a per-row alpha vector, with the user-argument (grouped) entry. Each is a
@@ -50,7 +50,10 @@ def problem_type(label, layout, epilogue=True):
         if op == "C":
             fields[f"ComplexConjugate{side}"] = True
     if epilogue:
-        fields.update(EPILOGUE)
+        # A form keeps the part of the epilogue that leaves its equality classes alone.
+        fields.update(
+            EPILOGUE if label == coverage.base(label) else axes.epilogue(fields, EPILOGUE)
+        )
     return fields
 
 
@@ -112,11 +115,14 @@ class Oracle:
         self._settings = {}
         self.debug = makeDebugConfig({})
         self.isa = next(iter(self.capabilities))
+        exact = [128, 128, 1, 128]
+        if self.requested_type.get("FusedA2A", "Disabled") != "Disabled":
+            exact = {"sizes": exact, "world": 2}  # a fused A2A problem names its device count
         size = {
             "BenchmarkCommonParameters": [{"KernelLanguage": ["Assembly"]}],
             "ForkParameters": [{"DepthU": [32]}],
             "BenchmarkFinalParameters": [
-                {"ProblemSizes": [{"Exact": [128, 128, 1, 128]}]},
+                {"ProblemSizes": [{"Exact": exact}]},
                 # Client-only arguments a benchmark config must name for these features.
                 {"BiasTypeArgs": ["s"]},
                 {"ActivationArgs": [[{"Enum": "relu"}]]},
