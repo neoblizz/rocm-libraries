@@ -238,7 +238,8 @@ class Request:
 
 # hipBLASLt sizes are 32-bit in most APIs; larger values are refused rather than truncated.
 MAX_DIMENSION = (1 << 31) - 1
-MAX_BATCH = 1 << 16
+# HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT is int32_t (hipblaslt.h).
+MAX_BATCH = (1 << 31) - 1
 MAX_PROBLEMS = 256
 
 
@@ -562,8 +563,10 @@ def _read(text, request):
         found = re.search(rf"(?<![a-z]){name}\s*(?:=|:|is|of)?\s*{_NUM}(?![a-z0-9])", low)
         if found:
             named[name] = _number(found.group(1))
-    batch = re.search(rf"batch(?:\s*count|\s*size)?\s*(?:=|:|of|is)?\s*{_NUM}", low)
-    batch = _number(batch.group(1)) if batch else None
+    batch = re.search(
+        rf"(?<![a-z])batch(?:[\s_-]*(?:count|size))?\s*(?:=|:|of|is)?\s*(-?){_NUM}", low
+    )
+    batch = _number(batch.group(1) + batch.group(2)) if batch else None
     if len(named) == 3:
         sizes.append(problem(named["m"], named["n"], named["k"], batch or 1))
     elif batch is not None:

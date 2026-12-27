@@ -14,6 +14,8 @@ import shutil
 from collections import Counter
 from pathlib import Path
 
+from ..advisor.spec import MAX_BATCH
+
 INSTRUCTIONS = """\
 Kintsugi finds and packages hipBLASLt GEMM kernels. It works in three modes; ask the person which
 one applies when the request does not say:
@@ -147,7 +149,7 @@ REQUEST_PROPERTIES = {
                         "m": _SIZE,
                         "n": _SIZE,
                         "k": _SIZE,
-                        "batch": {"type": "integer", "minimum": 1, "maximum": 1 << 16},
+                        "batch": {"type": "integer", "minimum": 1, "maximum": MAX_BATCH},
                     },
                     "required": ["m", "n", "k"],
                     "additionalProperties": False,
