@@ -150,7 +150,8 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 
 | Module (`advisor/zeroshot/`) | Role |
 |---|---|
-| `coverage.py` | Enumerates candidate problem types and layouts, gives verdicts, variants, job loading, the gate and a CLI |
+| `coverage.py` | Enumerates candidate problem types and layouts, gives verdicts, form probes, job loading, the gate and a CLI |
+| `axes.py` | Classifies every ProblemType key with evidence; value domains, API reach, request forms and their labels; the header check of the gate |
 | `oracle.py` | TensileLite as the legality oracle: genome → derived `Solution` → in-process codegen (and assembly in coverage probes). Also problem types, logic writing, `DeviceNames`, and `logic_check` (the build's own check) |
 | `synth.py` | One (arch, type, layout) synthesis: epilogue probe, mode, sizes, seeds, MAP-Elites, frontier, selection, hole loop, write |
 | `scoring.py` | Origami latency (`RuntimeScorer`), size predicates (`admits`), runtime order replay (`runtime_order`, `runtime_pick`), `probe_native` |
@@ -241,18 +242,62 @@ hand.
 - A full `Synthesis` per layout pushed gfx1201 past 20 minutes. The matrix now takes about 8 min of CPU on
   gfx1201 and about 2.5 min on gfx942. It is cached per process only.
 
-**Variants never served** (`variants`):
+**Every other ProblemType key** (`axes.py`). The typed-GEMM table fixes only the types. Each of the 68
+keys of TensileLite's `Problem._defaultProblemType`, and each of the 5 further config keys `ProblemType`
+reads, is classified in one table, `axes.AXES`:
 
-- **scaled:** `UseScaleAB` Scalar/Vector, with or without `UseScaleCD`, and `UseScaleCD` alone;
-- **converted input:** `DataTypeA/B ≠ MacDataTypeA/B`;
-- **MX:** `MXBlockA/B = 32`, probed in TN with TensileLite's subtile MX kernel.
+| Kind | Keys | Meaning |
+|---|---:|---|
+| `enumerated` | 32 | Its values are generated, probed and gated: the types, the layout, and every key behind a request class below |
+| `fixed` | 31 | One value, with the reason it cannot vary: TensileLite overwrites it (`IndexAssignmentsA`) or derives it from another key (`BiasDataTypeList`), hipBLASLt always passes that value (`Batched`, `StridedBatched`, unit first-index strides), or the other value serves a subset of the same requests (`UseBeta`, `SupportUserArgs`) |
+| `excluded` | 4 | Never requested: `Sparse`, `MetadataLayout`, `UseGateResidual`, `GateResidualDataTypeList` (no hipBLASLt entry point sets them) |
+| `delegated` | 6 | The MX block keys, owned by the MX stage report, which registers its forms with `axes.register_owner("mx", …)`; until then they are gated at TensileLite's defaults |
 
-These are listed as `scoped` (legal, not built), `refused` or `unresolved`, and never counted as covered.
-Axes not enumerated at all (`EXCLUDED_AXES`):
+- Every reason names its **evidence**: a source file and a text that must, or must not, be in it (a
+  predicate in `ContractionProblemPredicates.hpp`, a setter in `tensile_host.cpp`, a line of
+  `Problem.py`). A test reads each file and fails on a reason without evidence, on evidence that no
+  longer holds, and on an exclusion that does not rest on the absence of a request.
+- A key TensileLite adds or drops raises `axes.Unclassified` wherever the table is used: the gate then
+  fails closed and a test fails.
+- **Value domains** come from the generator (`_validGEMMTypes`, `VALID_SCALE_ALPHA_VEC_MODES`,
+  `FUSED_A2A_MODES`, `_INT4_ENCODING_CHAR`, the key's own type) and from what the API can request
+  (`axes.requests`). The API tables are copies; `tests/test_axes.py` parses `tensile_type_map.hpp`,
+  `tensile_host.cpp`, `utility.hpp` and `rocblaslt-types.h` and compares them.
+- **Match rule.** Each enumerated key records how the runtime matches a request to a library: `equal`
+  (grouped GEMM, swizzled inputs, `OutputAmaxD`, aux, gradient, the types), `superset` (a scaled
+  library also admits an unscaled request; bias, activation) or `bitmask` (the alpha vector).
 
-- int4 W4A16 group scales;
-- structured sparsity;
-- the gradient, aux, gate-residual and A2A epilogues.
+**Forms** (`axes.forms`, `variants`). A form is a set of non-base fields a request carries on top of a
+type. Its label names the fields: `f16->f16/f32+OutputAmaxD`, `f8->bf16/f32+DataTypeA=f16+DataTypeB=f16`.
+The label grammar accepts any enumerated key, so any combination can be named, probed and gated.
+
+| Class | Forms listed per (type, layout) | Kernel needs | API filter |
+|---|---|---|---|
+| `scale` | `UseScaleAB` Scalar or Vector, with or without `UseScaleCD`; `UseScaleCD` alone | – | – |
+| `epilogue` | `UseBias=1`, `Activation`, `UseScaleAlphaVec=1`, `UseScaleAlphaVec=5` (device-scalar alpha), each alone | – | – |
+| `conversion` | Every storage pair the API maps to the type's MAC types: one operand, and both | – | `roc2TensileComputeInputTypeA/B`: the default rule or a fast compute mode (`axes.api_storage`) |
+| `int4` | A stored as int4 (W4A16) with every group size, with and without zero points, in both encodings | – | A is dequantized to B's type |
+| `swizzle` | `SwizzleTensorA`, `SwizzleTensorB`, both | `DirectToVgprA/B` | A only transposed, B only not (`validateMatmulSwizzleArgs`) |
+| `amax` | `OutputAmaxD` | `GlobalSplitU=1`, no Stream-K | – |
+| `grouped` | `GroupedGemm` | – | – |
+| `aux` | `UseE` (with the activation it needs), and each aux output type | – | – |
+| `gradient` | `UseE+Gradient`, `Gradient+BiasSrc=A`, `Gradient+BiasSrc=B`: the classes of hipBLASLt's epilogues | – | – |
+| `peer` | `OutputPeerD` | `GlobalSplitU=1`, no Stream-K | – |
+| `a2a` | `FusedA2A` GemmA2A, A2AGemm | `GlobalSplitU=1`, no Stream-K | – |
+| `mx` | `MXBlockA/B = 32` in TN, with TensileLite's subtile MX kernel, until the MX stage report registers its own | – | – |
+
+- Each key is probed alone, plus the fields one request sets together. Other combinations are not
+  listed; the report says so (`variants.combinations`).
+- A form is probed in **every served layout** of its type, first with the type's own matrix
+  instruction, then with the others TensileLite lists.
+- Both-operand conversions are probed where each operand's conversion alone assembles; the rest are
+  counted in one `DataTypeA=*+DataTypeB=*` row with that reason.
+- Verdict per (type, form, layout): `scoped` (a kernel assembles), `refused` (TensileLite refuses the
+  problem type, or ends the generation in its own words), `unreachable` (the API cannot request it
+  there, with the rule) or `unresolved` (nothing assembled in the small search; the first reason is
+  kept).
+- `variants(arch, rows, workers)` probes the types in several processes, each under its own
+  library-free guard; the rows are cached like the matrix.
 
 **The gate** (`report`, used by `build_all` and by the MCP):
 
@@ -262,9 +307,11 @@ Axes not enumerated at all (`EXCLUDED_AXES`):
 - A library counts as covered only if `artifact_problem` accepts its logic file. The file must:
   - exist under `out_dir` and not be shared with another library;
   - have a header with `ArchitectureName` = arch;
-  - match the label's Mac/storage types, `DestDataType`, `ComputeDataType`, `F32XdlMathOp`, transposes and
-    conjugation;
-  - have `UseScaleAB=""`, `UseScaleCD=false` and `MXBlockA/B=0`.
+  - read, to TensileLite, as the problem type of the label and layout **in every key**
+    (`axes.header_problem`). The header is normalized as the logic loader normalizes it and built into
+    a `ProblemType`; its state must equal the state of the request, or of the request with the default
+    epilogue. So `GroupedGemm`, `SwizzleTensorA/B`, `OutputAmaxD`, the MX blocks and every key added
+    later are checked without being listed. A label may name a form; a base label admits none.
 - `passes` is false on any of:
   - a gap, inconclusive or error in scope;
   - an uncovered required pair;
@@ -277,21 +324,31 @@ Axes not enumerated at all (`EXCLUDED_AXES`):
   against the whole architecture.
 
 **What the gate does not check.** Only `scope.json` is written before synthesis; the job record is
-written after the gate. The gate reads the accepted rows, their paths and selected YAML header fields
-(omitted Complex, MX, UseScale and F32Xdl fields take TensileLite's `_defaultProblemType` values
-**[changed by `8340e7b`; at `0600323` they took the expected values]**; attached `UseScaleAB`/`UseScaleCD`
-pass only as §8.1 describes). It does **not**
-re-derive solutions, check file digests or look at regret. Variants are informational and are not part
-of `kintsugi_type_coverage`. `architecture_complete` reflects probe failures across the whole matrix,
-independently of the job's files, and a probe report alone (no job) can pass.
+written after the gate. The gate reads the accepted rows, their paths and the YAML header (a key the
+header omits takes TensileLite's default, as in the loader; with always-on fields attached the header
+must carry exactly those, and scaling passes only as §8.1 describes). It does **not** re-derive
+solutions, check file digests or look at regret.
+
+**Completeness.** `passes` judges the job's own scope. `architecture_complete` is true only if
+
+- no (type, layout) of the whole matrix is a gap, inconclusive or an error;
+- the forms were probed (without `variants` the report says `forms not probed`); and
+- every `scoped` form has an accepted library, of its type and layout, that admits it under its keys'
+  match rules (`axes.admits`). The default epilogue serves the `UseBias=1`, `Activation` and
+  `UseScaleAlphaVec=1` forms; attached scaling serves the scaled ones.
+
+The report lists what is missing (`incomplete`, `variants.unserved`) and counts the forms per status and
+class (`variants.counts`, `variants.classes`). A job builds base types only, so today no architecture is
+complete: each has forms it supports and no library for.
 
 **CLI:**
 
 ```
-python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH [--job FILE] [--output report.json] [--variants] [-v]
+python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH [--job FILE] [--output report.json] [--variants [--workers N]] [-v]
 ```
 
-Exit codes: 0 complete, 1 incomplete, 2 cannot enumerate or malformed job.
+Exit codes: 0 complete, 1 incomplete, 2 cannot enumerate or malformed job. The exit code follows `passes`;
+`architecture incomplete:` lines say what `architecture_complete` is missing.
 
 **Coverage at `0600323`** (CPU, generator plus assembler). Counts are per **label** (132 labels, 538
 (label, layout) pairs). A label's aggregate status is its most severe layout, while `served` means at
@@ -303,8 +360,31 @@ least one layout is served:
 | gfx942 | 36 | 1 | 0 | 95 | 0 | 154 | FAIL (gap: `f32->f32/xf32`; XF32 MFMA assembles, Origami does not model it) |
 | gfx950 | 37 | 3 | 41 | 51 | 0 | 158 | FAIL (fp4×f8 gaps; 41 fp6/bf6 mixes inconclusive: the MFMA exists but TensileLite `LocalRead` codegen fails). At pair level: 21 gap pairs across 6 labels, 155 inconclusive pairs |
 
-On gfx1201 the variant probe lists 253 `scoped`, 160 `refused` and 471 `unresolved` variants. A scoped
-variant can still be unreachable through the hipBLASLt API.
+**Forms probed** (CPU, generator plus assembler, 8 processes: 2.5 to 4 minutes per architecture).
+Counts are (type, form, layout) triples:
+
+| Arch | Form rows | Scoped | Refused | Unreachable | Unresolved |
+|---|---:|---:|---:|---:|---:|
+| gfx1201 | 2,127 | 2,615 | 2,932 | 250 | 3,066 |
+| gfx942 | 2,314 | 2,844 | 3,124 | 278 | 3,425 |
+| gfx950 | 2,462 | 2,994 | 3,166 | 285 | 3,542 |
+
+Scoped triples per class:
+
+| Arch | scale | epilogue | conversion | swizzle | amax | grouped | aux | gradient | a2a | mx | int4, peer |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| gfx1201 | 548 | 344 | 873 | 6 | 138 | 138 | 292 | 276 | 0 | 0 | 0 |
+| gfx942 | 628 | 388 | 825 | 33 | 154 | 154 | 336 | 296 | 30 | 0 | 0 |
+| gfx950 | 648 | 400 | 889 | 33 | 158 | 158 | 340 | 308 | 30 | 30 | 0 |
+
+- `OutputAmaxD` and grouped GEMM assemble for every served (type, layout) on all three.
+- Swizzled inputs assemble on gfx942 and gfx950 for fp32, fp16, bf16 and others in TN and TT; on
+  gfx1201 only a swizzled A in TT does, and TN stops in TensileLite's kernel writer.
+- About half of the scoped conversions convert both operands.
+- int4 and `OutputPeerD` never assemble here: TensileLite refuses the int4 conversion for these types
+  and limits `OutputPeerD` and the device-scalar alpha to gfx1250.
+- Most `unresolved` triples are aux output types the kernel writer stops on (a missing `printExit`,
+  a math domain error): generator defects, recorded in its words.
 
 The coverage probe needs a working scorer: with an unavailable scorer, even legal MAC candidates
 become gaps, and the chosen MI probe must assemble.
@@ -1526,9 +1606,10 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | Search, selection, hole loop, certificate | **Code** | Targets fixed in `DEFAULT_TARGETS`, recorded in the job as not overridable and refused as an option. Missing model scores (train, held-out, adversarial) count against the certificate and are reported apart from unadmitted sizes; holes are split dense/local; a final test sample is evaluated once after the rounds and must also pass. The dispatch replay ranks with the scorer's own CU count |
 | Job verdict | **Code** (`driver.verdict`, sealed by the freeze; `driver.final_verdict`, recomputed by the job runner) | `complete` / `incomplete` / `failed`. Complete needs an accepted outcome, a guarded session with no violation and workers that ran the recorded search settings, besides the rows, gate, audits and provenance. The published verdict also needs the freeze to verify under the digest the build issued. The job state and the first text line of the tool result follow it |
 | Provenance | **Code** (`provenance.py`) | Commit and dirty state (pathspec-limited git before the guard), source, scorer and toolchain hashes, targets, the search settings the workers ran with, always-on, masks and device nodes; anything unavailable, or recorded as a status without its values, makes the job incomplete |
-| Coverage gate | **Code** + **MCP tool** | Header-level check only (§3.1); attached scaling passes only if requested and backed by the target's evidence (8.1). A failing gate makes the job incomplete |
+| Coverage gate | **Code** + **MCP tool** | Every ProblemType key of the header, read as TensileLite reads it (§3.1); attached scaling passes only if requested and backed by the target's evidence (8.1). A failing gate makes the job incomplete |
+| ProblemType key classification | **Code** (`axes.py`) + tests | An unclassified key stops the gate; evidence is checked against the sources by tests |
 | **Epilogue/prologue fusions** | **Code** probes the default epilogue before search, per (type, layout), all-or-nothing; no costing. Optional always-on `post_selection` replaces it with a **post-selection step** (8.1) | Fusions as request fields are refused with a pointer to `always_on` |
-| Variants (scaled, MX, converted) | Build gate, CLI `--variants`, `kintsugi_type_coverage {variants: true}` | Informational only |
+| Forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient, …) | Build gate, CLI `--variants`, `kintsugi_type_coverage {variants: true}` | Probed per layout and counted per class; `architecture_complete` needs a library for each supported form. The job stores the rows in `coverage-forms.json` and their sha256 in its gate. Not built: a job builds base types only |
 | Freeze (hashes, `FROZEN`, read-only) | **Code**, the build's last step; `kintsugi_freeze_check`, `freeze verify` | Each published file is first reconciled with its worker's record, audit and validated sha256 (§3.11), so the freeze cannot seal bytes that were not validated or a kernel list that is not the file's. Read-only modes are not tamper-proof; the hashes are what verify |
 | Challenge set (fresh per freeze) | **MCP** `kintsugi_challenge_sizes` | Seeded by the freeze; published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws exclude the synthesis splits (the builder synthesis uses) and each library's recorded hole feedback; residual holes are a separate diagnostic sample. Caps that leave a library without a fresh case refuse the draw. Adversarial search samples are not recorded, so only the sizes they fed back are excluded |
 | Evaluation plan (timing cases with identical options on both sides, UID capture, library-load proof) | **MCP** `kintsugi_evaluation_plan` from a supplied methodology | No bench flag is built in, and no correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, initialization, library and every execution setting), setting values are type-checked, and rendered commands must tell cases apart. Flags are validated only against a supplied `--help` capture that holds every flag. Published once (exclusive create); `plan_sha256` is the receipt |
@@ -1622,8 +1703,9 @@ re-run (the omitted path is code-identical).
    attached patterns, and a re-run of the omitted-settings regression, remain (GPU).
 10. **Statistics:** done (final test sample, dense/local holes, missing scores).
 11. **Coverage housekeeping:** matrix cache, `variants` option and the bench list from `coverage.covered`
-    are done. Filtering conversion variants to API-reachable combinations is deferred (needs an API
-    audit).
+    are done. Conversion forms are now generated from the API's own compute-input rules
+    (`axes.api_storage`, pinned to `tensile_host.cpp` by a test), one operand and both; swizzled forms
+    are filtered by `validateMatmulSwizzleArgs`.
 12. **Stale text:** done.
 
 ---
@@ -1820,7 +1902,15 @@ synchronously, which takes minutes on gfx1201.
   has been rebuilt under it.
 - **Epilogue** is all-or-nothing per type and not costed. Other fusions are not modelled. Always-on
   post-selection patterns (§8.1) are attached without costing and only where shipped evidence and
-  TensileLite allow them; no GPU run has used them. Scaled, MX and converted variants are never served.
+  TensileLite allow them; no GPU run has used them.
+- **Forms are probed, not built.** Every form of §3.1 is classified, probed per layout and counted, and
+  the gate would accept its library, but a job synthesizes base types only. So `architecture_complete`
+  is false on every architecture: gfx1201 has 2,615 supported (type, form, layout) triples without a
+  library, apart from those the default epilogue serves. Combinations of classes are named by the label
+  grammar and not listed. No form has run on a GPU.
+- **`unresolved` forms are not capability facts.** The form search is one kernel per matrix
+  instruction; about 3,000 triples per architecture stop in TensileLite's kernel writer or validators
+  and are recorded with its words.
 - **Library-free** is enforced by a Python audit hook. Native code is checked only by an external strace
   (reviewed by `attest`, which the operator must run), and there is no sandbox. `chmod a-w` is not
   tamper-proof: the owner can undo it, and the hashes are what verify.
@@ -1892,6 +1982,8 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
 - `advisor/zeroshot/`:
   - `coverage.py`: `candidates`, `preflight`, `probe`, `_same_kernel`, `variants`, `matrix`, `load_job`,
     `artifact_problem`, `report`, `main`;
+  - `axes.py`: `AXES`, `classification`, `domain`, `requests`, `serves`, `api_mac`, `api_storage`,
+    `forms`, `conversions`, `split`, `fields`, `state`, `header_problem`, `admits`, `register_owner`;
   - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
   - `synth.py`: `DEFAULT_TARGETS`, genes, `choose_mode`, `make_sizes`, `map_elites`, `choose`,
     `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;
