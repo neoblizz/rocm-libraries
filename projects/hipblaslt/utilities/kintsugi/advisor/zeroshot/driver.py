@@ -26,13 +26,30 @@ from pathlib import Path
 
 from . import always_on as always_on_module
 from . import coverage
+from . import freeze as freeze_module
 from . import guard as guard_module
+from . import provenance as provenance_module
 
-SCHEMA = "kintsugi.zero-shot-job/2"  # 2: problem-type labels, a recorded scope and out_dir
+# 2: problem-type labels, a recorded scope and out_dir; 3: verdict
+SCHEMA = "kintsugi.zero-shot-job/3"
+VERDICT_STATES = {"complete": "succeeded", "incomplete": "incomplete", "failed": "failed"}
 
 
 def slug(label):
     return re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
+
+
+def search_constants():
+    """Certificate targets and search settings every library uses; no request can change them."""
+    import inspect
+
+    from . import synth
+
+    parameters = inspect.signature(synth.synthesize).parameters
+    return {
+        "targets": dict(synth.DEFAULT_TARGETS),
+        **{name: parameters[name].default for name in ("seed", "generations", "offspring")},
+    }
 
 
 def served_types(arch, progress=None):
@@ -118,6 +135,7 @@ def _summary(record):
         "adversarial_worst_regret": certificate.get("adversarial_worst"),
         "residual_holes": certificate.get("residual_holes"),
         "logic_file": record.get("logic_file"),
+        "validation": (record.get("validation") or {}).get("status"),
         "library_free": (record.get("library_free_audit") or {}).get("library_free"),
         "elapsed_s": record.get("elapsed_s"),
         "error": record.get("error")
@@ -132,6 +150,36 @@ def _summary(record):
     }
 
 
+def verdict(result):
+    """``{status, reasons}`` of a job, recomputed from its rows and gate; a recorded verdict is
+    never read. ``complete`` needs every check to pass; ``failed`` means no file was written."""
+    rows = result.get("libraries") or []
+    freeze = result.get("freeze")
+    if freeze is not None and freeze.get("status") != "frozen":
+        return {"status": "failed", "reasons": [f"freeze: {freeze.get('reason', 'refused')}"]}
+    if not any(row.get("logic_file") for row in rows):
+        return {"status": "failed", "reasons": ["no library file was written"]}
+    reasons = []
+    gate = result.get("coverage") or {}
+    if gate.get("passes") is not True:
+        reasons += [f"coverage: {why}" for why in gate.get("reasons") or ["gate not passed"]]
+    if (result.get("library_free") or {}).get("all_library_free") is not True:
+        reasons.append("library-free: a worker audit is missing or failed")
+    for row in rows:
+        name = f"{row.get('type')} {row.get('layout')}"
+        if row.get("outcome") != "accepted":
+            reasons.append(f"library {name}: {row.get('outcome')}")
+        if row.get("certificate_passes") is not True:
+            reasons.append(f"certificate {name}: not passed")
+        if row.get("validation") != "accepted":
+            reasons.append(f"loader {name}: {row.get('validation') or 'unchecked'}")
+    unmet = (result.get("always_on") or {}).get("unmet") or []
+    if unmet:
+        reasons.append(f"always_on: {len(unmet)} libraries unmet")
+    reasons += provenance_module.missing(result.get("provenance"))
+    return {"status": "incomplete" if reasons else "complete", "reasons": reasons}
+
+
 def build_all(
     arch,
     out_dir,
@@ -142,12 +190,15 @@ def build_all(
     options=None,
     types=None,
     always_on=None,
+    session=None,
+    probe=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``always_on``: see
-    ``always_on.parse``; omitted, the build is unchanged.
+    ``always_on.parse``; omitted, the build is unchanged. ``session``: ``provenance.base`` taken
+    before a guard started (collected here if omitted); ``probe``: the scorer probe of ``arch``.
     """
     started = time.monotonic()
     settings = always_on_module.parse(always_on)
@@ -162,6 +213,9 @@ def build_all(
     if not scope["types"]:
         raise ValueError(f"nothing to build on {arch}: no served type in scope")
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
+    provenance = provenance_module.collect(
+        arch, session=session, probe=probe, settings=settings, deny_roots=deny
+    )
     if types:
         served = [verdict for verdict in served if verdict["type"] in types]
     tasks = [
@@ -287,13 +341,24 @@ def build_all(
                 if settings.in_process and r["outcome"] == "failed"
             ],
         },
+        "provenance": provenance,
         "workers": workers,
         "elapsed_s": round(time.monotonic() - started, 2),
     }
     failed = [f"{r['type']} {r['layout']}: {r['error']}" for r in rows if r["error"]]
     if failed and outcome != "accepted":
         result["detail"] = "; ".join(failed)[:2000]
-    (out_dir / "zero-shot-job.json").write_text(json.dumps(result, indent=1, default=str) + "\n")
+    result["verdict"] = verdict(result)
+    record = out_dir / "zero-shot-job.json"
+    record.write_text(json.dumps(result, indent=1, default=str) + "\n")
+    if any(row["logic_file"] for row in rows):
+        # The last step, so it cannot be skipped: the freeze hashes the record written above.
+        try:
+            result["freeze"] = freeze_module.freeze(out_dir, result)
+        except freeze_module.FreezeError as error:
+            result["freeze"] = {"status": "refused", "reason": str(error)}
+            result["verdict"] = verdict(result)
+            record.write_text(json.dumps(result, indent=1, default=str) + "\n")
     return result
 
 
@@ -329,10 +394,19 @@ def main(argv=None):
         settings = always_on_module.from_cli(args.pin, args.attach)
     except always_on_module.AlwaysOnError as error:
         parser.error(str(error))
+    session = provenance_module.base(library_free=True)  # before any guard starts
     result = build_all(
-        args.arch, args.out, workers=args.workers, types=args.types, always_on=settings
+        args.arch,
+        args.out,
+        workers=args.workers,
+        types=args.types,
+        always_on=settings,
+        session=session,
     )
-    print(f"{result['outcome']}: {len(result['libraries'])} libraries in {result['out_dir']}")
+    status = result["verdict"]["status"]
+    print(f"{status.upper()}: {len(result['libraries'])} libraries in {result['out_dir']}")
+    for reason in result["verdict"]["reasons"]:
+        print(f"  {reason}", file=sys.stderr)
     for row in result["libraries"]:
         if row["error"]:
             print(f"  {row['type']} {row['layout']}: {row['error']}", file=sys.stderr)
@@ -341,7 +415,7 @@ def main(argv=None):
                     f"    leading refusal ({row['refusal'][1]}x): {row['refusal'][0]}",
                     file=sys.stderr,
                 )
-    return 0 if result["outcome"] == "accepted" else 1
+    return 0 if status == "complete" else 1
 
 
 if __name__ == "__main__":

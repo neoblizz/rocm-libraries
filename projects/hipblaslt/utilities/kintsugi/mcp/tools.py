@@ -194,6 +194,7 @@ WAIT = {
     },
 }
 BUDGET = {"type": "number", "minimum": 1, "maximum": 7 * 24 * 3600}
+_JOB_ID = {"type": "string", "minLength": 1, "maxLength": 128}
 
 
 def _always_on_schema():
@@ -331,6 +332,19 @@ TOOLS = [
                 "arch": REQUEST_PROPERTIES["arch"],
                 "job_id": {"type": "string", "minLength": 1, "maxLength": 128},
             },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "kintsugi_freeze_check",
+        "title": "Verify a zero-shot job's freeze",
+        "description": "Recompute every hash of a finished zero-shot job's freeze (the build "
+        "freezes every job that wrote a file, as its last step): 'verified', 'not frozen' or "
+        "'mismatch' with the first file that differs. Read-only modes are reported, not relied on.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"job_id": _JOB_ID},
+            "required": ["job_id"],
             "additionalProperties": False,
         },
     },
@@ -749,19 +763,23 @@ class Handlers:
         if self._library_free():
             from ..advisor.zeroshot.scoring import probe_native
 
-            # The zero-shot path needs the scorer's runtime-parity entry points: call them.
-            arch = arguments.get("arch") or "gfx1201"
-            native = dict(probe_native(scorer, arch=arch), arch=arch)
+            # The zero-shot path needs the scorer's runtime-parity entry points: call them on
+            # the requested arch, or on every arch Origami models.
+            archs = (
+                [arguments["arch"]] if arguments.get("arch") else sorted(models.ORIGAMI_HARDWARE)
+            )
+            native = {arch: probe_native(scorer, arch=arch) for arch in archs}
             origami["zero_shot_native"] = native
             result["modes"] = {
                 "analytical": {"available": False, "needs": "the logic tree"},
                 "gpu": {"available": False, "needs": "the logic tree"},
                 "library": {
-                    "available": generator["available"] and native["available"],
-                    "scorer_detail": native["detail"],
-                    "scorer_arch": native["arch"],
+                    "available": generator["available"]
+                    and any(item["available"] for item in native.values()),
+                    "zero_shot_native": native,
                     "source": "zero-shot",
-                    "needs": "TensileLite's generator and origami-score",
+                    "needs": "TensileLite's generator and origami-score's runtime-parity module "
+                    "for the arch (zero_shot_native); runtime_profile 'unknown' blocks promotion",
                     "writes": "Origami (Prediction) logic YAML, one per data type and layout, "
                     "with a regret certificate and a library-free audit",
                     "always_on": _always_on_capabilities(self.server),
@@ -819,12 +837,20 @@ class Handlers:
                 )
             }
             self._zero_shot_notes(result)
+            result["effective_request"] = dict(
+                _effective_request(request, arguments, getattr(self.server, "always_on", None)),
+                types=[v["type"] for v in served],
+            )
+            refused = _zero_shot_refusals(request, arguments)
             if not served:
                 result["ready"] = False
                 result["questions"] = [
                     f"Kintsugi cannot synthesize this data type on {request.arch}: "
                     + "; ".join(f"{v['type']}: {v['reason']}" for v in not_served)
                 ]
+            if refused:
+                result["ready"] = False
+                result["questions"] = result.get("questions", []) + refused
         elif request.all_types and result["ready"] and request.mode == "library":
             from ..advisor import engine
 
@@ -1013,28 +1039,16 @@ class Handlers:
         except always_on.AlwaysOnError as error:
             raise InvalidArguments(str(error)) from None
 
-        stated = [
-            name
-            for name in ("max_kernels", "target_efficiency", "time_budget_s", "problems")
-            if arguments.get(name) is not None
-        ]
-        if request.max_kernels is not None or request.problems:
-            stated.append("a kernel cap or sizes in the description")
-        if stated:
-            return {
-                "needs_input": [
-                    "A zero-shot library sets its kernel count by a regret certificate over sizes "
-                    "it samples itself; it takes no kernel cap, target, time budget or size list "
-                    f"(given: {', '.join(stated)}). Build without them?"
-                ],
-                "request": request.as_dict(),
-            }
+        refused = _zero_shot_refusals(request, arguments)
+        effective = _effective_request(request, arguments, settings)
+        if refused:
+            return {"needs_input": refused, "effective_request": effective}
         try:
             served, not_served = self._zero_shot_types(request, arguments=arguments)
         except coverage.CoverageError as error:
             return {
                 "needs_input": [f"Kintsugi cannot enumerate {request.arch}'s types: {error}"],
-                "request": request.as_dict(),
+                "effective_request": effective,
             }
         if not served:
             return {
@@ -1042,7 +1056,20 @@ class Handlers:
                     f"Kintsugi cannot synthesize this data type on {request.arch}: "
                     + "; ".join(f"{v['type']}: {v['reason']}" for v in not_served)
                 ],
-                "request": request.as_dict(),
+                "effective_request": effective,
+            }
+        from ..advisor.zeroshot.scoring import probe_native
+
+        native = probe_native(os.environ.get("KINTSUGI_SCORER", "origami-score"), arch=request.arch)
+        if not native["available"]:
+            return {
+                "needs_input": [
+                    f"The zero-shot scorer cannot rank kernels on {request.arch} "
+                    f"({native['detail'] or 'unavailable'}): install a current origami-score "
+                    "with the runtime-parity module, or choose an arch it serves"
+                ],
+                "effective_request": effective,
+                "zero_shot_native": native,
             }
         output = self._output(arguments)
         deny = [self._root() or os.environ.get("KINTSUGI_LOGIC_ROOT")]
@@ -1059,8 +1086,15 @@ class Handlers:
                 progress=job.progress,
                 types=labels,
                 always_on=settings,
+                session=getattr(self.server, "provenance", None),
+                probe=native,
             )
-            result["request"] = request.as_dict()
+            result["effective_request"] = dict(
+                effective, types=sorted(labels or result["scope"]["types"])
+            )
+            result["zero_shot_native"] = native
+            result["assumptions"] = request.assumptions
+            self._zero_shot_notes(result)
             return result
 
         return self._job("library", arguments, work, listener)
@@ -1097,10 +1131,100 @@ class Handlers:
         except coverage.CoverageError as error:
             raise InvalidArguments(str(error)) from None
 
+    def _zero_shot_job(self, job_id):
+        """The result of a finished zero-shot job of this session; InvalidArguments otherwise."""
+        try:
+            job = self.server.jobs.get(job_id).describe()
+        except ValueError as error:
+            raise InvalidArguments(
+                f"{error}; a job of an earlier session is denied to a library-free server: "
+                "check it with python -m kintsugi.advisor.zeroshot.freeze verify DIR"
+            ) from None
+        result = job.get("result") or {}
+        if job["state"] == "running" or result.get("source") != "zero-shot":
+            raise InvalidArguments(
+                f"job {job_id} is {job['state']}, not a finished zero-shot build"
+            )
+        if not result.get("out_dir"):
+            raise InvalidArguments(f"job {job_id} records no output directory")
+        return result
+
+    def freeze_check(self, arguments, listener=None):
+        from ..advisor.zeroshot import freeze
+
+        result = self._zero_shot_job(arguments["job_id"])
+        return dict(freeze.verify(result["out_dir"]), job_id=arguments["job_id"])
+
     def job(self, arguments, listener=None):
         job = self.server.jobs.get(arguments["job_id"])
         job.done.wait(max(0.0, float(arguments.get("wait_seconds", 0))))
         return job.describe()
+
+
+# Request fields a zero-shot build has no use for: stating one is a question, never ignored.
+_ZERO_SHOT_UNUSED = {
+    "max_kernels": "a kernel cap",
+    "target_efficiency": "an efficiency target",
+    "time_budget_s": "a time budget",
+    "basis": "an efficiency basis",
+    "backend": "a backend (synthesis ranks with Origami's runtime model)",
+    "compute_units": "a CU count",
+    "hardware": "hardware overrides",
+}
+_FUSIONS = ("bias", "activation", "aux", "gradient", "scale_alpha_vector")
+
+
+def _zero_shot_refusals(request, arguments):
+    """Questions for every stated field the zero-shot build would not use (empty: none)."""
+    stated = set(request.stated) | {name for name in _ZERO_SHOT_UNUSED if name in arguments}
+    unused = [why for name, why in _ZERO_SHOT_UNUSED.items() if name in stated]
+    if arguments.get("problems") or request.problems:
+        unused.append("a size list")
+    questions = []
+    if unused:
+        questions.append(
+            "A zero-shot library sets its kernel count by a regret certificate over sizes it "
+            "samples itself, with fixed targets; it takes no kernel cap, target, time budget or "
+            f"size list, and no backend, basis or hardware (given: {', '.join(unused)}). Build "
+            "without them?"
+        )
+    fusions = [name for name in _FUSIONS if getattr(request.spec, name)]
+    if request.spec.activation_type and "activation" not in fusions:
+        fusions.append("activation")
+    if fusions:
+        questions.append(
+            f"The zero-shot build does not take fusions as request fields (given: "
+            f"{', '.join(fusions)}): build without them, or attach them with always_on "
+            "post_selection (Activation, UseBias, UseScaleAlphaVec)?"
+        )
+    return questions
+
+
+def _effective_request(request, arguments, settings=None):
+    """What a zero-shot build will use: no pool, target, budget or basis defaults."""
+    from ..advisor.zeroshot import driver
+
+    ignored = []
+    if request.spec.trans_a is not None or request.spec.trans_b is not None:
+        layout = "".join(
+            "T" if flag else "N" for flag in (request.spec.trans_a, request.spec.trans_b)
+        )
+        ignored.append(
+            {"field": f"layout {layout}", "reason": "every served layout is built (a superset)"}
+        )
+    constants = driver.search_constants()
+    return {
+        "source": "zero-shot",
+        "arch": request.arch,
+        "scope": "all types" if request.all_types else "stated types",
+        "types": None,  # filled from the served verdicts
+        "layouts": "all served",
+        "certificate_targets": constants["targets"],
+        "seed": constants["seed"],
+        "always_on": settings.as_dict() if settings else {},
+        "description": request.text,
+        "ignored": ignored,
+    }
 
 
 def _always_on_capabilities(server):

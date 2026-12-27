@@ -82,6 +82,7 @@ class Server:
         self.output = None
         self.write_lock = threading.Lock()
         self.state_lock = threading.Lock()
+        self.provenance = None  # provenance.base of a library-free session, taken before its guard
         self.version = None  # negotiated protocol version, once initialized
         self.initialized = False
 
@@ -306,10 +307,26 @@ class Server:
         return _tool_result(result, error=failed)
 
 
+def _verdict_line(document):
+    """``COMPLETE``, ``INCOMPLETE: reasons`` or ``FAILED: reasons`` of a finished zero-shot job."""
+    job = document.get("result") if isinstance(document, dict) else None
+    verdict = job.get("verdict") if isinstance(job, dict) else None
+    if not isinstance(verdict, dict) or document.get("state") == "running":
+        return None
+    reasons = "; ".join(verdict.get("reasons") or [])
+    return verdict["status"].upper() + (f": {reasons}" if reasons else "")
+
+
 def _tool_result(document, *, error=False):
-    """Wrap a document as text and, for an object, as the same ``structuredContent``."""
+    """Wrap a document as text and, for an object, as the same ``structuredContent``.
+
+    A finished zero-shot job's verdict comes first, as its own text block."""
     text = json.dumps(document, indent=1, ensure_ascii=False, default=str)
-    result = {"content": [{"type": "text", "text": text}], "isError": error}
+    line = _verdict_line(document)
+    content = [{"type": "text", "text": text}]
+    if line:
+        content.insert(0, {"type": "text", "text": line[:4000]})
+    result = {"content": content, "isError": error}
     if isinstance(document, dict):
         result["structuredContent"] = json.loads(text)
     return result
@@ -394,13 +411,16 @@ def main(argv=None):
         return 0
     # The whole session is guarded: the logic tree (the operator's or the default one) and every
     # built library are refused; the work directory, where the jobs write, stays open.
+    from ..advisor.zeroshot import provenance
     from ..advisor.zeroshot.guard import LibraryFree, existing_children
 
     # What the work directory held before this session (earlier jobs and their libraries) is
     # denied too: a job reads back only what this session writes.
     earlier = existing_children(server.work_dir)
+    denied = [server.logic_root or os.environ.get("KINTSUGI_LOGIC_ROOT"), *earlier]
+    server.provenance = provenance.base(library_free=True, deny_roots=denied)  # before the guard
     guard = LibraryFree(
-        denied_roots=[server.logic_root or os.environ.get("KINTSUGI_LOGIC_ROOT"), *earlier],
+        denied_roots=denied,
         allowed_roots=[server.work_dir],
         log_path=server.work_dir / "library-free-audit.json",
     )

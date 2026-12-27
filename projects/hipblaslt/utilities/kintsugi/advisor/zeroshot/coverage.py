@@ -39,7 +39,7 @@ import tempfile
 from pathlib import Path
 
 SCHEMA = "kintsugi.type-coverage/2"
-JOB_SCHEMAS = ("kintsugi.zero-shot-job/1", "kintsugi.zero-shot-job/2")
+JOB_SCHEMAS = ("kintsugi.zero-shot-job/1", "kintsugi.zero-shot-job/2", "kintsugi.zero-shot-job/3")
 LAYOUTS = ("NN", "NT", "TN", "TT")
 CONJUGATE_LAYOUTS = ("NC", "CN", "TC", "CT", "CC")  # C: transposed and conjugated
 FAILING = ("gap", "inconclusive", "error")

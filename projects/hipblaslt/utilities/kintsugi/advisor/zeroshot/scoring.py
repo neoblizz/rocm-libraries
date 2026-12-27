@@ -63,11 +63,13 @@ def native_module(executable=None):
     return module, str(candidates[0])
 
 
-def probe_native(executable=None, arch="gfx1201"):
-    """Whether the scorer's native module can serve zero-shot synthesis, by calling it.
+def probe_native(executable=None, *, arch):
+    """Whether the scorer's native module can serve zero-shot synthesis on ``arch``, by calling it.
 
-    Returns ``{"available", "module", "detail"}``. Presence of the executable is not enough: an
-    older module lacks the runtime-parity entry points, and that is reported as unavailable.
+    Returns ``{"available", "module", "detail", "runtime_profile"}``. Presence of the executable
+    is not enough: an older module lacks the runtime-parity entry points, and that is reported as
+    unavailable. ``runtime_profile`` is what the module reports about its device profile for
+    ``arch`` (``runtime_profile_source``), else ``unknown``; it is never inferred from the name.
     """
     try:
         module, path = native_module(executable)
@@ -94,13 +96,32 @@ def probe_native(executable=None, arch="gfx1201"):
             {"m": 1024, "n": 1024, "k": 1024, "batch": 1},
         )
     except Exception as error:  # noqa: BLE001 - reported, never raised
-        return {"available": False, "module": None, "detail": str(error)}
+        return {
+            "available": False,
+            "module": None,
+            "detail": str(error),
+            "runtime_profile": {"status": "unknown", "detail": "no scorer module"},
+        }
     ok = result.get("status") == "ok" and "mi_known" in result
     return {
         "available": bool(ok),
         "module": path,
         "detail": "" if ok else f"rank_latency probe returned {result}",
+        "runtime_profile": runtime_profile(module, arch),
     }
+
+
+def runtime_profile(module, arch):
+    """``{"status": "reported", "source": ...}`` if the module says which device profile it uses
+    for ``arch`` (exact or nominal), else ``{"status": "unknown"}``."""
+    report = getattr(module, "runtime_profile_source", None)
+    if report is None:
+        return {"status": "unknown", "detail": "the scorer does not report its profile source"}
+    try:
+        source = report(arch)
+    except Exception as error:  # noqa: BLE001 - reported, never raised
+        return {"status": "unknown", "detail": f"runtime_profile_source failed: {error}"}
+    return {"status": "reported", "source": str(source)}
 
 
 def runtime_fields(solution):

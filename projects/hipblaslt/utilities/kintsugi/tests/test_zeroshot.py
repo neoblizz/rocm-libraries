@@ -454,7 +454,7 @@ def test_runtime_order_breaks_identical_tiles_by_occupancy():
 
 
 def test_old_scorer_modules_are_reported_unavailable(tmp_path):
-    result = scoring.probe_native(str(tmp_path / "no-such-origami-score"))
+    result = scoring.probe_native(str(tmp_path / "no-such-origami-score"), arch="gfxX")
     assert result["available"] is False and result["detail"]
 
 
