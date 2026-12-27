@@ -640,6 +640,7 @@ def _read(text, request, *, zero_shot=False):
     )
     if source:
         spec.bias_source = source.group(1)
+        request.problem_fields.pop("BiasSrc", None)
 
     sizes = []
     for found in re.finditer(

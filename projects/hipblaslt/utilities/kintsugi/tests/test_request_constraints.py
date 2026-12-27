@@ -357,6 +357,36 @@ def test_generated_fields_can_satisfy_problem_requests(server, words, fields):
     assert not result["scope"]["all_types"]
 
 
+def test_converted_label_matches_storage_types_and_its_own_accumulator(server, monkeypatch):
+    generated = FP16 + "+DataTypeA=f8"
+    coverage.matrix(ARCH).append(dict(fakes.row(generated), key=KEYS[FP16]))
+    monkeypatch.setattr(
+        coverage,
+        "fields",
+        lambda label: {
+            "DataType": "H",
+            "DataTypeA": "F8",
+            "MacDataTypeA": "H",
+            "DestDataType": "H",
+            "ComputeDataType": "S",
+        },
+    )
+    built(server, [FP16], a_type="fp16", compute_type="fp32")
+    built(server, [generated], a_type="fp8", b_type="fp16", compute_type="fp32")
+
+
+def test_generated_epilogue_is_a_requirement_even_if_default_epilogue_is_optional(server):
+    generated = FP16 + "+Gradient+BiasSrc=A"
+    fields = {"Gradient": True, "UseBias": 1, "BiasSrc": "A"}
+    coverage.matrix(ARCH).append(dict(fakes.row(generated), key=KEYS[FP16], fields=fields))
+    built(server, [generated], a_type="fp16", gradient=True, bias=True, bias_source="a")
+    built(server, [generated], description="fp16 gradient with bias source A")
+
+
+def test_a_default_bias_source_is_no_evidence_of_a_generated_bias_label(server):
+    refused(server, "bias_source", a_type="fp16", bias_source="d", scale_ab=False)
+
+
 @needs_generator
 def test_negative_flags_match_only_labels_without_the_feature(server):
     generated = FP16 + "+scale"

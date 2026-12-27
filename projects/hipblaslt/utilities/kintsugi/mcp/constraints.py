@@ -3,7 +3,7 @@
 
 """Resolve a zero-shot request against the labels and domains the driver can build."""
 
-from ..advisor import problem_words, spec
+from ..advisor import models, problem_words, spec
 from ..advisor.zeroshot import always_on, coverage, driver, oracle, shapes
 
 # A ProblemType field is a constraint on a generated label. A probe or an optional
@@ -13,6 +13,8 @@ PROBLEM_FIELDS = {
     **problem_words.PROBLEM_FLAGS,
     **problem_words.MX_PARAMS,
     "scale_ab_mode": "UseScaleAB",
+    "bias_source": "BiasSrc",
+    "activation_type": "ActivationType",
 }
 UNUSED = {
     "max_kernels": "the certificate sets the kernel count, with no kernel cap",
@@ -23,8 +25,6 @@ UNUSED = {
     "compute_units": "the device profile supplies the CU count",
     "hardware": "the build uses the target's device profile",
     "problems": "the sampler chooses its own M, N, K and batch sizes",
-    "activation_type": "activation is a runtime choice",
-    "bias_source": "the build has no selector for a bias source",
 }
 
 
@@ -42,18 +42,31 @@ def _batch_reason(arch, label, batch):
     return None
 
 
-def _match_type(row, resolved, problem):
-    key = row.get("key") or coverage.candidates().get(row["type"], {}).get("key")
-    if not key:
-        return False
-    a, b, d, compute = key[:4]
-    if resolved.a:
-        if ("X" in (resolved.a, resolved.b)) != (key[4:] == ["X"]):
-            return False
-        if [a, b] != ["S" if t == "X" else t for t in (resolved.a, resolved.b)]:
-            return False
-    return (problem.d is None or resolved.d == d) and (
-        problem.compute is None or resolved.compute == compute
+def _label_fields(row, variants):
+    label = row["type"]
+    fields = row.get("fields")
+    if fields is None:
+        try:
+            fields = coverage.fields(label)
+        except (KeyError, ValueError, ImportError):
+            fields = {}
+    return {**fields, **variants.get(label, {})}
+
+
+def _match_type(row, fields, resolved, problem):
+    # A converted label has storage types distinct from its typed-GEMM (MAC) key.
+    key = row.get("key")
+    if key:
+        a, b, d, compute = key[:4]
+        base = dict(DataType=a, DataTypeB=b, DestDataType=d, ComputeDataType=compute)
+        if key[4:] == ["X"]:
+            base["F32XdlMathOp"] = "x"
+        fields = {**base, **fields}
+    actual = models.Types.of(fields)
+    return (
+        (resolved.a is None or (actual.a, actual.b) == (resolved.a, resolved.b))
+        and (problem.d is None or actual.d == resolved.d)
+        and (problem.compute is None or actual.compute == resolved.compute)
     )
 
 
@@ -64,28 +77,27 @@ def _match_layout(layout, problem):
     )
 
 
-def _match_problem(row, filters, variants):
-    label = row["type"]
-    fields = variants.get(label) or row.get("fields")
-    if fields is None:
-        try:
-            fields = coverage.fields(label)
-        except (KeyError, ImportError):
-            return False
+def _match_problem(fields, filters):
+    if not fields:
+        return False
+    defaults = {}
     if False in filters.values():
         # A negative requirement needs evidence about omitted fields too.
         try:
             from tensilelite.SolutionStructs.Problem import _defaultProblemType
         except ImportError:
             return False
-        fields = {**_defaultProblemType, **fields}
+        defaults = _defaultProblemType
     for name, requested in filters.items():
+        declared = {**defaults, **fields} if requested is False else fields
         if name == "mx":
-            value = any(fields.get(f"MXBlock{side}") for side in "AB")
+            value = any(declared.get(f"MXBlock{side}") for side in "AB")
         elif name == "swizzle":
-            value = any(fields.get(f"SwizzleTensor{side}") for side in "AB")
+            value = any(declared.get(f"SwizzleTensor{side}") for side in "AB")
         else:
-            value = fields.get(PROBLEM_FIELDS[name])
+            value = declared.get(PROBLEM_FIELDS[name])
+        if name in ("bias_source", "activation_type") and isinstance(value, str):
+            value = value.lower()
         if isinstance(requested, bool):
             value = bool(value)
         if requested != value:
@@ -137,26 +149,35 @@ class Selection:
             reason = _batch_reason(request.arch, None, self.batch)
             if reason:
                 self.questions.append(f"Build without batch={self.batch}? {reason.capitalize()}.")
-        reason = _problem_reason(self.problem, settings)
+        reason = _problem_reason(
+            {k: v for k, v in self.problem.items() if v is False or settings.post_selection},
+            settings,
+        )
         if reason:
             self.questions.append(f"Build without {', '.join(self.problem)}? {reason}.")
 
     def resolve(self):
         request = self.request
         served, excluded = driver.served_types(request.arch)
-        if self.types:
-            resolved = request.spec.resolved(request.arch)
-            served = [r for r in served if _match_type(r, resolved, request.spec)]
-            excluded = [r for r in excluded if _match_type(r, resolved, request.spec)]
-        if self.problem:
-            # Only labels the driver serves can satisfy a variant. The variant_rows probe
-            # includes legal kernels for which the driver has no generation path.
+        if self.types or self.problem:
+            # A successful variant_rows probe alone does not put a label in served_types.
             describe = getattr(coverage, "buildable_variants", None)
             variants = describe(request.arch) if describe else {}
-            served = [r for r in served if _match_problem(r, self.problem, variants)]
+            fields = {r["type"]: _label_fields(r, variants) for r in (*served, *excluded)}
+        if self.types:
+            resolved = request.spec.resolved(request.arch)
+
+            def matches_type(row):
+                return _match_type(row, fields[row["type"]], resolved, request.spec)
+
+            served = list(filter(matches_type, served))
+            excluded = list(filter(matches_type, excluded))
+        if self.problem:
+            served = [r for r in served if _match_problem(fields[r["type"]], self.problem)]
             if not served:
                 return self._excluded(
-                    "no matching variant is built. A coverage probe does not generate a library"
+                    _problem_reason(self.problem, self.settings)
+                    or "no matching variant is built. A coverage probe does not generate a library"
                 )
         if self.batch is not None:
             kept = []
