@@ -15,7 +15,8 @@ For one (architecture, data type, layout):
    only when the generator certifies them. The union of elites and of each size's champion is
    the frontier.
 3. **Sizes** (``shapes``): log-space Sobol over the practical box plus boundary strata; a held
-   out Sobol sample with another seed is never used for selection.
+   out Sobol sample with another seed decides when the rounds stop but is never selected on;
+   a final test sample with its own seed is evaluated once, after the rounds stop.
 4. **Selection** (``select``): Saturate to a worst-case floor, then facility-location greedy
    with DRO up-weighting of failing regimes until every regime meets the regret targets and the
    gain flattens; the exact minimum cover and the online submodular bound certify it.
@@ -73,6 +74,9 @@ MAC_WORKGROUPS = (
 LDS_BYTES_PER_CLOCK = 64
 MAC_DEPTHS = (4, 8, 16, 32, 64)
 DEFAULT_TARGETS = {"worst": 0.05, "p95": 0.03, "flat": 1e-3, "hole_rounds": 4}
+# Seed offset of the final test sample: far from held-out (7919), validation (31337) and the
+# adversarial samples (104729 + training size count).
+FINAL_TEST_SEED = 1000003
 
 
 # --- genomes ---------------------------------------------------------------------------------
@@ -349,7 +353,8 @@ class Synthesis:
         self.index = {}  # digest -> row
         self.refused = 0
         self.refusals = {}
-        self.train, self.heldout, self.validation = [], [], []
+        self.train, self.heldout, self.validation, self.final_test = [], [], [], []
+        self.last_unserved = self.last_missing_scores = 0
         self._validation_cache = (None, None)
         self._fallback_local = []
         self.lat = np.zeros((0, 0))
@@ -413,6 +418,16 @@ class Synthesis:
                     shape_module.sobol(512, self.seed + 31337, stratum="validation")
                 ),
                 self.train + self.heldout,
+            )
+        )
+        # Untouched test: never used for selection, stopping or hole feedback; evaluated once
+        # on the final set. Its own seed domain, disjoint from every other split.
+        self.final_test = self._annotate(
+            shape_module.exclude(
+                shape_module.dedupe(
+                    shape_module.sobol(1024, self.seed + FINAL_TEST_SEED, stratum="final_test")
+                ),
+                self.train + self.heldout + self.validation,
             )
         )
 
@@ -967,6 +982,7 @@ class Synthesis:
         certificates = [self.kernels[k] for k in frontier]
         latency, admitted, utility = self._utility(certificates, shapes)
         best = utility.max(axis=0)
+        frontier_admits = admitted.any(axis=0)
         position = {k: i for i, k in enumerate(frontier)}
         local = [position[k] for k in chosen_rows]
         # The kernel the runtime dispatches from the set (its order and the size predicates),
@@ -991,12 +1007,19 @@ class Synthesis:
         # A size the frontier serves but the chosen set does not is a regret-1 size (served
         # by nothing at run time), counted separately as ``unserved``.
         self.last_unserved = int((servable & (picks < 0)).sum())
+        # Missing scores: a frontier kernel admits the size but no admitted kernel has a finite
+        # model score, so its utility is 0 and it would otherwise read as merely 'uncovered'.
+        self.last_missing_scores = int((frontier_admits & ~servable).sum())
         regret = np.where(servable, 1.0 - got / np.where(servable, best, 1.0), np.nan)
         return regret, servable, got, best
 
     def hunt(self, chosen_rows, frontier, count=4096, refine_top=24):
-        """Adversarial search for the worst regret: dense Sobol, then local refinement."""
-        reserved = self.heldout + self.validation
+        """Adversarial search for the worst regret: dense Sobol, then local refinement.
+
+        ``hole_counts`` splits the holes above target by sample (``dense``, ``local``);
+        ``unserved`` and ``missing_scores`` (``regret_on``) are summed over both samples.
+        """
+        reserved = self.heldout + self.validation + self.final_test
         dense = self._annotate(
             shape_module.exclude(
                 shape_module.dedupe(
@@ -1008,6 +1031,7 @@ class Synthesis:
             )
         )
         regret, servable, _, _ = self.regret_on(dense, chosen_rows, frontier)
+        unserved, missing = self.last_unserved, self.last_missing_scores
         order = [i for i in np.argsort(-np.nan_to_num(regret, nan=-1)) if servable[i]][:refine_top]
         local = []
         for i in order:
@@ -1035,6 +1059,10 @@ class Synthesis:
             if local
             else (np.array([]), np.array([], bool), None, None)
         )
+        if local:
+            unserved += self.last_unserved
+            missing += self.last_missing_scores
+        self.last_unserved, self.last_missing_scores = unserved, missing
         shapes = dense + local
         regrets = np.concatenate([regret, regret2])
         valid = np.concatenate([servable, servable2])
@@ -1048,14 +1076,35 @@ class Synthesis:
         worst = float(np.nanmax(np.where(valid, regrets, np.nan))) if valid.any() else 0.0
         if uncovered:
             worst = 1.0
+        above = valid & (np.nan_to_num(regrets, nan=-1) > self.targets["worst"])
         return {
             "unique_holes": len({shape_module.key(h) for h in holes}),
+            "hole_counts": {
+                "dense": int(above[: len(dense)].sum()),
+                "local": int(above[len(dense) :].sum()),
+            },
+            "unserved": unserved,
+            "missing_scores": missing,
             "searched": len(shapes),
             "worst": worst,
             "holes": holes,
             "uncovered": len(uncovered),
             "uncovered_holes": uncovered,
         }
+
+    def evaluate_final_test(self, chosen_rows, frontier):
+        """Regret of the final set on the untouched test sample: call once, after the rounds."""
+        regret, servable, _, _ = self.regret_on(self.final_test, chosen_rows, frontier)
+        regimes = [s["regime"] for s, ok in zip(self.final_test, servable) if ok]
+        summary = selection.stats(1 - regret[servable], regimes)
+        return selection.final_verdict(
+            summary,
+            self.targets,
+            sizes=len(self.final_test),
+            unserved=self.last_unserved,
+            uncovered=int((~servable).sum()),
+            missing_scores=self.last_missing_scores,
+        )
 
     # --- writing -----------------------------------------------------------------------------
 
@@ -1158,6 +1207,7 @@ def synthesize(
     record["sizes"] = {
         "train": len(synth.train),
         "heldout": len(synth.heldout),
+        "final_test": len(synth.final_test),
         "strata": {
             name: sum(1 for s in synth.train if s["stratum"] == name)
             for name in sorted({s["stratum"] for s in synth.train})
@@ -1211,6 +1261,7 @@ def synthesize(
         rows = choice["rows"]
         heldout, servable, _, held_best = synth.regret_on(synth.heldout, rows, frontier)
         held_unserved = synth.last_unserved
+        held_missing = synth.last_missing_scores
         member = np.where(
             servable, 1.0 - synth.last_member_best / np.where(servable, held_best, 1.0), np.nan
         )
@@ -1223,7 +1274,8 @@ def synthesize(
             [s["regime"] for s, ok in zip(synth.train, train_servable) if ok],
         )
         hunt = synth.hunt(rows, frontier)
-        hunt_unserved = synth.last_unserved
+        hunt_unserved = hunt["unserved"]
+        missing_scores = held_missing + hunt["missing_scores"]
         uncovered = [s for s, ok in zip(synth.heldout, servable) if not ok]
         rounds.append(
             {
@@ -1255,6 +1307,9 @@ def synthesize(
                 "adversarial_searched": hunt["searched"],
                 "adversarial_worst_regret": hunt["worst"],
                 "holes_above_target": len(hunt["holes"]),
+                "holes": dict(hunt["hole_counts"]),
+                # held-out plus adversarial sizes admitted but without a model score
+                "missing_scores": missing_scores,
                 "worst_holes": [
                     {k: h[k] for k in ("m", "n", "k", "regret", "regime", "stratum")}
                     for h in hunt["holes"][:8]
@@ -1283,6 +1338,7 @@ def synthesize(
                 "adversarial (selected set)": hunt_unserved,
             },
             holes_above_target=hunt["unique_holes"],
+            missing_scores=missing_scores,
         )
         rounds[-1]["certificate_reasons"] = verdict_["reasons"]
         passed = verdict_["passes"]
@@ -1331,6 +1387,8 @@ def synthesize(
         choice = synth.choose(frontier)
     record["rounds"] = rounds
     rows = choice["rows"]
+    # The one evaluation of the untouched test sample, after selection has stopped.
+    final_test = synth.evaluate_final_test(rows, frontier)
     # certificates of the final set
     E, weights = choice["E"], choice["weights"]
     if synth.mode == "mi":
@@ -1406,9 +1464,12 @@ def synthesize(
     record["origami_calls"] = synth.scorer.calls
     record["generator_derivations"] = synth.oracle.derived
     final = rounds[-1]
+    reasons = list(final.get("certificate_reasons", []))
+    if not final_test["passes"]:
+        reasons.append("final_test: " + "; ".join(final_test["reasons"]))
     record["certificate"] = {
-        "passes": final.get("stop") == "certificate passes",
-        "reasons": final.get("certificate_reasons", []),
+        "passes": final.get("stop") == "certificate passes" and final_test["passes"],
+        "reasons": reasons,
         "stop": final.get("stop"),
         "regret_of": "the kernel the runtime dispatches (runtime-parity Origami order)",
         "heldout_worst_best_member": (final.get("heldout_regret_best_member") or {}).get("worst"),
@@ -1420,6 +1481,9 @@ def synthesize(
         "heldout_p95": (final["heldout_regret"] or {}).get("p95"),
         "adversarial_worst": final["adversarial_worst_regret"],
         "residual_holes": final["holes_above_target"],
+        "holes": final["holes"],
+        "missing_scores": final["missing_scores"],
+        "final_test": final_test,
         "uncovered": {
             "train": final["train_uncovered"],
             "heldout": final["heldout_uncovered"],

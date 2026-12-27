@@ -18,6 +18,10 @@ an Origami library the runtime launches the admitted kernel Origami ranks fastes
   regime meets its targets and the gain flattens. There is no kernel cap.
 - ``online_bound`` is the data-dependent upper bound on the best ``|S|``-kernel facility
   location value (Minoux / Krause): the certified optimality gap of the greedy set.
+- ``certificate_verdict`` is the per-round acceptance predicate: train and held-out regret
+  against the worst and p95 targets, unserved sizes per split, adversarial holes above target
+  and served sizes without a model score (``missing_scores``). ``final_verdict`` judges the
+  untouched final test sample, evaluated once after the rounds stop.
 """
 
 from __future__ import annotations
@@ -231,3 +235,38 @@ def certificate_verdict(
     if missing_scores:
         reasons.append(f"{missing_scores} served sizes without a model score")
     return {"passes": not reasons, "reasons": reasons}
+
+
+def final_verdict(summary, targets, *, sizes, unserved, uncovered, missing_scores):
+    """Verdict on the final test sample: ``summary`` (``stats``) meets the worst and p95 targets
+    overall and in every regime, and no size is unserved, uncovered or without a model score."""
+    worst, p95 = targets["worst"], targets["p95"]
+    overall = (summary or {}).get("all")
+    reasons = []
+    if not overall:
+        reasons.append("empty split")
+    else:
+        if overall["worst"] > worst + 1e-12:
+            reasons.append(f"worst {overall['worst']:.4f} > {worst:g}")
+        if overall["p95"] > p95 + 1e-12:
+            reasons.append(f"p95 {overall['p95']:.4f} > {p95:g}")
+        failing = meets(summary, worst, p95)
+        if failing:
+            reasons.append(f"{len(failing)} regimes miss a target")
+    for name, count in (
+        ("unserved", unserved),
+        ("uncovered", uncovered),
+        ("missing_scores", missing_scores),
+    ):
+        if count:
+            reasons.append(f"{count} sizes {name}")
+    return {
+        "sizes": int(sizes),
+        "worst": overall["worst"] if overall else None,
+        "p95": overall["p95"] if overall else None,
+        "unserved": int(unserved),
+        "uncovered": int(uncovered),
+        "missing_scores": int(missing_scores),
+        "passes": not reasons,
+        "reasons": reasons,
+    }
