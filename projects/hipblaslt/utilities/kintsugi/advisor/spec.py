@@ -9,7 +9,9 @@ an agent can ask the person instead of guessing.
 """
 
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
+
+from . import problem_words
 
 # TensileLite DataType enumeration (rocisa DataType), by character.
 TYPE_CODES = {
@@ -109,21 +111,28 @@ _TYPE_WORDS = [
     ("int32", "I"),
     ("i32", "I"),
     ("mxfp8", "F8"),
+    ("mxbf8", "B8"),
     ("e4m3", "F8"),
     ("fp8", "F8"),
     ("f8", "F8"),
     ("e5m2", "B8"),
     ("bf8", "B8"),
     ("mxfp6", "F6"),
+    ("mxbf6", "B6"),
+    ("bf6", "B6"),
     ("fp6", "F6"),
     ("mxfp4", "F4"),
     ("fp4", "F4"),
+    ("int4", "I4"),
+    ("i4", "I4"),
+    ("f32_c", "C"),
+    ("f64_c", "Z"),
 ]
 _TYPE_PATTERN = "|".join(re.escape(word) for word, _ in _TYPE_WORDS)
 _TYPE_BY_WORD = dict(_TYPE_WORDS)
 # "all data types", "every supported type", "each precision": one library per type.
 _ALL_TYPES = re.compile(
-    r"(?<![a-z0-9])(?:all|every|each)\s+(?:of\s+)?(?:the\s+|its\s+|their\s+)?"
+    r"(?<![a-z0-9])(?:all|every|each)[\s_-]+(?:of\s+)?(?:the\s+|its\s+|their\s+)?"
     r"(?:supported\s+|available\s+|shipped\s+)?(?:data[\s-]*types?|dtypes?|types?|precisions?)"
     r"(?![a-z0-9])"
 )
@@ -208,11 +217,19 @@ def _fnuz(char):
     return {"F8": "F8N", "B8": "B8N"}.get(char, char)
 
 
+TYPE_FIELDS = {"a_type": "a", "b_type": "b", "d_type": "d", "compute_type": "compute"}
+SPEC_FIELDS = {
+    **TYPE_FIELDS,
+    **{f.name: f.name for f in fields(GemmSpec) if f.name not in TYPE_FIELDS.values()},
+}
+
+
 @dataclass
 class Request:
     """Everything a tool needs to act, and what it had to assume."""
 
     spec: GemmSpec = field(default_factory=GemmSpec)
+    problem_fields: dict = field(default_factory=dict)  # further ProblemType constraints
     problems: list = field(default_factory=list)
     arch: str | None = None
     compute_units: int | None = None
@@ -234,6 +251,34 @@ class Request:
         result = asdict(self)
         result["spec"] = asdict(self.spec)
         return result
+
+    def constraints(self):
+        """The values marked before finish filled in the defaults."""
+        values = {**vars(self), **self.problem_fields, "description": self.text}
+        values.update({key: getattr(self.spec, attr) for key, attr in SPEC_FIELDS.items()})
+        return {key: values[key] for key in self.stated if key in values}
+
+    def mark_stated(self):
+        """Include values read from prose and explicit arguments equal to a default."""
+        empty = Request()
+        stated = set(self.stated) | self.problem_fields.keys()
+        if self.text is not None:
+            stated.add("description")
+        stated.update(k for k, attr in SPEC_FIELDS.items() if getattr(self.spec, attr) is not None)
+        for name in REQUEST_FIELDS:
+            if getattr(self, name) != getattr(empty, name):
+                stated.add(name)
+        self.stated = sorted(stated)
+
+
+REQUEST_FIELDS = {f.name for f in fields(Request)} - {
+    "spec",
+    "problem_fields",
+    "text",
+    "assumptions",
+    "questions",
+    "stated",
+}
 
 
 # hipBLASLt sizes are 32-bit in most APIs; larger values are refused rather than truncated.
@@ -432,10 +477,13 @@ def _gpu_intent(text):
 # them ("output fp32"); the one-letter roles A, B, C and D bind only a type after them.
 _FILLER = r"\s*(?:(?:matrix|type|data\s*type|in|is|as|of|=|:)\s*)*"
 _WORD_ROLES = (
-    ("a", r"input\s+a|matrix\s+a"),
-    ("b", r"input\s+b|matrix\s+b"),
-    ("compute", r"compute|computed|computation|accumulat\w*|math|precision\s+accumulation"),
-    ("d", r"outputs?|results?|destination"),
+    ("a", r"input\s+a|matrix\s+a|a_type|datatypea"),
+    ("b", r"input\s+b|matrix\s+b|b_type|datatypeb"),
+    (
+        "compute",
+        r"compute(?:_type|d)?|computedatatype|computation|accumulat\w*|math|precision\s+accumulation",
+    ),
+    ("d", r"outputs?|results?|destination|d_type|destdatatype"),
     ("inputs", r"inputs?|operands?"),
 )
 _LETTER_ROLES = (("a", "a"), ("b", "b"), ("d", "d|c"))
@@ -443,6 +491,7 @@ _LETTER_ROLES = (("a", "a"), ("b", "b"), ("d", "d|c"))
 
 def _type_roles(low):
     """Types bound to roles, each type mention used once; and the unbound mentions in order."""
+    low = re.sub(r"\bhipblaslt_\w+", " ", low)
     mentions = [
         (found.start(1), found.end(1), _TYPE_BY_WORD[found.group(1)])
         for found in re.finditer(rf"(?<![a-z0-9])({_TYPE_PATTERN})(?![a-z0-9])", low)
@@ -458,7 +507,8 @@ def _type_roles(low):
 
     for role, words in _WORD_ROLES:  # "int8 inputs", "fp32 accumulate"
         for found in re.finditer(
-            rf"(?<![a-z0-9])({_TYPE_PATTERN})\s+(?:for\s+(?:the\s+)?)?(?:{words})(?![a-z0-9])",
+            rf"(?<![a-z0-9])({_TYPE_PATTERN})\s+(?:for\s+(?:the\s+)?)?(?:{words})"
+            r"(?![a-z0-9_]|\s*[:=])",
             low,
         ):
             bind(role, found.start(1))
@@ -476,10 +526,54 @@ def parse_text(text):
     return finish(_read(text, Request()))
 
 
-def _read(text, request):
+def _read_problem_fields(low, request, roles):
+    """Keep even selectors which have no equivalent in the shipped-library GemmSpec."""
+    spec = request.spec
+    extra = request.problem_fields
+    words = problem_words.WORDS
+    for name, key in problem_words.SPEC_FLAGS.items():
+        setattr(spec, name, _flag(low, words[key]))
+    for name, key in problem_words.PROBLEM_FLAGS.items():
+        value = _flag(low, words[key])
+        if value is not None:
+            extra[name] = value
+    if spec.scale_ab:
+        mode = re.search(r"\b(scalar|vector)\s+(?:a/b|scal)|scal\w*\s*[=:]\s*(scalar|vector)", low)
+        if mode:
+            extra["scale_ab_mode"] = (mode[1] or mode[2]).title()
+    swizzle = _flag(low, r"(?:pre[ -]?)?swizzl(?:ed?|ing)")
+    if swizzle is not None:
+        if re.search(r"\ba\s*(?:/|and|&)\s*b\b", low):
+            extra.update(swizzle_a=swizzle, swizzle_b=swizzle)
+        elif not ("swizzle_a" in extra or "swizzle_b" in extra):
+            extra["swizzle"] = swizzle
+    extra.update(problem_words.mx_fields(low))
+    types = {"a": "DataTypeA", "b": "DataTypeB", "d": "DestDataType", "compute": "ComputeDataType"}
+    parsed = {
+        *problem_words.SPEC_FLAGS.values(),
+        *problem_words.PROBLEM_FLAGS.values(),
+        *(key for name, key in problem_words.MX_PARAMS.items() if name in extra),
+        *(key for name, key in types.items() if name in roles),
+        *(
+            f"Transpose{side}"
+            for side in "AB"
+            if getattr(spec, f"trans_{side.lower()}") is not None
+        ),
+    }
+    for key, pattern in words.items():
+        if key not in parsed and re.search(rf"(?<![a-z0-9])(?:{pattern})(?![a-z0-9])", low):
+            extra[key] = True
+    # A literal API or bench selector is never a generic GEMM.
+    for token in re.findall(r"\bhipblaslt_\w+|--[a-z]\w*", low):
+        extra[token] = True
+
+
+def _read(text, request, *, zero_shot=False):
     """Fill ``request`` with what the text states, and nothing else."""
     request.text = text
-    low = " " + text.lower().replace("\n", " ") + " "
+    # The bench option "scaleD" would otherwise become the English word "scaled".
+    normalized = re.sub(r"\b[Ss]caleD\b", "scale_d", text)
+    low = " " + normalized.lower().replace("\n", " ") + " "
     spec = request.spec
     notes = request.assumptions
 
@@ -487,15 +581,19 @@ def _read(text, request):
         if re.search(rf"(?<![a-z0-9]){pattern}(?![0-9])", low):
             request.arch = arch
             break
-    match = re.search(r"(?<![a-z0-9])(gfx[0-9]{2,4}[a-z]?(?:-strict)?)(?![a-z0-9-])", low)
-    if match:
-        request.arch = match.group(1)
+    arches = re.findall(r"(?<![a-z0-9])(gfx[0-9]{2,4}[a-z]?(?:-strict)?)(?![a-z0-9-])", low)
+    if arches:
+        if zero_shot and len(set(arches)) > 1:
+            request.questions.append("The description names multiple targets. Which arch?")
+        request.arch = arches[0]
     match = re.search(rf"{_NUM}\s*(?:cus|compute\s+units)(?![a-z])", low)
     if match:
         request.compute_units = _number(match.group(1))
         request.stated.append("compute_units")
 
-    if _ALL_TYPES.search(low):
+    if re.search(r"\ball_types\s*[=:]\s*false\b", low):
+        request.stated.append("all_types")
+    elif _ALL_TYPES.search(low):
         request.all_types = True
     roles, free = _type_roles(low)
     spec.a = roles.get("a") or spec.a
@@ -507,6 +605,11 @@ def _read(text, request):
     if spec.a is None and free:
         spec.a = free[0]
         notes.append(f"input type {TYPE_NAMES.get(free[0], free[0])}: the first type named")
+    if zero_shot and set(free) - {spec.a}:
+        request.questions.append(
+            "Several data types have no unambiguous role. Which a_type, b_type, d_type and "
+            "compute_type should the library use?"
+        )
 
     layout = re.search(
         r"(?<![a-z0-9])(nn|nt|tn|tt)(?:\s+(?:layout|gemm|matmul|case))?(?![a-z0-9])", low
@@ -527,27 +630,13 @@ def _read(text, request):
         elif re.search(positive, low):
             setattr(spec, name, True)
 
-    spec.bias = _flag(low, r"bias(?:es)?") if spec.bias is None else spec.bias
-    if spec.gradient is None:
-        spec.gradient = _flag(low, r"gradients?|backward|bgrad|dgrad|wgrad|grad")
-    if spec.activation is None:
-        spec.activation = _flag(low, r"activations?|relu|gelu|silu|swish|sigmoid|tanh|clamp")
+    _read_problem_fields(low, request, roles)
     if spec.activation is not False and spec.activation_type is None:
         kinds = set(re.findall(r"(?<![a-z])(relu|gelu|swish|silu|clamp)(?![a-z])", low))
         if len(kinds) == 1:
             spec.activation_type = {"silu": "swish"}.get(*kinds, *kinds)
-    if spec.aux is None:
-        spec.aux = _flag(low, r"aux(?:iliary)?(?:\s+output)?|use_?e")
-    if spec.scale_ab is None:
-        spec.scale_ab = _flag(
-            low, r"scale_?ab|scale[sd]?\s+a\s+and\s+b|per[- ]tensor\s+scal\w+|scaled"
-        )
-    if spec.scale_alpha_vector is None:
-        spec.scale_alpha_vector = _flag(
-            low, r"alpha\s+vector|scale\s+alpha\s+vec\w*|per[- ]channel\s+alpha"
-        )
     source = re.search(
-        r"bias\s+(?:source|from|on)\s*(?:=|:|is)?\s*(?:matrix\s+)?([abd])(?![a-z])", low
+        r"bias[ _-]*(?:source|src|from|on)\s*(?:=|:|is)?\s*(?:matrix\s+)?([abd])(?![a-z])", low
     )
     if source:
         spec.bias_source = source.group(1)
@@ -563,10 +652,16 @@ def _read(text, request):
         found = re.search(rf"(?<![a-z]){name}\s*(?:=|:|is|of)?\s*{_NUM}(?![a-z0-9])", low)
         if found:
             named[name] = _number(found.group(1))
-    batch = re.search(
-        rf"(?<![a-z])batch(?:[\s_-]*(?:count|size))?\s*(?:=|:|of|is)?\s*(-?){_NUM}", low
+    batches = re.findall(
+        rf"(?<![a-z])batch(?:es|[\s_-]*(?:count|size))?\s*(?:=|:|of|is)?\s*(-?){_NUM}", low
     )
-    batch = _number(batch.group(1) + batch.group(2)) if batch else None
+    try:
+        counts = [_number(sign + number) for sign, number in batches]
+    except (ValueError, OverflowError):
+        raise ValueError(f"batch must be an integer from 1 to {MAX_BATCH}") from None
+    if zero_shot and len(set(counts)) > 1:
+        request.questions.append("The batch counts disagree. Which batch count?")
+    batch = counts[0] if counts else None
     if len(named) == 3:
         sizes.append(problem(named["m"], named["n"], named["k"], batch or 1))
     elif batch is not None:
@@ -692,6 +787,7 @@ def finish(request):
     Never guesses the mode or architecture. A library build gets a 600 s budget by default and
     every request the ``pool`` basis. Raises ValueError on an unknown or out-of-range field.
     """
+    request.mark_stated()
     spec = request.spec
     notes = request.assumptions
     if request.arch is None:
@@ -768,7 +864,7 @@ def finish(request):
     for name, label in (("trans_a", "A not transposed"), ("trans_b", "B not transposed")):
         if getattr(spec, name) is None:
             notes.append(f"{label} unless a shipped variant needs otherwise (layout not given)")
-    for name in ("bias", "gradient", "activation", "aux", "scale_ab", "scale_alpha_vector"):
+    for name in problem_words.SPEC_FLAGS:
         if getattr(spec, name) is None:
             notes.append(
                 f"{name.replace('_', ' ')}: not requested; the plainest shipped variant is preferred"
@@ -799,69 +895,69 @@ ACTIVATIONS = ("relu", "gelu", "swish", "clamp")
 MAX_BUDGET_S = 7 * 24 * 3600.0
 
 
-def from_arguments(arguments):
-    """A Request from tool arguments: structured fields win over the English description."""
+def from_arguments(arguments, *, zero_shot=False):
+    """Structured fields override the description. Zero-shot asks about conflicts."""
     arguments = dict(arguments or {})
     text = arguments.pop("description", None)
     request = Request()
-    spec_fields = {
-        "a_type": "a",
-        "b_type": "b",
-        "d_type": "d",
-        "compute_type": "compute",
-        "trans_a": "trans_a",
-        "trans_b": "trans_b",
-        "bias": "bias",
-        "gradient": "gradient",
-        "activation": "activation",
-        "aux": "aux",
-        "scale_ab": "scale_ab",
-        "scale_alpha_vector": "scale_alpha_vector",
-        "activation_type": "activation_type",
-        "bias_source": "bias_source",
-    }
     if arguments.get("transpose"):
         layout = str(arguments.pop("transpose")).lower()
         if layout not in ("nn", "nt", "tn", "tt"):
             raise ValueError("transpose must be NN, NT, TN or TT")
-        arguments.setdefault("trans_a", layout[0] == "t")
-        arguments.setdefault("trans_b", layout[1] == "t")
-    if text:
-        _read(text, request)
-    for key, name in spec_fields.items():
+        for name, op in zip(("trans_a", "trans_b"), layout):
+            if arguments.setdefault(name, op == "t") != (op == "t") and zero_shot:
+                request.questions.append(f"transpose conflicts with {name}. Which layout?")
+    if text is not None:
+        _read(text, request, zero_shot=zero_shot)
+    if zero_shot:
+        request.mark_stated()
+        prose = request.constraints()
+    for key, name in SPEC_FIELDS.items():
         if arguments.get(key) is not None:
             value = arguments[key]
-            if name in ("a", "b", "d", "compute"):
-                value = type_char(value)
+            if key in TYPE_FIELDS:
+                if re.match(r"mx[bf]p?\d", str(value), re.I):
+                    request.problem_fields["mx"] = True
+                try:
+                    value = type_char(value)
+                except ValueError as error:
+                    raise ValueError(f"Invalid {key}. {error}") from None
             elif name in ("activation_type", "bias_source"):
                 value = str(value).lower()
             elif type(value) is not bool:
                 raise ValueError(f"{key} must be true or false, not {value!r}")
             setattr(request.spec, name, value)
-    if arguments.get("problems"):
-        request.problems = problems_from(arguments["problems"])
+    for name in (*problem_words.PROBLEM_FLAGS, *problem_words.MX_PARAMS):
+        if name in arguments:
+            request.problem_fields[name] = arguments[name]
+    if problem_words.MX_PARAMS.keys() & request.problem_fields.keys():
+        request.problem_fields["mx"] = True
+    if "mx" in arguments:
+        if request.problem_fields.get("mx") and not arguments["mx"]:
+            request.questions.append("mx=false conflicts with the MX type or scales. Which mode?")
+        request.problem_fields["mx"] = arguments["mx"]
+    if "batch" in arguments:
+        problem(1, 1, 1, arguments["batch"])
+    if "problems" in arguments:
+        arguments["problems"] = problems_from(arguments["problems"])
     if arguments.get("all_types") is not None:
         if type(arguments["all_types"]) is not bool:
             raise ValueError(f"all_types must be true or false, not {arguments['all_types']!r}")
-        request.all_types = arguments["all_types"]
-    for key in (
-        "arch",
-        "compute_units",
-        "mode",
-        "backend",
-        "target_efficiency",
-        "basis",
-        "time_budget_s",
-        "max_kernels",
-    ):
+    for key in REQUEST_FIELDS:
         if arguments.get(key) is not None:
             setattr(request, key, arguments[key])
             request.stated.append(key)
-    request.stated = sorted(set(request.stated))
     if request.arch is not None:
         request.arch = str(request.arch).lower()
     if request.compute_units is not None and (
         type(request.compute_units) is not int or not 0 < request.compute_units < 1 << 16
     ):
         raise ValueError("compute_units must be a positive integer")
-    return finish(request)
+    finish(request)
+    if zero_shot:
+        for key, value in request.constraints().items():
+            if key in prose and prose[key] != value and key != "mode":
+                request.questions.append(
+                    f"{key} conflicts with the description ({value!r} and {prose[key]!r}). Which value?"
+                )
+    return request

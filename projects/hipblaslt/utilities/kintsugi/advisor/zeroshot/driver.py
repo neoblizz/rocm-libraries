@@ -200,6 +200,7 @@ def build_all(
     session=None,
     probe=None,
     attestation=None,
+    effective_request=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
@@ -219,6 +220,8 @@ def build_all(
     served, not_served = served_types(arch, progress)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
+    if effective_request is not None:
+        scope["constraints"] = effective_request["constraints"]
     if not scope["types"]:
         raise ValueError(f"nothing to build on {arch}: no served type in scope")
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
@@ -322,6 +325,7 @@ def build_all(
         "arch": arch,
         "out_dir": str(out_dir),
         "scope": scope,
+        **({"effective_request": effective_request} if effective_request is not None else {}),
         "outcome": outcome,
         "selection_family": "Origami (Prediction) libraries only",
         "served_types": served,
