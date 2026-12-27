@@ -501,8 +501,8 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 - **Time budget.** A library build models until 60% of `time_budget_s` (default 600 seconds),
   chooses until 80% and spends the rest writing and checking. A build cut short still checks
   and writes what it selected, if anything, and says what stopped it.
-- **All data types.** A library request for "all data types" (or `all_types: true`, with no
-  type named) builds one library per input type whose pool the architecture's logic holds:
+- **All data types on a normal server.** A request for "all data types" (or `all_types: true`,
+  with no input type named) tries the input types in the architecture's logic.
   FP32, FP64, TF32, FP16, BF16, INT8, FP8, BF8, the two mixed 8-bit pairs, FP6, BF6 and FP4 are
   each tried as a one-type request would be. `kintsugi_parse_request` lists the types it will
   build and why the others are not served; when it serves none, it asks why instead of
@@ -545,8 +545,8 @@ toolchain failed; a failing assembler stops the enumeration instead of excluding
 (`UseScaleAB`/`UseScaleCD`), MX-block and converted-input variants are probed and listed per
 variant; zero-shot libraries never serve them, so none counts as covered.
 
-A build records its scope (`scope.json`, and `scope` in `zero-shot-job.json`, schema 3) before
-it synthesizes, and gates itself against the matrix (`coverage` in its result): a gap, an
+A build writes `scope.json` before synthesis and includes the same scope in `zero-shot-job.json`
+(schema 3). It checks coverage against the matrix (`coverage` in its result). A gap, an
 inconclusive or error verdict, or a served (type, layout) in scope without an accepted library
 whose logic file is in the job's directory and records that problem type, fails the gate and
 keeps the outcome `partial`. `python3 -m kintsugi.advisor.zeroshot.coverage` prints the same
@@ -556,15 +556,28 @@ when it cannot enumerate or the job is malformed. Schema 1 jobs are translated b
 and gated against the whole architecture. `--coverage-cache DIR` (server and CLI) keeps the
 matrix on disk, keyed by architecture, toolchain, sources and scorer.
 
-The zero-shot steps after the build are done or checked by the server, each refusing when its
-precondition fails:
+**Zero-shot requests.** `kintsugi_parse_request` and `kintsugi_build_library` check the same
+constraints. “All types” means every served type matching the stated fields. For example, a
+build with `{"arch":"gfx1201","all_types":true,"d_type":"bf16","compute_type":"fp32"}` selects
+only BF16 outputs with FP32 accumulation. The job records `scope.all_types=false` and checks
+coverage for the selected labels. An unrestricted all-types request checks the whole architecture.
 
-- **Request.** A stated target, duration, basis, backend, CU count, hardware override, size
-  list, kernel cap or fusion (as a field or in the prose) gets a question; a stated layout is
-  listed under `effective_request.ignored` (every served layout is built). The result carries
-  `effective_request` (fixed certificate targets, seed, always-on settings), not pool, target
-  or budget defaults. A build refuses an architecture whose scorer probe fails;
-  `kintsugi_capabilities` reports the probe and `runtime_profile` per architecture.
+An unsupported field or conflicting value gets a question before a job starts. For example,
+“fp16 grouped GEMM”, “fp16 with AmaxD” and “all types with A/B scaling” each require a matching
+generated variant. The parser recognizes TensileLite problem-type keys and common hipBLASLt
+names, including `grouped_gemm`, `amax_d`, `scale_ab`, `scale_cd`, swizzles and MX scale types.
+The `batch` field accepts positive signed 32-bit counts. “fp16 batch 32” requires a sampler
+whose batch range includes 32. A layout request gets a question when the driver would also
+build other layouts. See [the field rules](KINTSUGI_ZERO_SHOT.md#92-tools).
+
+The server checks each zero-shot step and refuses it if a precondition fails.
+
+- **Request.** The build asks about a stated target, duration, basis, backend, CU count,
+  hardware override, size list or kernel cap. It records the accepted fields, including
+  explicit `false` values, in `scope.constraints` and `effective_request.constraints`.
+  `effective_request` also gives the certificate targets, seed and always-on settings.
+  A failed scorer probe stops the build. `kintsugi_capabilities` reports the probe and
+  `runtime_profile` per architecture.
 - **Verdict.** `verdict` is `complete` only when every library is accepted by the loader with a
   passing certificate, the gate passes, every audit is clean, no always-on setting is unmet and
   the provenance is complete; `failed` when no file was written; otherwise `incomplete` with
@@ -606,7 +619,7 @@ accepts for every selected kernel without moving its tile. The evidence
 kintsugi.advisor.zeroshot.always_on LOGIC_ROOT`) is keyed by each file's `ArchitectureName`: the
 target's Origami headers first, then its other logic, then all shipped logic.
 `BiasDataTypeList` needs `UseBias`. Attaching `UseScaleAB` adds scaling support to the base
-type's library; a request for the scaled variant itself (`scale_ab`) is still not served. The
+type's library. An explicit `scale_ab` requirement needs a generated scaled variant. The
 file name and `ProblemType` follow. Refused patterns are listed per library
 (`always_on.refused`) and per job (`always_on.unmet`, with libraries that failed under a pin);
 none is forced. Omitted, builds are unchanged.

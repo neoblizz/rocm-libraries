@@ -45,7 +45,7 @@ That sentence is the exact run 8 request. Besides wait times, it was the only in
 | CPU only | No GPU before the libraries are frozen | Operator: device masks and the hidden device node (workers default only `HIP_VISIBLE_DEVICES`). The synthesis code never launches a kernel |
 | Library-free | No shipped logic, installed library, earlier run or benchmark data is read | PEP 578 audit hook in the server and every worker (Python-level, not a sandbox), plus an external `strace` run by the operator |
 | Origami-scored | MI kernels are ranked with the Origami latency the runtime uses to dispatch; MAC kernels use the advisor roofline | `rank_latency` / `rank_order` bindings; exact runtime profile for gfx1201 only |
-| No caller knobs | Kernel count, target, budget and sizes are not taken from the request | MCP returns `needs_input` for structured `max_kernels`, `target_efficiency`, `time_budget_s`, `problems`, and for a cap or sizes recognized in the prose. A percentage or duration in the prose is **not** rejected; it is parsed and then ignored (§9.2) |
+| No caller knobs | The certificate sets the kernel count and the sampler chooses sizes | The MCP asks about a cap, target, time budget or size list given as fields or recognized in prose (§9.2) |
 | Post-hoc evaluation | GPU results never feed back into the run they measure | Freeze record and sealed sizes drawn from a freeze hash (runbook, not code). Run 8 reused run 7's challenge set (§5.1) |
 
 ### 1.3 Original plan versus what was built
@@ -249,8 +249,8 @@ Axes not enumerated at all (`EXCLUDED_AXES`):
 
 **The gate** (`report`, used by `build_all` and by the MCP):
 
-- `build_all` writes `scope = {all_types, types}` to `scope.json` and the job record before synthesis, and
-  refuses an empty scope.
+- `build_all` writes `all_types` and `types` to `scope.json` before synthesis and refuses an empty
+  scope. For MCP jobs the scope also records `constraints` (§9.2). The job record includes the scope.
 - `required` = the served (type, layout) pairs in scope.
 - A library counts as covered only if `artifact_problem` accepts its logic file. The file must:
   - exist under `out_dir` and not be shared with another library;
@@ -1447,8 +1447,8 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 
 | Step | Where it lives now | Notes |
 |---|---|---|
-| Type enumeration, all served types | **Code** (`coverage.matrix`, `build_all(types=None)`) | The agent cannot pass a type list for an all-types request. The matrix can be cached on disk, keyed by arch, toolchain, sources and scorer (`--coverage-cache`) |
-| No kernel cap, target, budget, sizes, basis, backend, hardware, CU count or fusions | **MCP** (`_zero_shot_refusals` → `needs_input`, in parse and build) | Structured or prose; a stated layout is listed as ignored. The result's `effective_request` replaces the pool/80 %/600 s defaults |
+| Type enumeration, all served types | **Code** (`coverage.matrix`, `build_all`) | The MCP passes `types=None` for an unrestricted all-types request and explicit labels for a subset. The matrix cache uses the arch, toolchain, sources and scorer (`--coverage-cache`) |
+| Request constraints | **MCP** (`_zero_shot_plan` in parse and build) | A field must select a supported build or prompt a question. The MCP records the constraints in `effective_request` and `scope` (§9.2) |
 | Scorer check | **MCP** (`capabilities.modes.library.zero_shot_native`, per arch) | Every Origami arch without `arch`; `runtime_profile` is `reported` only if the scorer says so, else `unknown`. A build refuses an arch whose probe fails |
 | Refusal of logic-tree tools | **MCP** (`_refuse_library_free`) | `find_logic`, `rank_kernels`, `optimize_gemm` |
 | Library-free reads | **Code** (PEP 578 guard in server and workers; withdrawal on a bad worker audit; `library_free.session` in the job, a session violation makes it incomplete; the server refuses to start without all three device masks) + **CLI** (`attest`: strace review with per-process cwd, bound to the freeze) + **operator** (running strace, `KINTSUGI_DENY_PATHS`, device-node hiding, fresh dir) | Python hooks miss some `dir_fd`-relative and all native access; native code is visible only to strace; an unresolvable trace path makes the review inconclusive; no sandbox |
@@ -1518,8 +1518,8 @@ and `UseScaleCD`; `"shipped"` means all of them.
 - The file name and header follow the attached ProblemType. Kernel records use the re-derived
   certificates, keeping the searched one as `search_certificate_sha256`; `epilogue` reflects the
   attachment.
-- **Scaling:** attaching `UseScaleAB`/`UseScaleCD` adds scaling support to the base type's library; the
-  scaled variant (`scale_ab`) is still not served. The coverage gate accepts such a header only if the
+- **Scaling.** Attaching `UseScaleAB`/`UseScaleCD` adds scaling support to the base type's library.
+  A `scale_ab` request requires a generated variant. The gate accepts an attached header only if the
   job requested the pattern and the target's evidence sets exactly that value.
 
 **Evidence so far (CPU only).** `StreamK=3` is legal for every served gfx1201 type tried. The gfx1201
@@ -1620,32 +1620,34 @@ it returns, never inventing an arch, type or mode), build and poll `kintsugi_job
 the enforced sequence: build (gated, verdict, auto freeze) → `kintsugi_freeze_check` →
 `kintsugi_challenge_sizes` → `kintsugi_evaluation_plan` → GPU run outside the server →
 `kintsugi_record_evaluation` → `kintsugi_promotion_check`, and ask for the verdict line verbatim. They describe
-`always_on` with an example call, and separate the scaled variant (`scale_ab`, never served) from
-attaching `UseScaleAB`/`UseScaleCD` support. Forecasts are
-reported as forecasts, with their backend named.
+`always_on` with an example call and explain how a required scaled variant (`scale_ab`) differs from
+attaching `UseScaleAB`/`UseScaleCD` support. Forecasts are reported with their backend named.
 
 ### 9.2 Tools
 
 Thirteen tools. `kintsugi_parse_request`, `kintsugi_find_logic`, `kintsugi_rank_kernels`,
 `kintsugi_optimize_gemm` and `kintsugi_build_library` take the shared **request properties**
-(`kintsugi_capabilities` takes only an optional `arch`). Unknown properties are rejected as invalid
-params; `kintsugi_parse_request` requires `description`.
+(`kintsugi_capabilities` takes only an optional `arch`). The server rejects unknown properties.
+`kintsugi_parse_request` requires `description`.
 
-- `description` (≤ 4000 chars, plain English; structured fields override it);
-- `arch` (`^gfx[0-9]{2,4}[a-z]?(-strict)?$`) and `compute_units`;
-- `a_type`, `b_type`, `d_type` and `compute_type`;
-- `transpose` or `trans_a`/`trans_b`;
+- `description` (≤ 4000 characters, plain English). Zero-shot requests get a question when fields
+  disagree with the description. Other modes prefer structured fields.
+- `arch` (`^gfx[0-9]{2,4}[a-z]?(-strict)?$`) and `compute_units`.
+- `a_type`, `b_type`, `d_type` and `compute_type`.
+- `transpose` or `trans_a`/`trans_b`.
 - `bias`, `bias_source` (a/b/d), `gradient`, `activation`, `activation_type`
-  (relu/gelu/swish/clamp), `aux`, `scale_ab` and `scale_alpha_vector`;
-- `all_types` (structured; overrides an inferred value);
-- `problems` (≤ 256, as `{m,n,k,batch}` or `"MxNxK[xB]"`);
-- `backend` (auto/roofline/origami-analytical/formocast/gpu);
+  (relu/gelu/swish/clamp), `aux`, `scale_ab`, `scale_cd` and `scale_alpha_vector`.
+- `grouped_gemm`, `amax_d`, `swizzle_a`, `swizzle_b` and `mx`. Each operand can specify
+  `mx_block_a`, `mx_block_free_a`, `mx_scale_type_a` or the corresponding `_b` fields.
+- `all_types` (explicit or inferred) and `batch` (a count without a size list).
+- `problems` (≤ 256, as `{m,n,k,batch}` or `"MxNxK[xB]"`).
+- `backend` (auto/roofline/origami-analytical/formocast/gpu).
 - `hardware` overrides.
 
 | Tool | Extra inputs | Output and behaviour | Library-free |
 |---|---|---|---|
 | `kintsugi_capabilities` | `arch?` only | Modes and backends: logic tree, TensileLite loader, `origami-score`, bench, GPU nodes | Reports `library_free: true`; analytical and gpu unavailable; `modes.library.zero_shot_native` maps each probed arch (`arch`, or every arch Origami models) to `{available, module, detail, runtime_profile}`; `available` if the generator and any probe are. `modes.library.always_on` gives the server default, the allowed pins and the patterns with their fields |
-| `kintsugi_parse_request` | `mode?` (gpu/analytical/library, can be inferred), `target_efficiency?`, `time_budget_s?` | Structured request, assumptions, questions, `ready`, `next_tool`, `stated` | In library mode: `source: zero-shot`; `data_types {served, origami_unscoreable, not_served[status, reason]}`; a `coverage` probe block; `effective_request`; `ready=false` if nothing requested is served or a field the build would not use was stated (the same questions the build asks) |
+| `kintsugi_parse_request` | `mode?` (gpu/analytical/library, can be inferred), `target_efficiency?`, `time_budget_s?`, `max_kernels?`, `basis?`, `always_on?` | Structured request, assumptions, questions, `ready`, `next_tool`, `stated` | In library mode, reports `data_types`, `effective_request` and a `coverage` probe for matching labels. A constraint the build cannot enforce yields `ready=false` and the same question as the build |
 | `kintsugi_find_logic` | `limit?` (default 10, 1–100) | Exact count, matching shipped logic files and pool family | **Refused** |
 | `kintsugi_rank_kernels` | `top?` (default 5, 1–50) | Per-size analytical forecasts for generator-checked kernels | **Refused** |
 | `kintsugi_optimize_gemm` | `mode` (gpu/analytical), `devices` (one 1–3 digit string), `edits` (0–10, default 3), `time_budget_s`, `wait_seconds`, `output_dir` | GPU timing or CPU logic YAML (job) | **Refused** |
@@ -1661,21 +1663,33 @@ params; `kintsugi_parse_request` requires `description`.
 `output_dir` must be a relative path under the work dir that is new or empty. In normal mode the logic
 root defaults to the environment or the checkout, and the bench to the environment or `PATH`.
 
-**Zero-shot build: what each field does.**
+**How a zero-shot build uses the request**
+
+The parser records stated values before applying defaults, including explicit `false` flags.
+It recognizes TensileLite's `_defaultProblemType` keys, hipBLASLt descriptor names and common
+phrases such as “grouped GEMM”, “A/B scaling” and “AmaxD”. The vocabulary is literal.
+Check `stated` and the parsed fields when using prose. A field without a build selector prompts
+a question before any job starts.
 
 | Effect | Fields |
 |---|---|
-| **Rejected** (`needs_input`) | `max_kernels`, `target_efficiency`, `time_budget_s`, `basis`, `backend`, `compute_units`, `hardware`, `problems`, as fields or recognized in the prose (a percentage, a duration, a named backend, a CU count, a cap, sizes); requested fusions (`bias`, `activation`/`activation_type`, `aux`, `gradient`, `scale_alpha_vector`), pointed to `always_on`; an arch whose scorer probe fails |
-| **Used for scope** | `arch`; `all_types` (explicit or inferred); for a single-type request, the inputs, and `d_type`/`compute_type` only when stated. `scale_ab` and recognized MX requests are refused as variants. **All served layouts** of the matching labels are built |
-| **Ignored, and listed** | a stated layout (`transpose`, `trans_a`/`trans_b`, or in the prose): `effective_request.ignored`, because every served layout is built |
-| **Always-on** | `always_on`, merged with the server's `--always-on` (§8.1); rejected on a server without `--library-free` |
-| **Job control** | `wait_seconds` (0–600; default 50 on start, 0 when polling), `output_dir`, a progress token |
+| **Types** | The MCP filters the target's served labels by input storage, output and compute type. `all_types` leaves inputs open. An explicit input alongside `all_types` gets a question. Omitted output and compute types stay open. |
+| **Problem class** | Scaling, grouped GEMM, AmaxD, swizzle, MX and fusion requirements need a matching generated label. This includes a specific `bias_source` or `activation_type`. A successful probe or optional epilogue cannot guarantee one. |
+| **Layouts** | The driver builds every served layout of a label. A requested `transpose`, `trans_a` or `trans_b` gets a question if the driver would include other layouts or cannot serve the requested one. |
+| **Batch** | `HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT` uses `int32_t`, so the parser accepts counts from 1 through 2,147,483,647. A count selects labels whose sampled batch range includes it. The sampler still chooses individual sizes. Without a batch axis, `batch=32` gets a question. |
+| **Other questions** | The build chooses its own sizes, budget policy and scoring configuration. It asks about `problems`, `max_kernels`, `target_efficiency`, `time_budget_s`, `basis`, `backend`, `compute_units` and `hardware`. A failed scorer probe also stops a build. |
+| **Always-on** | The server merges `always_on` with `--always-on` (§8.1). Only a library-free server accepts these settings. |
+| **Job control** | `wait_seconds` (0–600, default 50 on start and 0 when polling), `output_dir` and a progress token. |
 
-`driver.build_all` receives only the arch, the output dir, the denied roots, a progress callback, the
-labels (`None` for all-types) and the merged always-on settings. `kintsugi_type_coverage {job_id}` passes
-the job's `always_on` to the gate. With `all_types=true`, `_zero_shot_types` returns every served type before
-the output, compute, scaling and MX filters run. The result has `effective_request` and no `request`, so
-no pool, 80 % or 600 s default appears (N3).
+For example, `all_types=true, d_type=bf16, compute_type=fp32` selects every served label with
+BF16 output and an FP32 accumulator. The driver receives those labels explicitly, writes
+`scope.all_types=false` and gates the subset. `kintsugi_type_coverage` uses the same scope when
+given the job ID. Only an unrestricted all-types build uses the architecture gate.
+
+`scope.json` records the selected labels and `constraints` before synthesis. The job record
+`zero-shot-job.json` includes that scope and `effective_request` before the freeze. The latter
+records the same constraints, normalized type codes, fixed certificate targets, seed and merged
+`always_on` settings. A request with no matching label returns `needs_input`.
 
 **Client responsibilities.** Send the exact prose with no overrides; call parse first; poll; report the
 verdict line verbatim, and the scope, coverage and limitations; follow the post-freeze tools in order.
@@ -1704,10 +1718,10 @@ synchronously, which takes minutes on gfx1201.
 {"name": "kintsugi_type_coverage", "arguments": {"arch": "gfx942"}}
 // 4. Refused in library-free mode: a cap
 {"name": "kintsugi_build_library", "arguments": {"description": "fp16 on gfx1201", "max_kernels": 32}}
-// → needs_input: "A zero-shot library sets its kernel count by a regret certificate ... Build without them?"
+// → needs_input includes the reason for refusing max_kernels
 // 5. Zero-shot with always-on settings: Stream-K pinned, shipped epilogue patterns attached
 {"name": "kintsugi_build_library",
- "arguments": {"description": "fp8 NN on gfx1201",
+ "arguments": {"description": "fp8 on gfx1201",
                "always_on": {"in_process": {"StreamK": 3}, "post_selection": "shipped"}}}
 // 6. Normal (not library-free) server: analytical tuning from shipped logic
 {"name": "kintsugi_optimize_gemm",
