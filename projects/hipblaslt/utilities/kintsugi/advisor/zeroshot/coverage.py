@@ -30,9 +30,12 @@ from __future__ import annotations
 
 import argparse
 import functools
+import hashlib
 import json
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 SCHEMA = "kintsugi.type-coverage/2"
@@ -631,33 +634,181 @@ def variants(arch, rows):
 _MATRIX = {}
 _VARIANTS = {}
 
+# --- on-disk cache of the matrix and variant rows -------------------------------------------
+
+CACHE_SCHEMA = "kintsugi.coverage-cache/1"
+CACHE_ENV = "KINTSUGI_COVERAGE_CACHE"
+# None disables the cache, unless CACHE_ENV names a directory and set_cache_dir was not called.
+CACHE_DIR = None
+_CACHE_DIR_SET = False
+
+
+def set_cache_dir(path):
+    """Cache the matrix and variant rows under ``path`` (None disables, overriding CACHE_ENV)."""
+    global CACHE_DIR, _CACHE_DIR_SET
+    CACHE_DIR = Path(path) if path else None
+    _CACHE_DIR_SET = True
+
+
+def _cache_dir():
+    if CACHE_DIR is not None or _CACHE_DIR_SET:
+        return CACHE_DIR
+    env = os.environ.get(CACHE_ENV)
+    return Path(env) if env else None
+
+
+@functools.lru_cache(maxsize=None)
+def source_digest():
+    """sha256 over this package's ``*.py`` files and shipped_patterns.json (name + bytes)."""
+    here = Path(__file__).resolve().parent
+    digest = hashlib.sha256()
+    for path in sorted([*here.glob("*.py"), here / "shipped_patterns.json"]):
+        data = path.read_bytes()
+        digest.update(f"{path.name}\0{len(data)}\0".encode())
+        digest.update(data)
+    return digest.hexdigest()
+
+
+def _canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
+
+
+def toolchain_digest(arch):
+    """sha256 over the assembler capabilities and native fp8 encodings of ``arch``."""
+    facts = {"asm_caps": asm_caps(arch), "fp8_encodings": sorted(fp8_encodings(arch))}
+    return hashlib.sha256(_canonical(facts).encode()).hexdigest()
+
+
+def scorer_digest(arch):
+    """sha256 of the scorer module the verdicts of ``arch`` depend on, or 'unavailable'."""
+    from .scoring import probe_native
+
+    module = probe_native(arch=arch).get("module")
+    if not module:
+        return "unavailable"
+    return hashlib.sha256(Path(module).read_bytes()).hexdigest()
+
+
+def _cache_key(arch):
+    return {
+        "arch": arch,
+        "toolchain": toolchain_digest(arch),
+        "source": source_digest(),
+        "scorer": scorer_digest(arch),
+    }
+
+
+def _cache_path(directory, kind, arch, key):
+    digest = hashlib.sha256(_canonical(key).encode()).hexdigest()
+    return directory / f"{kind}-{re.sub(r'[^A-Za-z0-9_.+-]', '_', arch)}-{digest[:16]}.json"
+
+
+# Rows hold tuples (refusal verdicts); tag them so a cache hit equals the computed rows.
+def _encode(value):
+    if isinstance(value, tuple):
+        return {"__tuple__": [_encode(v) for v in value]}
+    if isinstance(value, list):
+        return [_encode(v) for v in value]
+    if isinstance(value, dict):
+        if all(isinstance(k, str) and not k.startswith("__") for k in value):
+            return {k: _encode(v) for k, v in value.items()}
+        return {"__items__": [[_encode(k), _encode(v)] for k, v in value.items()]}
+    if value is None or isinstance(value, (str, int, float)):
+        return value
+    raise TypeError(f"cannot cache a {type(value).__name__}")
+
+
+def _decode(value):
+    if isinstance(value, list):
+        return [_decode(v) for v in value]
+    if isinstance(value, dict):
+        if list(value) == ["__tuple__"]:
+            return tuple(_decode(v) for v in value["__tuple__"])
+        if list(value) == ["__items__"]:
+            return {_decode(k): _decode(v) for k, v in value["__items__"]}
+        return {k: _decode(v) for k, v in value.items()}
+    return value
+
+
+def _cache_load(path, key):
+    """The cached rows at ``path`` for ``key``, or None when absent, stale or malformed."""
+    try:
+        record = json.loads(path.read_text())
+        rows = _decode(record["rows"])
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return None
+    if record.get("schema") != CACHE_SCHEMA or record.get("key") != key:
+        return None
+    if not isinstance(rows, list) or not all(isinstance(r, dict) and "type" in r for r in rows):
+        return None
+    return rows
+
+
+def _cache_store(path, key, rows):
+    """Write ``rows`` atomically; skip (never fail the caller) when they do not round-trip."""
+    tmp = None
+    try:
+        encoded = _encode(rows)
+        if _decode(json.loads(json.dumps(encoded))) != rows:
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        handle, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+        with os.fdopen(handle, "w") as out:
+            json.dump({"schema": CACHE_SCHEMA, "key": key, "rows": encoded}, out)
+            out.write("\n")
+        os.replace(tmp, path)
+    except (OSError, TypeError, ValueError):
+        if tmp and os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def _cached(kind, arch, compute):
+    directory = _cache_dir()
+    if directory is None:
+        return compute()
+    key = _cache_key(arch)
+    path = _cache_path(directory, kind, arch, key)
+    rows = _cache_load(path, key)
+    if rows is None:
+        rows = compute()
+        _cache_store(path, key, rows)
+    return rows
+
+
+def _compute_matrix(arch, progress):
+    preflight(arch)
+    rows = []
+    for label in candidates():
+        if progress:
+            progress(f"probing {label} on {arch}")
+        nn = probe(arch, label, "NN")
+        verdicts = {"NN": nn}
+        for layout in layouts(label)[1:]:
+            verdicts[layout] = (
+                dict(nn, layout=layout)
+                if nn.get("layout_independent")
+                else _same_kernel(arch, label, layout, nn) or probe(arch, label, layout)
+            )
+        rows.append(_row(label, verdicts))
+    return rows
+
 
 def matrix(arch, progress=None):
     """The problem-type matrix of ``arch``: every candidate with its verdicts, in table order."""
     if arch not in _MATRIX:
-        preflight(arch)
-        rows = []
-        for label in candidates():
-            if progress:
-                progress(f"probing {label} on {arch}")
-            nn = probe(arch, label, "NN")
-            verdicts = {"NN": nn}
-            for layout in layouts(label)[1:]:
-                verdicts[layout] = (
-                    dict(nn, layout=layout)
-                    if nn.get("layout_independent")
-                    else _same_kernel(arch, label, layout, nn) or probe(arch, label, layout)
-                )
-            rows.append(_row(label, verdicts))
-        _MATRIX[arch] = rows
+        _MATRIX[arch] = _cached("matrix", arch, lambda: _compute_matrix(arch, progress))
     return _MATRIX[arch]
 
 
 def variant_rows(arch, progress=None):
     if arch not in _VARIANTS:
-        if progress:
-            progress(f"probing scaled, MX and converted-input variants on {arch}")
-        _VARIANTS[arch] = variants(arch, matrix(arch))
+
+        def compute():
+            if progress:
+                progress(f"probing scaled, MX and converted-input variants on {arch}")
+            return variants(arch, matrix(arch))
+
+        _VARIANTS[arch] = _cached("variants", arch, compute)
     return _VARIANTS[arch]
 
 
@@ -972,7 +1123,12 @@ def main(argv=None):
         "--variants", action="store_true", help="probe scaled/MX/converted variants"
     )
     parser.add_argument("-v", "--verbose", action="store_true", help="print every verdict")
+    parser.add_argument(
+        "--coverage-cache", metavar="DIR", help=f"cache the probed matrix here (env {CACHE_ENV})"
+    )
     args = parser.parse_args(argv)
+    if args.coverage_cache:
+        set_cache_dir(args.coverage_cache)
     libraries = scope = out_dir = None
     notes = []
     try:
