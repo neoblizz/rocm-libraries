@@ -389,6 +389,12 @@ def arguments(argv):
         help="refuse to start unless HIP_, ROCR_ and CUDA_VISIBLE_DEVICES are all -1 (default: "
         "on with --library-free)",
     )
+    parser.add_argument(
+        "--coverage-cache",
+        type=Path,
+        help="cache the zero-shot problem-type matrix here (keyed by arch, toolchain, sources "
+        "and scorer; default: KINTSUGI_COVERAGE_CACHE, else no cache)",
+    )
     options = parser.parse_args(argv)
     if options.require_masks is None:
         options.require_masks = options.library_free
@@ -444,6 +450,10 @@ def main(argv=None):
     earlier = existing_children(server.work_dir)
     denied = [server.logic_root or os.environ.get("KINTSUGI_LOGIC_ROOT"), *earlier]
     server.provenance = provenance.base(library_free=True, deny_roots=denied)  # before the guard
+    if options.coverage_cache:
+        from ..advisor.zeroshot import coverage
+
+        coverage.set_cache_dir(options.coverage_cache.resolve())
     guard = LibraryFree(
         denied_roots=denied,
         allowed_roots=[server.work_dir],

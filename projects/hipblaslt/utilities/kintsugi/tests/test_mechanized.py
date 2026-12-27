@@ -9,7 +9,7 @@ import stat
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import driver, provenance
+from kintsugi.advisor.zeroshot import coverage, driver, provenance
 from kintsugi.mcp.server import Server, _tool_result
 from kintsugi.mcp.tools import InvalidArguments
 
@@ -17,6 +17,7 @@ from . import zeroshot_fakes as fakes
 
 ARCH = "gfx1201"
 REAL_COLLECT = provenance.collect
+REAL_REPORT = coverage.report
 ALL = {"description": f"an Origami library of every data type for {ARCH}"}
 
 
@@ -876,3 +877,49 @@ def test_promotion_without_anything_is_not_eligible(tmp_path, monkeypatch):
     result = promotion.check(tmp_path)
     assert not result["eligible"] and result["gates"]["freeze"]["status"] == "fail"
     assert all(g["status"] == "unavailable" for n, g in result["gates"].items() if n != "freeze")
+
+
+# --- 13-14. coverage variants, tool list and instructions ------------------------------------
+
+NEW_TOOLS = (
+    "kintsugi_freeze_check",
+    "kintsugi_challenge_sizes",
+    "kintsugi_evaluation_plan",
+    "kintsugi_record_evaluation",
+    "kintsugi_promotion_check",
+)
+
+
+def test_variants_are_returned_only_when_asked(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import coverage
+
+    fakes.install(monkeypatch)
+    monkeypatch.setattr(coverage, "report", REAL_REPORT)
+    monkeypatch.setattr(coverage, "_VARIANTS", {ARCH: [{"type": "a", "status": "scoped"}]})
+    server = Server(tmp_path, library_free=True)
+    plain = server.handlers.call("kintsugi_type_coverage", {"arch": ARCH})
+    assert "variants" not in plain
+    asked = server.handlers.call("kintsugi_type_coverage", {"arch": ARCH, "variants": True})
+    assert asked["variants"]["counts"]["scoped"] == 1
+
+
+def test_tools_list_and_instructions_name_every_new_tool():
+    from kintsugi.mcp.tools import INSTRUCTIONS, TOOLS, listed_tools
+
+    names = [tool["name"] for tool in listed_tools(50)]
+    assert names == [tool["name"] for tool in TOOLS]
+    for name in NEW_TOOLS:
+        assert name in names and name in INSTRUCTIONS
+
+
+@pytest.mark.parametrize("name", NEW_TOOLS)
+def test_new_tools_reject_unknown_properties(name):
+    from kintsugi.mcp.tools import TOOL_SCHEMAS
+
+    assert TOOL_SCHEMAS[name]["additionalProperties"] is False
+    with pytest.raises(InvalidArguments, match="not a known field"):
+        Server("/nonexistent").handlers.call(
+            name, {"job_id": "j", "methodology": {}, "results_dir": "r", "x": 1}
+        )
+    with pytest.raises(InvalidArguments, match="job_id is required"):
+        Server("/nonexistent").handlers.call(name, {})

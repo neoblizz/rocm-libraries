@@ -24,10 +24,12 @@ one applies when the request does not say:
 2. analytical: CPU only. Kintsugi ranks kernels with an analytical backend and writes an Equality
    logic YAML that TensileLite's own loader accepts. Nothing runs on a GPU.
 3. library: CPU only. From a plain-English description of the GEMM (types, layout, bias,
-   gradient, ...), Kintsugi chooses how many kernels an Origami library needs so that every size
-   of a coverage set reaches a target fraction of the best kernel, within a time budget, and
-   writes the library as logic YAML. A request for all data types builds one library for every
-   input type the architecture's shipped logic serves.
+   gradient, ...), Kintsugi chooses how many kernels an Origami library needs and writes the
+   library as logic YAML. On a normal server every size of a coverage set must reach a target
+   fraction of the best kernel within a time budget, and all data types means every input type
+   the shipped logic serves. On a library-free server (below) there is no target, budget or
+   kernel cap, and all data types means every problem type of TensileLite's typed-GEMM table
+   the target serves.
 
 Library-free servers (started with --library-free): no tool reads a logic tree or a built
 library, and an audit hook enforces it. A library build then synthesizes its kernels zero-shot:
@@ -55,9 +57,26 @@ Zero-shot coverage: the data types of a zero-shot library are not chosen by the 
 kintsugi_type_coverage enumerates every GEMM problem type of the target from TensileLite's typed-GEMM
 table (inputs, output, compute, TF32 math; every layout) with a verdict for each: served, gap,
 inconclusive, excluded or error, with the reason. Scaled-variant, MX and converted-input
-requests are never served by a zero-shot library (always_on can still attach scaling support). A build gates its own result against that matrix; before reporting a
-zero-shot library as complete, call kintsugi_type_coverage with its job_id and report its
-covered, uncovered and excluded lists. A failing gate is reported as incomplete, never as done.
+requests are never served by a zero-shot library (always_on can still attach scaling support).
+
+Zero-shot sequence (library-free servers). Each step is done or checked by the server; a step
+whose precondition fails is refused, never skipped:
+1. kintsugi_build_library. A stated target, duration, basis, backend, CU count, hardware,
+   size list, kernel cap or fusion is a question, not dropped; the result echoes the
+   effective_request. The build gates coverage, records provenance and the session's
+   library-free state, computes the verdict and freezes the job as its last step. The job
+   state is succeeded only when the verdict is complete; otherwise incomplete (or failed), and
+   the result's first text line is COMPLETE, INCOMPLETE: reasons or FAILED: reasons. Report
+   that line verbatim; an incomplete job is never reported as done.
+2. kintsugi_freeze_check: every hash recomputed.
+3. kintsugi_challenge_sizes: the sealed challenge set, drawn from the freeze hash.
+4. kintsugi_evaluation_plan: from a methodology the person supplies (Kintsugi has no bench
+   flags of its own); an incomplete job gets only a diagnostic plan, with its reasons
+   acknowledged verbatim. Attach any promotion bar here.
+5. The GPU run happens outside this server, from the plan.
+6. kintsugi_record_evaluation: the results checked against the plan, with a dispatch replay.
+7. kintsugi_promotion_check: advisory; it promotes and installs nothing.
+kintsugi_type_coverage with the job_id gives the covered, uncovered and excluded lists.
 
 Workflow: call kintsugi_capabilities first, then kintsugi_parse_request on the person's words.
 If it returns questions, ask them; never invent an architecture, data type or mode. Long work runs
@@ -109,8 +128,9 @@ REQUEST_PROPERTIES = {
     "aux": {"type": "boolean", "description": "auxiliary output (UseE)"},
     "all_types": {
         "type": "boolean",
-        "description": "Every data type: one library per input type the architecture's logic "
-        "serves (mode library); leave the types unset",
+        "description": "Every data type (mode library); leave the types unset. Normal mode: one "
+        "library per input type the architecture's shipped logic serves. Zero-shot: every "
+        "problem type of TensileLite's typed-GEMM table the target serves",
     },
     "scale_ab": {"type": "boolean"},
     "scale_alpha_vector": {"type": "boolean"},
@@ -235,7 +255,8 @@ TOOLS = [
         "title": "What Kintsugi can do here",
         "description": "Report the available modes and backends on this machine: the logic tree and "
         "its architectures, TensileLite's loader, origami-score, hipblaslt-bench and GPU device "
-        "nodes. Call it first. With arch, the zero-shot scorer is checked on that target.",
+        "nodes. Call it first. On a library-free server the zero-shot scorer is called on arch, "
+        "or on every arch Origami models, and its runtime profile is reported.",
         "inputSchema": {
             "type": "object",
             "properties": {"arch": REQUEST_PROPERTIES["arch"]},
@@ -301,7 +322,8 @@ TOOLS = [
         "title": "Build an Origami library (CPU)",
         "description": "Choose how many and which kernels an Origami (Prediction) library needs so "
         "every coverage size reaches the target efficiency, within the time budget, and write it "
-        "as logic YAML checked by TensileLite's loader. No GPU.",
+        "as logic YAML checked by TensileLite's loader. No GPU. Library-free servers: zero-shot "
+        "synthesis with no target, budget or cap; the job is verified, gated and frozen.",
         "inputSchema": _schema(
             {
                 "target_efficiency": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
@@ -323,14 +345,18 @@ TOOLS = [
         "title": "Problem-type coverage of an architecture (CPU)",
         "description": "Enumerate every GEMM problem type of the architecture from TensileLite's "
         "typed-GEMM table and probe each on the target: served, gap (legal, Kintsugi cannot "
-        "synthesize it) or excluded (with the reason). With job_id, gate that zero-shot job: "
-        "every served (type, layout) needs an accepted library. 'passes' is false on any gap, "
-        "probe error or uncovered library. Give arch, job_id or both. Reads no logic file.",
+        "synthesize it), inconclusive (the probe could not decide), error or excluded (with the "
+        "reason). With job_id, gate that zero-shot job: every served (type, layout) needs an "
+        "accepted library. 'passes' is false on any gap, inconclusive verdict, probe error or "
+        "uncovered library. With variants, also the scaled, MX and converted-input variants "
+        "(informational: zero-shot libraries never serve them). Give arch, job_id or both. "
+        "Reads no logic file.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "arch": REQUEST_PROPERTIES["arch"],
-                "job_id": {"type": "string", "minLength": 1, "maxLength": 128},
+                "job_id": _JOB_ID,
+                "variants": {"type": "boolean", "description": "Probe the variants too (slow)"},
             },
             "additionalProperties": False,
         },
@@ -1221,6 +1247,7 @@ class Handlers:
                 out_dir=out_dir,
                 notes=notes,
                 always_on=result.get("always_on") if arguments.get("job_id") else None,
+                variant_list=coverage.variant_rows(arch) if arguments.get("variants") else None,
             )
         except coverage.CoverageError as error:
             raise InvalidArguments(str(error)) from None
