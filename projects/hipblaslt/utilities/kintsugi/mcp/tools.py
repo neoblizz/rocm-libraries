@@ -737,9 +737,13 @@ class Handlers:
                 )
             if not served and not selection.questions:
                 names = ", ".join(f"{k}={v}" for k, v in selection.filters.items()) or "all_types"
-                why = ". ".join(f"{v['type']} ({v['reason']})" for v in not_served)
+                why = ". ".join(
+                    v["reason"] if v["type"] == "request" else f"{v['type']} ({v['reason']})"
+                    for v in not_served
+                )
                 selection.questions.append(
-                    f"Kintsugi cannot satisfy {names} on {request.arch}. {why}. Change the request?"
+                    f"Kintsugi cannot satisfy {names} on {request.arch}. "
+                    f"{why[:1].upper()}{why[1:]}. Change the request?"
                 )
         return selection, served, not_served
 
@@ -780,10 +784,10 @@ class Handlers:
             settings = getattr(self.server, "always_on", None)
         if not (settings and settings.post_selection):
             return (
-                "epilogue: bias, activation and alpha-vector scaling as runtime switches of every "
-                "kernel (dropped for a type whose generator refuses them); no gradient, aux "
-                "output or A/B scaling"
-                + (f"; always_on pins {settings.in_process}" if settings else "")
+                "The default epilogue offers runtime switches for bias, activation and alpha-vector "
+                "scaling where the generator accepts them. It adds no gradient, aux output or "
+                "A/B scaling. A generated variant can specify these fields separately."
+                + (f" The always_on pins are {settings.in_process}." if settings else "")
             )
         return (
             f"epilogue: the build's always_on post_selection {list(settings.post_selection)} "

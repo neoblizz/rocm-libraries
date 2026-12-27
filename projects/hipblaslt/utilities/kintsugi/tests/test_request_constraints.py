@@ -220,6 +220,10 @@ def test_every_problem_type_key_is_recognized_and_checked(server):
         ("scale A and B", "scale_ab"),
         ("scaleA", "scale_ab"),
         ("scaleB", "scale_ab"),
+        ("amaxScaleA", "amaxScaleA"),
+        ("amaxScaleB", "amaxScaleB"),
+        ("device_scalar_alpha", "device_scalar_alpha"),
+        ("scale_type", "scale_type"),
         ("C/D scaling", "scale_cd"),
         ("scaleC", "scale_cd"),
         ("scaleD", "scale_cd"),
@@ -230,6 +234,8 @@ def test_every_problem_type_key_is_recognized_and_checked(server):
         ("swizzled A", "swizzle_a"),
         ("swizzleB", "swizzle_b"),
         ("MX block 32", "mx_block_a"),
+        ("MX8", "mx"),
+        ("B32E4M3", "mx_scale_type_a"),
         ("MX scale type E5M3", "mx_scale_type_b"),
         ("UE8M0", "mx_scale_type_a"),
         ("MXScaleFormat=3", "MXScaleFormat"),
@@ -263,6 +269,14 @@ def test_public_descriptor_and_epilogue_names_are_never_plain_gemms(server):
     assert "HIPBLASLT_MATMUL_DESC_AMAX_D_POINTER" in names
     for name in names:
         refused(server, name.lower(), description=f"fp16 with {name}")
+
+
+def test_extra_bench_selectors_come_from_the_argument_table(server):
+    bench = HIPBLASLT / "clients/bench/src/client.cpp"
+    options = re.findall(r'^\s*\("(\w+)(?:,\w+)?"', bench.read_text(), re.M)
+    assert problem_words.BENCH_WORDS.keys() <= set(options)
+    for name in problem_words.BENCH_WORDS:
+        refused(server, name, description=f"fp16 with {name}")
 
 
 def test_batch_membership_is_checked_per_label(server, monkeypatch):
@@ -304,6 +318,15 @@ def test_no_gpu_and_mode_are_recorded_without_library_defaults(server):
         ("a_type", {"description": "bf16", "a_type": "fp16"}),
         ("batch", {"description": "fp16 batch 32", "batch": 1}),
         ("batch", {"description": "fp16 batch 1, batch 32"}),
+        ("batch", {"description": "fp16, 32 batches"}),
+        ("problems", {"description": "fp16 with K=4096"}),
+        ("mode", {"description": "fp16, mode=gpu"}),
+        ("mode", {"description": "fp16, analytical"}),
+        ("time_budget_s", {"description": "fp16, 10 minutes"}),
+        ("max_kernels", {"description": "fp16 with 16 kernels"}),
+        ("grouped_gemm", {"description": "fp16 grouped GEMM, without grouped GEMM"}),
+        ("grouped_gemm", {"description": "fp16 grouped_gemm=true, grouped_gemm=false"}),
+        ("d_type", {"description": "fp8 d_type=bf16 d_type=fp8"}),
         ("d_type", {"description": "fp16 d_type=unknown"}),
         ("max_kernels", {"description": "fp16 max_kernels=10"}),
         ("scale_ab", {"scale_ab": True, "always_on": {"post_selection": ["UseScaleAB"]}}),
@@ -319,6 +342,32 @@ def test_all_types_applies_compute_even_when_the_output_matches(server):
     result = built(server, [FP16], all_types=True, d_type="fp16", compute_type="fp32")
     assert result["scope"]["all_types"] is False
     assert {row["type"] for row in result["libraries"]} == {FP16}
+
+
+@needs_generator
+@pytest.mark.parametrize("description", ["fp16 without MX", "fp16 mx=false"])
+def test_no_mx_does_not_request_mx(server, description):
+    generated = FP16 + "+mx"
+    coverage.matrix(ARCH).append(
+        dict(fakes.row(generated), key=KEYS[FP16], fields={"MXBlockA": 32})
+    )
+    result = built(server, [FP16, "f16->f16/f16"], description=description)
+    assert result["scope"]["constraints"]["mx"] is False
+
+
+def test_mx_block_and_scale_type_cannot_become_a_size_or_an_input_type(server):
+    generated = FP16 + "+mx"
+    fields = {"MXBlockA": 32, "MXBlockB": 32, "DataTypeMXSA": "F8", "DataTypeMXSB": "F8"}
+    coverage.matrix(ARCH).append(dict(fakes.row(generated), key=KEYS[FP16], fields=fields))
+    for description in ("all types with MX scale type E4M3", "all types B32E4M3"):
+        result = built(server, [generated], description=description)
+        assert result["scope"]["constraints"]["mx_scale_type_b"] == "F8"
+    built(server, [generated], all_types=True, mx_scale_type_a="UE4M3", mx_block_b=32)
+
+
+def test_cpu_only_intent_allows_a_library(server):
+    result = built(server, KEYS, description="all types without a GPU")
+    assert result["scope"]["constraints"]["no_gpu"] is True
 
 
 def test_variant_must_be_a_generated_label_not_just_a_legal_probe(server, monkeypatch):

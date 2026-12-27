@@ -427,17 +427,18 @@ def _negated_in_clause(clause, position):
     return re.search(_NEGATION, clause[:position]) is not None
 
 
-def _flag(text, words):
+def _flag(text, words, name, questions):
     """True if a feature is present, False if it is negated, None if absent."""
     word = rf"(?<![a-z0-9])(?:{words})(?![a-z0-9])"
-    present = False
+    states = set()
     for clause in _clauses(text):
-        if re.search(rf"{_NEG}(?:[a-z0-9_-]+\s+)?{word}", clause):
-            return False
-        if re.search(rf"{word}{_POST_NEG}", clause):
-            return False
-        present = present or re.search(word, clause) is not None
-    return True if present else None
+        for found in re.finditer(word, clause):
+            before = re.search(rf"{_NEG}(?:[a-z0-9_-]+\s+)?$", clause[: found.start()])
+            after = re.match(_POST_NEG, clause[found.end() :])
+            states.add(not (before or after))
+    if len(states) > 1 and questions is not None:
+        questions.append(f"The description both requests and disables {name}. Which setting?")
+    return min(states, default=None)
 
 
 # What a person says to allow or forbid a GPU, read clause by clause.
@@ -489,9 +490,15 @@ _WORD_ROLES = (
 _LETTER_ROLES = (("a", "a"), ("b", "b"), ("d", "d|c"))
 
 
-def _type_roles(low):
+def _type_roles(low, questions=None):
     """Types bound to roles, each type mention used once; and the unbound mentions in order."""
     low = re.sub(r"\bhipblaslt_\w+", " ", low)
+    # E4M3 may name the scale format instead of an FP8 operand.
+    low = re.sub(
+        r"(?:mx[ _-]*scale[ _-]*type[ _-]*[ab]?|(?:datatype)?mxs[ab])\s*[=:]?\s*e4m3\b",
+        " ",
+        low,
+    )
     mentions = [
         (found.start(1), found.end(1), _TYPE_BY_WORD[found.group(1)])
         for found in re.finditer(rf"(?<![a-z0-9])({_TYPE_PATTERN})(?![a-z0-9])", low)
@@ -500,7 +507,14 @@ def _type_roles(low):
 
     def bind(role, start):
         for index, (begin, _, char) in enumerate(mentions):
-            if begin == start and index not in used and role not in roles:
+            if begin == start and index not in used:
+                if role in roles:
+                    if questions is not None and roles[role] != char:
+                        name = "a_type" if role == "inputs" else f"{role}_type"
+                        questions.append(
+                            f"The description gives two values for {name}. Which type?"
+                        )
+                    return
                 used.add(index)
                 roles[role] = char
                 return
@@ -526,28 +540,29 @@ def parse_text(text):
     return finish(_read(text, Request()))
 
 
-def _read_problem_fields(low, request, roles):
+def _read_problem_fields(low, request, roles, questions):
     """Keep even selectors which have no equivalent in the shipped-library GemmSpec."""
     spec = request.spec
     extra = request.problem_fields
     words = problem_words.WORDS
     for name, key in problem_words.SPEC_FLAGS.items():
-        setattr(spec, name, _flag(low, words[key]))
+        setattr(spec, name, _flag(low, words[key], name, questions))
     for name, key in problem_words.PROBLEM_FLAGS.items():
-        value = _flag(low, words[key])
+        value = _flag(low, words[key], name, questions)
         if value is not None:
             extra[name] = value
     if spec.scale_ab:
         mode = re.search(r"\b(scalar|vector)\s+(?:a/b|scal)|scal\w*\s*[=:]\s*(scalar|vector)", low)
         if mode:
             extra["scale_ab_mode"] = (mode[1] or mode[2]).title()
-    swizzle = _flag(low, r"(?:pre[ -]?)?swizzl(?:ed?|ing)")
+    swizzle = _flag(low, r"(?:pre[ -]?)?swizzl(?:ed?|ing)", "swizzle", questions)
     if swizzle is not None:
-        if re.search(r"\ba\s*(?:/|and|&)\s*b\b", low):
+        if re.search(r"\ba\s*(?:/|and|&)\s*b\b|swizzled inputs\b", low):
             extra.update(swizzle_a=swizzle, swizzle_b=swizzle)
         elif not ("swizzle_a" in extra or "swizzle_b" in extra):
             extra["swizzle"] = swizzle
-    extra.update(problem_words.mx_fields(low))
+    mx = _flag(low, problem_words.MX, "mx", questions)
+    extra.update(problem_words.mx_fields(low, mx))
     types = {"a": "DataTypeA", "b": "DataTypeB", "d": "DestDataType", "compute": "ComputeDataType"}
     parsed = {
         *problem_words.SPEC_FLAGS.values(),
@@ -564,6 +579,9 @@ def _read_problem_fields(low, request, roles):
         if key not in parsed and re.search(rf"(?<![a-z0-9])(?:{pattern})(?![a-z0-9])", low):
             extra[key] = True
     # A literal API or bench selector is never a generic GEMM.
+    for name, pattern in problem_words.BENCH_WORDS.items():
+        if re.search(rf"\b(?:{pattern})\b", low):
+            extra[name] = True
     for token in re.findall(r"\bhipblaslt_\w+|--[a-z]\w*", low):
         extra[token] = True
 
@@ -576,6 +594,7 @@ def _read(text, request, *, zero_shot=False):
     low = " " + normalized.lower().replace("\n", " ") + " "
     spec = request.spec
     notes = request.assumptions
+    conflicts = request.questions if zero_shot else None
 
     for pattern, arch in DEVICE_ARCHS:
         if re.search(rf"(?<![a-z0-9]){pattern}(?![0-9])", low):
@@ -595,7 +614,7 @@ def _read(text, request, *, zero_shot=False):
         request.stated.append("all_types")
     elif _ALL_TYPES.search(low):
         request.all_types = True
-    roles, free = _type_roles(low)
+    roles, free = _type_roles(low, conflicts)
     spec.a = roles.get("a") or spec.a
     spec.b = roles.get("b") or spec.b
     spec.d = roles.get("d") or spec.d
@@ -630,7 +649,7 @@ def _read(text, request, *, zero_shot=False):
         elif re.search(positive, low):
             setattr(spec, name, True)
 
-    _read_problem_fields(low, request, roles)
+    _read_problem_fields(low, request, roles, conflicts)
     if spec.activation is not False and spec.activation_type is None:
         kinds = set(re.findall(r"(?<![a-z])(relu|gelu|swish|silu|clamp)(?![a-z])", low))
         if len(kinds) == 1:
@@ -650,12 +669,13 @@ def _read(text, request, *, zero_shot=False):
         sizes.append(problem(*values))
     named = {}
     for name in ("m", "n", "k"):
-        found = re.search(rf"(?<![a-z]){name}\s*(?:=|:|is|of)?\s*{_NUM}(?![a-z0-9])", low)
+        found = re.search(rf"(?<![a-z0-9_]){name}\s*(?:=|:|is|of)?\s*{_NUM}(?![a-z0-9])", low)
         if found:
             named[name] = _number(found.group(1))
     batches = re.findall(
         rf"(?<![a-z])batch(?:es|[\s_-]*(?:count|size))?\s*(?:=|:|of|is)?\s*(-?){_NUM}", low
     )
+    batches += re.findall(rf"(?<![a-z0-9])(-?){_NUM}\s+batches\b", low)
     try:
         counts = [_number(sign + number) for sign, number in batches]
     except (ValueError, OverflowError):
@@ -665,6 +685,10 @@ def _read(text, request, *, zero_shot=False):
     batch = counts[0] if counts else None
     if len(named) == 3:
         sizes.append(problem(named["m"], named["n"], named["k"], batch or 1))
+    elif zero_shot and named:
+        request.questions.append(
+            f"Build without fixed problems ({', '.join(named)})? The sampler chooses its own sizes."
+        )
     elif batch is not None:
         sizes = [dict(size, batch=batch) if size["batch"] == 1 else size for size in sizes]
     if batch is not None:
@@ -673,7 +697,7 @@ def _read(text, request, *, zero_shot=False):
     if sizes:
         request.problems = sizes
 
-    _read_targets(low, request)
+    _read_targets(low, request, zero_shot=zero_shot)
 
     no_gpu, gpu_yes = _gpu_intent(low)
     request.no_gpu = no_gpu
@@ -690,9 +714,11 @@ def _read(text, request, *, zero_shot=False):
             "The request both rules out a GPU and asks for GPU runs. Should Kintsugi run on the "
             "GPU (mode 'gpu') or on the CPU only (mode 'analytical')?"
         )
-    elif no_gpu or re.search(r"analytical(?:ly)?|predict(?:ed|ion)?\s+only|model\s+only", low):
+    elif (no_gpu and not zero_shot) or re.search(
+        r"analytical(?:ly)?|predict(?:ed|ion)?\s+only|model\s+only", low
+    ):
         request.mode = "analytical"
-    elif gpu_yes:
+    elif gpu_yes or re.search(r"\bmode\s*[=:]\s*gpu\b", low):
         request.mode = "gpu"
     if no_gpu:
         notes.append("no GPU: only CPU backends")
@@ -703,7 +729,7 @@ def _read(text, request, *, zero_shot=False):
     return request
 
 
-def _read_targets(low, request):
+def _read_targets(low, request, *, zero_shot=False):
     """Target efficiency and its basis, time budget and kernel cap."""
     found = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|percent)", low)
     if found:
@@ -725,9 +751,12 @@ def _read_targets(low, request):
             request.basis = "pool"
             request.stated.append("basis")
     durations = list(_DURATION.finditer(low))
-    if durations and re.search(
-        r"within|budget|in\s+under|under|at\s+most|limit|max(?:imum)?|(?<![a-z])in\s|take|spend|allow",
-        low,
+    if durations and (
+        zero_shot
+        or re.search(
+            r"within|budget|in\s+under|under|at\s+most|limit|max(?:imum)?|(?<![a-z])in\s|take|spend|allow",
+            low,
+        )
     ):
         # Add up one run of durations ("1 hour 30 minutes", "1 hour and 30 minutes").
         total, previous = 0.0, None
@@ -742,10 +771,14 @@ def _read_targets(low, request):
         if total > 0:
             request.time_budget_s = total
             request.stated.append("time_budget_s")
+        elif zero_shot:
+            request.questions.append("A time_budget_s must be positive. Build without a budget?")
     found = re.search(
         rf"(?:at most|up to|max(?:imum)?(?: of)?|no more than)\s+{_NUM}\s+(?:kernels|candidates|solutions)",
         low,
     )
+    if not found and zero_shot:
+        found = re.search(rf"(?<![a-z0-9]){_NUM}\s+(?:kernels?|candidates?|solutions?)\b", low)
     if found:
         request.max_kernels = _number(found.group(1))
         request.stated.append("max_kernels")
@@ -930,7 +963,10 @@ def from_arguments(arguments, *, zero_shot=False):
             setattr(request.spec, name, value)
     for name in (*problem_words.PROBLEM_FLAGS, *problem_words.MX_PARAMS):
         if name in arguments:
-            request.problem_fields[name] = arguments[name]
+            value = arguments[name]
+            if "scale_type" in name:
+                value = problem_words.scale_code(value)
+            request.problem_fields[name] = value
     if problem_words.MX_PARAMS.keys() & request.problem_fields.keys():
         request.problem_fields["mx"] = True
     if "mx" in arguments:
@@ -957,7 +993,7 @@ def from_arguments(arguments, *, zero_shot=False):
     finish(request)
     if zero_shot:
         for key, value in request.constraints().items():
-            if key in prose and prose[key] != value and key != "mode":
+            if key in prose and prose[key] != value:
                 request.questions.append(
                     f"{key} conflicts with the description ({value!r} and {prose[key]!r}). Which value?"
                 )

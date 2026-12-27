@@ -127,17 +127,33 @@ def _spellings(key, aliases):
 
 WORDS = {key: _spellings(key, aliases) for key, aliases in ALIASES.items()}
 
-_MX = re.compile(
-    r"(?<![a-z0-9])(?:mx(?:[bf]p?\d+|scale\w*|block\w*)?|microscal\w*|block[ -]scal\w*|"
-    r"(?:b(?:16|32|128))?u?e(?:8(?:m0)?|5m3)|ue4m3)(?![a-z0-9])"
+# Bench selectors without a corresponding ProblemType field.
+BENCH_WORDS = {
+    "amaxScaleA": r"amax[ _-]?scale[ _-]?a",
+    "amaxScaleB": r"amax[ _-]?scale[ _-]?b",
+    "device_scalar_alpha": r"device[ _-]scalar[ _-]alpha",
+    "scale_type": r"(?<!mx[ _-])scale[ _-]type",
+    "c_type": r"c_type",
+    "activation_arg1": r"activation_arg1",
+    "activation_arg2": r"activation_arg2",
+}
+
+MX = (
+    r"mx(?:(?:[bf]p?)?\d+|scale\w*|block\w*)?|microscal\w*|block[ -]scal\w*|"
+    r"b(?:16|32|128)u?e(?:8(?:m0)?|5m3|4m3)|u?e(?:8(?:m0)?|5m3)|ue4m3"
 )
 
 
-def mx_fields(low):
+def scale_code(value):
+    code = value.upper().removeprefix("U")
+    return {"E4M3": "F8", "E8M0": "E8"}.get(code, code)
+
+
+def mx_fields(low, enabled):
     """Read MX separately from the storage types, including a shared block or scale type."""
     extra = {}
-    if _MX.search(low):
-        extra["mx"] = True
+    if enabled is not None:
+        extra["mx"] = enabled
     if re.search(r"mx[ _-]*scale[ _-]*format", low):
         extra["MXScaleFormat"] = True
     for name, key in MX_PARAMS.items():
@@ -145,15 +161,15 @@ def mx_fields(low):
         value = r"([a-z]\w*)" if "scale_type" in name else r"(\d+)"
         found = re.search(prefix + value, low)
         if found:
-            extra[name] = found[1].upper() if "scale_type" in name else int(found[1])
+            extra[name] = scale_code(found[1]) if "scale_type" in name else int(found[1])
     if extra:
         block = re.search(r"\bmx[ _-]*block(?:[ _-]*size)?\s*[=:]?\s*(\d+)", low)
-        scale = re.search(r"(?<![a-z0-9])u?(e8(?:m0)?|e5m3|e4m3)(?![a-z0-9])", low)
+        scale = re.search(r"(?<![a-z0-9])(?:b(16|32|128))?u?(e8(?:m0)?|e5m3|e4m3)(?![a-z0-9])", low)
         for side in "ab":
             if block:
                 extra[f"mx_block_{side}"] = int(block[1])
             if scale and not re.search(r"mxs[ab]|scale[ _-]?type[ _-]?[ab]\b", low):
-                extra[f"mx_scale_type_{side}"] = {"E4M3": "F8", "E8M0": "E8"}.get(
-                    scale[1].upper(), scale[1].upper()
-                )
+                if scale[1]:
+                    extra[f"mx_block_{side}"] = int(scale[1])
+                extra[f"mx_scale_type_{side}"] = scale_code(scale[2])
     return extra
