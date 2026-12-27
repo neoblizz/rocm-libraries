@@ -64,10 +64,19 @@ def worker(overrides=None):
             "certificate": {"passes": True},
             "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
         }
+        record["kernels"] = [{"solution_uid": uid(label, layout, i)} for i in range(2)]
+        record["rounds"] = [{"worst_holes": [{"m": 77, "n": 79, "k": 83, "regret": 0.2}]}]
         record.update(overrides.get((label, layout), {}))
+        if record.get("logic_file") is None:
+            logic.unlink()
+        (logic.parent / f"record_{layout}.json").write_text(json.dumps(record))
         return record
 
     return run
+
+
+def uid(label, layout, index):
+    return 1000 * (ord(label[0]) - 96) + 10 * LAYOUTS.index(layout) + index
 
 
 def install(monkeypatch, labels=("a",), gate_passes=True, overrides=None, arch="gfx1201"):
@@ -88,7 +97,11 @@ def install(monkeypatch, labels=("a",), gate_passes=True, overrides=None, arch="
             "passes": gate_passes,
             "reasons": [] if gate_passes else ["gap: b NN: fake"],
             "counts": {},
-            "covered": [],
+            "covered": [
+                [lib["type"], lib["layout"]]
+                for lib in libraries or []
+                if lib.get("outcome") == "accepted"
+            ],
             "uncovered": [],
             "required": [],
         }

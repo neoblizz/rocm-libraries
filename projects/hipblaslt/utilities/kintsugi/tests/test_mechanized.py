@@ -472,6 +472,65 @@ def test_a_library_free_server_needs_every_device_mask(monkeypatch):
     assert server_module.arguments([]).require_masks is False
 
 
+# --- 7. challenge sizes ----------------------------------------------------------------------
+
+
+def _challenge(server, job, **arguments):
+    return server.handlers.call(
+        "kintsugi_challenge_sizes", dict(job_id=job["job_id"], draws=8, per_stratum=1, **arguments)
+    )
+
+
+def test_challenge_sizes_are_sealed_by_the_freeze(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import challenge, shapes
+
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=("a", "b"))
+    first = _challenge(server, job)
+    assert first["status"] == "drawn"
+    manifest = first["manifest"]
+    check = server.handlers.call("kintsugi_freeze_check", {"job_id": job["job_id"]})
+    assert manifest["freeze_digest"] == check["digest"]
+    assert manifest["seed"] == challenge.seed(ARCH, check["list_digest"])
+    assert set(manifest["pairs"]) == {f"{t} {l}" for t in ("a", "b") for l in fakes.LAYOUTS}
+    again = _challenge(server, job)
+    assert again["status"] == "existing" and again["manifest"] == manifest
+    sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
+    synthesis = {
+        shapes.key(s) for s in challenge.synthesis_sizes(driver.search_constants()["seed"])
+    }
+    assert not synthesis & {shapes.key(s) for s in sizes}
+    with pytest.raises(InvalidArguments, match="never redrawn"):
+        _challenge(server, job, max_mnk=10)
+
+
+def test_another_freeze_gets_another_seed():
+    from kintsugi.advisor.zeroshot import challenge
+
+    assert challenge.seed(ARCH, "a" * 64) != challenge.seed(ARCH, "b" * 64)
+    assert challenge.seed(ARCH, "a" * 64) != challenge.seed("gfx942", "a" * 64)
+
+
+def test_challenge_refuses_a_tampered_job_or_an_edited_set(tmp_path, monkeypatch):
+    server, job, out = _frozen_job(tmp_path, monkeypatch)
+    _challenge(server, job)
+    sizes = out / "evaluation/challenge/sizes.json"
+    sizes.write_text(sizes.read_text().replace('"m": ', '"m": 1', 1))
+    with pytest.raises(InvalidArguments, match="edited"):
+        _challenge(server, job)
+    name = (out / "libraries.sha256").read_text().split("  ")[1].split("\n")[0]
+    _writable(out / name)
+    (out / name).write_text("x: 1\n")
+    with pytest.raises(InvalidArguments, match="mismatch"):
+        _challenge(server, job)
+
+
+def test_challenge_refuses_an_unfrozen_job(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import challenge
+
+    with pytest.raises(challenge.ChallengeError, match="not frozen"):
+        challenge.draw(tmp_path)
+
+
 # --- 6. external trace attestation -----------------------------------------------------------
 
 
@@ -485,7 +544,9 @@ def test_attest_binds_a_trace_review_to_the_freeze(tmp_path, monkeypatch):
     trace.write_text(f'openat(AT_FDCWD, "{tmp_path}/ok.py", O_RDONLY) = 3\n')
     assert attest.main([str(trace), "--job", str(out)]) == 0
     clean = json.loads((out / attest.OUTPUT).read_text())
-    assert clean["status"] == "clean" and clean["freeze_digest"] == job["result"]["freeze"]["digest"]
+    assert (
+        clean["status"] == "clean" and clean["freeze_digest"] == job["result"]["freeze"]["digest"]
+    )
     trace.write_text('openat(AT_FDCWD, "x.yaml", O_RDONLY) = 3\n')  # relative, no initial cwd
     assert attest.main([str(trace), "--job", str(out)]) == 1
     assert json.loads((out / attest.OUTPUT).read_text())["status"] == "inconclusive"
@@ -495,3 +556,323 @@ def test_attest_binds_a_trace_review_to_the_freeze(tmp_path, monkeypatch):
     assert attest.load(out, "0" * 64)["status"] == "refused"
     assert attest.main([str(trace), "--job", str(tmp_path)]) == 2  # not frozen
     del guard
+
+
+# --- 8-11. evaluation plan, results, parity, promotion ---------------------------------------
+
+
+def methodology(**changes):
+    def item(value, status="documented"):
+        return {"value": value, "source": "product methodology, section X", "status": status}
+
+    command = "fakebench --size {m}x{n}x{k} --init {initialization} --lib {library_dir}"
+    document = {
+        "schema": "kintsugi.eval-methodology/1",
+        "steps": {
+            name: {"command": command, "source": "owner note", "status": "owner-instruction"}
+            for name in ("per_kernel_sweep", "strict_verify", "timing", "library_load_proof")
+        },
+        "settings": {
+            "initialization": item(["rand_int", "hpl"]),
+            "cache_flush": item("rotating"),
+            "warmup_iterations": item(10),
+            "cold_iterations": item(1),
+            "iteration_rule": item("adaptive"),
+            "uid_capture": item("solution uid field"),
+        },
+    }
+    for path, value in changes.items():
+        section, name, *key = path.split("__")
+        if value is None:
+            del document[section][name]
+        elif key:
+            document[section][name][key[0]] = value
+        else:
+            document[section][name] = value
+    return document
+
+
+def _planned(tmp_path, monkeypatch, labels=("f8->b8/f32",), **arguments):
+    fakes.install(monkeypatch, labels=labels)
+    server = Server(tmp_path, library_free=True)
+    job = build(server)
+    _challenge(server, job)
+    plan = server.handlers.call(
+        "kintsugi_evaluation_plan",
+        dict({"job_id": job["job_id"], "methodology": methodology()}, **arguments),
+    )
+    return server, job, Path(job["result"]["out_dir"]), plan
+
+
+def test_a_plan_covers_every_kernel_case_and_initialization(tmp_path, monkeypatch):
+    server, job, out, plan = _planned(tmp_path, monkeypatch, gates={"bar": 1})
+    document = json.loads((out / "evaluation/plan.json").read_text())
+    assert plan["label"] == "promotion" and not plan["flags_validated"]
+    assert plan["counts"]["per_kernel_sweep"] == 2 * len(fakes.LAYOUTS)  # every frozen kernel
+    inits = {e["initialization"] for e in document["steps"]["strict_verify"]}
+    assert inits == {"rand_int", "hpl"}  # 8-bit type: both
+    assert plan["counts"]["strict_verify"] == 2 * plan["counts"]["timing"] // 2
+    sides = {}
+    for entry in document["steps"]["timing"]:
+        sides.setdefault(entry["case"], set()).add(entry["options"])
+    assert all(len(options) == 1 for options in sides.values())
+    assert document["freeze_digest"] == job["result"]["freeze"]["digest"]
+    with pytest.raises(InvalidArguments, match="never replaced"):
+        server.handlers.call(
+            "kintsugi_evaluation_plan", {"job_id": job["job_id"], "methodology": methodology()}
+        )
+
+
+@pytest.mark.parametrize(
+    "change, words",
+    [
+        ({"settings__initialization": None}, "initialization: missing"),
+        ({"settings__cache_flush": None}, "cache_flush: missing"),
+        ({"settings__warmup_iterations": None}, "warmup_iterations: missing"),
+        ({"settings__iteration_rule__source": ""}, "no source"),
+        ({"settings__cache_flush__status": "guessed"}, "status must be"),
+        ({"steps__timing__command": "fakebench {nonsense}"}, "unknown placeholders"),
+        ({"settings__initialization__value": ["rand_int"]}, "two initializations"),
+    ],
+)
+def test_an_incomplete_methodology_is_refused(tmp_path, monkeypatch, change, words):
+    fakes.install(monkeypatch, labels=("f8->b8/f32",))
+    server = Server(tmp_path, library_free=True)
+    job = build(server)
+    _challenge(server, job)
+    with pytest.raises(InvalidArguments, match=words):
+        server.handlers.call(
+            "kintsugi_evaluation_plan",
+            {"job_id": job["job_id"], "methodology": methodology(**change)},
+        )
+
+
+def test_inferred_settings_need_a_source(tmp_path):
+    from kintsugi.advisor.zeroshot import evaluation
+
+    document = methodology(settings__cold_iterations__status="inferred")
+    evaluation.check_methodology(document)
+    document["settings"]["cold_iterations"]["source"] = None
+    with pytest.raises(evaluation.EvaluationError, match="no source for its inferred"):
+        evaluation.check_methodology(document)
+
+
+def test_flags_must_appear_in_the_help_capture():
+    from kintsugi.advisor.zeroshot import evaluation
+
+    help_text = "usage: fakebench\n  --size S\n  --init I\n  --lib DIR\n"
+    assert evaluation.check_methodology(methodology(), help_text)[2] is True
+    with pytest.raises(evaluation.EvaluationError, match="--lib"):
+        evaluation.check_methodology(methodology(), help_text.replace("--lib", "--library"))
+
+
+def test_a_plan_needs_a_frozen_job_and_a_challenge_set(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import evaluation
+
+    with pytest.raises(evaluation.EvaluationError, match="not frozen"):
+        evaluation.plan(tmp_path, methodology())
+    server, job, _ = _frozen_job(tmp_path, monkeypatch)
+    with pytest.raises(InvalidArguments, match="challenge set first"):
+        server.handlers.call(
+            "kintsugi_evaluation_plan", {"job_id": job["job_id"], "methodology": methodology()}
+        )
+
+
+def test_an_incomplete_freeze_needs_its_exact_reasons_and_is_diagnostic(tmp_path, monkeypatch):
+    fakes.install(monkeypatch, labels=("a", "b"), gate_passes=False)
+    server = Server(tmp_path, library_free=True)
+    job = build(server)
+    _challenge(server, job)
+    call = {"job_id": job["job_id"], "methodology": methodology()}
+    with pytest.raises(InvalidArguments, match="acknowledge"):
+        server.handlers.call("kintsugi_evaluation_plan", call)
+    with pytest.raises(InvalidArguments, match="acknowledge"):
+        server.handlers.call("kintsugi_evaluation_plan", dict(call, acknowledge=["gap"]))
+    reasons = job["result"]["verdict"]["reasons"]
+    plan = server.handlers.call("kintsugi_evaluation_plan", dict(call, acknowledge=reasons))
+    assert plan["label"] == "diagnostic"
+    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert not promotion["eligible"] and promotion["gates"]["plan"]["status"] == "fail"
+
+
+def test_an_uncovered_pair_is_never_planned(tmp_path, monkeypatch):
+    failed = {("f8->b8/f32", "TT"): {"outcome": "failed", "logic_file": None}}
+    fakes.install(monkeypatch, labels=("f8->b8/f32",), overrides=failed)
+    server = Server(tmp_path, library_free=True)
+    job = build(server)
+    _challenge(server, job)
+    reasons = job["result"]["verdict"]["reasons"]
+    server.handlers.call(
+        "kintsugi_evaluation_plan",
+        {"job_id": job["job_id"], "methodology": methodology(), "acknowledge": reasons},
+    )
+    document = json.loads((Path(job["result"]["out_dir"]) / "evaluation/plan.json").read_text())
+    assert ["f8->b8/f32", "TT"] not in document["covered"]
+    assert not any(":TT:" in e["id"] for e in document["steps"]["strict_verify"])
+
+
+def test_a_dataset_is_proven_isolated_only_under_a_deny_root(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import evaluation
+
+    inside, outside = tmp_path / "denied" / "suite.csv", tmp_path / "suite.csv"
+    inside.parent.mkdir()
+    for path in (inside, outside):
+        path.write_text("m,n,k\n1,2,3\n")
+    job = {"library_free": {"session": {"deny_roots": [str(inside.parent)]}}}
+    assert evaluation._dataset(inside, tmp_path, job)["isolation"] == "proven"
+    found = evaluation._dataset(outside, tmp_path, job)
+    assert found["isolation"] == "unproven" and len(found["sha256"]) == 64
+
+
+def _results(out, by_case=None, **broken):
+    """A complete, passing result set for the plan; ``broken`` edits one aspect."""
+    plan = json.loads((out / "evaluation/plan.json").read_text())
+    digest = plan["freeze_digest"]
+    steps, rows = plan["steps"], []
+    uid_of = by_case or {}
+    for entry in steps["per_kernel_sweep"]:
+        rows.append({"id": entry["id"], "passed": True})
+    for entry in steps["strict_verify"]:
+        uid = uid_of.get(entry["case"], fakes.uid(entry["type"], entry["case"].split(":")[1], 0))
+        rows.append(
+            {
+                "id": entry["id"],
+                "passed": True,
+                "solution_uid": uid,
+                "initialization": entry["initialization"],
+            }
+        )
+    for entry in steps["timing"]:
+        row = {"id": entry["id"], "options": entry["options"]}
+        if entry["side"] == "zero-shot":
+            label, layout = entry["case"].split(":")[:2]
+            row["solution_uid"] = uid_of.get(entry["case"], fakes.uid(label, layout, 0))
+        rows.append(row)
+    shas = [line.split("  ")[0] for line in steps["library_load_proof"]["libraries"]]
+    rows.append({"id": "load-proof", "passed": True, "loaded_sha256": shas})
+    for row in rows:
+        row["freeze_digest"] = digest
+    kind = broken.get("kind")
+    if kind == "missing":
+        rows = [r for r in rows if not r["id"].startswith("verify:")][:-1] + rows[-1:]
+    elif kind == "uid":
+        next(r for r in rows if r["id"].startswith("timing:") and "solution_uid" in r)[
+            "solution_uid"
+        ] = fakes.uid("f", "NN", 1)
+    elif kind == "foreign":
+        for r in rows:
+            if "solution_uid" in r:
+                r["solution_uid"] = 999999
+                break
+    elif kind == "options":
+        next(r for r in rows if r["id"].startswith("timing:"))["options"] = "other"
+    elif kind == "one-init":
+        rows = [r for r in rows if r.get("initialization") != "hpl"]
+    elif kind == "load":
+        rows = [r for r in rows if r["id"] != "load-proof"]
+    elif kind == "digest":
+        rows[0]["freeze_digest"] = "f" * 64
+    directory = out.parent / f"results-{kind or 'ok'}"
+    directory.mkdir()
+    (directory / "bench.json").write_text(json.dumps(rows))
+    return directory
+
+
+def _replay(agree=True):
+    def replay(arch, logic_file, shapes):
+        layout = Path(logic_file).stem.split("_")[-1]
+        label = "f8->b8/f32"
+        return [fakes.uid(label, layout, 0 if agree else 1) for _ in shapes]
+
+    return replay
+
+
+def test_complete_results_record_and_promote(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import attest, evaluation
+
+    monkeypatch.setattr(evaluation, "predict", _replay())
+    server, job, out, _ = _planned(tmp_path, monkeypatch, gates={"min_speedup": 1.0})
+    recorded = server.handlers.call(
+        "kintsugi_record_evaluation", {"job_id": job["job_id"], "results_dir": str(_results(out))}
+    )
+    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["evaluation_only"] and recorded["parity"]["status"] == "ok"
+    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    # no external trace was attested, and the fake scorer reports no profile: not eligible
+    assert not promotion["eligible"] and promotion["blocking"] == ["attestation"]
+    (out / attest.OUTPUT).write_text(
+        json.dumps({"freeze_digest": job["result"]["freeze"]["digest"], "status": "clean"})
+    )
+    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert promotion["eligible"], promotion["gates"]
+    assert promotion["gates"]["runtime_profile"]["detail"].startswith("unknown profile")
+    assert "changes nothing" in promotion["advisory"]
+    with pytest.raises(InvalidArguments, match="results exist"):
+        server.handlers.call(
+            "kintsugi_evaluation_plan", {"job_id": job["job_id"], "methodology": methodology()}
+        )
+    plan = out / "evaluation/plan.json"
+    plan.write_text(plan.read_text().replace('"gates": {', '"gates": {"late": 1, ', 1))
+    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert promotion["gates"]["results"]["detail"] == "the plan changed after the results"
+
+
+@pytest.mark.parametrize(
+    "kind, words",
+    [
+        ("missing", "missing: verify:"),
+        ("uid", "uid mismatch"),
+        ("foreign", "foreign uid 999999"),
+        ("options", "option mismatch"),
+        ("one-init", "not two initializations"),
+        ("load", "library-load proof"),
+    ],
+)
+def test_each_result_gap_is_a_named_reason(tmp_path, monkeypatch, kind, words):
+    from kintsugi.advisor.zeroshot import evaluation
+
+    monkeypatch.setattr(evaluation, "predict", _replay())
+    server, job, out, _ = _planned(tmp_path, monkeypatch)
+    recorded = server.handlers.call(
+        "kintsugi_record_evaluation",
+        {"job_id": job["job_id"], "results_dir": str(_results(out, kind=kind))},
+    )
+    assert recorded["status"] == "incomplete"
+    assert any(words in reason for reason in recorded["reasons"]), recorded["reasons"][:6]
+
+
+def test_results_for_another_freeze_are_refused(tmp_path, monkeypatch):
+    server, job, out, _ = _planned(tmp_path, monkeypatch)
+    with pytest.raises(InvalidArguments, match="another freeze"):
+        server.handlers.call(
+            "kintsugi_record_evaluation",
+            {"job_id": job["job_id"], "results_dir": str(_results(out, kind="digest"))},
+        )
+
+
+def test_parity_counts_mismatches_and_fails_closed_without_a_scorer(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import evaluation
+
+    monkeypatch.setattr(evaluation, "predict", _replay(agree=False))
+    server, job, out, _ = _planned(tmp_path, monkeypatch)
+    recorded = server.handlers.call(
+        "kintsugi_record_evaluation", {"job_id": job["job_id"], "results_dir": str(_results(out))}
+    )
+    parity = recorded["parity"]
+    assert parity["status"] == "mismatch" and parity["agree"] == 0 and parity["mismatches"]
+
+    def missing(*_):
+        raise ValueError("origami-score is not installed")
+
+    monkeypatch.setattr(evaluation, "predict", missing)
+    (out / "evaluation/results.json").unlink()
+    again = evaluation.record(out, _results(out, kind="again"))
+    assert again["parity"]["status"] == "unavailable" and "parity: unavailable" in again["reasons"]
+
+
+def test_promotion_without_anything_is_not_eligible(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import promotion
+
+    result = promotion.check(tmp_path)
+    assert not result["eligible"] and result["gates"]["freeze"]["status"] == "fail"
+    assert all(g["status"] == "unavailable" for n, g in result["gates"].items() if n != "freeze")

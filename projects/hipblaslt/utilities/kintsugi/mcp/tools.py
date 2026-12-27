@@ -349,6 +349,99 @@ TOOLS = [
         },
     },
     {
+        "name": "kintsugi_challenge_sizes",
+        "title": "Sealed challenge sizes of a frozen job",
+        "description": "Draw the post-hoc challenge set of a finished zero-shot job, only after its "
+        "freeze verifies: the seed is the hash of the freeze, so each freeze gets its own set and "
+        "no set can be known during synthesis. Per frozen (type, layout): log-uniform draws, "
+        "boundary strata and the job's residual holes, without the synthesis sizes. Written once "
+        "to evaluation/challenge/; a later call returns the same set or refuses.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "job_id": _JOB_ID,
+                "draws": {"type": "integer", "minimum": 1, "maximum": 4096},
+                "per_stratum": {"type": "integer", "minimum": 0, "maximum": 64},
+                "max_mnk": {"type": "integer", "minimum": 1, "maximum": 1 << 50},
+                "max_elements": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1 << 40,
+                    "description": "Cap on M*K + K*N + M*N (the footprint), recorded in the manifest",
+                },
+            },
+            "required": ["job_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "kintsugi_evaluation_plan",
+        "title": "Plan the post-hoc GPU evaluation of a frozen job",
+        "description": "Write evaluation/plan.json for a frozen zero-shot job from a declared "
+        "methodology (schema kintsugi.eval-methodology/1): every bench command comes from its "
+        "templates, never from Kintsugi, and every step and setting names a source and a status "
+        "(documented, owner-instruction, inferred). Enforces a per-kernel sweep entry for every "
+        "frozen kernel, strict verify of every challenge case of every covered (type, layout), "
+        "two initializations (rand_int and hpl or trig_float) for 8-bit types, identical timing "
+        "options on both sides and a UID capture. Needs kintsugi_challenge_sizes first. An "
+        "incomplete freeze gets only a diagnostic plan, with acknowledge equal to its verdict "
+        "reasons. Nothing runs on a GPU; the plan is never replaced.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "job_id": _JOB_ID,
+                "methodology": {"type": "object", "description": "The methodology document"},
+                "bench_help": {
+                    "type": "string",
+                    "maxLength": 1 << 20,
+                    "description": "A capture of hipblaslt-bench --help: every flag must appear",
+                },
+                "dataset": {
+                    "type": "string",
+                    "maxLength": 4096,
+                    "description": "An external evaluation dataset, registered after the freeze "
+                    "with its sha256 and whether a synthesis deny root covered it",
+                },
+                "acknowledge": {"type": "array", "items": {"type": "string"}, "maxItems": 1000},
+                "gates": {"type": "object", "description": "A pre-registered promotion bar"},
+            },
+            "required": ["job_id", "methodology"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "kintsugi_record_evaluation",
+        "title": "Record the results of a GPU evaluation",
+        "description": "Check the bench results of a planned evaluation against the plan and the "
+        "freeze, and write evaluation/results.json (evaluation only; synthesis never reads it): "
+        "completeness, identical options, timing UID equals verify UID, UIDs in the frozen "
+        "libraries, library-load proof, strict verify, two initializations, per-kernel sweep, "
+        "and a CPU replay of the runtime's Origami dispatch. Any gap is a named reason.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "job_id": _JOB_ID,
+                "results_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+            },
+            "required": ["job_id", "results_dir"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "kintsugi_promotion_check",
+        "title": "Advisory promotion check",
+        "description": "Whether a frozen zero-shot job is eligible for promotion: freeze, "
+        "verdict, coverage, external audit, plan (non-diagnostic, bar pre-registered), results, "
+        "parity and runtime profile, each pass, fail or unavailable (unavailable is not a pass). "
+        "Changes nothing and installs nothing.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"job_id": _JOB_ID},
+            "required": ["job_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "kintsugi_job",
         "title": "Poll a job",
         "description": "Status, progress and, once finished, the result of a job.",
@@ -1155,6 +1248,66 @@ class Handlers:
 
         result = self._zero_shot_job(arguments["job_id"])
         return dict(freeze.verify(result["out_dir"]), job_id=arguments["job_id"])
+
+    def challenge_sizes(self, arguments, listener=None):
+        from ..advisor.zeroshot import challenge
+
+        result = self._zero_shot_job(arguments["job_id"])
+        parameters = {k: arguments[k] for k in challenge.DEFAULTS if k in arguments}
+        try:
+            drawn = challenge.draw(result["out_dir"], **parameters)
+        except challenge.ChallengeError as error:
+            raise InvalidArguments(str(error)) from None
+        return {
+            "job_id": arguments["job_id"],
+            "status": drawn["status"],
+            "dir": drawn["dir"],
+            "manifest": drawn["manifest"],
+        }
+
+    def evaluation_plan(self, arguments, listener=None):
+        from ..advisor.zeroshot import evaluation
+
+        result = self._zero_shot_job(arguments["job_id"])
+        try:
+            document = evaluation.plan(
+                result["out_dir"],
+                arguments["methodology"],
+                help_text=arguments.get("bench_help"),
+                dataset=arguments.get("dataset"),
+                acknowledge=arguments.get("acknowledge"),
+                gates=arguments.get("gates"),
+            )
+        except evaluation.EvaluationError as error:
+            raise InvalidArguments(str(error)) from None
+        steps = document["steps"]
+        return {
+            "job_id": arguments["job_id"],
+            "plan": str(Path(result["out_dir"]) / evaluation.DIRECTORY / "plan.json"),
+            "label": document["label"],
+            "flags_validated": document["flags_validated"],
+            "counts": {
+                name: len(steps[name]) for name in ("per_kernel_sweep", "strict_verify", "timing")
+            },
+            "dataset": document["dataset"],
+            "gates": document["gates"] and document["gates"]["sha256"],
+        }
+
+    def record_evaluation(self, arguments, listener=None):
+        from ..advisor.zeroshot import evaluation
+
+        result = self._zero_shot_job(arguments["job_id"])
+        try:
+            document = evaluation.record(result["out_dir"], arguments["results_dir"])
+        except evaluation.EvaluationError as error:
+            raise InvalidArguments(str(error)) from None
+        return dict(document, job_id=arguments["job_id"])
+
+    def promotion_check(self, arguments, listener=None):
+        from ..advisor.zeroshot import promotion
+
+        result = self._zero_shot_job(arguments["job_id"])
+        return dict(promotion.check(result["out_dir"]), job_id=arguments["job_id"])
 
     def job(self, arguments, listener=None):
         job = self.server.jobs.get(arguments["job_id"])
