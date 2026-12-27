@@ -524,7 +524,31 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_rank_kernels` | Ranks the pool for sizes with an analytical backend; writes no logic file |
 | `kintsugi_optimize_gemm` | Runs mode `gpu` or `analytical` as a job |
 | `kintsugi_build_library` | Runs mode `library` as a job |
+| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage |
 | `kintsugi_job` | Returns a job's state, progress and result |
+
+On a library-free server (`--library-free`) the data types of a zero-shot library are enumerated,
+not chosen: every entry of TensileLite's typed-GEMM table (`Problem._validGEMMTypes`: A, B,
+output and compute types, plus fp32 with TF32 math) is probed on the target in every layout
+(complex types also in the conjugate layouts NC, CN, TC, CT and CC). Each (type, layout) gets one
+verdict: `served` (built), `gap` (a kernel TensileLite writes assembles for the target, but
+Kintsugi cannot synthesize it), `inconclusive` (no kernel assembled and no capability fact says
+why), `excluded` (hipBLASLt's API never asks for it, the target computes the other fp8 encoding,
+TensileLite refuses the problem type, or the target lacks the matrix instruction: TensileLite's
+MI tables or asmCaps say so, or the assembler rejects the instruction itself) or `error` (the
+toolchain failed; a failing assembler stops the enumeration instead of excluding types). Scaled
+(`UseScaleAB`/`UseScaleCD`), MX-block and converted-input variants are probed and listed per
+variant; zero-shot libraries never serve them, so none counts as covered.
+
+A build records its scope (`scope.json`, and `scope` in `zero-shot-job.json`, schema 2) before
+it synthesizes, and gates itself against the matrix (`coverage` in its result): a gap, an
+inconclusive or error verdict, or a served (type, layout) in scope without an accepted library
+whose logic file is in the job's directory and records that problem type, fails the gate and
+keeps the outcome `partial`. `python3 -m kintsugi.advisor.zeroshot.coverage` prints the same
+report for an architecture (a probe) or gates a job file (see its `--help`: it can add the variants
+and print every verdict); it exits 0 when coverage is complete, 1 when it is not and 2
+when it cannot enumerate or the job is malformed. Schema 1 jobs are translated by their labels
+and gated against the whole architecture.
 
 A job-starting tool and `kintsugi_job` return a job record: its ID, state, progress and, once the
 job has finished, its `result`. A job-starting tool waits up to `wait_seconds` (default: the

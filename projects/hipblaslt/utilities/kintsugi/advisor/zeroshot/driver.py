@@ -3,9 +3,9 @@
 
 """Build zero-shot Origami libraries for every data type of an architecture, library-free.
 
-``served_types`` finds the data types from first principles: TensileLite's generator must
-accept the type's problem type and certify a kernel for it on the target, and Origami's
-profile of the target says whether it can rank those kernels. No logic file is consulted.
+``served_types`` takes the problem types of ``coverage.matrix``: every entry of TensileLite's
+typed-GEMM table, probed on the target. No logic file is consulted. ``build_all`` gates the
+job with ``coverage.report``: a legal (type, layout) without an accepted library fails it.
 
 ``build_all`` synthesizes one library per (type, layout) in a pool of worker processes. Each
 worker runs under its own ``guard.LibraryFree`` and writes its access audit next to its result,
@@ -22,93 +22,20 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
+from . import coverage
 from . import guard as guard_module
-from . import oracle as oracle_module
 
-SCHEMA = "kintsugi.zero-shot-job/1"
-LAYOUTS = tuple(oracle_module.LAYOUTS)
-_SERVED_CACHE = {}
-VECTOR_FMA_TYPES = ("s", "d")  # input types with a native vector fused multiply-add
+SCHEMA = "kintsugi.zero-shot-job/2"  # 2: problem-type labels, a recorded scope and out_dir
 
 
 def slug(label):
     return re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
 
 
-def _probe_type(arch, label):
-    """One type's verdict: served as ``mi``, served as ``mac`` (Origami-unscoreable), or not."""
-    from . import synth
-
-    try:
-        synthesis = synth.Synthesis(arch, label, "NN", progress=lambda _m: None)
-    except Exception as error:  # TensileLite refused the problem type itself
-        return {
-            "type": label,
-            "served": False,
-            "reason": f"TensileLite refused the problem type: {error}"[:600],
-        }
-    seeding = synthesis.choose_mode()
-    verdict = {
-        "type": label,
-        "problem_type": synthesis.oracle.problem_name,
-        "epilogue": synthesis.epilogue,
-        "notes": synthesis.notes,
-        "seeding": seeding,
-    }
-    if synthesis.mode == "mi":
-        return dict(verdict, served=True, origami_scoreable=True)
-    # No matrix instruction the model knows. A MAC kernel computes on the vector ALU, which has
-    # a native fused multiply-add for fp32 and fp64 only (v_fma_f32, v_fma_f64). tf32 is fp32
-    # input computed with XF32 matrix instructions: without them it is the fp32 library again.
-    # The packed sub-byte types have no vector arithmetic, and the generator's acceptance of a
-    # MAC configuration for them is not evidence that such a kernel computes them.
-    fields = oracle_module.FIRST_PRINCIPLES_TYPES[label]
-    if fields.get("F32XdlMathOp"):
-        return dict(
-            verdict,
-            served=False,
-            reason=f"{arch} has no XF32 matrix instruction (Origami's profile lists none); "
-            "without one, tf32 is computed as fp32, which the fp32 library already serves",
-        )
-    if fields["DataType"] not in VECTOR_FMA_TYPES:
-        return dict(
-            verdict,
-            served=False,
-            reason=f"{arch} has no matrix instruction for {label} that Origami models, and the "
-            "vector ALU has no arithmetic for this packed type, so no kernel computes it natively",
-        )
-    # The type is served only if the generator certifies a MAC kernel for it.
-    for genome in synth.seed_genomes("mac")[:96]:
-        certificate = synthesis.oracle.derive(synth.mac_params(genome))
-        if certificate.legal:
-            return dict(
-                verdict,
-                served=True,
-                origami_scoreable=False,
-                reason="no matrix instruction on the target that Origami models for this type; "
-                "MAC kernels, chosen under the runtime's fallback order",
-            )
-    return dict(
-        verdict,
-        served=False,
-        reason=f"TensileLite certified neither a matrix-instruction kernel nor a MAC kernel "
-        f"({len(synthesis.refusals)} distinct refusals)",
-        refusals_top=dict(sorted(synthesis.refusals.items(), key=lambda kv: -kv[1])[:4]),
-    )
-
-
 def served_types(arch, progress=None):
-    """``(served, not_served)`` verdict lists for every type of ``FIRST_PRINCIPLES_TYPES``."""
-    if arch in _SERVED_CACHE:
-        return _SERVED_CACHE[arch]
-    served, not_served = [], []
-    for label in oracle_module.FIRST_PRINCIPLES_TYPES:
-        if progress:
-            progress(f"probing {label} on {arch}")
-        verdict = _probe_type(arch, label)
-        (served if verdict["served"] else not_served).append(verdict)
-    _SERVED_CACHE[arch] = (served, not_served)
-    return served, not_served
+    """``(served, not_served)`` verdicts of every candidate of ``coverage.matrix``."""
+    rows = coverage.matrix(arch, progress)
+    return [r for r in rows if r["served"]], [r for r in rows if not r["served"]]
 
 
 def _worker(arch, label, layout, out_dir, deny, options):
@@ -194,12 +121,22 @@ def build_all(arch, out_dir, *, deny=(), workers=None, progress=print, options=N
     out_dir.mkdir(parents=True, exist_ok=True)
     options = dict(options or {})
     served, not_served = served_types(arch, progress)
+    # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
+    scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
+    if not scope["types"]:
+        raise ValueError(f"nothing to build on {arch}: no served type in scope")
+    (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     if types:
         served = [verdict for verdict in served if verdict["type"] in types]
-    tasks = [(verdict["type"], layout) for verdict in served for layout in LAYOUTS]
+    tasks = [
+        (verdict["type"], layout)
+        for verdict in served
+        for layout, v in verdict["layouts"].items()
+        if v["status"] == "served"
+    ]
     workers = workers or max(1, min(len(tasks), (os.cpu_count() or 2) // 3))
     progress(
-        f"zero-shot: {len(served)} data types x {len(LAYOUTS)} layouts = {len(tasks)} libraries "
+        f"zero-shot: {len(served)} problem types, {len(tasks)} (type, layout) libraries "
         f"on {workers} worker processes: " + ", ".join(v["type"] for v in served)
     )
     records = []
@@ -265,9 +202,17 @@ def build_all(arch, out_dir, *, deny=(), workers=None, progress=print, options=N
             (_summary(r) for r in records),
             key=lambda r: order.get((r["type"], r["layout"]), 1 << 30),
         )
+    gate = coverage.report(
+        arch,
+        coverage.matrix(arch),
+        rows,
+        types=None if scope["all_types"] else scope["types"],
+        out_dir=out_dir,
+        variant_list=coverage.variant_rows(arch, progress),
+    )
     outcome = (
         "accepted"
-        if rows and all(r["outcome"] == "accepted" for r in rows)
+        if rows and all(r["outcome"] == "accepted" for r in rows) and gate["passes"]
         else "failed" if not any(r["logic_file"] for r in rows) else "partial"
     )
     result = {
@@ -275,10 +220,13 @@ def build_all(arch, out_dir, *, deny=(), workers=None, progress=print, options=N
         "kind": "library",
         "source": "zero-shot",
         "arch": arch,
+        "out_dir": str(out_dir),
+        "scope": scope,
         "outcome": outcome,
         "selection_family": "Origami (Prediction) libraries only",
         "served_types": served,
         "not_served": not_served,
+        "coverage": gate,
         "per_type": per_type,
         "libraries": rows,
         "library_free": {
@@ -293,25 +241,3 @@ def build_all(arch, out_dir, *, deny=(), workers=None, progress=print, options=N
     }
     (out_dir / "zero-shot-job.json").write_text(json.dumps(result, indent=1, default=str) + "\n")
     return result
-
-
-_LABELS = {
-    ("S", "S"): "fp32",
-    ("D", "D"): "fp64",
-    ("X", "X"): "tf32",
-    ("H", "H"): "fp16",
-    ("B", "B"): "bf16",
-    ("I8", "I8"): "int8",
-    ("F8", "F8"): "fp8",
-    ("B8", "B8"): "bf8",
-    ("F8", "B8"): "fp8 x bf8",
-    ("B8", "F8"): "bf8 x fp8",
-    ("F6", "F6"): "fp6",
-    ("B6", "B6"): "bf6",
-    ("F4", "F4"): "fp4",
-}
-
-
-def label_of(a, b=None):
-    """The ``FIRST_PRINCIPLES_TYPES`` label of a request's input types, or None."""
-    return _LABELS.get((a, b or a))

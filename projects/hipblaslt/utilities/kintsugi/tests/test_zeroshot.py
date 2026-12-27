@@ -286,10 +286,30 @@ def test_zero_shot_types_come_from_the_generator_and_origami(tmp_path):
     )
     assert parsed["ready"] and parsed["source"] == "zero-shot"
     served = parsed["data_types"]["served"]
-    assert {"fp16", "bf16", "fp8", "bf8", "int8", "fp32", "fp64"} <= set(served)
-    assert set(parsed["data_types"]["origami_unscoreable"]) == {"fp32", "fp64"}
+    # run 8's nine types, and the mixed outputs it never asked for (f8 -> bf16 among them)
+    assert {
+        "f16->f16/f32",
+        "bf16->bf16/f32",
+        "i8->i32/i32",
+        "f32->f32/f32",
+        "f64->f64/f64",
+        "f8->b8/f32",
+        "b8->b8/f32",
+        "f8xb8->b8/f32",
+        "b8xf8->b8/f32",
+        "f8->bf16/f32",
+        "f8->f16/f32",
+        "f16->f32/f32",
+    } <= set(served)
+    assert set(parsed["data_types"]["origami_unscoreable"]) == {
+        "f32->f32/f32",
+        "f64->f64/f64",
+        "f32c->f32c/f32c",
+        "f64c->f64c/f64c",
+    }
     refused = {item["type"] for item in parsed["data_types"]["not_served"]}
-    assert {"tf32", "fp4"} <= refused
+    assert {"f32->f32/xf32", "fp4->f32/f32", "f8n->bf16/f32"} <= refused
+    assert parsed["coverage"]["passes"], parsed["coverage"]["reasons"]
 
 
 @needs_generator
@@ -302,7 +322,7 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path):
     with guard.LibraryFree(allowed_roots=[tmp_path]) as active:
         record = synth.synthesize(
             "gfx1201",
-            "fp16",
+            "f16->f16/f32",
             "NN",
             out,
             progress=lambda _m: None,
@@ -492,7 +512,7 @@ def test_mac_thread_tiles_must_be_multiples_of_the_vector_width():
     from kintsugi.advisor.zeroshot.oracle import Oracle, problem_type
     from kintsugi.advisor.zeroshot.synth import mac_params, seed_genomes
 
-    oracle = Oracle("gfx1201", problem_type("fp32", "NT"))
+    oracle = Oracle("gfx1201", problem_type("f32->f32/f32", "NT"))
     base = dict(seed_genomes("mac")[0], wg0=8, wg1=16, lsu=1, du=32, grvw=4, pgr=1, gate=0)
     good = oracle.derive(mac_params(dict(base, tt0=8, tt1=8, vw=4)))
     assert good.legal, good.reasons

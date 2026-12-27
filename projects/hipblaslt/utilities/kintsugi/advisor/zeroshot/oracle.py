@@ -10,8 +10,8 @@ the ROCm compiler: no GPU and no logic file are involved. A genome the generator
 *certificate*: its derived state, the generator's verdict and a digest. A refused genome keeps
 the generator's own reasons.
 
-The problem type of each data type is written from the API's types and TensileLite's defaults
-(``FIRST_PRINCIPLES_TYPES``), never read from a logic file.
+The problem type of each label comes from TensileLite's typed-GEMM table (``coverage.fields``),
+never from a logic file.
 """
 
 from __future__ import annotations
@@ -20,40 +20,13 @@ import contextlib
 import hashlib
 import io
 import json
+import re
 from copy import deepcopy
 from dataclasses import dataclass, field
 
 from ..corpus import _GENERATOR_LOCK
+from . import coverage
 
-# Input type label -> ProblemType fields. Outputs follow one rule, stated per entry: 16-, 32- and
-# 64-bit floats keep their type, int8 accumulates and writes int32 (an int8 result needs a scale
-# the plain GEMM API does not carry), and 8-bit floats write bf8 (e5m2: the 8-bit output whose
-# exponent range holds a K-long accumulation; e4m3 overflows first).
-FIRST_PRINCIPLES_TYPES = {
-    "fp32": dict(DataType="s", DestDataType="s", ComputeDataType="s"),
-    "fp64": dict(DataType="d", DestDataType="d", ComputeDataType="d"),
-    "tf32": dict(DataType="s", DestDataType="s", ComputeDataType="s", F32XdlMathOp="x"),
-    "fp16": dict(DataType="h", DestDataType="h", ComputeDataType="s", HighPrecisionAccumulate=True),
-    "bf16": dict(DataType="b", DestDataType="b", ComputeDataType="s", HighPrecisionAccumulate=True),
-    "int8": dict(
-        DataType="i8", DestDataType="i", ComputeDataType="i", HighPrecisionAccumulate=True
-    ),
-    "fp8": dict(
-        DataType="f8", DestDataType="b8", ComputeDataType="s", HighPrecisionAccumulate=True
-    ),
-    "bf8": dict(
-        DataType="b8", DestDataType="b8", ComputeDataType="s", HighPrecisionAccumulate=True
-    ),
-    "fp8 x bf8": dict(
-        DataType="f8b8", DestDataType="b8", ComputeDataType="s", HighPrecisionAccumulate=True
-    ),
-    "bf8 x fp8": dict(
-        DataType="b8f8", DestDataType="b8", ComputeDataType="s", HighPrecisionAccumulate=True
-    ),
-    "fp6": dict(DataType="f6", DestDataType="s", ComputeDataType="s", HighPrecisionAccumulate=True),
-    "bf6": dict(DataType="b6", DestDataType="s", ComputeDataType="s", HighPrecisionAccumulate=True),
-    "fp4": dict(DataType="f4", DestDataType="s", ComputeDataType="s", HighPrecisionAccumulate=True),
-}
 # The epilogue of the hipBLASLt API a library serves out of the box: a bias vector, the fused
 # activations and a per-row alpha vector, with the user-argument (grouped) entry. Each is a
 # runtime switch of the kernel; a feature the generator refuses for a type is dropped for it.
@@ -61,17 +34,21 @@ EPILOGUE = dict(UseBias=1, Activation=True, ActivationType="hipblaslt_all", UseS
 LAYOUTS = {"NN": (False, False), "NT": (False, True), "TN": (True, False), "TT": (True, True)}
 
 
+class ToolError(RuntimeError):
+    """The toolchain failed without a diagnostic: no verdict on the kernel or the type."""
+
+
+class ProblemRefused(ValueError):
+    """TensileLite's ProblemType refused the problem type (its own words)."""
+
+
 def problem_type(label, layout, epilogue=True):
-    """The ProblemType mapping of one input type and layout, before TensileLite expands it."""
-    trans_a, trans_b = LAYOUTS[layout]
-    fields = dict(
-        OperationType="GEMM",
-        TransposeA=trans_a,
-        TransposeB=trans_b,
-        UseBeta=True,
-        Batched=True,
-        **FIRST_PRINCIPLES_TYPES[label],
-    )
+    """The ProblemType mapping of one label and layout (N, T or C per operand: C conjugates)."""
+    fields = dict(OperationType="GEMM", UseBeta=True, Batched=True, **coverage.fields(label))
+    for side, op in zip("AB", layout):
+        fields[f"Transpose{side}"] = op != "N"
+        if op == "C":
+            fields[f"ComplexConjugate{side}"] = True
     if epilogue:
         fields.update(EPILOGUE)
     return fields
@@ -103,13 +80,8 @@ class Oracle:
         self.derived = 0
         self.codegens = 0
         self._writer = None
-        try:
-            with self._generator():
-                self._setup()
-        except SystemExit as error:  # TensileLite's printExit
-            raise ValueError(
-                f"TensileLite refused the problem type {ptype}: exit {error}"
-            ) from None
+        with self._generator():
+            self._setup()
 
     @contextlib.contextmanager
     def _generator(self):
@@ -131,7 +103,10 @@ class Oracle:
         from tensilelite.Common.Types import makeDebugConfig
         from tensilelite.Kintsugi.logic_loader import _toolchain
 
-        self.assembler, self.capabilities = _toolchain(self.arch)
+        try:
+            self.assembler, self.capabilities = _toolchain(self.arch)
+        except ValueError as error:
+            raise ToolError(str(error)) from None
         assignGlobalParameters({}, self.capabilities)
         self._isa_data = rocisa.rocIsa.getInstance().getData()
         self._settings = {}
@@ -147,14 +122,17 @@ class Oracle:
                 {"ActivationArgs": [[{"Enum": "relu"}]]},
             ],
         }
-        process = BenchmarkProcess(
-            deepcopy(self.requested_type),
-            size,
-            False,
-            keyPathPrefix="zero-shot",
-            srcFile="zero-shot.yaml",
-            gfxName=self.arch,
-        )
+        try:
+            process = BenchmarkProcess(
+                deepcopy(self.requested_type),
+                size,
+                False,
+                keyPathPrefix="zero-shot",
+                srcFile="zero-shot.yaml",
+                gfxName=self.arch,
+            )
+        except (Exception, SystemExit) as error:  # noqa: BLE001 - TensileLite's own refusal
+            raise ProblemRefused(f"TensileLite refused the problem type: {error}"[:600]) from None
         self.problem = process.problemType
         self.problem_name = str(process.problemType)
         self.constants = dict(process[0].constantParams)
@@ -255,6 +233,92 @@ class Oracle:
                 why = why or next((line for line in lines if "Failed to generate" in line), "")
                 return (why.split(": ", 2)[-1] if why else f"error {result.err}")[:300]
         return None
+
+    def assembles(self, certificate):
+        """None if the ROCm assembler accepts every kernel of a legal certificate, else its error.
+
+        Code generation does not check that the target has the instructions it writes (a WMMA
+        of a type the ISA lacks is still written); the assembler does. A failure without an
+        assembler diagnostic (a broken launcher, a missing tool) raises ToolError. CPU only.
+        """
+        import tempfile
+
+        import rocisa
+        from tensilelite.create_library.run import processKernelSource
+
+        with self._generator(), tempfile.TemporaryDirectory(prefix="kintsugi-asm-") as scratch:
+            isa = rocisa.rocIsa.getInstance()
+            data, options = isa.getData(), isa.getOutputOptions()
+            for index, kernel in enumerate(certificate.solution.getKernels()):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    result = processKernelSource(self._writer, data, options, False, kernel)
+                source = f"{scratch}/{index}.s"
+                with open(source, "wb" if isinstance(result.src, bytes) else "w") as handle:
+                    handle.write(result.src)
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        self.assembler(
+                            self.arch, result.wavefrontSize, source, f"{scratch}/{index}.o"
+                        )
+                except OSError as error:
+                    raise ToolError(f"the assembler could not run: {error}"[:400]) from None
+                except RuntimeError as error:
+                    text = str(error).replace("\\n", "\n")
+                    # clang's diagnostics name the source line: "<file>:<line>:<col>: error: ..."
+                    lines = re.findall(r":\d+:\d+: error: (.*)", text)
+                    code = next(
+                        (line.strip() for line in text.splitlines() if line.startswith("v_")), ""
+                    )
+                    if not lines:
+                        raise ToolError(f"the assembler failed without a diagnostic: {text}"[:400])
+                    return f"{lines[0]}: {code}"[:200]
+        return None
+
+    def instruction(self, shape):
+        """``(mnemonic, refusal)`` of the matrix instruction ``shape`` emits for these types.
+
+        TensileLite names the instruction; the target's assembler, given the bare mnemonic,
+        says "too few operands" when the ISA has it and "invalid instruction" when it does not.
+        ``refusal`` is that diagnostic, or None when the instruction exists. CPU only.
+        """
+        import subprocess
+
+        from tensilelite.Common.DataType import DataType
+        from tensilelite.Common.MatrixInstructionNaming import matrixInstructionMnemonic
+        from tensilelite.Toolchain.Validators import ToolchainDefaults, validateToolchain
+
+        state = self.problem.state
+        xdl = bool(state.get("F32XdlMathOp")) and DataType(state["F32XdlMathOp"]).isXFloat32()
+        a, b = (DataType("X") if xdl else state[f"MacDataType{side}"] for side in "AB")
+        caps = self.capabilities[self.isa].asmCaps
+        try:
+            mnemonic = matrixInstructionMnemonic(
+                self.isa,
+                32 if self.facts["wave32"] else 64,
+                list(shape),
+                a,
+                b,
+                state["ComputeDataType"],
+                hasMFMA=bool(caps.get("HasMFMA")),
+            )
+        except Exception as error:  # noqa: BLE001 - no name, no capability fact
+            return None, f"unnamed: {error}"[:200]
+        try:
+            run = subprocess.run(
+                [validateToolchain(ToolchainDefaults.CXX_COMPILER), "-x", "assembler"]
+                + ["-target", "amdgcn-amd-amdhsa", f"-mcpu={self.arch}", "-c", "-o", "/dev/null"]
+                + ["-"],
+                input=mnemonic + "\n",
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+        except (OSError, subprocess.SubprocessError) as error:
+            raise ToolError(f"the assembler could not run: {error}") from None
+        found = re.findall(r"error: (.*)", run.stderr)
+        if not found:
+            raise ToolError(f"the assembler gave no diagnostic for a bare {mnemonic}")
+        return mnemonic, None if "too few operands" in found[0] else found[0]
 
 
 def solution_state(solution):

@@ -41,6 +41,14 @@ server was started with, and a visible GPU). 'auto' picks origami-analytical whe
 is installed and models the device, else roofline. If the person rules out a GPU, never use
 mode 'gpu'.
 
+Zero-shot coverage: the data types of a zero-shot library are not chosen by the agent.
+kintsugi_type_coverage enumerates every GEMM problem type of the target from TensileLite's typed-GEMM
+table (inputs, output, compute, TF32 math; every layout) with a verdict for each: served, gap,
+inconclusive, excluded or error, with the reason. Scaled, MX and converted-input requests are
+never served by a zero-shot library. A build gates its own result against that matrix; before reporting a
+zero-shot library as complete, call kintsugi_type_coverage with its job_id and report its
+covered, uncovered and excluded lists. A failing gate is reported as incomplete, never as done.
+
 Workflow: call kintsugi_capabilities first, then kintsugi_parse_request on the person's words.
 If it returns questions, ask them; never invent an architecture, data type or mode. Long work runs
 as a job: poll kintsugi_job until it finishes. Report analytical numbers as forecasts, measured
@@ -183,8 +191,12 @@ TOOLS = [
         "title": "What Kintsugi can do here",
         "description": "Report the available modes and backends on this machine: the logic tree and "
         "its architectures, TensileLite's loader, origami-score, hipblaslt-bench and GPU device "
-        "nodes. Call it first.",
-        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "nodes. Call it first. With arch, the zero-shot scorer is checked on that target.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"arch": REQUEST_PROPERTIES["arch"]},
+            "additionalProperties": False,
+        },
     },
     {
         "name": "kintsugi_parse_request",
@@ -260,6 +272,23 @@ TOOLS = [
                 **WAIT,
             }
         ),
+    },
+    {
+        "name": "kintsugi_type_coverage",
+        "title": "Problem-type coverage of an architecture (CPU)",
+        "description": "Enumerate every GEMM problem type of the architecture from TensileLite's "
+        "typed-GEMM table and probe each on the target: served, gap (legal, Kintsugi cannot "
+        "synthesize it) or excluded (with the reason). With job_id, gate that zero-shot job: "
+        "every served (type, layout) needs an accepted library. 'passes' is false on any gap, "
+        "probe error or uncovered library. Give arch, job_id or both. Reads no logic file.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "arch": REQUEST_PROPERTIES["arch"],
+                "job_id": {"type": "string", "minLength": 1, "maxLength": 128},
+            },
+            "additionalProperties": False,
+        },
     },
     {
         "name": "kintsugi_job",
@@ -474,27 +503,53 @@ class Handlers:
                 "use kintsugi_build_library, which synthesizes kernels zero-shot"
             )
 
-    def _zero_shot_types(self, request, progress=None):
-        """The zero-shot verdicts for the request: (served, not_served) of the types it asks for."""
-        from ..advisor.zeroshot import driver
+    def _zero_shot_types(self, request, progress=None, arguments=None):
+        """The zero-shot verdicts for the request: (served, not_served) of the types it asks for.
+
+        Fields the person states (output, compute, A/B scaling, MX) are kept; only omitted ones
+        expand to every matching row. A variant zero-shot libraries never serve is not_served.
+        """
+        from ..advisor.zeroshot import coverage, driver
 
         served, not_served = driver.served_types(request.arch, progress)
         if request.all_types:
             return served, not_served
-        label = driver.label_of(request.spec.a, request.spec.b)
+        spec, resolved = request.spec, request.spec.resolved(request.arch)
+        d = resolved.d if spec.d is not None else None
+        compute = resolved.compute if spec.compute is not None else None
+        named = f"{resolved.a}x{resolved.b}->{d or '*'}/{compute or '*'}"
+        words = " ".join(
+            str(v) for v in [request.text, *(arguments or {}).values()] if isinstance(v, str)
+        ).lower()
+        scoped = [
+            why
+            for asked, why in (
+                (spec.scale_ab, "A/B scaling (UseScaleAB)"),
+                (re.search(r"(?<![a-z0-9])mx(fp|f)?\d", words), "MX block scaling (MXBlockA/B)"),
+            )
+            if asked
+        ]
+        if scoped:
+            return [], [
+                {
+                    "type": named,
+                    "status": "excluded",
+                    "reason": f"{' and '.join(scoped)}: {coverage.VARIANT_SCOPE.split(';')[0]}; "
+                    "kintsugi_type_coverage lists whether the target computes the variant",
+                }
+            ]
+        labels = set(coverage.labels_for(resolved.a, resolved.b, d, compute))
+        if not labels:
+            return [], [
+                {
+                    "type": named,
+                    "status": "excluded",
+                    "reason": "not a row of TensileLite's typed-GEMM table (inputs, output, compute)",
+                }
+            ]
         return (
-            [v for v in served if v["type"] == label],
-            [v for v in not_served if v["type"] == label]
-            or (
-                []
-                if any(v["type"] == label for v in served)
-                else [
-                    {
-                        "type": label or str(request.spec.a),
-                        "reason": "not a type Kintsugi can synthesize",
-                    }
-                ]
-            ),
+            [v for v in served if v["type"] in labels],
+            [v for v in not_served if v["type"] in labels],
         )
 
     def _zero_shot_notes(self, result):
@@ -508,8 +563,9 @@ class Handlers:
         notes += [
             "source: zero-shot (library-free server): kernels are synthesized from TensileLite's "
             "generator and the target's ISA facts; no shipped or earlier library is read",
-            "data types: every input type TensileLite certifies a kernel for on the target, "
-            "found from first principles (not from shipped logic)",
+            "data types: every entry of TensileLite's typed-GEMM table (A, B, output and compute "
+            "types, TF32 math) probed on the target, not from shipped logic and not chosen by "
+            "hand; kintsugi_type_coverage lists each with its verdict and gates the job",
             "kernel count: set per (type, layout) by a regret certificate against the best "
             "synthesized kernel at each size; no kernel budget and no time budget",
             "layouts: one library per layout (NN, NT, TN, TT)",
@@ -634,7 +690,8 @@ class Handlers:
             from ..advisor.zeroshot.scoring import probe_native
 
             # The zero-shot path needs the scorer's runtime-parity entry points: call them.
-            native = probe_native(scorer)
+            arch = arguments.get("arch") or "gfx1201"
+            native = dict(probe_native(scorer, arch=arch), arch=arch)
             origami["zero_shot_native"] = native
             result["modes"] = {
                 "analytical": {"available": False, "needs": "the logic tree"},
@@ -642,6 +699,7 @@ class Handlers:
                 "library": {
                     "available": generator["available"] and native["available"],
                     "scorer_detail": native["detail"],
+                    "scorer_arch": native["arch"],
                     "source": "zero-shot",
                     "needs": "TensileLite's generator and origami-score",
                     "writes": "Origami (Prediction) logic YAML, one per data type and layout, "
@@ -663,13 +721,41 @@ class Handlers:
         result = request.as_dict()
         result["ready"] = not request.questions
         if self._library_free() and result["ready"] and request.mode == "library":
-            served, not_served = self._zero_shot_types(request)
+            from ..advisor.zeroshot import coverage
+
+            try:
+                served, not_served = self._zero_shot_types(request, arguments=arguments)
+            except coverage.CoverageError as error:
+                result.update(ready=False, next_tool=None, source="zero-shot")
+                result["questions"] = [f"Kintsugi cannot enumerate {request.arch}'s types: {error}"]
+                return result
             result["source"] = "zero-shot"
             result["data_types"] = {
                 "served": [v["type"] for v in served],
                 "origami_unscoreable": [v["type"] for v in served if not v["origami_scoreable"]],
-                "not_served": [{"type": v["type"], "reason": v["reason"]} for v in not_served],
-                "found_by": "TensileLite's generator and Origami's profile of the target",
+                "not_served": [
+                    {"type": v["type"], "status": v["status"], "reason": v["reason"]}
+                    for v in not_served
+                ],
+                "found_by": "TensileLite's typed-GEMM table, probed with its generator and "
+                "Origami's profile of the target",
+            }
+            gate = coverage.report(
+                request.arch, types=None if request.all_types else {v["type"] for v in served}
+            )
+            result["coverage"] = {
+                key: gate[key]
+                for key in (
+                    "kind",
+                    "scope",
+                    "counts",
+                    "gaps",
+                    "inconclusive",
+                    "errors",
+                    "architecture_complete",
+                    "passes",
+                    "reasons",
+                )
             }
             self._zero_shot_notes(result)
             if not served:
@@ -852,7 +938,7 @@ class Handlers:
         return self._job("library", arguments, work, listener)
 
     def _zero_shot_build(self, request, arguments, listener):
-        from ..advisor.zeroshot import driver
+        from ..advisor.zeroshot import coverage, driver
 
         stated = [
             name
@@ -870,7 +956,13 @@ class Handlers:
                 ],
                 "request": request.as_dict(),
             }
-        served, not_served = self._zero_shot_types(request)
+        try:
+            served, not_served = self._zero_shot_types(request, arguments=arguments)
+        except coverage.CoverageError as error:
+            return {
+                "needs_input": [f"Kintsugi cannot enumerate {request.arch}'s types: {error}"],
+                "request": request.as_dict(),
+            }
         if not served:
             return {
                 "needs_input": [
@@ -881,7 +973,8 @@ class Handlers:
             }
         output = self._output(arguments)
         deny = [self._root() or os.environ.get("KINTSUGI_LOGIC_ROOT")]
-        labels = [v["type"] for v in served]
+        # An all-types request is gated against the architecture; a narrower one on its labels.
+        labels = None if request.all_types else [v["type"] for v in served]
 
         def work(job):
             directory = output or job.directory
@@ -893,6 +986,33 @@ class Handlers:
             return result
 
         return self._job("library", arguments, work, listener)
+
+    def type_coverage(self, arguments, listener=None):
+        from ..advisor.zeroshot import coverage
+
+        arch = arguments.get("arch")
+        libraries = types = out_dir = None
+        notes = []
+        if not arch and not arguments.get("job_id"):
+            raise InvalidArguments("give arch, job_id or both")
+        try:
+            if arguments.get("job_id"):
+                job = self.server.jobs.get(arguments["job_id"]).describe()
+                result = job.get("result") or {}
+                if job["state"] == "running" or result.get("source") != "zero-shot":
+                    raise InvalidArguments(
+                        f"job {arguments['job_id']} is {job['state']}, not a finished zero-shot "
+                        "build"
+                    )
+                if arch and result.get("arch") != arch:
+                    raise InvalidArguments(f"job {arguments['job_id']} is for {result.get('arch')}")
+                arch = result.get("arch")
+                libraries, types, out_dir, notes = coverage.load_job(result)
+            return coverage.report(
+                arch, libraries=libraries, types=types, out_dir=out_dir, notes=notes
+            )
+        except coverage.CoverageError as error:
+            raise InvalidArguments(str(error)) from None
 
     def job(self, arguments, listener=None):
         job = self.server.jobs.get(arguments["job_id"])

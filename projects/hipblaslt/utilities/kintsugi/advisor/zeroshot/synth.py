@@ -42,6 +42,7 @@ import numpy as np
 
 from .. import library as advisor_library
 from .. import models
+from . import coverage
 from . import oracle as oracle_module
 from . import select as selection
 from . import shapes as shape_module
@@ -100,6 +101,12 @@ def mi_params(genome, instruction):
     else:
         params["GlobalSplitU"] = -1  # the runtime splits a CU-starved grid (AutoGSU)
     return params
+
+
+def mi_probe(instruction):
+    """The small kernel of one matrix instruction that decides a type's mode."""
+    genome = dict(wt0=2, wt1=2, wg0=2, wg1=2, du=max(32, instruction[2]), pgr=2, lds1=0, sk=0)
+    return mi_params(genome, instruction)
 
 
 def mac_params(genome):
@@ -273,16 +280,24 @@ class Synthesis:
                 arch, oracle_module.problem_type(label, layout, False)
             )
         if self.epilogue:
-            with_epilogue = self._probe(self.oracle)
-            if not any(certificate.legal for certificate in with_epilogue):
+            shapes = coverage.mi_shapes(coverage.fields(label))
+            with_epilogue = self._probe(self.oracle, shapes)
+            if not any(certificate.legal for certificate in with_epilogue[: len(shapes)]):
                 plain = oracle_module.Oracle(arch, oracle_module.problem_type(label, layout, False))
-                without = self._probe(plain)
-                if any(certificate.legal for certificate in without):
+                without = self._probe(plain, shapes)
+                # Decide on the kernels the type is built from: matrix-instruction ones if any
+                # is legal without the epilogue, else every probe.
+                mi_legal = any(certificate.legal for certificate in without[: len(shapes)])
+                part = slice(0, len(shapes)) if mi_legal else slice(None)
+                pairs = list(zip(with_epilogue[part], without[part]))
+                if not any(refused.legal for refused, _ in pairs) and any(
+                    legal.legal for _, legal in pairs
+                ):
                     # The reasons that matter are those of probes legal without the epilogue.
                     reasons = sorted(
                         {
                             str(refused.reasons[0])[:160]
-                            for refused, legal in zip(with_epilogue, without)
+                            for refused, legal in pairs
                             if legal.legal and refused.reasons
                         }
                     )
@@ -320,14 +335,12 @@ class Synthesis:
         self.util = np.zeros((0, 0))
 
     @staticmethod
-    def _probe(oracle):
-        """Certificates of a small WMMA probe kernel and the first MAC seeds (codegen included)."""
-        small = dict(wt0=1, wt1=1, wg0=2, wg1=2, du=32, pgr=1, lds1=0, sk=0)
-        return [
-            oracle.derive(params)
-            for params in [mi_params(small, [16, 16, 16, 1])]
+    def _probe(oracle, shapes):
+        """Certificates of one small kernel per matrix instruction, then the first MAC seeds."""
+        return oracle.derive_many(
+            [mi_probe(shape) for shape in shapes]
             + [mac_params(genome) for genome in seed_genomes("mac")[:24]]
-        ]
+        )
 
     # --- sizes -----------------------------------------------------------------------------
 
@@ -475,11 +488,16 @@ class Synthesis:
     # --- seeding ---------------------------------------------------------------------------
 
     def choose_mode(self):
-        """``mi`` if the generator and Origami accept the target's matrix instruction, else ``mac``."""
-        probe = dict(wt0=2, wt1=2, wg0=2, wg1=2, du=32, pgr=2, lds1=0, sk=0)
+        """``mi`` if the generator and Origami accept a matrix instruction, else ``mac``.
+
+        The first four shapes are tried first; then every other shape TensileLite's tables list
+        for the MAC types (``coverage.mi_shapes``). The first legal shape Origami models wins.
+        """
+        first = [[16, 16, 16, 1], [16, 16, 32, 1], [32, 32, 8, 1], [16, 16, 4, 1]]
+        rest = coverage.mi_shapes(coverage.fields(self.label))
         tried = []
-        for instruction in ([16, 16, 16, 1], [16, 16, 32, 1], [32, 32, 8, 1], [16, 16, 4, 1]):
-            certificate = self.oracle.derive(mi_params(probe, instruction))
+        for instruction in first + [shape for shape in rest if shape not in first]:
+            certificate = self.oracle.derive(mi_probe(instruction))
             if not certificate.legal:
                 tried.append(f"{instruction}: {str(certificate.reasons[:1])[:160]}")
                 continue

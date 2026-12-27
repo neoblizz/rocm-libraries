@@ -1,0 +1,521 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""The problem-type enumerator and coverage gate of zero-shot libraries.
+
+Synthetic matrices test the gate; real gfx1201/gfx942 matrices need TensileLite's generator, the
+ROCm compiler (assembler, HIP headers) and a current origami-score. CPU only.
+"""
+
+import importlib
+import json
+import os
+import re
+import subprocess
+import sys
+from concurrent.futures import Future
+from pathlib import Path
+
+import pytest
+from kintsugi.advisor.zeroshot import coverage, driver
+from kintsugi.mcp.server import Server
+from kintsugi.mcp.tools import TOOLS, InvalidArguments
+
+from .advisor_cases import needs_generator
+from .test_zeroshot import needs_scorer
+
+TYPE_MAP = (
+    Path(__file__).resolve().parents[2]
+    / "../library/src/amd_detail/rocblaslt/src/include/tensile_type_map.hpp"
+)
+F16, BF16, I8 = "f16->f16/f32", "bf16->bf16/f32", "i8->i32/i32"
+
+
+def row(label, status, reason="r", layouts=coverage.LAYOUTS):
+    verdict = {"status": status, "reason": reason}
+    return {
+        "type": label,
+        "key": [],
+        "status": status,
+        "served": status == "served",
+        "reason": reason,
+        "layouts": {layout: dict(verdict) for layout in layouts},
+    }
+
+
+def library(label, layout, logic=None, outcome="accepted"):
+    return {"type": label, "layout": layout, "outcome": outcome, "logic_file": logic}
+
+
+def write_logic(directory, arch, label, layout, **override):
+    """A logic file header as Kintsugi writes it, for (arch, label, layout)."""
+    from tensilelite.Common.DataType import DataType
+
+    a, b, d, c = coverage.candidates()[label]["key"][:4]
+    ptype = dict(
+        DataType=DataType(a).value,
+        MacDataTypeA=DataType(a).value,
+        MacDataTypeB=DataType(b).value,
+        DataTypeA=DataType(a).value,
+        DataTypeB=DataType(b).value,
+        DestDataType=DataType(d).value,
+        ComputeDataType=DataType(c).value,
+        F32XdlMathOp=0,
+        TransposeA=layout[0] != "N",
+        TransposeB=layout[1] != "N",
+        UseScaleAB="",
+        UseScaleCD=False,
+        MXBlockA=0,
+        MXBlockB=0,
+    )
+    ptype.update(override)
+    path = Path(directory) / driver.slug(label) / f"{arch}_{layout}.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = "".join(f"  {k}: {json.dumps(v)}\n" for k, v in ptype.items())
+    path.write_text(f"ArchitectureName: {arch}\nProblemType:\n{body}Solutions: []\n")
+    return str(path)
+
+
+def every(directory, arch, labels, layouts=coverage.LAYOUTS):
+    return [
+        library(t, layout, write_logic(directory, arch, t, layout))
+        for t in labels
+        for layout in layouts
+    ]
+
+
+# --- enumeration ---------------------------------------------------------------------------
+
+
+@needs_generator
+def test_candidates_are_tensilelite_typed_gemm_table_and_tf32():
+    problem = importlib.import_module("tensilelite.SolutionStructs.Problem")
+    table = problem._validGEMMTypes
+    candidates = coverage.candidates()
+    keys = [tuple(item["key"]) for item in candidates.values()]
+    assert {key[:4] for key in keys} == set(table)
+    assert len(candidates) == len(table) + 1  # fp32 with TF32 math
+    assert ("S", "S", "S", "S", "X") in keys
+    # the type Executive Dashboard V9 measured and run 8 never enumerated
+    assert candidates["f8->bf16/f32"]["fields"] == dict(
+        DataType="F8", DestDataType="B", ComputeDataType="S", HighPrecisionAccumulate=True
+    )
+    assert candidates["f8xb8->f16/f32"]["fields"]["DataTypeB"] == "B8"
+    assert coverage.layouts("f32c->f32c/f32c") == coverage.LAYOUTS + coverage.CONJUGATE_LAYOUTS
+    assert coverage.layouts(F16) == coverage.LAYOUTS
+
+
+@needs_generator
+def test_labels_for_a_request_keep_stated_output_and_compute():
+    labels = coverage.labels_for("F8")
+    assert {"f8->f32/f32", "f8->f16/f32", "f8->bf16/f32", "f8->f8/f32", "f8->b8/f32"} <= set(labels)
+    assert coverage.labels_for("F8", d="B", compute="S") == ["f8->bf16/f32"]
+    assert coverage.labels_for("I8", d="B", compute="S") == ["i8->bf16/f32"]
+    assert coverage.labels_for("H", d="B") == []
+    assert coverage.labels_for("X") == ["f32->f32/xf32"]
+    assert "f32->f32/xf32" not in coverage.labels_for("S")
+
+
+@needs_generator
+def test_instruction_lookup_includes_bf16_1k_mfma():
+    shapes = coverage.mi_shapes(coverage.fields(BF16))
+    assert [16, 16, 4, 4] in shapes and [32, 32, 4, 2] in shapes
+
+
+def test_the_enumerator_names_no_architecture():
+    source = Path(coverage.__file__).read_text()
+    assert not re.search(r"gfx\d", source)
+
+
+@needs_generator
+def test_api_rules_match_hipblaslt_type_map():
+    from tensilelite.Common.DataType import DataType
+
+    text = TYPE_MAP.read_text()
+
+    def returned(function):
+        body = text[text.index(function) :]
+        body = body[: body.index("\n}\n")]
+        return set(re.findall(r"return rocisa::DataType::(\w+);", body))
+
+    storage = returned("hipDataType_to_tensile_type") - {"None"}
+    compute = returned("rocComputeType_to_tensile_type") - {"None"}
+    for label, item in coverage.candidates().items():
+        types = [DataType(t) for t in item["key"][:4]]
+        a, b, d, c = (t.toName() for t in types)
+        # A complex GEMM takes its alpha/beta (compute) type from A (tensile_host.cpp).
+        complex_alpha = types[3].isComplex() and c == a
+        reachable = {a, b, d} <= storage and (c in compute or complex_alpha)
+        assert reachable == (not item["api_unreachable"]), (label, a, b, d, c)
+    assert any(item["api_unreachable"] for item in coverage.candidates().values())
+
+
+# --- the gate ------------------------------------------------------------------------------
+
+
+@needs_generator
+def test_gate_requires_every_served_pair_with_its_logic_file(tmp_path):
+    rows = [row(F16, "served"), row(BF16, "served"), row(I8, "excluded", "no instruction")]
+    libs = every(tmp_path, "gfxX", [F16, BF16])
+    report = coverage.report("gfxX", rows, libs, out_dir=tmp_path)
+    assert report["passes"] and report["counts"]["covered"] == 8 and report["kind"] == "gate"
+    assert report["excluded"][0]["reason"] == "no instruction"
+
+    missing = libs[:-1] + [library(BF16, "TT", None, "failed")]
+    report = coverage.report("gfxX", rows, missing, out_dir=tmp_path)
+    assert not report["passes"]
+    assert report["uncovered"] == [{"type": BF16, "layout": "TT", "outcome": "failed"}]
+    # a deleted output, a shared file, a foreign file or a wrong header is not a library
+    Path(libs[0]["logic_file"]).unlink()
+    shared = [dict(lib, logic_file=libs[1]["logic_file"]) for lib in libs[1:4]]
+    foreign = library(BF16, "NN", write_logic(tmp_path.parent, "gfxX", BF16, "NN"))
+    wrong = library(BF16, "NT", write_logic(tmp_path / "w", "gfxX", BF16, "NT", TransposeB=False))
+    report = coverage.report(
+        "gfxX", rows, [libs[0], *shared, foreign, wrong, *libs[6:]], out_dir=tmp_path
+    )
+    problems = {(u["type"], u["layout"]): u.get("problem", "") for u in report["uncovered"]}
+    assert "missing" in problems[(F16, "NN")]
+    assert "is not gfxX f16->f16/f32 TN" in problems[(F16, "TN")]  # NT's file, reused
+    assert "outside" in problems[(BF16, "NN")]
+    assert "TransposeB" in problems[(BF16, "NT")]
+
+
+def test_failing_verdicts_fail_even_with_every_library(tmp_path):
+    for status in coverage.FAILING:
+        rows = [row("a", "served"), row("z", status)]
+        report = coverage.report("gfxX", rows, [], out_dir=tmp_path)
+        assert not report["passes"] and report["reasons"][0].startswith(f"{status}: z NN")
+
+
+def test_a_probe_is_labelled_and_an_empty_scope_fails(tmp_path):
+    report = coverage.report("gfxX", [row("a", "excluded")])
+    assert report["kind"] == "probe" and report["passes"] and "covered" not in report
+    report = coverage.report("gfxX", [row("a", "excluded")], [], out_dir=tmp_path)
+    assert not report["passes"] and "requires no library" in report["reasons"][-1]
+
+
+def test_a_subset_scope_fails_on_its_own_types_only(tmp_path):
+    rows = [row("a", "served"), row("g", "gap"), row("x", "excluded", "no instruction")]
+    report = coverage.report("gfxX", rows, types={"a"})
+    assert report["passes"] and not report["architecture_complete"]
+    assert report["scope"] == "subset" and report["requested"] == ["a"]
+    report = coverage.report("gfxX", rows, types={"a", "x"})
+    assert not report["passes"] and report["reasons"] == [
+        "requested but not served: x: no instruction"
+    ]
+
+
+# --- jobs ----------------------------------------------------------------------------------
+
+
+def _job(**fields):
+    base = {
+        "schema": driver.SCHEMA,
+        "source": "zero-shot",
+        "arch": "gfxX",
+        "out_dir": "/tmp/job",
+        "scope": {"all_types": True, "types": ["a"]},
+        "libraries": [],
+    }
+    return dict(base, **fields)
+
+
+@pytest.mark.parametrize(
+    "fields, words",
+    [
+        ({"libraries": None}, "list"),
+        ({"libraries": [None]}, "list"),
+        ({"scope": None}, "scope"),
+        ({"scope": {"all_types": False, "types": []}}, "scope"),
+        ({"schema": "kintsugi.zero-shot-job/9"}, "schema"),
+        ({"source": "logic"}, "zero-shot"),
+        ({"out_dir": None}, "output directory"),
+    ],
+)
+def test_a_malformed_job_is_refused(fields, words):
+    with pytest.raises(coverage.JobError, match=words):
+        coverage.load_job(_job(**fields))
+
+
+def test_a_job_outside_its_record_directory_is_refused(tmp_path):
+    with pytest.raises(coverage.JobError, match="outside"):
+        coverage.load_job(_job(out_dir=str(tmp_path.parent)), tmp_path)
+
+
+def test_cli_refuses_a_null_library_list(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(coverage, "_MATRIX", {"gfxX": [row("a", "served")]})
+    (tmp_path / "job.json").write_text(json.dumps({"arch": "gfxX", "libraries": None}))
+    assert coverage.main(["--arch", "gfxX", "--job", str(tmp_path / "job.json")]) == 2
+    assert "zero-shot" in capsys.readouterr().err
+
+
+@needs_generator
+def test_a_schema_1_job_is_translated_and_still_checked(tmp_path):
+    out = tmp_path / "work"
+    legacy = {
+        "schema": coverage.JOB_SCHEMAS[0],
+        "source": "zero-shot",
+        "arch": "gfxX",
+        "library_free": {"audit_dir": str(out / "audit")},
+        "libraries": [
+            library("fp8", "NN", write_logic(out, "gfxX", "f8->b8/f32", "NN")),
+            library("int8", "NN", str(out / "gone.yaml")),
+        ],
+    }
+    libraries, scope, out_dir, notes = coverage.load_job({"result": legacy}, tmp_path)
+    assert scope is None and "schema 1" in notes[0]
+    assert [lib["type"] for lib in libraries] == ["f8->b8/f32", I8]
+    rows = [row("f8->b8/f32", "served"), row(I8, "served")]
+    report = coverage.report("gfxX", rows, libraries, out_dir=out_dir)
+    assert report["covered"] == [["f8->b8/f32", "NN"]] and report["counts"]["uncovered"] == 7
+    with pytest.raises(coverage.JobError, match="translation"):
+        coverage.load_job(dict(legacy, libraries=[library("fp9", "NN")]))
+
+
+@needs_generator
+def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch):
+    """Every worker succeeds, but a known gap keeps the job from being accepted."""
+    rows = [row(F16, "served"), row(BF16, "gap", "Origami does not model it")]
+    monkeypatch.setattr(coverage, "_MATRIX", {"gfxX": rows})
+    monkeypatch.setattr(coverage, "_VARIANTS", {"gfxX": []})
+
+    def worker(arch, label, layout, out_dir, deny, options):
+        audit = Path(out_dir) / "audit" / f"{label}{layout}.json"
+        audit.parent.mkdir(parents=True, exist_ok=True)
+        audit.write_text("{}")
+        return {
+            "type": label,
+            "layout": layout,
+            "outcome": "accepted",
+            "logic_file": write_logic(out_dir, arch, label, layout),
+            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+        }
+
+    class Pool:
+        def __init__(self, **_):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def submit(self, function, *args):
+            future = Future()
+            future.set_result(worker(*args))
+            return future
+
+    monkeypatch.setattr(driver, "ProcessPoolExecutor", Pool)
+    out = tmp_path / "job"
+    result = driver.build_all("gfxX", out, progress=lambda _m: None)
+    assert result["outcome"] == "partial" and not result["coverage"]["passes"]
+    assert result["scope"] == {"all_types": True, "types": [F16]}
+    assert json.loads((out / "scope.json").read_text()) == result["scope"]
+    saved = json.loads((out / "zero-shot-job.json").read_text())
+
+    server = Server(tmp_path, library_free=True)
+
+    class Job:
+        def describe(self):
+            return {"state": "succeeded", "result": saved}
+
+    monkeypatch.setattr(server.jobs, "get", lambda _id: Job())
+    gated = server.handlers.call("kintsugi_type_coverage", {"job_id": "j"})
+    cli_out = tmp_path / "cli.json"
+    code = coverage.main(
+        ["--arch", "gfxX", "--job", str(out / "zero-shot-job.json"), "--output", str(cli_out)]
+    )
+    cli = json.loads(cli_out.read_text())
+    assert code == 1
+    for report in (gated, cli):
+        for key in ("passes", "reasons", "counts", "covered", "scope"):
+            assert report[key] == result["coverage"][key], key
+    assert result["coverage"]["counts"]["covered"] == 4
+    assert result["coverage"]["reasons"] == [
+        f"gap: {BF16} {layout}: Origami does not model it" for layout in coverage.LAYOUTS
+    ]
+
+
+# --- MCP -----------------------------------------------------------------------------------
+
+
+class _Job:
+    def __init__(self, state, result):
+        self.summary = {"state": state, "result": result}
+
+    def describe(self):
+        return self.summary
+
+
+def test_mcp_type_coverage_reports_and_refuses_unscoped_jobs(tmp_path, monkeypatch):
+    assert "kintsugi_type_coverage" in {tool["name"] for tool in TOOLS}
+    rows = [row("a", "served"), row("c", "excluded", "no instruction")]
+    monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows})
+    server = Server(tmp_path, library_free=True)
+    report = server.handlers.call("kintsugi_type_coverage", {"arch": "gfx1201"})
+    assert report["kind"] == "probe"
+    assert report["required"] == [["a", layout] for layout in coverage.LAYOUTS]
+    unscoped = dict(_job(arch="gfx1201"), scope=None)
+    jobs = {"old": _Job("succeeded", unscoped), "busy": _Job("running", None)}
+    monkeypatch.setattr(server.jobs, "get", jobs.__getitem__)
+    with pytest.raises(InvalidArguments, match="scope"):
+        server.handlers.call("kintsugi_type_coverage", {"job_id": "old"})
+    with pytest.raises(InvalidArguments, match="arch, job_id"):
+        server.handlers.call("kintsugi_type_coverage", {})
+    with pytest.raises(InvalidArguments, match="running"):
+        server.handlers.call("kintsugi_type_coverage", {"arch": "gfx1201", "job_id": "busy"})
+    with pytest.raises(InvalidArguments, match="gfx1201"):
+        server.handlers.call("kintsugi_type_coverage", {"arch": "gfx942", "job_id": "old"})
+
+
+def _parse(server, **arguments):
+    return server.handlers.call(
+        "kintsugi_parse_request",
+        dict({"description": "library", "mode": "library"}, **arguments),
+    )
+
+
+@needs_generator
+def test_mcp_never_substitutes_a_type_the_person_stated(tmp_path, monkeypatch):
+    labels = ["i8->i32/i32", "i8->i8/i32", "i8->bf16/f32", F16, "f8->bf16/f32", "f8n->bf16/f32"]
+    rows = [
+        row(label, "excluded" if label in ("i8->bf16/f32", "f8n->bf16/f32") else "served", "why")
+        for label in labels
+    ]
+    for item in rows:
+        item["origami_scoreable"] = True
+    monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows, "gfx942": rows})
+    server = Server(tmp_path, library_free=True)
+    stated = _parse(server, arch="gfx1201", a_type="int8", d_type="bf16", compute_type="fp32")
+    assert not stated["ready"] and stated["data_types"]["served"] == []
+    assert stated["data_types"]["not_served"][0]["type"] == "i8->bf16/f32"
+    no_row = _parse(server, arch="gfx1201", a_type="fp16", d_type="bf16")
+    assert not no_row["ready"] and "typed-GEMM" in no_row["questions"][0]
+    for arguments in ({"a_type": "int32"}, {"a_type": "fp16", "b_type": "fp8"}):
+        unknown = _parse(server, arch="gfx1201", **arguments)  # no KeyError
+        assert not unknown["ready"] and unknown["data_types"]["not_served"][0]["status"]
+    for arguments in ({"a_type": "fp8", "scale_ab": True}, {"a_type": "mxfp8"}):
+        scaled = _parse(server, arch="gfx1201", **arguments)
+        assert not scaled["ready"] and scaled["data_types"]["served"] == []
+    open_ = _parse(server, arch="gfx1201", a_type="int8")
+    assert open_["ready"] and set(open_["data_types"]["served"]) == {"i8->i32/i32", "i8->i8/i32"}
+    fnuz = _parse(server, arch="gfx942", a_type="fp8", d_type="bf16")
+    assert fnuz["data_types"]["not_served"][0]["type"] == "f8n->bf16/f32"
+
+
+# --- tool failures -------------------------------------------------------------------------
+
+
+@needs_generator
+def test_a_failing_assembler_stops_the_enumeration():
+    env = dict(os.environ, Tensile_ASM_COMPILER_LAUNCHER="/bin/false")
+    run = subprocess.run(
+        [sys.executable, "-B", "-m", "kintsugi.advisor.zeroshot.coverage", "--arch", "gfx1201"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=600,
+        cwd=Path(coverage.__file__).resolve().parents[3],
+    )
+    assert run.returncode == 2, run.stdout + run.stderr
+    assert "assemble" in run.stderr
+
+
+@needs_generator
+def test_a_tool_failure_after_preflight_is_an_error_not_an_exclusion(monkeypatch):
+    from kintsugi.advisor.zeroshot import oracle, synth
+
+    def broken(self, certificate):
+        raise oracle.ToolError("launcher died")
+
+    monkeypatch.setattr(oracle.Oracle, "assembles", broken)
+    assert coverage.probe("gfx1201", F16)["status"] == "error"
+    monkeypatch.undo()
+
+    def refuses(*_a, **_k):
+        raise ValueError("scorer init failed")
+
+    monkeypatch.setattr(synth, "Synthesis", refuses)
+    verdict = coverage.probe("gfx1201", "f8->bf16/f32")
+    assert verdict["status"] == "gap" and "scorer init failed" in verdict["reason"]
+
+
+# --- real matrices ---------------------------------------------------------------------------
+
+
+def _verdicts(arch):
+    return {item["type"]: item for item in coverage.matrix(arch)}
+
+
+@needs_generator
+@needs_scorer
+def test_gfx1201_matrix_serves_mixed_outputs_and_complex_and_excludes_by_capability():
+    verdicts = _verdicts("gfx1201")
+    served = {label for label, item in verdicts.items() if item["status"] == "served"}
+    assert {
+        "f8->bf16/f32",
+        "f8->f16/f32",
+        "f8->f32/f32",
+        "f8xb8->bf16/f32",
+        "b8->bf16/f32",
+        "f16->f32/f32",
+        "bf16->f32/f32",
+        "bf16->f16/f32",
+        "f16->f8/f32",
+        "i8->i8/i32",
+        "f32c->f32c/f32c",
+        "f64c->f64c/f64c",
+    } <= served
+    assert verdicts["f8->bf16/f32"]["seeding"]["mode"] == "mi"
+    for label in ("f8->bf16/f32", "f32c->f32c/f32c"):
+        layouts = verdicts[label]["layouts"]
+        assert set(layouts) == set(coverage.layouts(label))
+        assert all(v["status"] == "served" for v in layouts.values()), layouts
+    assert "OCP, not FNUZ" in verdicts["f8n->bf16/f32"]["reason"]
+    assert "asmCaps" in verdicts["fp6->f32/f32"]["reason"]
+    assert "invalid instruction" in verdicts["i8->bf16/f32"]["reason"]
+    assert verdicts["f32->f32/xf32"]["status"] == "excluded"
+    assert verdicts["4xi8->i32/i32"]["reason"].startswith("hipBLASLt API")
+    report = coverage.report("gfx1201")
+    assert report["passes"], report["reasons"]
+    assert report["counts"]["served"] + report["counts"]["excluded"] == len(coverage.candidates())
+    assert len(report["required"]) == 4 * (report["counts"]["served"] - 2) + 2 * 9
+
+
+@needs_generator
+@needs_scorer
+def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped():
+    rows = {item["type"]: item for item in coverage.matrix("gfx1201")}
+    for label, name in (
+        ("f8->bf16/f32", "scaleAB=Scalar"),
+        ("f8->bf16/f32", "scaleAB=Vector+scaleCD"),
+        ("i8->i8/i32", "scaleAB=Vector"),
+    ):
+        base = {"instruction": rows[label]["seeding"]["matrix_instruction"]}
+        update = coverage.SCALE_VARIANTS[name]
+        verdict = coverage._variant("gfx1201", rows[label], name, update, base)
+        assert verdict["status"] == "scoped", verdict
+
+
+@needs_generator
+def test_gfx950_mx_variants_are_legal_and_scoped():
+    for label in ("f8->bf16/f32", "fp4->bf16/f32"):
+        row = {"type": label, "key": coverage.candidates()[label]["key"]}
+        update = {"MXBlockA": 32, "MXBlockB": 32}
+        verdict = coverage._variant("gfx950", row, "MX block 32", update, None)
+        assert verdict["status"] == "scoped" and verdict["layout"] == "TN", verdict
+
+
+@needs_generator
+@needs_scorer
+def test_gfx942_matrix_takes_fnuz_fp8_and_reports_its_gaps():
+    verdicts = _verdicts("gfx942")
+    for label in ("f8n->bf16/f32", "f8nxb8n->f16/f32", "i8->i32/i32", "f32->f32/f32"):
+        assert verdicts[label]["status"] == "served", verdicts[label]
+    assert verdicts["f32->f32/f32"]["seeding"]["mode"] == "mi"  # MFMA, not gfx1201's MAC
+    assert "FNUZ, not OCP" in verdicts["f8->bf16/f32"]["reason"]
+    # XF32 MFMA assembles but Origami does not model it: legal and unserved fails the gate
+    assert verdicts["f32->f32/xf32"]["status"] == "gap"
+    report = coverage.report("gfx942")
+    assert not report["passes"] and "gap: f32->f32/xf32" in " ".join(report["reasons"])
