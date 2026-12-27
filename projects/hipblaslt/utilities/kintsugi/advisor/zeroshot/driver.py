@@ -14,14 +14,17 @@ so the job's audit covers every process that touched a file.
 
 from __future__ import annotations
 
+import argparse
 import json
 import multiprocessing
 import os
 import re
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
+from . import always_on as always_on_module
 from . import coverage
 from . import guard as guard_module
 
@@ -38,6 +41,22 @@ def served_types(arch, progress=None):
     return [r for r in rows if r["served"]], [r for r in rows if not r["served"]]
 
 
+def _guard(out_dir, deny, audit_path):
+    """The worker's guard: earlier jobs beside this one are denied, the job itself and the
+    package's own pattern digest (even when the package is a sibling) are not."""
+    siblings = [
+        path
+        for path in guard_module.existing_children(Path(out_dir).parent, keep=[out_dir])
+        if Path(path).is_dir()
+    ]
+    table = always_on_module.SHIPPED_FILE
+    return guard_module.LibraryFree(
+        denied_roots=[*deny, *siblings],
+        allowed_roots=[out_dir, table, os.path.realpath(table)],
+        log_path=audit_path,
+    )
+
+
 def _worker(arch, label, layout, out_dir, deny, options):
     """Synthesize one library in this process under its own guard; return its record."""
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
@@ -48,15 +67,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
     audit_path = Path(out_dir) / "audit" / f"{slug(label)}_{layout}.json"
     log = []
     started = time.time()
-    # Earlier jobs beside this one are denied: the worker reads back only its own job.
-    siblings = [
-        path
-        for path in guard_module.existing_children(Path(out_dir).parent, keep=[out_dir])
-        if Path(path).is_dir()
-    ]
-    guard = guard_module.LibraryFree(
-        denied_roots=[*deny, *siblings], allowed_roots=[out_dir], log_path=audit_path
-    )
+    guard = _guard(out_dir, deny, audit_path)
     with guard:
         try:
             record = synth.synthesize(
@@ -89,6 +100,9 @@ def _worker(arch, label, layout, out_dir, deny, options):
 
 def _summary(record):
     certificate = record.get("certificate") or {}
+    settings = record.get("always_on") or {}
+    post = settings.get("post") or {}
+    refusals = record.get("refusals") or {}  # set only when every seed was refused
     return {
         "type": record.get("type"),
         "layout": record.get("layout"),
@@ -106,20 +120,42 @@ def _summary(record):
         "logic_file": record.get("logic_file"),
         "library_free": (record.get("library_free_audit") or {}).get("library_free"),
         "elapsed_s": record.get("elapsed_s"),
-        "error": record.get("error"),
+        "error": record.get("error")
+        or (record.get("reason") if record.get("outcome") == "failed" else None),
+        "refusal": next(iter(sorted(refusals.items(), key=lambda item: -item[1])), None),
+        "always_on": {
+            "pins_verified": settings.get("pins_verified"),
+            "attached": post.get("attached"),
+            "refused": post.get("refused"),
+            "fields": post.get("fields"),
+        },
     }
 
 
-def build_all(arch, out_dir, *, deny=(), workers=None, progress=print, options=None, types=None):
+def build_all(
+    arch,
+    out_dir,
+    *,
+    deny=(),
+    workers=None,
+    progress=print,
+    options=None,
+    types=None,
+    always_on=None,
+):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
-    the hole search stalls or its rounds run out, and says which.
+    the hole search stalls or its rounds run out, and says which. ``always_on``: see
+    ``always_on.parse``; omitted, the build is unchanged.
     """
     started = time.monotonic()
+    settings = always_on_module.parse(always_on)
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     options = dict(options or {})
+    if settings:
+        options["always_on"] = settings.as_dict()
     served, not_served = served_types(arch, progress)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
@@ -209,6 +245,7 @@ def build_all(arch, out_dir, *, deny=(), workers=None, progress=print, options=N
         types=None if scope["all_types"] else scope["types"],
         out_dir=out_dir,
         variant_list=coverage.variant_rows(arch, progress),
+        always_on=settings.as_dict(),
     )
     outcome = (
         "accepted"
@@ -236,8 +273,76 @@ def build_all(arch, out_dir, *, deny=(), workers=None, progress=print, options=N
             "audit_dir": str(out_dir / "audit"),
         },
         "options": options,
+        "always_on": {
+            **settings.as_dict(),
+            # Refused patterns, and libraries that failed while pins were set (pins never drop).
+            "unmet": [
+                {"type": r["type"], "layout": r["layout"], "refused": r["always_on"]["refused"]}
+                for r in rows
+                if r["always_on"]["refused"]
+            ]
+            + [
+                {"type": r["type"], "layout": r["layout"], "failed": r["error"]}
+                for r in rows
+                if settings.in_process and r["outcome"] == "failed"
+            ],
+        },
         "workers": workers,
         "elapsed_s": round(time.monotonic() - started, 2),
     }
+    failed = [f"{r['type']} {r['layout']}: {r['error']}" for r in rows if r["error"]]
+    if failed and outcome != "accepted":
+        result["detail"] = "; ".join(failed)[:2000]
     (out_dir / "zero-shot-job.json").write_text(json.dumps(result, indent=1, default=str) + "\n")
     return result
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="python -m kintsugi.advisor.zeroshot.driver",
+        description="Build zero-shot Origami libraries for an architecture (CPU only).",
+    )
+    parser.add_argument("--arch", required=True)
+    parser.add_argument("--out", required=True, help="a new directory for the job")
+    parser.add_argument("--type", action="append", dest="types", help="label (repeatable)")
+    parser.add_argument("--workers", type=int)
+    parser.add_argument(
+        "--pin",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="always-on in-process parameter, such as StreamK=3 (repeatable)",
+    )
+    parser.add_argument(
+        "--attach",
+        action="append",
+        default=[],
+        metavar="PATTERN",
+        help="always-on post-selection pattern, or 'shipped' for all (repeatable): "
+        + ", ".join(always_on_module.PATTERNS),
+    )
+    args = parser.parse_args(argv)
+    out = Path(args.out)
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        parser.error(f"--out {out} exists and is not an empty directory")
+    try:
+        settings = always_on_module.from_cli(args.pin, args.attach)
+    except always_on_module.AlwaysOnError as error:
+        parser.error(str(error))
+    result = build_all(
+        args.arch, args.out, workers=args.workers, types=args.types, always_on=settings
+    )
+    print(f"{result['outcome']}: {len(result['libraries'])} libraries in {result['out_dir']}")
+    for row in result["libraries"]:
+        if row["error"]:
+            print(f"  {row['type']} {row['layout']}: {row['error']}", file=sys.stderr)
+            if row["refusal"]:
+                print(
+                    f"    leading refusal ({row['refusal'][1]}x): {row['refusal'][0]}",
+                    file=sys.stderr,
+                )
+    return 0 if result["outcome"] == "accepted" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

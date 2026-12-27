@@ -42,6 +42,7 @@ import numpy as np
 
 from .. import library as advisor_library
 from .. import models
+from . import always_on as always_on_module
 from . import coverage
 from . import oracle as oracle_module
 from . import select as selection
@@ -103,10 +104,13 @@ def mi_params(genome, instruction):
     return params
 
 
+def mi_probe_genome(instruction):
+    return dict(wt0=2, wt1=2, wg0=2, wg1=2, du=max(32, instruction[2]), pgr=2, lds1=0, sk=0)
+
+
 def mi_probe(instruction):
     """The small kernel of one matrix instruction that decides a type's mode."""
-    genome = dict(wt0=2, wt1=2, wg0=2, wg1=2, du=max(32, instruction[2]), pgr=2, lds1=0, sk=0)
-    return mi_params(genome, instruction)
+    return mi_params(mi_probe_genome(instruction), instruction)
 
 
 def mac_params(genome):
@@ -237,10 +241,10 @@ def _merge(segments):
     return merged
 
 
-def mutate(genome, mode, rng):
+def mutate(genome, mode, rng, frozen=()):
     """A legal-looking move: one or two genes stepped to a neighbouring value."""
     child = dict(genome)
-    genes = GENES[mode]
+    genes = {gene: values for gene, values in GENES[mode].items() if gene not in frozen}
     for _ in range(rng.choice((1, 1, 2))):
         gene = rng.choice(sorted(genes))
         if gene == "wg":
@@ -262,18 +266,36 @@ def mutate(genome, mode, rng):
 class Synthesis:
     """The state of one (arch, type, layout) synthesis."""
 
-    def __init__(self, arch, label, layout, *, seed=20261225, progress=print, targets=None):
+    def __init__(
+        self,
+        arch,
+        label,
+        layout,
+        *,
+        seed=20261225,
+        progress=print,
+        targets=None,
+        pins=None,
+        epilogue=True,
+    ):
         self.arch, self.label, self.layout = arch, label, layout
+        self.pins = dict(pins or {})  # always-on parameters set on every candidate
         self.seed = seed
         self.rng = random.Random(seed)
         self.progress = progress
         self.targets = dict(DEFAULT_TARGETS, **(targets or {}))
         self.started = time.monotonic()
         self.notes = []
-        self.epilogue = True
+        self.epilogue = epilogue
+        if not epilogue:
+            self.notes.append("epilogue: none in-process; attached after selection (always_on)")
         try:
-            self.oracle = oracle_module.Oracle(arch, oracle_module.problem_type(label, layout))
+            self.oracle = oracle_module.Oracle(
+                arch, oracle_module.problem_type(label, layout, epilogue)
+            )
         except Exception as error:  # the generator refused the epilogue features for this type
+            if not epilogue:
+                raise
             self.notes.append(f"epilogue features refused by TensileLite ({error}); built without")
             self.epilogue = False
             self.oracle = oracle_module.Oracle(
@@ -334,13 +356,25 @@ class Synthesis:
         self.adm = np.zeros((0, 0), dtype=bool)
         self.util = np.zeros((0, 0))
 
-    @staticmethod
-    def _probe(oracle, shapes):
+    def _probe(self, oracle, shapes):
         """Certificates of one small kernel per matrix instruction, then the first MAC seeds."""
         return oracle.derive_many(
-            [mi_probe(shape) for shape in shapes]
-            + [mac_params(genome) for genome in seed_genomes("mac")[:24]]
+            [self.params([mi_probe_genome(shape)], shape)[0] for shape in shapes]
+            + self.params(seed_genomes("mac")[:24], None)
         )
+
+    def params(self, genomes, instruction):
+        """Tuning parameters of ``genomes`` (MAC ones without ``instruction``), pins set."""
+        out = []
+        for genome in genomes:
+            if instruction is None:
+                item = mac_params(genome)
+            else:
+                if "StreamK" in self.pins:
+                    genome = dict(genome, sk=int(self.pins["StreamK"] > 0))
+                item = mi_params(genome, instruction)
+            out.append(always_on_module.pin(item, self.pins))
+        return out
 
     # --- sizes -----------------------------------------------------------------------------
 
@@ -401,7 +435,9 @@ class Synthesis:
             latency, reasons = self.scorer.matrix(solutions, shape_module.to_problems(shapes))
             model = np.full(latency.shape, np.inf)
             for row, solution in enumerate(solutions):
-                geometry = models.Geometry.of(solution, self.logic_type)
+                # The execution policy, not the legacy StreamK key, says whether it is Stream-K.
+                stream_k = runtime_fields(solution)["StreamK"] > 0
+                geometry = models.Geometry.of(solution, self.logic_type, stream_k=stream_k)
                 rate = self.vector_rate(solution)
                 for column, shape in enumerate(shapes):
                     value, _ = self.roofline.latency(geometry, shape, self.types, vector_rate=rate)
@@ -443,9 +479,9 @@ class Synthesis:
 
     def add(self, genomes):
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
-        params = [
-            mi_params(g, self.instruction) if self.mode == "mi" else mac_params(g) for g in genomes
-        ]
+        if self.mode == "mi" and "StreamK" in self.pins:
+            genomes = [dict(g, sk=int(self.pins["StreamK"] > 0)) for g in genomes]
+        params = self.params(genomes, self.instruction if self.mode == "mi" else None)
         if self.mode == "mi":
             for genome, item in zip(genomes, params):
                 if genome.get("grvw"):
@@ -497,7 +533,9 @@ class Synthesis:
         rest = coverage.mi_shapes(coverage.fields(self.label))
         tried = []
         for instruction in first + [shape for shape in rest if shape not in first]:
-            certificate = self.oracle.derive(mi_probe(instruction))
+            certificate = self.oracle.derive(
+                self.params([mi_probe_genome(instruction)], instruction)[0]
+            )
             if not certificate.legal:
                 tried.append(f"{instruction}: {str(certificate.reasons[:1])[:160]}")
                 continue
@@ -545,7 +583,12 @@ class Synthesis:
             if not parents:
                 break
             children = [
-                mutate(self.kernels[self.rng.choice(parents)].genome_compact, self.mode, self.rng)
+                mutate(
+                    self.kernels[self.rng.choice(parents)].genome_compact,
+                    self.mode,
+                    self.rng,
+                    frozen=("sk",) if "StreamK" in self.pins else (),
+                )
                 for _ in range(offspring)
             ]
             before = len(self.kernels)
@@ -1016,8 +1059,11 @@ class Synthesis:
 
     # --- writing -----------------------------------------------------------------------------
 
-    def write(self, rows, out_dir, taken_uids=()):
-        certificates = [self.kernels[k] for k in rows]
+    def write(self, rows, out_dir, taken_uids=(), oracle=None, certificates=None):
+        """The logic of ``rows``; ``oracle`` and ``certificates`` replace the synthesized ones
+        (an always-on attachment re-derives the same kernels under another problem type)."""
+        oracle = oracle or self.oracle
+        certificates = certificates or [self.kernels[k] for k in rows]
         if self.bands:
             certificates = [
                 dataclasses.replace(
@@ -1030,10 +1076,8 @@ class Synthesis:
                 )
                 for k, certificate in zip(rows, certificates)
             ]
-        logic, uids = oracle_module.logic(
-            self.arch, self.oracle, certificates, taken_uids=taken_uids
-        )
-        name = f"{self.arch}_{self.oracle.problem_name}.yaml"
+        logic, uids = oracle_module.logic(self.arch, oracle, certificates, taken_uids=taken_uids)
+        name = f"{self.arch}_{oracle.problem_name}.yaml"
         target = Path(out_dir) / name
         note = (
             "Generated by hipBLASLt Kintsugi (zero-shot Origami library). Every kernel was "
@@ -1074,11 +1118,27 @@ def synthesize(
     generations=40,
     offspring=48,
     taken_uids=(),
+    always_on=None,
 ):
-    """Synthesize, verify and write one library. Returns the result record (JSON-ready)."""
+    """Synthesize, verify and write one library. Returns the result record (JSON-ready).
+
+    ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
+    ``post_selection`` the type is synthesized without the epilogue and the patterns are
+    attached to the selected kernels before the library is written.
+    """
     started = time.monotonic()
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
-    synth = Synthesis(arch, label, layout, seed=seed, progress=progress, targets=targets)
+    settings = always_on_module.parse(always_on)
+    synth = Synthesis(
+        arch,
+        label,
+        layout,
+        seed=seed,
+        progress=progress,
+        targets=targets,
+        pins=settings.in_process,
+        epilogue=not settings.post_selection,
+    )
     record = {
         "schema": SCHEMA,
         "arch": arch,
@@ -1091,6 +1151,7 @@ def synthesize(
         "scorer_module": synth.scorer.module_path,
         "targets": synth.targets,
         "notes": synth.notes,
+        "always_on": settings.as_dict(),
     }
     record["seeding"] = synth.choose_mode()
     synth.make_sizes()
@@ -1124,9 +1185,11 @@ def synthesize(
     record["seed_legal"] = len(synth.kernels)
     record["seed_refused"] = synth.refused
     if not synth.kernels:
+        pinned = ", ".join(f"{k}={v}" for k, v in settings.in_process.items())
         record.update(
             outcome="failed",
-            reason="TensileLite refused every seed genome",
+            reason="TensileLite refused every seed genome"
+            + (f" with the always-on pins {pinned}" if pinned else ""),
             refusals=synth.refusals,
         )
         return record
@@ -1296,8 +1359,25 @@ def synthesize(
     record["refine_trace"] = choice["refine"][-3:]
     record["refine_stop"] = (choice["refine"][-1] if choice["refine"] else {}).get("stop")
     record["refusals_top"] = dict(sorted(synth.refusals.items(), key=lambda item: -item[1])[:8])
+    selected = [synth.kernels[k] for k in rows]
+    always_on_module.check_pins([c.state for c in selected], settings.in_process)
+    oracle = certificates = None
+    if settings.post_selection:
+        say(f"attaching {', '.join(settings.post_selection)}")
+        oracle, certificates, attached = always_on_module.attach(
+            arch, synth.oracle, selected, settings.post_selection
+        )
+        record["always_on"]["post"] = attached
+        if certificates is not None:
+            always_on_module.check_pins([c.state for c in certificates], settings.in_process)
+            record["problem_type"] = oracle.problem_name
+            record["epilogue"] = bool(attached["attached"])
+    if settings.in_process:
+        record["always_on"]["pins_verified"] = len(rows)
     # write and load with TensileLite's own library creation path
-    target, data, logic, uids = synth.write(rows, out_dir, taken_uids=taken_uids)
+    target, data, logic, uids = synth.write(
+        rows, out_dir, taken_uids=taken_uids, oracle=oracle, certificates=certificates
+    )
     # Validate a staged copy in a directory of its own: libraries of other layouts may be
     # written to the same directory at the same time.
     with tempfile.TemporaryDirectory(prefix=".staging-", dir=out_dir) as staging:
@@ -1313,8 +1393,14 @@ def synthesize(
         record["logic_file"] = str(target)
     else:
         record["logic_file"] = None
+    # The published (re-derived, if attached) certificates; the searched one beside it.
     record["kernels"] = [
-        dict(kernel_record(synth.kernels[k]), solution_uid=uid) for k, uid in zip(rows, uids)
+        dict(
+            kernel_record(written),
+            solution_uid=uid,
+            **({"search_certificate_sha256": found.digest} if written is not found else {}),
+        )
+        for found, written, uid in zip(selected, certificates or selected, uids)
     ]
     record["kernel_count"] = len(rows)
     record["origami_calls"] = synth.scorer.calls

@@ -550,6 +550,25 @@ and print every verdict); it exits 0 when coverage is complete, 1 when it is not
 when it cannot enumerate or the job is malformed. Schema 1 jobs are translated by their labels
 and gated against the whole architecture.
 
+Always-on settings (`always_on` of `kintsugi_build_library`, the server's `--always-on JSON` for
+every build of a session, `build_all(always_on=...)`, or the pin and attach options of
+`python3 -m kintsugi.advisor.zeroshot.driver`, see its help) come in two classes. `in_process` pins solution
+parameters (`{"StreamK": 3}`) on every candidate before TensileLite derives it, so legality,
+MAP-Elites and Origami's ranking see them; every selected kernel is checked to carry the pin as
+the runtime reads it, and a type that refuses the pin fails. `post_selection` (`"shipped"` or a
+list of `Activation`, `UseBias`, `BiasDataTypeList`, `UseScaleAlphaVec`, `UseScaleAB`,
+`UseScaleCD`) synthesizes the type without the default epilogue and, after selection, attaches
+each pattern that shipped logic carries for the (architecture, data types) and that TensileLite
+accepts for every selected kernel without moving its tile. The evidence
+(`advisor/zeroshot/shipped_patterns.json`, written by `python3 -m
+kintsugi.advisor.zeroshot.always_on LOGIC_ROOT`) is keyed by each file's `ArchitectureName`: the
+target's Origami headers first, then its other logic, then all shipped logic.
+`BiasDataTypeList` needs `UseBias`. Attaching `UseScaleAB` adds scaling support to the base
+type's library; a request for the scaled variant itself (`scale_ab`) is still not served. The
+file name and `ProblemType` follow. Refused patterns are listed per library
+(`always_on.refused`) and per job (`always_on.unmet`, with libraries that failed under a pin);
+none is forced. Omitted, builds are unchanged.
+
 A job-starting tool and `kintsugi_job` return a job record: its ID, state, progress and, once the
 job has finished, its `result`. A job-starting tool waits up to `wait_seconds` (default: the
 server's `--wait`, 50) for that; `kintsugi_job` waits 0 seconds unless asked. Arguments are
@@ -636,6 +655,7 @@ Repeating `--report` keeps each report and graph apart in one JSON array.
 | `--reads` | `space evidence`, `export` | Attach the fields each kernel's derivation read |
 | `--score-origami`, `--origami DIR`, `--compare BASE:TRIAL[:ROW]` | `space evidence`, `export` | Forecast ordered comparisons of the first file's slots with the native Origami module (default: beside `origami-score`) |
 | `--work-dir DIR`, `--logic-root DIR`, `--bench PATH`, `--wait SECONDS` | `mcp` | Job and output directory (default `kintsugi-mcp`), logic tree, GPU-mode bench and tool wait (default 50) |
+| `--always-on JSON` | `mcp` | Always-on settings of every zero-shot build of the session (needs `--library-free`), such as `{"in_process": {"StreamK": 3}, "post_selection": "shipped"}` |
 | `--library-free` | `mcp` | Never read a logic tree or built library: library builds synthesize kernels zero-shot from TensileLite's generator and Origami, under an audit hook that refuses and records such reads (default: `KINTSUGI_LIBRARY_FREE`) |
 
 On `space export`, the evidence options (`--report` through `--compare`) need `--logic`:

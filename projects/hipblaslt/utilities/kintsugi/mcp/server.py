@@ -58,8 +58,20 @@ class Server:
     """One client session: protocol state, the tool handlers and their jobs."""
 
     def __init__(
-        self, work_dir, *, logic_root=None, bench=None, default_wait=50.0, library_free=False
+        self,
+        work_dir,
+        *,
+        logic_root=None,
+        bench=None,
+        default_wait=50.0,
+        library_free=False,
+        always_on=None,
     ):
+        from ..advisor.zeroshot.always_on import parse
+
+        self.always_on = parse(always_on)  # every zero-shot build of the session carries it
+        if self.always_on and not library_free:
+            raise ValueError("always_on applies to zero-shot builds: it needs library_free")
         self.work_dir = Path(work_dir)
         self.logic_root = logic_root
         self.library_free = library_free
@@ -340,7 +352,23 @@ def arguments(argv):
         "under an audit hook that refuses and records any read of a logic tree or built "
         "library; the tools that need the logic tree are refused",
     )
-    return parser.parse_args(argv)
+    parser.add_argument(
+        "--always-on",
+        metavar="JSON",
+        help="settings every zero-shot build carries (needs --library-free), such as "
+        '\'{"in_process": {"StreamK": 3}, "post_selection": "shipped"}\'',
+    )
+    options = parser.parse_args(argv)
+    if options.always_on:
+        from ..advisor.zeroshot.always_on import AlwaysOnError, parse
+
+        if not options.library_free:
+            parser.error("--always-on applies to zero-shot builds: add --library-free")
+        try:
+            options.always_on = parse(json.loads(options.always_on))
+        except (json.JSONDecodeError, AlwaysOnError) as error:
+            parser.error(f"--always-on: {error}")
+    return options
 
 
 def main(argv=None):
@@ -359,6 +387,7 @@ def main(argv=None):
         bench=bench_executable(options.bench) or options.bench,
         default_wait=options.wait,
         library_free=options.library_free,
+        always_on=options.always_on,
     )
     if not options.library_free:
         server.serve(sys.stdin.buffer, protocol)

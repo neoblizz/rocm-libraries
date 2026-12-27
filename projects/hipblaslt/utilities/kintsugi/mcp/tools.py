@@ -34,6 +34,16 @@ library, and an audit hook enforces it. A library build then synthesizes its ker
 TensileLite's generator certifies each kernel from the target's ISA facts, Origami ranks them as
 the runtime will, and the kernel count of each (type, layout) is set by a regret certificate,
 not by a budget. find_logic, rank_kernels and optimize_gemm need the logic tree and are refused.
+always_on (zero-shot builds; the server's --always-on applies to every build): in_process pins
+such as StreamK=3 are set on every candidate before legality and Origami ranking, and a type
+that refuses one fails; post_selection epilogue patterns ('shipped' = all) are attached to the
+selected kernels where shipped logic carries them for the type and TensileLite accepts every
+selected kernel with them; the rest are reported as refused, never forced. Asking for a scaled
+variant (scale_ab) is different from attaching scaling: the variant is never served, but
+post_selection UseScaleAB/UseScaleCD attach scaling support to the base type's library where the
+target's shipped logic has it. BiasDataTypeList needs UseBias. Example: kintsugi_build_library
+{"description": "fp8 NN on gfx1201", "always_on": {"in_process": {"StreamK": 3},
+"post_selection": ["Activation", "UseBias", "BiasDataTypeList", "UseScaleAB"]}}.
 
 Backends: roofline (built in, always available), origami-analytical and formocast (need
 origami-score, which models gfx942, gfx950 and gfx1201), gpu (needs the hipblaslt-bench the
@@ -44,8 +54,8 @@ mode 'gpu'.
 Zero-shot coverage: the data types of a zero-shot library are not chosen by the agent.
 kintsugi_type_coverage enumerates every GEMM problem type of the target from TensileLite's typed-GEMM
 table (inputs, output, compute, TF32 math; every layout) with a verdict for each: served, gap,
-inconclusive, excluded or error, with the reason. Scaled, MX and converted-input requests are
-never served by a zero-shot library. A build gates its own result against that matrix; before reporting a
+inconclusive, excluded or error, with the reason. Scaled-variant, MX and converted-input
+requests are never served by a zero-shot library (always_on can still attach scaling support). A build gates its own result against that matrix; before reporting a
 zero-shot library as complete, call kintsugi_type_coverage with its job_id and report its
 covered, uncovered and excluded lists. A failing gate is reported as incomplete, never as done.
 
@@ -185,6 +195,39 @@ WAIT = {
 }
 BUDGET = {"type": "number", "minimum": 1, "maximum": 7 * 24 * 3600}
 
+
+def _always_on_schema():
+    from ..advisor.zeroshot.always_on import IN_PROCESS, PATTERNS
+
+    return {
+        "type": "object",
+        "description": "Settings every library of a zero-shot build carries. in_process: "
+        "parameters pinned before legality, search and Origami scoring (StreamK). "
+        "post_selection: epilogue patterns attached after selection, or 'shipped' for all",
+        "properties": {
+            "in_process": {
+                "type": "object",
+                "properties": {
+                    name: {"type": "integer", "enum": list(values)}
+                    for name, values in IN_PROCESS.items()
+                },
+                "additionalProperties": False,
+            },
+            "post_selection": {
+                "anyOf": [
+                    {"type": "string", "enum": ["shipped"]},
+                    {
+                        "type": "array",
+                        "maxItems": len(PATTERNS),
+                        "items": {"type": "string", "enum": list(PATTERNS)},
+                    },
+                ]
+            },
+        },
+        "additionalProperties": False,
+    }
+
+
 TOOLS = [
     {
         "name": "kintsugi_capabilities",
@@ -269,6 +312,7 @@ TOOLS = [
                     "description": "Efficiency relative to the best pool kernel (default) or to "
                     "the size's roofline",
                 },
+                "always_on": _always_on_schema(),
                 **WAIT,
             }
         ),
@@ -535,7 +579,9 @@ class Handlers:
                     "type": named,
                     "status": "excluded",
                     "reason": f"{' and '.join(scoped)}: {coverage.VARIANT_SCOPE.split(';')[0]}; "
-                    "kintsugi_type_coverage lists whether the target computes the variant",
+                    "kintsugi_type_coverage lists whether the target computes the variant; "
+                    "to attach scaling support to the base type's library instead, drop the "
+                    "scaling from the request and pass always_on post_selection UseScaleAB",
                 }
             ]
         labels = set(coverage.labels_for(resolved.a, resolved.b, d, compute))
@@ -569,15 +615,29 @@ class Handlers:
             "kernel count: set per (type, layout) by a regret certificate against the best "
             "synthesized kernel at each size; no kernel budget and no time budget",
             "layouts: one library per layout (NN, NT, TN, TT)",
-            "epilogue: bias, activation and alpha-vector scaling as runtime switches of every "
-            "kernel (dropped for a type whose generator refuses them); no gradient, aux output "
-            "or A/B scaling",
+            self._epilogue_note(),
             "performance goal: the selection minimizes the worst and tail regret over log-space "
             "sizes, boundary strata and adversarially searched holes, so a size not known in "
             "advance is covered; the regret is a model forecast. Only a GPU measurement can show "
             "how close the library comes to peak.",
         ]
         result["assumptions"] = notes
+
+    def _epilogue_note(self):
+        settings = getattr(self.server, "always_on", None)
+        if not (settings and settings.post_selection):
+            return (
+                "epilogue: bias, activation and alpha-vector scaling as runtime switches of every "
+                "kernel (dropped for a type whose generator refuses them); no gradient, aux "
+                "output or A/B scaling"
+                + (f"; always_on pins {settings.in_process}" if settings else "")
+            )
+        return (
+            f"epilogue: the session's always_on post_selection {list(settings.post_selection)} "
+            "is attached after selection where shipped logic of the target carries it (refused "
+            "patterns are listed per library); always_on pins "
+            f"{settings.in_process or 'none'}"
+        )
 
     def _output(self, arguments):
         """The output directory: a new directory inside the work directory, checked now.
@@ -704,6 +764,7 @@ class Handlers:
                     "needs": "TensileLite's generator and origami-score",
                     "writes": "Origami (Prediction) logic YAML, one per data type and layout, "
                     "with a regret certificate and a library-free audit",
+                    "always_on": _always_on_capabilities(self.server),
                 },
             }
             result["library_free"] = True
@@ -898,6 +959,11 @@ class Handlers:
     def build_library(self, arguments, listener=None):
         from ..advisor import engine
 
+        server_default = getattr(self.server, "always_on", None)
+        if (arguments.get("always_on") or server_default) and not self._library_free():
+            raise InvalidArguments(
+                "always_on applies to zero-shot synthesis: start the server with --library-free"
+            )
         request = self._request(arguments, mode="library")
         if request.backend == "gpu":
             return {
@@ -938,7 +1004,14 @@ class Handlers:
         return self._job("library", arguments, work, listener)
 
     def _zero_shot_build(self, request, arguments, listener):
-        from ..advisor.zeroshot import coverage, driver
+        from ..advisor.zeroshot import always_on, coverage, driver
+
+        try:
+            settings = always_on.merge(
+                getattr(self.server, "always_on", None), arguments.get("always_on")
+            )
+        except always_on.AlwaysOnError as error:
+            raise InvalidArguments(str(error)) from None
 
         stated = [
             name
@@ -980,7 +1053,12 @@ class Handlers:
             directory = output or job.directory
             directory.mkdir(parents=True, exist_ok=True)
             result = driver.build_all(
-                request.arch, directory, deny=deny, progress=job.progress, types=labels
+                request.arch,
+                directory,
+                deny=deny,
+                progress=job.progress,
+                types=labels,
+                always_on=settings,
             )
             result["request"] = request.as_dict()
             return result
@@ -1009,7 +1087,12 @@ class Handlers:
                 arch = result.get("arch")
                 libraries, types, out_dir, notes = coverage.load_job(result)
             return coverage.report(
-                arch, libraries=libraries, types=types, out_dir=out_dir, notes=notes
+                arch,
+                libraries=libraries,
+                types=types,
+                out_dir=out_dir,
+                notes=notes,
+                always_on=result.get("always_on") if arguments.get("job_id") else None,
             )
         except coverage.CoverageError as error:
             raise InvalidArguments(str(error)) from None
@@ -1018,6 +1101,16 @@ class Handlers:
         job = self.server.jobs.get(arguments["job_id"])
         job.done.wait(max(0.0, float(arguments.get("wait_seconds", 0))))
         return job.describe()
+
+
+def _always_on_capabilities(server):
+    from ..advisor.zeroshot import always_on
+
+    return {
+        "server_default": always_on.parse(getattr(server, "always_on", None)).as_dict(),
+        "in_process": {name: list(values) for name, values in always_on.IN_PROCESS.items()},
+        "post_selection": {name: list(f) for name, f in always_on.PATTERNS.items()},
+    }
 
 
 def _importable(module):

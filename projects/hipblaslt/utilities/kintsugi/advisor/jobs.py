@@ -136,7 +136,9 @@ class Jobs:
                 validation = result.get("validation") or {}
                 error = {
                     "reason": validation.get("reason") or "failed",
-                    "message": validation.get("detail") or "the job produced no usable file",
+                    "message": validation.get("detail")
+                    or result.get("detail")
+                    or "the job produced no usable file",
                 }
         except Exception as caught:  # reported to the agent, not raised in a thread
             state, error = "failed", _error(caught)

@@ -727,9 +727,32 @@ def _header(path):
     return head.get("ArchitectureName"), head.get("ProblemType") or {}
 
 
-def artifact_problem(arch, label, layout, path, out_dir):
-    """None if ``path`` is a logic file in ``out_dir`` of (arch, label, layout), else why not."""
+def _attached_scaling(arch, key, attached, requested):
+    """``(fields, why)``: the scaling fields of ``attached`` that the job requested and the
+    target's shipped evidence sets to exactly that value; ``why`` names the first that is not."""
+    from . import always_on
+
+    claimed = {k: v for k, v in (attached or {}).items() if k in ("UseScaleAB", "UseScaleCD")}
+    if not claimed:
+        return {}, None
+    planned = always_on.plan(arch, key, [k for k in claimed if k in (requested or ())])
+    for name, value in claimed.items():
+        if name not in (requested or ()):
+            return {}, f"{name} attached but not requested by the job's always_on"
+        if planned["fields"].get(name, {}).get(name) != value:
+            why = planned["refused"].get(name) or f"shipped evidence sets {planned['fields']}"
+            return {}, f"{name}={value!r} attached against the evidence: {why}"
+    return claimed, None
+
+
+def artifact_problem(arch, label, layout, path, out_dir, attached=None, requested=()):
+    """None if ``path`` is a logic file in ``out_dir`` of (arch, label, layout), else why not.
+
+    ``attached``: the ProblemType fields an always-on post-selection pass wrote on the library;
+    scaling there is the type's epilogue, not a scaled variant, if the job ``requested`` that
+    pattern and the target's shipped evidence carries that value."""
     from tensilelite.Common.DataType import DataType
+    from tensilelite.SolutionStructs.Problem import _defaultProblemType
 
     if not path:
         return "no logic file"
@@ -761,12 +784,17 @@ def artifact_problem(arch, label, layout, path, out_dir):
         "MXBlockA": 0,
         "MXBlockB": 0,
     }
-    # Fields TensileLite omits at their default are taken as written.
+    key = ",".join(DataType(t).toChar() for t in (a, b, d, c))
+    scaling, why = _attached_scaling(arch, key, attached, requested)
+    if why:
+        return f"logic file {path.name}: {why}"[:300]
+    expected.update(scaling)
+    # Fields TensileLite omits take its defaults.
     optional = ("Complex", "MX", "UseScale", "F32")
     wrong = {
         k: ptype.get(k)
         for k, v in expected.items()
-        if ptype.get(k, v if k.startswith(optional) else None) != v
+        if ptype.get(k, _defaultProblemType.get(k, v) if k.startswith(optional) else None) != v
     }
     if found_arch != arch or wrong:
         return f"logic file {path.name} is not {arch} {label} {layout}: arch {found_arch}, {wrong}"[
@@ -782,7 +810,16 @@ def _count(rows, status):
     return sum(row["status"] == status for row in rows)
 
 
-def report(arch, rows=None, libraries=None, types=None, out_dir=None, notes=(), variant_list=None):
+def report(
+    arch,
+    rows=None,
+    libraries=None,
+    types=None,
+    out_dir=None,
+    notes=(),
+    variant_list=None,
+    always_on=None,
+):
     """The coverage report of ``arch``; with a job's ``libraries``, the gate verdict too.
 
     ``types`` narrows the scope to some labels: its failing verdicts and required libraries are
@@ -864,7 +901,15 @@ def report(arch, rows=None, libraries=None, types=None, out_dir=None, notes=(), 
                 continue
             pair = (lib.get("type"), lib.get("layout"))
             why = (
-                artifact_problem(arch, pair[0], pair[1], lib.get("logic_file"), out_dir)
+                artifact_problem(
+                    arch,
+                    pair[0],
+                    pair[1],
+                    lib.get("logic_file"),
+                    out_dir,
+                    (lib.get("always_on") or {}).get("fields"),
+                    (always_on or {}).get("post_selection") or (),
+                )
                 if out_dir is not None and pair[0] in candidates()
                 else (
                     "no job directory to check the logic file in"
@@ -947,6 +992,7 @@ def main(argv=None):
             out_dir=out_dir,
             notes=notes,
             variant_list=variant_rows(args.arch) if args.variants else None,
+            always_on=job.get("always_on") if args.job else None,
         )
     except (CoverageError, OSError, ValueError) as error:
         print(f"coverage: {error}", file=sys.stderr)
