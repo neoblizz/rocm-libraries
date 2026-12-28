@@ -136,8 +136,8 @@ def _stopped():
 def _worker(arch, label, layout, out_dir, deny, options):
     """Synthesize one library in this process under its own guard; return its record.
 
-    ``options["helpers"]`` is the number of helper processes that derive candidates beside
-    this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
+    ``options["helpers"]`` is the number of helper processes that derive candidates and score
+    beside this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
     exits count in the library's ``library_free_audit``.
     """
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
@@ -327,7 +327,7 @@ def build_all(
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
-    derive candidates beside each library's worker (a library then runs on ``helpers + 1``
+    derive candidates and score beside each library's worker (it then runs on ``helpers + 1``
     processes); the libraries and their records do not depend on it. ``cancelled``: a callable
     read twice a second; once true, unstarted libraries are skipped, running ones stop with
     their helpers, and ``jobs.Cancelled`` is raised. ``options``: see
@@ -528,7 +528,7 @@ def main(argv=None):
         type=int,
         default=0,
         metavar="N",
-        help="helper processes per library that derive candidates beside its worker "
+        help="helper processes per library that derive candidates and score beside its worker "
         "(default 0); the libraries are the same for any N",
     )
     parser.add_argument(

@@ -23,8 +23,8 @@ import numpy as np
 from .scoring import runtime_pick
 
 # A request is split only at or above both. Below SPLIT_PAIRS (kernel, size) pairs, sending the
-# request costs more than the helpers save. Below SPLIT_SIZES sizes, a kernel's derived state,
-# which every helper receives, costs more to send than the kernel's row costs to score.
+# request costs more than the helpers save. Below SPLIT_SIZES sizes, sending every kernel's
+# derived state to every helper can cost more than sharing the kernel's short row saves.
 SPLIT_PAIRS = 4_000
 SPLIT_SIZES = 32
 # A block: at most BLOCK_PAIRS pairs, at least MIN_BLOCK_PAIRS, and BLOCKS_PER_WORKER blocks

@@ -355,14 +355,19 @@ process, so a library runs on N + 1 processes. The default, 0, does everything i
   the records and logic files of a stub generator and of one MI and one MAC library with and without
   helpers; the job record's `options` hold the search settings only, not the helper count.
 - The helpers also score (`score_helpers.py`). `Synthesis._utility` cuts a request of at least 4,000
-  (kernel, size) pairs into blocks of whole kernels. The helpers and the library's process score the
-  blocks with the same method, and the rows are stacked in the request's order. The sizes, the kernels'
-  derived states and the scoring state go to each helper once per request; a block is two row numbers,
-  and at most two blocks per helper are in flight. Each block returns its refusal counts and scorer
-  calls, which the library's process adds in block order, so `refusals_top` and `origami_calls` do not
-  depend on N. Smaller requests stay in process: measured on one MI and one MAC library, helpers were
-  faster from 3,000 pairs up and slower below 1,000. A helper loads the scorer module itself and fails
-  its request if that is not the library's module.
+  (kernel, size) pairs and 32 sizes into blocks of whole kernels. The helpers and the library's process
+  score the blocks with `Synthesis._score`, and the rows (latency, admitted, utility and the launchable
+  pairs) are stacked in the request's order. The sizes, the kernels' derived states and the scoring
+  state go to each helper once per request; a block is two row numbers, and at most two blocks per
+  helper are in flight. `_score` changes nothing of its synthesis: each block returns its Origami
+  refusal counts, launch-outcome counts and scorer calls, and the library's process adds them in block
+  order once every block has answered, and records the sizes seen itself. So `refusals_top`,
+  `host_launch`, the observed sizes and `origami_calls` do not depend on N, and a failed request
+  leaves no count behind. Smaller requests stay in process: measured on MI and MAC kernels, helpers
+  were faster from 3,000 pairs up and slower below 1,000, and one helper was slower for 1,000 kernels
+  at 4 sizes, where every helper receives every kernel's state. A helper loads the scorer module itself; one that
+  loaded another module than the library's fails the first block it is given. A block that rebinds
+  an attribute of its synthesis fails the request (a change inside an attribute is not detected).
 - A MAC library's fallback selection (`choose_fallback`) compares one trial set per open kernel in each
   greedy step. The trial sets of a step of at least 4,000 (trial, size) pairs are computed side by side
   and then compared in the kernels' order, so the kernel a step picks does not depend on N.
