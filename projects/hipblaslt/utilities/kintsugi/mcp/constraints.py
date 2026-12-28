@@ -28,6 +28,10 @@ UNUSED = {
     "compute_units": "the device profile supplies the CU count",
     "hardware": "the build uses the target's device profile",
     "problems": "the sampler chooses its own M, N, K and batch sizes",
+    # Stated in a wording no request field holds (spec.Request.stated).
+    "duration": "synthesis has no caller time budget",
+    "kernel_count": "the certificate sets the kernel count, with no kernel cap",
+    "dimensions": "the sampler chooses its own M, N, K and batch sizes",
     **dict.fromkeys(
         problem_words.TYPE_KEYS, "a type needs a value in a_type, b_type, d_type or compute_type"
     ),

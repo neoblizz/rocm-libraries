@@ -3,20 +3,44 @@
 
 """CPU fakes for zero-shot job tests: a pool, a worker and a coverage gate, no generator."""
 
+import contextlib
+import hashlib
 import json
+import os
 from concurrent.futures import Future
 from pathlib import Path
 
-from kintsugi.advisor.zeroshot import coverage, driver, provenance, scoring
+from kintsugi.advisor.zeroshot import coverage, driver, guard, provenance, scoring
 
 LAYOUTS = coverage.LAYOUTS
+# Typed keys (A, B, D, compute) of the labels the tests use; any other label is fp32.
+KEYS = {"f8->b8/f32": ["F8", "F8", "B8", "S"]}
+
+
+@contextlib.contextmanager
+def session(work_dir, denied=()):
+    """An active session guard over ``work_dir``, as a library-free server runs under one."""
+    active = guard.LibraryFree(
+        denied_roots=[str(Path(work_dir) / "denied"), *denied], allowed_roots=[str(work_dir)]
+    )
+    with active:
+        yield active
+
+
+def server(work_dir, **options):
+    """A library-free server bound to the active session guard (``session``), if any."""
+    from kintsugi.mcp.server import Server
+
+    found = Server(work_dir, library_free=True, **options)
+    found.session_guard = guard.active()
+    return found
 
 
 def row(label, status="served", reason="r"):
     verdict = {"status": status, "reason": reason}
     return {
         "type": label,
-        "key": [],
+        "key": KEYS.get(label, ["S", "S", "S", "S"]),
         "status": status,
         "served": status == "served",
         "origami_scoreable": True,
@@ -43,29 +67,56 @@ class Pool:
         return future
 
 
-def worker(overrides=None):
-    """A worker that writes a small logic file and a clean audit; ``overrides`` per (type, layout)."""
-    overrides = overrides or {}
+HOLE = {"m": 77, "n": 79, "k": 83, "regret": 0.2}
+FEEDBACK = {"m": 101, "n": 103, "k": 107, "regret": 0.3}
+
+
+def worker(overrides=None, pids=None):
+    """A worker that writes a small logic file, its record and a clean audit, as a synthesis
+    worker does; ``overrides`` per (type, layout) edit the record, ``pids`` the audit's pid."""
+    overrides, pids = overrides or {}, pids or {}
 
     def run(arch, label, layout, out_dir, deny, options):
         audit = Path(out_dir) / "audit" / f"{driver.slug(label)}_{layout}.json"
         audit.parent.mkdir(parents=True, exist_ok=True)
-        audit.write_text("{}")
+        report = {
+            "library_free": True,
+            "violations": [],
+            "denied_roots": [str(Path(out_dir).parent / "denied"), *filter(None, deny)],
+            "allowed_roots": [str(out_dir)],
+            "pid": pids.get((label, layout), os.getpid()),
+        }
+        audit.write_text(json.dumps(report))
         logic = Path(out_dir) / driver.slug(label) / f"{arch}_{layout}.yaml"
         logic.parent.mkdir(parents=True, exist_ok=True)
-        logic.write_text(f"ArchitectureName: {arch}\nSolutions: [{label!r}, {layout!r}]\n")
+        uids = [uid(label, layout, i) for i in range(2)]
+        text = f"ArchitectureName: {arch}\nSolutions:\n"
+        text += "".join(f"- {{SolutionUID: {found!r}}}\n" for found in uids)
+        logic.write_text(text)
+        constants = driver.search_constants()
         record = {
             "type": label,
             "layout": layout,
             "outcome": "accepted",
             "kernel_count": 2,
             "logic_file": str(logic),
-            "validation": {"status": "accepted"},
+            "validation": {
+                "status": "accepted",
+                "sha256": hashlib.sha256(text.encode()).hexdigest(),
+            },
             "certificate": {"passes": True},
-            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+            "library_free_audit": {
+                "file": str(audit),
+                "library_free": True,
+                "violations": 0,
+                "pid": report["pid"],
+            },
+            "targets": constants.pop("targets"),
+            "search": {name: options.get(name, value) for name, value in constants.items()},
         }
-        record["kernels"] = [{"solution_uid": uid(label, layout, i)} for i in range(2)]
-        record["rounds"] = [{"worst_holes": [{"m": 77, "n": 79, "k": 83, "regret": 0.2}]}]
+        record["kernels"] = [{"solution_uid": found} for found in uids]
+        # The last round both fed a hole back and left one: only the second is residual.
+        record["rounds"] = [{"worst_holes": [HOLE, FEEDBACK], "feedback_sizes": [FEEDBACK]}]
         record.update(overrides.get((label, layout), {}))
         if record.get("logic_file") is None:
             logic.unlink()
@@ -76,15 +127,18 @@ def worker(overrides=None):
 
 
 def uid(label, layout, index):
-    return 1000 * (ord(label[0]) - 96) + 10 * LAYOUTS.index(layout) + index
+    """A SolutionUID as TensileLite writes one: text."""
+    return f"0u{label[0]}{layout}{index}"
 
 
-def install(monkeypatch, labels=("a",), gate_passes=True, overrides=None, arch="gfx1201"):
+def install(
+    monkeypatch, labels=("a",), gate_passes=True, overrides=None, arch="gfx1201", pids=None
+):
     """Patch the matrix, the pool and the gate for ``driver.build_all``."""
     monkeypatch.setattr(coverage, "_MATRIX", {arch: [row(label) for label in labels]})
     monkeypatch.setattr(coverage, "_VARIANTS", {arch: []})
     monkeypatch.setattr(driver, "ProcessPoolExecutor", Pool)
-    Pool.worker = worker(overrides)
+    Pool.worker = worker(overrides, pids)
 
     def report(arch, rows=None, libraries=None, types=None, **_):
         return {
@@ -108,20 +162,28 @@ def install(monkeypatch, labels=("a",), gate_passes=True, overrides=None, arch="
 
     monkeypatch.setattr(coverage, "report", report)
     monkeypatch.setattr(scoring, "probe_native", probe(True))
-    monkeypatch.setattr(provenance, "collect", lambda arch, **_: complete_provenance(arch))
+    monkeypatch.setattr(
+        provenance,
+        "collect",
+        lambda arch, search=None, **_: complete_provenance(arch, search),
+    )
 
 
-def complete_provenance(arch="gfx1201"):
+SCORER_MODULE = "2" * 64
+
+
+def complete_provenance(arch="gfx1201", search=None):
     ok = {"status": "ok"}
+    search = search or driver.search_constants()
     return {
         "schema": provenance.SCHEMA,
         "arch": arch,
         "git": dict(ok, commit="0" * 40, dirty=False),
         "sources": dict(ok, sha256="1" * 64),
-        "scorer": dict(ok, module_sha256="2" * 64),
+        "scorer": dict(ok, module_sha256=SCORER_MODULE, executable_sha256="4" * 64),
         "toolchain": dict(ok, sha256="3" * 64),
         "certificate_targets": dict(driver.search_constants()["targets"], overridable=False),
-        "search": {k: v for k, v in driver.search_constants().items() if k != "targets"},
+        "search": {k: v for k, v in search.items() if k != "targets"},
         "server": provenance.server_mode(True, ["/denied"]),
     }
 

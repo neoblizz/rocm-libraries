@@ -3,23 +3,27 @@
 
 """Freeze a zero-shot job as its last step, and verify a freeze later.
 
-``freeze`` writes ``libraries.sha256`` (each published logic file), ``freeze.json`` (the list
-digest, the sha256 of the job record, the per-library records and audits, provenance, verdict,
-gate, time) and ``FROZEN`` (the sha256 of ``freeze.json``), then makes the frozen files and the
-library directories read-only in place. Read-only modes are a convenience: the owner can undo
-them, so ``verify`` recomputes every hash and reports the first mismatch. The job root stays
-writable for ``evaluation/``, which is outside the frozen set.
+``freeze`` first reconciles every published library with what its worker validated: the bytes
+on disk have the sha256 the loader accepted, the worker record and its audit exist, and the
+record's kernel list is the file's. It then writes ``libraries.sha256`` (each published logic
+file), ``freeze.json`` (the list digest, the sha256 of the job record, the per-library records
+and audits, the published libraries with their solution UIDs, provenance, verdict, gate, time)
+and ``FROZEN`` (the sha256 of ``freeze.json``), and makes the frozen files and the library
+directories read-only in place. Read-only modes are a convenience: the owner can undo them, so
+``verify`` recomputes every hash and reports the first mismatch. The job root stays writable
+for ``evaluation/``, which is outside the frozen set.
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime
-import hashlib
 import json
 import stat
 import sys
 from pathlib import Path
+
+from .provenance import sha256_file as _sha
 
 SCHEMA = "kintsugi.zero-shot-freeze/1"
 LIST, RECORD, MARK = "libraries.sha256", "freeze.json", "FROZEN"
@@ -30,14 +34,6 @@ LOGIC = (".yaml", ".yml")
 
 class FreezeError(RuntimeError):
     """A job that cannot be frozen, or a freeze that does not verify."""
-
-
-def _sha(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _relative(path, root):
@@ -62,6 +58,71 @@ def _records(root):
     return {_relative(p, root): _sha(p) for p in sorted(paths)}
 
 
+def is_uid(value):
+    """Whether ``value`` can be a SolutionUID: TensileLite writes text, older files integers."""
+    return (isinstance(value, str) and bool(value)) or type(value) is int
+
+
+def _solution_uids(path):
+    """The SolutionUID of every solution a logic file holds, in file order."""
+    import yaml
+
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    with open(path, "rb") as handle:
+        library = yaml.load(handle, Loader=loader)  # nosec B506 - a safe loader either way
+    solutions = library.get("Solutions") if isinstance(library, dict) else None
+    if not isinstance(solutions, list):
+        raise ValueError("no Solutions list")
+    return [item.get("SolutionUID") if isinstance(item, dict) else None for item in solutions]
+
+
+def _reconcile(root, row):
+    """The published library of a job row, checked against the worker's record, its audit and
+    the bytes on disk. FreezeError names the first thing that does not agree."""
+    name = f"{row.get('type')} {row.get('layout')}"
+    path = Path(row["logic_file"]).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        raise FreezeError(f"published file {row['logic_file']} is missing or outside {root}")
+    record_path = path.parent / f"record_{row.get('layout')}.json"
+    audit_path = root / "audit" / f"{path.parent.name}_{row.get('layout')}.json"
+    try:
+        record = json.loads(record_path.read_text())
+        audit = json.loads(audit_path.read_text())
+        in_file = _solution_uids(path)
+    except (OSError, ValueError, TypeError) as error:
+        raise FreezeError(f"{name}: unreadable record, audit or logic file: {error}") from None
+    sha = _sha(path)
+    uids = [kernel.get("solution_uid") for kernel in record.get("kernels") or []]
+    checks = (
+        (record.get("type") == row.get("type") and record.get("layout") == row.get("layout"))
+        or "the worker record is of another library",
+        Path(str(record.get("logic_file"))).resolve() == path
+        or "the worker record names another logic file",
+        (record.get("validation") or {}).get("sha256") == sha
+        or "the file's bytes are not the ones the worker validated and published",
+        (bool(uids) and all(is_uid(uid) for uid in uids) and len(set(uids)) == len(uids))
+        or "the worker record lists no kernels, or kernels without distinct solution UIDs",
+        len(uids) == record.get("kernel_count") == row.get("kernels")
+        or "the kernel counts of the row, the worker record and its kernel list differ",
+        sorted(in_file, key=repr) == sorted(uids, key=repr)
+        or "the logic file's solutions are not the worker record's kernels",
+        (audit.get("library_free") is True and not audit.get("violations"))
+        or "the worker's library-free audit is not clean",
+    )
+    for problem in checks:
+        if problem is not True:
+            raise FreezeError(f"{name}: {problem}")
+    return {
+        "type": row["type"],
+        "layout": row["layout"],
+        "file": _relative(path, root),
+        "sha256": sha,
+        "record": _relative(record_path, root),
+        "audit": _relative(audit_path, root),
+        "solution_uids": uids,
+    }
+
+
 def _writable(path):
     return bool(path.stat().st_mode & (stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
 
@@ -75,26 +136,27 @@ def freeze(out_dir, result):
     """Freeze the job in ``out_dir``; return ``{status, digest, list_digest, ...}``.
 
     Raises FreezeError, freezing nothing, if the job is already frozen, has no job record, a
-    published file is outside the job or missing, or a logic file is not a published library.
+    published file is outside the job, missing or not what its worker validated and recorded
+    (``_reconcile``), two rows publish one file, or a logic file is not a published library.
     """
     root = Path(out_dir).resolve()
     if (root / MARK).exists() or (root / RECORD).exists():
         raise FreezeError(f"{root} is already frozen")
     if not (root / JOB).is_file():
         raise FreezeError(f"{root} has no {JOB}")
-    published = {}
-    for row in result.get("libraries") or []:
-        logic = row.get("logic_file")
-        if not logic:
-            continue
-        path = Path(logic).resolve()
-        if not path.is_relative_to(root) or not path.is_file():
-            raise FreezeError(f"published file {logic} is missing or outside {root}")
-        published[_relative(path, root)] = path
+    libraries = [
+        _reconcile(root, row) for row in result.get("libraries") or [] if row.get("logic_file")
+    ]
+    published = {item["file"]: root / item["file"] for item in libraries}
+    if len(published) != len(libraries):
+        raise FreezeError("two libraries of the job publish the same logic file")
     unlisted = sorted(set(_logic_files(root)) - set(published))
     if unlisted:
         raise FreezeError(f"logic files that are not published libraries: {', '.join(unlisted)}")
-    lines = "".join(f"{_sha(published[name])}  {name}\n" for name in sorted(published))
+    lines = "".join(
+        f"{item['sha256']}  {item['file']}\n"
+        for item in sorted(libraries, key=lambda item: item["file"])
+    )
     (root / LIST).write_text(lines)
     list_digest = _sha(root / LIST)
     gate = result.get("coverage") or {}
@@ -104,6 +166,7 @@ def freeze(out_dir, result):
         "libraries": len(published),
         "job_record": {"file": JOB, "sha256": _sha(root / JOB)},
         "records": _records(root),
+        "published": libraries,
         "arch": result.get("arch"),
         "scope": result.get("scope"),
         "provenance": result.get("provenance"),
@@ -171,6 +234,9 @@ def verify(out_dir):
         extra = sorted(set(now) - set(document["records"]))
         if extra:
             return mismatch(f"{extra[0]}: not in the frozen records")
+        published = document["published"]
+        if {item["file"]: item["sha256"] for item in published} != listed:
+            return mismatch("the published libraries are not the frozen list")
     except (OSError, ValueError, KeyError, TypeError) as error:
         return mismatch(f"{type(error).__name__}: {error}")
     writable = [name for name in [*listed, LIST, RECORD, MARK] if _writable(root / name)]
@@ -182,6 +248,7 @@ def verify(out_dir):
         "libraries": len(listed),
         "arch": document.get("arch"),
         "verdict": document.get("verdict"),
+        "published": published,
         "read_only": {"checked": "reported only; hashes are what verify", "writable": writable},
     }
 

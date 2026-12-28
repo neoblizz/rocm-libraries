@@ -254,7 +254,9 @@ class Request:
     assumptions: list = field(default_factory=list)
     questions: list = field(default_factory=list)
     text: str | None = None
-    stated: list = field(default_factory=list)  # fields given or read from text, not defaulted
+    # Fields given or read from text, not defaulted; and "duration", "kernel_count" or
+    # "dimensions" for a constraint the text states that no field holds.
+    stated: list = field(default_factory=list)
 
     def as_dict(self):
         result = asdict(self)
@@ -421,6 +423,14 @@ _AMOUNT = (
 _DURATION = re.compile(
     rf"(?<![a-z0-9]){_AMOUNT}(?:(?<=\d)\s*|\s+)"
     r"(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)(?![a-z0-9])"
+)
+
+
+# A number of kernels in any wording ("a cap of 8 kernels", "8-kernel", "kernel limit 8").
+_KERNEL_COUNT = re.compile(
+    rf"(?<![a-z0-9]){_NUM}[\s-]*(?:kernels?|candidates|solutions?)(?![a-z0-9])"
+    r"|(?<![a-z])(?:kernels?|solutions?)[\s_-]*(?:cap|limit|budget|count|max(?:imum)?)"
+    rf"\s*(?:=|:|of|is|to|at)?\s*{_NUM}(?![a-z0-9])"
 )
 
 
@@ -995,19 +1005,18 @@ def _read(text, request, *, zero_shot=False, properties=()):
     batch = counts[0] if counts else None
     if len(named) == 3:
         sizes.append(problem(named["m"], named["n"], named["k"], batch or 1))
-    elif zero_shot and named:
-        request.questions.append(
-            f"Build without fixed problems ({', '.join(named)})? The sampler chooses its own sizes."
-        )
     elif batch is not None:
         sizes = [dict(size, batch=batch) if size["batch"] == 1 else size for size in sizes]
+    if named and len(named) < 3:
+        request.stated.append("dimensions")  # M, N or K alone: no size, but a constraint
     if batch is not None:
         problem(1, 1, 1, batch)  # range check
         request.batch = batch
+        request.stated.append("batch")
     if sizes:
         request.problems = sizes
 
-    _read_targets(low, request, zero_shot=zero_shot)
+    _read_targets(low, request)
 
     no_gpu, gpu_yes = _gpu_intent(low)
     request.no_gpu = no_gpu
@@ -1040,7 +1049,7 @@ def _read(text, request, *, zero_shot=False, properties=()):
     return request
 
 
-def _read_targets(low, request, *, zero_shot=False):
+def _read_targets(low, request):
     """Target efficiency and its basis, time budget and kernel cap."""
     found = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|percent)", low)
     if found:
@@ -1062,12 +1071,9 @@ def _read_targets(low, request, *, zero_shot=False):
             request.basis = "pool"
             request.stated.append("basis")
     durations = list(_DURATION.finditer(low))
-    if durations and (
-        zero_shot
-        or re.search(
-            r"within|budget|in\s+under|under|at\s+most|limit|max(?:imum)?|(?<![a-z])in\s|take|spend|allow",
-            low,
-        )
+    if durations and re.search(
+        r"within|budget|in\s+under|under|at\s+most|limit|max(?:imum)?|(?<![a-z])in\s|take|spend|allow",
+        low,
     ):
         # Add up one run of durations ("1 hour 30 minutes", "1 hour and 30 minutes").
         total, previous = 0.0, None
@@ -1082,23 +1088,21 @@ def _read_targets(low, request, *, zero_shot=False):
         if total > 0:
             request.time_budget_s = total
             request.stated.append("time_budget_s")
-        elif zero_shot:
-            request.questions.append("A time_budget_s must be positive. Build without a budget?")
     found = re.search(
         rf"(?:at most|up to|max(?:imum)?(?: of)?|no more than)\s+{_NUM}\s+(?:kernels|candidates|solutions)",
         low,
     )
-    if not found and zero_shot:
-        # "8 kernels", "an 8-kernel library", "kernel limit of 12".
-        kernels = r"(?:kernels?|candidates?|solutions?)"
-        found = re.search(
-            rf"(?<![a-z0-9]){_NUM}[\s-]*{kernels}(?![a-z0-9])|(?<![a-z]){kernels}[\s_-]*"
-            rf"(?:cap|limit|budget|count|max(?:imum)?)\s*(?:=|:|of|is|to|at)?\s*{_NUM}(?![a-z0-9])",
-            low,
-        )
     if found:
-        request.max_kernels = _number(next(group for group in found.groups() if group))
+        request.max_kernels = _number(found.group(1))
         request.stated.append("max_kernels")
+    # The rules above read some wordings into a field. A duration or a kernel count in any other
+    # wording is still stated: a build that takes neither asks about it instead of dropping it.
+    if "time_budget_s" not in request.stated and any(
+        found.group(1)[0].isdigit() or len(found.group(2)) > 1 for found in durations
+    ):
+        request.stated.append("duration")
+    if "max_kernels" not in request.stated and _KERNEL_COUNT.search(low):
+        request.stated.append("kernel_count")
 
 
 def _read_backend(low, request):

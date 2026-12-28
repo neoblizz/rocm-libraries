@@ -70,20 +70,28 @@ Zero-shot sequence (library-free servers). Each step is done or checked by the s
 whose precondition fails is refused, never skipped:
 1. kintsugi_build_library. A stated target, duration, basis, backend, CU count, hardware,
    size list or kernel cap gets a question. The server asks about any constraint it cannot
-   enforce. The result records constraints in effective_request and scope.
-   The build gates coverage, records provenance and the session's
-   library-free state, computes the verdict and freezes the job as its last step. The job
-   state is succeeded only when the verdict is complete; otherwise incomplete (or failed), and
-   the result's first text line is COMPLETE, INCOMPLETE: reasons or FAILED: reasons. Report
-   that line verbatim; an incomplete job is never reported as done.
+   enforce. The result records constraints in effective_request and scope, and the freeze
+   seals the effective_request. The build gates coverage, records provenance
+   and the session's library-free state, computes the verdict and freezes the job as its last
+   step, after checking every published file against what its worker validated. The job state
+   is succeeded only when the verdict is complete and the freeze verifies; otherwise incomplete
+   (or failed), and the result's first text line is COMPLETE, INCOMPLETE: reasons or FAILED:
+   reasons. Report that line verbatim; an incomplete job is never reported as done.
 2. kintsugi_freeze_check: every hash recomputed.
-3. kintsugi_challenge_sizes: the sealed challenge set, drawn from the freeze hash.
+3. kintsugi_challenge_sizes: the sealed challenge set, drawn from the freeze hash; caps that
+   leave a library without a case are refused.
 4. kintsugi_evaluation_plan: from a methodology the person supplies (Kintsugi has no bench
    flags of its own); an incomplete job gets only a diagnostic plan, with its reasons
-   acknowledged verbatim. Attach any promotion bar here.
-5. The GPU run happens outside this server, from the plan.
-6. kintsugi_record_evaluation: the results checked against the plan, with a dispatch replay.
-7. kintsugi_promotion_check: advisory; it promotes and installs nothing.
+   acknowledged verbatim. The plan holds timing cases, a UID capture and the library-load
+   proof, and no correctness test: a configuration TensileLite accepts is taken as valid.
+   Attach any promotion bar here: it cannot be attached or changed later. Keep the
+   plan_sha256 it returns: it is the receipt of what was pre-registered.
+5. The GPU run happens outside this server, from the plan; every result row carries the
+   freeze digest and the plan_sha256.
+6. kintsugi_record_evaluation (with the plan_sha256): the results checked against the plan,
+   with a dispatch replay. Each call is stored as an ingest; the latest is the one evaluated.
+7. kintsugi_promotion_check: advisory; it re-derives every check, and promotes and installs
+   nothing. Report a failed or unavailable gate as blocking, never as passed.
 kintsugi_type_coverage with the job_id gives the covered, uncovered and excluded lists.
 
 Workflow: call kintsugi_capabilities first, then kintsugi_parse_request on the person's words.
@@ -404,9 +412,11 @@ TOOLS = [
         "title": "Sealed challenge sizes of a frozen job",
         "description": "Draw the post-hoc challenge set of a finished zero-shot job, only after its "
         "freeze verifies: the seed is the hash of the freeze, so each freeze gets its own set and "
-        "no set can be known during synthesis. Per frozen (type, layout): log-uniform draws, "
-        "boundary strata and the job's residual holes, without the synthesis sizes. Written once "
-        "to evaluation/challenge/; a later call returns the same set or refuses.",
+        "no set can be known during synthesis. Per frozen (type, layout): fresh log-uniform draws "
+        "and boundary strata without the synthesis splits or the library's hole feedback, and, "
+        "kept apart as diagnostics, the job's residual holes. Caps that leave a library without "
+        "a fresh case are refused. Published once to evaluation/challenge/; a later call returns "
+        "the same set or refuses.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -428,15 +438,18 @@ TOOLS = [
     {
         "name": "kintsugi_evaluation_plan",
         "title": "Plan the post-hoc GPU evaluation of a frozen job",
-        "description": "Write evaluation/plan.json for a frozen zero-shot job from a declared "
+        "description": "Publish evaluation/plan.json for a frozen zero-shot job from a declared "
         "methodology (schema kintsugi.eval-methodology/1): every bench command comes from its "
         "templates, never from Kintsugi, and every step and setting names a source and a status "
-        "(documented, owner-instruction, inferred). Enforces a per-kernel sweep entry for every "
-        "frozen kernel, strict verify of every challenge case of every covered (type, layout), "
-        "two initializations (rand_int and hpl or trig_float) for 8-bit types, identical timing "
-        "options on both sides and a UID capture. Needs kintsugi_challenge_sizes first. An "
-        "incomplete freeze gets only a diagnostic plan, with acknowledge equal to its verdict "
-        "reasons. Nothing runs on a GPU; the plan is never replaced.",
+        "(documented, owner-instruction, inferred). Each template must bind what its step is "
+        "about (for timing the case, initialization, library and every execution setting). "
+        "Plans a timing entry on both sides for every challenge case of every covered (type, "
+        "layout), with identical options, a UID capture and the library-load proof. It plans "
+        "no correctness test: a configuration TensileLite accepts is taken as valid. Needs "
+        "kintsugi_challenge_sizes first. An incomplete freeze gets only a "
+        "diagnostic plan, with acknowledge equal to its verdict reasons. Nothing runs on a GPU; "
+        "the plan is never replaced. Returns plan_sha256, the receipt kintsugi_record_evaluation "
+        "and every result row must carry.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -450,11 +463,19 @@ TOOLS = [
                 "dataset": {
                     "type": "string",
                     "maxLength": 4096,
-                    "description": "An external evaluation dataset, registered after the freeze "
-                    "with its sha256 and whether a synthesis deny root covered it",
+                    "description": "An external evaluation dataset inside the work directory or "
+                    "an --evaluation-root, registered after the freeze with its sha256 and "
+                    "whether every guard of the synthesis refused it. Registered only: none of "
+                    "its cases is planned or checked. A file this server is denied is "
+                    "registered with the evaluation CLI instead",
                 },
                 "acknowledge": {"type": "array", "items": {"type": "string"}, "maxItems": 1000},
-                "gates": {"type": "object", "description": "A pre-registered promotion bar"},
+                "gates": {
+                    "type": "object",
+                    "description": "A pre-registered promotion bar (schema "
+                    "kintsugi.promotion-bar/1): criteria with min_speedup, min_geomean_speedup "
+                    "or max_slower_fraction over the fresh challenge cases",
+                },
             },
             "required": ["job_id", "methodology"],
             "additionalProperties": False,
@@ -463,18 +484,32 @@ TOOLS = [
     {
         "name": "kintsugi_record_evaluation",
         "title": "Record the results of a GPU evaluation",
-        "description": "Check the bench results of a planned evaluation against the plan and the "
-        "freeze, and write evaluation/results.json (evaluation only; synthesis never reads it): "
-        "completeness, identical options, timing UID equals verify UID, UIDs in the frozen "
-        "libraries, library-load proof, strict verify, two initializations, per-kernel sweep, "
-        "and a CPU replay of the runtime's Origami dispatch. Any gap is a named reason.",
+        "description": "Store the bench results of a planned evaluation as an ingest and check "
+        "every ingest against the plan and the freeze; writes evaluation/results.json "
+        "(evaluation only; synthesis never reads it). One result per planned step, no "
+        "unplanned ones; the executed options equal the plan's; every zero-shot timing row "
+        "names a launched UID of that library; a positive time on both sides; the library-load "
+        "proof; and a CPU replay of the runtime's Origami dispatch over every planned case. "
+        "Any gap is a named reason. The latest ingest is the one evaluated; earlier ones stay "
+        "stored and listed. Rows must carry freeze_digest and plan_sha256.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "job_id": _JOB_ID,
-                "results_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+                "results_dir": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "description": "A directory of *.json result files inside the work "
+                    "directory or an --evaluation-root",
+                },
+                "plan_sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$",
+                    "description": "The receipt kintsugi_evaluation_plan returned",
+                },
             },
-            "required": ["job_id", "results_dir"],
+            "required": ["job_id", "results_dir", "plan_sha256"],
             "additionalProperties": False,
         },
     },
@@ -482,12 +517,21 @@ TOOLS = [
         "name": "kintsugi_promotion_check",
         "title": "Advisory promotion check",
         "description": "Whether a frozen zero-shot job is eligible for promotion: freeze, "
-        "verdict, coverage, external audit, plan (non-diagnostic, bar pre-registered), results, "
-        "parity and runtime profile, each pass, fail or unavailable (unavailable is not a pass). "
-        "Changes nothing and installs nothing.",
+        "verdict, coverage, external audit, plan (non-diagnostic, bar pre-registered, unchanged "
+        "since it was issued), validated bench flags, results, parity, each criterion of the bar "
+        "on the measurements, runtime profile and any registered dataset's isolation, each "
+        "pass, fail or unavailable (unavailable is not a pass). Every check is re-derived from "
+        "the freeze, the plan and the stored ingests. Changes nothing and installs nothing.",
         "inputSchema": {
             "type": "object",
-            "properties": {"job_id": _JOB_ID},
+            "properties": {
+                "job_id": _JOB_ID,
+                "plan_sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$",
+                    "description": "The plan's receipt, if held: another plan fails the check",
+                },
+            },
             "required": ["job_id"],
             "additionalProperties": False,
         },
@@ -607,10 +651,12 @@ PROMPTS = [
 ]
 
 
-def prompt(name, arguments):
+def prompt(name, arguments, *, library_free=False):
     """Return the prompt's description and messages.
 
-    Raises KeyError for an unknown prompt and InvalidArguments for bad arguments.
+    ``library_free``: the server's mode; a library build there is zero-shot, with no target or
+    budget to report on. Raises KeyError for an unknown prompt and InvalidArguments for bad
+    arguments.
     """
     template = next((item for item in PROMPTS if item["name"] == name), None)
     if template is None:
@@ -638,6 +684,17 @@ def prompt(name, arguments):
             "only (analytical), and which backend to use. Then call kintsugi_optimize_gemm, poll "
             "the job, and report the chosen kernel per size, the evidence behind it and the files "
             "written."
+        )
+    elif library_free:
+        text = (
+            f"Build me a complete Origami library for this GEMM without using any GPU: {request}\n\n"
+            "Use the Kintsugi tools. This server is library-free: the build is zero-shot and "
+            "takes no target, time budget or kernel cap. Call kintsugi_parse_request; ask me "
+            "every question it lists, and do not drop a constraint it asks about. Then call "
+            "kintsugi_build_library, poll the job, and report the first line of its result "
+            "(COMPLETE, INCOMPLETE: reasons or FAILED: reasons) verbatim, the kernel count and "
+            "regret certificate of each (type, layout) library, the coverage gate, the freeze "
+            "and where the logic YAML files are. Never report an incomplete job as done."
         )
     else:
         text = (
@@ -727,15 +784,11 @@ class Handlers:
         return selection.resolve()
 
     def _zero_shot_plan(self, request, arguments):
-        from ..advisor.zeroshot import always_on, coverage
+        """The selection of a zero-shot request, and the types it serves once it is complete."""
+        from ..advisor.zeroshot import coverage
         from .constraints import Selection
 
-        try:
-            settings = always_on.merge(
-                getattr(self.server, "always_on", None), arguments.get("always_on")
-            )
-        except always_on.AlwaysOnError as error:
-            raise InvalidArguments(str(error)) from None
+        settings = self._always_on(arguments)
         stated = {name: value for name, value in arguments.items() if name not in WAIT}
         stated.update(request.constraints())
         if settings or "always_on" in arguments:
@@ -745,7 +798,7 @@ class Handlers:
         except ValueError as error:
             raise InvalidArguments(f"Invalid variants. {error}") from None
         served, not_served = [], []
-        if not selection.questions:
+        if not (request.questions or selection.questions):
             try:
                 served, not_served = self._zero_shot_types(selection)
             except coverage.CoverageError as error:
@@ -764,9 +817,23 @@ class Handlers:
                 )
         return selection, served, not_served
 
-    def _zero_shot_notes(self, result, selection):
-        """Replace the notes that describe a pool, a target or a budget, which zero-shot has not."""
-        settings = selection.settings
+    def _always_on(self, arguments):
+        """The server's always_on merged with the call's; InvalidArguments if they conflict."""
+        from ..advisor.zeroshot import always_on
+
+        try:
+            return always_on.merge(
+                getattr(self.server, "always_on", None), arguments.get("always_on")
+            )
+        except always_on.AlwaysOnError as error:
+            raise InvalidArguments(str(error)) from None
+
+    def _zero_shot_notes(self, result, settings=None, variants=None):
+        """Replace the notes that describe a pool, a target or a budget, which zero-shot has not.
+
+        ``settings``: the always_on settings the build carries (default: the server's).
+        ``variants``: the forms the build adds, if any."""
+        # Also the defaulted output and compute types: an omitted one is every row of the table.
         drop = (
             "data types:",
             "time budget:",
@@ -788,10 +855,10 @@ class Handlers:
             "hand; kintsugi_type_coverage lists each with its verdict and gates the job",
             "kernel count: set per (type, layout) by a regret certificate against the best "
             "synthesized kernel at each size; no kernel budget and no time budget",
-            "The driver builds every served layout of each selected type.",
+            "layouts: one library per served layout of each selected type",
             *(
-                ["The selected variants are built beside the base libraries of their types."]
-                if selection.variants
+                ["variants: the selected forms are built beside the base libraries of their types"]
+                if variants
                 else []
             ),
             self._epilogue_note(settings),
@@ -807,10 +874,10 @@ class Handlers:
             settings = getattr(self.server, "always_on", None)
         if not (settings and settings.post_selection):
             return (
-                "The default epilogue offers runtime switches for bias, activation and alpha-vector "
-                "scaling where the generator accepts them. It adds no gradient, aux output or "
-                "A/B scaling. A generated variant can specify these fields separately."
-                + (f" The always_on pins are {settings.in_process}." if settings else "")
+                "epilogue: bias, activation and alpha-vector scaling as runtime switches of every "
+                "kernel (dropped for a type whose generator refuses them); no gradient, aux "
+                "output or A/B scaling unless a variant of the build adds one"
+                + (f"; always_on pins {settings.in_process}" if settings else "")
             )
         return (
             f"epilogue: the build's always_on post_selection {list(settings.post_selection)} "
@@ -967,21 +1034,30 @@ class Handlers:
             raise InvalidArguments("always_on needs a library request on a library-free server")
         result = request.as_dict()
         result["ready"] = not request.questions
-        if self._library_free() and result["ready"] and request.mode == "library":
+        zero_shot = self._library_free() and request.mode == "library"
+        if self._library_free():
+            _drop_normal_mode_fields(result, request)
+        if zero_shot:
             from ..advisor.zeroshot import coverage
 
+            # What a build returns: the effective request and the zero-shot notes.
             selection, served, not_served = self._zero_shot_plan(request, arguments)
             result["source"] = "zero-shot"
-            result["data_types"] = {
-                "served": [v["type"] for v in served],
-                "origami_unscoreable": [v["type"] for v in served if not v["origami_scoreable"]],
-                "not_served": [
-                    {"type": v["type"], "status": v["status"], "reason": v["reason"]}
-                    for v in not_served
-                ],
-                "found_by": "TensileLite's typed-GEMM table, probed with its generator and "
-                "Origami's profile of the target",
-            }
+            self._zero_shot_notes(result, selection.settings, selection.variants)
+            result["effective_request"] = _effective_request(selection, served)
+            if not request.questions:
+                result["data_types"] = {
+                    "served": [v["type"] for v in served],
+                    "origami_unscoreable": [
+                        v["type"] for v in served if not v["origami_scoreable"]
+                    ],
+                    "not_served": [
+                        {"type": v["type"], "status": v["status"], "reason": v["reason"]}
+                        for v in not_served
+                    ],
+                    "found_by": "TensileLite's typed-GEMM table, probed with its generator and "
+                    "Origami's profile of the target",
+                }
             if served:
                 gate = coverage.report(
                     request.arch,
@@ -1004,10 +1080,9 @@ class Handlers:
                 }
                 if "forms" in gate:
                     result["coverage"]["forms"] = gate["forms"]
-            self._zero_shot_notes(result, selection)
-            result["effective_request"] = _effective_request(selection, served)
             if selection.questions:
-                result.update(ready=False, questions=selection.questions)
+                result["ready"] = False
+                result["questions"] = result["questions"] + selection.questions
         elif request.all_types and result["ready"] and request.mode == "library":
             from ..advisor import engine
 
@@ -1157,7 +1232,10 @@ class Handlers:
                 "always_on applies to zero-shot synthesis: start the server with --library-free"
             )
         request = self._request(arguments, mode="library")
-        if request.backend == "gpu" and not self._library_free():
+        if self._library_free():
+            # Before the normal-mode answers: those echo a pool, a target and a budget.
+            return self._zero_shot_build(request, arguments, listener)
+        if request.backend == "gpu":
             return {
                 "needs_input": [
                     "A library build runs no GPU: choose roofline, origami-analytical or formocast."
@@ -1165,8 +1243,6 @@ class Handlers:
             }
         if request.questions:
             return {"needs_input": request.questions, "request": request.as_dict()}
-        if self._library_free():
-            return self._zero_shot_build(request, arguments, listener)
         root, hardware = self._root(), arguments.get("hardware")
         if request.all_types:
             # Answer now, rather than start a job that cannot build any type.
@@ -1200,8 +1276,9 @@ class Handlers:
 
         selection, served, _ = self._zero_shot_plan(request, arguments)
         effective = _effective_request(selection, served)
-        if selection.questions:
-            return {"needs_input": selection.questions, "effective_request": effective}
+        questions = request.questions + selection.questions
+        if questions:
+            return {"needs_input": questions, "effective_request": effective}
         from ..advisor.zeroshot.scoring import probe_native
 
         native = probe_native(os.environ.get("KINTSUGI_SCORER", "origami-score"), arch=request.arch)
@@ -1229,15 +1306,15 @@ class Handlers:
                 progress=job.progress,
                 types=labels,
                 always_on=selection.settings,
-                effective_request=effective,
                 session=getattr(self.server, "provenance", None),
                 probe=native,
                 attestation=getattr(self.server, "session_attestation", None),
+                request=effective,  # sealed in the job record, with the scope's types
                 **({"variants": selection.variants} if selection.variants else {}),
             )
             result["zero_shot_native"] = native
             result["assumptions"] = request.assumptions
-            self._zero_shot_notes(result, selection)
+            self._zero_shot_notes(result, selection.settings, selection.variants)
             return result
 
         return self._job("library", arguments, work, listener)
@@ -1317,30 +1394,62 @@ class Handlers:
             "manifest": drawn["manifest"],
         }
 
+    def _evaluation_input(self, name, value):
+        """An evaluation input the caller names, resolved: inside the work directory or one of
+        the operator's evaluation roots, and not a path this session's guard denies (which is
+        checked without touching it). InvalidArguments otherwise."""
+        path = Path(os.path.abspath(os.path.expanduser(value)))
+        guard = getattr(self.server, "session_guard", None)
+        if guard is not None and guard.reason(str(path)):
+            raise InvalidArguments(
+                f"{name} is denied to this library-free server, which never reads it: register "
+                "or record it in a separate process, after the freeze, with "
+                "python -m kintsugi.advisor.zeroshot.evaluation"
+            )
+        resolved = path.resolve()
+        roots = [self.server.work_dir, *getattr(self.server, "evaluation_roots", ())]
+        if not any(resolved.is_relative_to(Path(root).resolve()) for root in roots):
+            raise InvalidArguments(
+                f"{name} must be inside the work directory or an evaluation root the server "
+                "was started with (--evaluation-root)"
+            )
+        return resolved
+
+    def _issued_plan(self, job_id, plan_sha256=None):
+        """The receipt to check a job's plan against: the one this session issued, which the
+        caller's must equal; else the caller's."""
+        issued = getattr(self.server, "issued_plans", {}).get(job_id)
+        if issued and plan_sha256 and plan_sha256 != issued:
+            raise InvalidArguments(
+                f"plan_sha256 is not the receipt this session issued to {job_id}"
+            )
+        return issued or plan_sha256
+
     def evaluation_plan(self, arguments, listener=None):
         from ..advisor.zeroshot import evaluation
 
         result = self._zero_shot_job(arguments["job_id"])
+        dataset = arguments.get("dataset")
         try:
             document = evaluation.plan(
                 result["out_dir"],
                 arguments["methodology"],
                 help_text=arguments.get("bench_help"),
-                dataset=arguments.get("dataset"),
+                dataset=self._evaluation_input("dataset", dataset) if dataset else None,
                 acknowledge=arguments.get("acknowledge"),
                 gates=arguments.get("gates"),
             )
         except evaluation.EvaluationError as error:
             raise InvalidArguments(str(error)) from None
-        steps = document["steps"]
+        self.server.issued_plans[arguments["job_id"]] = document["plan_sha256"]
         return {
             "job_id": arguments["job_id"],
             "plan": str(Path(result["out_dir"]) / evaluation.DIRECTORY / "plan.json"),
+            "plan_sha256": document["plan_sha256"],
             "label": document["label"],
             "flags_validated": document["flags_validated"],
-            "counts": {
-                name: len(steps[name]) for name in ("per_kernel_sweep", "strict_verify", "timing")
-            },
+            "flags_detail": document["flags_detail"],
+            "counts": {"timing": len(document["steps"]["timing"])},
             "dataset": document["dataset"],
             "gates": document["gates"] and document["gates"]["sha256"],
         }
@@ -1349,8 +1458,13 @@ class Handlers:
         from ..advisor.zeroshot import evaluation
 
         result = self._zero_shot_job(arguments["job_id"])
+        receipt = self._issued_plan(arguments["job_id"], arguments["plan_sha256"])
         try:
-            document = evaluation.record(result["out_dir"], arguments["results_dir"])
+            document = evaluation.record(
+                result["out_dir"],
+                self._evaluation_input("results_dir", arguments["results_dir"]),
+                plan_sha256=receipt,
+            )
         except evaluation.EvaluationError as error:
             raise InvalidArguments(str(error)) from None
         return dict(document, job_id=arguments["job_id"])
@@ -1359,12 +1473,39 @@ class Handlers:
         from ..advisor.zeroshot import promotion
 
         result = self._zero_shot_job(arguments["job_id"])
-        return dict(promotion.check(result["out_dir"]), job_id=arguments["job_id"])
+        receipt = self._issued_plan(arguments["job_id"], arguments.get("plan_sha256"))
+        return dict(promotion.check(result["out_dir"], receipt), job_id=arguments["job_id"])
 
     def job(self, arguments, listener=None):
         job = self.server.jobs.get(arguments["job_id"])
         job.done.wait(max(0.0, float(arguments.get("wait_seconds", 0))))
         return job.describe()
+
+
+# The fields of the shipped-library modes. A library-free server has none of them.
+_NORMAL_MODE_FIELDS = (
+    "max_kernels",
+    "target_efficiency",
+    "time_budget_s",
+    "basis",
+    "backend",
+    "compute_units",
+    "hardware",
+)
+
+
+def _drop_normal_mode_fields(result, request):
+    """Take the pool, target, budget, basis, backend and cap fields out of a parsed request.
+
+    A library-free server has none of them, so their defaults are never echoed; the ones the
+    person stated move to ``stated_values`` (a zero-shot build asks about each)."""
+    stated = {}
+    for name in _NORMAL_MODE_FIELDS:
+        if name in result:
+            value = result.pop(name)
+            if name in request.stated:
+                stated[name] = value
+    result["stated_values"] = stated
 
 
 def _variant_gate(arch, forms, include_probes=False):

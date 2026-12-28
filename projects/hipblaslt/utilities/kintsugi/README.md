@@ -527,9 +527,9 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage; `variants` adds the scaled, MX and converted variants |
 | `kintsugi_freeze_check` | Recomputes every hash of a zero-shot job's freeze |
 | `kintsugi_challenge_sizes` | Draws the sealed challenge set of a frozen job from its freeze hash |
-| `kintsugi_evaluation_plan` | Writes the GPU evaluation plan of a frozen job from a supplied methodology |
-| `kintsugi_record_evaluation` | Checks GPU results against the plan and replays the dispatch on the CPU |
-| `kintsugi_promotion_check` | Says whether a frozen job is eligible for promotion (advisory) |
+| `kintsugi_evaluation_plan` | Publishes the GPU evaluation plan of a frozen job from a supplied methodology, once, and returns its `plan_sha256` |
+| `kintsugi_record_evaluation` | Stores GPU results as an ingest, checks every ingest against the plan and replays the dispatch on the CPU |
+| `kintsugi_promotion_check` | Says whether a frozen job is eligible for promotion, re-deriving every check (advisory) |
 | `kintsugi_job` | Returns a job's state, progress and result |
 
 On a library-free server (`--library-free`) the data types of a zero-shot library are enumerated,
@@ -554,7 +554,8 @@ report for an architecture (a probe) or gates a job file (see its `--help`: it c
 and print every verdict); it exits 0 when coverage is complete, 1 when it is not and 2
 when it cannot enumerate or the job is malformed. Schema 1 jobs are translated by their labels
 and gated against the whole architecture. `--coverage-cache DIR` (server and CLI) keeps the
-matrix on disk, keyed by architecture, toolchain, sources and scorer.
+matrix on disk, keyed by architecture, toolchain, generator, sources and scorer; a cached
+matrix is reused only if its digest matches and it holds every label and layout of the table.
 
 **Zero-shot requests.** `kintsugi_parse_request` and `kintsugi_build_library` check the same
 constraints. “All types” means every served type matching the stated fields. For example, a
@@ -579,37 +580,63 @@ build other layouts. See [the field rules](KINTSUGI_ZERO_SHOT.md#92-tools).
 The server checks each zero-shot step and refuses it if a precondition fails.
 
 - **Request.** The build asks about a stated target, duration, basis, backend, CU count,
-  hardware override, size list or kernel cap. It records the accepted fields, including
-  explicit `false` values, in `scope.constraints` and `effective_request.constraints`.
-  `effective_request` also gives the certificate targets, seed and always-on settings.
-  A failed scorer probe stops the build. `kintsugi_capabilities` reports the probe and
+  hardware override, size list or kernel cap, as a field or in the prose. It records the
+  accepted fields, including explicit `false` values, in `scope.constraints` and
+  `effective_request.constraints`. `kintsugi_parse_request` and the build give the same
+  `effective_request` (fixed certificate targets, seed, always-on settings) and no pool,
+  target or budget defaults; the build seals it in the frozen job record. A build refuses
+  an architecture whose scorer probe fails; `kintsugi_capabilities` reports the probe and
   `runtime_profile` per architecture.
-- **Verdict.** `verdict` is `complete` only when every library is accepted by the loader with a
-  passing certificate, the gate passes, every audit is clean, no always-on setting is unmet and
-  the provenance is complete; `failed` when no file was written; otherwise `incomplete` with
-  every reason. The job state follows it (`succeeded`, `incomplete`, `failed`), the job runner
-  recomputes it rather than trusting the result, and the tool result's first text block is
-  `COMPLETE`, `INCOMPLETE: reasons` or `FAILED: reasons`.
+- **Verdict.** `verdict` is `complete` only when the outcome is `accepted`, every library is
+  accepted by the loader with a passing certificate and ran with the job's recorded search
+  settings, the gate passes, every worker audit is clean, the session ran under an active
+  guard with no violation, no always-on setting is unmet and the provenance holds its values;
+  `failed` when no file was written or the freeze is refused or does not verify under the
+  digest the build issued; otherwise `incomplete` with every reason. The job state follows it
+  (`succeeded`, `incomplete`, `failed`), the job runner recomputes it from the rows and the
+  freeze on disk rather than trusting the result, and the tool result's first text block is
+  `COMPLETE`, `INCOMPLETE: reasons` or `FAILED: reasons`. `python3 -m
+  kintsugi.advisor.zeroshot.driver` runs under a session guard of its own.
 - **Provenance.** `provenance` records the commit and dirty state (git limited to this package
   and TensileLite's, run before the session guard), source and scorer hashes, the toolchain
-  digest, the fixed targets and search constants, and the server's masks and device nodes.
-  `library_free.session` records the session audit's violations, the deny roots and whether a
-  tracer was attached. A library-free server refuses to start unless all three device masks are
-  `-1` (`--no-require-masks` overrides).
-- **Freeze.** The build's last step writes `libraries.sha256`, `freeze.json` and `FROZEN` and
-  makes the files read-only in place; a logic file that is not a published library refuses the
-  freeze and fails the job. `kintsugi_freeze_check` and `python3 -m
-  kintsugi.advisor.zeroshot.freeze verify DIR` recompute every hash; read-only modes are not
-  relied on.
-- **After the freeze.** `kintsugi_challenge_sizes` draws the challenge set once, seeded by the
-  freeze. `kintsugi_evaluation_plan` turns a methodology document
+  digest, the fixed targets, the search settings the workers ran with, and the server's masks
+  and device nodes. `library_free.session` records the server's pid, the session audit's
+  violations, its denied and allowed roots and whether a tracer was attached. A library-free
+  server refuses to start unless all three device masks are `-1` (`--no-require-masks`
+  overrides).
+- **Freeze.** The build's last step first checks every published file against its worker's
+  record and audit: the bytes on disk have the sha256 the loader accepted, and the record's
+  kernels are the file's solutions. It then writes `libraries.sha256`, `freeze.json` and
+  `FROZEN` and makes the files read-only in place; a mismatch, or a logic file that is not a
+  published library, refuses the freeze and fails the job. `kintsugi_freeze_check` and
+  `python3 -m kintsugi.advisor.zeroshot.freeze verify DIR` recompute every hash; read-only
+  modes are not relied on.
+- **After the freeze.** `kintsugi_challenge_sizes` publishes the challenge set once, seeded by
+  the freeze: fresh draws without the synthesis splits or the libraries' hole feedback, and the
+  residual holes kept apart as diagnostics; caps that leave a library without a fresh case are
+  refused. `kintsugi_evaluation_plan` turns a methodology document
   (`kintsugi.eval-methodology/1`: command templates and settings, each with a source and a
-  status) into `evaluation/plan.json`; Kintsugi supplies no bench flag. An incomplete job gets
-  only a `diagnostic` plan. `kintsugi_record_evaluation` checks the results a GPU run produced
-  outside the server, and `kintsugi_promotion_check` reports every gate as pass, fail or
-  unavailable and changes nothing. Each also has a CLI (`challenge`, `evaluation plan|record`,
-  `promotion`, and `attest` for an external `strace -f` of the server) under
-  `python3 -m kintsugi.advisor.zeroshot.`.
+  status) into `evaluation/plan.json`; Kintsugi supplies no bench flag, and each template must
+  bind what its step is about (for timing, the case, the initialization, the library and
+  every execution setting). The plan holds timing cases, a UID capture and the library-load
+  proof, and no correctness test: a configuration TensileLite accepts is taken as valid. An
+  incomplete job gets only a `diagnostic` plan. A promotion bar (`kintsugi.promotion-bar/1`:
+  `min_speedup`, `min_geomean_speedup`, `max_slower_fraction`) is attached here or never. The
+  plan's `plan_sha256` is the receipt of what was pre-registered: `kintsugi_record_evaluation`
+  needs it, and so does every result row. Each record call stores its rows as an ingest under
+  `evaluation/ingests/`; the evaluation is re-derived from the plan, the freeze and the stored
+  ingests (the latest is the one evaluated, earlier ones stay listed), and a plan edited after
+  it was issued is refused. `kintsugi_promotion_check` re-derives all of it, evaluates the bar on the
+  measurements and reports every gate as pass, fail or unavailable; it changes nothing. The
+  evaluation tools read results and datasets only inside the work directory or an
+  `--evaluation-root`. Each also has a CLI (`challenge`, `evaluation plan|record`,
+  `promotion`, and `attest`) under `python3 -m kintsugi.advisor.zeroshot.`.
+- **External trace.** `attest` reviews an `strace -f -y -e trace=%file,%process,chdir,fchdir
+  -o TRACE` of the server against the job's deny roots. It refuses a job whose session was not
+  traced and a trace that does not show this job: the recorded server process, a process
+  writing the job record, and each library's worker (a descendant of the server) writing its
+  record and exiting. An unreadable line or an unresolvable path makes the review
+  `inconclusive`, never clean.
 
 Always-on settings (`always_on` of `kintsugi_build_library`, the server's `--always-on JSON` for
 every build of a session, `build_all(always_on=...)`, or the pin and attach options of
@@ -719,7 +746,8 @@ Repeating `--report` keeps each report and graph apart in one JSON array.
 | `--always-on JSON` | `mcp` | Always-on settings of every zero-shot build of the session (needs `--library-free`), such as `{"in_process": {"StreamK": 3}, "post_selection": "shipped"}` |
 | `--library-free` | `mcp` | Never read a logic tree or built library: library builds synthesize kernels zero-shot from TensileLite's generator and Origami, under an audit hook that refuses and records such reads (default: `KINTSUGI_LIBRARY_FREE`) |
 | `--require-masks`, `--no-require-masks` | `mcp` | Refuse to start unless `HIP_`, `ROCR_` and `CUDA_VISIBLE_DEVICES` are all `-1` (default: on with `--library-free`) |
-| `--coverage-cache DIR` | `mcp` | Keep the zero-shot problem-type matrix on disk, keyed by architecture, toolchain, sources and scorer (default: `KINTSUGI_COVERAGE_CACHE`, else none) |
+| `--coverage-cache DIR` | `mcp` | Keep the zero-shot problem-type matrix on disk, keyed by architecture, toolchain, generator, sources and scorer (default: `KINTSUGI_COVERAGE_CACHE`, else none) |
+| `--evaluation-root DIR` | `mcp` | A directory, besides the work directory, the evaluation tools may read results and datasets from; repeatable (default: `KINTSUGI_EVALUATION_ROOT`) |
 
 On `space export`, the evidence options (`--report` through `--compare`) need `--logic`:
 evidence binds only to the kernels of logic files.
@@ -741,9 +769,30 @@ evidence binds only to the kernels of logic files.
 | `kintsugi.space-parity/1` | Per stratum and library type: reloads checked, disagreements, shortfalls and the gate |
 | `kintsugi.space-export/1` | The summary `space export` prints: page size, the 20 MB cap and the files on the page |
 | `kintsugi.advisor/1` | An MCP ranking or completed advisor result: context, pool, backend, evidence, choice or coverage, written file and its validation, and assumptions |
+| `kintsugi.structure-edits/1` | One edit per legal candidate of a `kintsugi.structure/1` plan and exact row; the scorer adapter sends it as `optgraph.edits/1` |
+| `kintsugi.space-page/1` | The catalogs and spaces embedded in a `space export` page |
 
 Kintsugi checks the logic and plan digests, the report checksum and the queue. These checks
 detect corruption, not forgery: use only trusted files.
+
+Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHOT.md)):
+
+| Schema | Contents |
+| --- | --- |
+| `kintsugi.type-coverage/2` | Coverage summary by type and layout, plus the job gate when requested |
+| `kintsugi.coverage-cache/2` | Cached matrix or variant rows with their key and digest (`--coverage-cache`) |
+| `kintsugi.zero-shot/1` | One library's search and size counts, with kernels, certificate and logic path when available |
+| `kintsugi.zero-shot-job/3` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1` and `kintsugi.zero-shot-job/2` |
+| `kintsugi.zero-shot-provenance/1` | What built a job: sources, TensileLite, scorer, toolchain, search constants and always-on settings |
+| `kintsugi.always-on/1` | `shipped_patterns.json`: a survey of the epilogue patterns shipped logic carries per architecture and data types |
+| `kintsugi.library-free-audit/1` | Paths checked by Python's audit hook in a library-free session, including attempts it denied (`library-free-audit.json`) |
+| `kintsugi.zero-shot-freeze/1` | `freeze.json`: digests of the published libraries, the job record and each library's record and audit |
+| `kintsugi.challenge-manifest/2` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/1`, the architecture and the freeze's list digest |
+| `kintsugi.eval-plan/2` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/1` document, with an optional `kintsugi.promotion-bar/1` |
+| `kintsugi.eval-ingest/1` | One stored set of result rows recorded under a plan |
+| `kintsugi.eval-results/2` | Per-ingest row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest |
+| `kintsugi.external-audit/2` | The review of an `strace` of the server, bound to the job's freeze |
+| `kintsugi.promotion-check/2` | The advisory promotion check: each gate as `pass`, `fail` or `unavailable` |
 
 ### Exit codes
 
@@ -767,10 +816,13 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_BENCH` | The MCP server's `hipblaslt-bench` when `--bench` is not given (default: on `PATH`) |
 | `KINTSUGI_LIBRARY_FREE` | Any value but empty or `0` starts the MCP server library-free (`--library-free`) |
 | `KINTSUGI_COVERAGE_CACHE` | Directory of the on-disk zero-shot coverage matrix (`--coverage-cache`) |
+| `KINTSUGI_EVALUATION_ROOT` | Directories (`:`-separated) the MCP evaluation tools may read results and datasets from (`--evaluation-root`) |
 | `KINTSUGI_DENY_PATHS` | More directories (`:`-separated) a library-free run must never read, such as earlier output trees |
 | `KINTSUGI_WORK_DIR` | The MCP server's work directory when `--work-dir` is not given (default: `kintsugi-mcp`) |
 | `KINTSUGI_CACHE_DIR` | Where the advisor caches its logic-file index (default: `XDG_CACHE_HOME`, else `~/.cache`) |
 | `KINTSUGI_CHROMIUM` | A Chromium executable that enables the optional browser tests |
+| `KINTSUGI_ROCISA` | For `scripts/test-env.sh`: a directory that holds a built `rocisa` package, when it is not installed |
+| `KINTSUGI_TEST_TIMEOUT` | For `scripts/run-tests.sh`: seconds allowed per suite (default 1800) |
 | `HIPBLASLT_TUNING_MODE`, `HIPBLASLT_TUNING_CACHE_PATH`, `HIPBLASLT_TUNING_OVERLAY` | Read by hipBLASLt to [apply an overlay](#enable-the-overlay) |
 
 ### Limits
@@ -789,7 +841,18 @@ Exit codes describe the stage, not individual edits.
 - Only the C++ extension's single-GEMM `algoGetHeuristic` path applies an overlay. Explicit
   tuning takes priority. The C API, grouped GEMM and `hipblaslt-bench` never apply one.
 
-Run the CPU tests from `projects/hipblaslt/utilities` with `python3 -m pytest -q kintsugi/tests`.
+### Tests
+
+Run the CPU tests from `projects/hipblaslt/utilities`, with `../tensilelite` on `PYTHONPATH`:
+`python3 -m pytest -q kintsugi/tests`. `kintsugi/scripts/run-tests.sh` runs them and the
+[TensileLite half](../../tensilelite/tensilelite/Kintsugi/README.md) in the environment of
+`kintsugi/scripts/test-env.sh` (both trees on `PYTHONPATH`, no GPU shown to the runtimes) and
+prints, per suite, the result, each failure and why tests were skipped.
+
+The generator tests need TensileLite's Python requirements, an importable `rocisa` and the ROCm
+compiler; the zero-shot tests also NumPy and SciPy. Tests that need `rocisa`, `origami-score`, a
+browser or the shipped logic tree skip without it. The TensileLite half does not collect
+without `rocisa`.
 
 ## See also
 

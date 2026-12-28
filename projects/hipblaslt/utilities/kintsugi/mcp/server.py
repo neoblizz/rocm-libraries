@@ -66,6 +66,7 @@ class Server:
         default_wait=50.0,
         library_free=False,
         always_on=None,
+        evaluation_roots=(),
     ):
         from ..advisor.zeroshot.always_on import parse
 
@@ -82,6 +83,9 @@ class Server:
         self.output = None
         self.write_lock = threading.Lock()
         self.state_lock = threading.Lock()
+        # Where, besides the work directory, the evaluation tools may read results and datasets.
+        self.evaluation_roots = [Path(root) for root in evaluation_roots]
+        self.issued_plans = {}  # job id -> sha256 of the evaluation plan this session issued
         self.provenance = None  # provenance.base of a library-free session, taken before its guard
         self.session_guard = None  # the session's LibraryFree guard, once serving
         self.version = None  # negotiated protocol version, once initialized
@@ -231,7 +235,7 @@ class Server:
             if not isinstance(name, str):
                 raise ProtocolError(INVALID_PARAMS, "prompt name must be a string")
             try:
-                return prompt(name, params.get("arguments"))
+                return prompt(name, params.get("arguments"), library_free=self.library_free)
             except KeyError:
                 raise ProtocolError(INVALID_PARAMS, f"unknown prompt {name!r}")
             except InvalidArguments as error:
@@ -392,8 +396,21 @@ def arguments(argv):
     parser.add_argument(
         "--coverage-cache",
         type=Path,
-        help="cache the zero-shot problem-type matrix here (keyed by arch, toolchain, sources "
-        "and scorer; default: KINTSUGI_COVERAGE_CACHE, else no cache)",
+        help="cache the zero-shot problem-type matrix here (keyed by arch, toolchain, generator, "
+        "sources and scorer; default: KINTSUGI_COVERAGE_CACHE, else no cache)",
+    )
+    parser.add_argument(
+        "--evaluation-root",
+        type=Path,
+        action="append",
+        default=[
+            Path(root)
+            for root in os.environ.get("KINTSUGI_EVALUATION_ROOT", "").split(os.pathsep)
+            if root
+        ],
+        help="a directory, besides the work directory, the evaluation tools may read results "
+        "and datasets from (repeatable; default: KINTSUGI_EVALUATION_ROOT); tool calls cannot "
+        "change it",
     )
     options = parser.parse_args(argv)
     if options.require_masks is None:
@@ -436,6 +453,7 @@ def main(argv=None):
         default_wait=options.wait,
         library_free=options.library_free,
         always_on=options.always_on,
+        evaluation_roots=[root.resolve() for root in options.evaluation_root],
     )
     if not options.library_free:
         server.serve(sys.stdin.buffer, protocol)

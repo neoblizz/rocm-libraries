@@ -159,6 +159,18 @@ class RuntimeScorer:
         self.problem_type = problem_type
         self.native, self.module_path = native_module(executable)
         self.calls = 0
+        self._compute_units = None
+
+    @property
+    def compute_units(self):
+        """The CU count of the scorer's hardware profile of the arch.
+
+        ``rank_configs`` divides the tile grid by it in its last tie-break. A logic file's
+        ``CUCount`` never replaces it: the scorer refuses a file whose count differs.
+        """
+        if self._compute_units is None:
+            self._compute_units = int(self.native.hardware_profile(self.arch)["N_CU"])
+        return self._compute_units
 
     def probe(self, solution, shape):
         """The native result: ``status``, ``us``, ``detail`` and ``mi_known``."""
@@ -225,12 +237,15 @@ def admits(solutions, shapes, problem_type):
     return out
 
 
-def runtime_order(latency_column, intensities, buffer_rank, sizes, problem, occupancy=None, cus=64):
+def runtime_order(latency_column, intensities, buffer_rank, sizes, problem, occupancy=None, *, cus):
     """The order ``rank_configs_analytical`` lists kernels in for one problem (indexes).
 
     Scored kernels by latency, ties (equal within 1e-9) by buffer preference, tile arithmetic
-    intensity, the problem's long dimension and the larger tile; then rejected kernels by tile
-    arithmetic intensity, stable in library order.
+    intensity, the problem's long dimension, the larger tile and, for identical tiles, the
+    occupancy closest to the grid's waves per CU; then rejected kernels by tile arithmetic
+    intensity, stable in library order. ``cus`` is the CU count of the scorer's hardware
+    profile (``RuntimeScorer.compute_units``); it has no default, so no caller ranks for
+    another device's count.
     """
     m, n = problem["m"], problem["n"]
     valid = [index for index, value in enumerate(latency_column) if math.isfinite(value)]
@@ -294,9 +309,12 @@ def runtime_order(latency_column, intensities, buffer_rank, sizes, problem, occu
 
 
 def runtime_pick(
-    latency, admitted, intensities, buffer_rank, sizes, shapes, members, occupancy=None
+    latency, admitted, intensities, buffer_rank, sizes, shapes, members, occupancy=None, *, cus
 ):
-    """For each size, the kernel of ``members`` the runtime launches (or -1)."""
+    """For each size, the kernel of ``members`` the runtime launches (or -1).
+
+    ``cus``: see ``runtime_order``.
+    """
     members = list(members)
     sub_occupancy = None if occupancy is None else [occupancy[k] for k in members]
     picks = np.full(len(shapes), -1, dtype=int)
@@ -307,7 +325,13 @@ def runtime_pick(
     sub_sizes = [sizes[k] for k in members]
     for column, shape in enumerate(shapes):
         order = runtime_order(
-            latency[members, column], sub_intensity, sub_buffer, sub_sizes, shape, sub_occupancy
+            latency[members, column],
+            sub_intensity,
+            sub_buffer,
+            sub_sizes,
+            shape,
+            sub_occupancy,
+            cus=cus,
         )
         for position in order:
             kernel = members[position]

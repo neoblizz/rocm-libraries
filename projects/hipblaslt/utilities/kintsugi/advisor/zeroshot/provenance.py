@@ -25,6 +25,7 @@ PACKAGE = Path(__file__).resolve().parents[2]  # the kintsugi package
 DEVICE_MASKS = ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES")
 DEVICE_NODES = ("/dev/kfd", "/dev/dri", "/dev/dxg")
 REQUIRED = ("git", "sources", "scorer", "toolchain")
+HEX = "0123456789abcdef"
 
 
 def unavailable(reason):
@@ -170,9 +171,10 @@ def toolchain(arch):
         return unavailable(f"{type(error).__name__}: {error}")
 
 
-def collect(arch, *, session=None, probe=None, settings=None, deny_roots=()):
+def collect(arch, *, session=None, probe=None, settings=None, deny_roots=(), search=None):
     """The job's provenance: the session's ``base`` (collected now if not given), the scorer,
-    toolchain, fixed certificate targets and search constants, and the always-on settings."""
+    toolchain, fixed certificate targets, the search configuration the workers run with
+    (``driver.search_configuration``; the constants if omitted) and the always-on settings."""
     from . import driver
 
     record = dict(session) if session else base(deny_roots=deny_roots)
@@ -180,7 +182,7 @@ def collect(arch, *, session=None, probe=None, settings=None, deny_roots=()):
         from .scoring import probe_native
 
         probe = probe_native(arch=arch)
-    constants = driver.search_constants()
+    constants = search or driver.search_constants()
     record.update(
         schema=SCHEMA,
         arch=arch,
@@ -193,21 +195,39 @@ def collect(arch, *, session=None, probe=None, settings=None, deny_roots=()):
     return record
 
 
+def _hex(value, length=64):
+    return isinstance(value, str) and len(value) == length and not set(value) - set(HEX)
+
+
 def missing(record):
-    """Reasons the provenance is incomplete (empty when complete)."""
+    """Reasons the provenance is incomplete (empty when complete): each required item must hold
+    its values (commit, hashes, the fixed targets, the search settings), not only a status."""
+    from . import driver
+
     if not isinstance(record, dict):
         return ["provenance: not recorded"]
     reasons = []
+    values = {
+        "git": lambda item: _hex(item.get("commit"), 40) and type(item.get("dirty")) is bool,
+        "sources": lambda item: _hex(item.get("sha256")),
+        "scorer": lambda item: _hex(item.get("module_sha256"))
+        and _hex(item.get("executable_sha256")),
+        "toolchain": lambda item: _hex(item.get("sha256")),
+    }
     for key in REQUIRED:
         item = record.get(key)
         if not isinstance(item, dict) or item.get("status") != "ok":
-            why = (
-                (item or {}).get("reason", "not recorded")
-                if isinstance(item, dict)
-                else "not recorded"
-            )
+            why = item.get("reason", "not recorded") if isinstance(item, dict) else "not recorded"
             reasons.append(f"provenance {key}: {why}")
+        elif not values[key](item):
+            reasons.append(f"provenance {key}: recorded without its values")
     targets = record.get("certificate_targets") or {}
-    if targets.get("overridable") is not False:
-        reasons.append("provenance: certificate targets not recorded as fixed")
+    fixed = dict(driver.search_constants()["targets"], overridable=False)
+    if targets != fixed:
+        reasons.append("provenance: certificate targets not recorded as the fixed ones")
+    search = record.get("search") or {}
+    if sorted(search) != sorted(driver.SEARCH_OPTIONS) or not all(
+        type(value) is int for value in search.values()
+    ):
+        reasons.append("provenance: search settings not recorded")
     return reasons

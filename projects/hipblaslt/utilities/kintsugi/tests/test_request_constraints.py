@@ -87,9 +87,10 @@ def server(tmp_path, monkeypatch):
     # Simulate a sampler without a batch axis and a driver serving only plain labels.
     sampler(monkeypatch, lambda label: {"m": [1, 64]})
     monkeypatch.setattr(coverage, "FORMS_BUILT", False, raising=False)
-    server = Server(tmp_path, library_free=True)
-    server.table = table
-    return server
+    with fakes.session(tmp_path):
+        server = fakes.server(tmp_path)
+        server.table = table
+        yield server
 
 
 def serve(server, label, label_fields):
@@ -604,18 +605,20 @@ def test_a_layout_is_built_for_a_type_that_serves_only_that_layout(server):
         ("batch", {"description": "fp16 batch=1e3"}),
         ("batch", {"description": "fp16 batch 1e3"}),
         ("batch", {"description": "fp16 batch_count=1, batch=2"}),
-        ("problems", {"description": "fp16 with K=4096"}),
+        ("dimensions", {"description": "fp16 with K=4096"}),
         ("mode", {"description": "fp16, mode=gpu"}),
         ("mode", {"description": "fp16 library mode=gpu"}),
         ("mode", {"description": "fp16, analytical"}),
         ("arch", {"description": "fp16 for MI300X and " + ARCH}),
         ("arch", {"description": "fp16 on gfx942"}),
         ("all_types", {"description": "fp16 all_types=true, all_types=false"}),
-        ("time_budget_s", {"description": "fp16, 10 minutes"}),
-        ("time_budget_s", {"description": "bf16 for half an hour"}),
-        ("max_kernels", {"description": "fp16 with 16 kernels"}),
-        ("max_kernels", {"description": "fp16 as an 8-kernel library"}),
-        ("max_kernels", {"description": "fp16 with a kernel limit of 12"}),
+        ("duration", {"description": "fp16, 10 minutes"}),
+        ("duration", {"description": "bf16 for half an hour"}),
+        ("time_budget_s", {"description": "fp16 within 10 minutes"}),
+        ("kernel_count", {"description": "fp16 with 16 kernels"}),
+        ("kernel_count", {"description": "fp16 as an 8-kernel library"}),
+        ("kernel_count", {"description": "fp16 with a kernel limit of 12"}),
+        ("max_kernels", {"description": "fp16 with at most 8 kernels"}),
         ("max_kernels", {"description": "fp16 max_kernels=10"}),
         ("grouped_gemm", {"description": "fp16 grouped GEMM, without grouped GEMM"}),
         ("grouped_gemm", {"description": "fp16 grouped_gemm=true, grouped_gemm=false"}),
@@ -715,11 +718,11 @@ def test_a_stated_name_without_a_field_cannot_start_a_job(server, monkeypatch):
     read = spec._read
 
     def reader(text, request, **options):
-        read(text, request, **options).stated.append("duration")
+        read(text, request, **options).stated.append("future_marker")
         return request
 
     monkeypatch.setattr(spec, "_read", reader)
-    questions = refused(server, "duration", description="fp16 library")
+    questions = refused(server, "future_marker", description="fp16 library")
     assert "no selector" in questions[0]
 
 
