@@ -122,8 +122,13 @@ def test_instruction_lookup_includes_bf16_1k_mfma():
     assert [16, 16, 4, 4] in shapes and [32, 32, 4, 2] in shapes
 
 
-def test_the_enumerator_names_no_architecture():
-    source = Path(coverage.__file__).read_text()
+# Zero-shot modules that name no GPU architecture.
+ARCH_NEUTRAL = ("always_on", "coverage", "driver", "guard", "oracle", "select", "shapes")
+
+
+@pytest.mark.parametrize("name", ARCH_NEUTRAL)
+def test_zero_shot_modules_name_no_architecture(name):
+    source = Path(coverage.__file__).with_name(f"{name}.py").read_text(encoding="utf-8")
     assert not re.search(r"gfx\d", source)
 
 
