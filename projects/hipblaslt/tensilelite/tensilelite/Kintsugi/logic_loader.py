@@ -14,6 +14,7 @@ from ..Common.Capabilities import applyArchCapOverrides, makeIsaInfoMap
 from ..Common.GlobalParameters import globalParameters
 from ..Toolchain.Component import Assembler
 from ..Toolchain.Validators import ToolchainDefaults, validateToolchain
+from .generator import LOCK
 
 
 def load_logic(logic_file: str | Path) -> LibraryIO.LibraryLogic:
@@ -76,20 +77,30 @@ def _library_type(data: dict) -> str:
     return library_type
 
 
-def _toolchain(arch: str) -> tuple[Assembler, dict]:
+def toolchain(arch: str) -> tuple[Assembler, dict]:
+    """The assembler and ISA capabilities of an architecture, probed with the ROCm compiler.
+
+    The probe reads the generator's global parameters and fills its ISA table, so it holds
+    the generator lock. Raises ValueError when the architecture or the compiler is missing.
+    """
     if arch not in SUPPORTED_GFX and arch not in supportedSteppings():
         raise ValueError(f"TensileLite does not support ArchitectureName {arch!r}")
     isa = gfxToIsa(arch)
     try:
-        compiler = validateToolchain(ToolchainDefaults.CXX_COMPILER)
-        assembler = Assembler(Path(compiler), globalParameters["CodeObjectVersion"])
-        capabilities = makeIsaInfoMap([isa], compiler)
-        applyArchCapOverrides(capabilities, [arch])
+        with LOCK:
+            compiler = validateToolchain(ToolchainDefaults.CXX_COMPILER)
+            assembler = Assembler(Path(compiler), globalParameters["CodeObjectVersion"])
+            capabilities = makeIsaInfoMap([isa], compiler)
+            applyArchCapOverrides(capabilities, [arch])
     except (OSError, RuntimeError, SubprocessError, ValueError) as error:
         raise ValueError(f"Unable to probe {arch} with the ROCm compiler: {error}") from error
     if isa not in capabilities or not capabilities[isa].asmCaps.get("SupportedISA"):
         raise ValueError(f"The ROCm compiler does not support {arch}")
     return assembler, capabilities
+
+
+# utilities/kintsugi imports the earlier name until it takes ``toolchain``.
+_toolchain = toolchain
 
 
 def _validate_compute_units(units: int | None, source: str) -> None:
@@ -125,7 +136,7 @@ def _parse_logic(
     library_type = _library_type(data)
     units = data.get("CUCount")
     _validate_compute_units(units, "CUCount")
-    assembler, capabilities = _toolchain(data["ArchitectureName"])
+    assembler, capabilities = toolchain(data["ArchitectureName"])
     logic = LibraryIO.parseLibraryLogicData(
         data,
         filename,

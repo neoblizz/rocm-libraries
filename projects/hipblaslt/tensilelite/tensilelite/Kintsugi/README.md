@@ -302,6 +302,13 @@ Import from `tensilelite.Kintsugi`. Names load their modules on first use, so
 `strip_evidence`, `validate_evidence`, `forecast_text` and `SCHEMA`, the document's schema
 name. `schema` and `evidence` import without the generator.
 
+`tensilelite.Kintsugi.generator` is the one place that owns the generator's process state:
+`generator_state()` holds `LOCK` while a derivation runs and puts TensileLite's globals back,
+`rejections()` collects the generator's own reasons for a refusal, and
+`build_solution(request, assembler, debug, capabilities, outcome)` derives one solution as a
+benchmark step does. `logic_loader.toolchain(arch)` probes an architecture under the same lock.
+The module imports the generator only when one of these runs.
+
 ## Documents
 
 | Schema | Written by |
