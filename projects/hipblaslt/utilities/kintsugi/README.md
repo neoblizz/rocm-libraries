@@ -651,7 +651,8 @@ accepts for every selected kernel without moving its tile. The evidence
 kintsugi.advisor.zeroshot.always_on LOGIC_ROOT`) is keyed by each file's `ArchitectureName`: the
 target's Origami headers first, then its other logic, then all shipped logic.
 `BiasDataTypeList` needs `UseBias`. Attaching `UseScaleAB` adds scaling support to the base
-type's library; a request for the scaled variant itself (`scale_ab`) is still not served. The
+type's library. The scaled variant itself is a form with a library of its own, built when the
+build names it in `variants`; the `scale_ab` request field alone does not select it. The
 file name and `ProblemType` follow. Refused patterns are listed per library
 (`always_on.refused`) and per job (`always_on.unmet`, with libraries that failed under a pin);
 none is forced. Omitted, builds are unchanged.

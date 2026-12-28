@@ -1719,9 +1719,11 @@ and `UseScaleCD`; `"shipped"` means all of them.
 - The file name and header follow the attached ProblemType. Kernel records use the re-derived
   certificates, keeping the searched one as `search_certificate_sha256`; `epilogue` reflects the
   attachment.
-- **Scaling:** attaching `UseScaleAB`/`UseScaleCD` adds scaling support to the base type's library; the
-  scaled variant (`scale_ab`) is still not served. The coverage gate accepts such a header only if the
-  job requested the pattern and the target's evidence sets exactly that value.
+- **Scaling:** attaching `UseScaleAB`/`UseScaleCD` adds scaling support to the base type's library.
+  The scaled variant itself is a form with a library of its own, built when the job names it in
+  `variants` (§3.1); the `scale_ab` request field alone does not select it. The coverage gate accepts
+  an attached header only if the job requested the pattern and the target's evidence sets exactly
+  that value for the library's types.
 
 **Evidence so far (CPU only).** `StreamK=3` is legal for every served gfx1201 type tried. The gfx1201
 Origami evidence turns on activation, bias [S,H] and the alpha vector for HHS; activation, bias [S,B] and
@@ -1833,8 +1835,8 @@ the enforced sequence: build (gated, verdict, auto freeze) → `kintsugi_freeze_
 `kintsugi_challenge_sizes` → `kintsugi_evaluation_plan` (keep its `plan_sha256`) → GPU run outside the
 server → `kintsugi_record_evaluation` → `kintsugi_promotion_check`, and ask for the verdict line verbatim
 and for a failed or unavailable gate to be reported as blocking. They describe
-`always_on` with an example call, and separate the scaled variant (`scale_ab`, never served) from
-attaching `UseScaleAB`/`UseScaleCD` support. Forecasts are
+`always_on` with an example call, and separate the scaled variant (a form, built when `variants` names
+it) from attaching `UseScaleAB`/`UseScaleCD` support. Forecasts are
 reported as forecasts, with their backend named.
 
 ### 9.2 Tools
