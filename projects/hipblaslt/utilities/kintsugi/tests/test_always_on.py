@@ -113,6 +113,7 @@ def test_the_driver_cli_refuses_a_populated_job_directory(tmp_path):
 # --- in-process pin --------------------------------------------------------------------------
 
 
+@needs_generator  # genes come from the generator's catalog
 def test_streamk_pin_reaches_every_candidate():
     from kintsugi.advisor.zeroshot.synth import Synthesis, seed_genomes
 
@@ -132,6 +133,7 @@ def test_streamk_pin_reaches_every_candidate():
     assert "StreamK" not in params and params["GlobalSplitU"] == -1
 
 
+@needs_generator  # genes come from the generator's catalog
 def test_a_pinned_gene_is_never_mutated():
     from kintsugi.advisor.zeroshot.synth import mutate, seed_genomes
 

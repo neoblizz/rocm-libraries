@@ -110,6 +110,7 @@ ARCH_NEUTRAL = (
     "always_on",
     "coverage",
     "driver",
+    "genes",
     "guard",
     "helpers",
     "mx",

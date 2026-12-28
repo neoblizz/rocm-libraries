@@ -69,7 +69,9 @@ def write_header(record, arch, label, layout, epilogue=True):
     text = f"ArchitectureName: {arch}\nProblemType:\n{body}Solutions:{solutions}"
     logic.write_text(text)
     record["validation"]["sha256"] = hashlib.sha256(text.encode()).hexdigest()
-    (logic.parent / f"record_{layout}.json").write_text(json.dumps(record))
+    stored = logic.parent / f"record_{layout}.json"
+    stored.write_text(json.dumps({k: v for k, v in record.items() if k != "written"}))
+    fakes.rewrote(record, logic, stored)
 
 
 def worker(fail=(), epilogue=True):

@@ -587,6 +587,19 @@ build that does not report its MX inputs no case is served: the 8-bit cases on g
 pre-swizzled E8/32 scales, the 4-bit cases there and most gfx1250 cases assemble, load and pass
 the gate, and wait for the scorer to represent them (`KINTSUGI_ZERO_SHOT.md` §3.1 has the counts).
 
+The kernel genes of a zero-shot search come from TensileLite's parameter-space catalog
+(`advisor/zeroshot/genes.py`): every kernel parameter is a gene, pinned to one value with the
+reason, or excluded with the reason, and a parameter without a role fails. Gene domains are the
+catalog's registries and moves are its probe policies. Each feature value (Stream-K modes,
+`DirectToLds`, `DirectToVgprA/B`, `SourceSwap`, `UseSubtileImpl`, `TransposeLDS`, dual-issue FP32,
+further matrix-instruction shapes) is requested on the target: what TensileLite derives and
+generates and the assembler accepts is searched; what it refuses or drops is recorded in its own
+words. Each library's record lists the genes, their domains, which values the legal and
+the selected kernels use, and where the cost model could not tell kernels apart.
+`python3 -m kintsugi.advisor.zeroshot.genes` (see its help) prints the roles and, for an architecture
+and a data type, the genes that target takes and what it says about every other value of each pinned
+parameter.
+
 A build records its scope (`scope.json`, and `scope` in `zero-shot-job.json`, schema 3) before
 it synthesizes, and gates itself against the matrix (`coverage` in its result): a gap, an
 inconclusive or error verdict, or a served (type, layout) in scope without an accepted library
@@ -630,9 +643,13 @@ precondition fails:
   overrides).
 - **Freeze.** The build's last step first checks every published file against its worker's
   record and audit: the bytes on disk have the sha256 the loader accepted, and the record's
-  kernels are the file's solutions. It then writes `libraries.sha256`, `freeze.json` and
-  `FROZEN` and makes the files read-only in place; a mismatch, or a logic file that is not a
-  published library, refuses the freeze and fails the job. `kintsugi_freeze_check` and
+  kernels are the file's solutions. Each worker returns the sha256 of its record, its audit and
+  its published file to the build (`written` in the job record), and the freeze seals a file
+  only with those bytes, so an edit made after the worker finished refuses the freeze. Each
+  file is read once, so what is parsed is what is hashed, and the job record is sealed with
+  the sha256 of the bytes the build wrote. It then writes `libraries.sha256`, `freeze.json`
+  and `FROZEN` and makes the files read-only in place; a mismatch, or a logic file that is not
+  a published library, refuses the freeze and fails the job. `kintsugi_freeze_check` and
   `python3 -m kintsugi.advisor.zeroshot.freeze verify DIR` recompute every hash; read-only
   modes are not relied on.
 - **Timing.** Every library record and the job carry `timing` (`kintsugi.stages/1`): per
@@ -676,9 +693,14 @@ precondition fails:
 - **External trace.** `attest` reviews an `strace -f -y -e trace=%file,%process,chdir,fchdir
   -o TRACE` of the server against the job's deny roots. It refuses a job whose session was not
   traced and a trace that does not show this job: the recorded server process, a process
-  writing the job record, and each library's worker (a descendant of the server) writing its
-  record and exiting. An unreadable line or an unresolvable path makes the review
-  `inconclusive`, never clean.
+  writing the job record, and every worker (a descendant of the server), of a published or a
+  failed library, writing its record and exiting. An unreadable line, an unresolvable path or
+  a descriptor path that is cut off makes the review `inconclusive`, never clean. Relative
+  paths are resolved from the directory the server started in, which the job records; a job
+  that records none leaves them unresolved. `attest` keeps a gzip copy of the trace beside its
+  record (`evaluation/external-audit.trace.gz`); the promotion check reviews that copy against
+  the frozen job again and accepts the record only if the review gives the same record, so it
+  takes as long as the first review.
 
 #### Evaluation methodology
 
@@ -781,7 +803,7 @@ hipblaslt-kintsugi mcp --library-free --evaluation-overrides overrides.json
 Always-on settings (`always_on` of `kintsugi_build_library`, the server's `--always-on JSON` for
 every build of a session, `build_all(always_on=...)`, or the pin and attach options of
 `python3 -m kintsugi.advisor.zeroshot.driver`, see its help) come in two classes. `in_process` pins solution
-parameters (`{"StreamK": 3}`) on every candidate before TensileLite derives it, so legality,
+parameters (`{"StreamK": 3}`, `{"UseDualFMAC": 0}`) on every candidate before TensileLite derives it, so legality,
 MAP-Elites and Origami's ranking see them; every selected kernel is checked to carry the pin as
 the runtime reads it, and a type that refuses the pin fails. `post_selection` (`"shipped"` or a
 list of `Activation`, `UseBias`, `BiasDataTypeList`, `UseScaleAlphaVec`, `UseScaleAB`,
