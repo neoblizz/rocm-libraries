@@ -669,6 +669,20 @@ precondition fails:
   evaluation tools read results and datasets only inside the work directory or an
   `--evaluation-root`. Each also has a CLI (`challenge`, `evaluation methodology|plan|record`,
   `promotion`, and `attest`) under `python3 -m kintsugi.advisor.zeroshot.`.
+- **What an evaluation is held to.** The MCP serves a job only while its directory holds the
+  freeze its build issued, and a session keeps the first plan receipt of a job. The receipt is
+  also retained in `evaluation/receipt.json` (`kintsugi.eval-receipt/1`), before the plan: a
+  plan that is missing or is not the one it names is never replaced or read, and a registered
+  dataset's isolation is derived again from the frozen guards. A results file that repeats a
+  JSON field is refused; a row with a number out of range or a field of a wrong type is named
+  as malformed and not stored. Each ingest (`kintsugi.eval-ingest/2`) names the sha256 of the
+  one before it, and every stored row is validated again when it is read. The summary
+  (`kintsugi.eval-results/3`) names the ingest it evaluates and its sha256 (`ingest_sha256`)
+  and lists every ingest with its status. Keep that digest with the `plan_sha256`: the
+  session, and the `promotion` CLI when it is given both, promote only the plan issued under
+  the first and the latest ingest recorded under the second, so an ingest recorded later by
+  another call is not promoted under an earlier digest. Calls on one job take turns under
+  `evaluation/.lock`, so a record call reports its own ingest.
 - **External trace.** `attest` reviews an `strace -f -y -e trace=%file,%process,chdir,fchdir
   -o TRACE` of the server against the job's deny roots. It refuses a job whose session was not
   traced and a trace that does not show this job: the recorded server process, a process
@@ -957,8 +971,9 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.eval-plan/3` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/2` document that it records with its source and overridden values, with an optional `kintsugi.promotion-bar/1` |
 | `kintsugi.eval-conditions/2` | The `conditions` part of an evaluation plan: the source files read with their digests, the bench client's packed layout, each condition's definition and, per published library, its planned and excluded conditions with the reason and counts |
 | `kintsugi.request-assumptions/1` | The `request_assumptions` part of a job record and of an evaluation plan: what the size model takes a request to be (storage, beta, C equal to D, alpha, workspace), each with the request fields and runtime predicates it stands for |
-| `kintsugi.eval-ingest/1` | One stored set of result rows recorded under a plan |
-| `kintsugi.eval-results/3` | Per-ingest row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest, and the methodology the plan was made with |
+| `kintsugi.eval-receipt/1` | `evaluation/receipt.json`: the freeze digest and the sha256 of the plan that was issued, written before the plan |
+| `kintsugi.eval-ingest/2` | One stored set of result rows recorded under a plan, with its number, the sha256 of the ingest before it and the rows that were not read |
+| `kintsugi.eval-results/3` | Per-ingest sha256, status, row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest, whose number and sha256 it names, and the methodology the plan was made with |
 | `kintsugi.external-audit/2` | The review of an `strace` of the server, bound to the job's freeze |
 | `kintsugi.promotion-check/2` | The advisory promotion check: each gate as `pass`, `fail` or `unavailable` |
 

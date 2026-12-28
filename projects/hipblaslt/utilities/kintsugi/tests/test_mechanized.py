@@ -1388,7 +1388,8 @@ def test_every_ingest_is_kept_and_the_latest_is_the_one_evaluated(tmp_path, monk
     again = _record(server, job, _write(out, _rows(out, receipt)), receipt)
     assert again["status"] == "complete", again["reasons"][:5]
     assert [(item["ingest"], item["reasons"]) for item in again["ingests"]] == [(1, 1), (2, 0)]
-    # results.json is derived: deleting it changes nothing, and the ingests are kept.
+    # results.json is derived: without it the review is the same and the ingests are kept
+    # (the promotion check, which compares the two, then fails).
     (out / "evaluation/results.json").unlink()
     assert evaluation.review(out) == {k: v for k, v in again.items() if k != "job_id"}
     assert sorted(p.name for p in (out / "evaluation/ingests").iterdir()) == [
@@ -1599,9 +1600,9 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
     document["gates"]["sha256"] = evaluation._canonical(document["gates"]["document"])
     document["steps"] = json.loads(original)["steps"]
     path.write_text(json.dumps(document, indent=1) + "\n")
-    with pytest.raises(InvalidArguments, match="not the one issued under this plan_sha256"):
+    with pytest.raises(InvalidArguments, match="not the one issued for this freeze"):
         _record(server, job, _write(out, rows, "resigned"), receipt)
-    with pytest.raises(evaluation.EvaluationError, match="recorded under another plan"):
+    with pytest.raises(evaluation.EvaluationError, match="not the one issued for this freeze"):
         evaluation.review(out)
     promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     assert promotion["gates"]["results"]["status"] == "fail" and not promotion["eligible"]
