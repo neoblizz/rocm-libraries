@@ -36,6 +36,7 @@ from ...SolutionStructs.Problem import _defaultProblemType
 from ...SolutionStructs.Solution import validateParameterTypes
 from ..legality import bypass_reason
 from ..logic_loader import _parse_logic, row_order_reason
+from ..schema import ROW_SCHEME, SOLUTION_SCHEME
 from .catalog import (
     CONTAINERS,
     FieldIndex,
@@ -62,7 +63,7 @@ from .schema import (
 PROFILE = "logic-load"
 # A stored slot is derived inside its whole file, so its certificate has full scope.
 SCOPE = "full"
-ALIASES = ("logic-row-v1", "logic-solution-v1")
+ALIASES = (ROW_SCHEME, SOLUTION_SCHEME)
 STORED, FILE_DEFAULT, GENERATOR_DEFAULT, DERIVED = range(len(ORIGINS))
 INVALID = "TensileLite marked the stored solution invalid"
 # A companion file the loader reads beside a logic file: the table of a MeshBased library.

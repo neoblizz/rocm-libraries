@@ -34,6 +34,8 @@ import re
 from collections.abc import Iterable, Mapping
 
 from .schema import (
+    QUERY_KINDS,
+    REQUEST_STATES,
     SpaceError,
     compact,
     content_hash,
@@ -100,9 +102,7 @@ LAUNCH_RANGE = (1, 255)
 # that matches a template is only a hint.
 RULE_SOURCES = ("call-site", "message")
 # The queries the page reads, and the states of their requests.
-QUERY_KINDS = ("moves", "slice", "why")
 QUERY_MODES = ("fixed", "released")
-REQUEST_STATES = ("accepted", "refused", "normalized", "indeterminate", "unprobed")
 COPIES = ("returned", "unidentified")
 
 
