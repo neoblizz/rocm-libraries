@@ -1,7 +1,12 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""One in-process copy of the scorer's native module per file.
+"""The scorer's native module: where it is found, and one in-process copy of it per file.
+
+``origami-score`` is built with its ``_origami_edit_delta`` module in one directory, so the
+forecast loader (``space.origami.locate``) and the ranking loader
+(``advisor.zeroshot.scoring.native_module``) both look beside the executable. Each then checks
+the interface it needs.
 
 The module registers its types when it is executed, so every caller shares the copy made by
 the first one. Nothing is added to ``sys.modules`` or ``sys.path``.
@@ -11,7 +16,34 @@ import importlib.machinery
 import importlib.util
 from pathlib import Path
 
+MODULE = "_origami_edit_delta"
+# A kernel's reduction (_GlobalAccumulation) as the code the scorer reads. origami-score
+# converts a logic file's reduction with the same table.
+ACCUMULATION = {
+    None: 0,
+    "SingleBuffer": 1,
+    "MultipleBuffer": 2,
+    "MultipleBufferSingleKernel": 3,
+    "PartialsBuffer": 4,
+}
+
 _EXTENSIONS = {}
+
+
+def module_directory(executable):
+    """The directory the scorer module is built into: the one that holds the ``origami-score``
+    file ``executable``, symbolic links resolved."""
+    return Path(executable).resolve().parent
+
+
+def extension_file(directory, suffixes=(".so",)):
+    """The scorer's extension module in ``directory``, or None: the first file in name order
+    of the first of ``suffixes`` that has one."""
+    for suffix in suffixes:
+        found = sorted(Path(directory).glob(f"{MODULE}*{suffix}"))
+        if found:
+            return found[0]
+    return None
 
 
 def extension(path, name):

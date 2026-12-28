@@ -36,9 +36,15 @@ from pathlib import Path
 from tensilelite.Kintsugi.space import evidence as records
 from tensilelite.Kintsugi.space.schema import decode_column, require, untyped
 
-from ..native import extension, is_type_field
+from ..native import (
+    ACCUMULATION,
+    MODULE,
+    extension,
+    extension_file,
+    is_type_field,
+    module_directory,
+)
 
-MODULE = "_origami_edit_delta"
 PRODUCER = "origami"
 BACKEND = "origami-analytical"
 # Namespaces whose fields the scorer reads from the kernel, and from the problem type.
@@ -47,14 +53,6 @@ TYPE_NAMESPACES = ("problem",)
 # Fields that identify a kernel rather than configure it: held equal in both inputs.
 IDENTITY = ("SolutionIndex",)
 LAUNCH = {"launch/GlobalSplitU": "GlobalSplitU", "launch/WorkGroupMapping": "WorkGroupMapping"}
-# The scorer's reduction codes, as origami-score converts them.
-ACCUMULATION = {
-    None: 0,
-    "SingleBuffer": 1,
-    "MultipleBuffer": 2,
-    "MultipleBufferSingleKernel": 3,
-    "PartialsBuffer": 4,
-}
 # TensileLite's data type codes for the names a witness stores; the scorer reads codes.
 DATA_TYPES = {
     "Float": 0,
@@ -268,10 +266,9 @@ def _module_file(place: Path) -> Path | None:
     """The scorer module in one directory: an extension, a package or a source file."""
     if not place.is_dir():
         return None
-    for pattern in (f"{MODULE}*.so", f"{MODULE}*.pyd"):
-        found = sorted(place.glob(pattern))
-        if found:
-            return found[0]
+    found = extension_file(place, (".so", ".pyd"))
+    if found is not None:
+        return found
     if (place / MODULE / "__init__.py").is_file():
         return place / MODULE / "__init__.py"
     if (place / f"{MODULE}.py").is_file():
@@ -316,7 +313,7 @@ def locate(directory: str | os.PathLike | None = None):
         places.append(Path(directory))
     executable = os.environ.get("KINTSUGI_SCORER") or shutil.which("origami-score")
     if executable and Path(executable).is_file():
-        places.append(Path(executable).resolve().parent)
+        places.append(module_directory(executable))
     for place in places:
         found = _module_file(place)
         if found is not None:

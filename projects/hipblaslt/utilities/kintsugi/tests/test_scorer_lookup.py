@@ -1,0 +1,274 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""What the two scorer loaders share, what each keeps, and one rule for the runtime profile.
+
+The forecast loader (``space.origami.locate``) and the ranking loader
+(``advisor.zeroshot.scoring.native_module``) find the module beside ``origami-score`` with one
+step and convert a reduction with one table; each then applies its own interface check. The
+promotion check is asked through the MCP about frozen jobs that recorded each profile status.
+The modules here are stand-ins: no scorer is built or needed.
+"""
+
+import ast
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from kintsugi import native
+from kintsugi.advisor.zeroshot import evaluation, freeze, promotion, provenance, scoring
+from kintsugi.space import origami
+
+from . import zeroshot_fakes as fakes
+from .test_mechanized import BAR, HELP, _attested, _record, _replay, _rows, _write
+
+SCORER = Path(__file__).resolve().parents[5] / "shared" / "origami" / "edit_delta" / "score.py.in"
+
+
+class Module:
+    """A stand-in scorer module with every entry point except ``missing``."""
+
+    def __init__(self, path, missing=(), parity=scoring.RANK_PARITY):
+        self.__file__ = str(path)
+        self.RANK_PARITY = parity
+        self._missing = missing
+
+    def __getattr__(self, name):
+        if name in self._missing or name.startswith("__"):
+            raise AttributeError(name)
+        return lambda *args, **kwargs: None
+
+
+@pytest.fixture
+def executable(tmp_path, monkeypatch):
+    """An ``origami-score`` in a directory of its own, named by ``KINTSUGI_SCORER``."""
+    found = tmp_path.resolve() / "build" / "origami-score"
+    found.parent.mkdir()
+    found.write_text("#!/bin/sh\n")
+    found.chmod(0o755)
+    monkeypatch.setenv("KINTSUGI_SCORER", str(found))
+    return found
+
+
+def build(monkeypatch, executable, tag="cpython-312-x86_64-linux-gnu.so", **options):
+    """Put an extension file beside ``executable`` and make it load as a stand-in module."""
+    path = executable.parent / f"{native.MODULE}.{tag}"
+    path.write_bytes(b"")
+    module = Module(path, **options)
+    monkeypatch.setitem(native._EXTENSIONS, str(path), module)
+    return path, module
+
+
+# --- the shared lookup -----------------------------------------------------------------------
+
+
+def test_both_loaders_load_the_module_beside_the_executable(executable, monkeypatch):
+    path, module = build(monkeypatch, executable)
+    (executable.parent / f"{native.MODULE}.later.so").write_bytes(b"")  # first in name order wins
+    assert native.extension_file(native.module_directory(executable)) == path
+    assert scoring.native_module() == (module, str(path))
+    assert origami.locate() is module
+    # A link to the executable leads to the directory the module was built into.
+    link = executable.parents[1] / "bin" / "origami-score"
+    link.parent.mkdir()
+    link.symlink_to(executable)
+    monkeypatch.setenv("KINTSUGI_SCORER", str(link))
+    assert native.module_directory(link) == executable.parent
+    assert scoring.native_module(str(link)) == scoring.native_module() == (module, str(path))
+    assert origami.locate() is module
+
+
+def test_each_loader_keeps_its_own_interface_check(executable, monkeypatch):
+    # Without a ranking entry point, or of an older binding generation: forecasts only.
+    for lacking in ({"missing": ("rank_picks",)}, {"parity": scoring.RANK_PARITY - 1}):
+        _, module = build(monkeypatch, executable, **lacking)
+        assert origami.locate() is module
+        with pytest.raises(ValueError, match="rebuild origami-score"):
+            scoring.native_module()
+    # Without a forecast entry point: rankings only.
+    path, module = build(monkeypatch, executable, missing=("score_kernels",))
+    assert scoring.native_module() == (module, str(path))
+    with pytest.raises(ValueError, match="score_kernels"):
+        origami.locate()
+
+
+def test_only_the_forecast_loader_takes_a_source_module(executable):
+    source = "def score(*args):\n    return {}\n\n\ndef score_kernels(*args):\n    return {}\n"
+    (executable.parent / f"{native.MODULE}.py").write_text(source)
+    assert all(callable(getattr(origami.locate(), name)) for name in origami.INTERFACE)
+    assert native.extension_file(executable.parent, (".so", ".pyd")) is None
+    with pytest.raises(ValueError, match=f"no {native.MODULE} module beside"):
+        scoring.native_module()
+
+
+def test_only_the_forecast_loader_takes_a_pyd_and_both_take_an_so_first(executable, monkeypatch):
+    pyd, module = build(monkeypatch, executable, tag="cp312-win_amd64.pyd")
+    assert origami.locate() is module
+    with pytest.raises(ValueError, match=f"no {native.MODULE} module beside"):
+        scoring.native_module()
+    # An .so beside it is the one loaded, although its name sorts after the .pyd's.
+    so, other = build(monkeypatch, executable, tag="later.so")
+    assert sorted([so.name, pyd.name]) == [pyd.name, so.name]
+    assert origami.locate() is other
+    assert scoring.native_module() == (other, str(so))
+
+
+def test_without_the_executable_one_loader_has_no_scorer_and_one_says_why(tmp_path, monkeypatch):
+    monkeypatch.setenv("KINTSUGI_SCORER", str(tmp_path / "origami-score"))
+    assert origami.locate() is None
+    with pytest.raises(ValueError, match="is not installed"):
+        scoring.native_module()
+
+
+def test_the_shared_step_is_in_the_source_identity_of_a_job():
+    """The digest a job records, and the coverage cache is keyed by, covers the lookup."""
+    assert Path(native.__file__).resolve() in provenance.source_files()
+
+
+# --- the shared accumulation table -----------------------------------------------------------
+
+
+def test_the_loaders_convert_a_reduction_with_one_table():
+    assert scoring.ACCUMULATION is origami.ACCUMULATION is native.ACCUMULATION
+    codes = {name: code for name, code in native.ACCUMULATION.items() if name is not None}
+    assert sorted(codes.values()) == [1, 2, 3, 4] and native.ACCUMULATION[None] == 0
+    for name, code in native.ACCUMULATION.items():
+        assert scoring.runtime_fields({"_GlobalAccumulation": name})["_GlobalAccumulation"] == code
+        solution, _, _ = origami.inputs({"solution/_GlobalAccumulation": name})
+        assert solution["_GlobalAccumulation"] == code
+    # A name outside the table: no reduction for a ranking, no code for a forecast.
+    for name in ("None", "Unlisted"):
+        assert scoring.runtime_fields({"_GlobalAccumulation": name})["_GlobalAccumulation"] == 0
+        solution, _, _ = origami.inputs({"solution/_GlobalAccumulation": name})
+        assert solution["_GlobalAccumulation"] is None
+
+
+def test_the_table_is_the_one_origami_score_converts_with():
+    if not SCORER.is_file():
+        pytest.skip(f"requires the Origami source {SCORER}")
+    tree = ast.parse(SCORER.read_text(encoding="utf-8"))
+    tables = [
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "ACCUMULATION"
+    ]
+    assert [ast.literal_eval(table) for table in tables] == [native.ACCUMULATION]
+
+
+# --- the runtime profile and promotion -------------------------------------------------------
+
+
+class Profiled:
+    """A stand-in scorer module that builds its profile from a device record of ``kind``."""
+
+    def __init__(self, kind):
+        self.kind = kind
+
+    def profile(self, arch, device, policy):
+        return SimpleNamespace(
+            device={"kind": self.kind, "arch": arch, "name": "stand-in"},
+            hardware={"N_CU": 4},
+            uniform_summation_order=False,
+            num_cus=4,
+            stream_k_scheduling_mode=0,
+            contention_unknown=False,
+        )
+
+    def runtime_profile_source(self, arch, device):
+        return {"constructor": "stand-in"}
+
+
+@pytest.fixture
+def profiles(monkeypatch):
+    """A recorded ``runtime_profile`` of each status the scorer side gives, by status."""
+    monkeypatch.delenv(scoring.DEVICE_ENV, raising=False)
+    modules = (Profiled("properties"), Profiled("nominal"), object())
+    found = {}
+    for module in modules:
+        record = scoring.runtime_profile(module, "arch")
+        found[record["status"]] = record
+    assert sorted(found) == ["nominal", "reported", "unknown"]
+    return found
+
+
+@pytest.fixture
+def session_guard(tmp_path):
+    """An active session guard, as a library-free server runs under one."""
+    with fakes.session(tmp_path) as active:
+        yield active
+
+
+def replay(agree):
+    """The dispatch replay stand-in, on whatever profile the job recorded."""
+    answer = _replay(agree)
+    return lambda arch, logic_file, shapes, profile=None: answer(arch, logic_file, shapes)
+
+
+def test_the_profile_gate_passes_alone_only_for_a_reported_profile(profiles):
+    alone = promotion.profile_gate(profiles["reported"], False)
+    assert alone["status"] == "pass" and alone["detail"] == profiles["reported"]["source"]
+    others = [profiles["nominal"], profiles["unknown"], {}, {"status": "another"}]
+    for profile in others:
+        assert promotion.profile_gate(profile, False)["status"] == "unavailable"
+        replayed = promotion.profile_gate(profile, True)
+        assert replayed["status"] == "pass" and "parity replay passed" in replayed["detail"]
+    for status in ("nominal", "unknown"):
+        for parity in (False, True):
+            detail = promotion.profile_gate(profiles[status], parity)["detail"]
+            assert detail.startswith(f"{status} profile")
+
+
+@pytest.mark.parametrize("status", ["reported", "nominal", "unknown"])
+def test_promotion_always_needs_the_replay_whatever_profile_the_job_recorded(
+    tmp_path, monkeypatch, session_guard, profiles, status
+):
+    complete = fakes.complete_provenance
+
+    def recorded(arch, search=None):
+        """The fake provenance with the scorer probe a real job records."""
+        record = complete(arch, search)
+        record["scorer"]["probe"] = fakes.probe(True, profiles[status])(arch=arch)
+        return record
+
+    monkeypatch.setattr(fakes, "complete_provenance", recorded)
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    frozen = fakes.load(out / freeze.JOB)["provenance"]["scorer"]["probe"]["runtime_profile"]
+    assert frozen == profiles[status]
+    monkeypatch.setattr(evaluation, "predict", replay(agree=True))
+    receipt = plan["plan_sha256"]
+    rows = _write(out, _rows(out, receipt), files=3)
+    assert _record(server, job, rows, receipt)["status"] == "complete"
+
+    def check():
+        return server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+
+    alone = status == "reported"
+    agreed = check()
+    assert agreed["eligible"], agreed["gates"]
+    gate = agreed["gates"]["runtime_profile"]
+    assert agreed["gates"]["parity"]["status"] == gate["status"] == "pass"
+    said = frozen["source"] if alone else f"{status} profile; the parity replay passed"
+    assert gate["detail"] == said
+    # The same job when the replay disagrees with what ran: not eligible, whatever the profile.
+    monkeypatch.setattr(evaluation, "predict", replay(agree=False))
+    refused = check()
+    assert not refused["eligible"] and refused["gates"]["parity"]["status"] == "fail"
+    assert "parity" in refused["blocking"]
+    assert refused["gates"]["runtime_profile"]["status"] == ("pass" if alone else "unavailable")
+    assert ("runtime_profile" in refused["blocking"]) != alone
+
+
+def test_the_capabilities_say_what_promotion_needs_of_each_profile(
+    tmp_path, monkeypatch, session_guard, profiles
+):
+    monkeypatch.setattr(scoring, "architectures", lambda executable=None: ["arch"])
+    monkeypatch.setattr(scoring, "probe_native", fakes.probe(True))
+    report = fakes.server(tmp_path).handlers.call("kintsugi_capabilities", {})
+    needs = report["modes"]["library"]["needs"]
+    assert "promotion always needs a passing parity replay" in needs
+    assert "blocks promotion" not in needs
+    # Each status is named on the side of the profile gate the check puts it on.
+    alone, held = needs.split("without one")
+    for status, profile in profiles.items():
+        passes = promotion.profile_gate(profile, False)["status"] == "pass"
+        assert f"'{status}'" in (alone if passes else held), status

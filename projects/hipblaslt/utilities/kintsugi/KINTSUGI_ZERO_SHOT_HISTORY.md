@@ -416,7 +416,8 @@ baselines.
    and batch counts in any wording, and the effective request sealed in the frozen record.
 3. **Scorer check:** done (`zero_shot_native`, `runtime_profile`). The native `runtime_profile_source`
    reports the record, its kind and the Origami factory; only a `properties` record reads `reported`,
-   so a nominal profile still needs a passing parity replay in the promotion check.
+   so a nominal profile passes the promotion check's `runtime_profile` gate only with a passing
+   parity replay. Every promotion needs that replay to pass (the `parity` gate).
 4. **Freeze record and check:** done (automatic freeze, `kintsugi_freeze_check`). An incomplete job is
    frozen with its verdict; the evaluation plan then needs its reasons acknowledged.
 5. **Certificate targets as fixed defaults in the record:** done (`provenance.certificate_targets`).
