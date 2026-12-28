@@ -5,6 +5,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -665,6 +666,167 @@ class ScoreContract(unittest.TestCase):
             self.assertIn("reads no field", row["detail"])
             self.assertIsNone(row["predicted_delta_pct"])
         self.assertEqual(rows, self.score_logic(encoded(logic)))
+
+    def test_every_tensilelite_type_is_converted_or_refused_by_name(self):
+        native = self.native()
+        rows = [dict(row) for row in native.data_types()]
+        root = Path(__file__).resolve().parents[1]
+        enum = root.parents[1] / "projects/hipblaslt/tensilelite/rocisa/rocisa/include/enum.hpp"
+        if not enum.is_file():
+            self.skipTest("requires TensileLite's type table")
+        body = enum.read_text()
+        body = body[body.index("enum class DataType") :]
+        named = [n.strip() for n in body[body.index("{") + 1 : body.index("}")].split(",")]
+        named = [n for n in named if n and n != "Count" and not n.startswith("None")]
+        # One row per TensileLite type, in its order: the ids are the enum's.
+        self.assertEqual([(row["id"], row["name"]) for row in rows], list(enumerate(named)))
+        origami = (root / "src/origami/types.cpp").read_text()
+        known = set(re.findall(r'case data_type_t::(\w+): return "\1";', origami))
+        self.assertTrue({"Float4", "Float6", "BFloat6", "Int4"} <= known)
+        for row in rows:
+            # A type Origami names converts to it; any other is refused, never None.
+            self.assertEqual(row["origami"], row["name"] if row["name"] in known else None, row)
+            self.assertEqual(row["bits"] is None, row["origami"] is None, row)
+            if row["origami"]:
+                self.assertEqual(row["bits"], round(8 * row["bytes"]), row)
+        mixed = {row["name"]: (row["operand_a"], row["operand_b"]) for row in rows}
+        self.assertEqual(mixed["Float8BFloat8"], ("Float8", "BFloat8"))
+        self.assertEqual(mixed["BFloat8Float8_fnuz"], ("BFloat8_fnuz", "Float8_fnuz"))
+        self.assertEqual(mixed["Float4"], ("Float4", "Float4"))
+        self.assertNotRegex((root / "edit_delta/bindings.cpp").read_text(), r"case \d+:")
+        ids = {row["name"]: row["id"] for row in rows}
+        profile = native.profile("gfx950")
+        kernel = {
+            "macroTile": [64, 64, 1],
+            "depthU": 256,
+            "matrixInstruction": [16, 16, 128, 1],
+            "workGroup": [256, 1, 1],
+            "customMainLoopScheduling": 0,
+            "CUOccupancy": 1,
+            "workGroupMapping": 8,
+            "workGroupMappingXCC": 1,
+            "workGroupMappingXCCGroup": -1,
+            "nonTemporalA": 0,
+            "nonTemporalB": 0,
+            "NonTemporalD": 0,
+            "workspaceSizePerElemC": 0,
+            "globalAccumulation": 0,
+            "globalSplitU": 1,
+            "grvwA": 1,
+            "grvwB": 1,
+            "gwvwD": 1,
+            "VectorWidthA": 1,
+            "VectorWidthB": 1,
+            "LocalSplitU": 1,
+            "DirectToVgprA": False,
+            "DirectToVgprB": False,
+            "DirectToLdsA": False,
+            "DirectToLdsB": False,
+            "WaveGroup": [2, 2],
+            "PrefetchGlobalRead": 2,
+        }
+        shape = {"m": 4096, "n": 4096, "k": 4096, "batch": 1}
+        for a, b in (
+            ("Float4", "Float8"),
+            ("Float8", "Float4"),
+            ("Float6", "BFloat6"),
+            ("BFloat6", "Float6"),
+            ("Float4", "Float4"),
+            ("Float8", "Float8"),
+        ):
+            kind = {
+                "DataType": ids[a],
+                "DataTypeA": ids[a],
+                "DataTypeB": ids[b],
+                "MacDataTypeA": ids[a],
+                "MacDataTypeB": ids[b],
+                "DestDataType": ids["Float"],
+                "DataTypeMXSA": ids["E8"],
+                "DataTypeMXSB": ids["E8"],
+                "MXBlockA": 32,
+                "MXBlockB": 16,
+            }
+            ranked = native.rank_latency(profile, kind, kernel, shape)
+            self.assertEqual((ranked["status"], ranked["mi_known"]), ("ok", True), (a, b, ranked))
+            # The ranking problem carries both operand types and both block sizes.
+            given = native.rank_inputs(profile, kind, kernel, shape)["problem"]
+            self.assertEqual((given["a_dtype"], given["b_dtype"], given["mi_dtype"]), (a, b, a))
+            self.assertEqual((given["a_mx_block_size"], given["b_mx_block_size"]), (32, 16))
+            # A block size is an integer along K; TensileLite normalizes its tile form.
+            for block in ([8, 32], "32", -1):
+                tiled = native.rank_latency(profile, kind | {"MXBlockA": block}, kernel, shape)
+                self.assertNotEqual(tiled["status"], "ok", block)
+                self.assertIn("invalid MXBlockA", tiled["detail"])
+        # Every type field holds an id of the table, whether or not a ranking reads it.
+        fields = ("DataType", "DataTypeA", "DataTypeB", "MacDataTypeA", "MacDataTypeB")
+        fields += (
+            "DestDataType",
+            "ComputeDataType",
+            "F32XdlMathOp",
+            "DataTypeMXSA",
+            "DataTypeMXSB",
+        )
+        for key in fields:
+            for bad in (len(rows), -1, "Float8"):
+                kind = {"DataType": ids["Float8"], "DestDataType": ids["Float"], key: bad}
+                refused = native.rank_latency(profile, kind, kernel, shape)
+                self.assertEqual(refused["status"], "unsupported", (key, bad))
+                self.assertRegex(
+                    refused["detail"],
+                    f"unsupported data type: {key} is not an id of TensileLite's type table",
+                )
+                with self.assertRaisesRegex(ValueError, f"{key} is not an id"):
+                    native.rank_inputs(profile, kind, kernel, shape)
+        # An operand type Origami has no counterpart of (a scale type) is refused by name.
+        for key in ("DataType", "DataTypeA", "DataTypeB", "MacDataTypeA", "DestDataType"):
+            for bad, why in (
+                (ids["E8"], f"TensileLite's E8 \\(id {ids['E8']}\\)"),
+                (ids["E5M3"], "TensileLite's E5M3"),
+            ):
+                kind = {"DataType": ids["Float8"], "DestDataType": ids["Float"], key: bad}
+                refused = native.rank_latency(profile, kind, kernel, shape)
+                self.assertEqual(refused["status"], "unsupported", (key, bad))
+                self.assertRegex(refused["detail"], "unsupported data type: .*" + why)
+                with self.assertRaisesRegex(ValueError, why):
+                    native.rank_inputs(profile, kind, kernel, shape)
+
+    def test_narrow_and_mx_types_are_scored_through_the_cli(self):
+        logic = yaml.safe_load((FIXTURES / "edit_delta.yaml").read_bytes())
+        logic["ArchitectureName"] = "gfx950"
+        logic["DefaultSolution"].update(
+            MatrixInstruction=[16, 16, 128, 1], MacroTile0=64, MacroTile1=64, DepthU=128
+        )
+        logic["DefaultSolution"].pop("MathClocksUnrolledLoop")
+        self.document["arch"] = "gfx950"
+        depth = self.structural("DepthU", 128, 256)
+        self.document["edits"] = [depth]
+        ids = {row["name"]: row["id"] for row in self.native().data_types()}
+        scored = {}
+        for a, b in (("Float4", "Float8"), ("Float8", "Float4"), ("Float6", "BFloat6")):
+            logic["ProblemType"].update(
+                DataType=ids[a],
+                DataTypeA=ids[a],
+                DataTypeB=ids[b],
+                MacDataTypeA=ids[a],
+                MacDataTypeB=ids[b],
+                DestDataType=ids["Float"],
+                MXBlockA=32,
+                MXBlockB=32,
+            )
+            rows = {row["backend"]: row for row in self.score_logic(encoded(logic))}
+            analytical = rows["origami-analytical"]
+            self.assertEqual(analytical["status"], "ok", analytical)
+            self.assertNotEqual(analytical["base_us"], analytical["edit_us"])
+            self.assertEqual(rows["formocast"]["status"], "unsupported", rows["formocast"])
+            self.assertIn("whole-byte types", rows["formocast"]["detail"])
+            scored[a, b] = analytical["base_us"]
+        # The instruction type is operand A's: a 4-bit A is not costed as an 8-bit one.
+        self.assertNotEqual(scored["Float4", "Float8"], scored["Float8", "Float4"])
+        # A scale type is no operand: refused by name, per edit.
+        logic["ProblemType"].update(DataTypeA=ids["E8"])
+        for row in self.score_logic(encoded(logic)):
+            self.assertEqual(row["status"], "unsupported", row)
+            self.assertIn("TensileLite's E8", row["detail"])
 
     def test_structural_refusals_are_per_edit(self):
         logic = yaml.safe_load((FIXTURES / "edit_delta.yaml").read_bytes())

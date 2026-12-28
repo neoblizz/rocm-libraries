@@ -170,9 +170,10 @@ GAPS = [
         "activation is none: it must be gelu",
     ),
     (
-        {"conditions__padded_batch_strides__arguments": f"{STRIDES} --batch_count 2"},
+        # a batch stated after the timing command's own is the one the client reads
+        {"conditions__padded_batch_strides__arguments": f"{STRIDES} --batch_count 1"},
         "padded_batch_strides",
-        "--batch_count is stated twice",
+        "the command states batch 1; the case is planned at batch",
     ),
     ({"conditions__beta__arguments": "--alpha 2"}, "beta", "alpha is 2.0, not the 1.0"),
     ({"conditions__beta__arguments": "--beta 0.5"}, "beta", "c_equals_d is False: it must be True"),
@@ -188,9 +189,12 @@ GAPS = [
         "beta is 0.5, not the 0.0 of the library's base request",
     ),
     (
-        {"conditions__beta__arguments": "--beta 1 --beta 2 --c_equal_d"},
-        "beta",
-        "--beta is stated twice",
+        {
+            "conditions__padded_leading_dimensions__arguments": "--lda {lda} --lda {lda} "
+            "--ldb {ldb} --ldc {ldc} --ldd {ldd}"
+        },
+        "padded_leading_dimensions",
+        "--lda is stated twice: the client would hold both values",
     ),
     ({"conditions__beta__arguments": "--bet 1 --c_equal_d"}, "beta", "--bet abbreviates --beta"),
     # a placeholder the arguments ignore
@@ -268,14 +272,20 @@ def test_a_timing_command_must_state_the_batch_of_each_case(tmp_path, monkeypatc
 def test_a_base_command_may_state_the_client_defaults(tmp_path, monkeypatch):
     command = TIMING.replace("{condition}", "--beta 0 --alpha 1 {condition}")
     _, _, out, plan = _plan(tmp_path, monkeypatch, changes={"steps__timing__command": command})
-    # beta and alpha are now stated twice for their own conditions, and nothing else is wrong
-    assert plan["label"] == "diagnostic"
-    assert sorted(reason.split(": ")[1] for reason in plan["diagnostic_reasons"]) == [
-        "alpha_host_scalar",
-        "beta",
-        "c_differs_from_d",
-    ]
-    assert all("is stated twice" in reason for reason in plan["diagnostic_reasons"])
+    # a condition that states beta or alpha after them is read with its own value
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    timing = _document(out)["steps"]["timing"]
+    beta = next(e for e in timing if e.get("condition") == "beta")
+    assert "--beta 0 --alpha 1 --beta 0.5 --c_equal_d" in beta["options"]
+    assert beta["request"] == {"beta": 0.5, "c_equals_d": True}
+    alpha = next(e for e in timing if e.get("condition") == "alpha_host_scalar")
+    assert alpha["options"].endswith("--alpha 2.0") and alpha["request"] == {"alpha": 2.0}
+    # placed before them, the command's own statement is the later one: not the condition
+    early = TIMING.replace("{condition}", "{condition} --beta 0 --alpha 1")
+    _, _, _, plan = _plan(
+        tmp_path / "early", monkeypatch, changes={"steps__timing__command": early}
+    )
+    assert "methodology: beta: beta is 0.0: it must be nonzero" in plan["diagnostic_reasons"]
 
 
 @pytest.mark.parametrize(
@@ -775,7 +785,10 @@ def test_a_registered_dataset_is_disclosed_by_counts_only(tmp_path, monkeypatch)
     }
     assert found["outside_both"] == 2
     text = (out / "evaluation/plan.json").read_text()
-    assert "SENTINEL" not in text and "224" not in text.split('"dataset"')[1]
+    shown = text.split('"dataset"')[1]
+    for own in (plan["dataset"]["path"], plan["dataset"]["sha256"]):
+        shown = shown.replace(own, "")  # the file's path and digest can hold any digits
+    assert "SENTINEL" not in text and "224" not in shown
     assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
     # the disclosure is part of the plan that was issued: the plan still holds
     check = evaluation.freeze_module.verify(out)

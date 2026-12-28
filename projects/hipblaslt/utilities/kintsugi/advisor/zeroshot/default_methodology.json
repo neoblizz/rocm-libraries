@@ -1,12 +1,12 @@
 {
  "schema": "kintsugi.eval-methodology/2",
  "name": "hipblaslt-bench out-of-box timing",
- "version": 1,
- "description": "How the product team times GEMMs with hipblaslt-bench, as far as it is documented: one process per case with the out-of-box heuristic, trig_float data, rotating buffers and a warm-up as long as the timed batch. Paths are relative to projects/hipblaslt. A status of inferred marks what no document states.",
+ "version": 2,
+ "description": "How the product team times GEMMs with hipblaslt-bench, as far as it is documented: one process per case with the out-of-box heuristic, trig_float data, rotating buffers and a warm-up as long as the timed batch. Paths are relative to projects/hipblaslt. A status of inferred marks what no document states. The conditions are the run-time conditions whose bench arguments a document states. A condition that is absent, or whose entry lacks a parameter, has no documented value: a plan names it, and an override states it.",
  "steps": {
   "timing": {
-   "command": "env -u HIPBLASLT_TUNING_FILE -u TENSILE_SOLUTION_SELECTION_METHOD -u TENSILE_PREDICTION_LIB HIPBLASLT_TENSILE_LIBPATH={library_dir} hipblaslt-bench -m {m} -n {n} -k {k} --batch_count {batch} --transA {trans_a} --transB {trans_b} --a_type {a_type} --b_type {b_type} --c_type {c_type} --d_type {d_type} --compute_type {compute_type} --alpha 1 --beta 0 --initialization {initialization} --algo_method heuristic --requested_solution 1 --rotating {rotating_buffer} {icache_flush} {gpu_timer} --cold_iters {warmup_iterations} --iters {iterations} --print_kernel_info",
-   "source": "Reconstructed; the product launch command is not published. One hipblaslt-bench process per problem with a fixed iteration count is how the nightly runs (TESTING.md, Performance and Benchmarking Testing). Every flag is in the bench's option table (clients/bench/src/client.cpp). The product run records hold alpha 1, beta 0 and the heuristic's first solution on every row, which are also the bench's defaults for --algo_method and --requested_solution. HIPBLASLT_TENSILE_LIBPATH selects the library (docs/conceptual/hipblaslt-clients.rst). The command clears three variables first. With HIPBLASLT_TUNING_FILE set the bench changes its defaults and flushes the instruction cache without --flush (clients/bench/src/client.cpp), so the recorded icache_flush would not describe the run. TENSILE_SOLUTION_SELECTION_METHOD and TENSILE_PREDICTION_LIB change which solution the library selects (tensilelite/src/Debug.cpp); the earlier out-of-box evaluation cleared both (KINTSUGI_ZERO_SHOT.md, section 5.3).",
+   "command": "env -u HIPBLASLT_TUNING_FILE -u TENSILE_SOLUTION_SELECTION_METHOD -u TENSILE_PREDICTION_LIB HIPBLASLT_TENSILE_LIBPATH={library_dir} hipblaslt-bench -m {m} -n {n} -k {k} --batch_count {batch} --transA {trans_a} --transB {trans_b} --a_type {a_type} --b_type {b_type} --c_type {c_type} --d_type {d_type} --compute_type {compute_type} --alpha 1 --beta 0 --initialization {initialization} --algo_method heuristic --requested_solution 1 --rotating {rotating_buffer} {icache_flush} {gpu_timer} --cold_iters {warmup_iterations} --iters {iterations} --print_kernel_info {condition}",
+   "source": "Reconstructed; the product launch command is not published. One hipblaslt-bench process per problem with a fixed iteration count is how the nightly runs (TESTING.md, Performance and Benchmarking Testing). Every flag is in the bench's option table (clients/bench/src/client.cpp). The product run records hold alpha 1, beta 0 and the heuristic's first solution on every row, which are also the bench's defaults for --algo_method and --requested_solution. {condition} is empty in a base case and holds the arguments of a run-time condition otherwise (the conditions section). It comes last: the bench gives an option stated again its later value (clients/bench/include/program_options.hpp), so a condition that states --beta replaces the --beta 0 written here. HIPBLASLT_TENSILE_LIBPATH selects the library (docs/conceptual/hipblaslt-clients.rst). The command clears three variables first. With HIPBLASLT_TUNING_FILE set the bench changes its defaults and flushes the instruction cache without --flush (clients/bench/src/client.cpp), so the recorded icache_flush would not describe the run. TENSILE_SOLUTION_SELECTION_METHOD and TENSILE_PREDICTION_LIB change which solution the library selects (tensilelite/src/Debug.cpp); the earlier out-of-box evaluation cleared both (KINTSUGI_ZERO_SHOT.md, section 5.3).",
    "status": "inferred",
    "note": "{library_dir} is the directory the setting library_dirs gives the entry's side: the two sides of a case differ in nothing else. Some product run records hold the two selector variables set; an override of this command sets them."
   },
@@ -16,6 +16,86 @@
    "source": "The freeze writes libraries.sha256 from the published logic files (utilities/kintsugi/advisor/zeroshot/freeze.py), and the earlier evaluations re-checked the frozen list this way before building from it (KINTSUGI_ZERO_SHOT.md, section 5). No product document describes this step.",
    "status": "inferred",
    "note": "Run in the job directory. It checks the frozen logic files only and passes without a built library: which library a timing process loaded is shown by what the setting load_evidence describes, on each side. The result row lists the sha256 of every logic file the zero-shot side was built from."
+  }
+ },
+ "conditions": {
+  "beta": {
+   "arguments": "--beta 1 --c_equal_d",
+   "source": "The bench's option table (clients/bench/src/client.cpp): --beta is the scalar beta, and --c_equal_d stores C and D in the same memory. The value 1 is the nonzero beta of the bench inputs in the tree: geko writes beta 1.0 when a nonzero beta is asked for (utilities/geko/geko/bench/log.py), and the bench commands of docs/how-to/how-to-use-hipblaslt-offline-tuning.rst state --beta 1.000000. No product run record holds a nonzero beta.",
+   "status": "inferred",
+   "note": "A nonzero beta whose result overwrites C."
+  },
+  "c_differs_from_d": {
+   "arguments": "--beta 1",
+   "source": "The bench's option table (clients/bench/src/client.cpp): --beta is the scalar beta; without --c_equal_d the bench keeps C and D in separate memory. The value 1 is the nonzero beta of the bench inputs in the tree: geko writes beta 1.0 when a nonzero beta is asked for (utilities/geko/geko/bench/log.py), and the bench commands of docs/how-to/how-to-use-hipblaslt-offline-tuning.rst state --beta 1.000000. No product run record holds a nonzero beta.",
+   "status": "inferred",
+   "note": "A nonzero beta with C read from memory of its own."
+  },
+  "c_equals_d": {
+   "arguments": "--c_equal_d",
+   "source": "The bench's option table (clients/bench/src/client.cpp): --c_equal_d, a switch, stores C and D in the same memory. Beta stays the 0 of the timing command, so C is not read.",
+   "status": "documented"
+  },
+  "bias": {
+   "arguments": "--bias_vector --bias_type {bias_type} --bias_source {bias_source}",
+   "source": "The bench's option table (clients/bench/src/client.cpp) and docs/conceptual/hipblaslt-clients.rst: --bias_vector applies a bias vector, --bias_type names its precision and --bias_source chooses its source (a, b or d).",
+   "status": "documented",
+   "note": "One entry for every bias type a library lists: {bias_type} is the bench's name of the type and {bias_source} the library's bias source, both read from the frozen library's header."
+  },
+  "activation": {
+   "arguments": "--activation_type {activation}",
+   "source": "The bench's option table (clients/bench/src/client.cpp) and docs/conceptual/hipblaslt-clients.rst: --activation_type takes none, gelu, relu, swish or clamp.",
+   "status": "documented",
+   "note": "One entry for every activation a library admits: {activation} is the bench's name that requests it (swish for the library's silu). An activation the bench does not forward to the library gets no case."
+  },
+  "padded_leading_dimensions": {
+   "arguments": "--lda {lda} --ldb {ldb} --ldc {ldc} --ldd {ldd}",
+   "source": "The bench's option table (clients/bench/src/client.cpp): --lda, --ldb, --ldc and --ldd are the leading dimensions of A, B, C and D; the bench raises a smaller one to the stored row count (clients/common/src/hipblaslt_arguments.cpp). No document states a padding to time: the nightly's problems use the natural minimum stride, and the padded-stride problems of the smaller product set are not in this tree (TESTING.md, How many sizes we measure). The parameter is therefore not set here.",
+   "status": "documented",
+   "note": "Each placeholder is the stored row count plus parameters.padding, in elements. Without that parameter a plan names this condition as unstated: an override gives conditions.padded_leading_dimensions.parameters.padding, a positive integer."
+  },
+  "padded_batch_strides": {
+   "arguments": "--stride_a {stride_a} --stride_b {stride_b} --stride_c {stride_c} --stride_d {stride_d}",
+   "source": "The bench's option table (clients/bench/src/client.cpp): --stride_a to --stride_d are the strides of a strided batch, at the least the second dimension times the leading dimension; the bench raises a smaller one to that (clients/common/src/hipblaslt_arguments.cpp). No document states a padding to time: the nightly's problems use the natural minimum stride, and the padded-stride problems of the smaller product set are not in this tree (TESTING.md, How many sizes we measure). The parameter is therefore not set here.",
+   "status": "documented",
+   "note": "Timed on sizes whose batch is above 1, at the batch count of the timing command. Each placeholder is the matrix size plus parameters.padding, in elements. Without that parameter a plan names this condition as unstated: an override gives conditions.padded_batch_strides.parameters.padding, a positive integer."
+  },
+  "general_batched": {
+   "arguments": "--batch_mode 1",
+   "source": "The bench's option table (clients/bench/src/client.cpp): --batch_mode, 0 = strided batched GEMM, 1 = general batched GEMM. docs/how-to/how-to-general-batched-gemm.rst runs the bench with --batch_mode 1.",
+   "status": "documented",
+   "note": "Timed on sizes whose batch is above 1, at the batch count of the timing command."
+  },
+  "alpha_vector": {
+   "arguments": "--scaleAlpha_vector",
+   "source": "The bench's option table (clients/bench/src/client.cpp) and docs/conceptual/hipblaslt-clients.rst: --scaleAlpha_vector, a switch, applies the scaleAlpha vector.",
+   "status": "documented"
+  },
+  "alpha_device_scalar": {
+   "arguments": "--device_scalar_alpha",
+   "source": "The bench's option table (clients/bench/src/client.cpp): --device_scalar_alpha, a switch, reads alpha as one scalar from device memory (CHANGELOG.md: one FP32 value; beta stays on the host).",
+   "status": "documented"
+  },
+  "scale_ab_scalar": {
+   "arguments": "--scaleA 1 --scaleB 1",
+   "source": "The bench's option table (clients/bench/src/client.cpp) and docs/conceptual/hipblaslt-clients.rst: --scaleA and --scaleB take the scaling format of A and of B, 0 = none, 1 = scalar, 2 = vector.",
+   "status": "documented"
+  },
+  "scale_ab_vector": {
+   "arguments": "--scaleA 2 --scaleB 2",
+   "source": "The bench's option table (clients/bench/src/client.cpp) and docs/conceptual/hipblaslt-clients.rst: --scaleA and --scaleB take the scaling format of A and of B, 0 = none, 1 = scalar, 2 = vector. clients/scripts/performance/problems/matmul_probset2_bench.yaml times scaleA 2 with scaleB 2.",
+   "status": "documented"
+  },
+  "scale_cd": {
+   "arguments": "--scaleC 1 --scaleD 1",
+   "source": "The bench's option table (clients/bench/src/client.cpp) and docs/conceptual/hipblaslt-clients.rst: --scaleC and --scaleD take the scaling format of C and of D, 0 = none, 1 = scalar.",
+   "status": "documented"
+  },
+  "workspace": {
+   "arguments": "--workspace {workspace_bytes}",
+   "source": "The bench's option table (clients/bench/src/client.cpp) and docs/conceptual/hipblaslt-clients.rst: --workspace sets a fixed workspace size in bytes instead of the memory hipBLASLt manages. No document states a size to time, so the parameter is not set here.",
+   "status": "documented",
+   "note": "{workspace_bytes} is parameters.workspace_bytes, a size below the runtime's cap for a split reduction. Without that parameter a plan names this condition as unstated: an override gives conditions.workspace.parameters.workspace_bytes, a positive integer."
   }
  },
  "settings": {
@@ -108,6 +188,12 @@
    "value": "the SolutionUID that --print_kernel_info prints for the launched solution",
    "source": "clients/bench/src/client.cpp: --print_kernel_info prints the solution, the kernel name, the solution index and the SolutionUID. The earlier evaluations mapped each run's UID to its library.",
    "status": "documented"
+  },
+  "condition_sizes": {
+   "value": 1,
+   "source": "No product document times a run-time condition, so none says on how many sizes. One is the least that shows, for each condition a library admits, which kernel serves it and how fast.",
+   "status": "inferred",
+   "note": "Each condition is timed on that many of the library's fresh challenge sizes that fit it, in draw order, on both sides. These cases enter no promotion criterion: they are summarized apart."
   },
   "aggregation": {
    "value": "geomean",

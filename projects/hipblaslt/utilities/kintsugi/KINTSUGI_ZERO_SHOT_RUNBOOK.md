@@ -69,7 +69,8 @@ capability fields and `coverage.covered` below instead.
 Configure `shared/origami` with CMake and
 `-DORIGAMI_BUILD_EDIT_DELTA_CLI=ON`. Point `KINTSUGI_SCORER` at the `origami-score` executable;
 `native_module` loads the first sorted `_origami_edit_delta*.so` beside it and refuses one older than
-`RANK_PARITY = 4`.
+`RANK_PARITY = 5`. The scorer build reads TensileLite's type table from
+`projects/hipblaslt/tensilelite/rocisa` (`-DORIGAMI_TENSILELITE_ROCISA_DIR` elsewhere).
 
 ---
 
@@ -284,9 +285,10 @@ python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> \
 - The command prints a `diagnostic:` line for each reason the plan is only diagnostic. An
   incomplete freeze (step 7 prints its verdict) is one, and is planned only when `--acknowledge`
   gives the JSON list of the verdict's reasons, verbatim. A run-time condition the libraries
-  admit and the methodology does not state is another: the default methodology states none yet,
-  so a plan made from it alone is diagnostic until an override or a replacement states them (the
-  README's "Evaluation methodology" section). Nothing in a diagnostic plan is promotable.
+  admit and the methodology does not state is another: the default methodology leaves a few
+  conditions unstated (the README's "Evaluation methodology" section lists them), so a plan made
+  from it alone is diagnostic until an override states them. Nothing in a diagnostic plan is
+  promotable.
 
 ---
 

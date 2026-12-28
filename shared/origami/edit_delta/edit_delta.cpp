@@ -46,6 +46,10 @@ Formocast::HardwareConstants simulated_device(const hardware_t& hardware) {
 
 double simulation(const problem_t& problem, const hardware_t& hardware, config_t config) {
   const auto constants = simulated_device(hardware);
+  // Formocast sizes operands in whole bytes.
+  for (auto type : {problem.a_dtype, problem.b_dtype, problem.d_dtype, problem.mi_dtype})
+    if (datatype_to_bits(type) % 8)
+      throw std::invalid_argument("unsupported data type: Formocast models whole-byte types");
   const auto& params   = config.tensile();
   if (params.global_split_u > 1 && params.global_accumulation != 2 &&
       params.global_accumulation != 3)
@@ -92,8 +96,9 @@ void validate(const problem_t& problem, const hardware_t& hardware, const config
   for (auto axis : {problem.size.m, problem.size.n, problem.size.k, problem.batch})
     if (!axis || axis > std::numeric_limits<int>::max() / 16)
       throw std::invalid_argument("invalid problem dimensions");
+  // Every type Origami sizes is modelled, the 4- and 6-bit ones included.
   for (auto type : {problem.a_dtype, problem.b_dtype, problem.d_dtype, problem.mi_dtype})
-    if (datatype_to_bits(type) < 8) throw std::invalid_argument("unsupported data type");
+    if (datatype_to_bits(type) <= 0) throw std::invalid_argument("unsupported data type");
   for (auto layout : {problem.a_transpose, problem.b_transpose})
     if (layout != transpose_t::N && layout != transpose_t::T)
       throw std::invalid_argument("invalid operand layout");

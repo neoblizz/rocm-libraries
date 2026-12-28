@@ -506,8 +506,8 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 - **Time budget.** A library build models until 60% of `time_budget_s` (default 600 seconds),
   chooses until 80% and spends the rest writing and checking. A build cut short still checks
   and writes what it selected, if anything, and says what stopped it.
-- **All data types.** A library request for "all data types" (or `all_types: true`, with no
-  type named) builds one library per input type whose pool the architecture's logic holds:
+- **All data types on a normal server.** A request for "all data types" (or `all_types: true`,
+  with no input type named) tries the input types in the architecture's logic.
   FP32, FP64, TF32, FP16, BF16, INT8, FP8, BF8, the two mixed 8-bit pairs, FP6, BF6 and FP4 are
   each tried as a one-type request would be. `kintsugi_parse_request` lists the types it will
   build and why the others are not served; when it serves none, it asks why instead of
@@ -628,6 +628,7 @@ document states it) or `override` (set by an override that gave no source).
 | `library_dirs` | `evaluation/libraries/zero-shot` and `evaluation/libraries/baseline` | inferred | The library directory each side's command names, relative to the job directory. The two sides of a case differ in nothing else |
 | `load_evidence` | a description | inferred | What each side's run records of the library it loads: one launch with `HIPBLASLT_LOG_LEVEL=4`, whose log names the directory, and the digests of that directory |
 | `uid_capture` | a description | documented | Where the launched SolutionUID comes from: the lines `print_kernel_info` adds |
+| `condition_sizes` | `1` | inferred | On how many of a library's fresh challenge sizes each run-time condition is timed. No document says; one is the least that shows which kernel serves a condition and how fast |
 | `aggregation` | `geomean` | documented | Per case the baseline's time over the zero-shot time; across the fresh cases the geometric mean |
 
 The timing command also holds alpha 1, beta 0 and the heuristic's first solution (the product
@@ -644,9 +645,20 @@ classes.
 Run-time conditions (beta, bias, activation, padded layouts and so on) are a third section of
 the document, `conditions`: the arguments of each condition, placed at `{condition}` of the
 timing command, with the optional settings `condition_sizes` and `request_capture`. The
-default states none yet, and its command states alpha 1 and beta 0 itself, so a plan made
-from the default alone is `diagnostic`: it names every condition the libraries admit and the
-methodology does not state. Stating them is an override or a replacement.
+default states the conditions whose bench arguments a document gives: a nonzero beta with C
+and D together or apart, C and D together, a bias of each listed type, each activation, an
+alpha vector or device scalar, a general batch and operand scaling. Switches and enumerated
+values come from the bench's option table; the nonzero beta is 1, as geko's bench input and
+the tuning how-to write it. The command keeps its own alpha 1 and beta 0: the bench reads an
+option stated again with its later value, so the arguments of a condition, placed last,
+count.
+
+No document gives a value for three conditions, and the default leaves them unstated: a host
+alpha other than 1 (`alpha_host_scalar` has no entry), the padding of leading dimensions and
+batch strides (their entries hold the arguments and no `parameters.padding`) and the size of
+a small workspace (`parameters.workspace_bytes`). A plan made from the default alone names
+each of them in `diagnostic_reasons` and is `diagnostic` until an override states them, for
+example `{"conditions": {"padded_leading_dimensions": {"parameters": {"padding": N}}}}`.
 
 The library-load proof has two parts. Its command checks the frozen logic files against
 `libraries.sha256`; it passes without a built library. Which library a timing process loaded
