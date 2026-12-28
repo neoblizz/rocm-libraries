@@ -546,20 +546,24 @@ toolchain failed; a failing assembler stops the enumeration instead of excluding
 zero-shot libraries never serve them, so none counts as covered.
 
 MX block scaling and the types with a 4- or 6-bit input are enumerated as cases
-(`advisor/zeroshot/mx.py`): a problem type whose inputs are MX matrix classes, a layout, a block
-scale mode or none per operand and a storage order per operand, all taken from TensileLite's
-validators and the hipBLASLt API. Each case gets one verdict per stage: API and backend routing,
-generation, assembly, scoring, loader, publication and launch. Generation meets the requirements
-the generator states for a probe kernel, keeps every attempt, and names what remains with its
-source line; launch is a GPU stage and is reported as not run with the `hipblaslt-bench` problem
-arguments that would establish it. A case whose CPU stages all pass is served: the build
+(`advisor/zeroshot/mx.py`): a problem type with an MX matrix class on either input, a layout, a
+block scale mode or none per operand and a storage order per operand, all taken from
+TensileLite's validators and the hipBLASLt API (`mx_api.json` is the copy of the API tables; a
+test compares it with the sources). Each case gets one verdict per stage: API and backend
+routing, generation, assembly, scoring, loader, publication and launch. Generation searches every
+scale format, matrix instruction and kernel writer, meets the requirements the generator states
+in each way it allows, keeps every attempt, and names what remains with its source line. Scoring
+passes only when the scorer build ranks the kernel and reports the case's MX block sizes among
+its inputs. Launch is a GPU stage and is reported as not run, with the request, the backend
+setting and the `hipblaslt-bench` arguments where the bench can make the request (otherwise the
+bench argument check in the way). A case whose CPU stages all pass is served: the build
 synthesizes one library for it (listed under `mx_libraries`), and the gate requires that library,
 checking its MX header fields and every solution's `MXScaleFormat`. A gap or inconclusive MX case
 fails the gate like any other. `python3 -m kintsugi.advisor.zeroshot.mx` prints the MX report of
-an architecture, or one case's full verdict with every attempt (see its `--help`). Today the
-served cases are
-the 8-bit types on gfx950 in TN with pre-swizzled E8/32 scales; the 4-bit cases there and every
-gfx1250 case assemble and load but wait for the scorer to represent them.
+an architecture, or one case's full verdict with every attempt (see its `--help`). With a scorer
+build that does not report its MX inputs no case is served: the 8-bit cases on gfx950 in TN with
+pre-swizzled E8/32 scales, the 4-bit cases there and most gfx1250 cases assemble, load and pass
+the gate, and wait for the scorer to represent them (`KINTSUGI_ZERO_SHOT.md` §3.1 has the counts).
 
 A build records its scope (`scope.json`, and `scope` in `zero-shot-job.json`, schema 3) before
 it synthesizes, and gates itself against the matrix (`coverage` in its result): a gap, an
