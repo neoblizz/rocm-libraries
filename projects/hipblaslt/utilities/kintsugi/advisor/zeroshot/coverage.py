@@ -910,23 +910,28 @@ def _compute_matrix(arch, progress):
     return rows
 
 
+def _shared(kind, memo, arch, compute, progress):
+    """``memo[arch]``, enumerated once for all callers that ask meanwhile (``discovery.once``).
+    A CoverageError is every waiting caller's answer too."""
+    from . import discovery
+
+    return discovery.once(
+        kind, memo, arch, lambda: _cached(kind, arch, compute), progress, CoverageError
+    )
+
+
 def matrix(arch, progress=None):
     """The problem-type matrix of ``arch``: every candidate with its verdicts, in table order."""
-    if arch not in _MATRIX:
-        _MATRIX[arch] = _cached("matrix", arch, lambda: _compute_matrix(arch, progress))
-    return _MATRIX[arch]
+    return _shared("matrix", _MATRIX, arch, lambda: _compute_matrix(arch, progress), progress)
 
 
 def variant_rows(arch, progress=None):
-    if arch not in _VARIANTS:
+    def compute():
+        if progress:
+            progress(f"probing scaled, MX and converted-input variants on {arch}")
+        return variants(arch, matrix(arch))
 
-        def compute():
-            if progress:
-                progress(f"probing scaled, MX and converted-input variants on {arch}")
-            return variants(arch, matrix(arch))
-
-        _VARIANTS[arch] = _cached("variants", arch, compute)
-    return _VARIANTS[arch]
+    return _shared("variants", _VARIANTS, arch, compute, progress)
 
 
 # --- jobs ----------------------------------------------------------------------------------

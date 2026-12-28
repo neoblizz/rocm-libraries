@@ -239,7 +239,10 @@ hand.
 - For a type served in NN, each other layout re-derives and assembles NN's kind of kernel
   (`_same_kernel`). It falls back to a full probe only if that fails.
 - A full `Synthesis` per layout pushed gfx1201 past 20 minutes. The matrix now takes about 8 min of CPU on
-  gfx1201 and about 2.5 min on gfx942. It is cached per process only.
+  gfx1201 and about 2.5 min on gfx942. It is kept per process, and on disk with `--coverage-cache`.
+- Callers that ask for the same architecture at the same time share one enumeration (`discovery.once`):
+  the first computes and the others wait. A `CoverageError` answers every waiting caller; after any
+  other failure, such as a cancelled job, a waiting caller enumerates for itself.
 
 **Variants never served** (`variants`):
 
