@@ -551,9 +551,10 @@ enumerated keys give the *forms* a request can carry on top of a type, named in 
 operand or both, as the API's compute modes reach them), int4 weights, swizzled inputs, `AmaxD`,
 grouped GEMM, aux output, the gradient epilogues, a peer D and fused A2A. With `variants`, each
 form of each served type is probed in every layout: `scoped` (a kernel assembles), `refused`,
-`unreachable` (the API cannot request it there) or `unresolved`, counted per class.
-`architecture_complete` is true only if every supported form also has an accepted library that
-admits it; a job builds base types only, so today it is false.
+`unreachable` (the API cannot request it there) or `unresolved`, each with its reason, counted
+per class. `architecture_complete` is true only if every expected form has a verdict, none is
+unresolved, and every supported form has an accepted library that admits it; a job builds base
+types only, so today it is false.
 
 A build records its scope (`scope.json`, and `scope` in `zero-shot-job.json`, schema 3) before
 it synthesizes, and gates itself against the matrix (`coverage` in its result): a gap, an
