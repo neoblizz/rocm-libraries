@@ -23,11 +23,10 @@ LABELS = ("a", harness.REFUSE_ALL, "b")  # 12 libraries; every "refused" one fai
 LAYOUTS = ("NN", "NT", "TN", "TT")
 
 
-def _builds(tmp_path, monkeypatch, counts, failures="", helpers=0, labels=LABELS, tag=""):
+def _builds(tmp_path, monkeypatch, counts, failures=None, helpers=0, labels=LABELS, tag=""):
     """``{count: (result, completions)}`` of one job per worker count."""
     harness.install(monkeypatch, labels)
-    monkeypatch.setenv(harness.FAILURES_ENV, failures)
-    monkeypatch.setenv(harness.HELPERS_ENV, str(helpers))
+    harness.steer(monkeypatch, helpers, failures)
     found = {}
     for workers in counts:
         completions = []
@@ -44,7 +43,7 @@ def _rows(result):
 
 
 def test_records_are_the_same_for_any_worker_count(tmp_path, monkeypatch):
-    builds = _builds(tmp_path, monkeypatch, (1, 3, 12), failures="b NT=raise")
+    builds = _builds(tmp_path, monkeypatch, (1, 3, 12), failures={"b NT": "raise"})
     reference = harness.comparable(builds[1][0])
     for workers, (result, _) in builds.items():
         assert harness.comparable(result) == reference, workers
@@ -62,7 +61,7 @@ def test_records_are_the_same_for_any_worker_count(tmp_path, monkeypatch):
 
 
 def test_stage_records_cover_the_job_and_every_library(tmp_path, monkeypatch):
-    result, _ = _builds(tmp_path, monkeypatch, (2,), failures="b NT=raise")[2]
+    result, _ = _builds(tmp_path, monkeypatch, (2,), failures={"b NT": "raise"})[2]
     timing = result["timing"]
     assert timing["schema"] == "kintsugi.stages/1"
     names = [stage["stage"] for stage in timing["stages"]]
@@ -90,7 +89,9 @@ def test_stage_records_cover_the_job_and_every_library(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("workers", [1, 12])
 def test_a_worker_that_dies_after_publishing_leaves_no_library(tmp_path, monkeypatch, workers):
-    result, _ = _builds(tmp_path, monkeypatch, (workers,), failures="a TN=die-published")[workers]
+    result, _ = _builds(tmp_path, monkeypatch, (workers,), failures={"a TN": "die-published"})[
+        workers
+    ]
     root = tmp_path / f"w{workers}h0" / "job"
     # The dead worker's file is on disk, without a record or an audit ...
     withdrawn = sorted(path.name for path in (root / "withdrawn-audit").iterdir())
@@ -113,7 +114,7 @@ def test_a_worker_that_dies_after_publishing_leaves_no_library(tmp_path, monkeyp
     "then fails, and which ones that are depends on the worker count",
 )
 def test_a_worker_that_dies_fails_the_same_libraries_for_any_worker_count(tmp_path, monkeypatch):
-    builds = _builds(tmp_path, monkeypatch, (1, 12), failures="a TN=die")
+    builds = _builds(tmp_path, monkeypatch, (1, 12), failures={"a TN": "die"})
     assert harness.comparable(builds[12][0]) == harness.comparable(builds[1][0])
 
 
@@ -164,7 +165,7 @@ def test_a_failed_helper_fails_the_batch_whatever_else_it_held(failing, error):
 
 
 def test_a_failed_helper_fails_its_library_the_same_for_any_helper_count(tmp_path, monkeypatch):
-    labels, failures = ("a", "b"), "a NT=derive-raise;b TN=derive-die"
+    labels, failures = ("a", "b"), {"a NT": "derive-raise", "b TN": "derive-die"}
     builds = {
         helpers: _builds(tmp_path, monkeypatch, (4,), failures, helpers, labels)[4][0]
         for helpers in (1, 2, 4)
@@ -189,8 +190,12 @@ def test_a_failed_helper_fails_its_library_the_same_for_any_helper_count(tmp_pat
         f"{harness.ARCH}_Stub_a_{layout}.yaml" for layout in ("NN", "TN", "TT")
     ]
     # A derivation that raises fails the library the same way without helpers.
-    alone = _builds(tmp_path, monkeypatch, (4,), "a NT=derive-raise", 0, labels, "raise-")[4][0]
-    helped = _builds(tmp_path, monkeypatch, (4,), "a NT=derive-raise", 2, labels, "raise-")[4][0]
+    alone = _builds(tmp_path, monkeypatch, (4,), {"a NT": "derive-raise"}, 0, labels, "raise-")[4][
+        0
+    ]
+    helped = _builds(tmp_path, monkeypatch, (4,), {"a NT": "derive-raise"}, 2, labels, "raise-")[4][
+        0
+    ]
     assert harness.comparable(alone) == harness.comparable(helped)
 
 

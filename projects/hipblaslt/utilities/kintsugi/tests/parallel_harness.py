@@ -5,12 +5,12 @@
 such jobs.
 
 Use ``install`` then ``build``; compare runs with ``comparable``. The stub runs in spawned
-processes, so tests steer it through the environment, which they inherit:
+processes, so tests steer it through ``STUB_ENV``, which they inherit (``steer`` sets it):
 
-- ``FAILURES_ENV``: ``"label layout=how"`` items joined by ``;``. ``raise`` and ``die`` fail
-  the library's worker before it publishes, ``die-published`` ends it right after it
-  published, ``derive-raise`` and ``derive-die`` fail one derivation of the library.
-- ``HELPERS_ENV``: the number of processes that derive beside each library's worker. With
+- ``failures``: ``{"label layout": how}``. ``raise`` and ``die`` fail the library's worker
+  before it publishes, ``die-published`` ends it right after it published, ``derive-raise``
+  and ``derive-die`` fail one derivation of the library.
+- ``helpers``: the number of processes that derive beside each library's worker. With
   helpers, a failing derivation fails in a helper process, not in the worker.
 
 Everything here must stay importable by a spawned process.
@@ -39,8 +39,7 @@ from . import zeroshot_fakes
 
 ARCH = "gfx1201"
 REAL_WORKER = driver._worker
-FAILURES_ENV = "KINTSUGI_TEST_STUB_FAILURES"
-HELPERS_ENV = "KINTSUGI_TEST_STUB_HELPERS"
+STUB_ENV = "KINTSUGI_TEST_STUB"  # JSON: {"helpers": count, "failures": {"label layout": how}}
 REFUSE_ALL = "refused"  # a label whose every candidate the stub refuses
 DIE, RAISE = 97, 98  # values of ``a`` that end the deriving process, or raise in it
 DELAY_S = 0.002
@@ -185,14 +184,16 @@ def derivation_record(oracle, batches):
     return {"requests": requests, "rows": rows, "refusals": refusals, "derived": oracle.derived}
 
 
-def failures():
-    """``{(label, layout): how}`` from ``FAILURES_ENV``."""
-    found = {}
-    for item in filter(None, os.environ.get(FAILURES_ENV, "").split(";")):
-        task, how = item.rsplit("=", 1)
-        label, layout = task.rsplit(" ", 1)
-        found[(label, layout)] = how
-    return found
+def steer(monkeypatch, helpers=0, failures=None):
+    """Set ``STUB_ENV`` for the stub processes started from now on."""
+    monkeypatch.setenv(STUB_ENV, json.dumps({"helpers": helpers, "failures": failures or {}}))
+
+
+def steering():
+    """``(helpers, {(label, layout): how})`` from ``STUB_ENV``."""
+    found = json.loads(os.environ.get(STUB_ENV) or "{}")
+    failures = {tuple(task.rsplit(" ", 1)): how for task, how in found.get("failures", {}).items()}
+    return found.get("helpers", 0), failures
 
 
 def synthesize(
@@ -214,7 +215,7 @@ def synthesize(
     stages = stages or stages_module.Stages()
     stages.lap("setup")
     oracle = HelperStubOracle(arch, {"label": label, "layout": layout})
-    oracle.start(int(os.environ.get(HELPERS_ENV, "0")))
+    oracle.start(steering()[0])
     try:
         return _synthesize(
             oracle, arch, label, layout, out_dir, targets, seed, generations, offspring, stages
@@ -269,7 +270,7 @@ def _synthesize(
         "seed_legal": len(kernels),
         "seed_refused": sum(refusals.values()),
     }
-    how = failures().get((label, layout))
+    how = steering()[1].get((label, layout))
     if how == "die":
         os._exit(70)
     if how == "raise":
