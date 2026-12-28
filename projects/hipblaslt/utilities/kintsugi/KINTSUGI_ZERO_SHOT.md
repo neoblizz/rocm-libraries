@@ -739,7 +739,7 @@ against 1–12 in the 12-25 baseline.
   - **Caveat:** the runtime's AI includes beta, so with beta ≠ 0 a size near a band edge can route to the
     neighbouring band. The dispatch replays (`dispatched_train` on train; `regret_on` on the held-out,
     adversarial and final test sizes) admit a kernel only inside its band, as the emitted library does.
-    The validation sizes are not replayed: `choose_bands` routes them by each candidate partition and
+    The validation sizes go through neither: `choose_bands` routes them by each candidate partition and
     compares that with the unbanded order (`fallback_validation`). The best-member reference ignores the
     bands, so for a banded library the dispatch loss includes what the routing gives up.
 
