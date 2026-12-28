@@ -864,9 +864,10 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.library-free-audit/1` | Paths checked by Python's audit hook in a library-free session, including attempts it denied (`library-free-audit.json`) |
 | `kintsugi.zero-shot-freeze/1` | `freeze.json`: digests of the published libraries, the job record and each library's record and audit |
 | `kintsugi.challenge-manifest/2` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/1`, the architecture and the freeze's list digest |
-| `kintsugi.eval-plan/2` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/1` document, with an optional `kintsugi.promotion-bar/1` |
+| `kintsugi.eval-methodology/2` | The steps and settings of an evaluation, each with a source and a status: the shipped default, an overridden copy of it or a replacement |
+| `kintsugi.eval-plan/3` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/2` document that it records with its source and overridden values, with an optional `kintsugi.promotion-bar/1` |
 | `kintsugi.eval-ingest/1` | One stored set of result rows recorded under a plan |
-| `kintsugi.eval-results/2` | Per-ingest row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest |
+| `kintsugi.eval-results/3` | Per-ingest row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest, and the methodology the plan was made with |
 | `kintsugi.external-audit/2` | The review of an `strace` of the server, bound to the job's freeze |
 | `kintsugi.promotion-check/2` | The advisory promotion check: each gate as `pass`, `fail` or `unavailable` |
 
@@ -893,7 +894,8 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_LIBRARY_FREE` | Any value but empty or `0` starts the MCP server library-free (`--library-free`) |
 | `KINTSUGI_COVERAGE_CACHE` | Directory of the on-disk zero-shot coverage matrix (`--coverage-cache`) |
 | `KINTSUGI_EVALUATION_ROOT` | Directories (`:`-separated) the MCP evaluation tools may read results and datasets from (`--evaluation-root`) |
-| `KINTSUGI_EVALUATION_METHODOLOGY`, `KINTSUGI_EVALUATION_OVERRIDES` | JSON files with the MCP server's own evaluation methodology and its changes to it (`--evaluation-methodology`, `--evaluation-overrides`) |
+| `KINTSUGI_EVALUATION_METHODOLOGY` | A JSON file with the MCP server's own evaluation methodology, instead of the shipped default (`--evaluation-methodology`) |
+| `KINTSUGI_EVALUATION_OVERRIDES` | A JSON file with the entries the MCP server changes in its evaluation methodology (`--evaluation-overrides`) |
 | `KINTSUGI_DENY_PATHS` | More directories (`:`-separated) a library-free run must never read, such as earlier output trees |
 | `KINTSUGI_WORK_DIR` | The MCP server's work directory when `--work-dir` is not given (default: `kintsugi-mcp`) |
 | `KINTSUGI_CACHE_DIR` | Where the advisor caches its logic-file index (default: `XDG_CACHE_HOME`, else `~/.cache`) |
