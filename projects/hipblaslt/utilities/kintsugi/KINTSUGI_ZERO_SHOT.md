@@ -675,8 +675,9 @@ the MCP answers.
   kernel) get weight 0, are excluded from the train and held-out means and quantiles, and are counted
   separately as `uncovered`. The hunt assigns them regret 1. A size the frontier serves but S does not
   stays inside the statistics at regret 1.
-- In the records, the top-level `train_regret` comes from selection (best member), while
-  `rounds[].train_regret` and the certificate's train fields come from the replay.
+- In the records, the top-level `train_regret` is the final selection's own figure: best-member regret
+  for MI, routed regret for MAC (the kernel `runtime_pick` launches, or the band's kernel when bands are
+  used). `rounds[].train_regret` and the certificate's train fields come from the replay.
 
 **Regret is relative to the best frontier kernel under the same model.** It is not relative to hardware
 peak, shipped kernels or the true optimum. The model has no absolute calibration, so a ratio within one
@@ -736,9 +737,11 @@ against 1–12 in the 12-25 baseline.
     efficiency 0.806303 → 0.819870 and validation worst regret 0.767837 → 0.724548. Run 7 fp32 NT used
     15 bands. Run 8 used none.
   - **Caveat:** the runtime's AI includes beta, so with beta ≠ 0 a size near a band edge can route to the
-    neighbouring band. Both dispatch replays (`dispatched_train` on train, `regret_on` on every other
-    split) admit a kernel only inside its band, as the emitted library does. The best-member reference
-    ignores the bands, so for a banded library the dispatch loss includes what the routing gives up.
+    neighbouring band. The dispatch replays (`dispatched_train` on train; `regret_on` on the held-out,
+    adversarial and final test sizes) admit a kernel only inside its band, as the emitted library does.
+    The validation sizes are not replayed: `choose_bands` routes them by each candidate partition and
+    compares that with the unbanded order (`fallback_validation`). The best-member reference ignores the
+    bands, so for a banded library the dispatch loss includes what the routing gives up.
 
 ### 3.8 Statistics and certificates of the final set
 
@@ -834,10 +837,13 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
      ties or rejected kernels decided the order. That was the run 4 narrow-read failure.
 2. **Train regret** (`dispatched_train`): the same dispatched regret on train.
    - **[changed by `57f7586ac69`]** The training replay originally ignored the AI bands of a banded MAC
-     library (§3.7) and ranked its kernels by the fallback order alone, so the certified train regret
-     was not that of the emitted library: it could fail on sizes the bands serve well, or pass on sizes
-     the band's kernel does not admit. The per-round train regret recorded for a banded library before
-     this change is that fallback-order figure; the top-level `train_regret` already followed the bands.
+     library (§3.7): it used the runtime's order without the band mask, so the certified train regret
+     was not that of the emitted library. It could fail on sizes the bands serve well, or pass on sizes
+     the band's kernel does not admit. A per-round train regret recorded for a banded library before
+     this change is that unmasked figure. With the mask, the final round's train regret of a banded
+     library equals the top-level `train_regret` (the same selection on the same sizes); earlier rounds
+     certify earlier selections. The verdict decides whether the rounds stop, so the change can also
+     move the round at which a banded library's search stops, and with it the kernels it emits.
 3. **Hunt** (§3.9).
 4. **Verdict** (`certificate_verdict`): it fails, listing the reasons it checks, on any of:
    - an empty train or held-out split;
