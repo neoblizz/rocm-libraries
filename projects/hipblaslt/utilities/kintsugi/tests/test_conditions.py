@@ -1,0 +1,596 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""The catalog of run-time conditions: derived from the runtime, the client and a library's
+header, pinned to those sources, and checked against the request a command states."""
+
+import re
+from pathlib import Path
+
+import pytest
+from kintsugi.advisor import models
+from kintsugi.advisor.zeroshot import conditions
+
+from . import zeroshot_fakes as fakes
+
+SIZE = {"m": 10, "n": 20, "k": 30, "batch": 1}
+
+
+@pytest.fixture(autouse=True)
+def _fresh_sources():
+    conditions.clear_cache()
+    yield
+    conditions.clear_cache()
+
+
+def _statuses(header, kernels=()):
+    return {row["condition"]: row for row in conditions.for_library(header, list(kernels))}
+
+
+REAL_TEXT = conditions._text.__wrapped__
+
+
+def _patched(monkeypatch, edits):
+    """Serve edited source text: ``edits`` maps a source name to a function of its text."""
+    monkeypatch.setattr(
+        conditions, "_text", lambda name: edits.get(name, lambda text: text)(REAL_TEXT(name))
+    )
+    conditions.clear_cache()
+
+
+# --- the catalog is derived, and pinned to its sources ---------------------------------------
+
+
+def test_every_runtime_predicate_and_client_option_is_classified():
+    assert conditions.unclassified() == {"predicates": [], "options": []}
+    predicates, options = conditions.runtime_predicates(), conditions.bench_options()
+    other = [name for names in conditions.OTHER_PREDICATES.values() for name in names.split()]
+    assert len(other) == len(set(other)) and set(other) <= set(predicates)  # none stale
+    assert not [name for name in other if predicates[name]["reads"]]  # none in two classes
+    stated = conditions.request_options()
+    rest = [name for names in conditions.OTHER_OPTIONS.values() for name in names.split()]
+    assert len(rest) == len(set(rest)) and set(rest) | stated == set(options)
+    assert not stated & set(rest)
+    # every predicate type string in the header was parsed, whatever its indentation
+    text = conditions._text("predicates")
+    assert len(re.findall(r"static\s+std::string\s+Type\(\)", text)) == len(predicates)
+
+
+PREDICATE = (
+    "\n{indent}struct Fresh : public Predicate_CRTP<Fresh, X>\n{indent}{{\n"
+    '{indent}    static std::string Type()\n{indent}    {{\n{indent}        return "{name}";\n'
+    "{indent}    }}\n{body}{indent}}};\n"
+)
+
+
+@pytest.mark.parametrize("indent", ["", "        ", "            ", "\t"])
+def test_a_new_predicate_is_reported_at_any_indentation(monkeypatch, indent):
+    added = PREDICATE.format(indent=indent, name="FreshCheck", body="")
+    _patched(monkeypatch, {"predicates": lambda text: text + added})
+    assert conditions.unclassified()["predicates"] == ["FreshCheck"]
+
+
+def test_a_new_option_is_reported_in_any_option_group(monkeypatch):
+    first = lambda text: text.replace(  # noqa: E731
+        '("version"',
+        '("fresh_option",\n         value<int>(&x),\n         "new")\n\n        ("version"',
+    )
+    _patched(monkeypatch, {"bench": first})
+    assert conditions.unclassified()["options"] == ["fresh_option"]
+    second = lambda text: text + (  # noqa: E731
+        '\n    more.add_options()\n        ("late_option", bool_switch(&y), "another group");\n'
+    )
+    _patched(monkeypatch, {"bench": second})
+    assert conditions.unclassified()["options"] == ["late_option"]
+    assert conditions.bench_options()["late_option"]["flag"] is True
+
+
+def test_a_predicate_that_reads_a_request_property_joins_its_condition(monkeypatch):
+    body = (
+        "                bool operator()(P const& problem) const\n                {\n"
+        "                    return problem.d().strides()[1] > 0;\n                }\n"
+    )
+    added = PREDICATE.format(indent="  ", name="PaddedOnly", body=body)
+    _patched(monkeypatch, {"predicates": lambda text: text + added})
+    assert "PaddedOnly" in conditions.predicate_reads("storage")
+    assert conditions.unclassified()["predicates"] == []
+    assert any(
+        "PaddedOnly" in item
+        for item in conditions.definitions()["padded_leading_dimensions"]["predicates"]
+    )
+
+
+def test_an_accessor_in_a_comment_or_a_string_is_not_a_read(monkeypatch):
+    body = '                // problem.beta() is not read\n                const char* s = ".strides()";\n'
+    added = PREDICATE.format(indent="    ", name="Quiet", body=body)
+    _patched(monkeypatch, {"predicates": lambda text: text + added})
+    assert conditions.runtime_predicates()["Quiet"]["reads"] == []
+
+
+def test_the_conditions_cover_every_request_property_the_runtime_reads():
+    names = {condition.name for condition in conditions.conditions()}
+    required = {
+        "beta",
+        "c_differs_from_d",
+        "c_equals_d",
+        "bias",
+        "padded_leading_dimensions",
+        "padded_batch_strides",
+        "general_batched",
+        "alpha_host_scalar",
+        "alpha_device_scalar",
+        "alpha_vector",
+    }
+    assert required <= names
+    # the batch count is an axis of the challenge sizes, and its predicates read a size
+    assert "batch" not in names
+    sizes = next(v for k, v in conditions.OTHER_PREDICATES.items() if k.startswith("sizes"))
+    assert {"BatchSizeEqual", "BatchSizeMultiple"} <= set(sizes.split())
+    activations = conditions.bench_activations()
+    assert {
+        f"activation_{item['activation'] or name}" for name, item in activations.items()
+    } <= names
+    varied = {condition.reads for condition in conditions.conditions()}
+    assert set(conditions.ACCESSORS) <= varied  # no request property without a condition
+    definitions, options = conditions.definitions(), conditions.bench_options()
+    for condition in conditions.conditions():
+        found = definitions[condition.name]
+        assert found["predicates"], condition.name  # a runtime predicate reads it
+        assert set(condition.options) <= set(options), condition.name  # the client states it
+        assert all(re.search(r":\d+\)$", item) for item in found["predicates"] + found["options"])
+        assert condition.varies() <= set(conditions.FIELDS), condition.name
+    assert set(conditions.MODEL_FIELDS) <= models.REQUEST_FIELDS
+
+
+def test_stride_assertions_and_alpha_modes_come_from_their_sources():
+    from tensilelite.Contractions import ASSERT_DIM_MAP_PREDICATES
+
+    assertions = conditions.stride_assertions()
+    assert assertions == {k: v for k, v in ASSERT_DIM_MAP_PREDICATES.items() if "Stride" in k}
+    assert set(assertions.values()) <= set(conditions.predicate_reads("storage"))
+    assert set(assertions) == set(models.STRIDE_ASSERTIONS)  # the size model evaluates each
+    modes = conditions.alpha_modes()
+    assert modes["request_modes"] == [0, 1, 2, 4] and modes["host_modes"] == [0, 1, 4]
+    vectors = [c.name for c in conditions.conditions() if c.name.startswith("alpha_vector")]
+    assert vectors == ["alpha_vector", "alpha_vector_mode_2"]  # one per vector bit of the mask
+
+
+def test_the_host_copies_are_pinned_to_the_host_source():
+    # a library-free session is denied the host's directory: the catalog carries copies
+    facts = conditions.host_facts()
+    assert facts["vector_mode"] == conditions.HOST_VECTOR_MODE
+    for epilogue, activation in conditions.HOST_ACTIVATIONS.items():
+        assert facts["activations"][epilogue] == activation, epilogue
+    switch = r"case hipblaslt_activation_type::\w+:\s*epilogue\[i\]\s*=\s*HIPBLASLT_EPILOGUE_(\w+);"
+    found = re.findall(switch, conditions._text("bench_cases"))
+    forwarded = {epilogue for epilogue in found if "BIAS" not in epilogue}
+    assert forwarded <= set(conditions.HOST_ACTIVATIONS)  # every epilogue the client sets
+    assert conditions.HOST_SOURCE not in conditions.SOURCES.values()
+
+
+def test_the_catalog_reads_nothing_a_library_free_session_is_denied(tmp_path):
+    with fakes.session(tmp_path):
+        conditions.clear_cache()
+        found = conditions.catalog([("a", "NN", fakes.HEADER, [], None)])
+        request, problems = conditions.request_of("bench --beta 1", SIZE, "NN", fakes.HEADER)
+    assert found["counts"]["planned"] > 0 and not problems and request["beta"] == 1
+    with fakes.session(tmp_path), pytest.raises(conditions.CatalogError, match="may not read"):
+        conditions.host_facts()
+
+
+def test_a_new_alpha_vector_bit_becomes_a_condition(monkeypatch):
+    wider = lambda text: text.replace(
+        "ScaleAlphaVecVectorMask      = 0x3", "ScaleAlphaVecVectorMask = 0xb"
+    )  # noqa: E731
+    _patched(monkeypatch, {"alpha_modes": wider})
+    assert conditions.alpha_modes()["request_modes"] == [0, 1, 2, 8, 4]
+    row = _statuses(fakes.HEADER)["alpha_vector_mode_8"]
+    assert row["status"] == "excluded" and "host sets only modes [0, 1, 4]" in row["reason"]
+
+
+def test_the_client_options_carry_their_defaults_and_kinds():
+    options = conditions.bench_options()
+    assert options["beta"]["default"] == 0.0 and options["alpha"]["default"] == 1.0
+    assert (
+        options["batch_count"]["default"] == 1 and options["activation_type"]["default"] == "none"
+    )
+    assert options["c_equal_d"] == dict(options["c_equal_d"], flag=True, default=False)
+    # A value<bool> option is a switch too: the client's parser sets it without an argument.
+    assert options["any_stride"]["flag"] is True and options["any_stride"]["default"] is False
+    assert options["flush"]["flag"] is True and options["print_kernel_info"]["flag"] is True
+    assert options["lda"]["default"] is None and options["workspace"]["default"] is None
+    assert conditions._codes("batch_mode") == {0: "strided", 1: "general"}
+    assert conditions._codes("scaleA")[1] == "scalar" and conditions._codes("scaleA")[2] == "vector"
+    assert conditions._listed("bias_source") == ["a", "b", "d"]
+    assert "default" in conditions._listed("bias_type")
+
+
+def test_the_activations_follow_the_client_switch_and_the_host():
+    from tensilelite.Activation import ActivationType
+
+    names = conditions.bench_activations()
+    assert names["swish"]["activation"] == "silu" and names["relu"]["activation"] == "relu"
+    assert "none" not in names
+    # the client accepts sigmoid by name and its epilogue switch never forwards it
+    assert names["sigmoid"] == {"activation": None, "forwarded": None}
+    forwarded = {name for name, item in names.items() if item["forwarded"]}
+    assert forwarded == {"relu", "gelu", "swish", "clamp"}
+    cases = conditions._text("bench_cases").splitlines()
+    assert all(f"::{name}:" in cases[names[name]["forwarded"] - 1] for name in forwarded)
+    admitted = conditions.library_activations(fakes.HEADER)
+    assert set(admitted) <= set(ActivationType.lookup) and "none" not in admitted
+    assert conditions.library_activations(fakes.PLAIN_HEADER) == []
+    assert conditions.library_activations(dict(fakes.HEADER, ActivationType="relu")) == ["relu"]
+
+
+def test_an_activation_the_client_starts_to_forward_becomes_planned(monkeypatch):
+    row = _statuses(fakes.HEADER)["activation_sigmoid"]
+    assert row["status"] == "excluded" and "never forwards it" in row["reason"]
+    assert row["evidence"] == {"client": conditions.SOURCES["bench_cases"]}
+    forward = lambda text: text.replace(  # noqa: E731
+        "                case hipblaslt_activation_type::clamp:\n"
+        "                    epilogue[i]    = HIPBLASLT_EPILOGUE_CLAMP_EXT;",
+        "                case hipblaslt_activation_type::sigmoid:\n"
+        "                    epilogue[i]    = HIPBLASLT_EPILOGUE_SIGMOID;\n"
+        "                    break;\n"
+        "                case hipblaslt_activation_type::clamp:\n"
+        "                    epilogue[i]    = HIPBLASLT_EPILOGUE_CLAMP_EXT;",
+        1,
+    )
+    _patched(monkeypatch, {"bench_cases": forward})
+    assert conditions.bench_activations()["sigmoid"]["activation"] == "sigmoid"
+    assert _statuses(fakes.HEADER)["activation_sigmoid"]["status"] == "planned"
+
+
+def test_the_client_layout_rule_is_pinned_to_its_source(monkeypatch):
+    assert conditions.client_layout()["strides_kept_with"] == "any_stride"
+    assert conditions.stored(SIZE, "TN") == models.stored_shape(10, 20, 30, True, False)
+    changed = lambda text: text.replace(
+        "raise(ldc[i], M[i]);", "raise(ldc[i], N[i]);"
+    )  # noqa: E731
+    _patched(monkeypatch, {"bench_layout": changed})
+    with pytest.raises(conditions.CatalogError, match="layout rule changed"):
+        conditions.request_of("bench", SIZE, "NN")
+
+
+def test_a_missing_source_is_an_error_not_an_empty_catalog(monkeypatch):
+    monkeypatch.setattr(conditions, "PROJECT", Path("/nonexistent"))
+    with pytest.raises(conditions.CatalogError, match="ContractionProblemPredicates.hpp"):
+        conditions.runtime_predicates()
+
+
+# --- the request a command makes the client issue --------------------------------------------
+
+
+def test_a_command_without_client_options_issues_the_default_request():
+    request, problems = conditions.request_of("fakebench --size 1x2x3 --lib x", SIZE, "NN")
+    assert not problems and set(request) == set(conditions.FIELDS)
+    assert request["beta"] == 0 and request["alpha"] == 1 and request["alpha_source"] == "host"
+    assert request["c_equals_d"] is False  # the client's default: C and D apart
+    assert request["bias"] is False and request["activation"] == "none" and request["batch"] == 1
+    assert request["batch_layout"] == "strided" and request["workspace_bytes"] is None
+    assert (request["lda"], request["ldb"], request["ldc"], request["ldd"]) == (10, 30, 10, 10)
+    assert (request["stride_a"], request["stride_d"]) == (10 * 30, 10 * 20)
+    transposed, _ = conditions.request_of("bench", SIZE, "TC")
+    assert (transposed["lda"], transposed["ldb"]) == (30, 20)
+
+
+def test_stated_options_are_read_with_the_clients_own_layout_rule():
+    request, problems = conditions.request_of(
+        "bench --beta=0.5 --c_equal_d --alpha 2 --batch_count 3 --lda 4 --ldb 64 --stride_a 0 "
+        "--activation_type swish --bias_vector --bias_type f32_r --workspace 4096",
+        SIZE,
+        "NN",
+    )
+    assert not problems
+    assert request["beta"] == 0.5 and request["c_equals_d"] is True and request["alpha"] == 2
+    assert request["lda"] == 10 and request["ldb"] == 64  # raised to the stored rows; kept above
+    assert request["stride_a"] == 300 and request["stride_b"] == 64 * 20  # raised to packed
+    assert request["activation"] == "silu" and request["bias_type"] == "f32_r"
+    assert request["batch"] == 3 and request["workspace_bytes"] == 4096
+    kept, problems = conditions.request_of(
+        "bench --any_stride true --stride_a 0 --stride_b 1 --stride_c 2 --stride_d 3", SIZE, "NN"
+    )
+    assert not problems and [kept[f"stride_{o}"] for o in "abcd"] == [0, 1, 2, 3]
+    assert conditions.request_of("bench --any_stride 1 --stride_a 5", SIZE, "NN")[1] == [
+        f"--any_stride is stated without --stride_{o}" for o in "bcd"
+    ]
+    default, _ = conditions.request_of("bench --bias_vector", SIZE, "NN", fakes.HEADER)
+    assert default["bias_type"] == "f16_r"  # the default bias type is the library's D type
+
+
+@pytest.mark.parametrize(
+    "command, words",
+    [
+        ("bench --beta 1 --beta 2", "--beta is stated twice"),
+        ("bench --bet 1", "--bet abbreviates --beta: state the option in full"),
+        ("bench --beta", "--beta has no value"),
+        ("bench --beta one", "--beta one is not a value of the option"),
+        ("bench --activation_type tanh", "--activation_type tanh is not a value of the client"),
+        ("bench --activation_type sigmoid", "does not forward --activation_type sigmoid"),
+        ("bench --scaleA 3", "--scaleA 3 is not scalar or vector scaling"),
+        ("bench --device_scalar_alpha --scaleAlpha_vector", "are both stated"),
+        ("bench --beta '1", "the command does not parse"),
+    ],
+)
+def test_a_command_that_misstates_an_option_is_a_problem(command, words):
+    assert any(words in problem for problem in conditions.request_of(command, SIZE, "NN")[1])
+
+
+def _check(name, arguments, header=fakes.HEADER, size=SIZE, layout="NN", command="bench {c}"):
+    by_name = {c.name: c for c in conditions.conditions(header)}
+    return conditions.check_case(
+        by_name.get(name), command.replace("{c}", arguments), size, layout, header
+    )[1]
+
+
+@pytest.mark.parametrize(
+    "name, arguments",
+    [
+        ("beta", "--beta 0.5 --c_equal_d"),
+        ("c_differs_from_d", "--beta 2"),
+        ("c_equals_d", "--c_equal_d"),
+        ("bias_f32_r", "--bias_vector --bias_type f32_r"),
+        ("bias_f16_r", "--bias_vector"),  # the default type is the D type
+        ("activation_silu", "--activation_type swish"),
+        ("padded_leading_dimensions", "--lda 13 --ldb 33 --ldc 13 --ldd 13"),
+        ("alpha_host_scalar", "--alpha 2"),
+        ("alpha_vector", "--scaleAlpha_vector"),
+        (None, ""),
+        (None, "--beta 0 --alpha 1 --batch_count 1"),  # the defaults, stated
+    ],
+)
+def test_a_command_that_states_the_condition_and_nothing_else_is_accepted(name, arguments):
+    assert _check(name, arguments) == []
+
+
+@pytest.mark.parametrize(
+    "name, arguments, words",
+    [
+        ("beta", "--beta 0 --c_equal_d", "beta is 0.0: it must be nonzero"),
+        ("beta", "--beta 0.5", "c_equals_d is False: it must be True"),
+        ("c_differs_from_d", "--beta 0.5 --c_equal_d", "c_equals_d is True: it must be False"),
+        ("alpha_host_scalar", "--alpha 1", "alpha is 1.0: it must be not 1"),
+        ("activation_relu", "--activation_type none", "activation is none: it must be relu"),
+        ("activation_relu", "--activation_type gelu", "activation is gelu: it must be relu"),
+        ("bias_f32_r", "--bias_vector", "bias_type is f16_r: it must be f32_r"),
+        ("bias_f32_r", "--bias_type f32_r", "bias is False: it must be True"),
+        ("bias_f16_r", "--bias_vector --bias_source a", "bias_source is a: it must be d"),
+        ("padded_leading_dimensions", "--lda 13 --ldb 30 --ldc 13 --ldd 13", "ldb is 30"),
+        (
+            "padded_leading_dimensions",
+            "--lda 4 --ldb 4 --ldc 4 --ldd 4",
+            "lda is 10: it must exceed",
+        ),
+        ("beta", "--beta 0.5 --c_equal_d --bias_vector", "bias is True, not the False"),
+        ("bias_f16_r", "--bias_vector --alpha 3", "alpha is 3.0, not the 1.0"),
+        ("beta", "--beta 0.5 --c_equal_d --batch_count 4", "states batch 4; the case is planned"),
+        (None, "--beta 0.5", "beta is 0.5, not the 0.0 of the library's base request"),
+        (None, "--c_equal_d", "c_equals_d is True, not the False"),
+        ("activation_relu", "--activation_type relu --activation_type relu", "stated twice"),
+    ],
+)
+def test_a_command_that_states_another_request_is_named(name, arguments, words):
+    problems = _check(name, arguments)
+    assert any(words in problem for problem in problems), problems
+
+
+def test_batch_and_stride_cases_are_checked_at_their_planned_batch():
+    batched = dict(SIZE, batch=4)
+    assert _check("batch", "--batch_count 4", size=batched) == []
+    assert (
+        "states batch 1; the case is planned at batch 4"
+        in _check("batch", "--batch_count 1", size=batched)[0]
+    )
+    strides = "--batch_count 2 --stride_a 305 --stride_b 605 --stride_c 205 --stride_d 205"
+    assert _check("padded_batch_strides", strides, size=dict(SIZE, batch=2)) == []
+    packed = strides.replace("305", "300")
+    problems = _check("padded_batch_strides", packed, size=dict(SIZE, batch=2))
+    assert problems == ["stride_a is 300: it must exceed the packed 300"]
+    # the base command may bind the batch itself; the condition must then not restate it
+    bound = _check("batch", "", size=batched, command="bench --batch_count 4 {c}")
+    assert bound == []
+    twice = _check("batch", "--batch_count 4", size=batched, command="bench --batch_count 4 {c}")
+    assert twice == ["--batch_count is stated twice"]
+
+
+def test_case_values_come_from_the_catalog_and_the_parameters():
+    by_name = {c.name: c for c in conditions.conditions(fakes.HEADER)}
+    values = conditions.case_values(
+        by_name["padded_leading_dimensions"], SIZE, "TN", {"padding": 3}
+    )
+    assert values == {"lda": 33, "ldb": 33, "ldc": 13, "ldd": 13}  # A is stored K x M under T
+    values = conditions.case_values(by_name["padded_batch_strides"], SIZE, "NN", {"padding": 5})
+    # the batch is the size's own: the catalog supplies the strides only
+    assert "batch" not in values and values["stride_a"] == 10 * 30 + 5
+    assert conditions.case_values(by_name["activation_silu"], SIZE, "NN", {}) == {
+        "activation": "swish"  # the client's name for the silu activation
+    }
+    assert conditions.case_values(by_name["bias_f32_r"], SIZE, "NN", {}) == {
+        "bias_type": "f32_r",
+        "bias_source": "d",
+    }
+    assert conditions.case_values(by_name["workspace"], SIZE, "NN", {"workspace_bytes": 9}) == {
+        "workspace_bytes": 9
+    }
+
+
+# --- per library: planned, or excluded with its evidence -------------------------------------
+
+
+def test_a_library_with_the_epilogue_plans_what_its_header_enables():
+    found = _statuses(fakes.HEADER)
+    planned = {name for name, row in found.items() if row["status"] == "planned"}
+    assert {
+        "beta",
+        "c_differs_from_d",
+        "c_equals_d",
+        "padded_leading_dimensions",
+    } <= planned
+    assert {"padded_batch_strides", "alpha_host_scalar", "alpha_vector"} <= planned
+    assert {"bias_f32_r", "bias_f16_r"} <= planned  # one per data type the header enables
+    assert {"activation_relu", "activation_gelu", "activation_silu", "activation_clamp"} <= planned
+    assert "activation_swish" not in found  # rows are the library's values, not client names
+    assert found["alpha_device_scalar"]["status"] == "excluded"
+    assert "scalar bit 0x4" in found["alpha_device_scalar"]["reason"]
+    assert found["alpha_device_scalar"]["evidence"] == {"UseScaleAlphaVec": 1}
+    assert "host sets only modes [0, 1, 4]" in found["alpha_vector_mode_2"]["reason"]
+    assert "StridedBatched true" in found["general_batched"]["reason"]
+    assert found["scale_ab_scalar"]["status"] == found["scale_cd"]["status"] == "excluded"
+    assert "no kernel of the library uses a split workspace" in found["workspace"]["reason"]
+    assert all(
+        row.get("reason") and row.get("evidence")
+        for row in found.values()
+        if row["status"] == "excluded"
+    )
+
+
+def test_a_library_without_the_epilogue_excludes_it_with_the_header_as_evidence():
+    found = _statuses(fakes.PLAIN_HEADER)
+    assert found["bias"]["status"] == "excluded" and found["bias"]["evidence"] == {"UseBias": 0}
+    for name in ("gelu", "relu", "silu", "clamp"):
+        row = found[f"activation_{name}"]
+        assert row["status"] == "excluded" and row["evidence"]["Activation"] is False
+    assert found["alpha_vector"]["status"] == "excluded"
+    assert found["beta"]["status"] == found["padded_batch_strides"]["status"] == "planned"
+    integer = _statuses(dict(fakes.HEADER, ActivationComputeDataType=6))  # an integer accumulator
+    assert integer["activation_relu"]["status"] == "planned"
+    assert "not in the library's ActivationEnumWhiteList" in integer["activation_gelu"]["reason"]
+
+
+def test_every_value_a_header_enables_gets_a_verdict():
+    # every activation of the whitelist, whether or not the client can request it
+    wide = dict(fakes.HEADER, ActivationType="all")
+    found = _statuses(wide)
+    enabled = conditions.library_activations(wide)
+    assert {"tanh", "abs", "leakyrelu", "swish", "silu"} <= set(enabled)
+    reached = {item["activation"] for item in conditions.bench_activations().values()}
+    for value in enabled:
+        row = found[f"activation_{value}"]
+        assert (row["status"] == "planned") == (value in reached), value
+        if value not in reached:
+            assert "no --activation_type value that requests" in row["reason"] or (
+                "never forwards it" in row["reason"]
+            )
+    # the generator's swish is not what the client's swish requests (silu)
+    assert "requests swish" in found["activation_swish"]["reason"]
+    # every bias data type the header lists: 0 f32, 4 f16, 7 bf16, 1 f64
+    types = _statuses(dict(fakes.HEADER, BiasDataTypeList=[0, 4, 7, 1]))
+    assert {name for name in types if name.startswith("bias")} == {
+        "bias_f32_r",
+        "bias_f16_r",
+        "bias_bf16_r",
+        "bias_f64_r",
+    }
+    assert types["bias_bf16_r"]["status"] == "planned"
+    assert types["bias_f64_r"]["status"] == "excluded"
+    assert "none requests a f64_r bias" in types["bias_f64_r"]["reason"]
+    # a bias enabled with no listed type, and a source the header fixes
+    assert (
+        "lists no bias data type"
+        in _statuses(dict(fakes.HEADER, BiasDataTypeList=[]))["bias"]["reason"]
+    )
+    sourced = conditions.conditions(dict(fakes.HEADER, BiasSrc="A"))
+    assert dict(next(c for c in sourced if c.name == "bias_f16_r").client)["bias_source"] == "a"
+
+
+def test_an_activation_the_generator_gains_gets_a_verdict(monkeypatch):
+    real = conditions.library_activations
+    monkeypatch.setattr(
+        conditions,
+        "library_activations",
+        lambda header: real(header) + ["fresh"] * bool(real(header)),
+    )
+    row = _statuses(fakes.HEADER)["activation_fresh"]
+    assert (
+        row["status"] == "excluded"
+        and "no --activation_type value that requests fresh" in row["reason"]
+    )
+    assert "activation_fresh" not in _statuses(fakes.PLAIN_HEADER)
+
+
+@pytest.mark.parametrize(
+    "change, name",
+    [
+        ({"UseScaleAlphaVec": 5}, "alpha_device_scalar"),
+        ({"UseScaleAB": "Scalar"}, "scale_ab_scalar"),
+        ({"UseScaleAB": "Vector"}, "scale_ab_vector"),
+        ({"UseScaleCD": True}, "scale_cd"),
+        ({"StridedBatched": False}, "general_batched"),
+    ],
+)
+def test_a_feature_the_header_enables_becomes_a_planned_condition(change, name):
+    assert _statuses(fakes.HEADER)[name]["status"] == "excluded"
+    assert _statuses(dict(fakes.HEADER, **change))[name]["status"] == "planned"
+
+
+def test_library_modes_are_not_conflated():
+    # a general-batch library refuses a strided batch, and every case must be general
+    general = dict(fakes.HEADER, StridedBatched=False)
+    found = _statuses(general)
+    assert found["general_batched"]["status"] == "planned"
+    strided = found["padded_batch_strides"]
+    assert strided["status"] == "excluded"
+    assert "StridedBatched false: StridedBatched refuses a strided batch" in strided["reason"]
+    assert found["beta"]["status"] == "planned"  # on the library's mandatory general layout
+    assert conditions.mandatory(general) == {"batch_layout": "general"}
+    assert conditions.mandatory(fakes.HEADER) == {}
+    problems = _check(None, "", header=general)
+    assert "batch_layout is strided, not the general of the library's base request" in problems
+    assert any("the library refuses the request" in problem for problem in problems)
+    assert _check(None, "--batch_mode 1", header=general) == []
+    assert _check("beta", "--beta 1 --c_equal_d --batch_mode 1", header=general) == []
+    # without beta only a nonzero beta is refused: C and D are still exercised both ways
+    no_beta = _statuses(dict(fakes.HEADER, UseBeta=False))
+    assert (
+        no_beta["beta"]["evidence"] == no_beta["c_differs_from_d"]["evidence"] == {"UseBeta": False}
+    )
+    assert no_beta["beta"]["status"] == no_beta["c_differs_from_d"]["status"] == "excluded"
+    assert no_beta["c_equals_d"]["status"] == "planned"  # same memory, beta zero
+    base = conditions.library_base(dict(fakes.HEADER, UseBeta=False), SIZE, "NN")
+    assert base["c_equals_d"] is False and base["beta"] == 0  # apart, beta zero: the base cases
+
+
+def test_kernel_fields_decide_the_workspace_condition_and_are_reported():
+    kernels = [
+        {"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4, "AssertStrideAEqual": {1: 64}},
+        {"GlobalSplitU": 1, "_WorkspaceSizePerElemC": 4, "AssertAlphaValue": 1},
+    ]
+    found = _statuses(fakes.HEADER, kernels)
+    assert found["workspace"]["status"] == "planned"
+    assert found["padded_leading_dimensions"]["kernel_assertions"] == {"AssertStrideAEqual": 1}
+    assert found["alpha_host_scalar"]["kernel_assertions"] == {"AssertAlphaValue": 1}
+
+
+def test_a_condition_the_client_cannot_state_is_excluded(monkeypatch):
+    _patched(monkeypatch, {"bench": lambda text: text.replace('("beta",', '("gamma",')})
+    found = _statuses(fakes.HEADER)
+    assert found["beta"]["status"] == found["c_differs_from_d"]["status"] == "excluded"
+    assert "no option beta" in found["beta"]["reason"]
+    assert found["c_equals_d"]["status"] == "planned"
+
+
+def test_the_catalog_lists_every_library_and_says_why_one_gets_no_case():
+    found = conditions.catalog(
+        [
+            ("a", "NN", fakes.HEADER, [], None),
+            ("a", "NT", fakes.HEADER, [], "outside the covered set (outcome unchecked)"),
+        ]
+    )
+    assert found["schema"] == conditions.SCHEMA and set(found["sources"]) == set(conditions.SOURCES)
+    covered, uncovered = found["libraries"]
+    assert covered["covered"] and not uncovered["covered"]
+    assert {row["condition"] for row in covered["conditions"]} == {
+        row["condition"] for row in uncovered["conditions"]
+    }
+    assert not [row for row in uncovered["conditions"] if row["status"] == "planned"]
+    beta = next(row for row in uncovered["conditions"] if row["condition"] == "beta")
+    assert beta["reason"] == "outside the covered set (outcome unchecked)"
+    device = next(
+        row for row in uncovered["conditions"] if row["condition"] == "alpha_device_scalar"
+    )
+    assert "scalar bit" in device["reason"]  # its own evidence is kept
+    assert found["counts"]["planned"] == sum(
+        r["status"] == "planned" for r in covered["conditions"]
+    )
+    assert "bias_f32_r" in found["definitions"] and found["client_layout"]["rule"]

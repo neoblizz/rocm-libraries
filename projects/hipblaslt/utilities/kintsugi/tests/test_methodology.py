@@ -108,6 +108,7 @@ def _planned(tmp_path, monkeypatch, server=None, **call):
     """A frozen job with a challenge set, planned with the default unless ``call`` says so."""
     monkeypatch.setattr(evaluation, "scorer_identity", lambda: fakes.SCORER_MODULE)
     monkeypatch.setattr(evaluation, "predict", _replay())
+    monkeypatch.setattr(evaluation, "predict_baseline", fakes.baseline_replay)
     fakes.install(monkeypatch, labels=(LABEL,))
     server = fakes.server(tmp_path, **(server or {}))
     job = server.handlers.call(
@@ -130,7 +131,10 @@ def test_the_default_is_complete_and_says_where_every_entry_comes_from():
     document = methodology.default()
     steps, settings, validation = methodology.check(document)
     assert validation == {"validated": False, "detail": "no bench --help capture"}
-    assert set(steps) == set(methodology.STEPS) and set(settings) == set(methodology.SETTINGS)
+    # The default states no run-time condition yet, so it holds neither of their settings.
+    conditional = {"condition_sizes", "request_capture"}
+    assert set(steps) == set(methodology.STEPS) and "conditions" not in document
+    assert set(settings) == set(methodology.SETTINGS) - conditional
     values = {name: entry["value"] for name, entry in settings.items()}
     assert values["initialization"] == "trig_float" and values["rotating_buffer"] == 512
     assert values["icache_flush"] is False and values["gpu_timer"] is False
@@ -179,7 +183,7 @@ def test_synthesis_does_not_read_the_methodology():
         for path in package.glob("*.py")
         if re.search(r"\bmethodology\b", path.read_text())
     }
-    assert readers == {"methodology.py", "evaluation.py", "promotion.py"}
+    assert readers == {"methodology.py", "evaluation.py", "promotion.py", "conditions.py"}
 
 
 def _options(source):
@@ -1147,7 +1151,12 @@ def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, mon
     assert found["derived"]["device"]["hbm_gbps"] == models.hardware(ARCH).hbm_gbps
     assert "overrides" not in found and "base" not in found
     promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert promotion["eligible"], promotion["blocking"]
+    # The default states no run-time condition yet: its plan is diagnostic, and only that
+    # keeps the job from being eligible.
+    reasons = _stored(out)["diagnostic_reasons"]
+    assert plan["label"] == "diagnostic" and reasons
+    assert all(reason.startswith("methodology: ") for reason in reasons), reasons
+    assert not promotion["eligible"] and promotion["blocking"] == ["plan"]
     assert promotion["gates"]["plan"]["detail"].endswith(
         "methodology: built-in default with overrides"
     )

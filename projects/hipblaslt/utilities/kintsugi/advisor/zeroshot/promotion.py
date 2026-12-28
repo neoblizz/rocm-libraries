@@ -9,8 +9,9 @@ external audit validated, the plan re-derived from its own inputs (``evaluation.
 and the results re-derived from the plan and every stored ingest (``evaluation.review``), with
 the dispatch parity replayed and each criterion of the pre-registered bar evaluated on the
 measurements. A bar that cannot be evaluated, bench flags that were not validated and a
-registered dataset whose isolation is unproven all block. The check changes nothing and
-installs nothing.
+registered dataset whose isolation is unproven all block. So do a plan that leaves a run-time
+condition of a library without timing cases, and a baseline side whose dispatch was not
+replayed (``baseline_parity``). The check changes nothing and installs nothing.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ AFTER_FREEZE = (
     "flags",
     "results",
     "parity",
+    "baseline_parity",
     "bar",
     "runtime_profile",
 )
@@ -49,6 +51,20 @@ def _read(path):
         return None
 
 
+def _uncovered(plan):
+    """Why a plan's condition coverage is incomplete (empty: every planned condition of every
+    covered library has timing cases)."""
+    catalog = plan.get("conditions") or {}
+    if catalog.get("status") == "unavailable" or "libraries" not in catalog:
+        return [f"no condition catalog: {catalog.get('reason', 'absent')}"]
+    return [
+        f"{library['type']} {library['layout']}: {row['condition']} has no timing case"
+        for library in catalog["libraries"]
+        for row in library["conditions"]
+        if row["status"] == "planned" and not row.get("cases")
+    ]
+
+
 def _plan_gates(root, frozen):
     """``(plan, gates)``: the stored plan if it holds, and the plan and flags gates."""
     try:
@@ -57,7 +73,10 @@ def _plan_gates(root, frozen):
         status = "unavailable" if str(error).startswith("no evaluation plan") else "fail"
         return None, {"plan": _gate(status, error), "flags": _gate("unavailable", "no plan")}
     if plan.get("label") != "promotion":
-        found = _gate("fail", "a diagnostic plan cannot promote")
+        why = "; ".join(plan.get("diagnostic_reasons") or [])
+        found = _gate("fail", "a diagnostic plan cannot promote" + (": " + why) * bool(why))
+    elif _uncovered(plan):
+        found = _gate("fail", "; ".join(_uncovered(plan)))
     elif not plan.get("gates"):
         found = _gate("fail", "no promotion bar was pre-registered in the plan")
     else:
@@ -73,7 +92,7 @@ def _plan_gates(root, frozen):
 
 def _result_gates(root, plan_sha256):
     """The results, parity and bar gates, from a fresh ``evaluation.review``."""
-    names = ("results", "parity", "bar")
+    names = ("results", "parity", "baseline_parity", "bar")
     try:
         results = evaluation_module.review(root, plan_sha256=plan_sha256)
     except evaluation_module.EvaluationError as error:
@@ -92,6 +111,11 @@ def _result_gates(root, plan_sha256):
     gates["parity"] = _gate(
         {"ok": "pass", "mismatch": "fail"}.get(parity.get("status"), "unavailable"),
         parity.get("reason") or f"{parity.get('agree')}/{parity.get('cases')} agree",
+    )
+    baseline = results["baseline_parity"]
+    gates["baseline_parity"] = _gate(
+        {"ok": "pass", "mismatch": "fail"}.get(baseline.get("status"), "unavailable"),
+        baseline.get("reason") or f"{baseline.get('agree')}/{baseline.get('cases')} agree",
     )
     criteria = results["bar"]["criteria"]
     if criteria is None:

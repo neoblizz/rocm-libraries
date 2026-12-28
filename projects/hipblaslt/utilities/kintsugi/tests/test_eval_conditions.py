@@ -1,0 +1,872 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""Run-time conditions in the evaluation plan, the record of both sides, the baseline parity
+and the dataset disclosure; CPU fakes only, under a library-free session guard."""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+from kintsugi.advisor.zeroshot import conditions, evaluation, promotion
+from kintsugi.mcp.tools import InvalidArguments
+
+from . import zeroshot_fakes as fakes
+from .test_mechanized import (  # noqa: F401 - every test runs as a library-free session does
+    BAR,
+    HELP,
+    LABEL,
+    _attested,
+    _challenge,
+    _frozen_job,
+    _plan_call,
+    _record,
+    _replay,
+    _rows,
+    _write,
+    methodology,
+    session_guard,
+)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_sources():
+    conditions.clear_cache()
+    yield
+    conditions.clear_cache()
+
+
+def _document(out):
+    return json.loads((out / "evaluation/plan.json").read_text())
+
+
+def _plan(tmp_path, monkeypatch, overrides=None, changes=None, acknowledge=False, **arguments):
+    """A frozen fixture job with its challenge set and plan: ``(server, job, out, plan)``.
+    ``overrides`` edit the fake libraries, ``changes`` the fixture methodology."""
+    monkeypatch.setattr(evaluation, "scorer_identity", lambda: fakes.SCORER_MODULE)
+    monkeypatch.setattr(evaluation, "predict", _replay())
+    monkeypatch.setattr(evaluation, "predict_baseline", fakes.baseline_replay)
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,), overrides=overrides)
+    _challenge(server, job)
+    if acknowledge:
+        arguments["acknowledge"] = job["result"]["verdict"]["reasons"]
+    if changes:
+        arguments["methodology"] = methodology(**changes)
+    return server, job, out, _plan_call(server, job, **arguments)
+
+
+def _recorded(server, job, out, plan, edit=None, name="ok"):
+    rows = _rows(out, plan["plan_sha256"])
+    if edit:
+        edit(rows)
+    return _record(server, job, _write(out, rows, name), plan["plan_sha256"])
+
+
+TIMING = methodology()["steps"]["timing"]["command"]
+STRIDES = " ".join(f"--stride_{o} {{stride_{o}}}" for o in "abcd")
+
+
+# --- the plan ---------------------------------------------------------------------------------
+
+
+def test_the_plan_times_every_planned_condition(tmp_path, monkeypatch):
+    server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
+    document = _document(out)
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["conditions"] == document["conditions"]["counts"]
+    assert plan["request_assumptions"] == [
+        "storage",
+        "beta",
+        "c_equals_d",
+        "alpha",
+        "workspace_bytes",
+    ]
+    assert document["request_assumptions"]["recorded_in_job"] is True
+    assert set(document["steps"]) == {"timing", "library_load_proof"}  # still no other step
+    timing = [e for e in document["steps"]["timing"] if e.get("condition")]
+    assert {e["sample"] for e in timing} == {"condition"}
+    planned = 0
+    for library in document["conditions"]["libraries"]:
+        assert library["covered"] and library["mandatory"] == {}
+        for row in library["conditions"]:
+            cases = [
+                e
+                for e in timing
+                if e["condition"] == row["condition"] and e["layout"] == library["layout"]
+            ]
+            if row["status"] == "planned":
+                planned += 1
+                assert row["cases"] == 2 and len(cases) == 4, row  # two sizes, both sides
+            else:
+                assert not cases and row["reason"] and row["evidence"], row
+    assert planned == document["conditions"]["counts"]["planned"] > 0
+    by_case = {}
+    for entry in timing:
+        # The two sides of a case differ in the library directory of their side only.
+        library = f"--lib libs/{entry['side']} "
+        assert library in entry["options"]
+        by_case.setdefault(entry["case"], {})[entry["side"]] = entry["options"].replace(library, "")
+    assert all(set(sides) == {"zero-shot", "baseline"} for sides in by_case.values())
+    assert all(sides["zero-shot"] == sides["baseline"] for sides in by_case.values())
+    beta = next(e for e in timing if e["condition"] == "beta")
+    assert beta["options"].endswith("--beta 0.5 --c_equal_d")
+    assert beta["request"] == {"beta": 0.5, "c_equals_d": True}  # read back from the command
+    assert beta["outside_assumptions"] == ["beta"]
+    apart = next(e for e in timing if e["condition"] == "c_differs_from_d")
+    assert apart["request"] == {"beta": 0.5} and apart["outside_assumptions"] == [
+        "beta",
+        "c_equals_d",
+    ]
+    same = next(e for e in timing if e["condition"] == "c_equals_d")
+    assert same["request"] == {"c_equals_d": True} and same["outside_assumptions"] == []
+    # every condition is timed at a fresh challenge shape; one on a batch at a batched shape
+    fresh = {e["case"] for e in document["steps"]["timing"] if e["sample"] == "fresh"}
+    assert all(e["case"].split("@")[0] in fresh for e in timing)
+    strided = [e for e in timing if e["condition"] == "padded_batch_strides"]
+    for entry in strided:
+        size = evaluation._case_fields(entry)[2]
+        assert size["batch"] > 1 and f"--batch_count {size['batch']} " in entry["options"]
+        assert entry["request"]["stride_a"] > size["m"] * size["k"]
+    assert strided and not [e for e in timing if e["condition"] == "batch"]
+    padded = next(e for e in timing if e["condition"] == "padded_leading_dimensions")
+    size = evaluation._case_fields(padded)[2]
+    stored = conditions.stored(size, padded["layout"])
+    assert padded["request"]["lda"] == stored["a"][0] + 3
+    assert padded["request"]["ldd"] == size["m"] + 3
+    assert f"--lda {padded['request']['lda']} --ldb {padded['request']['ldb']}" in padded["options"]
+    assert padded["outside_assumptions"] == ["storage"]
+    silu = next(e for e in timing if e["condition"] == "activation_silu")
+    assert silu["options"].endswith("--activation_type swish")
+    assert silu["request"] == {"activation": "silu"}
+    bias = next(e for e in timing if e["condition"] == "bias_f32_r")
+    assert bias["options"].endswith("--bias_vector --bias_type f32_r")
+    assert not [e for e in timing if e["condition"] == "activation_sigmoid"]
+    base = next(e for e in document["steps"]["timing"] if not e.get("condition"))
+    assert "--beta" not in base["options"] and "request" not in base
+    # the stored plan is still exactly what its inputs produce
+    check = evaluation.freeze_module.verify(out)
+    assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
+
+
+GAPS = [
+    ({"conditions__beta": None}, "beta", "no conditions entry beta"),
+    ({"conditions__activation": None}, "activation_gelu", "no conditions entry activation"),
+    ({"conditions__bias": None}, "bias_f32_r", "no conditions entry bias"),
+    # a flag with the wrong value is not the condition
+    (
+        {"conditions__beta__arguments": "--beta 0 --c_equal_d"},
+        "beta",
+        "beta is 0.0: it must be nonzero",
+    ),
+    (
+        {"conditions__alpha_host_scalar__arguments": "--alpha 1"},
+        "alpha_host_scalar",
+        "alpha is 1.0",
+    ),
+    (
+        {"conditions__activation__arguments": "--activation_type none"},
+        "activation_gelu",
+        "activation is none: it must be gelu",
+    ),
+    (
+        {"conditions__padded_batch_strides__arguments": f"{STRIDES} --batch_count 2"},
+        "padded_batch_strides",
+        "--batch_count is stated twice",
+    ),
+    ({"conditions__beta__arguments": "--alpha 2"}, "beta", "alpha is 2.0, not the 1.0"),
+    ({"conditions__beta__arguments": "--beta 0.5"}, "beta", "c_equals_d is False: it must be True"),
+    (
+        {"conditions__c_differs_from_d__arguments": "--beta 0.5 --c_equal_d"},
+        "c_differs_from_d",
+        "c_equals_d is True: it must be False",
+    ),
+    # a second condition in the same arguments, a duplicate, an abbreviation
+    (
+        {"conditions__bias__arguments": "--bias_vector --bias_type {bias_type} --beta 0.5"},
+        "bias_f32_r",
+        "beta is 0.5, not the 0.0 of the library's base request",
+    ),
+    (
+        {"conditions__beta__arguments": "--beta 1 --beta 2 --c_equal_d"},
+        "beta",
+        "--beta is stated twice",
+    ),
+    ({"conditions__beta__arguments": "--bet 1 --c_equal_d"}, "beta", "--bet abbreviates --beta"),
+    # a placeholder the arguments ignore
+    (
+        {"conditions__padded_leading_dimensions__arguments": "--lda 1 --ldb 1 --ldc 1 --ldd 1"},
+        "padded_leading_dimensions",
+        "it must exceed the packed",
+    ),
+    (
+        {"conditions__padded_batch_strides__parameters": {}},
+        "padded_batch_strides",
+        "gives no integer parameter padding",
+    ),
+    (
+        {"conditions__padded_leading_dimensions__parameters": {"padding": 0}},
+        "padded_leading_dimensions",
+        "no integer parameter padding",
+    ),
+    ({"settings__condition_sizes": None}, "beta", "no setting condition_sizes"),
+    (
+        {"steps__timing__command": TIMING.replace(" {condition}", "")},
+        "beta",
+        "the timing command has no {condition} placeholder",
+    ),
+]
+
+
+@pytest.mark.parametrize("change, name, words", GAPS)
+def test_a_methodology_that_does_not_state_a_condition_gives_a_diagnostic_plan(
+    tmp_path, monkeypatch, change, name, words
+):
+    server, job, out, plan = _plan(tmp_path, monkeypatch, changes=change, gates=BAR)
+    assert plan["label"] == "diagnostic"
+    reason = next(r for r in plan["diagnostic_reasons"] if words in r)
+    assert reason.startswith(f"methodology: {name}: "), plan["diagnostic_reasons"]
+    document = _document(out)
+    assert not [e for e in document["steps"]["timing"] if e.get("condition") == name]
+    row = next(
+        r for r in document["conditions"]["libraries"][0]["conditions"] if r["condition"] == name
+    )
+    assert row["status"] == "planned" and row["cases"] == 0 and row["unstated"]
+    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert gate["gates"]["plan"]["status"] == "fail" and words in gate["gates"]["plan"]["detail"]
+
+
+@pytest.mark.parametrize(
+    "stated, words",
+    [
+        ("--beta 0.5", "beta is 0.5, not the 0.0 of the library's base request"),
+        ("--c_equal_d", "c_equals_d is True, not the False"),
+        ("--batch_count 2", "the command states batch 2; the case is planned at batch 1"),
+        ("--activation_type relu", "activation is relu, not the none"),
+    ],
+)
+def test_base_cases_must_issue_the_library_base_request(tmp_path, monkeypatch, stated, words):
+    command = TIMING.replace("{condition}", f"{stated} {{condition}}")
+    _, _, _, plan = _plan(tmp_path, monkeypatch, changes={"steps__timing__command": command})
+    assert plan["label"] == "diagnostic"
+    assert any(
+        reason.startswith(f"base cases: {LABEL} ") and words in reason
+        for reason in plan["diagnostic_reasons"]
+    ), plan["diagnostic_reasons"][:4]
+
+
+def test_a_timing_command_must_state_the_batch_of_each_case(tmp_path, monkeypatch):
+    command = TIMING.replace(" --batch_count {batch}", "")
+    _, _, _, plan = _plan(tmp_path, monkeypatch, changes={"steps__timing__command": command})
+    assert plan["label"] == "diagnostic"
+    words = "the command states batch 1; the case is planned at batch "
+    reasons = plan["diagnostic_reasons"]
+    assert any(reason.startswith(f"base cases: {LABEL} NN: {words}") for reason in reasons)
+    assert any(r.startswith(f"methodology: padded_batch_strides: {words}") for r in reasons)
+
+
+def test_a_base_command_may_state_the_client_defaults(tmp_path, monkeypatch):
+    command = TIMING.replace("{condition}", "--beta 0 --alpha 1 {condition}")
+    _, _, out, plan = _plan(tmp_path, monkeypatch, changes={"steps__timing__command": command})
+    # beta and alpha are now stated twice for their own conditions, and nothing else is wrong
+    assert plan["label"] == "diagnostic"
+    assert sorted(reason.split(": ")[1] for reason in plan["diagnostic_reasons"]) == [
+        "alpha_host_scalar",
+        "beta",
+        "c_differs_from_d",
+    ]
+    assert all("is stated twice" in reason for reason in plan["diagnostic_reasons"])
+
+
+@pytest.mark.parametrize(
+    "change, words",
+    [
+        ({"conditions__beta__status": "guessed"}, "condition beta: status must be"),
+        ({"conditions__betta": {"arguments": "--beta 1"}}, "betta: not a condition of the catalog"),
+        ({"conditions__beta__source": ""}, "condition beta: no source"),
+        ({"conditions__beta__arguments": ""}, "condition beta: no arguments"),
+        ({"conditions__beta__arguments": 5}, "condition beta: the arguments must be text"),
+        ({"conditions__beta__arguments": "--beta {gamma}"}, "condition beta: unknown placeholders"),
+        ({"settings__condition_sizes__value": 0}, "condition_sizes: value must be a positive"),
+        ({"settings__condition_sizes__source": ""}, "setting condition_sizes: no source"),
+        (
+            {"settings__request_capture": {"value": "csv"}},
+            "setting request_capture: status must be",
+        ),
+        (
+            {"steps__library_load_proof__command": "fakebench load --all {condition}"},
+            "placeholders with no value in this step, which runs once for the job ['condition']",
+        ),
+        (
+            {"conditions__beta__arguments": "--beta {lda} --c_equal_d"},
+            "placeholder 'lda' has no value for this condition",
+        ),
+    ],
+)
+def test_a_condition_entry_is_checked_like_a_step(tmp_path, monkeypatch, change, words):
+    with pytest.raises(InvalidArguments, match=re.escape(words)):
+        _plan(tmp_path, monkeypatch, changes=change)
+
+
+def test_condition_flags_are_checked_against_the_help_capture():
+    assert evaluation.check_methodology(methodology(), HELP)[2]["validated"] is True
+    with pytest.raises(evaluation.EvaluationError, match="--bias_vector"):
+        evaluation.check_methodology(methodology(), HELP.replace("--bias_vector X\n", "\n"))
+
+
+def test_a_library_without_the_epilogue_is_planned_without_those_conditions(tmp_path, monkeypatch):
+    plain = {(LABEL, "TT"): {"header": fakes.PLAIN_HEADER}}
+    _, _, out, plan = _plan(tmp_path, monkeypatch, overrides=plain)
+    assert plan["label"] == "promotion"
+    document = _document(out)
+    library = next(row for row in document["conditions"]["libraries"] if row["layout"] == "TT")
+    rows = {row["condition"]: row for row in library["conditions"]}
+    assert rows["bias"]["status"] == "excluded" and rows["bias"]["evidence"] == {"UseBias": 0}
+    assert rows["beta"]["status"] == "planned" and rows["beta"]["cases"] == 2
+    timed = {e.get("condition") for e in document["steps"]["timing"] if e["layout"] == "TT"}
+    assert {"beta", "c_equals_d"} <= timed
+    assert not {name for name in timed if name and name.startswith(("bias", "activation"))}
+
+
+def test_library_modes_reach_the_plan(tmp_path, monkeypatch):
+    overrides = {
+        (LABEL, "NT"): {"header": dict(fakes.HEADER, UseBeta=False)},
+        (LABEL, "TN"): {"header": dict(fakes.HEADER, StridedBatched=False)},
+    }
+    _, _, out, plan = _plan(tmp_path, monkeypatch, overrides=overrides)
+    document = _document(out)
+    libraries = {row["layout"]: row for row in document["conditions"]["libraries"]}
+    no_beta = {row["condition"]: row for row in libraries["NT"]["conditions"]}
+    assert no_beta["c_differs_from_d"]["status"] == "excluded"
+    assert no_beta["c_equals_d"]["cases"] == 2  # same memory with beta zero is still timed
+    # a library that needs a general batch: its strided conditions are excluded, and the one
+    # timing command of the methodology cannot serve it, which the plan says
+    general = {row["condition"]: row for row in libraries["TN"]["conditions"]}
+    assert libraries["TN"]["mandatory"] == {"batch_layout": "general"}
+    assert (
+        general["padded_batch_strides"]["status"] == "excluded"
+        and general["general_batched"]["status"] == "planned"
+    )
+    assert plan["label"] == "diagnostic"
+    assert (
+        f"base cases: {LABEL} TN: batch_layout is strided, not the general of the library's "
+        "base request"
+    ) in plan["diagnostic_reasons"]
+    assert not any(f"base cases: {LABEL} NN" in reason for reason in plan["diagnostic_reasons"])
+
+
+def test_a_frozen_library_outside_the_covered_set_is_in_the_catalog(tmp_path, monkeypatch):
+    unchecked = {(LABEL, "NN"): {"outcome": "unchecked"}}
+    _, _, out, plan = _plan(tmp_path, monkeypatch, overrides=unchecked, acknowledge=True)
+    document = _document(out)
+    assert [LABEL, "NN"] not in document["covered"]
+    libraries = {row["layout"]: row for row in document["conditions"]["libraries"]}
+    assert set(libraries) == set(fakes.LAYOUTS)  # every frozen file has a row
+    assert libraries["NN"]["covered"] is False and libraries["NT"]["covered"] is True
+    rows = libraries["NN"]["conditions"]
+    assert rows and not [row for row in rows if row["status"] == "planned"]
+    beta = next(row for row in rows if row["condition"] == "beta")
+    assert "outside the coverage gate's covered set (outcome unchecked" in beta["reason"]
+    assert not [e for e in document["steps"]["timing"] if e["layout"] == "NN"]
+
+
+def test_a_catalog_that_cannot_be_derived_makes_the_plan_diagnostic(tmp_path, monkeypatch):
+    _, _, _, plan = _plan(tmp_path, monkeypatch, overrides={(LABEL, "NN"): {"header": None}})
+    assert plan["label"] == "diagnostic" and plan["conditions"] == {"status": "unavailable"}
+    assert "no ProblemType header" in plan["diagnostic_reasons"][0]
+    assert promotion._uncovered({"conditions": {"status": "unavailable", "reason": "why"}}) == [
+        "no condition catalog: why"
+    ]
+    assert promotion._uncovered({}) == ["no condition catalog: absent"]
+
+
+def test_a_workspace_condition_is_planned_when_a_kernel_splits(tmp_path, monkeypatch):
+    kernels = [{"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4}, {}]
+    _, _, out, _ = _plan(tmp_path, monkeypatch, overrides={(LABEL, "NN"): {"solutions": kernels}})
+    entry = next(e for e in _document(out)["steps"]["timing"] if e.get("condition") == "workspace")
+    assert entry["request"] == {"workspace_bytes": 1 << 20}
+    assert entry["options"].endswith(f"--workspace {1 << 20}")
+    assert entry["outside_assumptions"] == ["workspace_bytes"]
+
+
+def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_path, monkeypatch):
+    server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
+    path = out / "evaluation/plan.json"
+    document = _document(out)
+    document["steps"]["timing"] = [e for e in document["steps"]["timing"] if not e.get("condition")]
+    path.chmod(0o644)
+    path.write_text(json.dumps(document, indent=1) + "\n")
+    with pytest.raises(evaluation.EvaluationError, match="differs in steps"):
+        evaluation.check_plan(out, evaluation.freeze_module.verify(out))
+    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert gate["gates"]["plan"]["status"] == "fail" and not gate["eligible"]
+    # and a plan that says a planned condition has no case fails the gate by itself
+    thin = {
+        "conditions": {
+            "libraries": [
+                {
+                    "type": "a",
+                    "layout": "NN",
+                    "conditions": [
+                        {"condition": "beta", "status": "planned", "cases": 0},
+                        {"condition": "bias", "status": "excluded"},
+                        {"condition": "c_equals_d", "status": "planned", "cases": 2},
+                    ],
+                }
+            ]
+        }
+    }
+    assert promotion._uncovered(thin) == ["a NN: beta has no timing case"]
+
+
+# --- the record: a UID on each side, the stated request replayed, both parities --------------
+
+
+def test_complete_results_with_conditions_record_and_promote(tmp_path, monkeypatch):
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    recorded = _recorded(server, job, out, plan)
+    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    timing = _document(out)["steps"]["timing"]
+    zero_shot = [e for e in timing if e["side"] == "zero-shot"]
+    assert any(e.get("condition") for e in zero_shot)
+    parity, baseline = recorded["parity"], recorded["baseline_parity"]
+    assert parity["status"] == "ok" and parity["agree"] == parity["cases"] == len(zero_shot)
+    assert baseline["status"] == "ok" and baseline["agree"] == baseline["cases"] == len(zero_shot)
+    # the bar is over the fresh cases; each condition is summarized apart
+    bar = recorded["bar"]
+    assert bar["passes"] is True and bar["fresh"]["cases"] < len(zero_shot)
+    assert {"beta", "bias_f32_r", "padded_batch_strides", "c_equals_d"} <= set(bar["conditions"])
+    assert bar["conditions"]["beta"]["min_speedup"] == pytest.approx(1.2)
+    assert bar["conditions"]["beta"]["measured"] == bar["conditions"]["beta"]["cases"] > 0
+    promotion_check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert promotion_check["eligible"], promotion_check["gates"]
+    assert promotion_check["gates"]["baseline_parity"]["status"] == "pass"
+
+
+def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_path, monkeypatch):
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    monkeypatch.setattr(evaluation, "predict_baseline", None)
+    recorded = _recorded(server, job, out, plan)
+    assert recorded["parity"]["status"] == "ok"
+    assert recorded["baseline_parity"]["status"] == "unavailable"
+    assert (
+        "no CPU replay of the baseline library's dispatch" in recorded["baseline_parity"]["reason"]
+    )
+    assert recorded["reasons"] == ["baseline parity: unavailable"]
+    assert recorded["status"] == "incomplete"
+    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert not check["eligible"] and check["blocking"] == ["results", "baseline_parity"]
+    assert check["gates"]["bar"]["status"] == "pass"  # the bar itself is met and reported
+
+
+def _first(rows, suffix, key="solution_uid"):
+    return next(row for row in rows if row["id"].endswith(suffix) and key in row)
+
+
+def _each(rows, suffix, **change):
+    for row in rows:
+        if row["id"].startswith("timing:") and row["id"].endswith(suffix):
+            row.update(change)
+
+
+RECORD_GAPS = [
+    # the baseline side: a UID on every row, never a frozen kernel, and the dispatch's pick
+    ("no-baseline-uid", lambda rows: _first(rows, ":baseline").pop("solution_uid"), ":baseline"),
+    (
+        "frozen-baseline",
+        lambda rows: _first(rows, ":baseline").update(solution_uid=fakes.uid("f", "NT", 1)),
+        "baseline launched the frozen kernel 0ufNT1: timing:",
+    ),
+    (
+        "other-baseline",
+        lambda rows: _each(rows, ":baseline", solution_uid="x"),
+        "baseline parity: mismatch",
+    ),
+    # a condition case is planned evidence like any other
+    (
+        "no-condition-row",
+        lambda rows: rows.remove(_first(rows, "@beta:zero-shot")),
+        "@beta:zero-shot",
+    ),
+    (
+        "condition-options",
+        lambda rows: _first(rows, "@beta:zero-shot").update(options="fakebench time --beta 0"),
+        "option mismatch: timing:",
+    ),
+    # finite times whose ratio is not: no measurement for a criterion
+    (
+        "request",
+        lambda rows: _first(rows, "@beta:zero-shot").update(request={"beta": 0.0, "batch": 1}),
+        "beta launched 0.0, planned 0.5",
+    ),
+]
+
+
+@pytest.mark.parametrize("name, edit, words", RECORD_GAPS, ids=[gap[0] for gap in RECORD_GAPS])
+def test_each_gap_in_the_record_is_a_named_reason(tmp_path, monkeypatch, name, edit, words):
+    server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
+    recorded = _recorded(server, job, out, plan, edit, name)
+    assert recorded["status"] == "incomplete"
+    assert any(words in reason for reason in recorded["reasons"]), recorded["reasons"][:6]
+    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert not check["eligible"] and "results" in check["blocking"]
+
+
+def test_a_missing_baseline_uid_is_counted_and_never_agreed(tmp_path, monkeypatch):
+    server, job, out, plan = _plan(tmp_path, monkeypatch)
+
+    def drop(rows):
+        for row in rows:
+            if row["id"].endswith(":baseline"):
+                del row["solution_uid"]
+
+    recorded = _recorded(server, job, out, plan, drop)
+    baseline = recorded["baseline_parity"]
+    assert baseline["status"] == "mismatch" and baseline["agree"] == 0
+    assert baseline["unlaunched"] == baseline["cases"]
+    assert sum(r.startswith("no launched uid:") for r in recorded["reasons"]) == baseline["cases"]
+
+
+def test_parity_replays_the_request_each_command_states(tmp_path, monkeypatch):
+    server, job, out, plan = _plan(tmp_path, monkeypatch)
+    seen = []
+
+    def replay(arch, logic_file, shapes):
+        seen.extend(shapes)
+        layout = Path(logic_file).stem.split("_")[-1]
+        # another kernel for any request that reads C
+        return [fakes.uid(LABEL, layout, 1 if shape["beta"] else 0) for shape in shapes]
+
+    monkeypatch.setattr(evaluation, "predict", replay)
+    recorded = _recorded(server, job, out, plan)
+    assert all({"lda", "stride_d", "alpha_source", "c_equals_d"} <= set(shape) for shape in seen)
+    stated = [shape for shape in seen if shape["beta"]]
+    assert stated and all(shape["beta"] == 0.5 for shape in stated)
+    assert {shape["c_equals_d"] for shape in stated} == {True, False}  # beta, and C apart from D
+    planned = {evaluation._case_fields(e)[2]["batch"] for e in _document(out)["steps"]["timing"]}
+    assert {shape["batch"] for shape in seen} == planned and max(planned) > 1  # each case's own
+    padded = [shape for shape in seen if shape["lda"] not in (shape["m"], shape["k"])]
+    assert padded and all(shape["ldd"] == shape["m"] + 3 for shape in padded)
+    parity = recorded["parity"]
+    assert parity["status"] == "mismatch" and len(parity["mismatches"]) == len(stated)
+    assert all(item["beta"] == 0.5 for item in parity["mismatches"])
+
+
+def test_a_case_the_replay_cannot_decide_is_unavailable_not_agreed(tmp_path, monkeypatch):
+    server, job, out, plan = _plan(tmp_path, monkeypatch)
+
+    def replay(arch, logic_file, shapes):
+        layout = Path(logic_file).stem.split("_")[-1]
+        return [
+            (
+                {"unavailable": "automatic split unresolved"}
+                if shape["beta"]
+                else fakes.uid(LABEL, layout, 0)
+            )
+            for shape in shapes
+        ]
+
+    monkeypatch.setattr(evaluation, "predict", replay)
+    parity = _recorded(server, job, out, plan)["parity"]
+    assert parity["status"] == "unavailable" and parity["agree"] < parity["cases"]
+    assert "cases have no replay: automatic split unresolved" in parity["reason"]
+    assert parity["undecided"][0]["beta"] == 0.5 and not parity["mismatches"]
+
+
+def test_predict_admits_a_stated_request_and_marks_what_it_cannot_decide(tmp_path, monkeypatch):
+    from kintsugi.advisor import models
+    from kintsugi.advisor.zeroshot import scoring
+
+    kernel = {"MacroTile0": 128, "MacroTile1": 128, "DepthU": 16, "CUOccupancy": 1}
+    kernel["NumThreads"] = 256  # the launch-grid limit of the replay counts work items
+    kernels = [
+        dict(kernel, SolutionUID="split", GlobalSplitU=-1, _WorkspaceSizePerElemC=4),
+        dict(kernel, SolutionUID="plain", GlobalSplitU=1, _WorkspaceSizePerElemC=0),
+    ]
+    header = dict(fakes.HEADER, DataType=4, ComputeDataType=0)
+    logic = tmp_path / "library.yaml"
+    logic.write_text(
+        f"ProblemType: {json.dumps(header)}\nDefaultSolution: {{}}\n"
+        f"Solutions: {json.dumps(kernels)}\n"
+    )
+    ranked = []
+
+    class Scorer:
+        compute_units = 96
+
+        def __init__(self, arch, problem):
+            pass
+
+        def native_order(self, solutions, size):
+            ranked.append(size)
+            return [0, 1]
+
+    monkeypatch.setattr(scoring, "RuntimeScorer", Scorer)
+    size = {"m": 128, "n": 128, "k": 4096, "batch": 1}
+    request, _ = conditions.request_of("bench", size, "NN")
+    plain = {**size, **conditions.replay_fields(request)}
+    small = dict(plain, workspace_bytes=1 << 20)
+    resolved = []
+
+    def split(solution, problem_type, compute_units, m, n, batch, k):
+        resolved.append(compute_units)
+        return 64
+
+    monkeypatch.setattr(models, "automatic_split", split)
+    assert evaluation.predict(
+        "some-arch", logic, [plain, small, dict(small, workspace_bytes=4 << 20)]
+    ) == [
+        "split",  # no workspace stated: the first kernel of the ranking
+        "plain",  # 4 MiB of split workspace does not fit in 1 MiB
+        "split",
+    ]
+    assert resolved == [96, 96]  # the scorer's CU count reaches the resolver
+    assert all(
+        set(shape) == {"m", "n", "k", "batch"} for shape in ranked
+    )  # the ranking reads sizes
+
+    def unresolved(*_):
+        raise models.ReplayUnavailable("automatic split unresolved: no launch mapping")
+
+    monkeypatch.setattr(models, "automatic_split", unresolved)
+    found = evaluation.predict("some-arch", logic, [plain, small])
+    assert found[0] == "split"
+    assert found[1] == {"unavailable": "automatic split unresolved: no launch mapping"}
+
+
+def test_a_captured_request_is_compared_and_can_be_required(tmp_path, monkeypatch):
+    capture = {
+        "value": "the client's echoed arguments",
+        "source": "fixture",
+        "status": "documented",
+    }
+    server, job, out, plan = _plan(
+        tmp_path, monkeypatch, changes={"settings__request_capture": capture}
+    )
+    timing = _document(out)["steps"]["timing"]
+    assert _document(out)["request_capture"] == "the client's echoed arguments"
+    recorded = _recorded(server, job, out, plan)
+    assert recorded["status"] == "incomplete"
+    assert sum(r.startswith("no captured request: timing:") for r in recorded["reasons"]) == len(
+        timing
+    )
+
+    def echo(rows):
+        entries = {e["id"]: e for e in timing}
+        for row in rows:
+            if row["id"] in entries:
+                # what the plan says the case states, and one field every case shares
+                row["request"] = {"bias_source": "d", **(entries[row["id"]].get("request") or {})}
+
+    assert _recorded(server, job, out, plan, echo, "echoed")["status"] == "complete"
+
+    def wrong(rows):
+        echo(rows)
+        _first(rows, "@beta:zero-shot")["request"]["beta"] = 0.0
+
+    recorded = _recorded(server, job, out, plan, wrong, "wrong")
+    assert [r for r in recorded["reasons"] if r.startswith("request mismatch")] == [
+        next(r for r in recorded["reasons"] if "beta launched 0.0, planned 0.5" in r)
+    ]
+
+
+def test_a_ratio_that_is_not_finite_is_no_measurement(tmp_path, monkeypatch):
+    server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
+
+    def overflow(rows):
+        fresh = next(e for e in _document(out)["steps"]["timing"] if e["sample"] == "fresh")
+        for row in rows:
+            if row["id"].startswith(f"timing:{fresh['case']}:"):
+                row["time_us"] = 1e-200 if row["id"].endswith(":zero-shot") else 1e308
+
+    recorded = _recorded(server, job, out, plan, overflow)
+    bar = recorded["bar"]
+    assert bar["fresh"]["measured"] == bar["fresh"]["cases"] - 1
+    assert bar["fresh"]["min_speedup"] == pytest.approx(1.2)  # no infinite ratio entered it
+    assert bar["criteria"]["min_speedup"]["status"] == "unavailable" and bar["passes"] is False
+    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert check["gates"]["bar"]["status"] == "unavailable" and not check["eligible"]
+
+
+# --- dataset disclosure -----------------------------------------------------------------------
+
+
+def _without(domains, pair):
+    """``evaluation._domains`` as if the record of ``pair`` stated no domain."""
+
+    def found(root, pairs):
+        return {key: value for key, value in domains(root, pairs).items() if key != pair}
+
+    return found
+
+
+def _with_dataset(tmp_path, monkeypatch, text, name="suite.tsv", overrides=None):
+    monkeypatch.setattr(evaluation, "scorer_identity", lambda: fakes.SCORER_MODULE)
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,), overrides=overrides)
+    _challenge(server, job)
+    sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
+    inside = next(s for s in sizes if s["layout"] == "NN" and s["sample"] == "fresh")
+    path = tmp_path / name
+    path.write_text(text.format(**inside))
+    return _plan_call(server, job, dataset=str(path)), out
+
+
+ROWS = (
+    "type\ttranspose\tm\tn\tk\tbatch\tnote\n"
+    "f8->b8/f32\tNN\t{m}\t{n}\t{k}\t{batch}\tSENTINEL-A\n"  # a planned case
+    "f8->b8/f32\tNN\t96\t224\t240\t1\tSENTINEL-B\n"  # in the domain, not planned
+    "f8->b8/f32\tNT\t5000000000\t8\t8\t1\tSENTINEL-C\n"  # M above the index limit
+    "f8->b8/f32\tTN\t200000\t200000\t8\t1\tSENTINEL-D\n"  # operands above the memory budget
+    "f64->f64/f64\tNN\t64\t64\t64\t1\tSENTINEL-E\n"  # a type the job did not build
+    "f8->b8/f32\tNN\tmany\t64\t64\t1\tSENTINEL-F\n"  # no integer M
+)
+INDEX_MAX, BATCH_MAX = 2**32 - 1, 2**31 - 1
+# what the fixture libraries record: the limits of ``shapes.domain`` for the fakes' device
+DOMAIN = {
+    "box": {"m": [1, INDEX_MAX], "n": [1, INDEX_MAX], "k": [1, INDEX_MAX], "batch": [1, BATCH_MAX]},
+    "memory_budget_bytes": fakes.DEVICE["totalGlobalMem"],
+}
+
+
+def test_a_registered_dataset_is_disclosed_by_counts_only(tmp_path, monkeypatch):
+    plan, out = _with_dataset(tmp_path, monkeypatch, ROWS)
+    assert plan["dataset"]["use"].startswith("registered only")
+    found = plan["dataset"]["disclosure"]
+    assert found["status"] == "disclosed" and found["format"] == "tsv"
+    assert found["rows"] == 6 and found["unparsed"] == 1 and found["type_not_identified"] == 0
+    assert found["matched_on"] == ["type", "layout", "m", "n", "k", "batch"]
+    assert found["outside_plan"] == {
+        "rows": 4,
+        "reasons": {
+            "size not among the planned cases": 3,
+            "no frozen library for its type and layout": 1,
+        },
+    }
+    assert found["outside_domain"] == {
+        "rows": 2,
+        "reasons": {
+            f"m outside [1, {INDEX_MAX}]": 1,
+            "packed operands exceed the memory budget": 1,
+        },
+        "domains": [DOMAIN],
+        "domain_unknown": {"rows": 0, "libraries": []},
+    }
+    assert found["outside_both"] == 2
+    text = (out / "evaluation/plan.json").read_text()
+    assert "SENTINEL" not in text and "224" not in text.split('"dataset"')[1]
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    # the disclosure is part of the plan that was issued: the plan still holds
+    check = evaluation.freeze_module.verify(out)
+    assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
+
+
+def test_the_batch_is_part_of_a_planned_shape(tmp_path, monkeypatch):
+    # condition cases are timed at fresh shapes, so they add no shape; another batch of a
+    # planned M, N and K is not planned
+    rows = ROWS + "f8->b8/f32\tNN\t{m}\t{n}\t{k}\t2147483000\tSENTINEL-G\n"
+    plan, out = _with_dataset(tmp_path, monkeypatch, rows)
+    found = plan["dataset"]["disclosure"]
+    assert found["rows"] == 7
+    assert found["outside_plan"]["reasons"]["size not among the planned cases"] == 4
+    timing = _document(out)["steps"]["timing"]
+    assert found["planned_shapes"] == len({(e["layout"], e["case"].split("@")[0]) for e in timing})
+    assert found["planned_shapes"] == len({e["case"] for e in timing if not e.get("condition")})
+
+
+def test_a_comma_separated_dataset_is_read_the_same_way(tmp_path, monkeypatch):
+    plan, _ = _with_dataset(tmp_path, monkeypatch, ROWS.replace("\t", ","), name="suite.csv")
+    found = plan["dataset"]["disclosure"]
+    assert found["format"] == "csv" and found["rows"] == 6 and found["unparsed"] == 1
+    assert found["outside_plan"]["rows"] == 4 and found["outside_domain"]["rows"] == 2
+
+
+def test_a_recorded_domain_is_used_with_its_joint_limits(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import shapes
+
+    domains = evaluation._domains
+
+    def capped(root, pairs):  # as if every library had recorded a joint cap
+        return {
+            pair: shapes.capped(domain, max_mnk=1 << 20)
+            for pair, domain in domains(root, pairs).items()
+        }
+
+    monkeypatch.setattr(evaluation, "_domains", capped)
+    rows = ROWS.splitlines(keepends=True)[0]
+    rows += "f8->b8/f32\tTN\t64\t64\t64\t8\tSENTINEL-G\nf8->b8/f32\tTN\t64\t64\t64\t1\tH\n"
+    plan, _ = _with_dataset(tmp_path, monkeypatch, rows)
+    found = plan["dataset"]["disclosure"]["outside_domain"]
+    assert found["reasons"] == {"exceeds the max_mnk cap": 1}  # 8 * 64**3 is above the cap
+    assert found["domains"][0]["box"]["m"] == [1, 1 << 20]
+
+
+def test_a_library_without_a_recorded_domain_is_named_not_passed_over(tmp_path, monkeypatch):
+    rows = ROWS + "f8->b8/f32\tNN\t5000000000\t8\t8\t1\tSENTINEL-G\n"
+    monkeypatch.setattr(evaluation, "_domains", _without(evaluation._domains, (LABEL, "NN")))
+    plan, _ = _with_dataset(tmp_path, monkeypatch, rows)
+    found = plan["dataset"]["disclosure"]["outside_domain"]
+    # the NN rows cannot be placed in a domain: three parsed NN rows, none counted as inside
+    assert found["domain_unknown"] == {"rows": 3, "libraries": [f"{LABEL} NN"]}
+    assert found["domains"] == [DOMAIN] and found["rows"] == 2  # the NT and TN rows, as before
+    assert plan["label"] == "diagnostic"
+    assert plan["diagnostic_reasons"] == [f"dataset: no sampling domain recorded for {LABEL} NN"]
+
+
+def test_a_record_without_a_usable_domain_has_none(tmp_path):
+    from kintsugi.advisor.zeroshot import driver
+
+    recorded = fakes.shape_record("some-arch")["sizes"]
+    directory = tmp_path / driver.slug(LABEL)
+    directory.mkdir()
+    for layout, sizes in (("NN", recorded), ("NT", {}), ("TN", {"box": recorded["box"]})):
+        (directory / f"record_{layout}.json").write_text(json.dumps({"sizes": sizes}))
+    pairs = [(LABEL, layout) for layout in fakes.LAYOUTS]  # TT has no record at all
+    assert list(evaluation._domains(tmp_path, pairs)) == [(LABEL, "NN")]
+
+
+def test_a_dataset_in_client_type_names_is_matched_on_the_frozen_headers(tmp_path, monkeypatch):
+    header = dict(fakes.HEADER, DataTypeA=4, DataTypeB=4, DestDataType=4, ComputeDataType=0)
+    overrides = {(LABEL, layout): {"header": header} for layout in fakes.LAYOUTS}
+    rows = (
+        "transA,transB,m,n,k,batch,a_type,b_type,d_type,compute_type\n"
+        "N,N,{m},{n},{k},{batch},f16_r,f16_r,f16_r,f32_r\n"
+        "T,N,{m},{n},{k},{batch},f16_r,f16_r,f16_r,f32_r\n"
+        "N,N,{m},{n},{k},{batch},f32_r,f32_r,f32_r,f32_r\n"
+    )
+    plan, _ = _with_dataset(tmp_path, monkeypatch, rows, name="typed.csv", overrides=overrides)
+    found = plan["dataset"]["disclosure"]
+    assert found["matched_on"] == ["type", "layout", "m", "n", "k", "batch"]
+    assert found["type_not_identified"] == 0
+    assert found["outside_plan"]["reasons"] == {
+        "size not among the planned cases": 1,  # the TN row: that size is NN's
+        "no frozen library for its type and layout": 1,
+    }
+
+
+def test_a_dataset_without_type_columns_says_its_rows_are_not_typed(tmp_path, monkeypatch):
+    rows = json.dumps([{"M": 1, "N": 2, "K": 3}, {"sizem": 70000, "sizen": 2, "sizek": 3}])
+    plan, _ = _with_dataset(
+        tmp_path, monkeypatch, rows.replace("{", "{{").replace("}", "}}"), name="suite.json"
+    )
+    found = plan["dataset"]["disclosure"]
+    assert found["format"] == "json" and found["matched_on"] == ["m", "n", "k", "batch"]
+    assert found["rows"] == 2 and found["unparsed"] == 1  # the rows name M differently
+    assert found["type_not_identified"] == 1
+    assert found["outside_plan"]["reasons"] == {"size not among the planned cases": 1}
+
+
+def test_an_unreadable_dataset_is_refused_and_a_large_one_is_not_read(tmp_path, monkeypatch):
+    with pytest.raises(InvalidArguments, match="dataset: rows unreadable"):
+        _with_dataset(tmp_path, monkeypatch, "[1, 2", name="broken.json")
+    assert not list(tmp_path.rglob("plan.json"))
+
+
+def test_a_dataset_above_the_read_limit_is_registered_without_counts(tmp_path, monkeypatch):
+    monkeypatch.setattr(evaluation, "MAX_DISCLOSED_BYTES", 16)
+    plan, _ = _with_dataset(tmp_path, monkeypatch, ROWS)
+    assert (
+        plan["dataset"]["disclosure"]["status"] == "undisclosed"
+        and len(plan["dataset"]["sha256"]) == 64
+    )
+    assert plan["label"] == "diagnostic"
+    assert plan["diagnostic_reasons"][0].startswith("dataset: the dataset is larger than 16 bytes")

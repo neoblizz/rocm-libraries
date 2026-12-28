@@ -40,7 +40,7 @@ from pathlib import Path
 
 from ... import LibraryIO
 from ..legality import bypass_reason
-from ..structure import LOUD, UNSETTLED, _explain, _raised, _same, _Uncertified
+from ..structure import LOUD, UNSETTLED, Uncertified, explain_refusal, raised, same
 from .activate import activation, bindings, bindings_id
 from .query import CLASSES, Oracle, move_class, probes
 from .rules import raised_by_rule
@@ -58,7 +58,7 @@ def _raised_alone(library, entry: dict) -> str | None:
     try:
         library.load(deepcopy(entry))
     except (Exception, SystemExit) as error:
-        return _raised(error)
+        return raised(error)
     finally:
         library.mismatches = mismatches
     return None
@@ -105,17 +105,19 @@ class FullFile:
         derivation rejects it, so the failure belongs to that solution, not to the file or
         the tools. Anything else, such as a missing tool, decided nothing.
         """
-        failure = _raised(error)
+        failure = raised(error)
         if LOUD in failure or raised_by_rule(error):
             return True
         kernel = self.kernel
         with contextlib.redirect_stdout(io.StringIO()):
-            _, reasons = _explain(entry, kernel.defaults, kernel.base, None, failure, crashed=True)
+            _, reasons = explain_refusal(
+                entry, kernel.defaults, kernel.base, None, failure, crashed=True
+            )
             if reasons:
                 return True
             if _raised_alone(kernel.library, entry) != failure:
                 return False
-            _, reasons = _explain(entry, kernel.defaults, kernel.base, None, failure)
+            _, reasons = explain_refusal(entry, kernel.defaults, kernel.base, None, failure)
         return bool(reasons)
 
     def reload(self, slot: int, entry: dict) -> dict:
@@ -177,7 +179,7 @@ def _unsettled(full: FullFile, oracle: Oracle, answer, asked: dict) -> dict:
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             candidate, reasons = kernel._attempt(changes, changes)
-    except _Uncertified as error:
+    except Uncertified as error:
         return _result("refused", None, None, cause=f"indeterminate alone: {error}")
     if candidate is None or reasons:
         return _result("refused", None, False, cause="unstable")
@@ -193,7 +195,7 @@ def _unsettled(full: FullFile, oracle: Oracle, answer, asked: dict) -> dict:
     written = {
         key: patch[key]
         for key in patch
-        if key not in oracle.entry or not _same(patch[key], oracle.entry[key])
+        if key not in oracle.entry or not same(patch[key], oracle.entry[key])
     }
     agrees = states[1] == "refused" or not kernel._same(
         first["solution"], second["solution"], written

@@ -445,7 +445,10 @@ it with a client:
 ```
 
 `-P` (Python 3.11 or later; drop it on 3.10) keeps a file in the client's working directory
-from shadowing a module. The logic tree (`--logic-root`) and the benchmark (`--bench`) belong
+from shadowing a module. In an environment where Kintsugi and TensileLite are
+[installed](#install), `"command": "hipblaslt-kintsugi"` with
+`"args": ["mcp", "--work-dir", "<work directory>"]` serves the same tools and needs neither
+`-P` nor `PYTHONPATH`. The logic tree (`--logic-root`) and the benchmark (`--bench`) belong
 to whoever starts the server; a tool call cannot change them.
 
 | Mode | Needs | What happens | Writes |
@@ -605,13 +608,21 @@ precondition fails:
   template must bind what its step is about (for timing, the case, the library and every
   setting). The plan holds timing cases, a UID capture and the library-load
   proof, and no correctness test: a configuration TensileLite accepts is taken as valid. An
-  incomplete job gets only a `diagnostic` plan. A promotion bar (`kintsugi.promotion-bar/1`:
+  incomplete job gets only a `diagnostic` plan. The plan also times each frozen library under
+  the run-time conditions it admits (nonzero beta, bias types, activations, padded leading
+  dimensions and strides, the batch layout, the alpha sources, C and D together or apart), from the
+  methodology's `conditions` entries. The request each rendered command makes the client issue
+  is derived from the command; a condition the methodology does not state that way makes the
+  plan `diagnostic`. The plan records the size model's request assumptions and, for a
+  registered dataset, how many rows lie outside the planned cases and the recorded sampling domain. A promotion bar (`kintsugi.promotion-bar/1`:
   `min_speedup`, `min_geomean_speedup`, `max_slower_fraction`) is attached here or never. The
   plan's `plan_sha256` is the receipt of what was pre-registered: `kintsugi_record_evaluation`
   needs it, and so does every result row. Each record call stores its rows as an ingest under
   `evaluation/ingests/`; the evaluation is re-derived from the plan, the freeze and the stored
   ingests (the latest is the one evaluated, earlier ones stay listed), and a plan edited after
-  it was issued is refused. `kintsugi_promotion_check` re-derives all of it, evaluates the bar on the
+  it was issued is refused. A timing row names the kernel it launched on both sides; the
+  baseline's dispatch has no CPU replay yet, so `baseline_parity` is unavailable and results
+  stay incomplete for that reason. `kintsugi_promotion_check` re-derives all of it, evaluates the bar on the
   measurements and reports every gate as pass, fail or unavailable; it changes nothing. The
   evaluation tools read results and datasets only inside the work directory or an
   `--evaluation-root`. Each also has a CLI (`challenge`, `evaluation methodology|plan|record`,
@@ -656,6 +667,13 @@ earlier evaluation cleared. The device limits behind `iterations` are the nomina
 `advisor/models.py` for the job's architecture, recorded in the plan; an architecture without
 them needs a count or a `device` in the rule, whose peak rates are named by the model's type
 classes.
+
+Run-time conditions (beta, bias, activation, padded layouts and so on) are a third section of
+the document, `conditions`: the arguments of each condition, placed at `{condition}` of the
+timing command, with the optional settings `condition_sizes` and `request_capture`. The
+default states none yet, and its command states alpha 1 and beta 0 itself, so a plan made
+from the default alone is `diagnostic`: it names every condition the libraries admit and the
+methodology does not state. Stating them is an override or a replacement.
 
 The library-load proof has two parts. Its command checks the frozen logic files against
 `libraries.sha256`; it passes without a built library. Which library a timing process loaded
@@ -889,6 +907,8 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.challenge-manifest/3` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/2`, the architecture and the freeze's list digest |
 | `kintsugi.eval-methodology/2` | The steps and settings of an evaluation, each with a source and a status: the shipped default, an overridden copy of it or a replacement |
 | `kintsugi.eval-plan/3` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/2` document that it records with its source and overridden values, with an optional `kintsugi.promotion-bar/1` |
+| `kintsugi.eval-conditions/2` | The `conditions` part of an evaluation plan: the source files read with their digests, the bench client's packed layout, each condition's definition and, per published library, its planned and excluded conditions with the reason and counts |
+| `kintsugi.request-assumptions/1` | The `request_assumptions` part of a job record and of an evaluation plan: what the size model takes a request to be (storage, beta, C equal to D, alpha, workspace), each with the request fields and runtime predicates it stands for |
 | `kintsugi.eval-ingest/1` | One stored set of result rows recorded under a plan |
 | `kintsugi.eval-results/3` | Per-ingest row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest, and the methodology the plan was made with |
 | `kintsugi.external-audit/2` | The review of an `strace` of the server, bound to the job's freeze |
@@ -944,10 +964,38 @@ Exit codes describe the stage, not individual edits.
 - Only the C++ extension's single-GEMM `algoGetHeuristic` path applies an overlay. Explicit
   tuning takes priority. The C API, grouped GEMM and `hipblaslt-bench` never apply one.
 
+### Install
+
+`pyproject.toml` describes this directory as the Python distribution `hipblaslt-kintsugi`
+(import name `kintsugi`). An editable install takes the place of the quick start's
+`PYTHONPATH` and adds the `hipblaslt-kintsugi` command:
+
+```sh
+python3 -m pip install -e projects/hipblaslt/utilities/kintsugi   # or kintsugi[zeroshot], kintsugi[test]
+python3 -m pip install -e projects/hipblaslt/tensilelite
+```
+
+TensileLite and `rocisa` are on no package index, so the distribution does not declare them:
+install TensileLite from the same checkout, as above, and `rocisa` with `invoke rocisa`
+([TensileLite's guide](../../tensilelite/README.md)), or keep both on `PYTHONPATH`.
+The CMake install does not read `pyproject.toml`; the benchmarks package is unchanged.
+
+| For | Python, at least | Python packages | Source tree |
+| --- | --- | --- | --- |
+| The commands of the [quick start](#quick-start); MCP modes `analytical` and `library` | 3.10 | PyYAML to read a logic file; TensileLite's requirements to run the generator | The MCP server reads the checkout's logic tree unless `--logic-root` names another |
+| A zero-shot library build (`--library-free`) and the evaluation tools | 3.10 | The `zeroshot` extra: NumPy, and SciPy 1.9 or later | A Git checkout of this package, as a source tree or an editable install. The job records its commit; from a copy without Git (the benchmarks package, a wheel) the verdict stays `incomplete` |
+| MCP mode `gpu` | 3.11 | As the first row | Edits are measured in a second interpreter started with `-P` |
+| `python3 -P -m kintsugi.mcp` | 3.11 | | `hipblaslt-kintsugi mcp` needs no `-P` |
+| The tests | 3.10; 3.11 for those that start that second interpreter | The `test` extra; `browser` adds Playwright for the page tests | Those tests run only with the generator and `origami-score`, so a run with every prerequisite needs 3.11 |
+
 ### Tests
 
-Run the CPU tests from `projects/hipblaslt/utilities`, with `../tensilelite` on `PYTHONPATH`:
-`python3 -m pytest -q kintsugi/tests`. `kintsugi/scripts/run-tests.sh` runs them and the
+Run the CPU tests from `projects/hipblaslt/utilities`, with `../tensilelite` on `PYTHONPATH` or
+both packages [installed](#install): `python3 -m pytest -q kintsugi/tests`. pytest's root is
+this directory, so the node ID of a test, as pytest's deselect option takes it, starts with
+`tests/`. Start `python3 -m` from `utilities`, not from here: this directory holds a
+`queue.py`, which would be imported in place of the standard module.
+`kintsugi/scripts/run-tests.sh` runs them and the
 [TensileLite half](../../tensilelite/tensilelite/Kintsugi/README.md) in the environment of
 `kintsugi/scripts/test-env.sh` (both trees on `PYTHONPATH`, no GPU shown to the runtimes) and
 prints, per suite, the result, each failure and why tests were skipped.
@@ -955,7 +1003,9 @@ prints, per suite, the result, each failure and why tests were skipped.
 The generator tests need TensileLite's Python requirements, an importable `rocisa` and the ROCm
 compiler; the zero-shot tests also NumPy and SciPy. Tests that need `rocisa`, `origami-score`, a
 browser or the shipped logic tree skip without it. The TensileLite half does not collect
-without `rocisa`.
+without `rocisa`. With the generator and `origami-score` present, the tests that start the
+second interpreter of MCP mode `gpu` run, and they fail before Python 3.11, which is the
+first to accept `-P`.
 
 ## See also
 

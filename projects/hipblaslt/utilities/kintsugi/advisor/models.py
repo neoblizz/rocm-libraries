@@ -303,7 +303,9 @@ def runtime_predicates(solution, problem, problem_type, types, *, stream_k=False
     """The size predicates library creation attaches to a kernel, evaluated on one size.
 
     Mirrors ``Contractions.ProblemPredicate.CompoundPredicates`` and the C++ predicates of
-    ``ContractionProblemPredicates.hpp`` for a packed GEMM with beta zero and C equal to D:
+    ``ContractionProblemPredicates.hpp``. A problem that names only its sizes is taken as
+    ``REQUEST_ASSUMPTIONS`` say (packed, beta zero, C equal to D); one that states a request
+    field (``REQUEST_FIELDS``) is evaluated as stated. Checked:
     leading free sizes against the global read vector widths, the minimum K of a split
     reduction, an exact batch, the 32-bit buffer load and store extents, and the split
     workspace cap. A field the record does not store is not checked here; the written file is
@@ -337,8 +339,11 @@ def runtime_predicates(solution, problem, problem_type, types, *, stream_k=False
             width_b if tlub and _int(solution, "AssertFree1ElementMultiple", 1) < width_b else 0
         )
         # (leading dimension, second size, depth or tile) of A and B, as stored column-major.
-        a_extent = (m, k, depth) if not trans_a else (k, m, tile0)
-        b_extent = (k, n, tile1) if not trans_b else (n, k, depth)
+        lda, ldb = problem.get("lda"), problem.get("ldb")
+        lda = (k if trans_a else m) if lda is None else lda
+        ldb = (n if trans_b else k) if ldb is None else ldb
+        a_extent = (lda, k, depth) if not trans_a else (lda, m, tile0)
+        b_extent = (ldb, n, tile1) if not trans_b else (ldb, k, depth)
         for name, (lead, size, step), shift, element in (
             ("A", a_extent, shift_a, a_bytes),
             ("B", b_extent, shift_b, b_bytes),
@@ -346,23 +351,253 @@ def runtime_predicates(solution, problem, problem_type, types, *, stream_k=False
             if (lead * min(step, size) + shift) * element >= BUFFER_LOAD_LIMIT:
                 return f"BufferLoadOffsetLimitCheck {name}"
     if solution.get("BufferStore") is True and tile1 is not None:
-        if m * min(tile1, n) * d_bytes >= BUFFER_STORE_LIMIT:
+        ldd = problem.get("ldd")
+        if (m if ldd is None else ldd) * min(tile1, n) * d_bytes >= BUFFER_STORE_LIMIT:
             return "BufferStoreOffsetLimitCheck"
     per_element = solution.get("_WorkspaceSizePerElemC")
     if type(per_element) in (int, float) and per_element > 0 and split > 1:
         if m * n * batch * per_element * split > MAX_GSU_WORKSPACE:
             return "WorkspaceCheck: split workspace above 128 MiB"
+    return request_predicates(solution, problem, problem_type, types, stream_k=stream_k)
+
+
+# What the size model takes a request to be when it names only its sizes. A certificate is a
+# statement about requests inside these; ``outside_assumptions`` names what one steps out of.
+REQUEST_ASSUMPTIONS = (
+    {
+        "name": "storage",
+        "assumed": "packed column-major",
+        "meaning": "every leading dimension is the stored row count, every batch stride the "
+        "matrix size",
+        "fields": [f"ld{o}" for o in "abcd"] + [f"stride_{o}" for o in "abcd"],
+        "predicates": [
+            "BufferLoadOffsetLimitCheck",
+            "BufferStoreOffsetLimitCheck",
+            "StrideAEqual",
+            "StrideBEqual",
+            "StrideCEqual",
+            "StrideDEqual",
+            "StrideAMultiple",
+            "StrideBMultiple",
+        ],
+    },
+    {
+        "name": "beta",
+        "assumed": 0,
+        "meaning": "C is not read: the arithmetic intensity counts A, B and D bytes only",
+        "fields": ["beta"],
+        "predicates": [
+            "BetaZero",
+            "AIGreaterThanEqual",
+            "AILessThanEqual",
+            "BufferLoadOffsetLimitCheck_Beta",
+        ],
+    },
+    {
+        "name": "c_equals_d",
+        "assumed": True,
+        "meaning": "when beta is nonzero the result overwrites C; with beta zero C is not read",
+        "fields": ["c_equals_d"],
+        "predicates": ["CEqualsD"],
+    },
+    {
+        "name": "alpha",
+        "assumed": "host scalar",
+        "meaning": "alpha is one host value; a device scalar or a vector needs the library's "
+        "alpha-vector modes",
+        "fields": ["alpha_source"],
+        "predicates": ["UseScaleAlphaVec"],
+    },
+    {
+        "name": "workspace_bytes",
+        "assumed": MAX_GSU_WORKSPACE,
+        "meaning": "the caller's workspace holds any split reduction below the runtime's cap; "
+        "an automatic split is taken as admitted",
+        "fields": ["workspace_bytes"],
+        "predicates": ["WorkspaceCheck"],
+    },
+)
+REQUEST_FIELDS = frozenset(
+    {field for item in REQUEST_ASSUMPTIONS for field in item["fields"]} | {"alpha"}
+)
+ASSUMPTIONS_SCHEMA = "kintsugi.request-assumptions/1"
+
+
+def request_assumptions():
+    """The assumptions as a JSON-ready record for a job, a plan or another tool."""
+    return {
+        "schema": ASSUMPTIONS_SCHEMA,
+        "scope": "a certificate, and every regret statistic, holds for requests inside these",
+        "assumptions": [dict(item) for item in REQUEST_ASSUMPTIONS],
+    }
+
+
+# The stride assertions a kernel can carry (Contractions.ASSERT_DIM_MAP_PREDICATES): the
+# operand each reads and whether the stride must equal or be a multiple of the value.
+STRIDE_ASSERTIONS = {
+    "AssertStrideAEqual": ("a", "equal"),
+    "AssertStrideBEqual": ("b", "equal"),
+    "AssertStrideCEqual": ("c", "equal"),
+    "AssertStrideDEqual": ("d", "equal"),
+    "AssertStrideAMultiple": ("a", "multiple"),
+    "AssertStrideBMultiple": ("b", "multiple"),
+}
+
+
+class ReplayUnavailable(ValueError):
+    """A stated request whose admission this model cannot decide; no verdict is given."""
+
+
+def stored_shape(m, n, k, trans_a, trans_b):
+    """``{operand: (rows, columns)}`` as stored column-major; a transposed operand is K-first."""
+    return {
+        "a": (k, m) if trans_a else (m, k),
+        "b": (n, k) if trans_b else (k, n),
+        "c": (m, n),
+        "d": (m, n),
+    }
+
+
+def request_strides(problem, problem_type):
+    """``{operand: (1, leading dimension, batch stride)}`` of a request.
+
+    A leading dimension or batch stride the request does not state (absent or None) is the
+    packed one; a stated value is kept as it is, zero included.
+    """
+    shape = stored_shape(
+        problem["m"],
+        problem["n"],
+        problem["k"],
+        bool(problem_type.get("TransposeA")),
+        bool(problem_type.get("TransposeB")),
+    )
+    strides = {}
+    for operand, (rows, columns) in shape.items():
+        lead, stride = problem.get(f"ld{operand}"), problem.get(f"stride_{operand}")
+        lead = rows if lead is None else lead
+        strides[operand] = (1, lead, lead * columns if stride is None else stride)
+    return strides
+
+
+def outside_assumptions(request, problem_type=None):
+    """Names of the assumptions ``request`` (sizes plus any request field) does not meet."""
+    found = []
+    if request.get("beta"):
+        found.append("beta")
+        if request.get("c_equals_d") is False:
+            found.append("c_equals_d")
+    if request.get("alpha_source", "host") != "host":
+        found.append("alpha")
+    workspace = request.get("workspace_bytes")
+    if workspace is not None and workspace < MAX_GSU_WORKSPACE:
+        found.append("workspace_bytes")
+    layout = REQUEST_ASSUMPTIONS[0]["fields"]
+    if any(request.get(key) is not None for key in layout):
+        packed = {key: value for key, value in request.items() if key not in layout}
+        if request_strides(request, problem_type or {}) != request_strides(
+            packed, problem_type or {}
+        ):
+            found.insert(0, "storage")
+    return found
+
+
+def required_workspace(solution, problem, problem_type, *, stream_k=False):
+    """Bytes of split workspace the runtime requires of a request, as
+    ``ContractionSolution::requiredWorkspaceSizeGsu`` counts them: whole tiles times the split
+    the launch uses. An automatic split (``GlobalSplitU`` -1) is resolved by TensileLite's own
+    calculator at the request's ``compute_units``. A Stream-K kernel never needs more than it
+    is given. ReplayUnavailable when the split or the kernel's accounting is not modelled.
+    """
+    per_element, split = solution.get("_WorkspaceSizePerElemC"), _int(solution, "GlobalSplitU", 1)
+    if stream_k or type(per_element) not in (int, float) or per_element <= 0 or split in (0, 1):
+        return 0
+    custom = solution.get("CustomKernel")
+    # A generated kernel records its own name there and keeps the generated accounting
+    # (ContractionSolution::requiredWorkspaceSizeForSplitTiles).
+    if custom and not (
+        isinstance(custom, dict) and (custom.get("generated") or not custom.get("name"))
+    ):
+        raise ReplayUnavailable("the workspace of a custom kernel is not modelled")
+    tile0, tile1 = _int(solution, "MacroTile0"), _int(solution, "MacroTile1")
+    if not tile0 or not tile1:
+        raise ReplayUnavailable("the kernel record has no macro tile")
+    m, n, k, batch = problem["m"], problem["n"], problem["k"], problem["batch"]
+    if split < 0:
+        split = automatic_split(
+            solution, problem_type, problem.get("compute_units"), m, n, batch, k
+        )
+    if split <= 1:
+        return 0
+    return math.ceil(m / tile0) * math.ceil(n / tile1) * split * batch * tile0 * tile1 * per_element
+
+
+def automatic_split(solution, problem_type, compute_units, m, n, batch, k):
+    """The split the runtime computes for an automatic kernel at one size (``calculateAutoGSU``),
+    from TensileLite's ``AutomaticSplit``. ReplayUnavailable if it cannot be resolved."""
+
+    class Stored(dict):
+        def getAttributes(self):
+            return self
+
+    try:
+        from tensilelite.Kintsugi.automatic import AutomaticSplit, UnresolvedSplit
+    except ImportError as error:
+        raise ReplayUnavailable(f"no automatic-split resolver: {error}") from None
+    try:
+        # A header without FusedA2A is not a fused GEMM (Contractions.CompoundPredicates);
+        # a stored solution that carries its own problem type keeps it.
+        header = {"FusedA2A": "Disabled", **problem_type}
+        launch = AutomaticSplit.bind(Stored({"ProblemType": header, **solution}), compute_units)
+        return launch.resolve(m, n, batch, k)
+    except (UnresolvedSplit, KeyError, TypeError) as error:
+        raise ReplayUnavailable(f"automatic split unresolved: {error}") from None
+
+
+def request_predicates(solution, problem, problem_type, types, *, stream_k=False):
+    """The predicates that read what a request states beyond its sizes (None: admitted).
+
+    Stride assertions (``STRIDE_ASSERTIONS``) on the request's effective strides, a required
+    alpha, a library without beta, the 32-bit extent of C when beta reads it, and the split
+    workspace against a stated caller workspace. A problem that states no request field is
+    not evaluated here: it is the assumed request.
+    """
+    if REQUEST_FIELDS.isdisjoint(problem):
+        return None
+    strides = request_strides(problem, problem_type)
+    for name, (operand, kind) in STRIDE_ASSERTIONS.items():
+        for index, value in _sizes(solution.get(name)).items():
+            stride = strides[operand][index] if index < 3 else None
+            if stride is None or (
+                stride != value if kind == "equal" else value == 0 or stride % value
+            ):
+                return f"{name} {index}{'=' if kind == 'equal' else '%'}{value}"
+    if solution.get("AssertAlphaValue") in (1, [1]) and problem.get("alpha", 1) != 1:
+        return "AlphaValue 1"
+    if problem.get("beta"):
+        if problem_type.get("UseBeta") is False:
+            return "BetaZero"
+        tile1 = _int(solution, "MacroTile1")
+        extent = strides["c"][1] * min(tile1 or 0, problem["n"]) * TYPE_BYTES.get(types.d, 2)
+        if solution.get("BufferLoad") is True and extent >= BUFFER_LOAD_LIMIT:
+            return "BufferLoadOffsetLimitCheck_Beta"
+    workspace = problem.get("workspace_bytes")
+    if workspace is not None:
+        needed = required_workspace(solution, problem, problem_type, stream_k=stream_k)
+        if needed > workspace:
+            return f"WorkspaceCheck: the split workspace {needed} exceeds the request's {workspace}"
     return None
 
 
 def arithmetic_intensity(problem, types):
-    """As ContractionProblemGemm computes it with beta zero: flops over A, B and C bytes."""
+    """As ContractionProblemGemm computes it: flops over A, B and C bytes (beta zero unless
+    the request states one; then beta*C joins the flops and C is read as well as written)."""
     m, n, k, batch = problem["m"], problem["n"], problem["k"], problem["batch"]
-    flops = 2 * m * n * k * batch
+    read_c = 2 if problem.get("beta") else 1
+    flops = 2 * m * n * k * batch + (2 * m * n * batch if read_c == 2 else 0)
     size = (
         m * k * batch * TYPE_BYTES.get(types.a, 2)
         + k * n * batch * TYPE_BYTES.get(types.b, 2)
-        + m * n * batch * TYPE_BYTES.get(types.d, 2)
+        + read_c * m * n * batch * TYPE_BYTES.get(types.d, 2)
     )
     return flops / size
 

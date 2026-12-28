@@ -104,7 +104,7 @@ def attach_queries(documents: list, queries: Sequence[Mapping]) -> list:
     for query in queries:
         home = None
         for place, document in enumerate(result):
-            if records._query_section(document, query) is not None:
+            if records.query_section(document, query) is not None:
                 home = place
                 break
         base = (query.get("base") or {}).get("witness")

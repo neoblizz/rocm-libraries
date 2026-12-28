@@ -37,12 +37,18 @@ def scorer(args) -> Scorer:
     return OrigamiScorer(args.scorer, args.backend, _checkout(directory))
 
 
-def _checkout(directory):
-    """Origami reopens the repository-relative YAML, even for an installed launcher."""
+def checkout(directory):
+    """The checkout that holds ``directory``, or the directory itself outside one.
+
+    Origami reopens the repository-relative YAML, even for an installed launcher.
+    """
     for root in (directory, *directory.parents):
         if (root / ".git").exists():
             return root
     return directory
+
+
+_checkout = checkout  # deprecated alias
 
 
 def _request(plan):

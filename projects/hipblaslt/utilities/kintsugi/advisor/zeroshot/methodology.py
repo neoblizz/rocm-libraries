@@ -54,15 +54,18 @@ PROVENANCE = ("source", "status", "note")
 FIELDS = {
     "steps": ("command", "bench", *PROVENANCE),
     "settings": ("value", "flag", *PROVENANCE),
+    "conditions": ("arguments", "parameters", *PROVENANCE),
 }
-CONTENT = {"steps": "command", "settings": "value"}  # what an entry of a section must hold
+# What an entry of a section must hold.
+CONTENT = {"steps": "command", "settings": "value", "conditions": "arguments"}
 TYPE_NAMES = ("a_type", "b_type", "c_type", "d_type", "compute_type")
 SIDES = ("zero-shot", "baseline")
 # Placeholders a timing case gives a template, besides those of the settings.
-CASE = ("m", "n", "k", "batch", "type", "layout", "trans_a", "trans_b", "side")
+CASE = ("m", "n", "k", "batch", "type", "layout", "trans_a", "trans_b", "side", "condition")
 # Case placeholders that render whole words of their own (a group of options) or nothing.
 # Each stands alone in a command, and its words are checked when the command is rendered.
-STANDALONE = set()
+# {condition} holds the arguments of a run-time condition (the ``conditions`` section).
+STANDALONE = {"condition"}
 TYPE_FIELDS = ({"type"}, set(TYPE_NAMES))
 LAYOUT_FIELDS = ({"layout"}, {"trans_a", "trans_b"})
 MAX_DOCUMENT_BYTES = 1 << 20
@@ -493,12 +496,36 @@ SETTINGS = {
         _value(lambda v: _text(v) or v is True, "true or a description of the capture"),
         placeholders=(),
     ),
+    # How many challenge sizes each run-time condition of a library is timed on, and how a
+    # result reports the request the client issued.
+    "condition_sizes": Setting(
+        _value(lambda v: _count(v, 1), "a positive integer"), required=False, placeholders=()
+    ),
+    "request_capture": Setting(
+        _value(lambda v: _text(v) or v is True, "true or a description of the capture"),
+        required=False,
+        placeholders=(),
+    ),
     "aggregation": Setting(
         _value(lambda v: v == "geomean", '"geomean", the aggregate the results compute'),
         placeholders=(),
     ),
 }
-SECTIONS = {"steps": STEPS, "settings": SETTINGS}
+# The entries each section may hold. Conditions are those of the run-time catalog
+# (``conditions.conditions``), read when a document is checked.
+SECTIONS = {"steps": STEPS, "settings": SETTINGS, "conditions": None}
+
+
+def _known(section):
+    """The names a section may hold, or None when they cannot be read (no catalog)."""
+    if SECTIONS[section] is not None:
+        return SECTIONS[section]
+    from . import conditions
+
+    try:
+        return {found.setting or found.name: found for found in conditions.conditions()}
+    except conditions.CatalogError:
+        return None
 
 
 def _placeholders(name):
@@ -713,18 +740,20 @@ def check(document, help_text=None):
     only when a bench ``--help`` capture holds every option the bench steps emit."""
     if not isinstance(document, dict) or document.get("schema") != SCHEMA:
         raise EvaluationError(f"the methodology must be a {SCHEMA} document")
-    steps, settings = (document.get(section) or {} for section in ("steps", "settings"))
-    if not isinstance(steps, dict) or not isinstance(settings, dict):
-        raise EvaluationError("methodology refused: steps and settings must be objects")
+    steps, settings, stated = (document.get(section) or {} for section in SECTIONS)
+    if not all(isinstance(entries, dict) for entries in (steps, settings, stated)):
+        raise EvaluationError("methodology refused: steps, settings and conditions must be objects")
     problems = []
     unknown = sorted(set(document) - set(HEADER) - set(SECTIONS))
     if unknown:
         problems.append(f"unknown fields {unknown}")
-    for section, entries in (("steps", steps), ("settings", settings)):
-        for name in sorted(set(entries) - set(SECTIONS[section])):
-            problems.append(
-                f"{section[:-1]} {name}: unknown; known: {', '.join(SECTIONS[section])}"
-            )
+    for section, entries in (("steps", steps), ("settings", settings), ("conditions", stated)):
+        known = _known(section)
+        for name in sorted(set(entries) - set(known if known is not None else entries)):
+            if SECTIONS[section] is None:
+                problems.append(f"{section[:-1]} {name}: not a condition of the catalog")
+            else:
+                problems.append(f"{section[:-1]} {name}: unknown; known: {', '.join(known)}")
 
     def declared(section, name, item):
         kind, needs = section[:-1], CONTENT[section]
@@ -760,7 +789,7 @@ def check(document, help_text=None):
             valid[name] = entry
     owner = {field: name for name in SETTINGS for field in _placeholders(name)}
     capture = Capture(help_text)
-    emitted, absent = {}, set()
+    emitted, absent, runner = {}, set(), None
     for name, step in STEPS.items():
         entry = steps.get(name)
         if not declared("steps", name, entry):
@@ -810,12 +839,35 @@ def check(document, help_text=None):
         if bench is False:
             continue
         found = []
+        if step.per_case:
+            runner = _runner(executable)  # of the command a condition's arguments join
         if _runner(executable):
             found += _meaning(_runner(executable), words, unset, assigned, valid)
         words, odd = _emitted(words, valid)
         emitted[name], wrong, missing = _inspect(words, capture)
         absent.update(missing)
         problems += [f"step {name}: {problem}" for problem in found + odd + wrong]
+    for name, entry in stated.items():
+        # The arguments are placed at {condition} of the timing command: checked as its words.
+        if not declared("conditions", name, entry):
+            continue
+        if not isinstance(entry["arguments"], str):
+            problems.append(f"condition {name}: the arguments must be text")
+            continue
+        try:
+            used, words = _fields(entry["arguments"]), _words(entry["arguments"])
+        except EvaluationError as error:
+            problems.append(f"condition {name}: {error}")
+            continue
+        from . import conditions
+
+        unknown = used - set(CASE) - set(owner) - set(conditions.PLACEHOLDERS)
+        if unknown or "condition" in used:
+            problems.append(f"condition {name}: unknown placeholders {sorted(unknown)}")
+        arity = {**capture.arity, **runner.arity} if runner else {}
+        options, wrong = _options(words, arity, strict=runner is not None)
+        absent.update(o for o in options if not capture.holds(o, listed=runner is not None))
+        problems += [f"condition {name}: {problem}" for problem in wrong]
     if problems:
         raise EvaluationError("methodology refused: " + "; ".join(problems))
     if not capture:
@@ -923,10 +975,10 @@ def check_overrides(overrides):
         if not isinstance(entries, dict):
             problems.append(f"{section} must be an object")
             continue
-        kind = section[:-1]
+        kind, known = section[:-1], _known(section)
         for name, entry in entries.items():
-            if name not in SECTIONS[section]:
-                problems.append(f"unknown {kind} {name!r}; known: {', '.join(SECTIONS[section])}")
+            if known is not None and name not in known:
+                problems.append(f"unknown {kind} {name!r}; known: {', '.join(known)}")
             elif entry is not None and not isinstance(entry, dict):
                 problems.append(f"{kind} {name} must be an object of fields, or null to remove it")
             elif entry:

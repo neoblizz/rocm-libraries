@@ -16,7 +16,7 @@ import contextlib
 import io
 from types import SimpleNamespace
 
-from ..structure import GEOMETRY, _neighbors, _registry
+from ..structure import GEOMETRY, neighbors, registered_values
 from .activate import _plain
 from .schema import classify, decode_column, slot_states, typed, value_key
 
@@ -93,9 +93,9 @@ def default_probes(catalog: dict, incumbent, *, in_use: dict | None = None) -> l
         if name in GEOMETRY:
             if incumbent.geometry_reason is None:
                 policy = SimpleNamespace(name=name, neighbors=PROBE_POLICIES[name])
-                probes += [(name, value) for value in _neighbors(policy, current, arch)]
+                probes += [(name, value) for value in neighbors(policy, current, arch)]
             continue
-        values = _registry(name, arch) if field["namespace"] == "solution" else None
+        values = registered_values(name, arch) if field["namespace"] == "solution" else None
         if values is None or field["domain"]["kind"] not in ("enum", "large"):
             continue
         if "diagnostic" in facets:
