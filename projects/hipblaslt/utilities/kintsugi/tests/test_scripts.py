@@ -555,6 +555,7 @@ def test_later_tool_arguments_can_come_from_a_file(tmp_path):
 
 def test_client_drives_the_real_server_through_the_launcher(tmp_path):
     """A request that names no architecture gets the server's questions, on the CPU."""
+    pytest.importorskip("numpy", reason="a library-free server needs NumPy")
     directory = tmp_path / "bin"
     directory.mkdir()
     executable(directory / "python3", f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
