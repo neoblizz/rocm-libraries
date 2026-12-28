@@ -1290,6 +1290,7 @@ class Handlers:
                 request.arch,
                 directory,
                 deny=deny,
+                budget=getattr(self.server, "budget", None),
                 progress=job.progress,
                 types=labels,
                 always_on=settings,
