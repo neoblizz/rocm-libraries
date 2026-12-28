@@ -160,3 +160,73 @@ def test_every_requested_backend_must_respond_once_per_edit():
             validate_predictions(dict(result, predictions=rows), plan)
     second.update(status="unsupported", base_us=None, edit_us=None, predicted_delta_pct=None)
     validate_predictions(result, plan)
+
+
+# A grid kernel of the 16x16x128 matrix instruction, as a logic file stores it.
+_WIDE = {
+    "GlobalSplitU": 1,
+    "WorkGroupMapping": 4,
+    "PrefetchGlobalRead": 2,
+    "StreamK": 0,
+    "MacroTile0": 64,
+    "MacroTile1": 64,
+    "DepthU": 128,
+    "MatrixInstruction": [16, 16, 128, 1],
+    "MIWaveGroup": [2, 2],
+    "NumThreads": 256,
+    "WavefrontSize": 64,
+    "CUOccupancy": 2,
+    "GlobalReadVectorWidthA": 1,
+    "GlobalReadVectorWidthB": 1,
+    "StoreVectorWidth": 1,
+    "VectorWidthA": 1,
+    "VectorWidthB": 1,
+    "_GlobalAccumulation": None,
+}
+
+
+def test_the_live_scorer_scores_narrow_and_mx_types():
+    """4- and 6-bit operands with MX blocks go through origami-score and back; a scale type
+    given as an operand comes back refused by its name."""
+    from ..advisor import models
+    from ..advisor.zeroshot import scoring as zero_shot
+
+    try:
+        native, _ = zero_shot.native_module()
+    except (ValueError, ImportError, OSError):
+        pytest.skip("requires the current origami-score")
+    ids = {row["name"]: row["id"] for row in native.data_types()}
+    arch = next(
+        (
+            name
+            for name in models.origami_modeled()
+            if [16, 16, 128] in [row[:3] for row in _instructions(native, name, "Float4")]
+        ),
+        None,
+    )
+    if arch is None:
+        pytest.skip("no modelled architecture has the 16x16x128 4-bit instruction")
+    probe = models.OrigamiProbe("origami-analytical")
+    kernel = SimpleNamespace(solution=dict(_WIDE), name="wide", key="wide", stream_k=False)
+    size = [dict(m=4096, n=4096, k=4096, batch=1)]
+
+    def header(a, b):
+        kind = {"DataType": ids[a], "DataTypeA": ids[a], "DataTypeB": ids[b]}
+        kind.update(MacDataTypeA=ids[a], MacDataTypeB=ids[b], DestDataType=ids["Float"])
+        kind.update(TransposeA=True, TransposeB=False, MXBlockA=32, MXBlockB=32)
+        return {"ArchitectureName": arch, "ProblemType": kind}
+
+    scored = {}
+    for a, b in (("Float4", "Float8"), ("Float8", "Float4"), ("Float6", "BFloat6")):
+        scores = probe.scores([kernel], [(0, 0)], header(a, b), size)
+        assert scores.reasons == {} and scores.latency[0, 0] > 0, (a, b, scores.reasons)
+        scored[a, b] = scores.latency[0, 0]
+    assert scored["Float4", "Float8"] != scored["Float8", "Float4"]  # A's type is the MI's
+    refused = probe.scores([kernel], [(0, 0)], header("E8", "Float8"), size)
+    assert not refused.latency
+    (reason,) = refused.reasons
+    assert "unsupported data type" in reason and "TensileLite's E8" in reason
+
+
+def _instructions(native, arch, name):
+    return (native.instructions(arch).get(name) or {}).get("instructions", [])

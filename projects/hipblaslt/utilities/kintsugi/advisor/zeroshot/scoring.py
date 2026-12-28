@@ -32,11 +32,11 @@ from pathlib import Path
 
 import numpy as np
 
-from ...native import extension
+from ...native import extension, is_type_field
 
 # The binding generation the synthesis needs: device profiles with the launch policy, loader
-# records, rank_picks and selection_refusals.
-RANK_PARITY = 4
+# records, rank_picks, selection_refusals and TensileLite's type table with MX block sizes.
+RANK_PARITY = 5
 # A JSON file of device records for the target (one record, a list, or {"devices": [...]}).
 DEVICE_ENV = "KINTSUGI_DEVICE_PROPERTIES"
 MODULE = "_origami_edit_delta"
@@ -87,10 +87,11 @@ def _load(path):
     """The module at ``path`` (one copy per process), if it has the entry points used here."""
     module = extension(path, MODULE)
     needed = ("profile", "architectures", "rank_picks", "selection_refusals")
+    needed += ("data_types", "rank_inputs")
     missing = [name for name in needed if not hasattr(module, name)]
     if getattr(module, "RANK_PARITY", 0) < RANK_PARITY or missing:
         raise ValueError(
-            f"{path} predates the device-profile and loader-record bindings "
+            f"{path} predates the device-profile, loader-record and type-table bindings "
             f"(RANK_PARITY {getattr(module, 'RANK_PARITY', 0)} < {RANK_PARITY}): "
             "rebuild origami-score from shared/origami"
         )
@@ -101,6 +102,154 @@ def architectures(executable=None):
     """Every architecture Origami's hardware table names, as the scorer module reports them."""
     module, _ = native_module(executable)
     return [str(name) for name in module.architectures()]
+
+
+# --- data types ------------------------------------------------------------------------------
+
+MX_BLOCKS = ("MXBlockA", "MXBlockB")
+# MX fields Origami's problem has no input for, and what that means for a score.
+MX_NOT_MODELLED = {
+    "DataTypeMXSA": "the scale type of A is not an input of the model",
+    "DataTypeMXSB": "the scale type of B is not an input of the model",
+    "MXBlockFreeA": "the block's extent along M is not an input of the model",
+    "MXBlockFreeB": "the block's extent along N is not an input of the model",
+    "MXScaleFormat": "the scale layout (swizzle) is not costed",
+}
+# What ``capability`` says of a block size the ranking is given but whose latency it measured
+# to be the same with and without it.
+MX_BLOCK_NOT_COSTED = "given to the ranking, but the latency is the same with and without it"
+# Sizes ``capability`` measures a block size's effect at: square, deep-K, wide and tall.
+MX_PROBE_SHAPES = (
+    {"m": 1024, "n": 1024, "k": 1024, "batch": 1},
+    {"m": 64, "n": 64, "k": 65536, "batch": 1},
+    {"m": 8192, "n": 16, "k": 8192, "batch": 1},
+    {"m": 4096, "n": 4096, "k": 64, "batch": 4},
+)
+
+
+def data_types(executable=None):
+    """TensileLite's type table as the scorer joins it to Origami's: one row per type id with
+    ``name``, ``origami`` (None for a type Origami has no counterpart of), the operand types
+    of a mixed type and ``bits``."""
+    module, _ = native_module(executable)
+    return [dict(row) for row in module.data_types()]
+
+
+def problem_type_of(a, b=None, *, dest="Float", compute="Float", block_a=0, block_b=0, **fields):
+    """A problem type for ``capability`` from TensileLite type names (rocisa's: ``Float4``).
+
+    ``a`` and ``b`` are the MAC types; ``storage_a``/``storage_b`` (default: the MAC types),
+    ``scale_a``/``scale_b`` (default ``E8``), ``block_free_a``/``block_free_b`` and ``tf32``
+    can be given too. Any other problem-type key is passed through.
+    """
+    b = a if b is None else b
+    out = {
+        "DataType": a,
+        "MacDataTypeA": a,
+        "MacDataTypeB": b,
+        "DataTypeA": fields.pop("storage_a", a),
+        "DataTypeB": fields.pop("storage_b", b),
+        "DestDataType": dest,
+        "ComputeDataType": compute,
+        "MXBlockA": block_a,
+        "MXBlockB": block_b,
+        "MXBlockFreeA": fields.pop("block_free_a", 1),
+        "MXBlockFreeB": fields.pop("block_free_b", 1),
+        "DataTypeMXSA": fields.pop("scale_a", "E8"),
+        "DataTypeMXSB": fields.pop("scale_b", "E8"),
+    }
+    if fields.pop("tf32", False):
+        out["F32XdlMathOp"] = "XFloat32"
+    out.update(fields)
+    return out
+
+
+def _blocks_read(module, native, scored, kernel):
+    """For each MX block size of ``scored``: whether the ranking latency of ``kernel`` differs
+    with and without it at any of ``MX_PROBE_SHAPES``. Measured, never assumed."""
+    out = {}
+    for key in MX_BLOCKS:
+        out[key] = False
+        if not scored.get(key):
+            continue
+        without = dict(scored, **{key: 0})
+        for shape in MX_PROBE_SHAPES:
+            with_block = module.rank_latency(native, scored, kernel, shape)
+            no_block = module.rank_latency(native, without, kernel, shape)
+            if with_block.get("us") != no_block.get("us"):
+                out[key] = True
+                break
+    return out
+
+
+def capability(arch, problem_type, *, device=None, executable=None):
+    """Whether this scorer build can score a problem type on ``arch``, by asking it.
+
+    ``problem_type`` is a TensileLite problem type: its type fields as ids or as TensileLite
+    names, and its MX fields (``problem_type_of`` builds one). The answer is a probe, not a
+    table: the scorer converts the types, lists the matrix instructions Origami has for the
+    instruction type on the profile and ranks a one-wave kernel of the first with the MX block
+    sizes. Returns ``status`` (``scoreable`` or ``unscoreable``), ``reason`` (the scorer's
+    words), the Origami ``types``, the ``instructions``, and under ``mx`` the block sizes the
+    ranking is given, whether the latency was measured to change with each
+    (``read_by_the_score``), and what is not modelled.
+    """
+    report = {"arch": arch, "status": "unscoreable", "types": None, "instructions": [], "mx": None}
+    try:
+        module, _ = native_module(executable)
+        found = profile(module, arch, device)
+        rows = [dict(row) for row in module.data_types()]
+        scored = dict(problem_type)
+        for side in "AB":
+            if isinstance(scored.get("MXBlock" + side), (list, tuple)):
+                from tensilelite.SolutionStructs.Problem import normalizeMXBlockTile
+
+                normalizeMXBlockTile(scored, side)
+    except Exception as error:  # noqa: BLE001 - reported, never raised
+        return dict(report, reason=str(error))
+    ids = {row["name"]: row["id"] for row in rows}
+    for key, value in scored.items():
+        if is_type_field(key) and isinstance(value, str):
+            if value not in ids:
+                return dict(report, reason=f"{key}: TensileLite's type table has no {value}")
+            scored[key] = ids[value]
+    scored.setdefault("DataType", scored.get("MacDataTypeA", 0))
+    wave = int(found.hardware["wavefront_size"])
+    shape = MX_PROBE_SHAPES[0]
+    bare = dict(one_wave((1, 1, 1), wave), matrixInstruction=[], depthU=1)
+    try:
+        types = module.rank_inputs(found.native, scored, bare, shape)["problem"]
+    except Exception as error:  # noqa: BLE001 - the scorer's refusal of a type, by name
+        return dict(report, reason=str(error))
+    report["types"] = {key: types[f"{key}_dtype"] for key in ("a", "b", "c", "d", "mi")}
+    table = module.instructions(arch, found.device)
+    report["instructions"] = largest_first(table.get(types["mi_dtype"]) or {})
+    blocks = {key: int(scored.get(key) or 0) for key in MX_BLOCKS}
+    report["mx"] = {
+        "blocks": blocks,
+        "ranking_inputs": {key: types[key] for key in ("a_mx_block_size", "b_mx_block_size")},
+        "read_by_the_score": dict.fromkeys(MX_BLOCKS, False),
+        "not_modelled": dict(MX_NOT_MODELLED) if any(blocks.values()) else {},
+    }
+    if not report["instructions"]:
+        return dict(
+            report,
+            reason=f"Origami's {arch} table lists no matrix instruction for {types['mi_dtype']}",
+        )
+    refused = None
+    for m, n, k, _ in report["instructions"]:
+        kernel = one_wave((m, n, k), wave)
+        result = module.rank_latency(found.native, scored, kernel, shape)
+        report["probe"] = dict(result, matrix_instruction=[m, n, k, 1])
+        if result.get("status") == "ok" and result.get("mi_known"):
+            read = _blocks_read(module, found.native, scored, kernel)
+            report["mx"]["read_by_the_score"] = read
+            for key in MX_BLOCKS:
+                if blocks[key] and not read[key]:
+                    report["mx"]["not_modelled"][key] = MX_BLOCK_NOT_COSTED
+            return dict(report, status="scoreable", reason="")
+        refused = refused or result.get("detail") or f"rank_latency returned {result}"
+    return dict(report, reason=refused)
 
 
 # --- device profiles -------------------------------------------------------------------------
@@ -492,6 +641,12 @@ class RuntimeScorer:
             int(item[0])
             for item in self.native.rank_order(self.target, self.problem_type, records, shape)
         ]
+
+    def inputs(self, solution, shape):
+        """Every field of Origami's problem and config this scorer ranks ``solution`` with."""
+        return self.native.rank_inputs(
+            self.target, self.problem_type, loader_record(solution), shape
+        )
 
     def admits(self, solutions, shapes, *, runs=False, undecided=None):
         """Boolean array (kernels x sizes): the runtime's selection filter admits the size.

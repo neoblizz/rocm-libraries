@@ -342,6 +342,35 @@ def test_data_type_codes_match_the_generator():
     enum = pytest.importorskip("rocisa.enum", reason="requires the TensileLite rocisa module")
     for name, code in origami.DATA_TYPES.items():
         assert int(getattr(enum.DataTypeEnum, name).value) == code, name
+    # Every type of TensileLite's table has a code here: the 4- and 6-bit ones, and the MX
+    # scale types the scorer refuses by name.
+    header = HIPBLASLT / "tensilelite" / "rocisa" / "rocisa" / "include" / "enum.hpp"
+    body = header.read_text()
+    body = body[body.index("enum class DataType") :]
+    named = [item.strip() for item in body[body.index("{") + 1 : body.index("}")].split(",")]
+    named = [item for item in named if item and item != "Count" and not item.startswith("None")]
+    assert list(origami.DATA_TYPES.items()) == [(name, code) for code, name in enumerate(named)]
+
+
+def test_narrow_types_and_mx_blocks_reach_the_scorer_inputs(document):
+    table, _ = shape_of(document)
+    values = dict(table.values(0))
+    values.update(
+        {
+            "problem/DataTypeA": "Float4",
+            "problem/DataTypeB": "BFloat6",
+            "problem/MXBlockA": 32,
+            "problem/MXBlockB": 16,
+        }
+    )
+    _, kind, _ = origami.inputs(values)
+    assert (kind["DataTypeA"], kind["DataTypeB"]) == (21, 20)
+    assert (kind["MXBlockA"], kind["MXBlockB"]) == (32, 16)
+    assert {("type", "MXBlockA", False), ("type", "MXBlockB", False)} <= set(origami.MODEL_INPUTS)
+    native = origami.locate()
+    if native is None or not hasattr(native, "data_types"):
+        pytest.skip("requires the native Origami scorer beside origami-score")
+    assert {row["name"]: row["id"] for row in native.data_types()} == origami.DATA_TYPES
 
 
 def test_the_live_scorer_agrees_with_the_mirror(document):
