@@ -61,4 +61,3 @@ build_base = "tests/build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Markers are registered in tests/conftest.py.
