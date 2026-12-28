@@ -375,8 +375,8 @@ a third of the CPUs).
 
 | Arch | Refused by the API | Excluded with evidence | Served | Gap | Inconclusive | Probe time |
 |---|---:|---:|---:|---:|---:|---|
-| gfx950 | 125,280 | 53,104 | 80 | 96 | 0 | about 2 min on 8 processes |
-| gfx1250 | 125,280 | 48,774 | 0 | 4,488 | 18 | about 8 min on 12 processes |
+| gfx950 | 125,280 | 53,104 | 80 | 96 | 0 | 2 to 3 min on 8 processes |
+| gfx1250 | 125,280 | 48,774 | 0 | 4,488 | 18 | 8 to 13 min on 12 processes |
 | gfx1201 | 125,280 | 53,280 | 0 | 0 | 0 | about 10 s on 8 processes |
 
 - **gfx950.** The 80 served cases are the 20 pure 8-bit types in TN with pre-swizzled E8/32 scales on
@@ -2073,6 +2073,9 @@ libraries, the parity replay agreed on 165/165 cases, and `attest` tied the trac
 found it clean. The plan, record and promotion steps were repeated on that frozen job with the
 timing-only evaluation. That job is `incomplete` (its certificates fail), so nothing in it is
 promotable.
+
+The MX pass re-ran both suites on the CPU: `utilities/kintsugi` 934 passed, 58 skipped (43 new in
+`tests/test_mx.py`), and TensileLite Kintsugi 524 passed.
 
 The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existing.
 
