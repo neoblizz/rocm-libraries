@@ -70,7 +70,6 @@ from .schema import (
 
 SCOPE = "isolated"
 KINDS = ("moves", "slice", "why")
-POLICIES = ("default", "complete")
 # A slice has one to three axes and at most this many cells.
 MAX_AXES = 3
 MAX_CELLS = 4096

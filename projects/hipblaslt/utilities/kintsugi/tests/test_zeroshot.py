@@ -103,21 +103,29 @@ def test_audit_trace_separates_reads_from_metadata():
 # --- sizes -----------------------------------------------------------------------------------
 
 
-def test_sobol_sizes_stay_in_the_box_and_cover_it_in_log_space():
-    sample = shapes.sobol(512, 7)
-    for axis in ("m", "n", "k"):
+@pytest.fixture
+def shape_domain():
+    device = {"N_CU": 80, "totalGlobalMem": 16 << 30}
+    return shapes.domain("test", models.Types("H", "H", "H", "S"), profile=device)
+
+
+def test_sobol_sizes_stay_in_the_box_and_cover_it_in_log_space(shape_domain):
+    # Check the proposal distribution in a box where the joint limits remove no points.
+    shape_domain["box"] = {axis: [1, 256] for axis in shapes.AXES}
+    sample = shapes.sobol(512, 7, shape_domain)
+    for axis in shapes.AXES:
         values = np.array([s[axis] for s in sample])
-        low, high = shapes.BOX[axis]
+        low, high = shape_domain["box"][axis]
         assert values.min() >= low and values.max() <= high
         # log-uniform: about half the sizes below the box's geometric middle
         middle = np.sqrt(low * high)
         assert 0.35 < float(np.mean(values < middle)) < 0.65
-    assert shapes.sobol(64, 7) == shapes.sobol(64, 7)  # seeded
+    assert shapes.sobol(64, 7, shape_domain) == shapes.sobol(64, 7, shape_domain)
     assert len(shapes.dedupe(sample + sample)) == len(shapes.dedupe(sample))
 
 
-def test_boundary_strata_include_skinny_and_tiny_sizes():
-    strata = shapes.boundary_strata(3, per_stratum=8)
+def test_boundary_strata_include_skinny_and_tiny_sizes(shape_domain):
+    strata = shapes.boundary_strata(3, 8, shape_domain)
     names = {s["stratum"] for s in strata}
     assert len(names) >= 4
     assert any(min(s["m"], s["n"]) <= 16 for s in strata)
@@ -311,9 +319,22 @@ def test_zero_shot_types_come_from_the_generator_and_origami(tmp_path):
 
 @needs_generator
 @needs_scorer
-def test_a_small_synthesis_is_library_free_and_loads(tmp_path):
-    from kintsugi.advisor.zeroshot import synth
+def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import challenge, synth
 
+    scored = set()
+    matrix, probe = scoring.RuntimeScorer.matrix, scoring.RuntimeScorer.probe
+
+    def observe(self, solutions, problems, *args, **kwargs):
+        scored.update(shapes.key(p) for p in problems)
+        return matrix(self, solutions, problems, *args, **kwargs)
+
+    def observe_probe(self, solution, problem):
+        scored.add(shapes.key(problem))
+        return probe(self, solution, problem)
+
+    monkeypatch.setattr(scoring.RuntimeScorer, "matrix", observe)
+    monkeypatch.setattr(scoring.RuntimeScorer, "probe", observe_probe)
     out = tmp_path / "lib"
     out.mkdir()
     with guard.LibraryFree(allowed_roots=[tmp_path]) as active:
@@ -337,6 +358,41 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path):
     assert record["certificate"]["regret_reference"].startswith("the frontier's best")
     assert record["certificate"]["regret_of"].startswith("the kernel the runtime dispatches")
     assert "reasons" in record["certificate"]
+    sizes = json.loads(json.dumps(record["sizes"]))
+    assert record["certificate"]["domain"] == shapes.domain("gfx1201", "f16->f16/f32")
+    # The scorer reports no device memory: the budget is the setting the test session records.
+    assert sizes["memory"]["source"] == shapes.MEMORY_SETTING
+    assert sizes["box"] == record["certificate"]["domain"]["box"]
+    assert sizes["compute_units"] == scoring.native_module()[0].hardware_profile("gfx1201")["N_CU"]
+    reserved = set()
+    for name in ("train", "heldout", "validation", "final_test"):
+        split = {tuple(values) for values in sizes["splits"][name]}
+        assert len(split) == sizes[name] and not split & reserved
+        assert any(batch > 1 for m, n, k, batch in split)
+        assert all(shapes.outside_reason(dict(zip(sizes["axes"], s)), sizes) is None for s in split)
+        if name != "validation":  # Only MAC routing uses the validation sample.
+            assert split <= scored
+        reserved.update(split)
+    last = record["rounds"][-1]
+    assert len(last["adversarial_sizes"]) == last["adversarial_searched"]
+    assert set(last["adversarial_sizes"]) <= scored
+    assert all("batch" in s for s in last["worst_holes"] + last["uncovered_holes"])
+    reserved.update(last["adversarial_sizes"])
+    # The mode probe is no split member, and K = 0 is trained on and routed like any size.
+    assert sizes["probes"] == [[1024, 1024, 1024, 1]]
+    reserved.update(map(tuple, sizes["probes"]))
+    assert {shapes.key(s) for s in challenge.synthesis_sizes(record)} == reserved
+    assert scored <= reserved
+    assert sizes["strata"][shapes.EPILOGUE_ONLY] == 32
+    assert any(k == 0 for m, n, k, batch in scored)
+    assert set(sizes["strata"]) | set(sizes["excluded_strata"]) == {"sobol", *shapes.STRATA}
+    # This device runs with uniform summation order off: the host applies no task predicate,
+    # and its launch guard refuses the large batched grids of the kernels it selects.
+    launch = record["host_launch"]
+    assert launch["uniform_summation_order"] is False
+    assert launch["kernel_sizes"]["refused"] == launch["kernel_sizes"]["unresolved"] == 0
+    assert launch["kernel_sizes"]["launch_refused"] > 0
+    assert launch["kernel_sizes"]["selected_above_limit"] == 0
     # every sampled size a kernel can serve is either covered or reported as uncovered
     uncovered = record["certificate"]["uncovered"]
     assert set(uncovered) >= {"train", "heldout", "adversarial"}
@@ -407,8 +463,8 @@ def test_minimum_cover_reports_a_bound_only_when_known():
     assert result["integer_bound"] is not None and result["integer_bound"] <= 1 + 1e-9
 
 
-def test_boundary_strata_cross_every_tiny_value_with_both_axes():
-    strata = shapes.boundary_strata(3, per_stratum=32)
+def test_boundary_strata_cross_every_tiny_value_with_both_axes(shape_domain):
+    strata = shapes.boundary_strata(3, 32, shape_domain)
     tiny_m = {s["m"] for s in strata if s["stratum"] == "tiny_m"}
     tiny_n = {s["n"] for s in strata if s["stratum"] == "tiny_n"}
     for value in (1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33):
@@ -416,8 +472,8 @@ def test_boundary_strata_cross_every_tiny_value_with_both_axes():
 
 
 def test_exclude_drops_reserved_sizes():
-    a = [shapes._shape(1, 2, 3, "x"), shapes._shape(4, 5, 6, "x")]
-    assert shapes.exclude(a, [shapes._shape(4, 5, 6, "y")]) == a[:1]
+    a = [dict(m=1, n=2, k=3, batch=b, stratum="x") for b in (1, 2)]
+    assert shapes.exclude(a, [dict(a[1], stratum="y")]) == a[:1]
 
 
 def test_guard_denies_earlier_jobs_links_bytes_and_built_libraries(tmp_path):
@@ -538,6 +594,33 @@ def test_identical_tiles_tie_break_on_occupancy_by_the_device_cu_count(arch):
         if (m // 64) * (n // 64) <= cus:
             assert abs(latency[0] - latency[1]) < 1e-9, (shape, latency.tolist())
             assert native[0] == 1  # one wave per CU: occupancy 1
+
+
+@needs_generator
+@needs_scorer
+@pytest.mark.parametrize("arch", sorted(models.ORIGAMI_HARDWARE))
+def test_zero_k_requests_are_scored_and_routed(arch):
+    """K = 0 still dispatches a kernel: the replay scores it and picks as Origami orders."""
+    scorer = scoring.RuntimeScorer(arch, FP16)
+    wavefront = scorer.native.hardware_profile(arch)["wavefront_size"]
+    narrow = {"GlobalReadVectorWidthA": 1, "GlobalReadVectorWidthB": 1}
+    solutions = [
+        dict(_fp16_kernel(index, (tile, tile, 32), 1, wavefront), **narrow)
+        for index, tile in enumerate((16, 64))
+    ]
+    sizes = [(s["MacroTile0"], s["MacroTile1"], s["DepthU"]) for s in solutions]
+    intensity = [scoring.tile_intensity(s) for s in solutions]
+    # The first size is the K = 0 case of the hipBLASLt test suite (matmul_k0).
+    found = [{"m": 4, "n": 4, "k": 0, "batch": 1}, {"m": 300, "n": 70, "k": 0, "batch": 5}]
+    latency, reasons = scorer.matrix(solutions, found)
+    assert np.isfinite(latency).all() and not reasons
+    admitted = scoring.admits(solutions, found, FP16)
+    assert admitted.all()
+    picks = scoring.runtime_pick(
+        latency, admitted, intensity, [0, 0], sizes, found, [0, 1], cus=scorer.compute_units
+    )
+    for column, shape in enumerate(found):
+        assert picks[column] == scorer.native_order(solutions, shape)[0]
 
 
 def test_mac_thread_tiles_must_be_multiples_of_the_vector_width():

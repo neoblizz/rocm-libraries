@@ -4,17 +4,17 @@
 """A sealed challenge set for the post-hoc evaluation of a frozen zero-shot job.
 
 The sizes are drawn only after the freeze verifies, from a seed that is the hash of the freeze
-(``kintsugi.challenge/1 | arch | list digest``), so they cannot be known while synthesizing and
+(``kintsugi.challenge/2 | arch | list digest``), so they cannot be known while synthesizing and
 a new freeze always gets a new set. Per frozen (type, layout) there are two samples, kept
-apart: ``fresh`` draws (log-uniform Sobol and the boundary strata of ``shapes``), without any
-size of the synthesis splits of the recorded search seed (``synth.split_sizes``, the builder
-synthesis itself uses) or of the library's recorded hole feedback; and ``residual-hole``
-diagnostics, the holes the library's last round left, without any fresh or reserved size.
-Adversarial search samples are not recorded by synthesis, so only the sizes they fed back are
-excluded. A pair the caps leave without a fresh case refuses the draw: nothing is written.
+apart. ``fresh`` draws come from the library's recorded sampling domain inside the caps
+(log-uniform Sobol and the boundary strata of ``shapes``), without any size a search of the
+job gave its scorer. ``residual-hole`` diagnostics are the holes the library's last round left
+and did not train on. A library whose synthesis sizes are not in the freeze cannot show a draw
+independent, and a pair without a fresh case has nothing to measure: both refuse the draw and
+nothing is written.
 
 The set and its manifest are published once, atomically, to ``evaluation/challenge/``; a later
-call recomputes the set from the freeze and returns the stored one only if it is identical.
+call recomputes both from the freeze and returns the stored set only if it is identical.
 
 Usage: ``python -m kintsugi.advisor.zeroshot.challenge DIR [--draws N] [--per-stratum N]
 [--max-mnk N] [--max-elements N]``.
@@ -34,12 +34,13 @@ from pathlib import Path
 from . import freeze as freeze_module
 from . import shapes as shape_module
 
-DOMAIN = "kintsugi.challenge/1"
-SCHEMA = "kintsugi.challenge-manifest/2"
+DOMAIN = "kintsugi.challenge/2"
+SCHEMA = "kintsugi.challenge-manifest/3"
 DIRECTORY = Path("evaluation") / "challenge"
 DEFAULTS = {"draws": 64, "per_stratum": 4, "max_mnk": 1 << 40, "max_elements": 1 << 30}
 MINIMUM = {"draws": 1, "per_stratum": 0, "max_mnk": 1, "max_elements": 1}
 FRESH, HOLE = "fresh", "residual-hole"
+HOLE_KINDS = ("worst_holes", "uncovered_holes", "unscored_holes")
 
 
 class ChallengeError(RuntimeError):
@@ -55,44 +56,101 @@ def _pair_seed(base, label, layout):
     return int(hashlib.sha256(f"{base}|{label}|{layout}".encode()).hexdigest()[:15], 16)
 
 
-def synthesis_sizes(search_seed):
-    """Every size of the synthesis splits of ``search_seed`` (``synth.split_sizes``)."""
-    from . import synth
+def synthesis_sizes(record):
+    """Every size a library's search gave its scorer, read from its record.
 
-    return [shape for split in synth.split_sizes(search_seed).values() for shape in split]
+    The splits, the probes outside them, and each round's adversarial sample and feedback; for
+    a search that stopped on an error, the sizes it had observed. ValueError if the record is
+    incomplete or a sampled size lies outside the recorded domain.
+    """
+    sizes = record["sizes"]
+    if sizes["axes"] != list(shape_module.AXES):
+        raise ValueError("unknown synthesis size order")
+
+    def points(name, rows, count, sampled=True):
+        if len(rows) != count:
+            raise ValueError(f"{name} has {len(rows)} recorded sizes, expected {count}")
+        for row in rows:
+            problem = row if isinstance(row, dict) else dict(zip(sizes["axes"], row, strict=True))
+            if sampled:
+                reason = shape_module.outside_reason(problem, sizes)
+                if reason:
+                    raise ValueError(f"{name}: {reason}")
+            elif not all(type(problem[axis]) is int for axis in shape_module.AXES):
+                raise ValueError(f"{name}: not a size")
+            yield problem
+
+    if "observed" in sizes:
+        yield from points("observed", sizes["observed"], len(sizes["observed"]), sampled=False)
+        return
+    for name in ("train", "heldout", "validation", "final_test"):
+        yield from points(name, sizes["splits"][name], sizes[name])
+    yield from points("probes", sizes["probes"], len(sizes["probes"]), sampled=False)
+    if record.get("outcome") == "failed" and not record.get("rounds"):
+        return  # No legal seed kernel: the search stopped after recording its splits.
+    feedback = 0
+    for step in record["rounds"]:
+        yield from points("adversarial", step["adversarial_sizes"], step["adversarial_searched"])
+        yield from points("feedback", step["feedback_sizes"], len(step["feedback_sizes"]))
+        feedback += len(step["feedback_sizes"])
+    if feedback != sizes["feedback"]:
+        raise ValueError(f"feedback has {feedback} recorded sizes, expected {sizes['feedback']}")
 
 
-def _rounds(root, label, layout):
+def _residual_holes(record, domain):
+    """Holes the last round recorded (over target, unadmitted or without a score) that the
+    search did not train on."""
+    trained = {tuple(size) for size in record["sizes"]["splits"]["train"]}
+    trained.update(shape_module.key(h) for step in record["rounds"] for h in step["feedback_sizes"])
+    last = record["rounds"][-1]
+    found = shape_module.dedupe([hole for kind in HOLE_KINDS for hole in last.get(kind) or []])
+    for hole in found:
+        reason = shape_module.outside_reason(hole, domain)
+        if reason:
+            raise ValueError(reason)
+    return [hole for hole in found if shape_module.key(hole) not in trained]
+
+
+def _evidence(root, check):
+    """``(domains, reserved, holes)`` from the records the verified freeze covers.
+
+    ``reserved`` holds every size a search of the job gave its scorer, and every residual
+    hole. A split is never rebuilt from a seed.
+    """
     from .driver import slug
 
-    path = root / slug(label) / f"record_{layout}.json"
-    try:
-        return json.loads(path.read_text()).get("rounds") or []
-    except (OSError, ValueError):
-        return []
-
-
-def _shapes(found, stratum):
-    return [shape_module._shape(h["m"], h["n"], h["k"], stratum) for h in found if "m" in h]
-
-
-def _feedback(rounds):
-    """Hole sizes the rounds fed back into the library's training sizes."""
-    return _shapes([h for r in rounds for h in r.get("feedback_sizes") or []], "feedback")
-
-
-def _holes(rounds):
-    """Residual holes the last round recorded: over target, unadmitted or without a score."""
-    last = rounds[-1] if rounds else {}
-    kinds = ("worst_holes", "uncovered_holes", "unscored_holes")
-    return _shapes([hole for kind in kinds for hole in last.get(kind) or []], "hole")
-
-
-def _within(shape, parameters):
-    m, n, k = shape["m"], shape["n"], shape["k"]
-    return (
-        m * n * k <= parameters["max_mnk"] and m * k + k * n + m * n <= parameters["max_elements"]
-    )
+    document = json.loads((root / freeze_module.RECORD).read_text())
+    job = json.loads((root / freeze_module.JOB).read_text())
+    published = {(item["type"], item["layout"]): item for item in check["published"]}
+    domains, reserved, holes = {}, set(), {}
+    for row in job.get("libraries") or []:
+        label, layout = row["type"], row["layout"]
+        item = published.get((label, layout))
+        name = item["record"] if item else f"{slug(label)}/record_{layout}.json"
+        try:
+            if name not in document["records"]:
+                raise ValueError(f"no frozen {name}")
+            record = json.loads((root / name).read_text())
+            if (record["type"], record["layout"]) != (label, layout):
+                raise ValueError("the library record belongs to another type or layout")
+            reserved.update(shape_module.key(problem) for problem in synthesis_sizes(record))
+            if not item:
+                continue
+            domain = record["certificate"]["domain"]
+            fields = {"box", "index", "memory", "compute_units", "compute_units_source", *domain}
+            if any(record["sizes"][field] != domain[field] for field in fields):
+                raise ValueError("the certificate and sampling domains differ")
+            domains[label, layout] = domain
+            holes[label, layout] = _residual_holes(record, domain)
+            reserved.update(map(shape_module.key, holes[label, layout]))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
+            raise ChallengeError(
+                f"{label} {layout}: incomplete or invalid recorded synthesis sizes ({error}); "
+                "without them no size can be shown independent of the job's searches"
+            ) from None
+    if not domains:
+        raise ChallengeError("no frozen libraries to challenge")
+    return domains, reserved, holes
 
 
 def _digest(sizes):
@@ -113,33 +171,60 @@ def _parameters(given):
 
 
 def _compute(root, check, parameters):
-    """``(manifest, sizes)`` this freeze draws with ``parameters``; ChallengeError if a frozen
-    pair would be left without a fresh case."""
-    document = json.loads((root / freeze_module.RECORD).read_text())
-    arch = document.get("arch")
-    base = seed(arch, check["list_digest"])
-    search_seed = ((document.get("provenance") or {}).get("search") or {}).get("seed")
-    if type(search_seed) is not int:
-        raise ChallengeError("the freeze records no search seed: cannot exclude synthesis sizes")
-    splits = synthesis_sizes(search_seed)
-    sizes, counts, empty = [], {}, []
-    for label, layout in [(item["type"], item["layout"]) for item in check["published"]]:
+    """``(manifest, sizes)`` this freeze draws with ``parameters``; ChallengeError if a library
+    has no size history or a frozen pair would be left without a fresh case."""
+    base = seed(check["arch"], check["list_digest"])
+    domains, reserved, holes = _evidence(root, check)
+    caps = {name: parameters[name] for name in ("max_mnk", "max_elements")}
+    requested = {"challenge": parameters["draws"]}
+    if parameters["per_stratum"]:
+        requested.update(dict.fromkeys(shape_module.STRATA, parameters["per_stratum"]))
+    sizes, counts, strata, hole_counts, empty = [], {}, {}, {}, []
+    for (label, layout), domain in domains.items():
+        pair = f"{label} {layout}"
         own = _pair_seed(base, label, layout)
-        rounds = _rounds(root, label, layout)
-        reserved = splits + _feedback(rounds)
-        fresh = shape_module.sobol(parameters["draws"], own, stratum="challenge")
-        fresh += shape_module.boundary_strata(own, parameters["per_stratum"])
-        fresh = shape_module.exclude(shape_module.dedupe(fresh), reserved)
-        holes = shape_module.exclude(shape_module.dedupe(_holes(rounds)), fresh + reserved)
-        kept = {
-            FRESH: [s for s in fresh if _within(s, parameters)],
-            HOLE: [s for s in holes if _within(s, parameters)],
+        infeasible = {}
+        try:
+            limits = shape_module.capped(domain, **caps)
+        except ValueError:  # the caps hold no GEMM at all
+            empty.append(pair)
+            continue
+        try:
+            drawn = shape_module.sobol(parameters["draws"], own, limits, stratum="challenge")
+            drawn += shape_module.boundary_strata(
+                own, parameters["per_stratum"], limits, excluded=infeasible
+            )
+        except ValueError as error:
+            raise ChallengeError(f"{pair}: {error}") from None
+        report = {
+            name: {"requested": count, "drawn": 0, "duplicates": 0, "reserved": 0, "kept": 0}
+            for name, count in requested.items()
         }
-        counts[f"{label} {layout}"] = {sample: len(found) for sample, found in kept.items()}
-        if not kept[FRESH]:
-            empty.append(f"{label} {layout}")
-        for sample, found in kept.items():
-            sizes += [dict(s, type=label, layout=layout, sample=sample) for s in found]
+        for name, reason in infeasible.items():  # a tiny stratum can lose only its upper values
+            report[name.split(" ")[0]].setdefault("infeasible", {})[name] = reason
+        fresh, seen = [], set()
+        for shape in drawn:
+            size, entry = shape_module.key(shape), report[shape["stratum"]]
+            entry["drawn"] += 1
+            if size in seen:
+                entry["duplicates"] += 1
+            elif size in reserved:
+                entry["reserved"] += 1
+            else:
+                entry["kept"] += 1
+                fresh.append(dict(shape, type=label, layout=layout, sample=FRESH))
+            seen.add(size)
+        left = [
+            dict(shape_module.to_problems([hole])[0], stratum="hole")
+            for hole in holes[label, layout]
+            if shape_module.outside_reason(hole, limits) is None
+        ]
+        counts[pair] = {FRESH: len(fresh), HOLE: len(left)}
+        strata[pair] = report
+        hole_counts[pair] = {"recorded": len(holes[label, layout]), "kept": len(left)}
+        if not fresh:
+            empty.append(pair)
+        sizes += fresh + [dict(hole, type=label, layout=layout, sample=HOLE) for hole in left]
     if empty:
         raise ChallengeError(
             f"the caps leave no fresh case for {', '.join(empty)}: nothing was drawn; raise "
@@ -147,7 +232,7 @@ def _compute(root, check, parameters):
         )
     manifest = {
         "schema": SCHEMA,
-        "arch": arch,
+        "arch": check["arch"],
         "domain": DOMAIN,
         "seed": base,
         "freeze_digest": check["digest"],
@@ -159,9 +244,12 @@ def _compute(root, check, parameters):
             sample: sum(pair[sample] for pair in counts.values()) for sample in (FRESH, HOLE)
         },
         "sizes_sha256": _digest(sizes),
-        "excluded": "every synthesis split of the recorded search seed and each library's "
-        "recorded hole feedback; adversarial search samples are not recorded, so only the "
-        "sizes they fed back are excluded",
+        "reserved_sizes": len(reserved),
+        "strata": strata,
+        "residual_holes": hole_counts,
+        "excluded": "every size a search of the job gave its scorer, from each library's "
+        "record: the splits, the probes, each round's adversarial sample and feedback, and "
+        "the sizes a failed search had scored; a residual hole is never a fresh case",
     }
     return manifest, sizes
 
@@ -198,8 +286,9 @@ def _publish(out, manifest, sizes):
 def draw(job_dir, **parameters):
     """Publish (or verify and return) the job's challenge set: ``{status, manifest, sizes}``.
 
-    Raises ChallengeError if the freeze does not verify, the caps leave a pair without a fresh
-    case, or an existing set is not the one this freeze draws with these parameters.
+    Raises ChallengeError if the freeze does not verify, a library's synthesis sizes are not
+    on record, the caps leave a pair without a fresh case, or an existing set is not the one
+    this freeze draws with these parameters.
     """
     parameters = _parameters(parameters)
     root = Path(job_dir).resolve()
@@ -219,12 +308,14 @@ def draw(job_dir, **parameters):
     _same_request(stored[0], check, parameters)
     if _digest(stored[1]) != stored[0].get("sizes_sha256"):
         raise ChallengeError("the existing challenge set was edited: sizes.json does not match")
-    if stored[0] != manifest:
+    if stored[0] != manifest or stored[1] != sizes:
         raise ChallengeError("the existing challenge set was edited: not the set this freeze draws")
     return {"status": "existing", "manifest": manifest, "sizes": stored[1], "dir": str(out)}
 
 
 def _same_request(manifest, check, parameters):
+    if manifest.get("schema") != SCHEMA or manifest.get("domain") != DOMAIN:
+        raise ChallengeError("the existing challenge uses a different sampling protocol")
     if manifest.get("freeze_digest") != check["digest"]:
         raise ChallengeError("the existing challenge set belongs to another freeze")
     if manifest.get("parameters") != parameters:

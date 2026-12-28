@@ -155,6 +155,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `synth.py` | One (arch, type, layout) synthesis: epilogue probe, mode, sizes, seeds, MAP-Elites, frontier, selection, hole loop, write |
 | `scoring.py` | Origami latency (`RuntimeScorer`), size predicates (`admits`), runtime order replay (`runtime_order`, `runtime_pick`), `probe_native` |
 | `shapes.py` | Log-space Sobol and Halton samples, boundary strata, regime labels, dedupe and exclusion |
+| `launch.py` | The host's launch-grid task predicate in the dispatch replay, under the handle's summation-order policy |
 | `select.py` | `saturate`, `refine`, `minimum_cover`, `online_bound`/`certificate`, `stats`, `meets`, `certificate_verdict` |
 | `driver.py` | Served types, the process pool, guard per worker, audit-gated withdrawal, the coverage gate, the job record |
 | `guard.py` | `LibraryFree` PEP 578 audit hook; `audit_trace` for an external strace log |
@@ -455,64 +456,148 @@ The runtime then enforces the same restriction the selection assumed.
 
 ### 3.4 Shape sampling (`shapes.py`, `Synthesis.make_sizes`)
 
-**Box:** m, n ∈ [1, 32768] and k ∈ [1, 65536]; batch 1.
+**Domain.** `shapes.domain(arch, label)` returns the limits for one library. The job stores them
+in `sizes` and `certificate.domain` in each frozen library record. The four intervals in `sizes.box`
+give the maximum of each axis with the other three at one. To check a complete problem, call
+`shapes.outside_reason(problem, sizes)`. It returns `None` for a fit and a reason otherwise.
 
-**Sobol.** `scipy.stats.qmc.Sobol` with d = 3, scrambled and seeded. Each coordinate is mapped
-log-uniformly with `x = round(exp(log lo + u·(log hi − log lo)))`. Before rounding and mixing with the
-strata, log space gives every octave equal mass; a uniform draw would put almost every point above
-1,000. Rounding concentrates small values, and deduplication removes repeats.
+The log-uniform draws use positive M, N, K and batch. K = 0 is inside the domain as the
+`epilogue_only` stratum: the argument checks in `rocblaslt_mat_utils.hpp` state that it is no
+quick return, so the runtime still selects a kernel to apply beta, bias and activation. The
+record names it in `sizes.epilogue_only`. M = 0 and batch = 0 return before a kernel is selected
+and stay outside. The same checks leave N = 0 to grouped GEMM. A plain GEMM with N = 0 has an
+empty output and is not sampled. In
+[`hipblasLtMatrixLayoutAttribute_t`](../../library/include/hipblaslt/hipblaslt.h), the layout
+accepts 64-bit dimensions but kernels receive unsigned 32-bit M, N, K and leading dimensions.
+The batch count is a signed 32-bit integer. For batch above one, each packed stride (MK, KN,
+MN) must also fit an unsigned 32-bit index. A single matrix never uses those strides.
 
-**Boundary strata** (`boundary_strata(seed, 32)`, Halton draws, scrambled and seeded):
+**Device memory.** For packed A, B and D with C aliasing D, the sum below must fit
+`sizes.memory.budget_bytes`. The bit widths come from the problem's storage types. Rounding each
+allocation up to a byte keeps packed 4- and 6-bit operands in the calculation.
 
-| Stratum | Definition |
+```
+ceil(batch × M × K × bits_A / 8)
++ ceil(batch × K × N × bits_B / 8)
++ ceil(batch × M × N × bits_D / 8)
+```
+
+The budget is the device memory the scorer's profile reports (`totalGlobalMem`), or the bytes an
+operator sets in `KINTSUGI_OPERAND_BUDGET_BYTES` before synthesis. The setting must be a positive
+number and cannot exceed a reported capacity. No budget is assumed: when the profile reports no
+device memory and the setting is absent, `shapes.domain` raises an error that names both, and
+every library of the job fails with it. The scorer module built from this tree reports no device
+memory, so the setting is required (§6). The record includes the source, budget, bit
+widths and allocation rule. Neither source measures the target's free memory.
+
+**Sampling.** Scrambled, seeded Sobol points propose M, N, K and batch. Each coordinate maps to
+`round(exp(log(lo) + u × (log(hi) − log(lo))))`, giving each octave equal weight before rounding.
+The sampler rejects proposals outside the joint limits. Acceptance and deduplication change the
+marginal distribution of each axis.
+
+The training set adds up to 32 draws per boundary stratum. The Halton sequences are also
+scrambled and seeded. The table shows proposal ranges before the joint limits. A stratum whose
+lower bounds already exceed a limit appears in `sizes.excluded_strata` with its reason. When
+only some tiny values fit, the record names the first excluded value.
+
+| Strata | Proposed sizes |
 |---|---|
-| `tiny_m`, `tiny_n` | One axis from {1,2,3,4,5,7,8,9,15,16,17,31,32,33}, others in [64, 32768]. **Every value is crossed with both axes** **[changed by `cf0ead3`]**: originally value 1 landed only on `tiny_n`, so `tiny_m` never contained M = 1 |
-| `prime` | Random primes in [2, 16384) on all three axes (NumPy rejection sampling, not Halton) |
-| `unaligned` | [65, 16383] on all three axes, forced odd |
-| `long_k` | m, n ∈ [1, 1024], k ∈ [8192, 65536] |
-| `short_k` | m, n ∈ [1024, 32768], k ∈ [1, 128] |
-| `skinny_m`, `skinny_n` | One output dimension ∈ [1, 64], the other ∈ [2048, 32768], k ∈ [256, 16384] |
-| `large_square` | side s ∈ [2048, 16384], k = s·U(0.5, 1.5), truncated to an integer |
+| `tiny_m`, `tiny_n` | Fix the named dimension at each of 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33 in turn. Draw the others from 64 to 32,768 and batch up to the compute-unit count |
+| `prime`, `unaligned` | Seeded random primes below 16,384 on all three dimensions at batch one, or odd dimensions from 65 to 16,383 with batch up to the compute-unit count |
+| `long_k`, `short_k` | M, N up to 1,024 with K from 8,192 to 65,536, or M, N from 1,024 to 32,768 with K up to 128. Batch up to the compute-unit count |
+| `skinny_m`, `skinny_n` | One output dimension up to 64, the other from 2,048 to 32,768, K from 256 to 16,384 and batch up to the compute-unit count |
+| `large_square` | M = N = s from 2,048 to 16,384 and K between ⌊s/2⌋ and ⌊3s/2⌋ at batch one |
+| `large_<axes>` (15) | One stratum for every non-empty set of large axes (M or N above 32,768, K above 65,536, batch above one), from `large_m` to `large_m_n_k_batch`. The named axes range up to their limits. The others stay at most 128, with batch one |
+| `batch_saturation` | Batch from `N_CU − 1` to `N_CU + 1` with M, N up to 128 and variable K |
+| `epilogue_only` | K = 0 with M, N up to 32,768 and batch up to the compute-unit count |
 
-That is 9 strata × 32 = 288 boundary sizes on top of 512 Sobol draws.
+`shapes.LARGE` derives the 15 mixes from the axis list, and a test enumerates the same sets
+independently, so a mix cannot go missing unnoticed. Local refinement of a hole may step K down
+to zero.
 
-**Splits** (all deduplicated after integer rounding; disjoint since `cf0ead3`):
+**Splits.** Sizes are deduplicated by (M, N, K, batch) after rounding. The counts below precede
+deduplication and exclusion.
 
-| Split | Contents | Used for |
+| Split | Proposals and seed | Use |
 |---|---|---|
-| train | `sobol(512, seed)` + strata | selection; it grows by feedback holes |
-| held-out | `sobol(1024, seed+7919)` minus train | the verdict and stopping; never selection |
-| validation | `sobol(512, seed+31337)` minus train and held-out | MAC route and band count |
-| final test | `sobol(1024, seed+1000003)` minus the three above | one evaluation after the rounds stop (§3.10) |
-| adversarial | `sobol(4096, seed + 104729 + len(train))` minus held-out and validation, plus local refinements | the hunt (§3.9) |
+| train | 512 Sobol at `seed` plus boundary strata | Selection; it grows by feedback holes |
+| held-out | 1,024 Sobol at `seed + 7919`, excluding train | The verdict and stopping; never selection |
+| validation | 512 Sobol at `seed + 31337`, excluding the preceding splits | MAC route and band count |
+| final test | 1,024 Sobol at `seed + 1000003`, excluding the preceding splits | One evaluation after the rounds stop (§3.10) |
+| adversarial | 4,096 Sobol at `seed + 104729 + len(train)` plus local refinements on all four axes, excluding held-out, validation and final test | The hunt (§3.9) |
 
-The four fixed splits come from one builder, `synth.split_sizes(seed)`, which the challenge set's
-exclusion calls too (§8). Run 8 records show 800 initial training sizes and 1,024 held-out sizes per
-library; run 6 had 768 training sizes.
+The four fixed splits come from one builder, `synth.split_sizes(seed, domain)`. The record stores
+their tuples in `sizes.splits` in the order given by `sizes.axes`. Each round stores its dense
+and local search points in `adversarial_sizes` and the actual additions to train in
+`feedback_sizes`. The search also logs every size it gives the scorer. Sizes scored outside the
+splits and rounds, today the 1,024³ mode probe of §3.2, go to `sizes.probes`. A search that stops
+on an error leaves the sizes it had scored in `sizes.observed` of its failed record. The
+challenge set excludes these recorded sizes and never rebuilds a split from a seed (§8). The
+held-out statistics remain conditional on frontier serviceability and repeated stopping
+decisions. They describe the sampled problems, with no claim about deployment frequencies.
 
-**Disjoint is not the same as unbiased.** Validation **selects** the MAC route and band count. Held-out
-regret enters the pass/stop decision every round (up to five looks), and training grows with the holes
-found. Held-out statistics are therefore **model diagnostics** over the rounded, scrambled log-space
-Sobol sample, conditional on frontier serviceability. They describe neither deployment frequencies nor a
-confidence bound over all MNKs. Because run 8 never stopped on a pass, the size of this adaptive bias was
-not measured. An independent test needs a fresh final sample drawn after the last look.
+**Regimes.** The MAP-Elites niches, selection groups and per-regime certificate rows use four labels.
 
-**Reproducibility.** The default seed is `20261225`. With pinned TensileLite, Origami build, Python
-dependencies and worker count, the **seeded search** (ordered genomes and selections) repeats. Solution
-UIDs do not: fresh UIDs use the time plus 24 random bits, so file hashes, headers and any challenge seed
-derived from those hashes differ between otherwise identical runs. Compare ordered genomes separately
-from UIDs and file hashes.
+- Aspect is `tall` when log₂(M/N) > 2, `wide` below −2 and `balanced` otherwise.
+- Intensity is 2 × M × N × K × batch divided by operand bytes. It is `memory` below one quarter of
+  the device ridge (peak throughput divided by memory bandwidth), `compute` at or above the ridge
+  and `mixed` in between.
+- The batch class is `single` or `batched`.
+- The grid is `saturated` when ⌈M/128⌉ × ⌈N/128⌉ × batch reaches the scorer profile's compute-unit
+  count (`N_CU`) and `starved` below it.
 
-**Regime** (`regime(shape, ridge)`) has three parts:
+**Launch grid.** Batch and large M or N multiply the work groups of a launch. TensileLite
+attaches the `LaunchLimits` task predicate to every kernel that is not persistent: threads ×
+⌈M/tile₀⌉ × ⌈N/tile₁⌉ × batch may not exceed 2³² − 1, and a cluster launch has at most 65,535
+clusters in y and z. The Prediction library evaluates task predicates only under uniform
+summation order, the handle's default except on gfx11xx, gfx120x and gfx942. The dispatch replay
+(§3.5) follows that selection through `launch.py`:
 
-- **aspect:** `tall` if log2(m/n) > 2, `wide` if < −2, else `balanced`;
-- **level:** with AI = flops/bytes and ridge = peak/HBM, it is `memory` if AI < ridge/4, `compute` if
-  AI ≥ ridge, else `mixed`;
-- **saturation:** `saturated` if ⌈m/128⌉·⌈n/128⌉ ≥ CUs, else `starved`.
+- With the order on, a kernel over the limit is passed over, as at run time. A size left with
+  no kernel counts as uncovered.
+- With the order off, the runtime selects the kernel, so the replay does too. The launch guard
+  of the solution adapter then refuses a grid it folds into one dimension (every kernel the
+  search builds) above the same work-item count, and a cluster grid above the cluster limit.
+  The selection gets no credit: the size counts as unserved by the set, or as uncovered when
+  no kernel of the frontier can launch there. For any other grid the outcome is the host's,
+  and the pair is only counted.
+- With the order on, a cluster kernel with an automatic split needs the host's split to
+  decide. Such a pair is not admitted, is counted as `unresolved`, and fails the certificate.
 
-That gives at most 18 regimes. Run 6 and run 8 training both had 16 observed regimes for MI libraries and
-18 for MAC libraries. Regimes are the MAP-Elites niches, the DRO
-groups and the per-regime certificate rows.
+Kintsugi adds no check of its own here. It follows what the host selects and launches, and a
+size that only a persistent kernel can launch stays a hole until the search finds one.
+`host_launch` in each record holds the policy, its source and the four counts. Tests pin the
+limits, the predicate list, the launch guard and the architecture default to their TensileLite
+and hipBLASLt sources.
+
+**Challenge.** After freeze verification, each library draws from its recorded domain inside
+the caps: `max_mnk` bounds batch × M × N × K and `max_elements` bounds batch × (MK + KN + MN).
+The samplers condition on the caps, so no draw is discarded afterwards. The challenge excludes
+every size any search of the job gave its scorer: the recorded splits, probes, adaptive feedback
+and adversarial searches, and the observed sizes of a search that failed. A library with no
+record in the freeze, or a record without its sizes, has an unknown history. The draw then
+refuses, because no size can be shown independent of that search.
+
+`sizes.json` holds two samples, each case tagged. A `fresh` case is independent: no search of
+the job scored it. A `residual-hole` case is a diagnostic: a hole the library's last round
+recorded and did not train on, listed only when it lies inside the caps. A hole is never a
+fresh case, and the evaluation summarizes the two samples apart. The
+`kintsugi.challenge-manifest/3` manifest counts both per pair (`pairs`, `samples`) and reports
+how many holes were recorded and kept (`residual_holes`). Its `strata` entry reports, for every
+pair and stratum, the fresh draws requested and made, those dropped as duplicates or reserved,
+those kept, and the reason for a stratum the domain or a cap makes infeasible. With the default
+caps `large_m_n`, `large_m_k` and `large_n_k` are infeasible, because one operand alone has more
+than 2³⁰ elements there. Raise `max_elements` to challenge them. A pair with no fresh case
+prevents the draw.
+
+The set is published by one directory rename. Every later call recomputes the manifest and the
+ordered sizes from the freeze and returns the stored set only if both are identical, so an edited
+subset with matching counts and digest is refused, and a concurrent call returns the first set.
+
+**Reproducibility.** The default search seed is `20261225`. With the same profile, memory budget,
+TensileLite, Origami build, Python dependencies and worker count, the ordered genomes and selections
+repeat. Solution UIDs include time and 24 random bits, so file hashes and the challenge seed derived
+from them can change between builds.
 
 ### 3.5 Scoring: Origami, roofline and runtime dispatch
 
@@ -675,8 +760,9 @@ the MCP answers.
   kernel) get weight 0, are excluded from the train and held-out means and quantiles, and are counted
   separately as `uncovered`. The hunt assigns them regret 1. A size the frontier serves but S does not
   stays inside the statistics at regret 1.
-- In the records, the top-level `train_regret` comes from selection (best member), while
-  `rounds[].train_regret` and the certificate's train fields come from the replay.
+- In the records, the top-level `train_regret` is the final selection's own figure: best-member regret
+  for MI, routed regret for MAC (the kernel `runtime_pick` launches, or the band's kernel when bands are
+  used). `rounds[].train_regret` and the certificate's train fields come from the replay.
 
 **Regret is relative to the best frontier kernel under the same model.** It is not relative to hardware
 peak, shipped kernels or the true optimum. The model has no absolute calibration, so a ratio within one
@@ -736,9 +822,11 @@ against 1–12 in the 12-25 baseline.
     efficiency 0.806303 → 0.819870 and validation worst regret 0.767837 → 0.724548. Run 7 fp32 NT used
     15 bands. Run 8 used none.
   - **Caveat:** the runtime's AI includes beta, so with beta ≠ 0 a size near a band edge can route to the
-    neighbouring band. Also, `regret_on` (held-out) masks the AI bands when replaying dispatch, but
-    `dispatched_train` and the best-member reference do not, so parity claims for banded libraries are
-    weaker.
+    neighbouring band. The dispatch replays (`dispatched_train` on train; `regret_on` on the held-out,
+    adversarial and final test sizes) admit a kernel only inside its band, as the emitted library does.
+    The validation sizes go through neither: `choose_bands` routes them by each candidate partition and
+    compares that with the unbanded order (`fallback_validation`). The best-member reference ignores the
+    bands, so for a banded library the dispatch loss includes what the routing gives up.
 
 ### 3.8 Statistics and certificates of the final set
 
@@ -833,6 +921,14 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
    - **[changed by `cf0ead3`]** MI originally certified the best member, which overstated quality wherever
      ties or rejected kernels decided the order. That was the run 4 narrow-read failure.
 2. **Train regret** (`dispatched_train`): the same dispatched regret on train.
+   - **[changed by `57f7586ac69`]** The training replay originally ignored the AI bands of a banded MAC
+     library (§3.7): it used the runtime's order without the band mask, so the certified train regret
+     was not that of the emitted library. It could fail on sizes the bands serve well, or pass on sizes
+     the band's kernel does not admit. A per-round train regret recorded for a banded library before
+     this change is that unmasked figure. With the mask, the final round's train regret of a banded
+     library equals the top-level `train_regret` (the same selection on the same sizes); earlier rounds
+     certify earlier selections. The verdict decides whether the rounds stop, so the change can also
+     move the round at which a banded library's search stops, and with it the kernels it emits.
 3. **Hunt** (§3.9).
 4. **Verdict** (`certificate_verdict`): it fails, listing the reasons it checks, on any of:
    - an empty train or held-out split;
@@ -1335,6 +1431,7 @@ cd projects/hipblaslt/utilities
 export PYTHONPATH=$PWD:$PWD/../tensilelite:<rocisa build dir>
 export HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 CUDA_VISIBLE_DEVICES=-1
 export KINTSUGI_SCORER=<path>/origami-score
+export KINTSUGI_OPERAND_BUDGET_BYTES=<bytes of device memory the operands may use>
 export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data>
 <hide the device node> strace -f -y -e trace=%file,%process,chdir,fchdir -o TRACE \
     python3 -P -m kintsugi.mcp --work-dir FRESH_DIR/work --library-free --wait 50
@@ -1540,7 +1637,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | **Epilogue/prologue fusions** | **Code** probes the default epilogue before search, per (type, layout), all-or-nothing; no costing. Optional always-on `post_selection` replaces it with a **post-selection step** (8.1) | Fusions as request fields are refused with a pointer to `always_on` |
 | Variants (scaled, MX, converted) | Build gate, CLI `--variants`, `kintsugi_type_coverage {variants: true}` | Informational only |
 | Freeze (hashes, `FROZEN`, read-only) | **Code**, the build's last step; `kintsugi_freeze_check`, `freeze verify` | Each published file is first reconciled with its worker's record, audit and validated sha256 (§3.11), and every file, record and audit with the sha256 its worker returned to the build, so the freeze cannot seal bytes that were not validated or a kernel list that is not the file's. Read-only modes are not tamper-proof; the hashes are what verify |
-| Challenge set (fresh per freeze) | **MCP** `kintsugi_challenge_sizes` | Seeded by the freeze; published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws exclude the synthesis splits (the builder synthesis uses) and each library's recorded hole feedback; residual holes are a separate diagnostic sample. Caps that leave a library without a fresh case refuse the draw. Adversarial search samples are not recorded, so only the sizes they fed back are excluded |
+| Challenge set (fresh per freeze) | **MCP** `kintsugi_challenge_sizes` | Seeded by the freeze; published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws are made inside the caps and exclude every size a search of the job gave its scorer, read from the frozen records (splits, probes, adversarial samples, feedback, and the sizes a failed search had scored); residual holes are a separate diagnostic sample. A library without a size history in the freeze, or caps that leave a library without a fresh case, refuse the draw |
 | Evaluation plan (timing cases with identical options on both sides, UID capture, library-load proof) | **MCP** `kintsugi_evaluation_plan` from a supplied methodology | No bench flag is built in, and no correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, initialization, library and every execution setting), setting values are type-checked, and rendered commands must tell cases apart. Flags are validated only against a supplied `--help` capture that holds every flag. Published once (exclusive create); `plan_sha256` is the receipt |
 | GPU build and timing | **Operator**, from the plan | Outside the MCP; no GPU result in this pass |
 | Results, UID isolation, parity replay | **MCP** `kintsugi_record_evaluation`, with the receipt | Rows carry the freeze digest and `plan_sha256`; each call is stored as an ingest and the evaluation is re-derived from the plan, the freeze and the stored ingests (`evaluation.review`): the latest ingest is the one evaluated, and earlier ones stay listed. One result per planned step and no unplanned one; the executed options equal the plan's; each zero-shot timing row names a launched UID of that library; a positive time on both sides; the load proof lists every frozen library. A plan that is not what its inputs produce is refused. Parity covers every planned case with `rank_configs`' own order; a missing UID is not an agreement; a replay by another scorer module than the frozen job's, or an unavailable scorer, is unavailable. Inputs are regular files inside the work directory or an `--evaluation-root`, bounded in number and size |
@@ -1665,6 +1762,8 @@ python3 -P -m kintsugi.mcp --work-dir DIR [--logic-root P] [--bench P] [--wait 5
 - `KINTSUGI_SCORER` names the scorer executable (default `origami-score`); the native module is the
   first sorted `_origami_edit_delta*.so` beside it.
 - `KINTSUGI_DENY_PATHS` adds guard denials.
+- `KINTSUGI_OPERAND_BUDGET_BYTES` is the operand memory of the sampled sizes (§3.4). It is
+  required while the scorer reports no device memory.
 - `--wait` is how long a tool waits before returning a job.
 
 **Protocol.** JSON-RPC over stdio, as server `hipblaslt-kintsugi` 1.0.0. It handles `initialize`, `ping`,
@@ -1743,7 +1842,7 @@ params; `kintsugi_parse_request` requires `description`.
 | `kintsugi_build_library` | `target_efficiency?` (0, 1], `time_budget_s?` (1–604800), `max_kernels?` (1–10000), `basis` (pool/roofline), `always_on?` (§8.1), `wait_seconds`, `output_dir` | Normal: build from shipped kernels to a target. Backend `gpu` is refused | **Zero-shot**; see the field effects below. The result carries `scope`, `out_dir`, `coverage`, `outcome`, `verdict`, `provenance`, `library_free.session`, `freeze`, `effective_request`, `zero_shot_native`, the job's `always_on` (with `unmet`) and, on failure, `detail` |
 | `kintsugi_type_coverage` | `arch?`, `job_id?` (one at least), `variants?` | `arch`: the probe report. `job_id`: the **gate** for a finished zero-shot job (refuses a running job, an arch mismatch, or a missing scope; accepts an incomplete one). `passes`, `counts`, `gaps`, `inconclusive`, `errors`, `architecture_complete`, `reasons`; `variants` on request | Available |
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
-| `kintsugi_challenge_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
+| `kintsugi_challenge_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
 | `kintsugi_evaluation_plan` | `job_id`, `methodology`, `bench_help?`, `dataset?`, `acknowledge?`, `gates?` | Publishes `evaluation/plan.json` once and returns `plan_sha256`; refuses an incomplete methodology, a template that does not bind its step, invalid setting values, unknown placeholders, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
 | `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/ingests/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `complete` or `incomplete` with named reasons, the list of ingests, the parity replay and the bar's criteria | Available; `results_dir` inside the work dir or an `--evaluation-root` |
 | `kintsugi_promotion_check` | `job_id`, `plan_sha256?` | `eligible`, `blocking` and every gate (freeze, verdict, coverage, attestation, plan, flags, results, parity, bar, runtime profile, dataset if registered) as pass/fail/unavailable; advisory | Available |
@@ -1815,9 +1914,23 @@ synchronously, which takes minutes on gfx1201.
   `succeeded`) only if every certificate passes (§1.5).
 - **No approximation guarantee.** There is only the online bound and the MILP cover bound, both on the
   fixed best-member matrix.
-- **Final test inside synthesis:** added (one evaluation after the rounds stop). Held-out results are still
-  used for stopping (§3.4). Run 8's GPU challenge set was reused from run 7 (§5.1); a set is now drawn per
-  freeze by `kintsugi_challenge_sizes`.
+- **Sampled shape coverage.** The certificate describes the packed GEMMs sampled under the
+  recorded index, stride and operand-memory limits, with K = 0 as its own stratum (§3.4). A size
+  inside every axis interval can still exceed a joint limit. Workspace, extra buffers and available
+  device memory can further restrict a launch. Check the recorded budget source before applying a
+  result to a different device.
+- **Launch grids above the work-item limit.** With uniform summation order off (gfx11xx, gfx120x,
+  gfx942 by default) the runtime selects a non-persistent kernel over the limit and refuses its
+  launch, instead of passing over it as it does under the order. The replay gives such a
+  selection no credit and counts the pairs in `host_launch`, so large batched sizes stay holes
+  until a persistent kernel is selected first. No GPU run has confirmed the refusal. Selecting a
+  kernel that cannot launch is a TensileLite selection matter to raise there, not one for
+  Kintsugi to work around.
+- **Independent samples.** Held-out results influence stopping. The final test runs once after
+  selection. `kintsugi_challenge_sizes` draws a separate set per freeze. Jobs with a library whose
+  synthesis sizes are not on record, including older jobs and a worker that died without a record,
+  get no challenge set. Residual holes are diagnostic observations and contribute no independent
+  cases.
 - **MAC types** (fp32, fp64 and complex on gfx1201) are roofline-scored with an unvalidated model that has
   no per-tile latency floor. fp32 is 0.64× shipped and 0.75× develop. Fixing this needs an Origami
   vector-FMA cost or a calibrated roofline.

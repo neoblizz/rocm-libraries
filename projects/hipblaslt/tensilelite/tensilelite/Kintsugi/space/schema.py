@@ -543,18 +543,6 @@ def delta_triples(delta: Mapping) -> dict:
     return found
 
 
-def result_witness(section: Mapping, slot: int, delta: Mapping) -> str:
-    """The identifier of a query result: the base slot's bindings with ``delta`` applied.
-
-    A move carries the typed bindings in which its result differs from the base, so the
-    result witness is reconstructed from the document alone and checked against the
-    identifier the move names.
-    """
-    found = slot_bindings(section, slot)
-    found.update(delta_triples(delta))
-    return bindings_digest(section["context"]["id"], found)
-
-
 def support(
     rows: Iterable[Mapping], pins: Iterable[Sequence], *, profile: str, context: str
 ) -> list[Mapping]:
