@@ -1087,10 +1087,22 @@ def _key(label):
     return coverage.candidates()[label]["key"]
 
 
+ADOPTED = {}  # (label, layout) -> Form, resolved by the parent process of a job's worker
+
+
+def adopt(label, layout, form):
+    """Take ``form`` as what ``label`` names in ``layout``: a job's worker gets it from the
+    parent, with the kernel parameters the probe found and without the owner that listed it."""
+    ADOPTED[(label, layout)] = form
+
+
 def fields(label):
     """The ProblemType fields of a label: its type's, then its form's."""
     from . import coverage
 
+    adopted = next((form for (name_, _), form in ADOPTED.items() if name_ == label), None)
+    if adopted is not None:
+        return dict(coverage.candidates()[label.split("+", 1)[0]]["fields"], **adopted.fields)
     base, explicit = split(label)
     row = coverage.candidates()[base]
     return dict(row["fields"], **complete(row["key"], explicit))
@@ -1098,6 +1110,8 @@ def fields(label):
 
 def form_of(label, layout=None):
     """The ``Form`` a variant label names (reachability checked when ``layout`` is given)."""
+    if (label, layout) in ADOPTED:
+        return ADOPTED[(label, layout)]
     base, explicit = split(label)
     for owner in {AXES[key].owner for key in explicit if AXES[key].owner}:
         found = [form for form in OWNERS[owner](base, layout) if form.name == name(explicit)]

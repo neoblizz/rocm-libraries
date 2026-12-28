@@ -88,8 +88,13 @@ def _guard(out_dir, deny, audit_path):
 def _worker(arch, label, layout, out_dir, deny, options):
     """Synthesize one library in this process under its own guard; return its record."""
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
-    from . import synth
+    from . import axes, synth
 
+    options = dict(options)
+    form = options.pop("form", None)
+    if form:
+        # Resolved by the parent: this process has neither the probe rows nor the owners.
+        axes.adopt(label, layout, axes.Form(**form))
     directory = Path(out_dir) / slug(label)
     directory.mkdir(parents=True, exist_ok=True)
     audit_path = Path(out_dir) / "audit" / f"{slug(label)}_{layout}.json"
@@ -293,11 +298,11 @@ def build_all(
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     ]
-    served_by = {}
+    probed, served_by, in_scope = [], {}, set(scope["types"])
     if selection:
         # Planned from the probes, before synthesis: one library per form no other one admits.
         probed = coverage.variant_rows(arch, progress, workers or (os.cpu_count() or 2) // 3)
-        form_tasks, served_by = coverage.plan_forms(probed, selection, set(scope["types"]))
+        form_tasks, served_by = coverage.plan_forms(probed, selection, in_scope)
         tasks += form_tasks
     workers = workers or max(1, min(len(tasks), (os.cpu_count() or 2) // 3))
     progress(
@@ -306,31 +311,46 @@ def build_all(
     )
     records = []
     context = multiprocessing.get_context("spawn")
-    with ProcessPoolExecutor(max_workers=workers, mp_context=context) as pool:
-        futures = {
-            pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), options): (
-                label,
-                layout,
-            )
-            for label, layout in tasks
-        }
-        for done, future in enumerate(as_completed(futures), 1):
-            label, layout = futures[future]
-            try:
-                record = future.result()
-            except Exception as error:  # a worker died
-                record = {
-                    "type": label,
-                    "layout": layout,
-                    "outcome": "failed",
-                    "error": f"worker: {type(error).__name__}: {error}",
-                }
-            records.append(record)
-            row = _summary(record)
-            progress(
-                f"[{done}/{len(tasks)}] {label} {layout}: {row['outcome']}, {row['kernels']} kernels, "
-                f"held-out worst regret {row['heldout_worst_regret']}, holes {row['residual_holes']}"
-            )
+
+    def run(batch):
+        with ProcessPoolExecutor(max_workers=workers, mp_context=context) as pool:
+            futures = {}
+            for label, layout in batch:
+                mine = options
+                if coverage.base(label) != label:
+                    mine = dict(options, form=coverage.task_form(probed, label, layout))
+                future = pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), mine)
+                futures[future] = (label, layout)
+            for done, future in enumerate(as_completed(futures), 1):
+                label, layout = futures[future]
+                try:
+                    record = future.result()
+                except Exception as error:  # a worker died
+                    record = {
+                        "type": label,
+                        "layout": layout,
+                        "outcome": "failed",
+                        "error": f"worker: {type(error).__name__}: {error}",
+                    }
+                records.append(record)
+                row = _summary(record)
+                progress(
+                    f"[{done}/{len(batch)}] {label} {layout}: {row['outcome']}, "
+                    f"{row['kernels']} kernels, held-out worst regret "
+                    f"{row['heldout_worst_regret']}, holes {row['residual_holes']}"
+                )
+
+    run(tasks)
+    if selection:
+        # Synthesis may have dropped the epilogue a form was left to: plan again against the
+        # headers of the accepted libraries and build what none of them admits.
+        built = coverage.accepted_headers(records)
+        again, served_by = coverage.plan_forms(probed, selection, in_scope, built)
+        late = [task for task in again if task not in tasks]
+        if late:
+            progress(f"zero-shot: {len(late)} form libraries no accepted library admits")
+            tasks += late
+            run(late)
     order = {task: index for index, task in enumerate(tasks)}
     rows = sorted(
         (_summary(r) for r in records), key=lambda r: order.get((r["type"], r["layout"]), 1 << 30)

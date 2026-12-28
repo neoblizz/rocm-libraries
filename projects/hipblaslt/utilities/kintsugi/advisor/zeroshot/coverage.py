@@ -832,13 +832,17 @@ def selected(selection, row):
     )
 
 
-def plan_forms(variant_list, selection, types=None):
+def plan_forms(variant_list, selection, types=None, built=None):
     """``(tasks, served_by)``: the form libraries a job builds for ``selection``.
 
     Every selected form with a kernel (``scoped``) in a layout needs a library that admits
-    it. A form the type's own library with the default epilogue admits is left to it, and so
-    is one a form already planned admits (a library scaled in A/B and C/D also serves each
-    alone): ``served_by`` maps those ``(label, layout)`` to the label that serves them.
+    it. Before synthesis (``built`` None) a form the type's own library with the default
+    epilogue would admit is left to it, and so is one a form already planned admits (a
+    library scaled in A/B and C/D also serves each alone). Synthesis can drop the epilogue,
+    so the job plans again afterwards with ``built``, the headers of its accepted libraries
+    (``accepted_headers``): a form is then left only to a library that does admit it, and a
+    planned library is taken to hold its own fields alone. ``served_by`` maps the
+    ``(label, layout)`` left to another library to that library's label.
     """
     from . import oracle as oracle_module
 
@@ -854,20 +858,48 @@ def plan_forms(variant_list, selection, types=None):
     tasks, served_by = [], {}
     for (label, layout), wanted in groups.items():
         request = {name: state(name, layout, False) for name in wanted}
-        built = {name: state(name, layout, True) for name in wanted}
+        planned = {name: state(name, layout, built is None) for name in wanted}
         reach = {
-            name: sum(axes.admits(built[name], other) for other in request.values())
+            name: sum(axes.admits(planned[name], other) for other in request.values())
             for name in wanted
         }
-        libraries = {label: state(label, layout, True)}
+        if built is None:
+            libraries = {label: state(label, layout, True)}
+        else:
+            found = built.get((label, layout), {})
+            libraries = dict(sorted(found.items(), key=lambda item: item[0] != label))
         for name in sorted(wanted, key=lambda n: -reach[n]):
             server = next((k for k, v in libraries.items() if axes.admits(v, request[name])), None)
             if server is None:
-                libraries[name] = built[name]
+                libraries[name] = planned[name]
                 tasks.append((name, layout))
-            else:
+            elif server != name:
                 served_by[(name, layout)] = server
     return tasks, served_by
+
+
+def accepted_headers(libraries):
+    """``{(type, layout): {library label: header state}}`` of a job's accepted libraries, as
+    TensileLite reads each logic file's header; a form's library is under its type."""
+    out = {}
+    for lib in libraries:
+        if lib.get("outcome") != "accepted" or not lib.get("logic_file"):
+            continue
+        try:
+            state = axes.state(_header(lib["logic_file"])[1], header=True)
+        except (OSError, ValueError, TypeError, KeyError):
+            continue
+        out.setdefault((base(lib["type"]), lib["layout"]), {})[lib["type"]] = state
+    return out
+
+
+def task_form(variant_list, label, layout):
+    """What a worker needs to build the form ``label`` in ``layout`` without resolving the
+    label itself: its fields and the kernel parameters its probe assembled with."""
+    form = axes.form_of(label, layout)
+    row = next((row for row in variant_list if row.get("label") == label), {})
+    pins = (row.get("pins") or {}).get(layout) or form.pins
+    return {"name": form.name, "cls": form.cls, "fields": form.fields, "pins": pins}
 
 
 def capabilities():
@@ -891,9 +923,11 @@ def buildable(arch, types=None, variant_list=None):
     into ``build_all(variants=...)``.
 
     ``classes``: per class, its ProblemType keys and each form with a kernel, as
-    ``{form name: {"fields", "types": {type: [layouts]}}}``; pass class or form names as
-    ``variants``. ``not_buildable``: per class, the forms without one, by status with the
-    first reason. A request for a form or class that is not under ``classes`` has no library.
+    ``{form name: {"fields", "types": {type: {"layouts", "fields"}}}}``: the fields the name
+    sets, and per type the layouts with a kernel and the full fields there (the MAC types a
+    converted input implies differ by type). Pass class or form names as ``variants``.
+    ``not_buildable``: per class, the forms without one, by status with the first reason. A
+    request for a form or class that is not under ``classes`` has no library.
     """
     rows = variant_rows(arch) if variant_list is None else variant_list
     out = {"arch": arch, "variants": ALL_FORMS, "classes": {}, "not_buildable": {}}
@@ -906,8 +940,9 @@ def buildable(arch, types=None, variant_list=None):
             entry = out["classes"].setdefault(row["class"], {"keys": [], "forms": {}})
             form = axes.form_of(row["label"])
             entry["keys"] = sorted(set(entry["keys"]) | set(axes.split(row["label"])[1]))
-            item = entry["forms"].setdefault(row["variant"], {"fields": form.fields, "types": {}})
-            item["types"][row["type"]] = scoped
+            explicit = axes.split(row["label"])[1]
+            item = entry["forms"].setdefault(row["variant"], {"fields": explicit, "types": {}})
+            item["types"][row["type"]] = {"layouts": scoped, "fields": form.fields}
         for layout, (status, reason) in layouts_.items():
             if status != "scoped":
                 per = (
@@ -1408,12 +1443,12 @@ def _variant_counts(rows):
 
 
 def _missing_forms(rows, variant_list):
-    """The ``{type, variant, layout}`` of every expected form (``axes.forms`` of each served
-    layout of ``rows``) that ``variant_list`` has no verdict for."""
+    """The ``{type, variant, layout, class}`` of every expected form (``axes.forms`` of each
+    served layout of ``rows``) that ``variant_list`` has no verdict for."""
     table = candidates()
     have = {(row["type"], row["variant"]): row["layouts"] for row in variant_list}
     return [
-        {"type": row["type"], "variant": form.name, "layout": layout}
+        {"type": row["type"], "variant": form.name, "layout": layout, "class": form.cls}
         for row in rows
         if row["type"] in table
         for layout, verdict in row["layouts"].items()
@@ -1424,28 +1459,25 @@ def _missing_forms(rows, variant_list):
 
 
 def _admitted(accepted):
-    """``admitted(row, layout)``: whether a library the gate accepted (``{(type, layout):
-    logic file}``), of the form's own type and layout, admits the form under the runtime's
-    predicates."""
+    """``admitted(row, layout)``: the label of a library the gate accepted (``{(type, layout):
+    logic file}``), of the form's own type and layout, that admits the form under the
+    runtime's predicates, or None."""
     from . import oracle as oracle_module
 
-    headers = {}
-    for (label, layout), logic in accepted.items():
-        try:
-            state = axes.state(_header(logic)[1], header=True)
-        except (OSError, ValueError, TypeError, KeyError):
-            continue
-        headers.setdefault((base(label), layout), []).append(state)
+    headers = accepted_headers(
+        {"type": label, "layout": layout, "outcome": "accepted", "logic_file": logic}
+        for (label, layout), logic in accepted.items()
+    )
 
     def admitted(row, layout):
         candidates_ = headers.get((row["type"], layout))
         if not candidates_ or "label" not in row:
-            return False
+            return None
         try:
             request = axes.state(oracle_module.problem_type(row["label"], layout, False))
         except (KeyError, ValueError):
-            return False
-        return any(axes.admits(state, request) for state in candidates_)
+            return None
+        return next((k for k, v in candidates_.items() if axes.admits(v, request)), None)
 
     return admitted
 
@@ -1611,6 +1643,21 @@ def report(
             ]
             result["forms"] = {"requested": selection, "required": len(wanted)}
             if libraries is not None:
+                # The libraries that serve the forms: timed like the base ones.
+                serving = {}
+                for row, layout in wanted:
+                    server = admitted(row, layout)
+                    if server:
+                        serving.setdefault((server, layout), []).append(row["label"])
+                result["forms"]["libraries"] = [
+                    {"type": label, "layout": layout, "serves": served}
+                    for (label, layout), served in serving.items()
+                ]
+                result["covered"] += [
+                    [label, layout]
+                    for label, layout in serving
+                    if [label, layout] not in result["covered"]
+                ]
                 missing = [
                     {
                         "type": row["label"],
@@ -1655,11 +1702,16 @@ def report(
             for row in variant_list
             for layout, verdict in variant_pairs(row).items()
         ]
+        classes = {(row["type"], row["variant"]): row.get("class") for row in variant_list}
         try:
             missing = _missing_forms(rows, variant_list)
+            for item in missing:
+                classes[(item["type"], item["variant"])] = item.pop("class")
         except (ImportError, axes.Unclassified) as error:
             missing = []
             incomplete.append(f"forms not reconciled with the classification: {error}"[:300])
+            if selection:
+                reasons.append("the job's forms were not reconciled with the classification")
         for name, found, why in (
             ("missing", missing, "expected forms without a probe verdict"),
             (
@@ -1677,6 +1729,23 @@ def report(
             result["variants"][name] = {"count": len(found), "examples": found[:20]}
             if found:
                 incomplete.append(f"{len(found)} {why}")
+            if selection:
+                # The job's own forms: without a verdict or a reason there is no evidence
+                # that the job built what it could; an unresolved one is reported.
+                mine = [
+                    item
+                    for item in found
+                    if (types is None or item["type"] in types)
+                    and (
+                        selection["all"]
+                        or item["variant"] in selection["forms"]
+                        or classes.get((item["type"], item["variant"])) in selection["classes"]
+                    )
+                ]
+                result["forms"][name] = len(mine)
+                if mine and name != "unresolved":
+                    shown = ", ".join(f"{i['type']}+{i['variant']} {i['layout']}" for i in mine[:3])
+                    reasons.append(f"{len(mine)} selected {why}: {shown}"[:400])
     result["architecture_complete"] = not incomplete
     result["incomplete"] = incomplete
     result["notes"] = list(notes)

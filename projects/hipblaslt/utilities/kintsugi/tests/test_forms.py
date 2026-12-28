@@ -13,14 +13,26 @@ from pathlib import Path
 
 import pytest
 from kintsugi.advisor import library as advisor_library
-from kintsugi.advisor.zeroshot import axes, coverage, driver, oracle, provenance, scoring, synth
+from kintsugi.advisor.zeroshot import (
+    axes,
+    challenge,
+    coverage,
+    driver,
+    evaluation,
+    freeze,
+    oracle,
+    provenance,
+    scoring,
+    synth,
+)
 from kintsugi.mcp.server import Server
 from kintsugi.mcp.tools import InvalidArguments
 
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
-from .test_axes import form_row
+from .test_axes import every_form, form_row
 from .test_coverage import row
+from .test_mechanized import methodology
 from .test_zeroshot import needs_scorer
 
 ARCH = "gfx1201"
@@ -48,36 +60,62 @@ def scoped(label, name, **layouts):
     return form_row(label, form.name, form.cls, **(layouts or {"TN": "scoped"}))
 
 
-def worker(fail=()):
-    """The fake worker, writing the header of each library's own problem type."""
+def write_header(record, arch, label, layout, epilogue=True):
+    """Give the fake's logic file the header of ``label`` and keep its record in step."""
+    logic = Path(record["logic_file"])
+    header = axes.state(oracle.problem_type(label, layout, epilogue))
+    body = "".join(f"  {k}: {json.dumps(v)}\n" for k, v in header.items())
+    solutions = logic.read_text().split("Solutions:", 1)[1]
+    text = f"ArchitectureName: {arch}\nProblemType:\n{body}Solutions:{solutions}"
+    logic.write_text(text)
+    record["validation"]["sha256"] = hashlib.sha256(text.encode()).hexdigest()
+    (logic.parent / f"record_{layout}.json").write_text(json.dumps(record))
+
+
+def worker(fail=(), epilogue=True):
+    """The fake worker, writing the header of each library's own problem type; a base
+    library without the default epilogue if ``epilogue`` is false."""
     inner = fakes.worker({pair: {"outcome": "failed", "logic_file": None} for pair in fail})
 
     def run(arch, label, layout, out_dir, deny, options):
         record = inner(arch, label, layout, out_dir, deny, options)
         if record["logic_file"]:
-            header = axes.state(oracle.problem_type(label, layout))
-            body = "".join(f"  {k}: {json.dumps(v)}\n" for k, v in header.items())
-            Path(record["logic_file"]).write_text(
-                f"ArchitectureName: {arch}\nProblemType:\n{body}Solutions: []\n"
-            )
+            write_header(record, arch, label, layout, epilogue or axes.is_variant(label))
         return record
 
     return run
 
 
-def install(monkeypatch, forms, labels=(F16,), fail=(), layouts=("NN", "TN")):
+def install(monkeypatch, forms, labels=(F16,), fail=(), layouts=("NN", "TN"), epilogue=True):
+    """A matrix of ``labels`` and a row for every expected form: ``forms`` where given, the
+    others refused."""
+    given = {(entry["type"], entry["variant"]): entry for entry in forms}
+    rows = []
+    for label in labels:
+        for entry in every_form(label, layouts):
+            mine = given.pop((label, entry["variant"]), None)
+            if mine:
+                entry["layouts"].update(mine["layouts"])
+                entry["reasons"].update(mine["reasons"])
+                entry["status"] = mine["status"]
+            rows.append(entry)
+    assert not given, f"not forms of {labels}: {sorted(given)}"
     monkeypatch.setattr(
         coverage, "_MATRIX", {ARCH: [row(label, "served", layouts=layouts) for label in labels]}
     )
-    monkeypatch.setattr(coverage, "_VARIANTS", {ARCH: forms})
+    monkeypatch.setattr(coverage, "_VARIANTS", {ARCH: rows})
     monkeypatch.setattr(driver, "ProcessPoolExecutor", fakes.Pool)
-    fakes.Pool.worker = worker(fail)
+    fakes.Pool.worker = worker(fail, epilogue)
     monkeypatch.setattr(scoring, "probe_native", fakes.probe(True))
     monkeypatch.setattr(provenance, "collect", lambda arch, **_: fakes.complete_provenance(arch))
+    return rows
 
 
-def build(tmp_path, **arguments):
-    return driver.build_all(ARCH, tmp_path / "job", progress=lambda _m: None, **arguments)
+def build(tmp_path, name="job", **arguments):
+    guarded = {"status": "guarded", "violations": 0}
+    return driver.build_all(
+        ARCH, tmp_path / name, progress=lambda _m: None, attestation=lambda: guarded, **arguments
+    )
 
 
 # --- the job path (fakes) --------------------------------------------------------------------
@@ -103,7 +141,7 @@ def test_a_job_builds_one_form_of_every_class(tmp_path, monkeypatch):
     assert gate["forms"]["uncovered"] == [] and gate["counts"]["covered_forms"] == 11
     assert gate["variants"]["unserved"]["count"] == 0
     # The probed rows are beside the record, which carries their hash; the job is frozen.
-    rows = (tmp_path / "job" / driver.FORMS).read_bytes()
+    rows = (tmp_path / "job" / freeze.FORMS).read_bytes()
     assert gate["variants"]["rows_sha256"] == hashlib.sha256(rows).hexdigest()
     assert result["freeze"]["status"] == "frozen"
     # Each library is its own form's: the gate refuses it under any other label.
@@ -152,18 +190,104 @@ def test_a_missing_form_library_fails_the_gate(tmp_path, monkeypatch):
     def mislabelled(arch, label, layout, out_dir, deny, options):
         record = plain(arch, label, layout, out_dir, deny, options)
         if label == amax:
-            header = axes.state(oracle.problem_type(F16, layout))
-            body = "".join(f"  {k}: {json.dumps(v)}\n" for k, v in header.items())
-            Path(record["logic_file"]).write_text(
-                f"ArchitectureName: {arch}\nProblemType:\n{body}Solutions: []\n"
-            )
+            write_header(record, arch, F16, layout)
         return record
 
     fakes.Pool.worker = mislabelled
-    gate = driver.build_all(ARCH, tmp_path / "wrong", progress=lambda _m: None, variants=["amax"])[
-        "coverage"
-    ]
+    gate = build(tmp_path, "wrong", variants=["amax"])["coverage"]
     assert not gate["passes"] and "OutputAmaxD" in gate["forms"]["uncovered"][0]["problem"]
+
+
+def test_a_form_left_to_the_base_library_is_built_when_synthesis_dropped_the_epilogue(
+    tmp_path, monkeypatch
+):
+    names = ("Activation", "UseBias=1", "OutputAmaxD")
+    install(monkeypatch, [scoped(F16, name) for name in names], epilogue=False)
+    result = build(tmp_path, variants=["epilogue", "amax"])
+    # Planned before synthesis, both epilogue forms were the base library's; its header has
+    # neither, so each got a library of its own in a second pass.
+    built = [lib["type"] for lib in result["libraries"] if lib["layout"] == "TN"]
+    assert built[:2] == [F16, f"{F16}+OutputAmaxD"]
+    assert sorted(built[2:]) == [f"{F16}+Activation", f"{F16}+UseBias=1"]
+    gate = result["coverage"]
+    assert gate["passes"] and gate["forms"]["required"] == gate["forms"]["covered"] == 3
+    assert gate["forms"]["served_by"] == []
+    assert result["verdict"]["status"] == "complete", result["verdict"]
+    # With the epilogue kept, the same job leaves both to the base library.
+    install(monkeypatch, [scoped(F16, name) for name in names])
+    kept = build(tmp_path, "kept", variants=["epilogue", "amax"])
+    assert [lib["type"] for lib in kept["libraries"] if lib["layout"] == "TN"] == built[:2]
+    assert {item["library"] for item in kept["coverage"]["forms"]["served_by"]} == {F16}
+
+
+def test_selected_forms_without_evidence_fail_the_gate(tmp_path, monkeypatch):
+    rows = install(monkeypatch, [scoped(F16, "OutputAmaxD")])
+    result = build(tmp_path, variants="all")
+    assert result["coverage"]["passes"]
+    libraries, matrix = result["libraries"], coverage.matrix(ARCH)
+    out = (tmp_path / "job").resolve()
+
+    def gate(forms, selection="all"):
+        return coverage.report(
+            ARCH, matrix, libraries, out_dir=out, variant_list=forms, forms=selection
+        )
+
+    assert gate(rows)["passes"]
+    # No rows at all is not "nothing to build": every expected form lacks its verdict.
+    empty = gate([])
+    assert not empty["passes"] and not empty["architecture_complete"]
+    assert empty["forms"]["required"] == 0 and empty["forms"]["missing"] == 2 * len(rows)
+    assert "selected expected forms without a probe verdict" in empty["reasons"][-1]
+    # A verdict without a reason, and an unresolved one.
+    silent = [dict(entry, reasons=dict(entry["reasons"])) for entry in rows]
+    next(e for e in silent if e["variant"] == "GroupedGemm")["reasons"]["NN"] = ""
+    assert "1 selected form verdicts without a reason" in gate(silent)["reasons"][0]
+    assert gate(silent, ["amax"])["passes"]  # not this job's form
+    unknown = [dict(entry, layouts=dict(entry["layouts"])) for entry in rows]
+    next(e for e in unknown if e["variant"] == "GroupedGemm")["layouts"]["NN"] = "unresolved"
+    unresolved = gate(unknown)
+    assert unresolved["passes"] and unresolved["forms"]["unresolved"] == 1
+    assert not unresolved["architecture_complete"]
+
+
+def test_the_libraries_that_serve_forms_are_timed_like_the_base_ones(tmp_path, monkeypatch):
+    names = ("OutputAmaxD", "UseScaleAB=Scalar", "UseScaleAB=Scalar+UseScaleCD")
+    install(monkeypatch, [scoped(F16, name) for name in names])
+    result = build(tmp_path, variants=["amax", "scale"])
+    gate = result["coverage"]
+    amax, scaled = f"{F16}+OutputAmaxD", f"{F16}+UseScaleAB=Scalar+UseScaleCD"
+    assert [amax, "TN"] in gate["covered"] and [scaled, "TN"] in gate["covered"]
+    assert sorted(
+        (item["type"], sorted(item["serves"])) for item in gate["forms"]["libraries"]
+    ) == [
+        (amax, [amax]),
+        (scaled, [f"{F16}+UseScaleAB=Scalar", scaled]),
+    ]
+    out = tmp_path / "job"
+    challenge.draw(out, draws=8, per_stratum=1)
+    plan = evaluation.plan(out, methodology())
+    timed = {(step["type"], step["layout"]) for step in plan["steps"]["timing"]}
+    assert timed == {(F16, "NN"), (F16, "TN"), (amax, "TN"), (scaled, "TN")}
+    assert any(f"--type {amax} " in step["options"] for step in plan["steps"]["timing"])
+
+
+def test_a_worker_is_handed_the_form_and_the_parameters_its_probe_found(monkeypatch):
+    monkeypatch.setattr(axes, "ADOPTED", {})
+    label = f"{F16}+SwizzleTensorA+SwizzleTensorB"
+    rows = [scoped(F16, "SwizzleTensorA+SwizzleTensorB")]
+    assert coverage.task_form(rows, label, "TN")["pins"] == axes.form_of(label, "TN").pins
+    rows[0]["pins"] = {"TN": {"TDMInst": 3}}
+    handed = coverage.task_form(rows, label, "TN")
+    assert handed["pins"] == {"TDMInst": 3} and handed["cls"] == "swizzle"
+    axes.adopt(label, "TN", axes.Form(**handed))
+    assert axes.form_of(label, "TN").pins == {"TDMInst": 3}
+    # An owner's form needs no owner in the worker: the label's fields are the form's.
+    owned = f"{F16}+MXBlockA=32+MXBlockB=32"
+    with pytest.raises(ValueError, match="not registered"):
+        axes.fields(owned)
+    axes.adopt(owned, "TN", axes.Form("MXBlockA=32+MXBlockB=32", "mx", dict(coverage.MX_FORM)))
+    assert axes.fields(owned)["MXBlockA"] == 32 and coverage.known(owned)
+    assert oracle.problem_type(owned, "TN", False)["MXBlockB"] == 32
 
 
 def test_a_selection_builds_its_forms_only_and_refuses_unknown_names(tmp_path, monkeypatch):
@@ -182,14 +306,10 @@ def test_a_selection_builds_its_forms_only_and_refuses_unknown_names(tmp_path, m
     # Grouped GEMM and bf16's AmaxD are supported and not in this job: not complete.
     assert not gate["architecture_complete"] and gate["variants"]["unserved"]["count"] == 2
     # A form by name; one no type in scope supports fails the job; an unknown name is refused.
-    named = driver.build_all(
-        ARCH, tmp_path / "named", progress=lambda _m: None, variants=["GroupedGemm"]
-    )
+    named = build(tmp_path, "named", variants=["GroupedGemm"])
     assert f"{BF16}+GroupedGemm" not in {lib["type"] for lib in named["libraries"]}
     assert f"{F16}+GroupedGemm" in {lib["type"] for lib in named["libraries"]}
-    none = driver.build_all(
-        ARCH, tmp_path / "none", progress=lambda _m: None, variants=["swizzle", "peer"]
-    )
+    none = build(tmp_path, "none", variants=["swizzle", "peer"])
     assert none["verdict"]["status"] == "incomplete"
     assert none["coverage"]["reasons"] == [
         "requested form not supported by any type in scope: peer",
@@ -197,7 +317,7 @@ def test_a_selection_builds_its_forms_only_and_refuses_unknown_names(tmp_path, m
     ]
     for bad in (["warp"], ["UseBeta"], ["UseScaleAB=Tensor"], "amax", [1]):
         with pytest.raises(ValueError):
-            build(tmp_path / "bad", variants=bad)
+            build(tmp_path, "bad", variants=bad)
     assert not (tmp_path / "bad").exists()  # refused before anything is written
     assert coverage.form_selection(["UseScaleCD+UseScaleAB=Scalar", "amax"]) == {
         "all": False,
@@ -230,10 +350,26 @@ def test_buildable_says_what_a_request_can_name():
     assert scale["keys"] == ["UseScaleAB"]
     assert scale["forms"]["UseScaleAB=Scalar"] == {
         "fields": {"UseScaleAB": "Scalar"},
-        "types": {F16: ["NN", "TN"], BF16: ["NN"]},
+        "types": {
+            F16: {"layouts": ["NN", "TN"], "fields": {"UseScaleAB": "Scalar"}},
+            BF16: {"layouts": ["NN"], "fields": {"UseScaleAB": "Scalar"}},
+        },
     }
     assert "UseScaleAB=Vector+UseScaleCD" not in scale["forms"]
-    assert found["classes"]["swizzle"]["forms"]["SwizzleTensorA"]["types"] == {F16: ["TN"]}
+    swizzle = found["classes"]["swizzle"]["forms"]["SwizzleTensorA"]["types"]
+    assert list(swizzle) == [F16] and swizzle[F16]["layouts"] == ["TN"]
+    # The fields a converted input implies are each type's own, not the first type's.
+    stored = [scoped(label, "DataTypeA=f32", NN="scoped") for label in (F16, BF16)]
+    converted = coverage.buildable(ARCH, variant_list=stored)["classes"]["conversion"]["forms"]
+    per_type = converted["DataTypeA=f32"]["types"]
+    assert converted["DataTypeA=f32"]["fields"] == {"DataTypeA": "S"}
+    assert per_type[F16]["fields"]["MacDataTypeA"] == "H"
+    assert per_type[BF16]["fields"]["MacDataTypeA"] == "B"
+    # A row without a label is evidence only: nothing to name or build.
+    evidence = dict(scoped(F16, "OutputAmaxD"), **{"class": "mx"})
+    del evidence["label"]
+    assert coverage.buildable(ARCH, variant_list=[evidence])["classes"] == {}
+    assert coverage.plan_forms([evidence], coverage.form_selection("all")) == ([], {})
     assert found["not_buildable"]["scale"]["UseScaleAB=Vector+UseScaleCD"] == {
         "unresolved": {"reason": "unresolved because", "pairs": 1}
     }
@@ -269,6 +405,10 @@ def test_mcp_builds_named_forms_and_gates_them_like_the_build(tmp_path, monkeypa
     for key in ("passes", "reasons", "counts", "covered", "architecture_complete"):
         assert gated[key] == result["coverage"][key], key
     assert gated["forms"]["requested"] == result["scope"]["variants"]
+    # Outside library-free mode nothing would build the forms, so the option is refused.
+    plain = Server(tmp_path / "plain")
+    with pytest.raises(InvalidArguments, match="variants applies to zero-shot synthesis"):
+        plain.handlers.call("kintsugi_build_library", dict(request, variants=["amax"]))
 
 
 # --- generation (generator, assembler, scorer) -----------------------------------------------

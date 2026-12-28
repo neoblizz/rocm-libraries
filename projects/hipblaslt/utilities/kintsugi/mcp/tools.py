@@ -41,8 +41,9 @@ such as StreamK=3 are set on every candidate before legality and Origami ranking
 that refuses one fails; post_selection epilogue patterns ('shipped' = all) are attached to the
 selected kernels where shipped logic carries them for the type and TensileLite accepts every
 selected kernel with them; the rest are reported as refused, never forced. Asking for a scaled
-variant (scale_ab) is different from attaching scaling: the variant is never served, but
-post_selection UseScaleAB/UseScaleCD attach scaling support to the base type's library where the
+variant (scale_ab) is different from attaching scaling: the variant is a form with a library
+of its own, built only when the build names it in variants, while post_selection
+UseScaleAB/UseScaleCD attach scaling support to the base type's library where the
 target's shipped logic has it. BiasDataTypeList needs UseBias. Example: kintsugi_build_library
 {"description": "fp8 NN on gfx1201", "always_on": {"in_process": {"StreamK": 3},
 "post_selection": ["Activation", "UseBias", "BiasDataTypeList", "UseScaleAB"]}}.
@@ -56,8 +57,11 @@ mode 'gpu'.
 Zero-shot coverage: the data types of a zero-shot library are not chosen by the agent.
 kintsugi_type_coverage enumerates every GEMM problem type of the target from TensileLite's typed-GEMM
 table (inputs, output, compute, TF32 math; every layout) with a verdict for each: served, gap,
-inconclusive, excluded or error, with the reason. Scaled-variant, MX and converted-input
-requests are never served by a zero-shot library (always_on can still attach scaling support).
+inconclusive, excluded or error, with the reason. A scaled, converted-input, swizzled, AmaxD,
+grouped, aux or gradient request is a form on top of a type: a zero-shot build serves the forms
+its variants name (kintsugi_type_coverage with variants lists those with a kernel on the
+target), and always_on can still attach scaling support to a base library. MX forms wait for
+the MX stage report.
 
 Zero-shot sequence (library-free servers). Each step is done or checked by the server; a step
 whose precondition fails is refused, never skipped:
@@ -366,8 +370,9 @@ TOOLS = [
         "synthesize it), inconclusive (the probe could not decide), error or excluded (with the "
         "reason). With job_id, gate that zero-shot job: every served (type, layout) needs an "
         "accepted library. 'passes' is false on any gap, inconclusive verdict, probe error or "
-        "uncovered library. With variants, also the scaled, MX and converted-input variants "
-        "(informational: zero-shot libraries never serve them). Give arch, job_id or both. "
+        "uncovered library. With variants, also the forms on top of each type (scaled, "
+        "converted, swizzled, AmaxD, grouped, aux, gradient), each with a verdict and a reason "
+        "per layout; a job that names forms is gated on them too. Give arch, job_id or both. "
         "Reads no logic file.",
         "inputSchema": {
             "type": "object",
@@ -1211,6 +1216,10 @@ class Handlers:
         if (arguments.get("always_on") or server_default) and not self._library_free():
             raise InvalidArguments(
                 "always_on applies to zero-shot synthesis: start the server with --library-free"
+            )
+        if arguments.get("variants") and not self._library_free():
+            raise InvalidArguments(
+                "variants applies to zero-shot synthesis: start the server with --library-free"
             )
         request = self._request(arguments, mode="library")
         if self._library_free():
