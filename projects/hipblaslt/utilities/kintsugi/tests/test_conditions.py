@@ -277,7 +277,7 @@ def test_a_command_without_client_options_issues_the_default_request():
 
 def test_stated_options_are_read_with_the_clients_own_layout_rule():
     request, problems = conditions.request_of(
-        "bench --beta=0.5 --c_equal_d --alpha 2 --batch_count 3 --lda 4 --ldb 64 --stride_a 0 "
+        "bench --beta 0.5 --c_equal_d --alpha 2 --batch_count 3 --lda 4 --ldb 64 --stride_a 0 "
         "--activation_type swish --bias_vector --bias_type f32_r --workspace 4096",
         SIZE,
         "NN",
@@ -289,10 +289,10 @@ def test_stated_options_are_read_with_the_clients_own_layout_rule():
     assert request["activation"] == "silu" and request["bias_type"] == "f32_r"
     assert request["batch"] == 3 and request["workspace_bytes"] == 4096
     kept, problems = conditions.request_of(
-        "bench --any_stride true --stride_a 0 --stride_b 1 --stride_c 2 --stride_d 3", SIZE, "NN"
+        "bench --any_stride --stride_a 0 --stride_b 1 --stride_c 2 --stride_d 3", SIZE, "NN"
     )
     assert not problems and [kept[f"stride_{o}"] for o in "abcd"] == [0, 1, 2, 3]
-    assert conditions.request_of("bench --any_stride 1 --stride_a 5", SIZE, "NN")[1] == [
+    assert conditions.request_of("bench --any_stride --stride_a 5", SIZE, "NN")[1] == [
         f"--any_stride is stated without --stride_{o}" for o in "bcd"
     ]
     default, _ = conditions.request_of("bench --bias_vector", SIZE, "NN", fakes.HEADER)
@@ -302,7 +302,8 @@ def test_stated_options_are_read_with_the_clients_own_layout_rule():
 @pytest.mark.parametrize(
     "command, words",
     [
-        ("bench --beta 1 --beta 2", "--beta is stated twice"),
+        ("bench --lda 40 --lda 50", "--lda is stated twice: the client would hold both values"),
+        ("bench --beta=1", "--beta=1: the client reads the value of an option as the next word"),
         ("bench --bet 1", "--bet abbreviates --beta: state the option in full"),
         ("bench --beta", "--beta has no value"),
         ("bench --beta one", "--beta one is not a value of the option"),
@@ -367,7 +368,11 @@ def test_a_command_that_states_the_condition_and_nothing_else_is_accepted(name, 
         ("beta", "--beta 0.5 --c_equal_d --batch_count 4", "states batch 4; the case is planned"),
         (None, "--beta 0.5", "beta is 0.5, not the 0.0 of the library's base request"),
         (None, "--c_equal_d", "c_equals_d is True, not the False"),
-        ("activation_relu", "--activation_type relu --activation_type relu", "stated twice"),
+        (
+            "padded_leading_dimensions",
+            "--lda 13 --lda 14 --ldb 33 --ldc 13 --ldd 13",
+            "--lda is stated twice",
+        ),
     ],
 )
 def test_a_command_that_states_another_request_is_named(name, arguments, words):
@@ -377,21 +382,88 @@ def test_a_command_that_states_another_request_is_named(name, arguments, words):
 
 def test_batch_and_stride_cases_are_checked_at_their_planned_batch():
     batched = dict(SIZE, batch=4)
-    assert _check("batch", "--batch_count 4", size=batched) == []
+    assert _check(None, "--batch_count 4", size=batched) == []
     assert (
         "states batch 1; the case is planned at batch 4"
-        in _check("batch", "--batch_count 1", size=batched)[0]
+        in _check(None, "--batch_count 1", size=batched)[0]
     )
     strides = "--batch_count 2 --stride_a 305 --stride_b 605 --stride_c 205 --stride_d 205"
     assert _check("padded_batch_strides", strides, size=dict(SIZE, batch=2)) == []
     packed = strides.replace("305", "300")
     problems = _check("padded_batch_strides", packed, size=dict(SIZE, batch=2))
     assert problems == ["stride_a is 300: it must exceed the packed 300"]
-    # the base command may bind the batch itself; the condition must then not restate it
-    bound = _check("batch", "", size=batched, command="bench --batch_count 4 {c}")
-    assert bound == []
-    twice = _check("batch", "--batch_count 4", size=batched, command="bench --batch_count 4 {c}")
-    assert twice == ["--batch_count is stated twice"]
+
+
+def test_an_option_stated_again_takes_the_later_value():
+    # as the client's parser reads it: a timing command may state the base request itself
+    # (--alpha 1 --beta 0), and a condition's arguments after it then count
+    base = "bench --alpha 1 --beta 0 {c}"
+    assert _check(None, "", command=base) == []
+    assert _check("beta", "--beta 1 --c_equal_d", command=base) == []
+    assert _check("alpha_host_scalar", "--alpha 2", command=base) == []
+    request, problems = conditions.request_of("bench --beta 0 --beta 1 --beta 0.5", SIZE, "NN")
+    assert request["beta"] == 0.5 and not problems
+    again, problems = conditions.request_of("bench --c_equal_d --c_equal_d", SIZE, "NN")
+    assert again["c_equals_d"] is True and not problems  # a switch stays set
+    # the order is the parser's: arguments placed before the command's own statement lose
+    early = _check("beta", "--beta 1 --c_equal_d", command="bench {c} --alpha 1 --beta 0")
+    assert early == ["beta is 0.0: it must be nonzero"]
+    # the batch of a case is the timing command's to state: a later one is still read
+    batched = dict(SIZE, batch=4)
+    assert _check(None, "--batch_count 4", size=batched, command="bench --batch_count 1 {c}") == []
+    # a list option holds every value it is given: the request would not be the one derived
+    lists = {name for name, option in conditions.bench_options().items() if option["list"]}
+    assert {f"ld{o}" for o in "abcd"} | {f"stride_{o}" for o in "abcd"} <= lists
+    assert not lists & {"alpha", "beta", "batch_count", "workspace", "scaleA", "bias_type"}
+    twice = _check("padded_leading_dimensions", "--lda 13 --ldb 33 --ldc 13 --ldd 13 --ldd 14")
+    assert twice == ["--ldd is stated twice: the client would hold both values"]
+
+
+PARSER_EDITS = [
+    # a value<bool> that reads a word is no longer a switch
+    lambda text: text.replace("ptr->actual_value(true);\n                    return;", "return;"),
+    lambda text: text.replace(
+        "using bool_switch = value<bool>;", "using bool_switch = value<int>;"
+    ),
+    # an option matched by a prefix would make an abbreviation an option
+    lambda text: text.replace("*argv == prefix + tok->str()", "starts(*argv, prefix + tok->str())"),
+    # a scalar that keeps its first value, or a list that keeps only its last
+    lambda text: text.replace("m_var = std::move(val);", "m_var.push_back(val);", 1),
+    lambda text: text.replace("push_back(val);", "assign(1, val);"),
+]
+
+
+@pytest.mark.parametrize("edit", PARSER_EDITS)
+def test_the_parser_rules_are_pinned_to_the_clients_source(monkeypatch, edit):
+    found = conditions.client_parser()
+    assert found["stated_again"] == {
+        "value": "the later value counts",
+        "valueVec": "both values are held",
+    }
+    assert edit(REAL_TEXT("bench_parser")) != REAL_TEXT("bench_parser")
+    _patched(monkeypatch, {"bench_parser": edit})
+    with pytest.raises(conditions.CatalogError, match="argument parser changed"):
+        conditions.request_of("bench --beta 1", SIZE, "NN")
+
+
+def test_option_kinds_are_what_the_clients_parser_makes_of_them():
+    options = conditions.bench_options()
+    # scaling formats are numbers: the options take a value (0 = none, 1 = scalar, 2 = vector)
+    for name in ("scaleA", "scaleB", "scaleC", "scaleD"):
+        assert options[name]["flag"] is False and options[name]["default"] == 0
+    assert conditions._codes("scaleC") == {0: "none", 1: "scalar"}
+    request, problems = conditions.request_of("bench --scaleA 1 --scaleB 1", SIZE, "NN")
+    assert request["scale_ab"] == "scalar" and not problems
+    assert (
+        "--scaleB has no value" in conditions.request_of("bench --scaleA 1 --scaleB", SIZE, "NN")[1]
+    )
+    # every value<bool> option is a switch, under either spelling of the type
+    source = REAL_TEXT("bench")
+    switches = set(re.findall(r'\("([\w-]+)(?:,\w)?",\s*(?:bool_switch|value<bool>)\(', source))
+    assert {"any_stride", "flush", "c_equal_d", "print_kernel_info"} <= switches
+    assert all(options[name]["flag"] for name in switches)
+    valued = {name for name, option in options.items() if not option["flag"]}
+    assert not valued & switches and {"alpha", "lda", "workspace", "batch_mode"} <= valued
 
 
 def test_case_values_come_from_the_catalog_and_the_parameters():
