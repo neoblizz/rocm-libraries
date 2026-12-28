@@ -12,99 +12,162 @@ starts the next, ``close()`` ends the last one, ``record()`` returns the list. E
 - ``children_cpu_s``: CPU of descendant processes that ended and were waited for in the stage;
 - ``peak_rss_mb`` and ``children_peak_rss_mb``: the largest resident set of this process, and of
   any waited-for descendant, so far (the kernel keeps no per-stage peak);
-- ``processes_started``: processes this process launched through Python (``subprocess``,
-  ``os.system``, ``os.spawn*``, ``os.posix_spawn``, ``os.fork``). Python raises no audit event
-  for ``multiprocessing`` workers or for processes native code starts (rocisa's assembler
-  probes); their CPU is in ``children_cpu_s`` once they are waited for;
+- ``processes_started``: processes this process started with ``subprocess`` or
+  ``multiprocessing`` (pool workers included), counted when the launch returns, so a launch
+  that fails is not counted and a worker that dies later is;
+- ``native_processes_started``: always None. Processes that native code starts (rocisa's
+  assembler runs) cannot be counted from inside the process; their CPU is in
+  ``children_cpu_s`` once they are waited for;
 - ``workers``: the processes the stage may run at once (1 for a serial stage);
 - the change in each counter ``counting`` registered (synthesis: generator derivations and
   scorer calls).
 
+A measurement the platform cannot give is None: the children and memory figures without the
+``resource`` module, ``processes_started`` before Python 3.12 (it needs ``sys.monitoring``).
 Process-wide figures include every thread, so concurrent jobs in one server share them.
-Linux and other POSIX systems only (``resource``).
+
+``producer`` records what a result that is computed once and then reused cost where it was
+computed; ``produced`` reports it to every run that used it.
 """
 
 from __future__ import annotations
 
+import functools
+import importlib
 import os
-import resource
 import sys
 import threading
 import time
 
+try:
+    import resource
+except ImportError:  # not a POSIX system
+    resource = None
+
 SCHEMA = "kintsugi.stages/1"
-_LAUNCHES = frozenset(
-    {"subprocess.Popen", "os.system", "os.spawn", "os.posix_spawn", "os.fork", "os.forkpty"}
+# The standard library functions that return once a child process has started.
+_LAUNCHERS = (
+    ("subprocess", "Popen", "_execute_child"),
+    ("multiprocessing.popen_fork", "Popen", "_launch"),
+    ("multiprocessing.popen_spawn_posix", "Popen", "_launch"),
+    ("multiprocessing.popen_forkserver", "Popen", "_launch"),
 )
-_STATE = {"installed": False, "launched": 0}
+_STATE = {"watching": None, "launched": 0}
+_PRODUCED = {}
 _LOCK = threading.Lock()
 
 
-def _count(event, _args):
-    if event in _LAUNCHES:
+def _watch():
+    """Count each normal return of a launch function; False where that cannot be observed."""
+    monitoring = getattr(sys, "monitoring", None)
+    if monitoring is None:
+        return False
+    codes = set()
+    for module, owner, name in _LAUNCHERS:
+        try:
+            codes.add(getattr(getattr(importlib.import_module(module), owner), name).__code__)
+        except (ImportError, AttributeError):
+            continue
+    # 0, 1, 2 and 5 are the debugger's, coverage's, the profiler's and the optimizer's.
+    tool = next((i for i in (4, 3) if monitoring.get_tool(i) is None), None)
+    if tool is None or not codes:
+        return False
+
+    def returned(_code, _offset, _value):
         with _LOCK:
             _STATE["launched"] += 1
 
+    monitoring.use_tool_id(tool, "kintsugi.stages")
+    monitoring.register_callback(tool, monitoring.events.PY_RETURN, returned)
+    for code in codes:
+        monitoring.set_local_events(tool, code, monitoring.events.PY_RETURN)
+    return True
+
 
 def launched():
-    """Processes launched through Python in this process since the counter was installed."""
+    """Processes this process has started with ``subprocess`` or ``multiprocessing`` since the
+    first call, or None where launches cannot be observed."""
     with _LOCK:
-        if not _STATE["installed"]:
-            sys.addaudithook(_count)
-            _STATE["installed"] = True
-        return _STATE["launched"]
+        if _STATE["watching"] is None:
+            _STATE["watching"] = _watch()
+        return _STATE["launched"] if _STATE["watching"] else None
 
 
 def cpus():
-    """``{"available", "machine"}``: CPUs this process may run on, and CPUs of the machine."""
+    """``{"machine", "affinity", "available"}``: CPUs of the machine; CPUs this process may
+    run on; and TensileLite's ``availableCPUCount`` (the affinity limited by the cgroup quota
+    and ``KUBE_CPU_REQUEST``). None for a figure that cannot be read here."""
     try:
-        available = len(os.sched_getaffinity(0))
+        affinity = len(os.sched_getaffinity(0))
     except (AttributeError, OSError):
-        available = os.cpu_count()
-    return {"available": available, "machine": os.cpu_count()}
+        affinity = None
+    try:
+        from tensilelite.Common.Parallel import availableCPUCount
+
+        available = availableCPUCount()
+    except ImportError:
+        available = None
+    return {"machine": os.cpu_count(), "affinity": affinity, "available": available}
 
 
 def _snapshot(counters=None):
-    own = resource.getrusage(resource.RUSAGE_SELF)
-    children = resource.getrusage(resource.RUSAGE_CHILDREN)
-    return {
+    found = {
         "t": time.monotonic(),
-        "cpu": own.ru_utime + own.ru_stime,
+        "cpu": time.process_time(),
         "thread": time.thread_time(),
-        "children": children.ru_utime + children.ru_stime,
-        "rss": own.ru_maxrss,
-        "children_rss": children.ru_maxrss,
+        "children": None,
+        "rss": None,
+        "children_rss": None,
         "launched": launched(),
         "counters": counters() if counters is not None else {},
     }
+    if resource is not None:
+        own = resource.getrusage(resource.RUSAGE_SELF)
+        children = resource.getrusage(resource.RUSAGE_CHILDREN)
+        found.update(
+            children=children.ru_utime + children.ru_stime,
+            rss=own.ru_maxrss,
+            children_rss=children.ru_maxrss,
+        )
+    return found
 
 
 def _megabytes(kilobytes):
+    if kilobytes is None:
+        return None
     # ru_maxrss is in kilobytes on Linux, bytes on macOS
     return round(kilobytes / (1024 * 1024 if sys.platform == "darwin" else 1024), 1)
 
 
+def _change(start, end, places=3):
+    return None if start is None or end is None else round(end - start, places)
+
+
 def _span(start, end):
     return {
-        "wall_s": round(end["t"] - start["t"], 3),
-        "cpu_s": round(end["cpu"] - start["cpu"], 3),
-        "thread_cpu_s": round(end["thread"] - start["thread"], 3),
-        "children_cpu_s": round(end["children"] - start["children"], 3),
+        "wall_s": _change(start["t"], end["t"]),
+        "cpu_s": _change(start["cpu"], end["cpu"]),
+        "thread_cpu_s": _change(start["thread"], end["thread"]),
+        "children_cpu_s": _change(start["children"], end["children"]),
         "peak_rss_mb": _megabytes(end["rss"]),
         "children_peak_rss_mb": _megabytes(end["children_rss"]),
-        "processes_started": end["launched"] - start["launched"],
+        "processes_started": _change(start["launched"], end["launched"], None),
+        "native_processes_started": None,
         **{name: value - start["counters"].get(name, 0) for name, value in end["counters"].items()},
     }
 
 
 class Stages:
-    """Consecutive stages of one run, timed from construction."""
+    """Consecutive stages of one run, timed from construction; ``first`` names a stage that
+    starts with it."""
 
-    def __init__(self):
+    def __init__(self, first=None):
         self.start = _snapshot()
         self.stages = []
         self._open = None
         self._counters = None
+        if first is not None:
+            self._open = ({"stage": first, "workers": 1}, self.start)
 
     def counting(self, counters):
         """Record per stage the change of ``counters()``, a mapping of names to integers that
@@ -146,3 +209,38 @@ class Stages:
             "stages": [dict(entry) for entry in self.stages],
             "total": _span(self.start, _snapshot(self._counters)),
         }
+
+
+def producer(function):
+    """Decorate ``function(kind, key, compute)``, which returns a result that is then reused:
+    record what the call cost, and whether ``compute`` ran or a stored result was read."""
+
+    @functools.wraps(function)
+    def run(kind, key, compute):
+        ran = []
+
+        def computed():
+            ran.append(True)
+            return compute()
+
+        recorder = Stages(kind)
+        result = function(kind, key, computed)
+        recorder.close()
+        cost = {k: v for k, v in recorder.stages[0].items() if k not in ("stage", "workers")}
+        with _LOCK:
+            _PRODUCED[kind, key] = (dict(cost, computed=bool(ran)), time.monotonic())
+        return result
+
+    return run
+
+
+def produced(key, since=None):
+    """``{kind: cost}`` of every result of ``key`` a ``producer`` recorded in this process.
+    ``in_run`` is whether it was produced after the recorder ``since`` started; a result
+    produced earlier (by another request of the same server) cost this run nothing."""
+    with _LOCK:
+        found = {kind: entry for (kind, owner), entry in _PRODUCED.items() if owner == key}
+    return {
+        kind: dict(cost, in_run=since is not None and at >= since.start["t"])
+        for kind, (cost, at) in sorted(found.items())
+    }

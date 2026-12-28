@@ -37,6 +37,8 @@ import re
 import sys
 from pathlib import Path
 
+from . import stages as stages_module
+
 SCHEMA = "kintsugi.type-coverage/2"
 JOB_SCHEMAS = ("kintsugi.zero-shot-job/1", "kintsugi.zero-shot-job/2", "kintsugi.zero-shot-job/3")
 LAYOUTS = ("NN", "NT", "TN", "TT")
@@ -879,6 +881,7 @@ def _cache_store(path, kind, key, rows):
         pass
 
 
+@stages_module.producer
 def _cached(kind, arch, compute):
     directory = _cache_dir()
     key = _cache_key(arch) if directory is not None else None

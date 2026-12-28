@@ -334,10 +334,10 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
   candidate.
 - Certificates are cached by the genome's canonical JSON. A refusal keeps TensileLite's reasons, which are
   tallied as `refusals_top`.
-- A certificate depends on its genome alone: the same candidates derived in order, reversed, one
-  generator session each, or one per fresh process give identical verdicts, reasons, states and digests,
-  although the kernel writer persists across derivations (`tests/test_derivation_independence.py`, real
-  generator; skipped without it).
+- For a fixed architecture, problem type and toolchain, a certificate depends on its genome alone: the
+  same candidates derived in order, reversed, one generator session each, or one per fresh process give
+  identical verdicts, reasons, states and digests, although the kernel writer persists across
+  derivations (`tests/test_derivation_independence.py`, real generator; skipped without it).
 - `printExit` (`SystemExit`) inside codegen is caught: it once killed an fp64 worker with exit 255.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
@@ -900,7 +900,8 @@ as much as round 0.
 3. **Publish** under `out_dir` if the build check accepts the file and the loader says `accepted` or
    `unchecked` (§1.5). The certificate does not gate publication.
 4. **Driver checks.** If any worker audit is missing or unclean, `build_all` moves **every** library to
-   `withdrawn-audit/` and marks each one withdrawn. Then it runs the coverage gate (§3.1), computes the
+   `withdrawn-audit/` and marks each one withdrawn; a logic file no worker record names (its worker
+   died after publishing it) is moved too. Then it runs the coverage gate (§3.1), computes the
    verdict and writes `zero-shot-job.json`, schema `kintsugi.zero-shot-job/3`. The record holds the
    scope, `out_dir`, per-task outcomes, audit counts, violations, `all_library_free`, the session record
    (`library_free.session`), coverage, `provenance` and `verdict`.
@@ -935,25 +936,40 @@ The outer time is from the client's `build-result.json`; the driver time from `z
 per-library times from the per-layout records.
 
 **Stage records** (`stages.py`, schema `kintsugi.stages/1`). Every per-layout record and the job carry
-`timing`: the clock (`monotonic`), `cpus` (`available` to the process, `machine`), the ordered `stages`
-and a `total`. Each stage has `wall_s`, `cpu_s` (the process, all threads), `thread_cpu_s`,
-`children_cpu_s` (descendants that ended and were waited for during the stage), `peak_rss_mb` and
-`children_peak_rss_mb` (largest so far: the kernel keeps no per-stage peak), `processes_started`
-(launched through Python: `subprocess`, `os.system`, `os.spawn*`, `os.posix_spawn`, `os.fork`; pool
-workers and rocisa's native assembler runs are not counted, their CPU is in `children_cpu_s`) and
-`workers` (how many processes the stage may run at once).
+`timing`: the clock (`monotonic`), `cpus`, the ordered `stages` and a `total`.
 
-- A library's stages are `setup` (oracle, epilogue probe), `mode`, `sizes`, `seeds`, `search`, one
+- **Each stage** has `wall_s`, `cpu_s` (the process, all threads), `thread_cpu_s`, `children_cpu_s`
+  (descendants that ended and were waited for during the stage), `peak_rss_mb` and
+  `children_peak_rss_mb` (largest so far: the kernel keeps no per-stage peak) and `workers` (how many
+  processes the stage may run at once).
+  - `processes_started` counts processes started with `subprocess` or `multiprocessing`, pool workers
+    included, when the launch returns: a launch that fails is not counted, a worker that dies later is.
+    It needs `sys.monitoring` (Python 3.12) and is null before that.
+  - `native_processes_started` is always null: what native code starts (rocisa's assembler runs) cannot
+    be counted from inside the process. Its CPU is in `children_cpu_s`.
+  - Without the `resource` module the children and memory figures are null; the times remain.
+- **`cpus`** has `machine`, `affinity` (CPUs the process may run on) and `available` (TensileLite's
+  `availableCPUCount`: the affinity limited by the cgroup quota and `KUBE_CPU_REQUEST`). A stage's
+  `workers` is the pool size the driver chose, not an allocation.
+- **A library's stages** are `setup` (oracle, epilogue probe), `mode`, `sizes`, `seeds`, `search`, one
   `round` per certificate round (with its index), `final_test`, `attach` (post-selection patterns
   only), `write`, `check` (loader and build check) and `publish`, each with the change in
-  `derivations` and `scorer_calls`. A failed library keeps the stages it reached.
-- The job's stages are `discovery` (with `memoized`: the matrix was already in the process, as after an
-  MCP request parse, and `disk_cache`), `provenance`, `synthesis` (with `libraries` and
-  `worker_processes`, the distinct worker processes that ran one), `variants` (with `memoized`) and
-  `gate`. `zero-shot-job.json` holds these, as the freeze seals it. The result `build_all` returns, and
-  MCP's `job.json`, add `record`, `freeze` and `verify`, and `to_verdict_s`: monotonic seconds from the
-  start to the verified verdict. The CLI prints it with the verdict. `elapsed_s` still stops before the
-  freeze.
+  `derivations` and `scorer_calls` of the search's oracle and scorer. `attach` adds `trials` and
+  `trial_derivations`: its trials derive with oracles of their own. A failed library keeps the stages
+  it reached.
+- **The job's stages** are `discovery`, `provenance`, `synthesis` (with `libraries`), `gate` (which
+  probes the variants if no one has) and, after the sealed record, `record`, `freeze` and `verify`.
+  A build through MCP starts with `request` (from the tool call to the job's start: the types are
+  enumerated there, before the job is admitted) and ends with `reverify`, the job runner's own check.
+- **`discovery`** (beside the stages) says what producing the matrix and the variants cost, measured
+  where they were produced: the same figures as a stage, `computed` (false: read from the disk cache)
+  and `in_run` (false: an earlier request of the same server produced them, so this job paid nothing).
+- **`to_verdict_s`** is the monotonic time from the start (the request's, through MCP) to the verdict
+  that is published, and **`freeze_check`** says what the freeze verification behind that verdict did:
+  `verified`, `failed`, or `skipped` (nothing was written, or the freeze was refused). The CLI prints
+  "verified verdict after N s" only for `verified`. `zero-shot-job.json` holds the stages up to `gate`
+  and `discovery`, as the freeze seals it; the result `build_all` returns and MCP's `job.json` hold the
+  rest. `elapsed_s` still stops before the freeze.
 - Process-wide figures include every thread of the process, so jobs running together in one MCP server
   share them.
 
@@ -1884,9 +1900,11 @@ synchronously, which takes minutes on gfx1201.
   - a fresh challenge-set evaluation of all served types against a current baseline.
 - **A worker process that dies** (a native crash, an out-of-memory kill) breaks the whole library pool:
   every library not finished by then fails with `BrokenProcessPool`, and which ones those are depends
-  on the worker count. The job is withdrawn either way (their audits are missing), but its records
-  differ between worker counts; `tests/test_parallel_results.py` keeps this as an expected failure. A
-  library whose synthesis raises fails alone, with the same records for any worker count.
+  on the worker count. No library of such a job is published: the audits are missing, so `build_all`
+  moves every logic file of the job to `withdrawn-audit/`, the file of a worker that died after
+  publishing included, and the verdict is `failed`. The failed rows still differ between worker
+  counts; `tests/test_parallel_results.py` keeps that as an expected failure. A library whose
+  synthesis raises fails alone, with the same records for any worker count.
 
 **Tests at `d3bc923`** (CPU):
 

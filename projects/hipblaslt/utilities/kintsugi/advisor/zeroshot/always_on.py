@@ -264,16 +264,19 @@ def attach(arch, base, certificates, names, *, table=None):
     key = type_key(base.problem.state)
     planned = plan(arch, key, names, table)
     refused = dict(planned["refused"])
+    work = {"trials": 0, "derivations": 0}  # of every trial, the refused ones included
 
     def trial(chosen):
         ptype = dict(base.requested_type)
         for name in chosen:
             ptype.update(planned["fields"][name])
+        work["trials"] += 1
         try:
             oracle = type(base)(arch, ptype)
         except oracle_module.ProblemRefused as error:
             return None, str(error)[:300]
         derived = oracle.derive_many([c.genome for c in certificates])
+        work["derivations"] += oracle.derived
         for old, new in zip(certificates, derived):
             if not new.legal:
                 return None, f"{old.state.get('SolutionNameMin')}: {'; '.join(new.reasons)[:240]}"
@@ -303,6 +306,7 @@ def attach(arch, base, certificates, names, *, table=None):
         "fields": {f: v for name in kept for f, v in planned["fields"][name].items()},
         "evidence": planned["source"],
         "type_key": key,
+        **work,
     }
     if result is None:
         return None, None, report

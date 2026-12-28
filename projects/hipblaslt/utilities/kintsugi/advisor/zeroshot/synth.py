@@ -1491,6 +1491,8 @@ def synthesize(
             arch, synth.oracle, selected, settings.post_selection
         )
         record["always_on"]["post"] = attached
+        # The trials derive with oracles of their own, outside the search's counter.
+        stages.note(trials=attached["trials"], trial_derivations=attached["derivations"])
         if certificates is not None:
             always_on_module.check_pins([c.state for c in certificates], settings.in_process)
             record["problem_type"] = oracle.problem_name
