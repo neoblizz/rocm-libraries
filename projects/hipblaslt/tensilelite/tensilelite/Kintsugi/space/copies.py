@@ -241,7 +241,7 @@ def consumed_records(document: dict, logic_file) -> list[dict]:
     from: the same bytes and as many solutions as the section has slots. The records
     name that section.
 
-    Gate G4 decided the read hint is the returned copy's reads (``hint``). ``consumed``
+    ``hint`` is always ``"returned-copy"``. ``consumed``
     and ``read`` list the fields the returned copy read, ``union`` every copy's reads,
     for diagnostics, and ``discarded`` the fields only a thrown-away copy read. A kernel
     whose returned copy cannot be identified says so, and none of its reads is called

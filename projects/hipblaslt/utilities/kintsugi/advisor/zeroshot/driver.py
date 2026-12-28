@@ -1,16 +1,7 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Build zero-shot Origami libraries for every data type of an architecture, library-free.
-
-``served_types`` takes the problem types of ``coverage.matrix``: every entry of TensileLite's
-typed-GEMM table, probed on the target. No logic file is consulted. ``build_all`` gates the
-job with ``coverage.report``: a legal (type, layout) without an accepted library fails it.
-
-``build_all`` synthesizes one library per (type, layout) in a pool of worker processes. Each
-worker runs under its own ``guard.LibraryFree`` and writes its access audit next to its result,
-so the job's audit covers every process that touched a file.
-"""
+"""Build Origami libraries on the CPU for one GPU architecture, from newly generated kernels."""
 
 from __future__ import annotations
 
@@ -36,7 +27,7 @@ def slug(label):
 
 
 def served_types(arch, progress=None):
-    """``(served, not_served)`` verdicts of every candidate of ``coverage.matrix``."""
+    """Split ``coverage.matrix`` rows into types with a supported layout and types with none."""
     rows = coverage.matrix(arch, progress)
     return [r for r in rows if r["served"]], [r for r in rows if not r["served"]]
 
