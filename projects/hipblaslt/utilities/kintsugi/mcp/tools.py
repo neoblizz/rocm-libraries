@@ -344,6 +344,16 @@ TOOLS = [
                     "the size's roofline",
                 },
                 "always_on": _always_on_schema(),
+                "variants": {
+                    "description": "Zero-shot builds: the forms to build beside the base "
+                    "types, 'all' or a list of class names (scale, conversion, swizzle, amax, "
+                    "grouped, aux, gradient, ...) and form names (UseScaleAB=Scalar); "
+                    "kintsugi_type_coverage with variants lists what the target supports",
+                    "oneOf": [
+                        {"type": "string", "enum": ["all"]},
+                        {"type": "array", "items": {"type": "string"}},
+                    ],
+                },
                 **WAIT,
             }
         ),
@@ -1246,8 +1256,14 @@ class Handlers:
         from ..advisor.zeroshot import coverage, driver
 
         settings = self._always_on(arguments)
+        try:
+            variants = coverage.form_selection(arguments.get("variants"))
+        except ValueError as error:
+            raise InvalidArguments(str(error)) from None
         refused = request.questions + _zero_shot_refusals(request, arguments)
         effective = _effective_request(request, arguments, settings)
+        if variants:
+            effective = dict(effective, variants=variants)
         if refused:
             return {"needs_input": refused, "effective_request": effective}
         try:
@@ -1297,6 +1313,7 @@ class Handlers:
                 probe=native,
                 attestation=getattr(self.server, "session_attestation", None),
                 request=effective,  # sealed in the job record, with the scope's types
+                variants=variants,
             )
             result["zero_shot_native"] = native
             result["assumptions"] = request.assumptions
@@ -1309,7 +1326,7 @@ class Handlers:
         from ..advisor.zeroshot import coverage
 
         arch = arguments.get("arch")
-        libraries = types = out_dir = None
+        libraries = types = out_dir = forms = None
         notes = []
         if not arch and not arguments.get("job_id"):
             raise InvalidArguments("give arch, job_id or both")
@@ -1326,6 +1343,8 @@ class Handlers:
                     raise InvalidArguments(f"job {arguments['job_id']} is for {result.get('arch')}")
                 arch = result.get("arch")
                 libraries, types, out_dir, notes = coverage.load_job(result)
+                forms = coverage.job_forms(result)
+            probed = arguments.get("variants") or forms
             return coverage.report(
                 arch,
                 libraries=libraries,
@@ -1333,7 +1352,8 @@ class Handlers:
                 out_dir=out_dir,
                 notes=notes,
                 always_on=result.get("always_on") if arguments.get("job_id") else None,
-                variant_list=coverage.variant_rows(arch) if arguments.get("variants") else None,
+                variant_list=coverage.variant_rows(arch) if probed else None,
+                forms=forms,
             )
         except coverage.CoverageError as error:
             raise InvalidArguments(str(error)) from None

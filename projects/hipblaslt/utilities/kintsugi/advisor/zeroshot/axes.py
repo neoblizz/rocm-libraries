@@ -913,9 +913,9 @@ def register_owner(name, forms):
 
     ``forms(label, layout)`` returns its ``Form`` list for a base label (``layout`` None:
     in any layout), each with the kernel parameters it needs as ``pins``. They join ``forms``,
-    so they are probed, named by labels and gated like every other form. Until an owner
-    registers, its keys are gated at TensileLite's defaults and a label that sets one is
-    refused.
+    so they are probed, named by labels, built and gated like every other form. Until an
+    owner registers, its keys are gated at TensileLite's defaults and a label that sets one
+    is refused.
 
     Register at import of a module every process loads: a probe worker is handed the forms,
     but a later gate of a job resolves its labels again.
