@@ -564,3 +564,72 @@ def test_narrow_operands_reach_the_scorer_from_synthesis(label, a, b):
     assert seeding["matrix_instruction"][:3] in [
         row[:3] for row in NATIVE.instructions(arch, device(arch))[a]["instructions"]
     ]
+
+
+@needs_generator
+@needs_scorer
+def test_a_stored_mx_stream_k_kernel_reaches_the_replay_as_the_loader_holds_it():
+    """A stored MX Stream-K kernel names its scale layout in words. The replay reads it with
+    TensileLite's ``mxScaleFormatId`` and its size mapping with TensileLite's conversion, as
+    the host's loader does, so the kernel is admitted with uniform summation order on."""
+    from kintsugi.advisor.zeroshot import coverage
+    from kintsugi.advisor.zeroshot import oracle as oracle_module
+    from kintsugi.advisor.zeroshot import synth
+    from tensilelite.Contractions import SizeMapping, mxScaleFormatId
+
+    found = None
+    recorded = [str(d["arch"]) for d in NATIVE.reference_devices()]
+    for arch in dict.fromkeys(recorded):
+        for label, row in coverage.candidates().items():
+            shapes = [s for s in coverage.mi_shapes(row["fields"]) if s[2] >= 128]
+            if not shapes or coverage._rule(arch, row):
+                continue
+            ptype = dict(oracle_module.problem_type(label, "TN", False), MXBlockA=32, MXBlockB=32)
+            try:
+                oracle = oracle_module.Oracle(arch, ptype)
+            except Exception:  # noqa: BLE001 - this target has no such problem type
+                continue
+            for shape in shapes:
+                genome = dict(wt0=4, wt1=4, wg0=2, wg1=2, du=256, pgr=1, lds1=0, sk=0)
+                params = dict(synth.mi_params(genome, shape), **coverage.MX_KERNEL)
+                certificate = oracle.derive(params)
+                if certificate.legal:
+                    found = (arch, oracle, certificate)
+                    break
+            if found:
+                break
+        if found:
+            break
+    if found is None:
+        pytest.skip("requires a target TensileLite derives an MX Stream-K kernel for")
+    arch, oracle, certificate = found
+    stored = {**certificate.state, "CUCount": None, "SolutionIndex": 0}
+    kind = oracle_module.logic(arch, oracle, [])[0]["ProblemType"]
+    record = scoring.loader_record(stored)
+    assert isinstance(stored["MXScaleFormat"], str)  # a name, not the id the host compares
+    assert record["mxScaleFormat"] == mxScaleFormatId(stored) != 0
+    assert record["tileProcessingStrategy"] == "StreamK"
+    sizes = [
+        {"m": 4096, "n": 4096, "k": 4096, "batch": 1},
+        {"m": 512, "n": 2048, "k": 8192, "batch": 1},
+        {"m": 64, "n": 64, "k": 256, "batch": 1},
+    ]
+    for ordered in (False, True):
+        scorer = scoring.RuntimeScorer(arch, kind, policy={"uniform_summation_order": ordered})
+        assert scorer.admits([stored], sizes).all() and scorer.undecided == {}
+        given = scorer.inputs(stored, sizes[0])
+        assert given["problem"]["a_mx_block_size"] == given["problem"]["b_mx_block_size"] == 32
+        # The config is the loader's size mapping, field by field.
+        mapping, config = SizeMapping.FromOriginalState(stored), given["config"]
+        assert config["mt"] == [mapping.macroTile[0], mapping.macroTile[1], mapping.depthU]
+        assert config["mi"] == list(mapping.matrixInstruction[:3])
+        assert (config["grvw_a"], config["grvw_b"]) == (mapping.grvwA, mapping.grvwB)
+        assert config["gwvw_d"] == mapping.gwvwD
+        assert config["occupancy"] == max(1, mapping.CUOccupancy)
+        assert config["workgroup_mapping"] == mapping.workGroupMapping
+        assert config["subtile"] == bool(mapping.useSubtileImpl) and config["stream_k"] == 3
+        assert config["backend"]["local_split_u"] == mapping.LocalSplitU
+        assert config["backend"]["prefetch_global_read"] == mapping.PrefetchGlobalRead
+    # Read as a number from the stored field, the layout would be 0 and the kernel refused.
+    unread = NATIVE.selection_refusals(scorer.target, kind, [dict(record, mxScaleFormat=0)], sizes)
+    assert list(unread[0]) == ["MXScaleFormat"] * len(sizes)
