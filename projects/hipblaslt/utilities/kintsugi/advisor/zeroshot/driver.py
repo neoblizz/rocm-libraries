@@ -15,6 +15,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
+from ..models import request_assumptions
 from . import always_on as always_on_module
 from . import attest as attest_module
 from . import coverage
@@ -405,6 +406,7 @@ def build_all(
             ],
         },
         "provenance": provenance,
+        "request_assumptions": request_assumptions(),
         "workers": workers,
         "elapsed_s": round(time.monotonic() - started, 2),
     }
