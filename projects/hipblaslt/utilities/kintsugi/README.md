@@ -649,6 +649,25 @@ completed advisor result are `kintsugi.advisor/1` documents that name their `bac
 The prompts `optimize-gemm` and `build-library` start the two conversations. When the client
 closes stdin, requests in flight get a short grace period, then running jobs are cancelled.
 
+### Scripts for a library-free build
+
+Two scripts run a zero-shot build from a source checkout; the benchmarks package does not
+install them, and each lists its options with `--help`.
+
+- `scripts/mcp-server.sh` starts `python3 -m kintsugi.mcp --library-free` in the environment
+  of `scripts/test-env.sh` (this checkout on `PYTHONPATH`, no GPU shown to the runtimes,
+  `rocisa` from `KINTSUGI_ROCISA`) and hands it the server options that follow, such as
+  `--work-dir`. On request it runs the server under the `strace` command whose trace `attest`
+  reviews, and covers GPU device nodes for the server and its workers. The server reads
+  `KINTSUGI_SCORER` and `KINTSUGI_DENY_PATHS` as it always does.
+- `scripts/mcp_client.py` starts a server command and sends one request, as written, through
+  `kintsugi_capabilities`, `kintsugi_parse_request` and `kintsugi_build_library`. It polls
+  `kintsugi_job` until the job ends, then calls the tools it was given for that job, such as
+  `kintsugi_freeze_check`. It keeps every message of the session and each answer as a file,
+  stops at a question, and exits 0 only when the job succeeded and every later tool answered.
+
+[KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHOT.md) (section 6, steps 4 and 5) shows both in a run.
+
 ## Reference
 
 `python3 -m kintsugi COMMAND --help` lists every option.
