@@ -553,8 +553,14 @@ grouped GEMM, aux output, the gradient epilogues, a peer D and fused A2A. With `
 form of each served type is probed in every layout: `scoped` (a kernel assembles), `refused`,
 `unreachable` (the API cannot request it there) or `unresolved`, each with its reason, counted
 per class. `architecture_complete` is true only if every expected form has a verdict, none is
-unresolved, and every supported form has an accepted library that admits it; a job builds base
-types only, so today it is false.
+unresolved, and every supported form has an accepted library that admits it. A build makes the
+forms it is asked for: `variants` (`"all"`, or class names such as `scale` and `amax`, or form
+names such as `UseScaleAB=Scalar`) on `kintsugi_build_library` of a library-free server, or
+the variant option of `python3 -m kintsugi.advisor.zeroshot.driver` (see its `--help`). Each
+named form with a kernel gets
+a library through the same synthesis, loader check, freeze and gate as a base type, unless
+another library of the job admits it; the job checks that again after synthesis, against the
+headers it wrote. A name no type in scope supports fails the job.
 
 A build records its scope (`scope.json`, and `scope` in `zero-shot-job.json`, schema 3) before
 it synthesizes, and gates itself against the matrix (`coverage` in its result): a gap, an
@@ -645,7 +651,8 @@ accepts for every selected kernel without moving its tile. The evidence
 kintsugi.advisor.zeroshot.always_on LOGIC_ROOT`) is keyed by each file's `ArchitectureName`: the
 target's Origami headers first, then its other logic, then all shipped logic.
 `BiasDataTypeList` needs `UseBias`. Attaching `UseScaleAB` adds scaling support to the base
-type's library; a request for the scaled variant itself (`scale_ab`) is still not served. The
+type's library. The scaled variant itself is a form with a library of its own, built when the
+build names it in `variants`; the `scale_ab` request field alone does not select it. The
 file name and `ProblemType` follow. Refused patterns are listed per library
 (`always_on.refused`) and per job (`always_on.unmet`, with libraries that failed under a pin);
 none is forced. Omitted, builds are unchanged.
