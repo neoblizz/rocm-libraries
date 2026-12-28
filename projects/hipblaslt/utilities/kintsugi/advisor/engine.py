@@ -146,7 +146,11 @@ def _backend(ctx, backend):
 
 
 def model_matrix(ctx, problems, backend, deadline, progress):
-    """Every kernel of the context on every size, under the analytical backend."""
+    """The ``select.Matrix`` of the context's kernels on the sizes, under the analytical backend.
+
+    A backend other than the roofline scores a shortlist of kernels per size, and scoring stops
+    at ``deadline``.
+    """
     name = _backend(ctx, backend)
     progress(f"Modeling {len(ctx.kernels)} kernels on {len(problems)} sizes with {name}")
     return select.evaluate(
