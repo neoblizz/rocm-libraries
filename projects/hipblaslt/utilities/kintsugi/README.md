@@ -620,12 +620,14 @@ precondition fails:
 - **External trace.** `attest` reviews an `strace -f -y -e trace=%file,%process,chdir,fchdir
   -o TRACE` of the server against the job's deny roots. It refuses a job whose session was not
   traced and a trace that does not show this job: the recorded server process, a process
-  writing the job record, and each library's worker (a descendant of the server) writing its
-  record and exiting. An unreadable line, an unresolvable path or a descriptor path that is
-  cut off makes the review `inconclusive`, never clean. `attest` keeps a gzip copy of the trace
-  beside its record (`evaluation/external-audit.trace.gz`); the promotion check reviews that
-  copy against the frozen job again and accepts the record only if the review gives the same
-  record, so it takes as long as the first review.
+  writing the job record, and every worker (a descendant of the server), of a published or a
+  failed library, writing its record and exiting. An unreadable line, an unresolvable path or
+  a descriptor path that is cut off makes the review `inconclusive`, never clean. Relative
+  paths are resolved from the directory the server started in, which the job records; a job
+  that records none leaves them unresolved. `attest` keeps a gzip copy of the trace beside its
+  record (`evaluation/external-audit.trace.gz`); the promotion check reviews that copy against
+  the frozen job again and accepts the record only if the review gives the same record, so it
+  takes as long as the first review.
 
 Always-on settings (`always_on` of `kintsugi_build_library`, the server's `--always-on JSON` for
 every build of a session, `build_all(always_on=...)`, or the pin and attach options of

@@ -899,8 +899,9 @@ as much as round 0.
    `withdrawn-audit/` and marks each one withdrawn. Then it runs the coverage gate (§3.1), computes the
    verdict and writes `zero-shot-job.json`, schema `kintsugi.zero-shot-job/3`. The record holds the
    scope, `out_dir`, per-task outcomes, audit counts, violations, `all_library_free`, the session record
-   (`library_free.session`), coverage, `provenance` and `verdict`, and `written`: the sha256 of each
-   worker record, audit and published logic file as its worker returned it to the build.
+   (`library_free.session`), coverage, `provenance` (with `cwd`, the directory the session started
+   in) and `verdict`, and `written`: the sha256 of each worker record, audit and published logic file
+   as its worker returned it to the build.
 5. **Freeze — code, the build's last step** (`freeze.py`). Every job that wrote a file is frozen.
    - **Reconcile first.** For each published row the freeze reads the worker's record and audit and the
      file itself: the bytes on disk must have the sha256 the worker validated and published, the
@@ -1395,10 +1396,12 @@ Then:
 - Re-gate offline: `python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH --job <out_dir>/zero-shot-job.json --variants --output report.json`.
   Exit 1 is incomplete coverage, exit 2 no verdict.
 - Review the external trace once the server has exited:
-  `python3 -m kintsugi.advisor.zeroshot.attest TRACE --job <out_dir> --initial-cwd <server cwd>`.
+  `python3 -m kintsugi.advisor.zeroshot.attest TRACE --job <out_dir>`.
   It refuses a job whose session was not traced and a trace that does not show this job's server,
-  job record and workers; an unreadable line or unresolvable path is `inconclusive`. It keeps a gzip
-  copy of the trace in `<out_dir>/evaluation/`, which the promotion check reviews again. The worker audits
+  job record and every worker, failed ones included; an unreadable line or unresolvable path is
+  `inconclusive`. Relative paths are resolved from the directory the server started in, which the
+  job records (`provenance.cwd`). It keeps a gzip copy of the trace in `<out_dir>/evaluation/`,
+  which the promotion check reviews again. The worker audits
   are checked by the build (a bad one withdraws every library) and again by the freeze; the server
   audit `library-free-audit.json` closes with the session, and each job records its violation count.
 - A failed gate is frozen with its incomplete verdict, or the job is rebuilt.

@@ -392,7 +392,8 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
     """Check an ``strace -f -e trace=%file,%process`` log against the guard's rules.
 
     Returns ``{"lines", "events", "paths", "violations", "metadata", "unresolved", "unparsed",
-    "processes", "watched", "status"}``. A violation is an open or exec of a denied path (a
+    "processes", "initial", "watched", "status"}``. A violation is an open or exec of a denied
+    path (a
     directory listing needs an open first): content could have been read. A ``metadata`` entry
     is a stat, access, readlink or similar of a denied path: it reveals that the path exists,
     not what it holds. ``guard`` supplies extra denied roots; without it only the fixed rules
@@ -416,8 +417,9 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
 
     ``processes`` maps every pid seen to its ``parent`` (None if no fork of the trace created
     it) and whether it ``exited`` (an exit line or its own exit call); an unprefixed process
-    that later appears with a pid is listed under that pid. ``watched`` maps each path of
-    ``watch`` opened for writing or creation to the pids that did so.
+    that later appears with a pid is listed under that pid. ``initial`` is the pid of the
+    process ``initial_cwd`` was given to (None without a pid prefix). ``watched`` maps each
+    path of ``watch`` opened for writing or creation to the pids that did so.
     """
     rules = guard or LibraryFree()
     reasons = {}  # a trace repeats its paths, and each check resolves the path's links
@@ -440,20 +442,25 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
     claimed = []  # the first pid with no known parent is the initial process
 
     def proc(pid):
-        if pid in procs:
-            return procs[pid]
-        if pid in parents:
-            parent, share_fs, share_files = parents[pid]
-            fs, files = proc(parent) if parent != pid else ({"cwd": None}, {})
-            fs = fs if share_fs else dict(fs)
-            files = files if share_files else dict(files)
-            state = (fs, files)
-        elif not claimed:
-            claimed.append(pid)
-            state = procs[None]
-        else:
-            state = ({"cwd": None}, {})  # unknown origin: unknown cwd
-        procs[pid] = state
+        # Up to a process whose state is known; a trace can give an ancestry that loops.
+        children = []
+        while pid not in procs and pid in parents and parents[pid][0] not in (pid, *children):
+            children.append(pid)
+            pid = parents[pid][0]
+        if pid not in procs:
+            if pid not in parents and not claimed:
+                claimed.append(pid)
+                procs[pid] = procs[None]
+            else:
+                procs[pid] = ({"cwd": None}, {})  # unknown origin: unknown cwd
+        state = procs[pid]
+        for child in reversed(children):
+            fs, files = state
+            _, share_fs, share_files = parents[child]
+            state = procs[child] = (
+                fs if share_fs else dict(fs),
+                files if share_files else dict(files),
+            )
         return state
 
     watching = {os.path.normpath(os.fspath(path)): set() for path in watch}
@@ -565,6 +572,7 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
         "unresolved": unresolved,
         "unparsed": unparsed,
         "processes": processes,
+        "initial": claimed[0] if claimed else None,
         "watched": {
             path: sorted({named(pid) for pid in pids}, key=lambda pid: (pid is not None, pid or 0))
             for path, pids in watching.items()
