@@ -527,7 +527,8 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage; `variants` adds the scaled, MX and converted variants |
 | `kintsugi_freeze_check` | Recomputes every hash of a zero-shot job's freeze |
 | `kintsugi_challenge_sizes` | Draws the sealed challenge set of a frozen job from its freeze hash |
-| `kintsugi_evaluation_plan` | Publishes the GPU evaluation plan of a frozen job from a supplied methodology, once, and returns its `plan_sha256` |
+| `kintsugi_evaluation_methodology` | Shows the evaluation methodology a plan would use (the shipped default with the server's and the given changes) and where each entry comes from; plans nothing |
+| `kintsugi_evaluation_plan` | Publishes the GPU evaluation plan of a frozen job, once, from the default methodology, overrides of it or a replacement, and returns its `plan_sha256` |
 | `kintsugi_record_evaluation` | Stores GPU results as an ingest, checks every ingest against the plan and replays the dispatch on the CPU |
 | `kintsugi_promotion_check` | Says whether a frozen job is eligible for promotion, re-deriving every check (advisory) |
 | `kintsugi_job` | Returns a job's state, progress and result |
@@ -597,10 +598,11 @@ precondition fails:
   the freeze: fresh draws without the synthesis splits or the libraries' hole feedback, and the
   residual holes kept apart as diagnostics; caps that leave a library without a fresh case are
   refused. `kintsugi_evaluation_plan` turns a methodology document
-  (`kintsugi.eval-methodology/1`: command templates and settings, each with a source and a
-  status) into `evaluation/plan.json`; Kintsugi supplies no bench flag, and each template must
-  bind what its step is about (for timing, the case, the initialization, the library and
-  every execution setting). The plan holds timing cases, a UID capture and the library-load
+  (`kintsugi.eval-methodology/2`: command templates and settings, each with a source and a
+  status) into `evaluation/plan.json`. Without one it uses the default Kintsugi ships, which
+  a caller can override or replace ([Evaluation methodology](#evaluation-methodology)); each
+  template must bind what its step is about (for timing, the case, the library and every
+  setting). The plan holds timing cases, a UID capture and the library-load
   proof, and no correctness test: a configuration TensileLite accepts is taken as valid. An
   incomplete job gets only a `diagnostic` plan. A promotion bar (`kintsugi.promotion-bar/1`:
   `min_speedup`, `min_geomean_speedup`, `max_slower_fraction`) is attached here or never. The
@@ -611,7 +613,7 @@ precondition fails:
   it was issued is refused. `kintsugi_promotion_check` re-derives all of it, evaluates the bar on the
   measurements and reports every gate as pass, fail or unavailable; it changes nothing. The
   evaluation tools read results and datasets only inside the work directory or an
-  `--evaluation-root`. Each also has a CLI (`challenge`, `evaluation plan|record`,
+  `--evaluation-root`. Each also has a CLI (`challenge`, `evaluation methodology|plan|record`,
   `promotion`, and `attest`) under `python3 -m kintsugi.advisor.zeroshot.`.
 - **External trace.** `attest` reviews an `strace -f -y -e trace=%file,%process,chdir,fchdir
   -o TRACE` of the server against the job's deny roots. It refuses a job whose session was not
@@ -619,6 +621,69 @@ precondition fails:
   writing the job record, and each library's worker (a descendant of the server) writing its
   record and exiting. An unreadable line or an unresolvable path makes the review
   `inconclusive`, never clean.
+
+#### Evaluation methodology
+
+The plan needs no methodology from the caller. Kintsugi ships one,
+`advisor/zeroshot/default_methodology.json`: how the product team times GEMMs with
+`hipblaslt-bench`, as far as that is documented. It is one document for every architecture;
+what depends on the architecture or the problem is derived when the plan is rendered. Every
+entry names its source and a status: `documented`, `owner-instruction`, `inferred` (no
+document states it) or `override` (set by an override that gave no source).
+
+| Setting | Default | Status | Bench option, and what it is |
+| --- | --- | --- | --- |
+| `initialization` | `trig_float` | owner-instruction | `initialization`; the perf problem sets and geko use it, the bench's own default is `hpl` |
+| `rotating_buffer` | `512` | documented | `rotating`: the data-cache flush, cycling through copies of the buffers (`TESTING.md`) |
+| `icache_flush` | `false` | inferred | `flush`, the instruction-cache invalidate; no product record states it, and the bench's tuning mode and geko turn it on |
+| `gpu_timer` | `false` | inferred | `use_gpu_timer`; off is the bench's default host timer |
+| `iterations` | `{"target_ms": 100, "overhead_us": 6}` | inferred | `iters`, per case: `ceil(target / (max(compute time, memory time) + overhead))` from the device's nominal limits. The rule is the product dashboard's; its two constants are not published. A positive integer fixes the count |
+| `warmup_iterations` | `{"iterations_divided_by": 1}` | documented | `cold_iters`, untimed launches before the timed batch: as many as timed. One product run on another architecture holds a fifth |
+| `type_names` | a table | documented | The bench's names of TensileLite's types, for `a_type` to `compute_type`. A type without a name is refused, never guessed |
+| `uid_capture` | a description | documented | Where the launched SolutionUID comes from: the lines `print_kernel_info` adds |
+| `aggregation` | `geomean` | documented | Per case the baseline's time over the zero-shot time; across the fresh cases the geometric mean |
+
+The timing command also holds alpha 1, beta 0 and the heuristic's first solution (the product
+rows and the bench's defaults), and selects the library with `HIPBLASLT_TENSILE_LIBPATH`. The
+device limits behind `iterations` are the nominal ones of `advisor/models.py` for the job's
+architecture, recorded in the plan; an architecture without them needs a count or a `device` in
+the rule. Flags are checked against a help capture of the bench that will run (`bench_help`);
+without one the promotion check's `flags` gate stays unavailable.
+
+To see what a plan would use, call `kintsugi_evaluation_methodology` or
+`python3 -m kintsugi.advisor.zeroshot.evaluation methodology`. To change it:
+
+```jsonc
+// One setting, for one plan: the tool argument methodology_overrides.
+{"settings": {"icache_flush": {"value": true}}}
+
+// The other recorded warm-up, with its source.
+{"settings": {"warmup_iterations": {"value": {"iterations_divided_by": 5},
+                                    "source": "team benchmarking note", "status": "documented"}}}
+```
+
+```bash
+# The same document, for every plan of a server.
+hipblaslt-kintsugi mcp --library-free --evaluation-overrides overrides.json
+```
+
+- **Overrides** are a partial document, merged into the default entry by entry: objects merge,
+  `null` removes an entry, any other value replaces. A changed value takes the `source` and
+  `status` given with it, else status `override`. The server's overrides apply first, then the
+  call's. An unknown step, setting or field is refused, and so is a value the merged document
+  does not accept; nothing is published then.
+- **A replacement** is a complete document: the tool argument `methodology`, or
+  `--evaluation-methodology FILE` for a server. A call's replacement also sets the server's
+  layers aside, and the plan says so (`not_applied`). The `methodology` and `plan` commands of
+  the evaluation CLI take an overrides file or a replacement too (see its help).
+- **The record.** `plan.json` holds the effective document, its sha256, its source (`built-in
+  default`, `built-in default with overrides`, `replacement (call)`, ...), the layers it was
+  resolved from, every overridden value with who changed it (`overridden`: path, from, to)
+  and what was derived from the architecture. `results.json` repeats the document, the source
+  and the overridden values, and the promotion check's `plan` gate names the source. A plan
+  whose record was edited, or that was issued under another version of the default, is refused.
+- **Adding a setting** takes an entry in `methodology.SETTINGS` and one in the default; the
+  merge and the record name no setting.
 
 Always-on settings (`always_on` of `kintsugi_build_library`, the server's `--always-on JSON` for
 every build of a session, `build_all(always_on=...)`, or the pin and attach options of
@@ -730,6 +795,7 @@ Repeating `--report` keeps each report and graph apart in one JSON array.
 | `--require-masks`, `--no-require-masks` | `mcp` | Refuse to start unless `HIP_`, `ROCR_` and `CUDA_VISIBLE_DEVICES` are all `-1` (default: on with `--library-free`) |
 | `--coverage-cache DIR` | `mcp` | Keep the zero-shot problem-type matrix on disk, keyed by architecture, toolchain, generator, sources and scorer (default: `KINTSUGI_COVERAGE_CACHE`, else none) |
 | `--evaluation-root DIR` | `mcp` | A directory, besides the work directory, the evaluation tools may read results and datasets from; repeatable (default: `KINTSUGI_EVALUATION_ROOT`) |
+| `--evaluation-methodology FILE`, `--evaluation-overrides FILE` | `mcp` | The server's own evaluation methodology instead of the shipped default, and entries to change in it (JSON; defaults: `KINTSUGI_EVALUATION_METHODOLOGY`, `KINTSUGI_EVALUATION_OVERRIDES`); a tool call can override further |
 
 On `space export`, the evidence options (`--report` through `--compare`) need `--logic`:
 evidence binds only to the kernels of logic files.
@@ -778,6 +844,7 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_LIBRARY_FREE` | Any value but empty or `0` starts the MCP server library-free (`--library-free`) |
 | `KINTSUGI_COVERAGE_CACHE` | Directory of the on-disk zero-shot coverage matrix (`--coverage-cache`) |
 | `KINTSUGI_EVALUATION_ROOT` | Directories (`:`-separated) the MCP evaluation tools may read results and datasets from (`--evaluation-root`) |
+| `KINTSUGI_EVALUATION_METHODOLOGY`, `KINTSUGI_EVALUATION_OVERRIDES` | JSON files with the MCP server's own evaluation methodology and its changes to it (`--evaluation-methodology`, `--evaluation-overrides`) |
 | `KINTSUGI_DENY_PATHS` | More directories (`:`-separated) a library-free run must never read, such as earlier output trees |
 | `KINTSUGI_WORK_DIR` | The MCP server's work directory when `--work-dir` is not given (default: `kintsugi-mcp`) |
 | `KINTSUGI_CACHE_DIR` | Where the advisor caches its logic-file index (default: `XDG_CACHE_HOME`, else `~/.cache`) |

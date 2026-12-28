@@ -67,6 +67,8 @@ class Server:
         library_free=False,
         always_on=None,
         evaluation_roots=(),
+        evaluation_methodology=None,
+        evaluation_overrides=None,
     ):
         from ..advisor.zeroshot.always_on import parse
 
@@ -85,6 +87,11 @@ class Server:
         self.state_lock = threading.Lock()
         # Where, besides the work directory, the evaluation tools may read results and datasets.
         self.evaluation_roots = [Path(root) for root in evaluation_roots]
+        # The server's own evaluation methodology, or its changes to the default; a call
+        # can override further.
+        self.evaluation_methodology = _evaluation_methodology(
+            evaluation_methodology, evaluation_overrides
+        )
         self.issued_plans = {}  # job id -> sha256 of the evaluation plan this session issued
         self.provenance = None  # provenance.base of a library-free session, taken before its guard
         self.session_guard = None  # the session's LibraryFree guard, once serving
@@ -318,6 +325,19 @@ class Server:
         return _tool_result(result, error=failed)
 
 
+def _evaluation_methodology(methodology, overrides):
+    """The server's layers over the default methodology, checked; ValueError if refused."""
+    from ..advisor.zeroshot import methodology as module
+
+    layers = {"methodology": methodology, "overrides": overrides}
+    try:
+        found = module.resolve(module.select(server=layers))
+        module.check(found["document"])
+    except module.EvaluationError as error:
+        raise ValueError(f"evaluation methodology: {error}") from None
+    return layers
+
+
 def _verdict_line(document):
     """``COMPLETE``, ``INCOMPLETE: reasons`` or ``FAILED: reasons`` of a finished zero-shot job."""
     job = document.get("result") if isinstance(document, dict) else None
@@ -412,7 +432,37 @@ def arguments(argv):
         "and datasets from (repeatable; default: KINTSUGI_EVALUATION_ROOT); tool calls cannot "
         "change it",
     )
+    parser.add_argument(
+        "--evaluation-methodology",
+        type=Path,
+        default=os.environ.get("KINTSUGI_EVALUATION_METHODOLOGY") or None,
+        metavar="FILE",
+        help="a complete evaluation methodology (JSON) this server plans with instead of the "
+        "built-in default (default: KINTSUGI_EVALUATION_METHODOLOGY); a tool call can still "
+        "override or replace it",
+    )
+    parser.add_argument(
+        "--evaluation-overrides",
+        type=Path,
+        default=os.environ.get("KINTSUGI_EVALUATION_OVERRIDES") or None,
+        metavar="FILE",
+        help="entries to change in the evaluation methodology (JSON: steps and settings, "
+        "merged into it; default: KINTSUGI_EVALUATION_OVERRIDES); a tool call can override "
+        "further",
+    )
     options = parser.parse_args(argv)
+    for name in ("evaluation_methodology", "evaluation_overrides"):
+        path = getattr(options, name)
+        if path is None:
+            continue
+        try:
+            setattr(options, name, json.loads(Path(path).read_text()))
+        except (OSError, ValueError) as error:
+            parser.error(f"--{name.replace('_', '-')}: {type(error).__name__}: {error}")
+    try:
+        _evaluation_methodology(options.evaluation_methodology, options.evaluation_overrides)
+    except ValueError as error:
+        parser.error(str(error))
     if options.require_masks is None:
         options.require_masks = options.library_free
     if options.require_masks:
@@ -454,6 +504,8 @@ def main(argv=None):
         library_free=options.library_free,
         always_on=options.always_on,
         evaluation_roots=[root.resolve() for root in options.evaluation_root],
+        evaluation_methodology=options.evaluation_methodology,
+        evaluation_overrides=options.evaluation_overrides,
     )
     if not options.library_free:
         server.serve(sys.stdin.buffer, protocol)

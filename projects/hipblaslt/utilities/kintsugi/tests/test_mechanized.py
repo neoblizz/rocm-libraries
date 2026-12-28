@@ -894,34 +894,38 @@ LABEL = "f8->b8/f32"
 BAR = {"schema": "kintsugi.promotion-bar/1", "criteria": {"min_speedup": 1.0}}
 HELP = "usage: fakebench\n" + "".join(
     f"  {flag} X\n"
-    for flag in "--type --layout --lib --size --init --flush --warm --cold --iters".split()
+    for flag in "--type --layout --lib --size --init --rotating --flush --warm --iters".split()
 )
 
 
 def methodology(**changes):
-    def item(value, status="documented"):
-        return {"value": value, "source": "product methodology, section X", "status": status}
+    """A complete methodology for a bench that takes the type label as it is."""
+
+    def item(value, status="documented", **more):
+        source = "product methodology, section X"
+        return {"value": value, "source": source, "status": status, **more}
 
     select = "--type {type} --layout {layout} --lib {library_dir}"
     case = "--size {m}x{n}x{k} --init {initialization}"
     commands = {
-        "timing": f"fakebench time {case} {select} --flush {{cache_flush}} "
-        "--warm {warmup_iterations} --cold {cold_iterations} --iters {iteration_rule}",
+        "timing": f"fakebench time {case} {select} --rotating {{rotating_buffer}} "
+        "{icache_flush} --warm {warmup_iterations} --iters {iterations}",
         "library_load_proof": "fakebench load --lib {library_dir}",
     }
     document = {
-        "schema": "kintsugi.eval-methodology/1",
+        "schema": "kintsugi.eval-methodology/2",
         "steps": {
             name: {"command": command, "source": "owner note", "status": "owner-instruction"}
             for name, command in commands.items()
         },
         "settings": {
             "initialization": item("trig_float"),
-            "cache_flush": item("rotating"),
+            "rotating_buffer": item(512),
+            "icache_flush": item(True, flag="--flush"),
+            "iterations": item(20),
             "warmup_iterations": item(10),
-            "cold_iterations": item(1),
-            "iteration_rule": item("adaptive"),
             "uid_capture": item("solution uid field"),
+            "aggregation": item("geomean"),
         },
     }
     for path, value in changes.items():
@@ -962,7 +966,8 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     sides = {}
     for entry in timing:
         sides.setdefault(entry["case"], set()).add(entry["options"])
-        assert "--flush rotating --warm 10 --cold 1 --iters adaptive" in entry["options"]
+        assert "--rotating 512 --flush --warm 10 --iters 20" in entry["options"]
+        assert (entry["iterations"], entry["warmup_iterations"]) == (20, 10)
         assert "--init trig_float " in entry["options"] and entry["initialization"] == "trig_float"
         # Each command selects its own library's type and layout.
         assert f"--type {LABEL} --layout {entry['layout']} " in entry["options"]
@@ -987,18 +992,20 @@ def _sha(path):
     "change, words",
     [
         ({"settings__initialization": None}, "initialization: missing"),
-        ({"settings__cache_flush": None}, "cache_flush: missing"),
+        ({"settings__rotating_buffer": None}, "rotating_buffer: missing"),
+        ({"settings__icache_flush": None}, "icache_flush: missing"),
         ({"settings__warmup_iterations": None}, "warmup_iterations: missing"),
-        ({"settings__iteration_rule__source": ""}, "no source"),
-        ({"settings__cache_flush__status": "guessed"}, "status must be"),
+        ({"settings__aggregation": None}, "aggregation: missing"),
+        ({"settings__iterations__source": ""}, "no source"),
+        ({"settings__rotating_buffer__status": "guessed"}, "status must be"),
         ({"steps__timing__command": "fakebench {nonsense}"}, "unknown placeholders"),
         # A step that does not select what it claims to measure, or a setting that cannot run.
-        ({"steps__timing__command": "true"}, "does not bind .*cache_flush"),
+        ({"steps__timing__command": "true"}, "does not bind .*rotating_buffer"),
         ({"steps__library_load_proof__command": "true"}, "does not bind library_dir"),
         (
             {
                 "steps__timing__command": "b {m} {n} {k} {initialization} {library_dir} "
-                "{cache_flush} {warmup_iterations} {cold_iterations} {iteration_rule}"
+                "{rotating_buffer} {icache_flush} {warmup_iterations} {iterations}"
             },
             "does not bind type, layout",
         ),
@@ -1008,7 +1015,7 @@ def _sha(path):
         ),
         ({"settings__uid_capture__value": False}, "uid_capture: value must be"),
         ({"settings__warmup_iterations__value": -1}, "warmup_iterations: value must be"),
-        ({"settings__cold_iterations__value": True}, "cold_iterations: value must be"),
+        ({"settings__iterations__value": True}, "iterations: value must be"),
         ({"settings__initialization__value": ["trig_float"]}, "initialization: value must be"),
     ],
 )
@@ -1022,9 +1029,9 @@ def test_an_incomplete_methodology_is_refused(tmp_path, monkeypatch, change, wor
 def test_inferred_settings_need_a_source(tmp_path):
     from kintsugi.advisor.zeroshot import evaluation
 
-    document = methodology(settings__cold_iterations__status="inferred")
+    document = methodology(settings__iterations__status="inferred")
     evaluation.check_methodology(document)
-    document["settings"]["cold_iterations"]["source"] = None
+    document["settings"]["iterations"]["source"] = None
     with pytest.raises(evaluation.EvaluationError, match="no source for its inferred"):
         evaluation.check_methodology(document)
 
