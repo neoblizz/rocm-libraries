@@ -133,18 +133,26 @@ def type_class(a, b, compute):
 
 
 def hardware(arch, compute_units=None, override=None):
-    """The device the model assumes. Unknown architectures need an override with every field."""
+    """The device the model assumes: the nominal row of ``arch``, with ``override`` on top.
+
+    An architecture without a row takes its limits from origami-score's profile of it
+    (``hardware_from_origami``) when the scorer has one, else it needs an override with every
+    field.
+    """
     override = dict(override or {})
     base = HARDWARE.get(arch)
     if base is None:
         needed = {"compute_units", "clock_ghz", "hbm_gbps", "peak_tflops"}
-        if not needed <= set(override):
+        if needed <= set(override):
+            base = Hardware(arch, arch, 1, 1.0, 1.0, 65536, {"f16": 1.0}, source="user")
+        else:
+            base, reason = _origami_limits(arch)
+        if base is None:
             raise ValueError(
-                f"The roofline model has no nominal limits for {arch}. Pass hardware with "
-                f"{', '.join(sorted(needed))} (peak_tflops by class: f16, f8, i8, f32, ...), "
-                "or use an Origami backend."
+                f"The roofline model has no nominal limits for {arch}, and origami-score gives "
+                f"none ({reason}). Pass hardware with {', '.join(sorted(needed))} "
+                "(peak_tflops by class: f16, f8, i8, f32, ...)."
             )
-        base = Hardware(arch, arch, 1, 1.0, 1.0, 65536, {"f16": 1.0}, source="user")
     if compute_units:
         override["compute_units"] = compute_units
     if override:
@@ -155,6 +163,64 @@ def hardware(arch, compute_units=None, override=None):
         source = base.source if set(override) == {"compute_units"} else "nominal, with overrides"
         base = replace(base, **override, source=source)
     return base
+
+
+def _origami_limits(arch):
+    """``(limits, None)`` from origami-score's profile of ``arch``, or ``(None, why not)``."""
+    from .zeroshot.scoring import native_module
+
+    try:
+        module, _ = native_module()
+        return (
+            hardware_from_origami(arch, module.hardware_profile(arch), module.instructions(arch)),
+            None,
+        )
+    except (ValueError, ImportError, OSError) as error:
+        return None, str(error)
+
+
+def origami_class(name, bits):
+    """The ``peak_tflops`` key of an Origami data type, or None for a type with no class."""
+    if name.startswith("Complex") or bits <= 0:
+        return None
+    if name.startswith("X"):
+        return f"xf{bits}"
+    return f"{'i' if name.startswith('Int') else 'f'}{bits}"
+
+
+def hardware_from_origami(arch, hardware, instructions):
+    """The roofline's device limits for an architecture, from Origami's profile of it.
+
+    ``hardware`` and ``instructions`` are the scorer module's ``hardware_profile`` and
+    ``instructions``. The peak of a type class is its fastest matrix instruction on every
+    compute unit. The memory bound is the DRAM bandwidth Origami's model has on the profile:
+    ``mem3_perf_ratio`` bytes per compute clock, times the clock.
+    """
+    units, clock = int(hardware["N_CU"]), float(hardware["compute_clock_ghz"])
+    peaks = {}
+    for name, entry in instructions.items():
+        key = origami_class(name, entry["bits"])
+        best = max(
+            (2 * m * n * k / cycles for m, n, k, cycles in entry["instructions"] if cycles > 0),
+            default=0.0,
+        )
+        if key and best > 0:
+            peaks[key] = max(peaks.get(key, 0.0), best * clock * 1e9 * units / 1e12)
+    if "f16" not in peaks:
+        raise ValueError(
+            f"Origami lists no fp16 matrix instruction for {arch}: the roofline has no "
+            "reference peak"
+        )
+    return Hardware(
+        arch,
+        (hardware.get("device") or {}).get("name") or arch,
+        units,
+        clock,
+        float(hardware["mem3_perf_ratio"]) * clock,
+        int(hardware["lds_capacity"]),
+        peaks,
+        source="Origami's hardware table and the profile's device record",
+    )
 
 
 @dataclass(frozen=True)
@@ -292,6 +358,9 @@ MIN_K_FOR_GSU = 32  # Contractions.MIN_K_FOR_GSU
 BUFFER_LOAD_LIMIT = 1 << 32
 BUFFER_STORE_LIMIT = 0xFFFFF000  # BufferStoreOffsetLimitCheck::BufferOOBBytes
 MAX_GSU_WORKSPACE = 128 << 20  # MAX_GSU_WORKSPACE_SIZE of WorkspaceCheck
+# The reason of the WorkspaceCheck task predicate, which the Prediction library evaluates only
+# under uniform summation order (a request's own workspace limit applies under either).
+WORKSPACE_CAP = "WorkspaceCheck: split workspace above 128 MiB"
 
 
 def _int(solution, name, default=None):
@@ -357,7 +426,7 @@ def runtime_predicates(solution, problem, problem_type, types, *, stream_k=False
     per_element = solution.get("_WorkspaceSizePerElemC")
     if type(per_element) in (int, float) and per_element > 0 and split > 1:
         if m * n * batch * per_element * split > MAX_GSU_WORKSPACE:
-            return "WorkspaceCheck: split workspace above 128 MiB"
+            return WORKSPACE_CAP
     return request_predicates(solution, problem, problem_type, types, stream_k=stream_k)
 
 
@@ -957,12 +1026,46 @@ def backend_names():
     return ("roofline", "origami-analytical", "formocast")
 
 
-# The devices origami-score models (shared/origami/edit_delta/bindings.cpp), with their CUs.
-ORIGAMI_HARDWARE = {"gfx942": 304, "gfx950": 256, "gfx1201": 64}
+def origami_hardware(executable=None):
+    """What origami-score models for each architecture Origami names.
+
+    From the scorer module itself: its architectures and the profile it builds for each from
+    its reference device record, as ``{"compute_units", "formocast"}``; ``formocast`` says
+    whether Formocast has constants for the architecture. An architecture without a record
+    maps to the scorer's reason (a string). Empty when there is no scorer module to ask.
+    """
+    from .zeroshot.scoring import native_module
+
+    try:
+        module, _ = native_module(executable)
+    except (ValueError, ImportError, OSError):
+        return {}
+    modeled = {}
+    for arch in module.architectures():
+        try:
+            profile = module.hardware_profile(arch)
+        except ValueError as error:
+            modeled[str(arch)] = str(error)
+            continue
+        modeled[str(arch)] = {
+            "compute_units": int(profile["N_CU"]),
+            "formocast": profile.get("formocast") is not None,
+        }
+    return modeled
 
 
-def origami_unsupported(arch, compute_units=None, executable=None):
-    """Why origami-score cannot model this device, or None if it can."""
+def origami_modeled(executable=None, backend="origami-analytical"):
+    """The architectures an Origami backend can score: those origami-score has a profile for
+    (a reference device record), and for ``formocast`` also Formocast's own constants."""
+    return sorted(
+        arch
+        for arch, found in origami_hardware(executable).items()
+        if isinstance(found, dict) and (backend != "formocast" or found["formocast"])
+    )
+
+
+def origami_unsupported(arch, compute_units=None, executable=None, backend="origami-analytical"):
+    """Why an Origami backend of origami-score cannot model this device, or None if it can."""
     probe = OrigamiProbe("origami-analytical", executable)
     if not probe.available():
         return (
@@ -971,14 +1074,22 @@ def origami_unsupported(arch, compute_units=None, executable=None):
         )
     if arch is None:
         return None
-    modeled = ORIGAMI_HARDWARE.get(arch)
+    hardware = origami_hardware(probe.executable)
+    if not hardware:
+        return f"no scorer module beside {probe.executable}: rebuild origami-score"
+    modeled = hardware.get(arch)
     if modeled is None:
         return (
-            f"origami-score has no hardware model for {arch} (it models "
-            f"{', '.join(sorted(ORIGAMI_HARDWARE))})"
+            f"Origami's hardware table names no architecture {arch} (it names "
+            f"{', '.join(sorted(hardware))})"
         )
-    if compute_units is not None and compute_units != modeled:
-        return f"origami-score models {arch} with {modeled} CUs, not {compute_units}"
+    if not isinstance(modeled, dict):
+        return f"origami-score has no hardware model for {arch}: {modeled}"
+    if backend == "formocast" and not modeled["formocast"]:
+        return f"Formocast has no constants for {arch}"
+    units = modeled["compute_units"]
+    if compute_units is not None and compute_units != units:
+        return f"origami-score models {arch} with {units} CUs, not {compute_units}"
     return None
 
 
@@ -999,7 +1110,7 @@ def resolve(name, arch=None, compute_units=None):
             f"unknown analytical backend {name!r}; expected one of {', '.join(backend_names())}"
         )
     if name != "roofline":
-        reason = origami_unsupported(arch, compute_units)
+        reason = origami_unsupported(arch, compute_units, backend=name)
         if reason is not None and arch is not None:
             raise ValueError(f"The {name} backend cannot run here: {reason}. Use roofline.")
     return name

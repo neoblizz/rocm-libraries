@@ -91,6 +91,7 @@ def test_first_call_writes_and_second_call_hits(fake, monkeypatch):
         "generator": "g",
         "source": "k",
         "scorer": "s",
+        "profile": coverage.profile_digest(ARCH),
     }
     assert record["rows_sha256"] == coverage._payload_digest(record["rows"])
     monkeypatch.setattr(coverage, "_MATRIX", {})

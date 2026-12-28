@@ -1011,14 +1011,14 @@ class Handlers:
         origami = {
             "available": has_scorer,
             "executable": scorer,
-            "archs": sorted(models.ORIGAMI_HARDWARE),
+            "archs": models.origami_modeled(scorer),
         }
         sweep = bool(bench) and nodes["likely_available"]
         edits_ready = sweep and has_scorer and generator["available"]
         result["backends"] = {
             "roofline": {"available": True, "kind": "analytical", "archs": sorted(models.HARDWARE)},
             "origami-analytical": dict(origami),
-            "formocast": dict(origami),
+            "formocast": dict(origami, archs=models.origami_modeled(scorer, "formocast")),
             "gpu": {
                 "available": sweep,
                 "bench": bench,
@@ -1046,14 +1046,15 @@ class Handlers:
             },
         }
         if self._library_free():
-            from ..advisor.zeroshot.scoring import probe_native
+            from ..advisor.zeroshot import scoring as zero_shot_scoring
 
             # The zero-shot path needs the scorer's runtime-parity entry points: call them on
-            # the requested arch, or on every arch Origami models.
-            archs = (
-                [arguments["arch"]] if arguments.get("arch") else sorted(models.ORIGAMI_HARDWARE)
+            # the requested arch, or on every arch Origami names.
+            native = (
+                {arguments["arch"]: zero_shot_scoring.probe_native(scorer, arch=arguments["arch"])}
+                if arguments.get("arch")
+                else zero_shot_scoring.probe_all(scorer)
             )
-            native = {arch: probe_native(scorer, arch=arch) for arch in archs}
             origami["zero_shot_native"] = native
             result["modes"] = {
                 "analytical": {"available": False, "needs": "the logic tree"},
