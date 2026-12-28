@@ -14,6 +14,7 @@ import time
 import pytest
 from kintsugi.advisor.jobs import Cancelled
 from kintsugi.advisor.zeroshot import coverage, discovery, driver, guard
+from kintsugi.mcp import server as server_module
 
 from . import discovery_stubs as stubs
 from . import zeroshot_fakes as fakes
@@ -504,6 +505,62 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
     served = ["slow-served", "served", "mixed", "served-2", "served-3"]
     assert [row["type"] for row in document["served_types"]] == served
     assert len(files) == len(document["libraries"]) == 4 * 4 + 1  # "mixed" is served in NN only
+
+
+# --- the MCP server --------------------------------------------------------------------------
+
+
+def test_a_job_poll_is_answered_while_every_call_thread_is_taken(tmp_path, monkeypatch):
+    server = server_module.Server(tmp_path)
+    hello = {"protocolVersion": "2025-06-18", "capabilities": {}}
+    hello["clientInfo"] = {"name": "test", "version": "1"}
+    server.handle({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": hello})
+    job = server.jobs.start("test", lambda job: {"answer": 42}, wait=PATIENCE)
+    taken, release, real = [], threading.Event(), server.handlers.call
+
+    def call(name, arguments, listener=None):
+        if name == "kintsugi_parse_request":  # stands for callers waiting for one discovery
+            taken.append(1)
+            assert release.wait(PATIENCE)
+            return {"ready": False}
+        return real(name, arguments, listener)
+
+    monkeypatch.setattr(server.handlers, "call", call)
+
+    class Output:
+        def __init__(self):
+            self.replies = []
+
+        def write(self, data):
+            self.replies.append(json.loads(data))
+
+        def flush(self):
+            pass
+
+    output = Output()
+
+    def line(identifier, name, **arguments):
+        params = {"name": name, "arguments": arguments}
+        request = {"jsonrpc": "2.0", "id": identifier, "method": "tools/call", "params": params}
+        return json.dumps(request).encode() + b"\n"
+
+    def requests():
+        for index in range(server_module.MAX_WORKERS):
+            yield line(index + 1, "kintsugi_parse_request", description="x")
+        until(lambda: len(taken) == server_module.MAX_WORKERS)
+        yield line(100, "kintsugi_job", job_id=job.id)
+        yield line(101, "kintsugi_job", job_id=job.id, wait_seconds=1)  # waits: needs a thread
+        until(lambda: any(reply["id"] == 100 for reply in output.replies))
+        yield line(102, "kintsugi_job", job_id="unknown")
+        release.set()
+
+    server.serve(requests(), output)
+    order = [reply["id"] for reply in output.replies]
+    assert order[:2] == [100, 102] and sorted(order[2:]) == [*range(1, 9), 101]
+    poll = output.replies[0]["result"]
+    assert poll["structuredContent"]["state"] == "succeeded" and not poll.get("isError")
+    assert poll["structuredContent"]["result"] == {"answer": 42}
+    assert output.replies[1]["result"]["isError"]
 
 
 # --- the real generator ----------------------------------------------------------------------
