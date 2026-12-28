@@ -15,21 +15,11 @@ import shlex
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import evaluation
+from kintsugi.advisor.zeroshot import coverage, evaluation
 from kintsugi.mcp.tools import TOOLS
 
 from . import zeroshot_fakes as fakes
-from .test_mechanized import (
-    BAR,
-    HELP,
-    LABEL,
-    _replay,
-    _rows,
-    _trace,
-    _traced_job,
-    _write,
-    methodology,
-)
+from .test_mechanized import HELP, LABEL, _replay, _rows, _trace, _traced_job, _write, methodology
 
 PACKAGE = Path(__file__).resolve().parents[1]
 DESIGN = PACKAGE / "KINTSUGI_ZERO_SHOT.md"
@@ -144,12 +134,26 @@ OPTION = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]*")
 MAINS = {"kintsugi.mcp": "kintsugi.mcp.server"}
 # Options of other programs the runbook names: the ROCm compiler and the bench.
 EXTERNAL = {"--offload-arch", "--help"}
+# Tools that plan or check the evaluation. The runbook runs their command-line forms after the
+# session: a plan is published once, and a job cannot be looked up once its server has exited.
+AFTER_SESSION = {
+    "kintsugi_challenge_sizes",
+    "kintsugi_evaluation_plan",
+    "kintsugi_record_evaluation",
+    "kintsugi_promotion_check",
+}
 
 
-def commands():
-    """``(module, arguments)`` of every Kintsugi command line in the runbook, in order."""
+def runbook(start=None):
+    """The runbook's text, from the heading ``start`` on."""
     text = RUNBOOK.read_text(encoding="utf-8")
-    return [(m[1], m[2].replace("\\\n", " ").strip()) for m in COMMAND.finditer(text)]
+    return text if start is None else text[text.index(f"\n## {start}") :]
+
+
+def commands(start=None):
+    """``(module, arguments)`` of every Kintsugi command line in the runbook, in order."""
+    found = COMMAND.finditer(runbook(start))
+    return [(m[1], m[2].replace("\\\n", " ").strip()) for m in found]
 
 
 def entry(module):
@@ -185,51 +189,81 @@ def test_the_runbook_uses_only_options_its_commands_define(capsys):
         options = set(OPTION.findall(usage(module, arguments, capsys)))
         assert set(OPTION.findall(arguments)) <= options, (module, arguments)
         defined |= options
-    assert set(OPTION.findall(RUNBOOK.read_text(encoding="utf-8"))) <= defined | EXTERNAL
+    assert set(OPTION.findall(runbook())) <= defined | EXTERNAL
+
+
+def test_the_session_ends_at_the_freeze_check():
+    """The stdio exchange builds, gates and checks the freeze, and plans nothing."""
+    (exchange,) = re.findall(r"```jsonc\n(.*?)\n```", runbook(), re.DOTALL)
+    called = re.findall(r'"name":"(kintsugi_[a-z_]+)"', exchange)
+    assert set(called) <= {tool["name"] for tool in TOOLS}
+    assert "kintsugi_build_library" in called and called[-1] == "kintsugi_freeze_check"
+    assert not AFTER_SESSION & set(called)
+
+
+def test_the_runbook_states_the_limits_of_a_results_directory():
+    text = " ".join(runbook("Step 10.").split())
+    assert f"at most {evaluation.MAX_RESULT_FILES} files" in text
+    assert f"{evaluation.MAX_RESULT_BYTES >> 20} MiB in total" in text
 
 
 def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
-    """Steps 6 to 11 as the runbook gives them, after the server has exited: the trace review,
-    one plan with a dataset the session was denied, the record and the promotion check."""
+    """Every command of steps 6 to 11 as the runbook gives it, after the server has exited:
+    the offline gate, the trace review, the freeze check, one plan with the bar the runbook
+    shows and a dataset the session was denied, the record and the promotion check."""
     monkeypatch.setattr(evaluation, "scorer_identity", lambda: fakes.SCORER_MODULE)
     monkeypatch.setattr(evaluation, "predict", _replay())
     with fakes.session(tmp_path):  # the server's session ends before any step below runs
         _, _, out = _traced_job(tmp_path, monkeypatch, labels=(LABEL,))
+    # The fake gate lacks two fields the coverage command prints.
+    gate = coverage.report
+    monkeypatch.setattr(
+        coverage, "report", lambda *args, **kw: {"candidates": 0, "notes": [], **gate(*args, **kw)}
+    )
     dataset = tmp_path / "denied" / "suite.csv"
     dataset.parent.mkdir()
     dataset.write_text("m,n,k\n1,2,3\n")
-    inputs = {"methodology.json": methodology(), "bar.json": BAR}
-    for name, document in inputs.items():
-        (tmp_path / name).write_text(json.dumps(document))
-    (tmp_path / "bench-help.txt").write_text(HELP)
-    values = {name: str(tmp_path / name) for name in (*inputs, "bench-help.txt")}
+    (bar,) = re.findall(r"```json\n(.*?)\n```", runbook(), re.DOTALL)
+    files = {"methodology.json": json.dumps(methodology()), "bar.json": bar, "bench-help.txt": HELP}
+    for name, content in files.items():
+        (tmp_path / name).write_text(content)
+    values = {name: str(tmp_path / name) for name in (*files, "report.json")}
     values.update(
         {
             "<out_dir>": str(out),
+            "ARCH": fakes.load(out / "zero-shot-job.json")["arch"],
             "TRACE": _trace(out, label=LABEL),
             "<server cwd>": str(tmp_path),
             "<dataset>": str(dataset),
         }
     )
     ran = []
-    for module, arguments in commands():
-        name = module.rpartition(".")[2]
-        if name not in ("attest", "freeze", "challenge", "evaluation", "promotion"):
-            continue
-        if "<results dir>" in arguments and "<results dir>" not in values:
-            # Step 10, the GPU run: one result row per planned step.
-            values["<results dir>"] = _write(out, _rows(out, values["<plan_sha256>"]))
+    for module, written in commands("Step 6."):
+        name = " ".join([module.rpartition(".")[2], *re.findall(r"^[a-z]+\b", written)])
+        if name in ("evaluation record", "promotion"):
+            assert "--plan-sha256 <plan_sha256>" in written, written
+        if "<results dir>" in written and "<results dir>" not in values:
+            # Step 10, the GPU run: one result row per planned step, as arrays in three files.
+            values["<results dir>"] = _write(out, _rows(out, values["<plan_sha256>"]), files=3)
+        arguments = written
         for placeholder, value in values.items():
             arguments = arguments.replace(placeholder, value)
         assert not re.search(r"<[^>]*>", arguments), arguments
         status = entry(module)(shlex.split(arguments))
         printed = capsys.readouterr()
         assert status == 0, (module, arguments, printed)
-        receipt = re.search(r"^plan_sha256 ([0-9a-f]{64})$", printed.out, re.MULTILINE)
-        if receipt:
-            values["<plan_sha256>"] = receipt[1]
-        ran.append(" ".join([name, *[word for word in arguments.split()[:1] if word.isalpha()]]))
+        if name == "coverage":  # a gate of the job, not a probe of the architecture
+            assert "--job" in written and fakes.load(values["report.json"])["kind"] == "gate"
+        if name == "evaluation plan":
+            values["<plan_sha256>"] = re.search(r"^plan_sha256 ([0-9a-f]{64})$", printed.out, re.M)[
+                1
+            ]
+            # The plan is published once: the same command again, before any result, is refused.
+            assert entry(module)(shlex.split(arguments)) == 1
+            assert "a plan exists for this freeze" in capsys.readouterr().err
+        ran.append(name)
     assert ran == [
+        "coverage",
         "attest",
         "freeze verify",
         "challenge",
@@ -239,8 +273,6 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
     ]
     plan = fakes.load(out / "evaluation/plan.json")
     assert plan["label"] == "promotion" and plan["flags_validated"] is True
-    assert plan["dataset"]["isolation"] == "proven" and plan["gates"]["document"] == BAR
-    # The plan is published once: a second one, as the earlier runbook asked for, is refused.
-    again = ["plan", str(out), "--methodology", values["methodology.json"]]
-    assert entry("kintsugi.advisor.zeroshot.evaluation")(again) == 1
-    assert "results exist" in capsys.readouterr().err
+    assert plan["dataset"]["isolation"] == "proven" and plan["gates"]["document"] == json.loads(bar)
+    results = fakes.load(out / "evaluation/results.json")
+    assert results["status"] == "complete" and results["bar"]["passes"] is True
