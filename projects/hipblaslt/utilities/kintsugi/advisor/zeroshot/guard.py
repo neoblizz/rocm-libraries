@@ -246,7 +246,10 @@ _NOTE = re.compile(r"\+\+\+ .* \+\+\+$|--- .* ---$|strace: |> ")
 _EXITED = re.compile(r"\+\+\+ (?:exited with|killed by) ")
 _STRING = r'"((?:[^"\\]|\\.)*)"'
 _FD_PATH = r"(?:<((?:[^>\\]|\\.)*)>)?"  # the fd's path, printed by strace -y
-_RESULT = re.compile(r"\)\s*=\s*(\?|-?\d+|0x[0-9a-fA-F]+)" + _FD_PATH)
+_RESULT = re.compile(r"\s*=\s*(\?|0x[0-9a-fA-F]+|-?\d+)" + _FD_PATH)
+# What can hide or move the end of a call's arguments: a quoted string, the path printed for
+# an fd, a quote that is never closed, a bracket.
+_ARGUMENT = re.compile(r'"(?:[^"\\]|\\.)*"|(?<=[0-9D])<(?:[^>\\]|\\.)*>|["()\[\]{}]')
 _PATH = re.compile(r"\s*" + _STRING + r"(\.\.\.)?")
 _DIRFD = re.compile(r"\s*(AT_FDCWD|-?\d+)" + _FD_PATH + r"\s*,")
 _FD = re.compile(r"\s*(\d+)" + _FD_PATH)
@@ -286,11 +289,26 @@ def _fd_path(text):
 
 
 def _result(text):
-    """``(value, fd path)`` of a call's result (value None for ``?``); None if it has none, or
-    if the fd path strace -y prints after it is cut off: the opened target would go unchecked."""
-    found = None
-    for found in _RESULT.finditer(text):
-        pass
+    """``(value, fd path)`` of the result that follows the closing parenthesis of a call's
+    arguments (value None for ``?``). None if the arguments never close, no result follows
+    them, or the fd path strace -y prints after it is cut off: the opened target would go
+    unchecked, whatever the rest of the line says."""
+    depth = 0
+    for part in _ARGUMENT.finditer(text):
+        token = part.group()
+        if token == '"':
+            return None
+        if len(token) > 1:
+            continue
+        if token in "([{":
+            depth += 1
+        elif depth:
+            depth -= 1
+        else:
+            break
+    else:
+        return None
+    found = _RESULT.match(text, part.end()) if token == ")" else None
     if found is None or (found.group(2) is None and text.startswith("<", found.end())):
         return None
     value = found.group(1)
