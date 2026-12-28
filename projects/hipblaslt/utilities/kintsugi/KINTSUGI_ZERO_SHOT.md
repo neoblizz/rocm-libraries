@@ -2120,8 +2120,9 @@ found it clean. The plan, record and promotion steps were repeated on that froze
 timing-only evaluation. That job is `incomplete` (its certificates fail), so nothing in it is
 promotable.
 
-The MX pass re-ran both suites on the CPU: `utilities/kintsugi` 934 passed, 58 skipped (43 new in
-`tests/test_mx.py`), and TensileLite Kintsugi 524 passed.
+The MX tests are `tests/test_mx.py` (49 tests). They need TensileLite's generator, the ROCm compiler
+for gfx950 and gfx1250, and origami-score, and include a sweep of the whole MX catalog on both
+architectures.
 
 The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existing.
 
