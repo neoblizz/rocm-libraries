@@ -82,7 +82,12 @@ def is_uid(value):
     return (isinstance(value, str) and bool(value)) or type(value) is int
 
 
-def _solution_uids(data):
+def _solution_uids(path):
+    """The SolutionUID of every solution a logic file holds, in file order."""
+    return _solutions_in(Path(path).read_bytes())
+
+
+def _solutions_in(data):
     """The SolutionUID of every solution the bytes of a logic file hold, in file order."""
     import yaml
 
@@ -110,7 +115,7 @@ def _reconcile(root, row):
         )
         record = json.loads(record_bytes)
         audit = json.loads(audit_bytes)
-        in_file = _solution_uids(logic_bytes)
+        in_file = _solutions_in(logic_bytes)
     except (OSError, ValueError, TypeError) as error:
         raise FreezeError(f"{name}: unreadable record, audit or logic file: {error}") from None
     sha = _digest(logic_bytes)

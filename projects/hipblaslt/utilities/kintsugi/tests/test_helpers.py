@@ -503,14 +503,14 @@ def _saved(out):
     without the hashes of the files that hold them (``written``)."""
     text = (out / "zero-shot-job.json").read_text().replace(str(out), "OUT")
     job = json.loads(text)
-    for volatile in ("elapsed_s", "freeze", "written"):
+    for volatile in ("elapsed_s", "freeze", "timing", "written"):
         job.pop(volatile, None)
     for row in job["libraries"]:
         row.pop("elapsed_s", None)
     records = {}
     for path in sorted(out.glob("*/record_*.json")):
         record = json.loads(path.read_text().replace(str(out), "OUT"))
-        for volatile in ("library_free_audit", "log"):
+        for volatile in ("library_free_audit", "log", "timing"):
             record.pop(volatile)
         records[path.name] = record
     return job, records
@@ -537,7 +537,7 @@ def test_a_job_and_its_saved_options_do_not_depend_on_the_helper_count(tmp_path,
             (Path(row["logic_file"]).parent / f"record_{row['layout']}.json").read_text()
         )
         mine = [kernel["solution_uid"] for kernel in record["kernels"]]
-        assert freeze._solution_uids(Path(row["logic_file"]).read_bytes()) == mine
+        assert freeze._solution_uids(row["logic_file"]) == mine
         uids += mine
     assert len(set(uids)) == len(uids) == 8
     # every helper is in its library's audit and its audit file is sealed by the freeze
@@ -814,14 +814,12 @@ def _library(out, label, layout, rounds, count):
         assert helpers.unaccounted(audit) is None
     # each recorded kernel owns the UID of its slot in the file, and no UID twice
     uids = [kernel.pop("solution_uid") for kernel in record["kernels"]]
-    assert freeze._solution_uids(Path(record["logic_file"]).read_bytes()) == uids and len(
-        set(uids)
-    ) == len(uids)
+    assert freeze._solution_uids(record["logic_file"]) == uids and len(set(uids)) == len(uids)
     text = Path(record["logic_file"]).read_text()
     for uid in uids:
         assert text.count(str(uid)) == 1
         text = text.replace(str(uid), "UID")
-    for volatile in ("elapsed_s", "logic_file"):
+    for volatile in ("elapsed_s", "logic_file", "timing"):
         record.pop(volatile)
     record["validation"].pop("sha256")  # covers the solution UIDs
     record["build_check"].pop("tail")  # the checker's progress bar prints a rate

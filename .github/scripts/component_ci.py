@@ -5,6 +5,7 @@ Outputs boolean flags per component via GITHUB_OUTPUT:
   - stinkytofu=true/false
   - rocisa=true/false
   - geko=true/false
+  - kintsugi=true/false
   - miopen=true/false
   - tensilelite_coverage=true/false
   - hipblaslt_logic_corpus=true/false
@@ -58,6 +59,14 @@ COMPONENTS = {
         ".github/actions/setup-rocm-linux/**",
         ".github/actions/setup-rocm-windows/**",
         ".github/actions/pip-install-test/**",
+    ],
+    # CPU tests of the Kintsugi utility. They import its TensileLite half, whose
+    # own tests run in the TensileLite coverage lane.
+    "kintsugi": [
+        "projects/hipblaslt/utilities/kintsugi/**",
+        "projects/hipblaslt/tensilelite/tensilelite/Kintsugi/**",
+        ".github/workflows/component-ci-kintsugi.yml",
+        ".github/actions/setup-rocm-linux/**",
     ],
     "miopen": [
         "projects/miopen/**",

@@ -448,7 +448,7 @@ def test_the_freeze_refuses_a_library_and_its_record_edited_together(tmp_path, m
 @pytest.mark.parametrize("rehash", [False, True])
 def test_the_freeze_lists_the_solutions_of_the_bytes_it_seals(tmp_path, monkeypatch, rehash):
     """Other solution UIDs in the file and the record only while the freeze parses them."""
-    original, parse = {}, freeze._solution_uids
+    original, parse = {}, freeze._solutions_in
 
     def swap(out_dir, label, layout, record):
         if layout != "NT":
@@ -470,7 +470,7 @@ def test_the_freeze_lists_the_solutions_of_the_bytes_it_seals(tmp_path, monkeypa
                 path.write_bytes(content)
         return found
 
-    monkeypatch.setattr(freeze, "_solution_uids", parsed_then_restored)
+    monkeypatch.setattr(freeze, "_solutions_in", parsed_then_restored)
     reason = _refused(tmp_path, monkeypatch, swap)
     assert original and reason == (
         "freeze: a/gfx1201_NT.yaml: not the bytes its worker wrote"
