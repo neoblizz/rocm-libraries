@@ -31,7 +31,6 @@ from . import coverage
 # activations and a per-row alpha vector, with the user-argument (grouped) entry. Each is a
 # runtime switch of the kernel; a feature the generator refuses for a type is dropped for it.
 EPILOGUE = dict(UseBias=1, Activation=True, ActivationType="hipblaslt_all", UseScaleAlphaVec=1)
-LAYOUTS = {"NN": (False, False), "NT": (False, True), "TN": (True, False), "TT": (True, True)}
 
 
 class ToolError(RuntimeError):
