@@ -50,6 +50,7 @@ from . import oracle as oracle_module
 from . import score_helpers
 from . import select as selection
 from . import shapes as shape_module
+from . import stages as stages_module
 from .scoring import RuntimeScorer, admits, runtime_fields, runtime_pick, tile_intensity
 
 SCHEMA = "kintsugi.zero-shot/1"
@@ -1231,6 +1232,7 @@ def synthesize(
     offspring=48,
     taken_uids=(),
     always_on=None,
+    stages=None,
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
 
@@ -1240,11 +1242,14 @@ def synthesize(
 
     ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
     ``post_selection`` the type is synthesized without the epilogue and the patterns are
-    attached to the selected kernels before the library is written.
+    attached to the selected kernels before the library is written. ``stages``: a
+    ``stages.Stages`` to record into (a new one if omitted); the record's ``timing`` holds it.
 
-    An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge.
+    An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge,
+    and the stages reached.
     """
     observed = {}
+    stages = stages or stages_module.Stages()
     try:
         return _synthesize(
             arch,
@@ -1260,10 +1265,12 @@ def synthesize(
             taken_uids,
             always_on,
             helpers,
+            stages,
         )
     except Exception as error:
         sizes = {"axes": list(shape_module.AXES), "observed": [list(size) for size in observed]}
-        error.partial_record = {"sizes": sizes}
+        stages.close()
+        error.partial_record = {"sizes": sizes, "timing": stages.record()}
         raise
 
 
@@ -1290,8 +1297,10 @@ def _synthesize(
     taken_uids,
     always_on,
     helpers,
+    stages,
 ):
     started = time.monotonic()
+    stages.lap("setup")
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
     settings = always_on_module.parse(always_on)
     synth = Synthesis(
@@ -1330,7 +1339,12 @@ def _synthesize(
             "fields": synth.form.fields,
             "pins": synth.form.pins,
         }
+    stages.counting(
+        lambda: {"derivations": synth.oracle.derived, "scorer_calls": synth.scorer.calls}
+    )
+    stages.lap("mode")
     record["seeding"] = synth.choose_mode()
+    stages.lap("sizes")
     synth.make_sizes()
     record["sizes"] = {
         **synth.domain,
@@ -1369,6 +1383,7 @@ def _synthesize(
         synth.helpers = helpers
     seeds = seed_genomes(synth.mode)
     say(f"seeding {len(seeds)} first-principles genomes ({synth.mode})")
+    stages.lap("seeds")
     synth.add(seeds)
     record["seed_legal"] = len(synth.kernels)
     record["seed_refused"] = synth.refused
@@ -1382,8 +1397,11 @@ def _synthesize(
         )
         record["sizes"]["probes"] = _probes(observed, record)
         record["host_launch"] = synth.launch
+        stages.close()
+        record["timing"] = stages.record()
         return record
     say(f"{len(synth.kernels)} legal seeds; MAP-Elites {generations} x {offspring}")
+    stages.lap("search")
     archive, history = synth.map_elites(generations, offspring)
     record["map_elites"] = {
         "generations": generations,
@@ -1398,6 +1416,7 @@ def _synthesize(
     frontier = synth.frontier(archive)
     choice = synth.choose(frontier)
     for round_ in range(synth.targets["hole_rounds"] + 1):
+        stages.lap("round", round=round_)
         rows = choice["rows"]
         heldout, servable, _, held_best = synth.regret_on(synth.heldout, rows, frontier)
         held_unserved = synth.last_unserved
@@ -1547,6 +1566,7 @@ def _synthesize(
     record["sizes"]["feedback"] = len(synth.train) - record["sizes"]["train"]
     rows = choice["rows"]
     # The one evaluation of the untouched test sample, after selection has stopped.
+    stages.lap("final_test")
     final_test = synth.evaluate_final_test(rows, frontier)
     # certificates of the final set
     E, weights = choice["E"], choice["weights"]
@@ -1581,10 +1601,13 @@ def _synthesize(
     oracle = certificates = None
     if settings.post_selection:
         say(f"attaching {', '.join(settings.post_selection)}")
+        stages.lap("attach")
         oracle, certificates, attached = always_on_module.attach(
             arch, synth.oracle, selected, settings.post_selection
         )
         record["always_on"]["post"] = attached
+        # The trials derive with oracles of their own, outside the search's counter.
+        stages.note(trials=attached["trials"], trial_derivations=attached["derivations"])
         if certificates is not None:
             always_on_module.check_pins([c.state for c in certificates], pins)
             record["problem_type"] = oracle.problem_name
@@ -1592,11 +1615,13 @@ def _synthesize(
     if settings.in_process:
         record["always_on"]["pins_verified"] = len(rows)
     # write and load with TensileLite's own library creation path
+    stages.lap("write")
     target, data, logic, uids = synth.write(
         rows, out_dir, taken_uids=taken_uids, oracle=oracle, certificates=certificates
     )
     # Validate a staged copy in a directory of its own: libraries of other layouts may be
     # written to the same directory at the same time.
+    stages.lap("check")
     with tempfile.TemporaryDirectory(prefix=".staging-", dir=out_dir) as staging:
         staged = Path(staging) / target.name
         staged.write_bytes(data)
@@ -1605,6 +1630,7 @@ def _synthesize(
     if record["build_check"]["status"] != "accepted":
         verdict = dict(verdict, status="rejected", reason="build_check")
     record["validation"] = verdict
+    stages.lap("publish")
     if verdict["status"] in ("accepted", "unchecked"):
         verdict["sha256"] = advisor_library.publish(target, data)
         record["logic_file"] = str(target)
@@ -1677,4 +1703,6 @@ def _synthesize(
         else ("unchecked" if record["logic_file"] else "failed")
     )
     record["elapsed_s"] = round(time.monotonic() - started, 2)
+    stages.close()
+    record["timing"] = stages.record()
     return record
