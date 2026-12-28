@@ -1413,9 +1413,12 @@ def scorer_identity():
 predict_baseline = None
 
 
-def predict(arch, logic_file, shapes):
+def predict(arch, logic_file, shapes, profile=None):
     """UIDs the runtime's Origami dispatch picks from a frozen library at ``shapes`` (CPU):
-    the first kernel of ``origami::rank_configs``' own order whose predicates admit the size.
+    the first kernel of ``origami::rank_configs``' own order that the selection filter admits.
+
+    ``profile``: the device and launch policy the job recorded (``scoring.Profile.snapshot``);
+    omitted, the scorer resolves them from the current settings.
 
     A shape that states request fields (``models.REQUEST_FIELDS``) is admitted as stated; the
     ranking reads the sizes only. A shape whose admission the size model cannot decide
@@ -1430,18 +1433,18 @@ def predict(arch, logic_file, shapes):
     library = yaml.load(Path(logic_file).read_bytes(), Loader=yaml.CSafeLoader)
     problem = library["ProblemType"]
     solutions = [oracle.stored_solution(library, i) for i in range(len(library["Solutions"]))]
-    scorer = scoring.RuntimeScorer(arch, problem)
+    scorer = scoring.RuntimeScorer(arch, problem, snapshot=profile)
     sizes = [{axis: shape[axis] for axis in ("m", "n", "k", "batch")} for shape in shapes]
     # an automatic split is resolved at the CU count the scorer ranks with
     stated = [dict(shape, compute_units=scorer.compute_units) for shape in shapes]
     undecided = {}
     try:
-        admitted = scoring.admits(solutions, stated, problem)
+        admitted = scorer.admits(solutions, stated)
     except models.ReplayUnavailable:
         columns = []
         for index, shape in enumerate(stated):
             try:
-                columns.append(scoring.admits(solutions, [shape], problem))
+                columns.append(scorer.admits(solutions, [shape]))
             except models.ReplayUnavailable as error:
                 undecided[index] = str(error)
                 columns.append(numpy.zeros((len(solutions), 1), dtype=bool))
@@ -1459,6 +1462,12 @@ def predict(arch, logic_file, shapes):
     return picks
 
 
+def recorded_replay(job):
+    """``predict`` on the device and launch policy the job recorded, when it recorded one."""
+    recorded = (job.get("options") or {}).get("profile")
+    return functools.partial(predict, profile=recorded) if recorded else predict
+
+
 def parity(root, check, job, planned, by_id, *, replay=None, identity=None, replayed=None):
     """Agreement of the launched UID with the CPU replay over every planned zero-shot timing
     case; fail closed. The replay's pick at a case's size, under the request its command makes
@@ -1468,7 +1477,7 @@ def parity(root, check, job, planned, by_id, *, replay=None, identity=None, repl
     the scorer identity and the predictions between calls on one plan."""
     from . import conditions as conditions_module
 
-    replay, identity = replay or predict, identity or scorer_identity
+    replay, identity = replay or recorded_replay(job), identity or scorer_identity
     replayed = {} if replayed is None else replayed
     published = {(item["type"], item["layout"]): item for item in check["published"]}
     files = {pair: root / item["file"] for pair, item in published.items()}

@@ -185,11 +185,7 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
     covered = genes.model_coverage(fields)
     assert covered["SupportStreamKPerTileExtraIters"]["role"] == "support"
     # a read added anywhere in the sources is seen, and fails until it is classified
-    grown = binding.replace(
-        "const auto problem = make_problem(shape, type);",
-        'const auto problem = make_problem(shape, type);\n    field(solution, "NewBindingRead");',
-        1,
-    )
+    grown = binding + '\n    field(solution, "NewBindingRead");'
     assert grown != binding
     for name, sources in (
         ("NewBindingRead", (grown, replay, policy)),

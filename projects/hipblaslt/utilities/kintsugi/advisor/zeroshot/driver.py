@@ -462,6 +462,15 @@ def build_all(
     provenance = provenance_module.collect(
         arch, session=session, probe=probe, settings=settings, deny_roots=deny, search=search
     )
+    resolved = ((provenance.get("scorer") or {}).get("probe") or {}).get("runtime_profile") or {}
+    if resolved.get("device"):
+        from .scoring import POLICY_FIELDS
+
+        # One device record and launch policy for every worker and for the parity replay.
+        options["profile"] = {
+            "device": resolved["device"],
+            "policy": {key: resolved["policy"][key] for key in POLICY_FIELDS},
+        }
     if types:
         served = [verdict for verdict in served if verdict["type"] in types]
     tasks = [

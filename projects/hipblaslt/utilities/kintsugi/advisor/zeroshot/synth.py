@@ -56,7 +56,7 @@ from . import score_helpers
 from . import select as selection
 from . import shapes as shape_module
 from . import stages as stages_module
-from .scoring import RuntimeScorer, admits, runtime_fields, runtime_pick, tile_intensity
+from .scoring import RuntimeScorer, runtime_fields
 
 SCHEMA = "kintsugi.zero-shot/1"
 # LDS bytes a CU reads per clock: RDNA's LDS serves 128 bytes per clock to a work-group processor
@@ -224,7 +224,10 @@ class Synthesis:
         pins=None,
         epilogue=True,
         observed=None,
+        profile=None,
     ):
+        """``profile``: the job's recorded device and launch policy (``Profile.snapshot``);
+        omitted, the scorer resolves them here."""
         # Every size given to the scorer, in order: what the challenge must never reuse.
         self.observed = {} if observed is None else observed
         self.arch, self.label, self.layout = arch, label, layout
@@ -292,16 +295,9 @@ class Synthesis:
                     self.oracle = plain
         self.logic_type = oracle_module.logic(arch, self.oracle, [])[0]["ProblemType"]
         self.types = models.Types.of(self.logic_type)
-        override = None
-        if models.type_class(self.types.a, self.types.b, self.types.compute) == "f64":
-            base = models.HARDWARE.get(arch)
-            if base is not None and "f64" not in base.peak_tflops:
-                peaks = dict(base.peak_tflops, f64=base.peak_tflops["f32"] / 32)
-                override = {"peak_tflops": peaks}
-                self.notes.append("fp64 peak assumed 1/32 of fp32 (no nominal fp64 peak on record)")
-        self.device = models.hardware(arch, None, override)
+        self.scorer = RuntimeScorer(arch, self.logic_type, snapshot=profile)
+        self.device = self._device()
         self.roofline = models.Roofline(self.device)
-        self.scorer = RuntimeScorer(arch, self.logic_type)
         self.mode = None
         self.instruction = None
         self.bands = {}  # MAC kernels: kernel row -> (AI low, AI high) of its routing band
@@ -309,10 +305,7 @@ class Synthesis:
         self.index = {}  # digest -> row
         self.refused = 0
         self.refusals = {}
-        profile = getattr(self.scorer, "profile", None)
-        if profile is None:
-            profile = self.scorer.native.hardware_profile(arch)
-        self.domain = shape_module.domain(arch, self.types, profile=profile)
+        self.domain = shape_module.domain(arch, self.types, profile=self.scorer.profile)
         self.launch = launch_module.record(arch, self.scorer)
         self.train, self.heldout, self.validation, self.final_test = [], [], [], []
         self.last_unserved = self.last_missing_scores = 0
@@ -323,6 +316,22 @@ class Synthesis:
         self.adm = np.zeros((0, 0), dtype=bool)
         self.can = np.zeros((0, 0), dtype=bool)
         self.util = np.zeros((0, 0))
+
+    def _device(self):
+        """The roofline's limits on the scorer's profile: Origami's rates for that device."""
+        found = self.scorer.profile
+        device = models.hardware_from_origami(
+            self.arch, found.hardware, self.scorer.native.instructions(self.arch, found.device)
+        )
+        types = self.types
+        if models.type_class(types.a, types.b, types.compute) == "f64":
+            if "f64" not in device.peak_tflops:
+                peaks = dict(device.peak_tflops, f64=device.peak("S", "S", "S") / 32)
+                device = dataclasses.replace(device, peak_tflops=peaks)
+                self.notes.append(
+                    "fp64 peak assumed 1/32 of fp32 (Origami lists no fp64 matrix instruction)"
+                )
+        return device
 
     def _probe(self, oracle, shapes):
         """Certificates of one small kernel per matrix instruction, then the first MAC seeds."""
@@ -562,20 +571,24 @@ class Synthesis:
         problems = shape_module.to_problems(shapes)
         self.observed.update(dict.fromkeys(map(shape_module.key, problems)))
         if score_helpers.split(self, certificates, shapes):
-            arrays, (reasons, launched) = score_helpers.blocks(self, certificates, shapes)
+            arrays, tallies = score_helpers.blocks(self, certificates, shapes)
         else:
-            arrays, (reasons, launched) = self._score(certificates, shapes)
+            arrays, tallies = self._score(certificates, shapes)
+        reasons, launched, undecided = tallies
         for why, count in reasons.items():
             self.refusals[f"origami: {why}"] = self.refusals.get(f"origami: {why}", 0) + count
         for outcome, count in launched.items():
             self.launch["kernel_sizes"][outcome] += count
+        for clause, count in undecided.items():
+            self.scorer.undecided[clause] = self.scorer.undecided.get(clause, 0) + count
         latency, admitted, utility, self._last_launchable = arrays
         return latency, admitted, utility
 
     def _score(self, certificates, shapes):
-        """``((latency, admitted, utility, launchable), (reasons, launched))`` of kernels at
-        sizes: the arrays, and the pairs counted by Origami's reason for giving no score and by
-        launch outcome (``launch.OUTCOMES``).
+        """``((latency, admitted, utility, launchable), (reasons, launched, undecided))`` of
+        kernels at sizes: the arrays, and the pairs counted by Origami's reason for giving no
+        score, by launch outcome (``launch.OUTCOMES``) and by the selection clause the scorer
+        could not decide.
 
         A helper process scores a block of a request with this method (``score_helpers``). It
         therefore reads only ``score_helpers.VIEW`` of this synthesis and changes nothing but
@@ -583,9 +596,11 @@ class Synthesis:
         """
         solutions = [self._stored(item) for item in certificates]
         problems = shape_module.to_problems(shapes)
-        admitted = admits(solutions, problems, self.logic_type)
+        undecided = {}
+        admitted, runs = self.scorer.admits(solutions, problems, runs=True, undecided=undecided)
         launch = dict(self.launch, kernel_sizes=dict.fromkeys(self.launch["kernel_sizes"], 0))
         admitted, launchable = launch_module.apply(admitted, solutions, problems, launch)
+        launchable &= runs
         if self.mode == "mi":
             # A placeholder cost for an instruction the profile does not know is no score.
             latency, reasons = self.scorer.matrix(solutions, problems, require_known=True)
@@ -604,7 +619,11 @@ class Synthesis:
                         model[row, column] = value
         ideal = np.array([shape["ideal_us"] for shape in shapes])
         utility = np.where(launchable & np.isfinite(model), ideal[None, :] / model, 0.0)
-        return (latency, admitted, utility, launchable), (reasons, launch["kernel_sizes"])
+        return (latency, admitted, utility, launchable), (
+            reasons,
+            launch["kernel_sizes"],
+            undecided,
+        )
 
     def _launchable(self, admitted):
         """The pairs of the ``_utility`` call just made that the host can launch."""
@@ -720,7 +739,7 @@ class Synthesis:
                 tried.append(f"{instruction}: {str(certificate.reasons[:1])[:160]}")
                 continue
             self.observed[shape_module.key(MODE_PROBE)] = None
-            result = self.scorer.probe(runtime_fields(self._stored(certificate)), dict(MODE_PROBE))
+            result = self.scorer.probe(self._stored(certificate), dict(MODE_PROBE))
             if result["status"] == "ok" and result.get("mi_known"):
                 self.mode, self.instruction = "mi", instruction
                 return {"mode": "mi", "matrix_instruction": instruction, "refused": tried}
@@ -877,22 +896,10 @@ class Synthesis:
 
     def choose_fallback(self, frontier, E):
         """MAC kernels: the runtime launches by its rejected-kernel order (tile intensity)."""
-        sizes = [
-            (
-                self.kernels[k].state["MacroTile0"],
-                self.kernels[k].state["MacroTile1"],
-                self.kernels[k].state["DepthU"],
-            )
-            for k in frontier
-        ]
-        intensity = [tile_intensity(self.kernels[k].state) for k in frontier]
-        occupancy = self.order_inputs(frontier)[2]
-        buffer = [0] * len(frontier)
-        lat = self.lat[frontier]
+        solutions = self.stored(frontier)
         adm = self.adm[frontier]
         problems = shape_module.to_problems(self.train)
-        order = (lat, adm, intensity, buffer, sizes, problems, occupancy, self.scorer.compute_units)
-        trials = score_helpers.Trials(self.helpers, order, E)
+        trials = score_helpers.Trials(self.helpers, self.scorer, (solutions, problems, adm), E)
         chosen, trace = [], []
         current = np.zeros(E.shape[1])
         while True:
@@ -1076,25 +1083,8 @@ class Synthesis:
         """The fallback order's mean and worst regret at the validation sizes."""
         _, ok, latency, admitted = self._validation_cache[1]
         local = self._fallback_local
-        sizes = [
-            (
-                self.kernels[k].state["MacroTile0"],
-                self.kernels[k].state["MacroTile1"],
-                self.kernels[k].state["DepthU"],
-            )
-            for k in frontier
-        ]
-        intensity = [tile_intensity(self.kernels[k].state) for k in frontier]
-        picks = runtime_pick(
-            latency,
-            admitted,
-            intensity,
-            [0] * len(frontier),
-            sizes,
-            shape_module.to_problems(self.validation),
-            local,
-            occupancy=self.order_inputs(frontier)[2],
-            cus=self.scorer.compute_units,
+        picks = self.scorer.picks(
+            self.stored(frontier), shape_module.to_problems(self.validation), admitted, local
         )
         f = np.array([E_val[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])[ok]
         return {
@@ -1118,33 +1108,20 @@ class Synthesis:
 
     # --- verification and holes ----------------------------------------------------------------
 
-    def order_inputs(self, rows):
-        """Macro tiles, tile intensities and occupancies of ``rows``: the runtime's tie-breaks."""
-        states = [self.kernels[k].state for k in rows]
-        sizes = [(s["MacroTile0"], s["MacroTile1"], s["DepthU"]) for s in states]
-        intensity = [tile_intensity(s) for s in states]
-        occupancy = [max(1, int(s.get("CUOccupancy", 1) or 1)) for s in states]
-        return sizes, intensity, occupancy
+    def stored(self, rows):
+        """The kernels ``rows`` as a library stores them, for the scorer's ``picks``."""
+        return [self._stored(self.kernels[k]) for k in rows]
 
     def dispatched_train(self, chosen_rows, frontier):
         """Efficiency at the training sizes of the kernel the runtime dispatches from the set."""
-        sizes, intensity, occupancy = self.order_inputs(frontier)
         position = {k: i for i, k in enumerate(frontier)}
         rows = list(chosen_rows)
         local = [position[k] for k in rows]
-        lat, adm, util = self.lat[frontier], self.adm[frontier], self.util[frontier]
+        adm, util = self.adm[frontier], self.util[frontier]
         if self.bands:
             adm[local] &= self.band_mask(rows, self.train)
-        picks = runtime_pick(
-            lat,
-            adm,
-            intensity,
-            [0] * len(frontier),
-            sizes,
-            shape_module.to_problems(self.train),
-            local,
-            occupancy=occupancy,
-            cus=self.scorer.compute_units,
+        picks = self.scorer.picks(
+            self.stored(frontier), shape_module.to_problems(self.train), adm, local
         )
         best = util.max(axis=0)
         servable = best > 0
@@ -1163,20 +1140,11 @@ class Synthesis:
         local = [position[k] for k in chosen_rows]
         # The kernel the runtime dispatches from the set (its order and the size predicates),
         # for MI and MAC libraries alike; the best member's efficiency is kept for comparison.
-        sizes, intensity, occupancy = self.order_inputs(frontier)
         if self.bands:
             admitted = admitted.copy()
             admitted[local] &= self.band_mask(list(chosen_rows), shapes)
-        picks = runtime_pick(
-            latency,
-            admitted,
-            intensity,
-            [0] * len(frontier),
-            sizes,
-            shape_module.to_problems(shapes),
-            local,
-            occupancy=occupancy,
-            cus=self.scorer.compute_units,
+        picks = self.scorer.picks(
+            self.stored(frontier), shape_module.to_problems(shapes), admitted, local
         )
         # A selected kernel whose launch the host refuses serves nothing.
         refused = ~launchable[np.maximum(picks, 0), np.arange(len(shapes))]
@@ -1347,6 +1315,7 @@ def synthesize(
     offspring=48,
     taken_uids=(),
     always_on=None,
+    profile=None,
     stages=None,
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
@@ -1357,8 +1326,10 @@ def synthesize(
 
     ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
     ``post_selection`` the type is synthesized without the epilogue and the patterns are
-    attached to the selected kernels before the library is written. ``stages``: a
-    ``stages.Stages`` to record into (a new one if omitted); the record's ``timing`` holds it.
+    attached to the selected kernels before the library is written. ``profile``: the job's
+    device and launch policy (``scoring.Profile.snapshot``), so every library of a job ranks
+    on the same one. ``stages``: a ``stages.Stages`` to record into (a new one if omitted);
+    the record's ``timing`` holds it.
 
     An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge,
     and the stages reached.
@@ -1379,6 +1350,7 @@ def synthesize(
             offspring,
             taken_uids,
             always_on,
+            profile,
             helpers,
             stages,
         )
@@ -1411,6 +1383,7 @@ def _synthesize(
     offspring,
     taken_uids,
     always_on,
+    profile,
     helpers,
     stages,
 ):
@@ -1428,6 +1401,7 @@ def _synthesize(
         pins=settings.in_process,
         epilogue=not settings.post_selection,
         observed=observed,
+        profile=profile,
     )
     record = {
         "schema": SCHEMA,
@@ -1439,6 +1413,7 @@ def _synthesize(
         "epilogue": synth.epilogue,
         "isa_facts": synth.oracle.facts,
         "scorer_module": synth.scorer.module_path,
+        "scorer_profile_sha256": synth.scorer.profile.digest(),
         "targets": synth.targets,
         "search": {"seed": seed, "generations": generations, "offspring": offspring},
         "notes": synth.notes,
@@ -1803,6 +1778,7 @@ def _synthesize(
         }
         record["genes"]["blind"] = synth.blind()
     record["origami_calls"] = synth.scorer.calls
+    record["selection_undecided"] = dict(synth.scorer.undecided)
     record["generator_derivations"] = synth.oracle.derived
     final = rounds[-1]
     reasons = list(final.get("certificate_reasons", []))

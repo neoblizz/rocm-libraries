@@ -199,9 +199,8 @@ def test_a_helper_that_loaded_another_scorer_module_scores_nothing(every_request
     finally:
         pool.close()
     view = {name: None for name in score_helpers.VIEW}
-    stand_in = score_helpers._stand_in(
-        cases.StubSynthesis, view, cases.StubScorer, cases.StubScorer.module_path
-    )
+    scorer = score_helpers.recipe(cases.StubScorer("stub", {"Type": "stub"}))
+    stand_in = score_helpers._stand_in(cases.StubSynthesis, view, scorer)
     assert stand_in.helpers is None and stand_in.scorer.calls == 0
 
 

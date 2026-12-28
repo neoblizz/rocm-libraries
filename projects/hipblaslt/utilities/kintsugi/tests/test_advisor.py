@@ -434,6 +434,12 @@ def test_backends_are_checked_against_the_device(tmp_path, monkeypatch):
     scorer.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
     scorer.chmod(0o755)
     monkeypatch.setenv("KINTSUGI_SCORER", str(scorer))
+    # What the scorer module reports: a device's limits, or why an architecture has no profile.
+    reported = {
+        "gfx942": {"compute_units": 304, "formocast": True},
+        "gfx90a": "no device record for gfx90a",
+    }
+    monkeypatch.setattr(models, "origami_hardware", lambda executable=None: dict(reported))
     assert models.resolve("auto", "gfx942", 304) == "origami-analytical"
     assert models.resolve("auto", "gfx90a") == "roofline"
     assert models.resolve("auto", "gfx942", 80) == "roofline"
@@ -441,6 +447,10 @@ def test_backends_are_checked_against_the_device(tmp_path, monkeypatch):
         models.resolve("formocast", "gfx90a")
     with pytest.raises(ValueError, match="304 CUs, not 80"):
         models.resolve("origami-analytical", "gfx942", 80)
+    with pytest.raises(ValueError, match="names no architecture gfxX"):
+        models.resolve("origami-analytical", "gfxX")
+    monkeypatch.setattr(models, "origami_hardware", lambda executable=None: {})
+    assert models.resolve("auto", "gfx942", 304) == "roofline"  # an executable with no module
     kernel = _Kernel("k")
     kernel.solution = {"PrefetchGlobalRead": 1}
     plan, _ = models.OrigamiProbe("formocast", compute_units=80)._probe(

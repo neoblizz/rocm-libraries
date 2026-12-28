@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from kintsugi.advisor.zeroshot import launch, scoring
+from kintsugi.advisor.zeroshot import launch
 
 from .advisor_cases import needs_generator
 
@@ -114,24 +114,17 @@ def test_the_replay_follows_the_host_under_either_order():
     assert [launch.carries(s) for s in solutions] == [True, False]
     shapes = [SMALL, HUGE]
     admitted = np.ones((2, 2), dtype=bool)
-    latency = np.array([[1.0, 1.0], [2.0, 2.0]])  # the plain kernel ranks first
-    tiles = [(16, 16, 16)] * 2
 
     def replay(order, kernels=solutions):
         record = _record(order)
         rows = len(kernels)
         selectable, launchable = launch.apply(admitted[:rows], kernels, shapes, record)
-        picks = scoring.runtime_pick(
-            latency[:rows],
-            selectable,
-            [1.0] * rows,
-            [0] * rows,
-            tiles[:rows],
-            shapes,
-            range(rows),
-            cus=64,
-        )
-        return list(picks), selectable, launchable, record["kernel_sizes"]
+        # The plain kernel ranks first at every size: the pick is the first selectable row.
+        picks = [
+            next((row for row in range(rows) if selectable[row, column]), -1)
+            for column in range(len(shapes))
+        ]
+        return picks, selectable, launchable, record["kernel_sizes"]
 
     # Order on: the host passes over the plain kernel and launches the persistent one.
     picks, selectable, launchable, counts = replay(True)

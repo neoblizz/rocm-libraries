@@ -6,6 +6,7 @@ split, the untouched final test sample and its place in ``synthesize``."""
 
 import types
 
+
 import numpy as np
 import pytest
 from kintsugi.advisor import models
@@ -52,21 +53,21 @@ def test_certificate_verdict_fails_on_missing_scores():
     assert any("without a model score" in reason for reason in verdict["reasons"])
 
 
-def test_regret_on_counts_admitted_sizes_without_a_model_score(monkeypatch):
+def test_regret_on_counts_admitted_sizes_without_a_model_score():
     search = _bare()
     search.kernels = ["k0", "k1"]
     # size 0 scored; size 1 admitted without a score; size 2 admitted by nothing
     admitted = np.array([[True, True, False], [False, True, False]])
     utility = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 0.0]])
     search._utility = lambda certificates, found: (np.ones((2, 3)), admitted, utility)
-    search.order_inputs = lambda frontier: ([None] * 2, [0.0] * 2, [1] * 2)
     seen = {}
 
-    def pick(lat, adm, *args, **kwargs):
-        seen.update(kwargs)
+    def picks(solutions, shapes, adm, members=None):
+        seen["members"] = list(members)
         return np.array([0, -1, -1])
 
-    monkeypatch.setattr(synth, "runtime_pick", pick)
+    search.stored = lambda frontier: [None] * 2
+    search.scorer.picks = picks
     regret, servable, _, _ = search.regret_on(
         [{"m": 1, "n": 1, "k": 1, "batch": 1}] * 3, [0, 1], [0, 1]
     )
@@ -74,15 +75,14 @@ def test_regret_on_counts_admitted_sizes_without_a_model_score(monkeypatch):
     assert search.last_missing_scores == 1
     assert search.last_unscored.tolist() == [False, True, False]
     assert search.last_unserved == 0
-    assert seen["cus"] == CUS  # the dispatch replay ranks with the scorer's CU count
+    assert seen["members"] == [0, 1]  # the pick is the scorer's, on the device it profiles
 
 
-def test_the_runtime_order_takes_no_default_cu_count():
-    arguments = ([1.0, 1.0], [1.0, 1.0], [0, 0], [(64, 64, 32)] * 2, {"m": 640, "n": 640})
-    with pytest.raises(TypeError, match="cus"):
-        scoring.runtime_order(*arguments, [2, 1])
-    with pytest.raises(TypeError, match="cus"):
-        scoring.runtime_pick(np.ones((2, 1)), np.ones((2, 1), bool), *arguments[1:4], [{}], [0])
+def test_the_dispatch_order_is_only_the_scorers():
+    """Kintsugi keeps no copy of the runtime's order: a pick comes from a scorer bound to one
+    device profile, so no caller ranks for another device's CU count."""
+    for module in (scoring, synth):
+        assert not hasattr(module, "runtime_order") and not hasattr(module, "runtime_pick")
 
 
 def test_regret_on_gives_no_credit_for_a_selected_kernel_the_host_cannot_launch(monkeypatch):
@@ -95,8 +95,8 @@ def test_regret_on_gives_no_credit_for_a_selected_kernel_the_host_cannot_launch(
     utility = np.where(launchable, [[1.0] * 3, [0.5] * 3], 0.0)
     search._utility = lambda certificates, found: (np.ones((2, 3)), admitted, utility)
     search._last_launchable = launchable  # what the real ``_utility`` leaves for the replay
-    search.order_inputs = lambda frontier: ([None] * 2, [0.0] * 2, [1] * 2)
-    monkeypatch.setattr(synth, "runtime_pick", lambda *args, **kwargs: np.array([0, 0, 0]))
+    search.stored = lambda frontier: [None] * 2
+    search.scorer.picks = lambda *args, **kwargs: np.array([0, 0, 0])
     regret, servable, got, _ = search.regret_on(
         [{"m": 1, "n": 1, "k": 1, "batch": 1}] * 3, [0, 1], [0, 1]
     )
@@ -310,7 +310,16 @@ def _synthesize(monkeypatch, tmp_path, final_regret):
             self.oracle = types.SimpleNamespace(
                 problem_name="P", requested_type={}, facts={}, derived=0
             )
-            self.scorer = types.SimpleNamespace(module_path="fake", calls=0, compute_units=CUS)
+            self.scorer = types.SimpleNamespace(
+                module_path="fake",
+                calls=0,
+                compute_units=CUS,
+                profile=types.SimpleNamespace(digest=lambda: "0" * 64),
+                undecided={},
+                picks=lambda solutions, shapes, admitted, members=None: np.zeros(
+                    len(shapes), dtype=int
+                ),
+            )
             self.epilogue, self.notes, self.bands, self.mode = True, [], {}, "mac"
             self.kernels = [Kernel()]
             self.refused, self.refusals = 0, {}
