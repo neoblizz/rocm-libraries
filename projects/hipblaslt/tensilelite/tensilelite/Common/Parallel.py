@@ -155,6 +155,12 @@ def _cgroupMemoryLimit(root="/sys/fs/cgroup", selfCgroup="/proc/self/cgroup"):
     return min(limits) if limits else None
 
 
+def cgroupMemoryLimit():
+    """The memory limit (bytes) of this process's cgroup, None without one: for callers that
+    size their own processes instead of the pools of memoryPoolSizeCap."""
+    return _cgroupMemoryLimit()
+
+
 def memoryPoolSizeCap(workers=None):
     """Pool size per process that keeps the pools of all concurrent workers within
     POOL_MEMORY_FRACTION of the cgroup memory limit, at POOL_PROCESS_PEAK_BYTES per pool process;

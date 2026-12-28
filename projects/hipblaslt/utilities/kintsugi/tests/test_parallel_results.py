@@ -68,7 +68,7 @@ def test_stage_records_cover_the_job_and_every_library(tmp_path, monkeypatch):
     assert names == ["discovery", "provenance", "synthesis", "gate", "record", "freeze", "verify"]
     synthesis = timing["stages"][2]
     assert synthesis["workers"] == 2 and synthesis["libraries"] == 12
-    assert synthesis["processes_started"] in (2, None)  # the pool's workers; None before 3.12
+    assert synthesis["processes_started"] in (12, None)  # a worker per library; None before 3.12
     assert synthesis["children_cpu_s"] > 0  # the pool's processes ended inside the stage
     # each figure is rounded to the millisecond
     assert timing["to_verdict_s"] >= sum(stage["wall_s"] for stage in timing["stages"]) - 0.01
@@ -108,11 +108,6 @@ def test_a_worker_that_dies_after_publishing_leaves_no_library(tmp_path, monkeyp
     assert result["library_free"]["all_library_free"] is False
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="a worker process that dies breaks the whole pool: every library not finished by "
-    "then fails, and which ones that are depends on the worker count",
-)
 def test_a_worker_that_dies_fails_the_same_libraries_for_any_worker_count(tmp_path, monkeypatch):
     builds = _builds(tmp_path, monkeypatch, (1, 12), failures={"a TN": "die"})
     assert harness.comparable(builds[12][0]) == harness.comparable(builds[1][0])

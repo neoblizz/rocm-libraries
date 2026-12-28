@@ -505,6 +505,8 @@ def logic_check(path, arch):
     import subprocess  # nosec B404: runs TensileLite's own checker on a file we wrote
     import sys
 
+    from . import budget as budget_module
+
     command = [
         sys.executable,
         "-m",
@@ -516,9 +518,10 @@ def logic_check(path, arch):
         "--use-bundled-known-bugs",
         "--check-all",
     ]
-    done = subprocess.run(  # nosec B603
-        command, capture_output=True, text=True, timeout=900, check=False
-    )
+    with budget_module.build_check_slot():
+        done = subprocess.run(  # nosec B603
+            command, capture_output=True, text=True, timeout=900, check=False
+        )
     text = done.stdout + done.stderr
 
     def count(pattern):

@@ -405,20 +405,27 @@ def test_a_cancelled_worker_stops_and_an_unstarted_one_is_skipped(tmp_path, monk
 
 class Threads:
     """The driver's pool on one thread of this process, so that a stubbed synthesis is what
-    its worker runs."""
+    its worker runs. The driver makes a pool for each library; they share the thread, so the
+    libraries run one at a time, in the order they were started."""
+
+    thread = ThreadPoolExecutor(1)
 
     def __init__(self, max_workers=None, mp_context=None, initializer=None, initargs=()):
-        self.pool = ThreadPoolExecutor(1, initializer=initializer, initargs=initargs)
+        self.initializer, self.initargs = initializer, initargs
 
     def __enter__(self):
         return self
 
     def __exit__(self, *_):
-        self.pool.shutdown(wait=True)
         return False
 
     def submit(self, function, *arguments):
-        return self.pool.submit(function, *arguments)
+        def call():
+            if self.initializer is not None:
+                self.initializer(*self.initargs)
+            return function(*arguments)
+
+        return Threads.thread.submit(call)
 
 
 def _job(monkeypatch, fail=None, steps=1, after=None):

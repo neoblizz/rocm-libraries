@@ -591,6 +591,17 @@ and gated against the whole architecture. `--coverage-cache DIR` (server and CLI
 matrix on disk, keyed by architecture, toolchain, generator, sources and scorer; a cached
 matrix is reused only if its digest matches and it holds every label and layout of the table.
 
+Zero-shot builds share one CPU budget per server, set with `--cpu-budget N` (the zero-shot
+driver CLI has a worker limit of its own, see `KINTSUGI_ZERO_SHOT.md`). Each library runs in a
+worker process of its own that holds one slot from before it starts until it has exited; the
+libraries expected to take longest start first, and builds running at the same time take
+turns for the free slots. The budget is the CPUs the process may use, capped by the Slurm
+allocation of its task, by the operator's limit, by memory at 512 MB per worker
+(`KINTSUGI_WORKER_MEMORY_MB`; the machine's, the cgroup's and Slurm's limits count) and by the
+open-file limit. A library-free server runs its math libraries, its workers' and the solver on
+one thread each, and TensileLite's build checks take turns. The job records the slots and what
+bound them (`cpu_budget`); they decide when a library runs, not what it holds.
+
 The zero-shot steps after the build are done or checked by the server, each refusing when its
 precondition fails:
 
@@ -910,6 +921,7 @@ Repeating `--report` keeps each report and graph apart in one JSON array.
 | `--always-on JSON` | `mcp` | Always-on settings of every zero-shot build of the session (needs `--library-free`), such as `{"in_process": {"StreamK": 3}, "post_selection": "shipped"}` |
 | `--library-free` | `mcp` | Never read a logic tree or built library: library builds synthesize kernels zero-shot from TensileLite's generator and Origami, under an audit hook that refuses and records such reads (default: `KINTSUGI_LIBRARY_FREE`) |
 | `--require-masks`, `--no-require-masks` | `mcp` | Refuse to start unless `HIP_`, `ROCR_` and `CUDA_VISIBLE_DEVICES` are all `-1` (default: on with `--library-free`) |
+| `--cpu-budget N` | `mcp` | The most CPUs the zero-shot builds of the server use together, one per library being synthesized (default: `KINTSUGI_CPU_BUDGET`, else every CPU the process may use, within its Slurm allocation and its memory) |
 | `--coverage-cache DIR` | `mcp` | Keep the zero-shot problem-type matrix on disk, keyed by architecture, toolchain, generator, sources and scorer (default: `KINTSUGI_COVERAGE_CACHE`, else none) |
 | `--evaluation-root DIR` | `mcp` | A directory, besides the work directory, the evaluation tools may read results and datasets from; repeatable (default: `KINTSUGI_EVALUATION_ROOT`) |
 | `--evaluation-methodology FILE`, `--evaluation-overrides FILE` | `mcp` | The server's own evaluation methodology instead of the shipped default, and entries to change in it (JSON; defaults: `KINTSUGI_EVALUATION_METHODOLOGY`, `KINTSUGI_EVALUATION_OVERRIDES`); a tool call can override further |
@@ -984,6 +996,8 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_LOGIC_ROOT` | The MCP server's logic tree when `--logic-root` is not given (default: this checkout's) |
 | `KINTSUGI_BENCH` | The MCP server's `hipblaslt-bench` when `--bench` is not given (default: on `PATH`) |
 | `KINTSUGI_LIBRARY_FREE` | Any value but empty or `0` starts the MCP server library-free (`--library-free`) |
+| `KINTSUGI_CPU_BUDGET` | The most CPUs zero-shot builds use together (`--cpu-budget`; also caps the worker count of the zero-shot driver CLI) |
+| `KINTSUGI_WORKER_MEMORY_MB` | Memory budgeted per zero-shot worker process when the CPU budget is capped by memory (default 512) |
 | `KINTSUGI_COVERAGE_CACHE` | Directory of the on-disk zero-shot coverage matrix (`--coverage-cache`) |
 | `KINTSUGI_EVALUATION_ROOT` | Directories (`:`-separated) the MCP evaluation tools may read results and datasets from (`--evaluation-root`) |
 | `KINTSUGI_EVALUATION_METHODOLOGY` | A JSON file with the MCP server's own evaluation methodology, instead of the shipped default (`--evaluation-methodology`) |
