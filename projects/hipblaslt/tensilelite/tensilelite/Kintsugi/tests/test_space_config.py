@@ -29,7 +29,7 @@ from ..logic_loader import _toolchain
 from ..space import activate_config, region
 from ..space.activate import _plain, activate
 from ..space.catalog import CONTAINERS, FieldIndex
-from ..space.config import MI_REFUSED, permutation, permutations_at
+from ..space.config import MI_REFUSED, permutations_at
 from ..space.schema import (
     CONFIG,
     ORIGINS,
@@ -155,10 +155,10 @@ def test_permutation_n_is_the_generators_permutation_n(runs):
     for name, run in runs.items():
         step = run["step"]
         for ordinal, fork in enumerate(run["forks"]):
-            chosen, _ = permutation(step.forkParams, step.paramGroups, ordinal)
+            _, chosen = permutations_at(step.forkParams, step.paramGroups, [ordinal])[ordinal]
             assert list(chosen.items()) == list(fork.items()), (name, ordinal)
         with pytest.raises(ValueError, match="no permutation"):
-            permutation(step.forkParams, step.paramGroups, len(run["forks"]))
+            permutations_at(step.forkParams, step.paramGroups, [len(run["forks"])])
 
 
 @pytest.mark.parametrize("case", list(CASES))
