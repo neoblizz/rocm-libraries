@@ -1,106 +1,327 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The sizes a zero-shot library is chosen and verified on: no size is known in advance.
+"""The packed GEMMs a zero-shot library is chosen and tested on.
 
-``sobol`` draws scrambled Sobol points in (log M, log N, log K) over the practical box, so every
-octave of every dimension is sampled evenly. ``boundary_strata`` adds the sizes where a GEMM
-changes behaviour: M or N below a tile or a vector width, prime and unaligned dimensions,
-CU-starved long K, short K, skinny outputs and large compute-bound squares. Each size carries
-the regime it falls in (``regime``): the aspect of its output, its arithmetic intensity against
-the device's ridge point and whether a reference tile saturates the device's CUs.
+Scrambled Sobol and Halton points propose sizes in log M, N, K and batch. The same domain
+limits apply to those proposals, local refinement and the post-freeze challenge. K = 0 is a
+stratum of its own: the runtime still dispatches a kernel for the epilogue.
 """
 
 from __future__ import annotations
 
+import copy
+import itertools
 import math
+import os
 
 import numpy as np
 
-BOX = {"m": (1, 32768), "n": (1, 32768), "k": (1, 65536)}
-# Reference tile for the CU-saturation regime (a common square WMMA macro tile).
+from .. import models
+
+AXES = ("m", "n", "k", "batch")
+# hipblasLtMatrixLayoutAttribute_t and problemFitsKernelArgs in rocblaslt_mat_utils.hpp.
+INDEX_MAX = np.iinfo(np.uint32).max
+BATCH_MAX = np.iinfo(np.int32).max
+MEMORY_SETTING = "KINTSUGI_OPERAND_BUDGET_BYTES"
 REFERENCE_TILE = 128
-
-
-def _shape(m, n, k, stratum):
-    return {"m": int(m), "n": int(n), "k": int(k), "batch": 1, "stratum": stratum}
-
-
-def _log_uniform(u, low, high):
-    return int(round(math.exp(math.log(low) + u * (math.log(high) - math.log(low)))))
-
-
-def sobol(count, seed, box=BOX, stratum="sobol"):
-    """``count`` scrambled Sobol sizes, log-uniform over ``box`` (powers of two keep balance)."""
-    from scipy.stats import qmc
-
-    sampler = qmc.Sobol(d=3, scramble=True, seed=seed)
-    points = sampler.random(count)
-    out = []
-    for u_m, u_n, u_k in points:
-        out.append(
-            _shape(
-                _log_uniform(u_m, *box["m"]),
-                _log_uniform(u_n, *box["n"]),
-                _log_uniform(u_k, *box["k"]),
-                stratum,
-            )
-        )
-    return out
-
-
-def halton(count, seed, low, high, stratum):
-    """``count`` scrambled Halton sizes log-uniform in the per-axis ``low``..``high`` box."""
-    from scipy.stats import qmc
-
-    sampler = qmc.Halton(d=3, scramble=True, seed=seed)
-    out = []
-    for point in sampler.random(count):
-        out.append(
-            _shape(*(_log_uniform(u, lo, hi) for u, lo, hi in zip(point, low, high)), stratum)
-        )
-    return out
-
-
-def _primes(low, high, count, rng):
-    found = []
-    while len(found) < count:
-        value = int(rng.integers(low, high))
-        if value > 1 and all(value % p for p in range(2, int(value**0.5) + 1)):
-            found.append(value)
-    return found
-
-
-def boundary_strata(seed, per_stratum=48):
-    """Sizes at the hardware discontinuities, ``per_stratum`` per stratum (Halton draws)."""
-    rng = np.random.default_rng(seed)
-    out = []
-    tiny = [1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33]
-    for index in range(per_stratum):
-        # Every tiny value on both axes (index // len(tiny) varies the partner size).
-        small = tiny[(index // 2) % len(tiny)]
-        big = halton(1, seed + 100 + index, (64, 64, 64), (32768, 32768, 32768), "")[0]
-        out.append(_shape(small, big["n"], big["k"], "tiny_m"))
-        out.append(_shape(big["m"], small, big["k"], "tiny_n"))
-    primes = _primes(2, 16384, 3 * per_stratum, rng)
-    for index in range(per_stratum):
-        out.append(_shape(*primes[3 * index : 3 * index + 3], "prime"))
-    for shape in halton(per_stratum, seed + 1, (65, 65, 65), (16383, 16383, 16383), "unaligned"):
-        shape.update({axis: shape[axis] | 1 for axis in ("m", "n", "k")})
-        out.append(shape)
-    out += halton(per_stratum, seed + 2, (1, 1, 8192), (1024, 1024, 65536), "long_k")
-    out += halton(per_stratum, seed + 3, (1024, 1024, 1), (32768, 32768, 128), "short_k")
-    out += halton(per_stratum, seed + 4, (1, 2048, 256), (64, 32768, 16384), "skinny_m")
-    out += halton(per_stratum, seed + 5, (2048, 1, 256), (32768, 64, 16384), "skinny_n")
-    for shape in halton(per_stratum, seed + 6, (2048, 1, 1), (16384, 1, 1), "large_square"):
-        side = shape["m"]
-        k = int(side * (0.5 + rng.random()))
-        out.append(_shape(side, side, k, "large_square"))
-    return out
+# An axis is large above its edge. The edges separate strata and never bound the domain.
+LARGE_EDGE = {"m": 32768, "n": 32768, "k": 65536, "batch": 1}
+# One stratum for every set of large axes; the other axes stay small.
+LARGE = {
+    "large_" + "_".join(beyond): beyond
+    for count in range(1, len(AXES) + 1)
+    for beyond in itertools.combinations(AXES, count)
+}
+EPILOGUE_ONLY = "epilogue_only"
+STRATA = (
+    "tiny_m",
+    "tiny_n",
+    "prime",
+    "unaligned",
+    "long_k",
+    "short_k",
+    "skinny_m",
+    "skinny_n",
+    "large_square",
+    *LARGE,
+    "batch_saturation",
+    EPILOGUE_ONLY,
+)
 
 
 def key(shape):
-    return (shape["m"], shape["n"], shape["k"], shape.get("batch", 1))
+    return (shape["m"], shape["n"], shape["k"], shape["batch"])
+
+
+def _budget(profile):
+    """``(bytes, source)`` the operands may use: the recorded setting, else the device memory
+    of the scorer's profile. ValueError naming both when neither exists."""
+    device = getattr(profile, "device", profile)
+    capacity = device.get("totalGlobalMem")
+    setting = os.environ.get(MEMORY_SETTING)
+    if setting is None and capacity is None:
+        raise ValueError(
+            "no operand memory budget: the scorer profile reports no device memory "
+            f"(totalGlobalMem); set {MEMORY_SETTING} to the bytes the operands may use"
+        )
+    if setting is None:
+        budget, source = capacity, "Origami hardware profile (HIP totalGlobalMem)"
+    else:
+        if not setting.isdecimal():
+            raise ValueError(f"{MEMORY_SETTING} must be a positive number of bytes")
+        budget, source = int(setting), MEMORY_SETTING
+        if capacity is not None and budget > capacity:
+            raise ValueError(f"{MEMORY_SETTING} exceeds the device's totalGlobalMem")
+    if type(budget) is not int or budget <= 0:
+        raise ValueError(f"invalid operand budget from {source}")
+    return budget, source
+
+
+def operand_bytes(shape, domain):
+    """Allocation for packed A, B and D (C aliases D), rounding each buffer up to a byte."""
+    m, n, k, batch = key(shape)
+    bits = domain["memory"]["element_bits"]
+    return (
+        (m * k * batch * bits["a"] + 7) // 8
+        + (k * n * batch * bits["b"] + 7) // 8
+        + (m * n * batch * bits["d"] + 7) // 8
+    )
+
+
+def outside_reason(shape, domain):
+    """Why a packed problem is outside a live or recorded domain, or None if it fits."""
+    for axis in AXES:
+        lo, hi = domain["box"][axis]
+        value = shape.get(axis)
+        if axis == "k" and type(value) is int and value == 0 and EPILOGUE_ONLY in domain:
+            continue
+        if type(value) is not int or not lo <= value <= hi:
+            return f"{axis} outside [{lo}, {hi}]"
+    m, n, k, batch = key(shape)
+    if batch > 1 and max(m * k, k * n, m * n) > domain["index"]["stride_max"]:
+        return "packed batch stride exceeds the kernel index limit"
+    if operand_bytes(shape, domain) > domain["memory"]["budget_bytes"]:
+        return "packed operands exceed the memory budget"
+    for name, value in (domain.get("caps") or {}).items():
+        used = batch * (m * n * k if name == "max_mnk" else m * k + k * n + m * n)
+        if used > value:
+            return f"exceeds the {name} cap"
+    return None
+
+
+def _upper(domain, minimum, axis, high):
+    """Largest feasible value on one axis, holding the others at their minima."""
+    lo, hi = minimum[axis], min(high, domain["box"][axis][1])
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if outside_reason({**minimum, axis: mid}, domain):
+            hi = mid - 1
+        else:
+            lo = mid
+    return lo
+
+
+def domain(arch, label, *, profile=None):
+    """JSON-ready sampling limits for a coverage label or resolved storage ``models.Types``.
+
+    Each interval is the projection onto one axis. Use ``outside_reason`` for joint limits.
+    Pass the scorer's selected profile in synthesis. A request can query it by arch and label.
+    """
+    if isinstance(label, str):
+        from . import coverage
+
+        types = models.Types.of(coverage.fields(label))
+    else:
+        types = label
+    if profile is None:
+        from . import scoring
+
+        module, _ = scoring.native_module()
+        # A scorer without device selection reports the architecture's hardware profile.
+        resolve = getattr(scoring, "profile", None)
+        profile = resolve(module, arch) if resolve else module.hardware_profile(arch)
+    cus = getattr(profile, "hardware", profile).get("N_CU")
+    if type(cus) is not int or cus <= 0:
+        raise ValueError(f"invalid Origami compute-unit count for {arch}")
+    budget, source = _budget(profile)
+    bits = {name: int(8 * models.TYPE_BYTES[getattr(types, name)]) for name in ("a", "b", "d")}
+    box = {axis: [1, BATCH_MAX if axis == "batch" else INDEX_MAX] for axis in AXES}
+    result = {
+        "box": box,
+        "index": {
+            "dimension_max": INDEX_MAX,
+            "stride_max": INDEX_MAX,
+            "batch_max": BATCH_MAX,
+            "source": "hipblasLtMatrixLayoutAttribute_t (strides apply for batch > 1)",
+        },
+        "memory": {
+            "budget_bytes": budget,
+            "source": source,
+            "element_bits": bits,
+            "rule": "packed A, B and D (C = D), ceil(batch * elements * bits / 8) per buffer",
+        },
+        "compute_units": cus,
+        "compute_units_source": "Origami hardware.N_CU",
+        EPILOGUE_ONLY: {
+            "k": 0,
+            "rule": "K = 0 with M, N and batch inside the box: A and B are empty",
+            "source": "rocblaslt_matmul argument checks: K = 0 is not a quick return; "
+            "M = 0 and batch = 0 return before a kernel is selected",
+        },
+    }
+    if outside_reason(dict.fromkeys(AXES, 1), result):
+        raise ValueError("operand budget cannot hold a 1x1x1 GEMM")
+    return _project(result)
+
+
+def _project(domain):
+    unit = dict.fromkeys(AXES, 1)
+    for axis in AXES:
+        domain["box"][axis][1] = _upper(domain, unit, axis, domain["box"][axis][1])
+    return domain
+
+
+def capped(domain, **caps):
+    """``domain`` with joint caps on M*N*K*batch (``max_mnk``) and on the element count of
+    A, B and D (``max_elements``), so that a sampler draws inside them."""
+    unknown = set(caps) - {"max_mnk", "max_elements"}
+    if unknown:
+        raise ValueError(f"unknown caps {sorted(unknown)}")
+    result = copy.deepcopy(domain)
+    result["caps"] = caps
+    if outside_reason(dict.fromkeys(AXES, 1), result):
+        raise ValueError("the caps cannot hold a 1x1x1 GEMM")
+    return _project(result)
+
+
+def _sample(sampler, count, low, high, domain, stratum, adjust=None):
+    """Reject over-budget points instead of clamping them onto a limit."""
+    if not count:
+        return []
+    start = np.log(low)
+    span = np.log(high) - start
+    block = 1 << (max(32, count) - 1).bit_length()
+    out = []
+    # Bound retries for tiny budgets. Keep Sobol draws in power-of-two blocks.
+    for _ in range(128):
+        points = sampler.random(block)
+        values = np.rint(np.exp(start + points * span)).astype(np.int64).tolist()
+        for axes in values:
+            shape = dict(zip(AXES, axes), stratum=stratum)
+            if adjust:
+                adjust(shape)
+            if outside_reason(shape, domain) is None:
+                out.append(shape)
+                if len(out) == count:
+                    return dedupe(out)
+    raise ValueError(f"{stratum}: only {len(out)} of {count} proposals fit the shape domain")
+
+
+def sobol(count, seed, domain, stratum="sobol"):
+    """Scrambled log-uniform proposals over all four axes, conditioned on the joint limits."""
+    from scipy.stats import qmc
+
+    low, high = zip(*(domain["box"][axis] for axis in AXES))
+    return _sample(qmc.Sobol(d=4, scramble=True, seed=seed), count, low, high, domain, stratum)
+
+
+def _prime(high, rng):
+    while True:
+        value = int(rng.integers(2, high + 1))
+        if all(value % p for p in range(2, math.isqrt(value) + 1)):
+            return value
+
+
+def boundary_strata(seed, per_stratum, domain, *, excluded=None):
+    """Scrambled Halton strata. Report any infeasible strata at their lower bounds."""
+    from scipy.stats import qmc
+
+    if not per_stratum:
+        return []
+    rng = np.random.default_rng(seed)
+    out = []
+    box = domain["box"]
+    k = box["k"][1]
+    cus = domain["compute_units"]
+
+    def draw(name, offset, low, high, adjust=None, *, count=per_stratum):
+        minimum = dict(zip(AXES, low))
+        reason = outside_reason(minimum, domain)
+        if reason:
+            if excluded is not None:
+                excluded[name] = reason
+            return []
+        limits = [_upper(domain, minimum, axis, hi) for axis, hi in zip(AXES, high)]
+        sampler = qmc.Halton(d=4, scramble=True, seed=seed + offset)
+        try:
+            return _sample(sampler, count, low, limits, domain, name, adjust)
+        except ValueError as error:
+            if excluded is None:
+                raise
+            excluded[name] = str(error)
+            return []
+
+    tiny = (1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33)
+    for axis, name in enumerate(("tiny_m", "tiny_n")):
+        # Condition the partner sizes on the actual tiny dimension before testing the budget.
+        for index, value in enumerate(tiny[:per_stratum]):
+            low, high = [64, 64, 64, 1], [32768, 32768, 32768, cus]
+            low[axis] = high[axis] = value
+            count = len(range(index, per_stratum, len(tiny)))
+            partners = draw(name, 100 + 2 * index + axis, low, high, count=count)
+            if not partners:
+                if index and excluded is not None:
+                    excluded[f"{name} >= {value}"] = excluded.pop(name)
+                break
+            out += partners
+
+    memory = domain["memory"]
+    prime_max = min(
+        16383, math.isqrt(8 * memory["budget_bytes"] // sum(memory["element_bits"].values()))
+    )
+
+    def primes(shape):
+        for axis in ("m", "n", "k"):
+            shape[axis] = _prime(prime_max, rng)
+
+    def odd(shape):
+        for axis in ("m", "n", "k"):
+            shape[axis] |= 1
+
+    def square(shape):
+        side = shape["n"] = shape["m"]
+        shape["k"] = side // 2
+        limit = _upper(domain, shape, "k", 3 * side // 2)
+        shape["k"] = int(rng.integers(side // 2, limit + 1))
+
+    out += draw("prime", 0, (2, 2, 2, 1), (2, 2, 2, 1), primes)
+    out += draw("unaligned", 1, (65, 65, 65, 1), (16383, 16383, 16383, cus), odd)
+    out += draw("long_k", 2, (1, 1, 8192, 1), (1024, 1024, 65536, cus))
+    out += draw("short_k", 3, (1024, 1024, 1, 1), (32768, 32768, 128, cus))
+    out += draw("skinny_m", 4, (1, 2048, 256, 1), (64, 32768, 16384, cus))
+    out += draw("skinny_n", 5, (2048, 1, 256, 1), (32768, 64, 16384, cus))
+    out += draw("large_square", 6, (2048, 2048, 1024, 1), (16384, 2048, 1024, 1), square)
+
+    t = REFERENCE_TILE
+    small = {"m": t, "n": t, "k": t, "batch": 1}
+    for offset, (name, beyond) in enumerate(LARGE.items(), 7):
+        low = [LARGE_EDGE[axis] + 1 if axis in beyond else 1 for axis in AXES]
+        high = [box[axis][1] if axis in beyond else small[axis] for axis in AXES]
+        out += draw(name, offset, low, high)
+    offset = 7 + len(LARGE)
+    out += draw("batch_saturation", offset, (1, 1, 1, max(1, cus - 1)), (t, t, k, cus + 1))
+    if EPILOGUE_ONLY in domain:
+        out += draw(
+            EPILOGUE_ONLY,
+            offset + 1,
+            (1, 1, 1, 1),
+            (LARGE_EDGE["m"], LARGE_EDGE["n"], 1, cus),
+            lambda shape: shape.update(k=0),
+        )
+    elif excluded is not None:
+        excluded[EPILOGUE_ONLY] = "the recorded domain has no K = 0"
+    return dedupe(out)
 
 
 def exclude(shapes, reserved):
@@ -109,29 +330,43 @@ def exclude(shapes, reserved):
     return [shape for shape in shapes if key(shape) not in taken]
 
 
+def refinements(base, domain):
+    """One-axis neighbours, including the joint limit with the other three axes fixed."""
+    for axis in AXES:
+        lo, hi = domain["box"][axis]
+        if axis == "k" and EPILOGUE_ONLY in domain:
+            lo = 0
+        hi = _upper(domain, base, axis, hi)
+        value = base[axis]
+        nearby = [value - 1, value + 1]
+        for scale in (0.5, 0.2, 0.05):
+            nearby.extend(round(value * math.exp(sign * scale)) for sign in (-1, 1))
+        for candidate in nearby:
+            yield {**base, axis: min(hi, max(lo, candidate)), "stratum": "adversarial-refine"}
+
+
 def dedupe(shapes):
     seen, out = set(), []
     for shape in shapes:
-        key = (shape["m"], shape["n"], shape["k"], shape["batch"])
-        if key not in seen:
-            seen.add(key)
+        size = key(shape)
+        if size not in seen:
+            seen.add(size)
             out.append(shape)
     return out
 
 
 def regime(shape, ridge):
-    """``aspect/intensity/saturation`` of a size; ``ridge`` is the device's flop-per-byte ridge."""
-    m, n, k = shape["m"], shape["n"], shape["k"]
-    ratio = math.log2(max(m, 1) / max(n, 1))
+    """Aspect, arithmetic intensity, batch class and reference-tile saturation."""
+    m, n, k, batch = key(shape)
+    ratio = math.log2(m / n)
     aspect = "tall" if ratio > 2 else "wide" if ratio < -2 else "balanced"
-    flops = 2.0 * m * n * k
-    traffic = shape.get("bytes") or (m * k + k * n + m * n) * 2.0
-    intensity = flops / traffic
+    intensity = 2.0 * m * n * k * batch / shape["bytes"]
     level = "memory" if intensity < ridge / 4 else "compute" if intensity >= ridge else "mixed"
-    tiles = math.ceil(m / REFERENCE_TILE) * math.ceil(n / REFERENCE_TILE)
-    saturation = "saturated" if tiles >= shape.get("cus", 64) else "starved"
-    return f"{aspect}/{level}/{saturation}"
+    tiles = math.ceil(m / REFERENCE_TILE) * math.ceil(n / REFERENCE_TILE) * batch
+    saturation = "saturated" if tiles >= shape["cus"] else "starved"
+    grouping = "single" if batch == 1 else "batched"
+    return f"{aspect}/{level}/{grouping}/{saturation}"
 
 
 def to_problems(shapes):
-    return [{key: shape[key] for key in ("m", "n", "k", "batch")} for shape in shapes]
+    return [{axis: shape[axis] for axis in AXES} for shape in shapes]

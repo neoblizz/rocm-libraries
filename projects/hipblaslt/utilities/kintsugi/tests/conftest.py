@@ -1,13 +1,17 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Resolve the browser the optional page tests launch.
+"""Shared test setup: the operand budget of zero-shot sizes, and the browser of page tests.
+
+Every test runs with a recorded operand budget (``operand_budget``).
+
+Resolve the browser the optional page tests launch.
 
 ``KINTSUGI_CHROMIUM`` names a Chromium executable, or is exactly ``1`` to ask for the
 browser Playwright installed: its Chromium if present, else its headless shell. The
 browser tests stay skipped while the variable is unset. A named executable that does not
 exist is an error, never replaced by another browser. Nothing is resolved, and the
-environment is never changed, until a browser test asks for the executable.
+browser variable is never changed, until a browser test asks for the executable.
 """
 
 import functools
@@ -18,6 +22,18 @@ import pytest
 
 VARIABLE = "KINTSUGI_CHROMIUM"
 AUTOMATIC = "1"
+
+
+@pytest.fixture(autouse=True)
+def operand_budget(monkeypatch):
+    """Record a 16 GiB operand budget for the test.
+
+    Zero-shot synthesis assumes no device memory (``shapes.domain``), and the scorer the tests
+    run with reports none, so a test that synthesizes needs the recorded setting.
+    """
+    from kintsugi.advisor.zeroshot import shapes
+
+    monkeypatch.setenv(shapes.MEMORY_SETTING, str(16 << 30))
 
 
 def _playwright_executable() -> str:
