@@ -621,6 +621,18 @@ def test_negative_flags_match_only_labels_without_the_feature(server):
     assert result["scope"]["constraints"]["scale_ab"] is False
 
 
+def test_a_stated_name_without_a_field_cannot_start_a_job(server, monkeypatch):
+    read = spec._read
+
+    def reader(text, request, **options):
+        read(text, request, **options).stated.append("duration")
+        return request
+
+    monkeypatch.setattr(spec, "_read", reader)
+    questions = refused(server, "duration", description="fp16 library")
+    assert "no selector" in questions[0]
+
+
 def test_a_new_argument_without_a_consumer_cannot_start_a_job(server, monkeypatch):
     for schema in (
         tools.REQUEST_PROPERTIES,

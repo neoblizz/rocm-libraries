@@ -256,7 +256,8 @@ class Request:
         """The values marked before finish filled in the defaults."""
         values = {**vars(self), **self.problem_fields, "description": self.text}
         values.update({key: getattr(self.spec, attr) for key, attr in SPEC_FIELDS.items()})
-        return {key: values[key] for key in self.stated if key in values}
+        # A stated name without a field of its own is still a constraint.
+        return {key: values.get(key, True) for key in self.stated}
 
     def mark_stated(self):
         """Include values read from prose and explicit arguments equal to a default."""
