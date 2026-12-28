@@ -24,3 +24,9 @@ def extension(path, name):
         loader.exec_module(module)
         _EXTENSIONS[key] = module
     return _EXTENSIONS[key]
+
+
+def is_type_field(key):
+    """Whether a problem-type key holds a data type, by the rule the scorer module applies:
+    every such field must hold ids of TensileLite's type table, read by a ranking or not."""
+    return "DataType" in key or key == "F32XdlMathOp"

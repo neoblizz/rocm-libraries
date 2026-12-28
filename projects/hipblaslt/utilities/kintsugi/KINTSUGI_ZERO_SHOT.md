@@ -177,7 +177,8 @@ Other components:
 - `shared/origami/edit_delta/bindings.cpp`: the native `_origami_edit_delta` module beside the
   `origami-score` executable. It exports `architectures`, `reference_devices`, `profile`,
   `runtime_profile_source`, `instructions`, `rank_latency` (whose result carries an `mi_known`
-  field), `rank_order`, `rank_picks`, `selection_refusals` and `RANK_PARITY = 4`; `make_hardware` and `make_runtime_config` are internal
+  field), `rank_order`, `rank_picks`, `selection_refusals`, `data_types`, `rank_inputs` and
+  `RANK_PARITY = 5`; `make_hardware` and `make_runtime_config` are internal
   C++ helpers. `shared/origami/edit_delta/devices.json` holds the reference device records.
 - `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4285–4302`: the MAC
   thread-tile/vector-width rule (§7, C5).
@@ -439,6 +440,12 @@ least one layout is served:
 A gap now names its cause: the shape `choose_mode` took, or what Origami's profile answered for each
 shape TensileLite derives.
 
+**Recomputed after the MX scorer inputs** (gfx950): 43 served, 0 gaps, 41 inconclusive, 51 excluded,
+179 required pairs, FAIL. The six fp4×f8 and f8×fp4 labels are now scored (16×16×128, with the 4-bit
+or 8-bit instruction type of operand A) and read `served` as plain libraries; whether hipBLASLt's API
+requests a plain 4-bit GEMM is not decided by the scorer. The 41 inconclusive labels are unchanged:
+they fail in TensileLite's validation, `LocalRead` codegen or the assembler before any score.
+
 **Forms probed** (CPU, generator plus assembler):
 `python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH --variants --workers N --output probe.json`
 writes the counts per status and class (`variants.counts`, `variants.classes`). Findings on gfx1201,
@@ -576,7 +583,9 @@ type is synthesized without the epilogue, and the patterns are attached after se
   in `coverage.mi_shapes` **[changed by `0600323`; originally only the four]**.
 - Each shape is derived on a 2×2-wave probe and probed with Origami at 1024³.
 - **MI** wins at the first shape that is TensileLite-legal and that Origami scores with `mi_known`, meaning
-  the instruction is in Origami's hardware profile for the type.
+  the instruction is in Origami's hardware profile for the type. The instruction type is operand A's
+  MAC type, as at run time, so a 4- or 6-bit A asks for the 4- or 6-bit instruction. The result
+  records the operand, storage and MX block fields the scorer was given (`scorer_inputs`).
 - Otherwise the mode is **MAC** (vector FMA).
 - `mi_known` exists because TensileLite derives `[16,16,4,1]` for fp32 on gfx1201, while Origami would
   score it with a placeholder latency.
@@ -1017,10 +1026,12 @@ MI cases. The binding now has:
 - the launch policy the runtime passes into ranking with the problem (`PredictionLibrary.hpp`), set
   on the profile;
 - the Python entry points `profile`, `rank_latency`, `rank_order` (calls `origami::rank_configs`),
-  `rank_picks`, `selection_refusals`, `selection_tokens` and `RANK_PARITY = 4`.
+  `rank_picks`, `selection_refusals`, `selection_tokens`, `data_types`, `rank_inputs` and
+  `RANK_PARITY = 5`.
 
 `scoring.native_module` loads the first sorted `_origami_edit_delta*.so` beside the `KINTSUGI_SCORER`
-executable and refuses it unless `RANK_PARITY ≥ 4` and the profile entry points exist (finding M7).
+executable and refuses it unless `RANK_PARITY ≥ 5` and the profile and type-table entry points exist
+(finding M7).
 `scoring.probe_native` builds the architecture's profile and ranks one kernel of the first matrix
 instruction the profile lists, requiring status `ok` and `mi_known`. Its `detail` is the reason for
 that architecture: no scorer, an older module, a name Origami does not have, no device record, a
@@ -1039,6 +1050,36 @@ file of its own and the binding and Python cannot disagree:
 A caller may state another policy (`scoring.profile(..., policy=...)`); the job records the one used.
 The summation-order flag reaches Origami's latency (Stream-K grids) through the binding, and it selects
 the runtime's filter.
+
+**Scorer inputs.** The binding joins TensileLite's type table (rocisa's `DataType`, included at build
+time) to Origami's by name, so every type id converts to the Origami type of that name: the 4- and
+6-bit floats, int4, the complex and integer types, and the mixed 8-bit pairs split into operand A's
+and B's type. The two MX scale types (`E8`, `E5M3`) have no Origami type: as an operand type they
+are refused by name. Every type field of a problem type (any key that names a data type, a list
+field per element) must hold an id of the table, whether or not a ranking reads the field; anything
+else is refused with the field's name (`unsupported data type: …`). `data_types()` lists the table.
+The problem Origami ranks is built from the same fields as the runtime's (`PredictionLibrary.hpp`):
+the tensors' types (`DataTypeA`, `DataTypeB`, `DestDataType`), the MAC type of A as the instruction
+type (`XFloat32` for TF32), the layout, the size, the MX block sizes and the launch policy.
+`rank_inputs` returns every field of that problem and of the config, and
+`tests/test_scorer_inputs.py` compares them with the fields the runtime's sources fill, one by one,
+and converts every operand pair of TensileLite's GEMM type catalog in both operand orders.
+
+**MX blocks.** The problem type's `MXBlockA` and `MXBlockB` reach Origami's `a_mx_block_size` and
+`b_mx_block_size` as integers along K (`scoring.capability` first applies TensileLite's own
+`normalizeMXBlockTile` to the tile form). The Prediction library now forwards the problem's block
+sizes into its ranking problem as well (`PredictionLibrary.hpp`; both were literal zeros), so the
+replay and the runtime rank the same problem. That host change is not built or run here (§9.2).
+Whether a block size changes a score is measured, not assumed: `scoring.capability(arch,
+problem_type)` ranks its probe kernel with and without each block at four sizes and reports
+`read_by_the_score` per block, and lists a block the latency does not move with under
+`not_modelled`. On every reference device today no block size moves the ranking latency: the
+ranking carries the sizes, and Origami's latency does not yet cost them. Origami's problem has no
+input for the scale type (`DataTypeMXSA/B`), the block's free extent (`MXBlockFreeA/B`) or the scale
+layout (`MXScaleFormat`): `capability` lists them as not modelled too. `capability` also answers, by
+probing the scorer, whether an operand pair can be scored on an architecture, with the scorer's
+reason when it cannot. The edit scorer scores 4- and 6-bit operands with the analytical model;
+Formocast sizes operands in whole bytes and refuses them.
 
 **Selection filter** (`RuntimeScorer.admits`). The Prediction library keeps a kernel for a problem when
 its problem predicates hold, and under uniform summation order also when its task predicates hold and
@@ -2096,7 +2137,8 @@ capability fields and `coverage.covered` below instead.
 **Step 2. Build the scorer at the same commit.** Configure `shared/origami` with CMake and
 `-DORIGAMI_BUILD_EDIT_DELTA_CLI=ON`. Point `KINTSUGI_SCORER` at the `origami-score` executable;
 `native_module` loads the first sorted `_origami_edit_delta*.so` beside it and refuses one older than
-`RANK_PARITY = 4`.
+`RANK_PARITY = 5`. The scorer build reads TensileLite's type table from
+`projects/hipblaslt/tensilelite/rocisa` (`-DORIGAMI_TENSILELITE_ROCISA_DIR` elsewhere).
 
 **Step 3. Probe coverage first.**
 
@@ -2752,6 +2794,13 @@ synchronously, which takes minutes on gfx1201.
   output type), a rejection that names another target, or a parameter the probe's kernels do not
   set. None of these proves the form unsupported, so every probed target has unresolved forms and
   `architecture_complete` is false on each.
+- **MX block sizes are carried, not costed.** The Prediction library now passes the problem's MX
+  block sizes into its ranking problem and the replay passes the same two, but on every reference
+  device the ranking latency is the same with and without them (`scoring.capability` measures it).
+  The host change is not built here and no device has run it: it needs a hipBLASLt build and a GPU
+  comparison of dispatch with and without it. The learned re-rank already leaves MX problems out by
+  the problem's own block sizes, so the change does not move which problems it accepts. Scale type,
+  free block extent and scale layout have no cost in Origami.
 - **Library-free** is enforced by a Python audit hook. Native code is checked only by an external strace
   (reviewed by `attest`, which the operator must run), and there is no sandbox. `chmod a-w` is not
   tamper-proof: the owner can undo it, and the hashes are what verify.
@@ -2884,12 +2933,13 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
   `_zero_shot_types`, `type_coverage`, `_always_on_schema`, `_always_on_capabilities`; `Server(always_on=)`
   and `--always-on`.
 - `shared/origami/edit_delta/bindings.cpp`: Python entry points `architectures`, `reference_devices`,
-  `profile`, `runtime_profile_source`, `instructions`, `rank_latency` (result field `mi_known`),
-  `rank_order`, `rank_picks`, `selection_refusals`, `RANK_PARITY`; internal helpers `make_hardware`,
-  `make_runtime_config`.
+  `profile`, `runtime_profile_source`, `instructions`, `data_types`, `rank_latency` (result field
+  `mi_known`), `rank_order`, `rank_picks`, `selection_refusals`, `rank_inputs`, `RANK_PARITY`;
+  internal helpers `make_hardware`, `make_runtime_config`, `type_table`.
   `edit_delta/devices.json`: the reference device records.
 - `advisor/zeroshot/scoring.py`: `profile`, `probe_native`, `probe_all`, `loader_record`,
-  `RuntimeScorer.admits` and `RuntimeScorer.picks`.
+  `RuntimeScorer.admits`, `RuntimeScorer.picks`, `RuntimeScorer.inputs`, `data_types`,
+  `problem_type_of` and `capability`.
 - `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4285–4302`: the C5 rule.
 - Tests: `tests/test_zeroshot.py`, `tests/test_coverage.py`, `tests/test_always_on.py`.
 

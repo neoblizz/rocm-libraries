@@ -36,7 +36,7 @@ from pathlib import Path
 from tensilelite.Kintsugi.space import evidence as records
 from tensilelite.Kintsugi.space.schema import decode_column, require, untyped
 
-from ..native import extension
+from ..native import extension, is_type_field
 
 MODULE = "_origami_edit_delta"
 PRODUCER = "origami"
@@ -76,9 +76,13 @@ DATA_TYPES = {
     "BFloat8": 16,
     "Float8BFloat8": 17,
     "BFloat8Float8": 18,
+    "Float6": 19,
+    "BFloat6": 20,
+    "Float4": 21,
+    "E8": 22,
+    "E5M3": 23,
+    "Int4": 24,
 }
-TYPE_CODES = ("DataType", "DataTypeA", "DataTypeB", "MacDataTypeA", "MacDataTypeB")
-TYPE_CODES += ("DestDataType", "F32XdlMathOp", "ComputeDataType")
 
 # What the scorer's ``make_config`` and ``make_problem`` read: (input, key, required).
 # A test parses the binding's own source and fails when this list differs from it.
@@ -138,6 +142,8 @@ MODEL_INPUTS = (
     ("type", "MacDataTypeB", False),
     ("type", "DestDataType", False),
     ("type", "F32XdlMathOp", False),
+    ("type", "MXBlockA", False),
+    ("type", "MXBlockB", False),
     ("type", "SwizzleTensorA", False),
     ("type", "SwizzleTensorB", False),
 )
@@ -233,9 +239,10 @@ def _body(source: str, function: str) -> str | None:
 def manifest(source: str) -> set[tuple[str, str]]:
     """The keys a binding's ``make_config`` and ``make_problem`` read, from its C++ source.
 
-    ``solution["X"]`` and ``field(solution, "X"...)`` read the kernel; ``type[...]`` the
-    problem type. The ``check_compute_units`` helper reads ``CUCount``. Whitespace and
-    namespace qualifiers (``ns::field( solution , "X")``) do not hide a read.
+    ``solution["X"]`` and ``field(solution, "X"...)`` read the kernel; ``type[...]``,
+    ``field(type, ...)`` and ``mx_block(type, ...)`` the problem type. The
+    ``check_compute_units`` helper reads ``CUCount``. Whitespace and namespace qualifiers
+    (``ns::field( solution , "X")``) do not hide a read.
     """
     found = set()
     for function in ("make_problem", "make_config", "check_compute_units"):
@@ -243,7 +250,7 @@ def manifest(source: str) -> set[tuple[str, str]]:
         require(body is not None, f"the binding has no {function}")
         for name in ("solution", "type"):
             subscript = rf'\b{name}\s*\[\s*"([^"]+)"\s*\]'
-            call = rf'{_QUALIFIED}\bfield\s*\(\s*{name}\s*,\s*"([^"]+)"'
+            call = rf'{_QUALIFIED}\b(?:field|mx_block)\s*\(\s*{name}\s*,\s*"([^"]+)"'
             for pattern in (subscript, call):
                 for key in re.findall(pattern, body):
                     found.add((name, key))
@@ -376,9 +383,15 @@ def inputs(values: Mapping[str, object], cu_count=None) -> tuple[dict, dict, lis
         used.append(name)
     if "_GlobalAccumulation" in solution:
         solution["_GlobalAccumulation"] = ACCUMULATION.get(solution["_GlobalAccumulation"])
-    for key in TYPE_CODES:
-        if isinstance(kind.get(key), str):
-            kind[key] = DATA_TYPES.get(kind[key], -1)
+    # Every type field goes to the scorer as an id; a name the table lacks becomes -1, which
+    # the scorer refuses by the field's name.
+    for key, value in kind.items():
+        if not is_type_field(key):
+            continue
+        if isinstance(value, str):
+            kind[key] = DATA_TYPES.get(value, -1)
+        elif isinstance(value, (list, tuple)):
+            kind[key] = [DATA_TYPES.get(v, -1) if isinstance(v, str) else v for v in value]
     if solution.get("CUCount") is None:
         solution["CUCount"] = cu_count
     return solution, kind, sorted(used)
