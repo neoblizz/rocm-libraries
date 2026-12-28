@@ -1,31 +1,32 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""MX block scaling and 4-/6-bit inputs: every case of an architecture, one verdict per stage.
+"""Give every MX block-scaled or 4-/6-bit GEMM request of an architecture one verdict per stage.
 
 A *case* is one request class hipBLASLt can receive: a problem type of TensileLite's typed-GEMM
-table whose inputs are MX matrix classes, a layout, a block scale mode (or none) on A and on B,
-and a storage order on A and on B. The axes come from their owners:
+table with an MX matrix class input, a layout, a block scale mode (or none) on A and on B, and
+a storage order on A and on B. The axes come from their owners:
 
 - operand types, scale types: ``SolutionStructs/Validators/MXScaleFormat.py`` and the typed-GEMM
   table (``coverage.candidates``);
 - scale formats (the layout a kernel reads): ``ValidParameters["MXScaleFormat"]`` with the ids
   of ``Contractions.MX_SCALE_FORMAT_IDS``;
-- scale modes (scale type, block size, layout need), storage orders and the type map: the
-  hipBLASLt API sources, copied in ``API`` and pinned to them by ``api_tables`` in the tests
-  (the server may run without the sources);
+- scale modes (scale type, block size, layout need), storage orders, the type map, backend
+  routing and the bench client's argument checks: the hipBLASLt sources, copied in
+  ``mx_api.json`` (``API``) because the server may run without them; ``api_tables`` re-derives
+  the copy and the tests compare;
 - the free block: hipBLASLt never passes one, so a 2D scale tile is no request (``FREE_BLOCK``).
 
 ``verdict`` gives a case one verdict per stage (``STAGES``): API and backend routing, generation
 (TensileLite derives a kernel whose scale layout the scale modes can use), assembly, scoring
-(the scorer build ranks the kernel: a probe), loader, publication (the artifact gate accepts
-the file as this case) and launch (a GPU stage: never run here, reported with its command).
-The generation stage keeps every recipe it tried and the generator's words for each refusal.
-A kernel constraint is a ``RULES`` entry the generator itself demanded for the probe kernel.
+(the scorer build takes the operands and blocks and ranks the kernel: a probe), loader,
+publication (the artifact gate accepts the file as this case) and launch (a GPU stage: never
+run here, reported with the request that would establish it). The generation stage keeps every
+kernel it tried with the generator's words for each refusal.
 
-A case whose CPU stages all pass is ``served``: ``plan`` turns it into the problem type, pins,
-probe kernel and size lattice ``synth.synthesize`` builds its library from. ``section`` is the
-MX part of the coverage report and job gate.
+A case is ``served`` when every CPU stage passes: ``plan`` then gives the problem fields,
+parameters, probe kernel and size lattice ``synth.synthesize`` builds its library from.
+``section`` is the MX part of the coverage report and job gate.
 """
 
 from __future__ import annotations
@@ -35,16 +36,18 @@ import collections
 import functools
 import hashlib
 import json
+import multiprocessing
 import os
 import re
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import coverage
 
-SCHEMA = "kintsugi.mx-coverage/1"
+SCHEMA = "kintsugi.mx-coverage/2"
 STAGES = ("api", "generation", "assembly", "scoring", "loader", "publication", "launch")
 CPU_STAGES = STAGES[1:-1]
 ENUM = "HIPBLASLT_MATMUL_MATRIX_SCALE_"
@@ -68,158 +71,15 @@ SOURCES = {
     "types": "library/src/amd_detail/rocblaslt/src/include/tensile_type_map.hpp",
     "utility": "library/src/amd_detail/rocblaslt/src/include/utility.hpp",
     "handle": "library/src/amd_detail/rocblaslt/src/handle.cpp",
-    "bench": "clients/bench/src/client.cpp",
     "names": "library/src/amd_detail/include/hipblaslt_type_strings.hpp",
+    "bench": "clients/bench/src/client.cpp",
+    "bench_formats": "clients/common/include/hipblaslt_datatype2string.hpp",
+    "bench_matmul": "clients/common/include/testing_matmul.hpp",
 }
-# ``api_tables`` of the sources (the tests fail when they differ).
-API = {
-    # hipblasLtMatmulMatrixScale_t: [value, ScalingFormat the A scale-mode switch stores]
-    "modes": {
-        "SCALAR_32F": [0, "Scalar"],
-        "VEC16_UE4M3": [1, "Block_16_UE4M3"],
-        "VEC32_UE8M0": [2, "Block_32_UE8M0"],
-        "OUTER_VEC_32F": [3, "Vector"],
-        "VEC128_32F": [4, None],
-        "BLK128x128_32F": [5, None],
-        "BLK32_UE8M0_32_8_EXT": [1001, "Block_32_UE8M0_32_8_EXT"],
-        "VEC16_UE8M0_EXT": [1002, "Block_16_UE8M0"],
-        "VEC32_UE4M3_EXT": [1003, "Block_32_UE4M3"],
-        "VEC16_UE5M3_EXT": [1004, "Block_16_UE5M3"],
-        "VEC32_UE5M3_EXT": [1005, "Block_32_UE5M3"],
-        "VEC32_16BF_EXT": [1006, "Block_32_BF16"],
-        "VEC64_16BF_EXT": [1007, "Block_64_BF16"],
-        "VEC128_16BF_EXT": [1008, "Block_128_BF16"],
-        "VEC32_16BF_ZP_EXT": [1009, "Block_32_BF16_ZP"],
-        "VEC64_16BF_ZP_EXT": [1010, "Block_64_BF16_ZP"],
-        "VEC128_16BF_ZP_EXT": [1011, "Block_128_BF16_ZP"],
-        "VEC32_16F_EXT": [1012, "Block_32_F16"],
-        "VEC64_16F_EXT": [1013, "Block_64_F16"],
-        "VEC128_16F_EXT": [1014, "Block_128_F16"],
-        "VEC32_16F_ZP_EXT": [1015, "Block_32_F16_ZP"],
-        "VEC64_16F_ZP_EXT": [1016, "Block_64_F16_ZP"],
-        "VEC128_16F_ZP_EXT": [1017, "Block_128_F16_ZP"],
-        "BLK32_UE8M0_128_4_EXT": [1018, "Block_32_UE8M0_128_4_EXT"],
-        "VEC128_UE8M0_EXT": [1019, "Block_128_UE8M0"],
-    },
-    # ScalingFormat: [rocisa scale type, MX block] the host attaches (setHostMXScaleA)
-    "mx": {
-        "Block_32_UE8M0": ["E8", 32],
-        "Block_32_UE8M0_32_8_EXT": ["E8", 32],
-        "Block_32_UE8M0_128_4_EXT": ["E8", 32],
-        "Block_16_UE8M0": ["E8", 16],
-        "Block_128_UE8M0": ["E8", 128],
-        "Block_32_UE4M3": ["Float8", 32],
-        "Block_16_UE4M3": ["Float8", 16],
-        "Block_32_UE5M3": ["E5M3", 32],
-        "Block_16_UE5M3": ["E5M3", 16],
-    },
-    # ScalingFormat: what it requires of a kernel's scale layout (rocblaslt_mx_scale_need_for)
-    "needs": {
-        "Block_32_UE8M0": "Natural",
-        "Block_16_UE8M0": "Natural",
-        "Block_32_UE4M3": "Natural",
-        "Block_16_UE4M3": "Natural",
-        "Block_32_UE5M3": "Natural",
-        "Block_16_UE5M3": "Natural",
-        "Block_128_UE8M0": "Natural",
-        "Block_32_UE8M0_32_8_EXT": "PreSwizzled",
-        "Block_32_UE8M0_128_4_EXT": "PreSwizzled128x4",
-    },
-    # need: the kernel MXScaleFormat values that satisfy it (rocblaslt_mx_scale_layout_ok)
-    "layouts": {
-        "Any": [],
-        "Natural": ["NoSwizzle", "InMemorySwizzle"],
-        "PreSwizzled": ["HostPreSwizzle"],
-        "Conflict": [],
-        "PreSwizzled128x4": ["HostPreSwizzle128x4"],
-    },
-    # ScalingFormat: hipblaslt-bench's --scaleA/--scaleB value (scaleInt2Enum)
-    "bench": {
-        "none": 0,
-        "Scalar": 1,
-        "Vector": 2,
-        "Block_32_UE8M0": 3,
-        "Block_16_UE8M0": 4,
-        "Block_32_UE4M3": 5,
-        "Block_16_UE4M3": 6,
-        "Block_32_UE5M3": 7,
-        "Block_16_UE5M3": 8,
-        "Block_32_UE8M0_32_8_EXT": 1001,
-        "Block_32_UE8M0_128_4_EXT": 1018,
-        "Block_128_UE8M0": 1019,
-    },
-    "orders": {
-        "COL": 0,
-        "ROW": 1,
-        "COL16_4R32": 99,
-        "COL16_4R16": 100,
-        "COL16_4R8": 101,
-        "COL16_4R4": 102,
-        "COL16_4R2": 103,
-        "COL256_R128_EXT": 104,
-    },
-    # hipDataType: the one swizzled order isValidOrderForDatatype accepts for it
-    "swizzle_order": {
-        "HIP_R_16F": "COL16_4R8",
-        "HIP_R_16BF": "COL16_4R8",
-        "HIP_R_8F_E4M3": "COL16_4R16",
-        "HIP_R_8F_E4M3_FNUZ": "COL16_4R16",
-        "HIP_R_4F_E2M1": "COL16_4R32",
-        "HIP_R_6F_E2M3": "COL256_R128_EXT",
-        "HIP_R_6F_E3M2": "COL256_R128_EXT",
-    },
-    # hipDataType: rocisa DataType (hipDataType_to_tensile_type)
-    "types": {
-        "HIP_R_16F": "Half",
-        "HIP_R_32F": "Float",
-        "HIP_R_64F": "Double",
-        "HIP_R_16BF": "BFloat16",
-        "HIP_R_8F_E4M3_FNUZ": "Float8_fnuz",
-        "HIP_R_8F_E5M2_FNUZ": "BFloat8_fnuz",
-        "HIP_R_8F_E4M3": "Float8",
-        "HIP_R_8F_E5M2": "BFloat8",
-        "HIP_R_8I": "Int8",
-        "HIP_R_32I": "Int32",
-        "HIP_C_32F": "ComplexFloat",
-        "HIP_C_64F": "ComplexDouble",
-        "HIP_R_6F_E2M3": "Float6",
-        "HIP_R_6F_E3M2": "BFloat6",
-        "HIP_R_4F_E2M1": "Float4",
-        "HIP_R_4I": "Int4",
-    },
-    # hipDataType: its hipblaslt-bench type name (string_to_hip_datatype)
-    "bench_types": {
-        "HIP_R_32F": "f32_r",
-        "HIP_R_64F": "f64_r",
-        "HIP_R_16F": "f16_r",
-        "HIP_R_16BF": "bf16_r",
-        "HIP_R_8I": "i8_r",
-        "HIP_C_32F": "f32_c",
-        "HIP_C_64F": "f64_c",
-        "HIP_R_6F_E2M3": "f6_r",
-        "HIP_R_6F_E3M2": "bf6_r",
-        "HIP_R_4F_E2M1": "f4_r",
-        "HIP_R_32I": "i32_r",
-        "HIP_R_8F_E4M3_FNUZ": "f8_fnuz_r",
-        "HIP_R_8F_E5M2_FNUZ": "bf8_fnuz_r",
-        "HIP_R_8F_E4M3": "f8_r",
-        "HIP_R_8F_E5M2": "bf8_r",
-        "HIP_R_8F_UE8M0": "e8_r",
-        "HIP_R_8F_E5M3_EXT": "e5m3_r",
-        "HIP_R_4I": "i4_r",
-    },
-    # isBlockScaling: the formats useRocRoller routes to rocRoller by default
-    "block_scaling": ["Block_32_UE8M0", "Block_32_UE8M0_32_8_EXT"],
-    # never: architectures whose handle turns rocRoller off; tensilelite_pairs: input types
-    # that stay on TensileLite with pre-swizzled scales on both operands; block_scaled:
-    # architectures rocRoller has block-scaled kernels for
-    "rocroller": {
-        "never": ["gfx1250"],
-        "tensilelite_pairs": ["HIP_R_4F_E2M1", "HIP_R_8F_E4M3"],
-        "block_scaled": ["gfx950"],
-    },
-}
-# API rules ``api`` applies in code: the source file and the lines that state each (pinned).
+API_FILE = Path(__file__).with_name("mx_api.json")
+# ``api_tables`` of the sources, read once at import (before any library-free guard starts).
+API = json.loads(API_FILE.read_text())
+# Rules ``api`` and ``bench_blockers`` apply in code: the source and the lines that state each.
 API_RULES = {
     "swizzle": (
         "order",
@@ -243,7 +103,14 @@ API_RULES = {
             "if(m % 256 != 0 || k % 128 != 0 || n % (tiledB ? 256 : 128) != 0 || lda != k || ldb != k)",
         ],
     ),
-    "conflict": ("need", ["return rocblaslt_mx_scale_need::Conflict;"]),
+    "scale_pair": (
+        "matmul",
+        [
+            "&& scaleAType != RocblasltContractionProblem::ScalingFormat::None",
+            "&& scaleBType != RocblasltContractionProblem::ScalingFormat::None",
+            "&& scaleAType != scaleBType)",
+        ],
+    ),
     "layout": ("host", ["|| rocblaslt_mx_scale_layout_ok(need, s.problemType.mxScaleFormat);"]),
     "free_block": (
         "setup",
@@ -264,6 +131,15 @@ API_RULES = {
     # No validator ties a 4- or 6-bit input to a block scale mode: this check of the batch
     # offsets is the only use of hip_datatype_is_mxtype in the library.
     "narrow_unscaled": ("matmul", ["if((batch_offset_a != 0 && hip_datatype_is_mxtype(type_a))"]),
+    "bench_block": ("bench", ["Block scaling only supports f32 as compute type not "]),
+    "bench_swizzle": ("bench", ["&& (arg.transA != 'T' || arg.transB != 'N'"]),
+    "bench_swizzle_applied": (
+        "bench_matmul",
+        [
+            "bool do_swizzle_a = arg.swizzle_a && isSwizzleSupported(TiA);",
+            "bool do_swizzle_b = arg.swizzle_b && isSwizzleSupported(TiB);",
+        ],
+    ),
 }
 FREE_BLOCK = (
     "hipBLASLt attaches MX scales without a free block (mx_scale_setup.hpp: setMXScaleA(mxType, "
@@ -275,6 +151,17 @@ FREE_BLOCK = (
 def _between(text, start, end):
     begin = text.index(start)
     return text[begin : text.index(end, begin)]
+
+
+def _braces(text, start):
+    """The brace-delimited block that opens at or after ``start``."""
+    begin = text.index("{", start)
+    depth = 0
+    for at in range(begin, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[at], 0)
+        if depth == 0:
+            return text[begin : at + 1]
+    raise ValueError("unbalanced braces")
 
 
 def _grouped(text, label, value):
@@ -294,40 +181,58 @@ def _grouped(text, label, value):
     return out
 
 
-def api_tables(root):
-    """``API`` as the hipBLASLt sources under ``root`` (projects/hipblaslt) define it."""
-    read = {name: (Path(root) / path).read_text() for name, path in SOURCES.items()}
-    header, host = read["header"], read["host"]
+def _enum(header, name, prefix):
+    """``{enumerator without prefix: value}`` of a C enum; ValueError for a line it cannot read."""
+    text = header[: header.index(f"}} {name};")]
+    body = text[text.rindex("typedef enum") :].split("{", 1)[1]
+    body = re.sub(r"/\*.*?\*/|//[^\n]*", "", body, flags=re.S)
+    out, value = {}, -1
+    for item in filter(None, (part.strip() for part in body.split(","))):
+        found = re.fullmatch(rf"{prefix}(\w+)(?:\s*=\s*(-?(?:0x)?[0-9A-Fa-f]+))?", item)
+        if not found:
+            raise ValueError(f"{name}: cannot read the enumerator {item!r}")
+        value = int(found[2], 0) if found[2] else value + 1
+        out[found[1]] = value
+    return out
 
-    def enum(name):
-        text = header[: header.index(f"}} {name};")]
-        return text[text.rindex("typedef enum") :]
 
-    values = {
-        m[1]: int(m[2])
-        for m in re.finditer(ENUM + r"(\w+) = (\d+),", enum("hipblasLtMatmulMatrixScale_t"))
-    }
-    switch = _between(
-        read["modes"],
-        "case ROCBLASLT_MATMUL_DESC_A_SCALE_MODE:",
-        "case ROCBLASLT_MATMUL_DESC_B_SCALE_POINTER:",
-    )
-    formats = _grouped(
-        switch,
-        rf"case {ENUM}(?P<label>\w+):",
-        r"scaleAType\s*=\s*RocblasltContractionProblem::ScalingFormat::(?P<format>\w+);",
-    )
-    copies = []
-    for start in (m.start() for m in re.finditer(r"switch\(prob\.scaleAType\)", host)):
-        found = _grouped(
-            host[start : host.index("switch(prob.scaleBType)", start)],
-            r"case RocblasltContractionProblem::ScalingFormat::(?P<label>\w+):",
-            r"setHostMXScaleA\(\s*tensileProblem,\s*rocisa::DataType::(?P<scale>\w+),\s*"
-            r"(?P<block>\d+)",
-        )
-        copies.append({k: [v["scale"], int(v["block"])] for k, v in found.items() if v})
+def _same(name, copies):
     if not copies or any(copy != copies[0] for copy in copies):
-        raise ValueError("tensile_host.cpp attaches MX scales differently in its setup paths")
+        raise ValueError(f"{name}: hipBLASLt maps A and B, or its setup paths, differently")
+    return copies[0]
+
+
+def api_tables(root):
+    """``API`` as the hipBLASLt sources under ``root`` (projects/hipblaslt) define it.
+
+    ValueError when a source reads differently for A and B, or cannot be read at all.
+    """
+    read = {name: (Path(root) / path).read_text() for name, path in SOURCES.items()}
+    header, host, bench = read["header"], read["host"], read["bench"]
+    values = _enum(header, "hipblasLtMatmulMatrixScale_t", ENUM)
+    values.pop("END", None)
+    formats = [
+        {
+            name: (found or {}).get("format")
+            for name, found in _grouped(
+                _braces(read["modes"], read["modes"].index(f"_DESC_{side}_SCALE_MODE:")),
+                rf"case {ENUM}(?P<label>\w+):",
+                rf"scale{side}Type\s*=\s*RocblasltContractionProblem::ScalingFormat::"
+                r"(?P<format>\w+);",
+            ).items()
+        }
+        for side in "AB"
+    ]
+    attached = []
+    for side in "AB":
+        for found in re.finditer(rf"switch\(prob\.scale{side}Type\)", host):
+            switch = _grouped(
+                _braces(host, found.start()),
+                r"case RocblasltContractionProblem::ScalingFormat::(?P<label>\w+):",
+                rf"setHostMXScale{side}\(\s*tensileProblem,\s*rocisa::DataType::(?P<scale>\w+),"
+                r"\s*(?P<block>\d+)",
+            )
+            attached.append({k: [v["scale"], int(v["block"])] for k, v in switch.items() if v})
     needs = _grouped(
         _between(
             read["need"],
@@ -347,11 +252,43 @@ def api_tables(root):
     six = re.findall(r"HIP_R_6F_\w+", _between(read["matmul"], "inline bool isFp6Datatype", "}"))
     swizzle.update(dict.fromkeys(six, tiled))
     route = _between(host, "bool useRocRoller(", "namespace")
-    return {
-        "modes": {
-            name: [value, (formats.get(name) or {}).get("format")] for name, value in values.items()
+    block = _between(bench, "// Block scaling only allows", "// Require int4 A")
+    checks = {
+        "block_scaling": re.findall(
+            r"hipblaslt_scaling_format::(\w+):",
+            _between(read["bench_formats"], "inline bool isBlockScaling", "return true;"),
+        ),
+        "block_inputs": sorted(set(re.findall(r"arg\.a_type != (HIP_\w+)", block))),
+        "block_outputs": sorted(set(re.findall(r"arg\.d_type != (HIP_\w+)", block))),
+        "block_compute": re.findall(r"arg\.compute_type != (HIPBLAS_COMPUTE_\w+)", block),
+        "swizzle": {
+            side: [
+                list(pair)
+                for pair in re.findall(
+                    r'arg\.(a_type|b_type) != string_to_hip_datatype\("(\w+)"\)',
+                    _between(bench, f"if(arg.swizzle_{side.lower()}", f"For swizzle-{side}"),
+                )
+            ]
+            for side in "AB"
         },
-        "mx": copies[0],
+        "swizzle_applied": re.findall(
+            r"case (HIP_\w+):",
+            _between(read["bench_matmul"], "bool isSwizzleSupported", "return true;"),
+        ),
+    }
+    mx = _same("MX scale setup", attached)
+    uneven = sorted(
+        n for n in values if formats[0].get(n) in mx and formats[1].get(n) != formats[0][n]
+    )
+    if uneven:
+        raise ValueError(f"MX scale modes that A and B map differently: {uneven}")
+    return {
+        # [value, the ScalingFormat the A switch stores, the one the B switch stores]
+        "modes": {
+            name: [value, formats[0].get(name), formats[1].get(name)]
+            for name, value in values.items()
+        },
+        "mx": mx,
         "needs": {name: found["need"] for name, found in needs.items() if found},
         "layouts": {
             m[1]: re.findall(r"Layout::(\w+)", m[2])
@@ -360,13 +297,10 @@ def api_tables(root):
         "bench": {
             m[2]: int(m[1])
             for m in re.finditer(
-                r"if\(s == (\d+)\)\s*return hipblaslt_scaling_format::(\w+);", read["bench"]
+                r"if\(s == (\d+)\)\s*return hipblaslt_scaling_format::(\w+);", bench
             )
         },
-        "orders": {
-            m[1]: int(m[2])
-            for m in re.finditer(r"HIPBLASLT_ORDER_(\w+) = (\d+)", enum("hipblasLtOrder_t"))
-        },
+        "orders": _enum(header, "hipblasLtOrder_t", "HIPBLASLT_ORDER_"),
         "swizzle_order": swizzle,
         "types": {
             m[1]: m[2]
@@ -382,13 +316,17 @@ def api_tables(root):
                 read["names"],
             )
         },
+        "bench_checks": checks,
         "block_scaling": re.findall(
             r"ScalingFormat::(\w+):",
             _between(read["utility"], "inline bool isBlockScaling", "return true;"),
         ),
+        # never: architectures whose handle turns rocRoller off; tensilelite_pairs: input types
+        # that stay on TensileLite with pre-swizzled scales on both operands; block_scaled:
+        # architectures rocRoller has block-scaled kernels for.
         "rocroller": {
             "never": re.findall(
-                r'gcnArchName\)\.find\("(gfx\w+)"\) != std::string::npos\)\)\s*\{\s*'
+                r'gcnArchName\)\.find\("(\w+)"\) != std::string::npos\)\)\s*\{\s*'
                 r"useRocRoller = 0;",
                 read["handle"],
             ),
@@ -398,7 +336,7 @@ def api_tables(root):
             ),
             "block_scaled": re.findall(
                 r"isBlockScaling\(prob\.scaleBType\)\)\s*&& std::string\("
-                r'handle->properties\.gcnArchName\)\.find\("(gfx\w+)"\) == std::string::npos',
+                r'handle->properties\.gcnArchName\)\.find\("(\w+)"\) == std::string::npos',
                 host,
             ),
         },
@@ -452,7 +390,7 @@ def hip_types():
 def modes():
     """The block scale modes that attach an MX scale: ``{mode: {format, scale, block, need}}``."""
     out = {}
-    for name, (value, fmt) in API["modes"].items():
+    for name, (value, fmt, _) in API["modes"].items():
         if fmt in API["mx"]:
             scale, block = API["mx"][fmt]
             out[name] = {
@@ -477,13 +415,23 @@ def mode_class(name):
     return "a block scale the host attaches no MX block for (int4 group scales)"
 
 
-@functools.lru_cache(maxsize=None)
-def labels():
-    """The problem types whose inputs are both MX matrix classes, in table order."""
+def dispositions():
+    """``{label: "mx" or why not}`` for every problem type of the typed-GEMM table: a type is an
+    MX label when either input is an MX matrix class."""
     classes = set(matrix_types())
-    return tuple(
-        label for label, row in coverage.candidates().items() if set(row["key"][:2]) <= classes
-    )
+    return {
+        label: (
+            "mx"
+            if classes & set(row["key"][:2])
+            else "neither input is an MX matrix class (Validators/MXScaleFormat.py)"
+        )
+        for label, row in coverage.candidates().items()
+    }
+
+
+def labels():
+    """The MX labels (``dispositions``), in table order."""
+    return tuple(label for label, found in dispositions().items() if found == "mx")
 
 
 def narrow(key):
@@ -502,14 +450,25 @@ def storages(char):
     return (COLUMN, "tiled" if order == _tiled_order() else "swizzled")
 
 
+def _known(only):
+    """The MX labels of ``only`` (all of them for None), in table order; ValueError for a
+    name that is no MX label."""
+    known = labels()
+    unknown = sorted(set(only or ()) - set(known))
+    if unknown:
+        raise ValueError(f"not MX labels: {unknown}")
+    return [label for label in known if only is None or label in set(only)]
+
+
 def cases(only=None):
     """Every case: (type, layout, scale mode of A and of B, storage of A and of B).
 
     A request without a block scale is a case only for a type with a 4- or 6-bit input: for
     the other types it is the base type (``coverage.matrix``) or its swizzled variant.
+    ValueError for a label of ``only`` that is no MX label.
     """
     scales = (None, *modes())
-    for label in only or labels():
+    for label in _known(only):
         key = coverage.candidates()[label]["key"]
         for layout in coverage.LAYOUTS:
             for scale_a in scales:
@@ -555,7 +514,7 @@ def tag(layout, case=None):
 
 
 def plain(case):
-    """A request without a block scale and in column order: the base problem type."""
+    """Whether ``case`` is the base problem type: no block scale, both operands in column order."""
     return case[2:] == (None, None, COLUMN, COLUMN)
 
 
@@ -565,10 +524,8 @@ def plain_case(label, layout):
 
 def need(case):
     """What the scale modes require of a kernel's scale layout (the host's combine rule)."""
-    found = [modes()[s]["need"] for s in (case.scale_a, case.scale_b) if s]
-    if not found:
-        return "Any"
-    return found[0] if len(set(found)) == 1 else "Conflict"
+    found = {modes()[s]["need"] for s in (case.scale_a, case.scale_b) if s}
+    return "Any" if not found else found.pop() if len(found) == 1 else "Conflict"
 
 
 def problem(case):
@@ -585,18 +542,16 @@ def problem(case):
 
 def axes():
     """The catalog and where each axis comes from."""
-    excluded = sorted(
-        {t for row in coverage.candidates().values() for t in row["key"][:2]} - set(matrix_types())
-    )
+    used = {t for label in labels() for t in coverage.candidates()[label]["key"][:2]}
+    every = {t for row in coverage.candidates().values() for t in row["key"][:2]}
     return {
         "operand_types": {
-            "values": list(matrix_types()),
+            "values": sorted(used),
             "source": "SolutionStructs/Validators/MXScaleFormat.py (_MX_ALL) x TensileLite's "
             "typed-GEMM table",
             "excluded": {
-                t: "the scale-format validator treats it as a non-MX matrix class, and the "
-                "f8f6f4 instruction family has no operand format for it"
-                for t in excluded
+                t: "no problem type of the typed-GEMM table pairs it with an MX matrix class"
+                for t in sorted(every - used)
             },
         },
         "scale_types": {
@@ -625,9 +580,8 @@ def axes():
             "values": [COLUMN, "swizzled", "tiled"],
             "source": "hipblasLtOrder_t, isValidOrderForDatatype",
             "orders": {
-                char: API["swizzle_order"].get(hip, "any swizzled order")
-                for char, hip in hip_types().items()
-                if char in matrix_types()
+                char: API["swizzle_order"].get(hip_types()[char], "any swizzled order")
+                for char in sorted(used)
             },
         },
         "layouts": list(coverage.LAYOUTS),
@@ -642,7 +596,11 @@ def _where(name):
 
 
 def api(arch, case):
-    """Whether hipBLASLt accepts the request, and which backend answers it."""
+    """Whether hipBLASLt accepts the request of ``case``, and which backend answers it.
+
+    ``status`` is ``pass`` (a TensileLite library answers it), ``conditional`` (only with
+    rocRoller turned off) or ``excluded`` (a validator refuses it).
+    """
 
     def out(status, reason, source, **extra):
         return dict(status=status, reason=reason, source=source, **extra)
@@ -676,14 +634,14 @@ def api(arch, case):
                 "(validateFp6Tile128x4Args)",
                 _where("matmul"),
             )
-    wanted = need(case)
-    if wanted == "Conflict":
+    if case.scale_a and case.scale_b and case.scale_a != case.scale_b:
         return out(
             "excluded",
-            "packed scales on one operand and pre-swizzled on the other: no kernel layout "
-            "serves both (rocblaslt_mx_scale_need_combine)",
-            _where("need"),
+            "A and B carry different scale modes: two scales must be of one format "
+            "(rocblaslt_epilogue_valid_args)",
+            _where("matmul"),
         )
+    wanted = need(case)
     formats = [modes()[s]["format"] if s else None for s in case[2:4]]
     route = API["rocroller"]
     reason = (
@@ -713,128 +671,144 @@ def api(arch, case):
     )
 
 
-# --- stage 2 and 3: generation and assembly --------------------------------------------------
+# --- stages 2 and 3: generation and assembly -------------------------------------------------
 
 
 @dataclass(frozen=True)
 class Rule:
-    """A parameter the generator (or the assembler) demands of a probe kernel."""
+    """A requirement the generator (or the assembler) states for a probe kernel, and the
+    parameters that meet it."""
 
     name: str
     trigger: str  # the refusal that states the requirement
-    pins: object  # the parameters that meet it: a dict, or a function of the match
+    repairs: tuple  # each way to meet it: parameters, or a function of the trigger's match
     source: str  # the generator file, under tensilelite/tensilelite
-    quote: str  # its words there (pinned by the tests)
+    quotes: tuple  # its words there, the requirement first (pinned by the tests)
 
 
 RULES = (
     Rule(
         "subtile",
-        r"gfx950 MX requires UseSubtileImpl",
-        {"UseSubtileImpl": True},
+        r"MX requires UseSubtileImpl",
+        ({"UseSubtileImpl": True},),
         "SolutionStructs/Solution.py",
-        "gfx950 MX requires UseSubtileImpl",
+        ("MX requires UseSubtileImpl",),
     ),
     Rule(
         # The subtile writer selects the scaled f8f6f4 instruction for 4-bit operands.
         "subtile-instruction",
         r"invalid instruction: v_mfma_f32_\d+x\d+x\d+_f4\b",
-        {"UseSubtileImpl": True},
+        ({"UseSubtileImpl": True},),
         "Components/Subtile/Kernel.py",
-        "return InstType.INST_F4",
+        ("return InstType.INST_F4",),
     ),
     Rule(
         "no-split",
         r"UseSubtileImpl=1 without persistence requires GlobalSplitU=1",
-        {"GlobalSplitU": 1},
+        ({"GlobalSplitU": 1},),
         "SolutionStructs/Solution.py",
-        "UseSubtileImpl=1 without persistence requires GlobalSplitU=1",
+        ("UseSubtileImpl=1 without persistence requires GlobalSplitU=1",),
     ),
     Rule(
         "tdm",
         r"MXScaleFormat=InMemorySwizzle requires MXLoadInst=TDM",
-        {"TDMInst": 3},
+        ({"TDMInst": 3},),
         "SolutionStructs/Solution.py",
-        "MXScaleFormat=InMemorySwizzle requires MXLoadInst=TDM ",
+        ("MXScaleFormat=InMemorySwizzle requires MXLoadInst=TDM ",),
     ),
     Rule(
         "lds-transpose",
         r"TileMajor[AB] with TDM requires LDSTrInst=True",
-        {"LDSTrInst": True},
+        ({"LDSTrInst": True},),
         "SolutionStructs/Solution.py",
-        "TileMajor%s with TDM requires LDSTrInst=True",
+        ("TileMajor%s with TDM requires LDSTrInst=True",),
+    ),
+    Rule(
+        "lds-buffer",
+        r"LDSTrInst implementation does not support 1LDSBuffer=0",
+        ({"1LDSBuffer": 1},),
+        "SolutionStructs/Solution.py",
+        ("Current LDSTrInst implementation does not support 1LDSBuffer=0",),
+    ),
+    Rule(
+        "pointer-swap",
+        r"LDSTrInst \+ ExpandPointerSwap not supported",
+        ({"ExpandPointerSwap": False},),
+        "SolutionStructs/Solution.py",
+        ("LDSTrInst + ExpandPointerSwap not supported",),
+    ),
+    Rule(
+        # A swizzled operand is read through DirectToVgpr, by the subtile writer or by the TDM.
+        "swizzle",
+        r"Tensor ([AB]) swizzling requires DirectToVgpr[AB]",
+        (
+            lambda found: {f"DirectToVgpr{found[1]}": True},
+            {"UseSubtileImpl": True},
+            {"TDMInst": 3},
+        ),
+        "SolutionStructs/Solution.py",
+        (
+            "swizzling requires DirectToVgpr",
+            "The subtile global-read emitter walks the swizzled A layout itself",
+            "swizzled-TDM stages A through LDS via tensor_load_to_lds instead",
+        ),
+    ),
+    Rule(
+        "narrow-lds-transpose",
+        r"FP4 requires LDSTrInst == True",
+        ({"LDSTrInst": True},),
+        "SolutionStructs/Solution.py",
+        ("Currently FP4 requires LDSTrInst == True for UnrolledMajorLDSA == False",),
+    ),
+    Rule(
+        "lds-pad",
+        r"TDM requires LdsBlockSizePerPad([AB]) != 0 when LdsPad[AB] != 0",
+        (lambda found: {f"LdsPad{found[1]}": 0},),
+        "SolutionStructs/Solution.py",
+        ("TDM requires LdsBlockSizePerPad",),
+    ),
+    Rule(
+        "transposed-read-width",
+        r"requires lrvw[AB] == (\d+) for",
+        (lambda found: {"LocalReadVectorWidth": int(found[1])},),
+        "SolutionStructs/Solution.py",
+        ("requires lrvwA == {maxLRVWA} for datatype",),
+    ),
+    Rule(
+        "local-read-width",
+        r"LocalReadVectorWidth < MIInputPerThread (\d+)",
+        (lambda found: {"LocalReadVectorWidth": int(found[1])},),
+        "SolutionStructs/Solution.py",
+        ("LocalReadVectorWidth < MIInputPerThread %d",),
     ),
     Rule(
         "scale-read-width",
         r"M-major MX-scale local read for ([AB]) requires VectorWidth[AB] >= "
         r"MatrixInstK // MXBlock[AB] \((\d+)\)",
-        lambda found: {f"VectorWidth{found[1]}": int(found[2])},
+        (lambda found: {f"VectorWidth{found[1]}": int(found[2])},),
         "SolutionStructs/Solution.py",
-        "M-major MX-scale local read for {tc} requires ",
-    ),
-    Rule(
-        "lds-buffer",
-        r"LDSTrInst implementation does not support 1LDSBuffer=0",
-        {"1LDSBuffer": 1},
-        "SolutionStructs/Solution.py",
-        "Current LDSTrInst implementation does not support 1LDSBuffer=0",
-    ),
-    Rule(
-        "pointer-swap",
-        r"LDSTrInst \+ ExpandPointerSwap not supported",
-        {"ExpandPointerSwap": 0},
-        "SolutionStructs/Solution.py",
-        "LDSTrInst + ExpandPointerSwap not supported",
-    ),
-    Rule(
-        "swizzle-direct",
-        r"Tensor ([AB]) swizzling requires DirectToVgpr[AB]",
-        lambda found: {f"DirectToVgpr{found[1]}": True},
-        "SolutionStructs/Solution.py",
-        "swizzling requires DirectToVgpr",
-    ),
-    Rule(
-        "narrow-lds-transpose",
-        r"FP4 requires LDSTrInst == True",
-        {"LDSTrInst": True},
-        "SolutionStructs/Solution.py",
-        "Currently FP4 requires LDSTrInst == True for UnrolledMajorLDSA == False",
-    ),
-    Rule(
-        "lds-pad",
-        r"TDM requires LdsBlockSizePerPad([AB]) != 0 when LdsPad[AB] != 0",
-        lambda found: {f"LdsPad{found[1]}": 0},
-        "SolutionStructs/Solution.py",
-        "TDM requires LdsBlockSizePerPad",
-    ),
-    Rule(
-        "transposed-read-width",
-        r"requires lrvw[AB] == (\d+) for",
-        lambda found: {"LocalReadVectorWidth": int(found[1])},
-        "SolutionStructs/Solution.py",
-        "gfx1250 requires lrvwA == {maxLRVWA} for datatype",
-    ),
-    Rule(
-        "local-read-width",
-        r"LocalReadVectorWidth < MIInputPerThread (\d+)",
-        lambda found: {"LocalReadVectorWidth": int(found[1])},
-        "SolutionStructs/Solution.py",
-        "LocalReadVectorWidth < MIInputPerThread %d",
+        ("M-major MX-scale local read for {tc} requires ",),
     ),
     Rule(
         "read-width",
         r"MatrixInst[MN] (\d+) % GlobalReadVectorWidth([AB]) \d+ must be 0",
-        lambda found: {f"GlobalReadVectorWidth{found[2]}": int(found[1])},
+        (lambda found: {f"GlobalReadVectorWidth{found[2]}": int(found[1])},),
         "SolutionStructs/Solution.py",
-        "GlobalReadVectorWidthB %u must be 0",
+        ("GlobalReadVectorWidthB %u must be 0",),
     ),
 )
+# The kernel writers a probe starts from: TensileLite's main one, its subtile one and loads
+# through the TDM. A refusal closes only the writer it came from.
+PATHS = (
+    ("main", {}),
+    ("subtile", {"UseSubtileImpl": True}),
+    ("tdm", {"TDMInst": 3}),
+)
 
-# Refusals that are a fact about the problem type, not about the probe kernel:
+# Refusals that hold for every probe kernel of the writer they came from:
 # (pattern, kind, generator file, its words there). ``custom``: the generator says only a
-# handwritten custom kernel implements it; ``writer``: its kernel writer has no path for the
-# operands; ``rule``: a stated limit of the problem type; ``instruction``: a stated limit of
-# one matrix instruction (``table``: the instruction tables say so).
+# handwritten custom kernel implements it; ``writer``: the kernel writer has no code for the
+# operands; ``rule``: a stated limit; ``instruction``: a stated limit of one matrix instruction.
 REFUSALS = (
     (
         r"UseSubtileImpl=1 requires MatrixInst 16x16",
@@ -873,6 +847,12 @@ REFUSALS = (
         "localReadMX: unsupported MX-scale local read for tc=%s ",
     ),
     (
+        r"unsupport mx block \d+",
+        "writer",
+        "KernelWriterAssembly.py",
+        "unsupport mx block {block}",
+    ),
+    (
         r"LocalReadVectorWidth[AB] \d+ is less than MIInput",
         "writer",
         "SolutionStructs/Solution.py",
@@ -900,7 +880,7 @@ REFUSALS = (
         r"128 and 2D MX scales require WMMA_V3",
         "rule",
         "SolutionStructs/Solution.py",
-        "128 and 2D MX scales require WMMA_V3 (gfx1250)",
+        "128 and 2D MX scales require WMMA_V3",
     ),
     (
         r"Invalid MX scale-format combination",
@@ -915,10 +895,10 @@ REFUSALS = (
         "MX scales on one tensor only (MXBlockA=%d, MXBlockB=%d)",
     ),
     (
-        r"MXScaleFormat=HostPreSwizzle is only implemented on the gfx950 host pipeline",
+        r"MXScaleFormat=HostPreSwizzle is only implemented on the",
         "rule",
         "SolutionStructs/Solution.py",
-        "MXScaleFormat=HostPreSwizzle is only implemented on the gfx950 host pipeline",
+        "MXScaleFormat=HostPreSwizzle is only implemented on the",
     ),
     (
         r"MXScaleFormat=HostPreSwizzle requires MXLoadInst=BufferLoad",
@@ -927,16 +907,22 @@ REFUSALS = (
         "MXScaleFormat=HostPreSwizzle requires MXLoadInst=BufferLoad",
     ),
     (
+        r"MXLoadInst=TDM currently always produces MXScaleFormat=InMemorySwizzle",
+        "rule",
+        "SolutionStructs/Solution.py",
+        "MXLoadInst=TDM currently always produces MXScaleFormat=InMemorySwizzle ",
+    ),
+    (
         r"MXScaleFormat=NoSwizzle is not implemented for UseSubtileImpl=1",
         "rule",
         "SolutionStructs/Solution.py",
         "MXScaleFormat=NoSwizzle is not implemented for UseSubtileImpl=1 ",
     ),
     (
-        r"MXScaleFormat=NoSwizzle is not supported on gfx1250",
+        r"MXScaleFormat=NoSwizzle is not supported on",
         "rule",
         "SolutionStructs/Solution.py",
-        "MXScaleFormat=NoSwizzle is not supported on gfx1250",
+        "MXScaleFormat=NoSwizzle is not supported on",
     ),
     (
         r"MXScaleFormat=\w+ requires archCaps.HasMXScaleSwizzle",
@@ -969,16 +955,10 @@ REFUSALS = (
         "with TDM supports TN only",
     ),
     (
-        r"unsupport mx block \d+",
-        "writer",
-        "KernelWriterAssembly.py",
-        "unsupport mx block {block}",
-    ),
-    (
-        r"SwizzleTensor with UseSubtileImpl is validated on gfx950 only",
+        r"SwizzleTensor with UseSubtileImpl is validated on",
         "rule",
         "SolutionStructs/Solution.py",
-        "SwizzleTensor with UseSubtileImpl is validated on gfx950 only",
+        "SwizzleTensor with UseSubtileImpl is validated on",
     ),
     (
         r"no DirectToVgpr support for this input data type",
@@ -996,7 +976,7 @@ REFUSALS = (
 KINDS = {
     "custom": "TensileLite generates no kernel for it: only a handwritten custom kernel "
     "implements it",
-    "writer": "TensileLite's kernel writer has no path for these operands",
+    "writer": "TensileLite's kernel writer has no code for these operands",
     "rule": "TensileLite's rule",
     "persisting": "TensileLite's rule, still refused once the parameter it asks for is set",
     "instruction": "TensileLite's rule for the matrix instruction",
@@ -1004,6 +984,11 @@ KINDS = {
     "isa": "the assembler rejects the matrix instruction itself",
     "capability": "the architecture cannot compute these types",
 }
+# The assembler refusing the operand formats written for the matrix instruction.
+_ASSEMBLER_REFUSAL = re.compile(r"^invalid operand for instruction: v_(s?mfma|s?wmma)")
+# Kinds that hold for every probe kernel of a writer: no other kernel of it is tried.
+_CLOSING = ("custom", "writer", "rule", "instruction", "table")
+_REPAIR_LIMIT = 24  # derivations spent meeting the requirements of one probe kernel
 
 
 @functools.lru_cache(maxsize=None)
@@ -1021,14 +1006,9 @@ def _generator_line(source, quote):
     return source
 
 
-# The assembler refusing the matrix instruction or the operand formats written for it.
-_ASSEMBLER_REFUSAL = re.compile(r"^invalid operand for instruction: v_(s?mfma|s?wmma)")
-# Kinds that hold for every kernel of a (format, instruction): no other probe kernel is tried.
-_CLOSING = ("custom", "writer", "rule", "instruction", "table")
-
-
 def _classify(text):
-    """``(kind, source)`` of a refusal that is a fact about the problem type, else (None, None)."""
+    """``(kind, source)`` of a refusal ``REFUSALS``, the tables or the assembler explain, else
+    (None, None)."""
     if coverage._TABLE_REFUSAL.search(text):
         return "table", "SolutionStructs/Validators/MatrixInstruction.py"
     if coverage._ISA_REFUSAL.search(text) or _ASSEMBLER_REFUSAL.search(text):
@@ -1064,154 +1044,179 @@ def _describe(genome):
     )
 
 
-def _search(oracle, shapes, formats):
-    """The first kernel the generator derives and the assembler accepts, and everything tried.
+def _repairs(reasons, pins):
+    """The parameter sets that meet a requirement ``reasons`` state and ``pins`` do not, with
+    the rule of each."""
+    out = []
+    for rule in RULES:
+        for hit in filter(None, (re.search(rule.trigger, reason) for reason in reasons)):
+            for repair in rule.repairs:
+                wanted = repair(hit) if callable(repair) else repair
+                unmet = any(pins.get(name) != value for name, value in wanted.items())
+                if unmet and (rule, wanted) not in out:
+                    out.append((rule, wanted))
+    return out
 
-    Each probe kernel is repaired with the ``RULES`` its refusals trigger, then derived again.
-    A refusal that holds for every kernel (``_CLOSING``) ends its (format, instruction); any
-    other moves on to the next probe kernel, and the search then closes with the assembler's
-    refusal of the instruction, a requirement that persists once met, or nothing that
-    explains it. Returns ``{"found", "generated", "attempts", "closed"}``.
+
+def _met(reasons, pins):
+    """``(kind, source, refusal)`` of a requirement the generator repeats although ``pins``
+    hold every parameter a rule asks for it, else None."""
+    for rule in RULES:
+        for reason in reasons:
+            if re.search(rule.trigger, reason) and not _repairs([reason], pins):
+                source = _generator_line(rule.source, rule.quotes[0])
+                return "persisting", source, f"{reason} (still refused with {_pinned(pins)})"
+    return None
+
+
+def _derive(oracle, shape, genome, start, record):
+    """Derive one probe kernel, meeting each requirement the generator or the assembler states
+    in every way ``RULES`` knows.
+
+    Returns ``(found, ends)``: the kernel that assembled, or how each line of repairs ended.
     """
     from . import synth
 
-    attempts, closed, generated = [], [], None
+    stack, seen, ends = [(dict(start), ())], set(), []
+    while stack and len(seen) < _REPAIR_LIMIT:
+        pins, applied = stack.pop()
+        key = json.dumps(pins, sort_keys=True, default=str)
+        if key in seen:
+            continue
+        seen.add(key)
+        certificate = oracle.derive(dict(synth.mi_params(genome, shape), **pins))
+        at, reasons = "generator", [_short(r) for r in certificate.reasons]
+        if certificate.legal:
+            why = oracle.assembles(certificate)
+            at, reasons = "assembler", [why] if why else []
+        record(dict(at=at, rules=list(applied), pins=dict(pins), refusals=reasons))
+        if not reasons:
+            return dict(certificate=certificate, pins=pins, rules=list(applied)), ends
+        repairs = _repairs(reasons, pins)
+        # The first way is tried first: the stack is last in, first out.
+        for rule, wanted in reversed(repairs):
+            stack.append((dict(pins, **wanted), applied + (rule.name,)))
+        if not repairs:
+            kinds = [(_classify(r), r) for r in reasons] or [
+                ((None, None), "refused without a reason")
+            ]
+            (kind, source), refusal = next((k for k in kinds if k[0][0]), kinds[0])
+            if kind is None:
+                kind, source, refusal = _met(reasons, pins) or (kind, source, refusal)
+            ends.append(dict(at=at, kind=kind, source=source, refusal=refusal))
+    if stack or not ends:
+        why = (
+            "the repair limit was reached"
+            if stack
+            else "every repair led to a kernel already tried"
+        )
+        ends.append(dict(at="generator", kind=None, source=None, refusal=why))
+    return None, ends
+
+
+def _search(oracle, shapes, formats):
+    """Find a kernel the generator derives and the assembler accepts, and keep all it tried.
+
+    Each scale format and instruction is tried from every kernel writer (``PATHS``). A writer
+    is closed by a refusal that holds for all its kernels (``_CLOSING``), or by two probe
+    kernels that end only on the assembler's refusal of the instruction or on requirements
+    that persist once met; otherwise it stays unexplained. Returns ``found`` (None without a
+    kernel), ``generated`` (whether any kernel was derived), ``attempts`` and ``closed``.
+    """
+    attempts, closed, generated = [], [], False
     for fmt in formats:
         for shape in shapes:
-            finals = []
-            for genome in _genomes(shape):
-                pins, applied, final = ({"MXScaleFormat": fmt} if fmt else {}), [], None
-                owners = {}  # parameter -> the rule that set it
-                for _ in range(len(RULES) + 1):
-                    certificate = oracle.derive(dict(synth.mi_params(genome, shape), **pins))
-                    at, reasons = "generator", [_short(r) for r in certificate.reasons]
-                    if certificate.legal:
-                        generated = generated or {"instruction": shape, "format": fmt}
-                        why = oracle.assembles(certificate)
-                        at, reasons = "assembler", [why] if why else []
-                    attempts.append(
-                        {
-                            "format": fmt,
-                            "instruction": shape,
-                            "kernel": _describe(genome),
-                            "rules": list(applied),
-                            "at": at,
-                            "refusals": reasons,
-                        }
-                    )
-                    if not reasons:
-                        found = dict(
-                            certificate=certificate,
-                            instruction=shape,
-                            genome=genome,
-                            pins=pins,
-                            rules=applied,
-                            format=fmt,
+            for name, path in PATHS:
+                held, open_ends, agreed = None, [], 0
+                for genome in _genomes(shape):
+
+                    def record(attempt, genome=genome):
+                        kernel = _describe(genome)
+                        attempts.append(
+                            dict(format=fmt, instruction=shape, kernel=kernel, **attempt)
                         )
-                        return dict(found=found, generated=generated, attempts=attempts)
-                    final, repair = (at, reasons), {}
-                    for rule in RULES:
-                        hit = next(filter(None, (re.search(rule.trigger, r) for r in reasons)), 0)
-                        if hit and rule.name not in applied:
-                            wanted = rule.pins(hit) if callable(rule.pins) else rule.pins
-                            repair.update(wanted)
-                            owners.update(dict.fromkeys(wanted, rule))
-                            applied.append(rule.name)
-                    if not repair:
+
+                    start = dict(path, **({"MXScaleFormat": fmt} if fmt else {}))
+                    found, ends = _derive(oracle, shape, genome, start, record)
+                    generated = (
+                        generated or bool(found) or any(e["at"] == "assembler" for e in ends)
+                    )
+                    if found:
+                        found.update(instruction=shape, genome=genome, format=fmt)
+                        return dict(found=found, generated=True, attempts=attempts)
+                    if any(end["kind"] is None for end in ends):
+                        open_ends = open_ends or [e for e in ends if e["kind"] is None]
+                        continue
+                    held = ends
+                    agreed += 1
+                    if all(end["kind"] in _CLOSING for end in ends) or agreed > 1:
                         break
-                    pins.update(repair)
-                kinds = [(_classify(r), r) for r in final[1]]
-                (kind, source), refusal = next((k for k in kinds if k[0][0]), kinds[0])
-                if kind is None:
-                    kind, source, refusal = _persisting(final[1], owners, pins) or (
-                        kind,
-                        source,
-                        refusal,
-                    )
-                finals.append(
-                    dict(
-                        format=fmt,
-                        instruction=shape,
-                        at=final[0],
-                        kind=kind,
-                        source=source,
-                        refusal=refusal,
-                    )
-                )
-                same = [f for f in finals if (f["kind"], f["refusal"]) == (kind, refusal)]
-                if kind in _CLOSING or (kind and len(same) > 1):
-                    break  # a second probe kernel met the same classified refusal
-            # A closing refusal, else the assembler's, else a persisting requirement when
-            # every probe kernel ends on one, else whatever stays unexplained.
-            if finals[-1]["kind"] in _CLOSING:
-                closed.append(finals[-1])
-            elif any(f["kind"] == "isa" for f in finals):
-                closed.append(next(f for f in finals if f["kind"] == "isa"))
-            elif all(f["kind"] == "persisting" for f in finals):
-                closed.append(finals[0])
-            else:
-                closed.append(next(f for f in finals if f["kind"] is None))
+                # Unexplained unless a refusal closed the writer or two kernels agreed.
+                explained = held and (agreed > 1 or all(e["kind"] in _CLOSING for e in held))
+                for end in held if explained else open_ends or held or []:
+                    kind = end["kind"] if explained else None
+                    closed.append(dict(end, kind=kind, format=fmt, instruction=shape, writer=name))
     return dict(found=None, generated=generated, attempts=attempts, closed=closed)
 
 
-def _persisting(reasons, owners, pins):
-    """``(kind, source, refusal)`` of a refusal the generator keeps after a rule met it: it
-    repeats the rule's requirement, or now refuses the very parameter the rule set."""
-    rules = {rule.name: rule for rule in owners.values()}.values()
-    stuck = [(rule, r) for rule in rules for r in reasons if re.search(rule.trigger, r)] or [
-        (rule, r)
-        for name, rule in owners.items()
-        for r in reasons
-        if re.search(rf"\b{re.escape(name)}\b", r)
-    ]
-    if not stuck:
-        return None
-    rule, refusal = stuck[0]
-    source = _generator_line(rule.source, rule.quote)
-    return "persisting", source, f"{refusal} (still refused with {_pinned(pins)})"
-
-
 def _root_cause(closed):
-    """``(status, kind, reason, source)`` of a search that found no kernel: of the
-    (format, instruction) searches that reached the assembler if any did, else of all."""
+    """``(status, kind, reason, source)`` of a search that found no kernel: of the searches
+    that reached the assembler if any did, else of all."""
     closed = [c for c in closed if c["at"] == "assembler"] or closed
     unknown = [c for c in closed if c["kind"] is None]
-    if unknown:
-        first = unknown[0]
+    if unknown or not closed:
+        first = (
+            unknown[0]
+            if unknown
+            else dict(format=None, instruction=None, writer="no", refusal="nothing was tried")
+        )
         return (
             "unexplained",
             None,
-            f"no kernel in {len(closed)} (format, instruction) searches, and nothing explains "
-            f"{len(unknown)} of them; {first['format'] or 'no MX'} {first['instruction']}: "
-            f"{first['refusal']}",
+            f"no kernel in {len(closed)} searches (scale format, instruction, kernel writer), "
+            f"and nothing explains {len(unknown)} of them; {first['format'] or 'no MX'} "
+            f"{first['instruction']} ({first['writer']} writer): {first['refusal']}",
             None,
         )
-    stated = [c for c in closed if c["kind"] not in ("table", "instruction")] or closed
-    if not stated:
-        return "excluded", "table", "TensileLite's tables list no matrix instruction", None
     order = dict(custom=0, writer=1, rule=2, persisting=3, isa=4, instruction=5, table=6)
-    first = min(stated, key=lambda c: order[c["kind"]])
-    seen = list(dict.fromkeys((c["format"], c["refusal"]) for c in stated))
+    ranked = sorted(closed, key=lambda c: order[c["kind"]])
+    seen = list(dict.fromkeys((c["format"], c["refusal"]) for c in ranked))
     text = "; ".join(f"{fmt + ': ' if fmt else ''}{refusal}" for fmt, refusal in seen[:4])
-    return "excluded", first["kind"], f"{KINDS[first['kind']]}: {text}", first["source"]
+    more = f" (and {len(seen) - 4} more)" if len(seen) > 4 else ""
+    first = ranked[0]
+    return "excluded", first["kind"], f"{KINDS[first['kind']]}: {text}{more}", first["source"]
 
 
 _SCALED = {}
 
 
 def _unscaled(arch, row, blocks, oracle):
-    """``{instruction: refusal}``: the instructions of the tables whose scaled form (for an MX
-    block of each of ``blocks``) the target's assembler does not know. ``oracle`` makes one."""
+    """``(refused, attempts)``: the instructions of the tables whose scaled form (for an MX
+    block of each of ``blocks``) the target's assembler does not have, with its words, and
+    the lookups as attempts.
+
+    An instruction TensileLite cannot name is not refused: that is no answer of the assembler.
+    ``oracle`` makes an oracle.
+    """
     key = (arch, tuple(row["key"]), blocks)
     if key not in _SCALED:
-        refusals = {}
+        refused, attempts = {}, []
         for shape in coverage.mi_shapes(row["fields"]):
             for block in blocks:
-                mnemonic, refused = oracle().instruction(shape, mx_block=block)
-                if refused:
-                    refusals[str(shape)] = f"{refused}: {mnemonic or shape}"
+                mnemonic, why = oracle().instruction(shape, mx_block=block)
+                attempts.append(
+                    dict(
+                        instruction=shape,
+                        kernel=f"the scaled instruction of an MX block of {block}"
+                        + (f" ({mnemonic})" if mnemonic else ""),
+                        at="assembler" if mnemonic else "generator",
+                        refusals=[why] if why else [],
+                    )
+                )
+                if mnemonic and why:
+                    refused[str(shape)] = f"{why}: {mnemonic}"
                     break
-        _SCALED[key] = refusals
+        _SCALED[key] = (refused, attempts)
     return _SCALED[key]
 
 
@@ -1219,21 +1224,29 @@ _LIVE = {}
 
 
 def _live_shapes(arch, oracle, key, shapes):
-    """``(live, refused)``: the instructions TensileLite's tables allow for these MAC types
-    and MX operands, and its words for the first one they do not."""
+    """``(live, refused, attempts)``: the instructions TensileLite's tables allow for these
+    MAC types and MX operands, its words for the first one they do not, and the probes."""
     if key not in _LIVE:
         from . import synth
 
-        live, refused = [], None
+        live, refused, attempts = [], None, []
         for shape, certificate in zip(
             shapes, oracle.derive_many([synth.mi_probe(shape) for shape in shapes])
         ):
             table = [r for r in map(str, certificate.reasons) if coverage._TABLE_REFUSAL.search(r)]
             if table:
                 refused = refused or f"{shape}: {_short(table[0])}"
+                attempts.append(
+                    dict(
+                        instruction=shape,
+                        kernel=_describe(synth.mi_probe_genome(shape)),
+                        at="generator",
+                        refusals=[_short(table[0])],
+                    )
+                )
             else:
                 live.append(shape)
-        _LIVE[key] = (live, refused)
+        _LIVE[key] = (live, refused, attempts)
     return _LIVE[key]
 
 
@@ -1270,8 +1283,43 @@ def snap(shapes, lattice, seen):
 _NATIVE = {}
 
 
+def represented(arch, logic_type):
+    """``(ok, evidence)``: whether the scorer build takes the operand types and MX block sizes
+    of a problem type as its inputs, by its own report (``scoring.capability``).
+
+    A build without that report cannot show what it reads, so an MX problem type is not
+    represented there; an unscaled one has no block to show.
+    """
+    from . import scoring
+
+    blocks = {name: int(logic_type.get(name) or 0) for name in ("MXBlockA", "MXBlockB")}
+    capability = getattr(scoring, "capability", None)
+    if capability is None:
+        if not any(blocks.values()):
+            return True, None
+        return False, {
+            "reason": "this scorer build does not report which inputs it reads "
+            "(no scoring.capability), so nothing shows that it takes the MX block sizes"
+        }
+    report = capability(arch, logic_type)
+    evidence = {key: report.get(key) for key in ("status", "reason", "types", "mx")}
+    if report.get("status") != "scoreable":
+        return False, dict(evidence, reason=f"the scorer's own report: {report.get('reason')}")
+    inputs = (report.get("mx") or {}).get("scorer_inputs") or {}
+    carried = {
+        "MXBlockA": inputs.get("a_mx_block_size", 0),
+        "MXBlockB": inputs.get("b_mx_block_size", 0),
+    }
+    if carried != blocks:
+        return False, dict(
+            evidence, reason=f"the scorer's inputs carry MX blocks {carried}, not {blocks}"
+        )
+    return True, evidence
+
+
 def _scoring(arch, case, oracle, found, plan_):
-    """Whether the scorer build ranks the kernel, and synthesis starts from it: a probe."""
+    """Whether the scorer build ranks the kernel, takes the case's operands and blocks, and
+    synthesis starts from it: a probe at every step."""
     from .. import models
     from . import oracle as oracle_module
     from . import scoring, synth
@@ -1286,20 +1334,34 @@ def _scoring(arch, case, oracle, found, plan_):
     except Exception as error:  # noqa: BLE001 - the profile table's own refusal
         return dict(status="blocked", reason=f"no device profile for {arch}: {error}"[:300])
     logic_type = oracle_module.logic(arch, oracle, [])[0]["ProblemType"]
-    stored = {**found["certificate"].state, "CUCount": None, "SolutionIndex": 0}
-    try:
-        answer = scoring.RuntimeScorer(arch, logic_type).probe(
-            scoring.runtime_fields(stored), REFERENCE_SIZE
-        )
-    except Exception as error:  # noqa: BLE001 - the binding refusing its inputs
-        answer = {"status": "error", "detail": f"{type(error).__name__}: {error}"[:200]}
-    probe = {key: answer.get(key) for key in ("status", "mi_known", "detail")}
-    if not (answer.get("status") == "ok" and answer.get("mi_known")):
+    state = {**found["certificate"].state, "CUCount": None, "SolutionIndex": 0}
+    stored = scoring.runtime_fields(state)
+
+    def rank(problem_type):
+        try:
+            answer = scoring.RuntimeScorer(arch, problem_type).probe(stored, REFERENCE_SIZE)
+        except Exception as error:  # noqa: BLE001 - the binding refusing its inputs
+            answer = {"status": "error", "detail": f"{type(error).__name__}: {error}"[:200]}
+        return {key: answer.get(key) for key in ("status", "mi_known", "detail", "us")}
+
+    probe = rank(logic_type)
+    if not (probe["status"] == "ok" and probe["mi_known"]):
         return dict(
             status="blocked",
             reason="the scorer binding cannot score the kernel: rank_latency returned "
             f"{probe} for {found['instruction']} at {REFERENCE_SIZE}",
             probe=probe,
+        )
+    ok, evidence = represented(arch, logic_type)
+    if not ok:
+        unscaled = rank({**logic_type, "MXBlockA": 0, "MXBlockB": 0})
+        return dict(
+            status="blocked",
+            reason=f"{evidence['reason']}; rank_latency returns {probe['us']} us with the MX "
+            f"blocks and {unscaled['us']} us without them",
+            probe=probe,
+            probe_without_blocks=unscaled,
+            capability=evidence,
         )
     try:
         synthesis = synth.Synthesis(
@@ -1324,6 +1386,7 @@ def _scoring(arch, case, oracle, found, plan_):
         status="pass",
         reason="",
         probe=probe,
+        capability=evidence,
         details=dict(
             problem_type=synthesis.oracle.problem_name,
             epilogue=synthesis.epilogue,
@@ -1360,6 +1423,62 @@ def _written(arch, case, oracle, found):
     return loader, publication
 
 
+def bench_blockers(case):
+    """Why hipblaslt-bench cannot make the request of ``case`` (empty: it can), from the
+    client's own argument checks."""
+    checks = API["bench_checks"]
+    a, b, d, c = coverage.candidates()[case.label]["key"][:4]
+    hip, names = hip_types(), API["bench_types"]
+    out = []
+    scaled = [modes()[s]["format"] for s in case[2:4] if s]
+    for side, char, scale in zip("AB", (a, b), case[2:4]):
+        if not scale:
+            continue
+        fmt = modes()[scale]["format"]
+        if fmt not in API["bench"]:
+            out.append(f"the bench has no --scale{side} value for {scale}")
+        if fmt in checks["block_scaling"] and hip[char] not in checks["block_inputs"]:
+            out.append(f"the bench refuses a block scale on a {names[hip[char]]} {side}")
+    if any(fmt in checks["block_scaling"] for fmt in scaled):
+        if hip[d] not in checks["block_outputs"]:
+            out.append(f"the bench refuses a block scale with a {names[hip[d]]} output")
+        if c != "S":
+            out.append("the bench refuses a block scale unless the compute type is f32")
+    for side, char, store in zip("AB", (a, b), case[4:6]):
+        if store == COLUMN:
+            continue
+        allowed = any(
+            names[hip[a if field == "a_type" else b]] == name
+            for field, name in checks["swizzle"][side]
+        )
+        if case.layout != "TN" or not allowed:
+            out.append(f"the bench refuses --swizzle{side} for this layout and these types")
+        elif hip[char] not in checks["swizzle_applied"]:
+            out.append(
+                f"the bench drops --swizzle{side} for {names[hip[char]]} "
+                "(isSwizzleSupported does not list the type)"
+            )
+    return out
+
+
+def request(case):
+    """The hipBLASLt request of ``case``: what a client sets on the matmul descriptor and the
+    matrix layouts."""
+    a, b, d = coverage.candidates()[case.label]["key"][:3]
+    hip = hip_types()
+    out = {"a_type": hip[a], "b_type": hip[b], "d_type": hip[d]}
+    for side, char, op, scale, store in zip("ab", (a, b), case.layout, case[2:4], case[4:6]):
+        out[f"op_{side}"] = "HIPBLAS_OP_N" if op == "N" else "HIPBLAS_OP_T"
+        if scale:
+            out[f"{side}_scale_mode"] = ENUM + scale
+        if store != COLUMN:
+            order = API["swizzle_order"].get(hip[char])
+            out[f"{side}_order"] = (
+                f"HIPBLASLT_ORDER_{order}" if order else "any swizzled hipblasLtOrder_t"
+            )
+    return out
+
+
 def launch_command(case, lattice=None):
     """hipblaslt-bench's problem arguments of a case, from its argument table."""
     a, b, d, c = coverage.candidates()[case.label]["key"][:4]
@@ -1379,15 +1498,19 @@ def launch_command(case, lattice=None):
 
 
 def _launch(case, api_verdict, lattice):
-    backend = "HIPBLASLT_USE_ROCROLLER=0 " if api_verdict.get("backend") == "rocroller" else ""
+    blocked = bench_blockers(case)
     return dict(
         status="not_run",
-        reason="a GPU stage: Kintsugi's CPU checks cannot establish that the kernel launches "
-        "and verifies",
-        command=backend + launch_command(case, lattice),
-        establishes="run it against a hipBLASLt build that carries the case's logic file, with "
-        "the verification and timing options of the job's evaluation methodology: the "
-        "launched solution is the library's kernel and the result verifies",
+        reason="a GPU stage: nothing on the CPU shows that hipBLASLt launches a kernel of the "
+        "case's library",
+        backend="HIPBLASLT_USE_ROCROLLER=0" if api_verdict.get("backend") == "rocroller" else None,
+        command=None if blocked else launch_command(case, lattice),
+        blocked=blocked,
+        request=request(case),
+        establishes="with the job's frozen library of the case in the device library, the "
+        "request launches a solution whose UID is one of that library's; hipblaslt-bench makes "
+        "the request where it can (command), any other client sets the request's attributes; "
+        "the timing options are those of the job's evaluation methodology",
     )
 
 
@@ -1398,16 +1521,25 @@ _LIBRARY = {}
 
 
 def _stages(arch, case, api_verdict):
-    """Generation to launch of a case the API accepts (memoized per problem type and need)."""
-    from . import oracle as oracle_module
+    """Generation to launch of a case the API accepts.
 
+    A finished result is kept per problem type and need; one with a tool failure is not.
+    """
     fields, wanted = problem(case), api_verdict["need"]
     key = (arch, case.label, case.layout, json.dumps(fields, sort_keys=True), wanted)
-    if key in _LIBRARY:
-        return _LIBRARY[key]
+    if key not in _LIBRARY:
+        stages = _probe(arch, case, api_verdict, fields, wanted)
+        if any(stage["status"] == "error" for stage in stages.values()):
+            return stages
+        _LIBRARY[key] = stages
+    return _LIBRARY[key]
+
+
+def _probe(arch, case, api_verdict, fields, wanted):
+    from . import oracle as oracle_module
+
     stages = dict.fromkeys(CPU_STAGES, _SKIPPED)
     stages["launch"] = dict(_SKIPPED)
-    _LIBRARY[key] = stages
     row = coverage.candidates()[case.label]
     capability = coverage._rule(arch, row)
     if capability:  # the target cannot compute the types at all: nothing to derive
@@ -1420,6 +1552,7 @@ def _stages(arch, case, api_verdict):
     formats = [f for f in API["layouts"][wanted] if f in scale_formats()] or [None]
     mx_sides = tuple(bool(fields.get(f"MXBlock{side}")) for side in "AB")
     blocks = tuple(sorted({fields[f"MXBlock{s}"] for s in "AB" if fields.get(f"MXBlock{s}")}))
+    attempts = []
 
     @functools.lru_cache(maxsize=1)
     def make():
@@ -1427,12 +1560,13 @@ def _stages(arch, case, api_verdict):
 
     try:
         shapes = coverage.mi_shapes(row["fields"])
-        refused = _unscaled(arch, row, blocks, make) if blocks else {}
+        refused, tried = _unscaled(arch, row, blocks, make) if blocks else ({}, [])
+        attempts += tried
         shapes = [shape for shape in shapes if str(shape) not in refused]
         if not shapes:
             # No scaled matrix instruction on the target: nothing to derive a kernel for.
             stages["generation"] = dict(
-                _SKIPPED, reason="no scaled matrix instruction: see assembly"
+                _SKIPPED, reason="no scaled matrix instruction: see assembly", attempts=attempts
             )
             stages["assembly"] = dict(
                 status="excluded",
@@ -1442,7 +1576,9 @@ def _stages(arch, case, api_verdict):
             )
             return stages
         oracle = make()
-        shapes, table = _live_shapes(arch, oracle, (arch, *row["key"][:2], blocks), shapes)
+        memo = (arch, *row["key"][:2], blocks)
+        shapes, table, tried = _live_shapes(arch, oracle, memo, shapes)
+        attempts += tried
         if not shapes:
             quote = "Invalid MFMA configuration" if "MFMA" in str(table) else "Invalid WMMA"
             stages["generation"] = dict(
@@ -1451,7 +1587,7 @@ def _stages(arch, case, api_verdict):
                 reason=f"{KINDS['table']} list no matrix instruction for these MAC types on "
                 f"{arch}; {table}",
                 source=_generator_line("SolutionStructs/Validators/MatrixInstruction.py", quote),
-                attempts=[],
+                attempts=attempts,
             )
             return stages
         result = _search(oracle, shapes, formats)
@@ -1461,17 +1597,19 @@ def _stages(arch, case, api_verdict):
             kind="rule",
             reason=str(error)[:300],
             source="ProblemType",
-            attempts=[],
+            attempts=attempts,
         )
         return stages
     except oracle_module.ToolError as error:
-        stages["generation"] = dict(status="error", reason=f"toolchain: {error}"[:300])
+        stages["generation"] = dict(
+            status="error", reason=f"toolchain: {error}"[:300], attempts=attempts
+        )
         return stages
-    found, attempts = result["found"], result["attempts"]
+    found, attempts = result["found"], attempts + result["attempts"]
     if found is None:
         status, kind, reason, source = _root_cause(result["closed"])
         failed = dict(status=status, kind=kind, reason=reason, source=source, attempts=attempts)
-        if result["generated"] is None:
+        if not result["generated"]:
             stages["generation"] = failed
         else:
             # The generator derived a kernel; what failed is the assembler.
@@ -1483,7 +1621,7 @@ def _stages(arch, case, api_verdict):
         "instruction": found["instruction"],
         "scale_format": state.get("MXScaleFormat") if any(mx_sides) else None,
         "rules": [
-            {"rule": rule.name, "requires": rule.quote.strip(), "source": rule.source}
+            {"rule": rule.name, "requires": rule.quotes[0].strip(), "source": rule.source}
             for rule in RULES
             if rule.name in found["rules"]
         ],
@@ -1494,9 +1632,12 @@ def _stages(arch, case, api_verdict):
     }
     stages["generation"] = dict(status="pass", reason="", attempts=attempts, kernel=kernel)
     stages["assembly"] = dict(status="pass", reason="")
-    plan_ = _plan(case, kernel)
-    stages["scoring"] = _scoring(arch, case, oracle, found, plan_)
-    stages["loader"], stages["publication"] = _written(arch, case, oracle, found)
+    stages["scoring"] = _scoring(arch, case, oracle, found, _plan(case, kernel))
+    try:
+        stages["loader"], stages["publication"] = _written(arch, case, oracle, found)
+    except OSError as error:  # the probe file could not be written or read: no verdict
+        failure = dict(status="error", reason=f"the stage probe failed: {error}"[:300])
+        stages["loader"] = stages["publication"] = failure
     stages["launch"] = _launch(case, api_verdict, kernel["lattice"])
     return stages
 
@@ -1527,8 +1668,9 @@ def verdict(arch, case):
     """One verdict per stage of ``case`` on ``arch``, and the case's status.
 
     ``served``: every CPU stage passes; ``gap``: a kernel assembles but Kintsugi cannot
-    synthesize or publish it; ``excluded``: the API, the generator's rules or tables, or the
-    assembler rule it out; ``inconclusive``: no kernel and nothing that explains it; ``error``.
+    score or publish it; ``excluded``: the API, the generator's rules or tables, or the
+    assembler rule it out; ``inconclusive``: no kernel and nothing that explains it; ``error``:
+    a tool failed.
     """
     first = api(arch, case)
     out = {
@@ -1543,26 +1685,35 @@ def verdict(arch, case):
         stages = {"api": first, **dict.fromkeys(STAGES[1:], _SKIPPED)}
         return dict(out, status="excluded", stage="api", reason=first["reason"], stages=stages)
     stages = {"api": first, **_stages(arch, case, first)}
-    failed = next(
-        (name for name in CPU_STAGES if stages[name]["status"] not in ("pass", "skipped")), None
-    )
-    if failed is None:
+    if all(stages[name]["status"] == "pass" for name in CPU_STAGES):
         note = first["reason"] if first["status"] == "conditional" else ""
         return dict(out, status="served", stage=None, reason=note, stages=stages)
+    failed = [name for name in CPU_STAGES if stages[name]["status"] not in ("pass", "skipped")]
+    if not failed:  # a stage that was never evaluated is no pass
+        return dict(out, status="error", stage=None, reason="a stage was skipped", stages=stages)
+    # The status is that of the first stage that did not pass, or of the first whose probe
+    # failed; the reason names each one.
+    first = next((name for name in failed if stages[name]["status"] == "error"), failed[0])
     return dict(
         out,
-        status=_CASE_STATUS[stages[failed]["status"]],
-        stage=failed,
-        reason=f"{failed}: {stages[failed]['reason']}",
+        status=_CASE_STATUS[stages[first]["status"]],
+        stage=first,
+        reason="; ".join(f"{name}: {stages[name]['reason']}" for name in failed),
         stages=stages,
     )
 
 
-def plan(arch, case):
-    """What ``synth.synthesize`` builds the library of a served case from, else None."""
+def plan(arch, case, scored=True):
+    """What ``synth.synthesize`` builds the library of ``case`` from, else None.
+
+    A served case has a plan. With ``scored`` false, so has any case whose kernel assembled:
+    synthesis then ranks with whatever the scorer build gives, which the scoring stage has not
+    accepted.
+    """
     found = verdict(arch, case)
-    kernel = found["stages"]["generation"].get("kernel") if found["status"] == "served" else None
-    return _plan(case, kernel) if kernel else None
+    kernel = found["stages"]["generation"].get("kernel")
+    usable = found["status"] == "served" or (not scored and kernel)
+    return _plan(case, kernel) if usable and kernel else None
 
 
 def base_probe(arch, label, layout):
@@ -1645,12 +1796,13 @@ def _unpack(record):
 
 
 def _cache_file(arch, label):
-    directory = coverage._cache_dir()
-    if directory is None:
+    """``(path, key)`` of a label's cached rows, or (None, None) without a cache or a key."""
+    directory, key = coverage._cache_dir(), coverage._cache_key(arch)
+    if directory is None or key is None:
         return None, None
-    key = coverage._cache_key(arch)
-    tag = hashlib.sha256(label.encode()).hexdigest()[:12]
-    return coverage._cache_path(directory, f"mx-{tag}", arch, key), key
+    key = dict(key, api=hashlib.sha256(API_FILE.read_bytes()).hexdigest())
+    name = hashlib.sha256(label.encode()).hexdigest()[:12]
+    return coverage._cache_path(directory, f"mx-{name}", arch, key), key
 
 
 def _load(arch, label):
@@ -1691,44 +1843,79 @@ def _compute(arch, label):
     return found
 
 
-def _pooled(arch, label, cache_dir):
+def _pooled(arch, label, cache_dir, rules):
+    """One label's rows in a spawned process, under the library-free rules of the process that
+    asked (``rules``: its denied and allowed roots, or None when it runs unguarded).
+
+    Returns ``(rows and refusals, audit)``: the first is None when the guard stopped the probe,
+    the second holds the guard's violations and accessed paths for the caller to account for.
+    """
+    from . import guard
+
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
     coverage.set_cache_dir(cache_dir)
-    return _compute(arch, label)
+    if rules is None:
+        return _compute(arch, label), None
+    active = guard.LibraryFree.recorded(rules["denied"], rules["allowed"])
+    found = None
+    with active:
+        try:
+            found = _compute(arch, label)
+        except PermissionError:
+            pass  # recorded by the guard as a violation
+    return found, {"violations": active.violations, "accessed": active.accessed}
 
 
 def matrix(arch, only=None, progress=None, workers=None):
     """``{label: (rows, api_refused)}`` of ``arch``: the verdict of every case the API accepts,
-    and per label how many cases each API rule refuses. Cached per label. More than two
-    unprobed labels are probed in ``workers`` spawned processes (``WORKERS_ENV``, else a third
-    of the CPUs), so a script that calls this needs the ``__main__`` guard."""
-    wanted = [label for label in labels() if only is None or label in set(only)]
-    known = _MATRIX.setdefault(arch, {})
+    and per label how many cases each API rule refuses. Cached per label.
+
+    More than two unprobed labels are probed in ``workers`` spawned processes (``WORKERS_ENV``,
+    else a third of the CPUs), each under the library-free guard of this process if it has
+    one: their accesses and violations are added to it, and a violation raises CoverageError.
+    A script that calls this needs the ``__main__`` guard. ValueError for a label that is no
+    MX label.
+    """
+    from . import guard
+
+    wanted = _known(only)
+    memo = _MATRIX.setdefault(arch, {})
     for label in wanted:
-        if label not in known:
+        if label not in memo:
             cached = _load(arch, label)
             if cached is not None:
-                known[label] = cached
-    missing = [label for label in wanted if label not in known]
+                memo[label] = cached
+    missing = [label for label in wanted if label not in memo]
     workers = workers or int(os.environ.get(WORKERS_ENV) or (os.cpu_count() or 2) // 3)
     if len(missing) > 2 and workers > 1:
-        import multiprocessing
-        from concurrent.futures import ProcessPoolExecutor
-
+        active = guard.active()
+        rules = {"denied": list(active.denied), "allowed": list(active.allowed)} if active else None
         context = multiprocessing.get_context("spawn")
         cache_dir = coverage._cache_dir()
-        with ProcessPoolExecutor(min(workers, len(missing)), mp_context=context) as pool:
-            jobs = {label: pool.submit(_pooled, arch, label, cache_dir) for label in missing}
+        with ProcessPoolExecutor(
+            max_workers=min(workers, len(missing)), mp_context=context
+        ) as pool:
+            jobs = {label: pool.submit(_pooled, arch, label, cache_dir, rules) for label in missing}
             for done, (label, job) in enumerate(jobs.items(), 1):
-                known[label] = job.result()
+                found, audit = job.result()
+                if audit:
+                    active.violations.extend(audit["violations"])
+                    for path, count in audit["accessed"].items():
+                        active.accessed[path] = active.accessed.get(path, 0) + count
+                if found is None:
+                    raise coverage.CoverageError(
+                        f"the MX probe of {label} read a path the library-free guard denies: "
+                        f"{audit['violations'][-1]['path']}"
+                    )
+                memo[label] = found
                 if progress:
                     progress(f"MX cases of {label} on {arch} ({done}/{len(missing)})")
     else:
         for label in missing:
             if progress:
                 progress(f"probing the MX cases of {label} on {arch}")
-            known[label] = _compute(arch, label)
-    return {label: known[label] for label in wanted}
+            memo[label] = _compute(arch, label)
+    return {label: memo[label] for label in wanted}
 
 
 # --- the artifact gate -----------------------------------------------------------------------
@@ -1738,7 +1925,7 @@ def artifact_fields(case):
     """The ProblemType header fields an artifact of ``case`` must carry."""
     from tensilelite.Common.DataType import DataType
 
-    fields = {"SwizzleTensorA": False, "SwizzleTensorB": False}
+    fields = {}
     for side, scale, store in zip("AB", case[2:4], case[4:6]):
         row = modes().get(scale) or {"block": 0}
         fields[f"MXBlock{side}"] = row["block"]
@@ -1773,11 +1960,22 @@ def solutions_problem(path, case):
     return None
 
 
-def artifact_problem(arch, case, path, out_dir):
-    """None if ``path`` is a logic file in ``out_dir`` of ``case`` on ``arch``, else why not:
-    the base type's header, the case's MX header fields, and every solution's scale layout."""
+def artifact_problem(arch, case, path, out_dir, attached=None, requested=()):
+    """None if ``path`` is a logic file in ``out_dir`` of ``case`` on ``arch``, else why not.
+
+    Checks the base type's header, the case's MX header fields and every solution's scale
+    layout. ``attached`` and ``requested``: the always-on scaling of the library, accepted as
+    ``coverage.artifact_problem`` accepts it on a base library.
+    """
     why = coverage.artifact_problem(
-        arch, case.label, case.layout, path, out_dir, variant=artifact_fields(case)
+        arch,
+        case.label,
+        case.layout,
+        path,
+        out_dir,
+        attached,
+        requested,
+        variant=artifact_fields(case),
     )
     return why or solutions_problem(path, case)
 
@@ -1789,9 +1987,13 @@ def _entry(row):
     return {"case": row["case"], "stage": row["stage"], "reason": row["reason"]}
 
 
-def section(arch, found, libraries=None, types=None, out_dir=None):
-    """The MX part of the coverage report of ``arch`` from ``matrix`` output; with a job's
-    ``libraries`` (rows that name an ``mx`` case), its gate too."""
+def section(arch, found, libraries=None, types=None, out_dir=None, always_on=None):
+    """The MX part of the coverage report of ``arch`` from ``matrix`` output.
+
+    With a job's ``libraries`` (rows that name an ``mx`` case) it is the job's MX gate too:
+    every served case of ``types`` needs an accepted library that ``artifact_problem``
+    accepts. ``always_on``: the job's always-on settings, for attached scaling.
+    """
     scoped = {label: v for label, v in found.items() if types is None or label in types}
     rows = [row for label in found for row in found[label][0]]
     in_scope = [row for label in scoped for row in scoped[label][0]]
@@ -1816,6 +2018,7 @@ def section(arch, found, libraries=None, types=None, out_dir=None):
         for row in in_scope
         if row["status"] == "served" and not plain(parse_id(row["case"]))
     ]
+    statuses = ("served", *coverage.FAILING, "excluded")
     result = {
         "schema": SCHEMA,
         "arch": arch,
@@ -1825,10 +2028,7 @@ def section(arch, found, libraries=None, types=None, out_dir=None):
         "cases": sum(by_status.values()) + sum(refused.values()),
         "counts": {
             "api_refused": sum(refused.values()),
-            **{
-                status: by_status.get(status, 0)
-                for status in ("served", *coverage.FAILING, "excluded")
-            },
+            **{status: by_status.get(status, 0) for status in statuses},
             "conditional": sum(row["stages"]["api"]["status"] == "conditional" for row in rows),
             "custom_kernel": sum(g["cases"] for k, g in excluded.items() if k[1] == "custom"),
         },
@@ -1843,7 +2043,8 @@ def section(arch, found, libraries=None, types=None, out_dir=None):
             )
         ],
         "api_refused": dict(refused.most_common()),
-        "launch": "not run for any case: a GPU stage (each served case carries its command)",
+        "launch": "not run for any case: a GPU stage (each case that reaches it carries its "
+        "request)",
         "required": required,
         "complete": not failing,
     }
@@ -1865,7 +2066,14 @@ def section(arch, found, libraries=None, types=None, out_dir=None):
             elif out_dir is None:
                 problems[name] = "no job directory to check the logic file in"
             else:
-                why = artifact_problem(arch, parse_id(name), lib.get("logic_file"), out_dir)
+                why = artifact_problem(
+                    arch,
+                    parse_id(name),
+                    lib.get("logic_file"),
+                    out_dir,
+                    (lib.get("always_on") or {}).get("fields"),
+                    (always_on or {}).get("post_selection") or (),
+                )
                 if why is None and lib.get("logic_file") in accepted.values():
                     why = f"logic file shared with another library: {lib.get('logic_file')}"
                 if why is None:
@@ -1894,12 +2102,6 @@ def section(arch, found, libraries=None, types=None, out_dir=None):
     return result
 
 
-def report(arch, types=None, libraries=None, out_dir=None, progress=None):
-    """``section`` of ``arch`` over ``matrix`` (every label, so ``complete`` is the
-    architecture's; ``types`` narrows the gate)."""
-    return section(arch, matrix(arch, progress=progress), libraries, types, out_dir)
-
-
 def plans(found, types=None):
     """The plans of the served MX cases of ``types`` in ``matrix`` output: the MX libraries a
     job must build."""
@@ -1918,15 +2120,26 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.mx",
         description="Staged verdicts of an architecture's MX and 4-/6-bit cases. Exit 0 when no "
-        "case is a gap, inconclusive or an error, 1 otherwise, 2 when the probe cannot run.",
+        "case is a gap, inconclusive or an error, 1 otherwise, 2 when the probe cannot run or "
+        "an argument names no type or case.",
     )
-    parser.add_argument("--arch", required=True)
+    parser.add_argument("--arch")
     parser.add_argument("--type", action="append", dest="types", help="label (repeatable)")
     parser.add_argument("--case", help="print the full verdict of one case id")
     parser.add_argument("--output", help="write the report as JSON here")
     parser.add_argument("--coverage-cache", metavar="DIR")
     parser.add_argument("--workers", type=int)
+    parser.add_argument(
+        "--api-tables",
+        metavar="HIPBLASLT",
+        help="print the API tables of a projects/hipblaslt tree (the content of mx_api.json)",
+    )
     args = parser.parse_args(argv)
+    if args.api_tables:
+        print(json.dumps(api_tables(args.api_tables), indent=1))
+        return 0
+    if not args.arch:
+        parser.error("--arch is required")
     if args.coverage_cache:
         coverage.set_cache_dir(args.coverage_cache)
     try:

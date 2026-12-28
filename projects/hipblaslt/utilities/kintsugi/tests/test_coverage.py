@@ -47,6 +47,12 @@ def library(label, layout, logic=None, outcome="accepted"):
     return {"type": label, "layout": layout, "outcome": outcome, "logic_file": logic}
 
 
+@pytest.fixture(autouse=True)
+def synthetic_target_has_no_mx_cases(monkeypatch):
+    """gfxX is a made-up architecture: the gate has no MX case of it to probe."""
+    monkeypatch.setitem(coverage._MX, "gfxX", {})
+
+
 def write_logic(directory, arch, label, layout, **override):
     """A logic file header as Kintsugi writes it, for (arch, label, layout)."""
     from tensilelite.Common.DataType import DataType
@@ -122,7 +128,7 @@ def test_instruction_lookup_includes_bf16_1k_mfma():
 
 
 # Zero-shot modules that name no GPU architecture.
-ARCH_NEUTRAL = ("always_on", "coverage", "driver", "guard", "oracle", "select", "shapes")
+ARCH_NEUTRAL = ("always_on", "coverage", "driver", "guard", "mx", "oracle", "select", "shapes")
 
 
 @pytest.mark.parametrize("name", ARCH_NEUTRAL)

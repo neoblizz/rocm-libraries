@@ -1032,6 +1032,8 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
         "UseScaleCD": False,
         "MXBlockA": 0,
         "MXBlockB": 0,
+        "SwizzleTensorA": False,
+        "SwizzleTensorB": False,
     }
     key = ",".join(DataType(t).toChar() for t in (a, b, d, c))
     scaling, why = _attached_scaling(arch, key, attached, requested)
@@ -1077,10 +1079,9 @@ def report(
     those of the scope, and ``architecture_complete`` still says whether the whole matrix is.
     With ``libraries``, ``out_dir`` is the job's directory: every accepted logic file must be
     in it and record its (arch, type, layout). ``mx_rows`` (``mx_matrix``): the MX cases, which
-    the report and the gate then include; probed here when ``rows`` are too.
+    the report and the gate always include; probed here when omitted, as ``rows`` are.
     """
-    if rows is None and mx_rows is None:
-        mx_rows = mx_matrix(arch)
+    mx_rows = mx_matrix(arch) if mx_rows is None else mx_rows
     rows = matrix(arch) if rows is None else rows
     if types is not None:
         types = set(types)
@@ -1198,12 +1199,9 @@ def report(
         ]
         if not result["required"]:
             reasons.append("the job's scope requires no library: nothing was gated")
-    if mx_rows is not None:
-        result["mx"] = mx_module().section(arch, mx_rows, libraries, types, out_dir)
-        reasons += result["mx"].pop("reasons")
-        result["architecture_complete"] = (
-            result["architecture_complete"] and result["mx"]["complete"]
-        )
+    result["mx"] = mx_module().section(arch, mx_rows, libraries, types, out_dir, always_on)
+    reasons += result["mx"].pop("reasons")
+    result["architecture_complete"] = result["architecture_complete"] and result["mx"]["complete"]
     result["notes"] = list(notes)
     result["passes"] = not reasons
     result["reasons"] = reasons

@@ -164,7 +164,8 @@ def freeze(out_dir, result):
     if unlisted:
         raise FreezeError(f"logic files that are not published libraries: {', '.join(unlisted)}")
     lines = "".join(
-        f"{item['sha256']}  {item['file']}\n" for item in sorted(every, key=lambda item: item["file"])
+        f"{item['sha256']}  {item['file']}\n"
+        for item in sorted(every, key=lambda item: item["file"])
     )
     (root / LIST).write_text(lines)
     list_digest = _sha(root / LIST)

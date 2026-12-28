@@ -71,13 +71,17 @@ HOLE = {"m": 77, "n": 79, "k": 83, "regret": 0.2}
 FEEDBACK = {"m": 101, "n": 103, "k": 107, "regret": 0.3}
 
 
-def worker(overrides=None, pids=None):
+def worker(overrides=None, pids=None, text=None):
     """A worker that writes a small logic file, its record and a clean audit, as a synthesis
-    worker does; ``overrides`` per (type, layout) edit the record, ``pids`` the audit's pid."""
+    worker does; ``overrides`` per (type, layout) edit the record, ``pids`` the audit's pid.
+    ``text(arch, label, layout, plan, uids)`` writes the logic file of a library (``plan``: its
+    MX plan, or None); files carry the library's tag, as ``driver._worker`` names them."""
     overrides, pids = overrides or {}, pids or {}
 
     def run(arch, label, layout, out_dir, deny, options):
-        audit = Path(out_dir) / "audit" / f"{driver.slug(label)}_{layout}.json"
+        plan = options.get("mx")
+        tag = driver._tag(layout, plan)
+        audit = Path(out_dir) / "audit" / f"{driver.slug(label)}_{tag}.json"
         audit.parent.mkdir(parents=True, exist_ok=True)
         report = {
             "library_free": True,
@@ -87,12 +91,15 @@ def worker(overrides=None, pids=None):
             "pid": pids.get((label, layout), os.getpid()),
         }
         audit.write_text(json.dumps(report))
-        logic = Path(out_dir) / driver.slug(label) / f"{arch}_{layout}.yaml"
+        logic = Path(out_dir) / driver.slug(label) / f"{arch}_{tag}.yaml"
         logic.parent.mkdir(parents=True, exist_ok=True)
-        uids = [uid(label, layout, i) for i in range(2)]
-        text = f"ArchitectureName: {arch}\nSolutions:\n"
-        text += "".join(f"- {{SolutionUID: {found!r}}}\n" for found in uids)
-        logic.write_text(text)
+        uids = [uid(label, tag, i) for i in range(2)]
+        if text is None:
+            written = f"ArchitectureName: {arch}\nSolutions:\n"
+            written += "".join(f"- {{SolutionUID: {found!r}}}\n" for found in uids)
+        else:
+            written = text(arch, label, layout, plan, uids)
+        logic.write_text(written)
         constants = driver.search_constants()
         record = {
             "type": label,
@@ -102,7 +109,7 @@ def worker(overrides=None, pids=None):
             "logic_file": str(logic),
             "validation": {
                 "status": "accepted",
-                "sha256": hashlib.sha256(text.encode()).hexdigest(),
+                "sha256": hashlib.sha256(written.encode()).hexdigest(),
             },
             "certificate": {"passes": True},
             "library_free_audit": {
@@ -117,10 +124,12 @@ def worker(overrides=None, pids=None):
         record["kernels"] = [{"solution_uid": found} for found in uids]
         # The last round both fed a hole back and left one: only the second is residual.
         record["rounds"] = [{"worst_holes": [HOLE, FEEDBACK], "feedback_sizes": [FEEDBACK]}]
+        if plan:
+            record.update(mx={"case": plan["case"]}, mx_library=not plan["base"])
         record.update(overrides.get((label, layout), {}))
         if record.get("logic_file") is None:
             logic.unlink()
-        (logic.parent / f"record_{layout}.json").write_text(json.dumps(record))
+        (logic.parent / f"record_{tag}.json").write_text(json.dumps(record))
         return record
 
     return run
