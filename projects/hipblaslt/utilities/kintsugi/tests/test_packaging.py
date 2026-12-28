@@ -8,19 +8,18 @@ requirements.
 """
 
 import ast
-import fnmatch
 import re
 import sys
 from pathlib import Path
 
 from .. import cli
+from .test_launcher import PACKAGE, install
 
 try:
     import tomllib
 except ModuleNotFoundError:  # Python 3.10, where pytest itself depends on tomli
     import tomli as tomllib
 
-PACKAGE = Path(__file__).resolve().parents[1]
 PROJECT = tomllib.loads((PACKAGE / "pyproject.toml").read_text(encoding="utf-8"))
 SETUPTOOLS = PROJECT["tool"]["setuptools"]
 # Found in this checkout, never on a package index.
@@ -31,25 +30,11 @@ REQUIREMENT = re.compile(r"([A-Za-z0-9_.-]+)(?:\[([^\]]*)\])?")
 BACKPORTED = {"tomllib"} - set(sys.stdlib_module_names)
 
 
-def cmake_installed():
-    """The files ``cmake --install`` copies from this directory, by the rule's patterns."""
-    text = (PACKAGE.parents[1] / "CMakeLists.txt").read_text(encoding="utf-8")
-    (rule,) = re.findall(
-        r'rocm_install\(\s*DIRECTORY "[^"]*/utilities/kintsugi"(.*?)\)', text, re.DOTALL
-    )
-    patterns = re.findall(r'PATTERN "([^"]+)"(?! EXCLUDE)', rule)
-    excluded = re.findall(r'PATTERN "([^"]+)" EXCLUDE', rule)
-    return {
-        path.relative_to(PACKAGE).as_posix()
-        for path in PACKAGE.rglob("*")
-        if path.is_file()
-        and any(fnmatch.fnmatch(path.name, pattern) for pattern in patterns)
-        and not any(
-            fnmatch.fnmatch(part, pattern)
-            for part in path.relative_to(PACKAGE).parts
-            for pattern in excluded
-        )
-    }
+def cmake_installed(prefix):
+    """The files ``cmake --install`` copies from this directory, staged under ``prefix``."""
+    install(prefix)
+    root = prefix / "share" / "hipblaslt" / "kintsugi"
+    return {path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()}
 
 
 def source(package):
@@ -58,7 +43,7 @@ def source(package):
     return PACKAGE.joinpath(SETUPTOOLS["package-dir"][top], *rest)
 
 
-def test_packages_and_data_patterns_select_what_cmake_installs():
+def test_packages_and_data_patterns_select_what_cmake_installs(tmp_path):
     """Every listed package is a package directory, and together with the data patterns
     they name the files the CMake rule installs, at the same paths below ``kintsugi``."""
     packages = SETUPTOOLS["packages"]
@@ -71,7 +56,7 @@ def test_packages_and_data_patterns_select_what_cmake_installs():
             selected.update(
                 path.relative_to(source("kintsugi")).as_posix() for path in directory.glob(pattern)
             )
-    assert selected == cmake_installed()
+    assert selected == cmake_installed(tmp_path)
 
 
 def test_the_script_is_the_launcher():
