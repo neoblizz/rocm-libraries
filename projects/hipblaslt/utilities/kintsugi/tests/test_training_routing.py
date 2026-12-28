@@ -99,8 +99,8 @@ def test_the_training_replay_dispatches_by_the_routing_bands():
     assert picks.tolist() == [1] * len(LOW) + [0] * len(HIGH)
     assert servable.all() and f.tolist() == [1.0] * len(search.train)
     assert search.adm.all()  # the bands narrow the replay's copy, not the stored admission
-    # The fallback order alone would launch the wide kernel at every size (regret 0.6 at the
-    # low ones) and fail a certificate that the emitted library meets.
+    # Without the band mask the replay would launch the wide kernel at every size (regret 0.6 at
+    # the low ones) and fail a certificate that the emitted library meets.
     assert _verdict(search, _train_summary(search, f, servable))["passes"]
 
 
@@ -127,9 +127,32 @@ def test_a_training_size_refused_by_its_band_kernel_is_served_by_nothing():
     assert picks.tolist() == [-1] + [1] * (len(LOW) - 1) + [0] * len(HIGH)
     assert servable.all() and f[0] == 0.0
     assert f[1 : len(LOW)].tolist() == [0.98] * (len(LOW) - 1)
-    # The fallback order alone would launch the wide kernel everywhere at regret 0 and pass.
+    # Without the band mask the replay would launch the wide kernel everywhere at regret 0 and pass.
     verdict = _verdict(search, _train_summary(search, f, servable))
     assert not verdict["passes"] and any(r.startswith("train: ") for r in verdict["reasons"])
+
+
+def test_a_model_score_does_not_route_a_size_out_of_its_band():
+    search = _search()
+    edge = _edge(search)
+    # Origami scores the small kernel at the last size, so the runtime ranks it first there.
+    search.lat[SMALL, -1] = 5.0
+    _, _, picks = search.dispatched_train([WIDE, SMALL], FRONTIER)
+    assert picks.tolist() == [0] * (len(search.train) - 1) + [1]
+    search.bands = {SMALL: (-1, edge), WIDE: (edge, -1)}
+    _, _, picks = search.dispatched_train([WIDE, SMALL], FRONTIER)
+    assert picks.tolist() == [1] * len(LOW) + [0] * len(HIGH)
+
+
+def test_the_rows_may_come_in_any_order_and_as_an_iterator():
+    search = _search()
+    edge = _edge(search)
+    search.bands = {SMALL: (-1, edge), WIDE: (edge, -1)}
+    f, servable, picks = search.dispatched_train([WIDE, SMALL], FRONTIER)
+    for rows in ([SMALL, WIDE], iter((WIDE, SMALL)), (row for row in (SMALL, WIDE))):
+        again = search.dispatched_train(rows, FRONTIER)
+        assert again[2].tolist() == picks.tolist()
+        assert again[0].tolist() == f.tolist() and again[1].tolist() == servable.tolist()
 
 
 def test_the_training_replay_agrees_with_the_replay_of_other_sizes():

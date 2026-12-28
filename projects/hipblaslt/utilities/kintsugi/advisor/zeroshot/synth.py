@@ -975,10 +975,11 @@ class Synthesis:
         """Efficiency at the training sizes of the kernel the runtime dispatches from the set."""
         sizes, intensity, occupancy = self.order_inputs(frontier)
         position = {k: i for i, k in enumerate(frontier)}
-        local = [position[k] for k in chosen_rows]
+        rows = list(chosen_rows)
+        local = [position[k] for k in rows]
         lat, adm, util = self.lat[frontier], self.adm[frontier], self.util[frontier]
         if self.bands:
-            adm[local] &= self.band_mask(list(chosen_rows), self.train)
+            adm[local] &= self.band_mask(rows, self.train)
         picks = runtime_pick(
             lat,
             adm,
