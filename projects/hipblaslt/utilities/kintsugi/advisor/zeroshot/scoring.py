@@ -1,30 +1,47 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Origami's ranking latency of a kernel at a size, as the hipBLASLt runtime computes it.
+"""Origami's ranking of a library's kernels at a size, as the hipBLASLt runtime computes it.
 
-At run time an Origami (Prediction) library ranks its kernels with ``origami::rank_configs``:
-each kernel's latency from ``compute_total_latency``, kernels whose tile does not fit or that
-the model rejects listed after the others by tile arithmetic intensity, and the first kernel in
-that order whose size predicates admit the problem is launched. ``RuntimeScorer`` computes the
-same latency in-process with the ``rank_latency`` entry of the scorer's native module (built
-with ``origami-score``), and ``runtime_pick`` replays the runtime's order, so that a library
-chosen here is the library the runtime will select from in the same way.
+At run time an Origami (Prediction) library ranks its kernels with ``origami::rank_configs`` and
+launches the first one in that order that its selection filter admits. ``RuntimeScorer`` asks
+the scorer's native module (built with ``origami-score``) for the same latency, the same order
+and the same pick, so a library chosen here is selected from in the same way at run time.
+
+The ranking runs on a device and under a launch policy, both taken from the scorer:
+
+- the device is a *profile*: Origami's hardware table for the architecture, built by Origami's
+  own factory from a device record (``profile``). The scorer names the architectures
+  (``architectures``) and says why one has no profile (``probe_native``);
+- the policy is what hipBLASLt passes into ranking with the problem: the uniform-summation-order
+  request (the device record states the handle's default), the CU target and the Stream-K
+  scheduling mode.
+
+A kernel reaches the scorer as the host loads it: TensileLite's own conversion of the stored
+solution (``loader_record``).
 """
 
 from __future__ import annotations
 
-import importlib.machinery
-import importlib.util
-import math
+import hashlib
+import json
 import os
 import shutil
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 
-# The binding generation the synthesis needs: runtime config, runtime hardware and rank_order.
-RANK_PARITY = 2
+from ...native import extension
+
+# The binding generation the synthesis needs: device profiles with the launch policy, loader
+# records, rank_picks and selection_refusals.
+RANK_PARITY = 4
+# A JSON file of device records for the target (one record, a list, or {"devices": [...]}).
+DEVICE_ENV = "KINTSUGI_DEVICE_PROPERTIES"
+MODULE = "_origami_edit_delta"
+# What a caller of hipBLASLt sets per handle or per problem, and the scorer ranks under.
+POLICY_FIELDS = ("uniform_summation_order", "num_cus", "stream_k_scheduling_mode")
 
 ACCUMULATION = {
     None: 0,
@@ -35,11 +52,25 @@ ACCUMULATION = {
     "PartialsBuffer": 4,
 }
 
+# Refusals of the host's uniformSummationOrderLaunchObstacle that selection never gives, by the
+# host's token, with the reason. Every other token is one the scorer's selection_refusals
+# returns; a test holds both lists against the host's source.
+ORDER_REFUSALS_NOT_AT_SELECTION = {
+    "SynchronizerNull": "launch only: selection calls with requireSynchronizer false",
+    "ResolvedStaggerU": "calculateAutoStaggerU sets StaggerU to 0 under the order",
+    "HardwareNotAMDGPU": "the device is a HIP AMD GPU",
+    "RocRollerStreamKBatch": "rocRoller kernels only",
+    "RocRollerStreamKGrid": "rocRoller kernels only",
+    "RocRollerStreamKSplit": "rocRoller kernels only",
+    "CustomKernel": "handwritten custom kernels only",
+    "CompiledInStaggerU": "handwritten custom kernels only",
+}
+
 
 def native_module(executable=None):
     """The ``_origami_edit_delta`` module beside the ``origami-score`` executable.
 
-    Raises ValueError when the executable or a module with ``rank_latency`` is missing.
+    Raises ValueError when the executable or a module with device profiles is missing.
     """
     name = executable or os.environ.get("KINTSUGI_SCORER", "origami-score")
     found = shutil.which(name)
@@ -49,176 +80,278 @@ def native_module(executable=None):
     candidates = sorted(directory.glob("_origami_edit_delta*.so"))
     if not candidates:
         raise ValueError(f"no _origami_edit_delta module beside {found}")
-    loader = importlib.machinery.ExtensionFileLoader("_origami_edit_delta", str(candidates[0]))
-    spec = importlib.util.spec_from_file_location(
-        "_origami_edit_delta", str(candidates[0]), loader=loader
-    )
-    module = importlib.util.module_from_spec(spec)
-    loader.exec_module(module)
-    if getattr(module, "RANK_PARITY", 0) < RANK_PARITY or not hasattr(module, "rank_order"):
+    return _load(str(candidates[0])), str(candidates[0])
+
+
+def _load(path):
+    """The module at ``path`` (one copy per process), if it has the entry points used here."""
+    module = extension(path, MODULE)
+    needed = ("profile", "architectures", "rank_picks", "selection_refusals")
+    missing = [name for name in needed if not hasattr(module, name)]
+    if getattr(module, "RANK_PARITY", 0) < RANK_PARITY or missing:
         raise ValueError(
-            f"{candidates[0]} predates the runtime-parity rank_latency/rank_order bindings: "
+            f"{path} predates the device-profile and loader-record bindings "
+            f"(RANK_PARITY {getattr(module, 'RANK_PARITY', 0)} < {RANK_PARITY}): "
             "rebuild origami-score from shared/origami"
         )
-    return module, str(candidates[0])
+    return module
+
+
+def architectures(executable=None):
+    """Every architecture Origami's hardware table names, as the scorer module reports them."""
+    module, _ = native_module(executable)
+    return [str(name) for name in module.architectures()]
+
+
+# --- device profiles -------------------------------------------------------------------------
+
+
+def device_record(arch, path=None):
+    """The caller's device record for ``arch`` (``KINTSUGI_DEVICE_PROPERTIES``), or None.
+
+    None selects the scorer's reference record. A file without a record of ``arch`` is an
+    error: a stated device must not be replaced by a reference one silently.
+    """
+    path = path or os.environ.get(DEVICE_ENV)
+    if not path:
+        return None
+    try:
+        document = json.loads(Path(path).read_text())
+    except (OSError, ValueError) as error:
+        raise ValueError(f"cannot read the device records {path}: {error}") from None
+    records = document.get("devices", [document]) if isinstance(document, dict) else document
+    matching = [r for r in records if isinstance(r, dict) and r.get("arch") == arch]
+    if len(matching) != 1:
+        raise ValueError(
+            f"{path} has {len(matching)} device records of {arch}; expected exactly one"
+        )
+    return dict(matching[0])
+
+
+def _check_measured(arch, record):
+    """Raise ValueError if a record of device properties lacks the PCI chip id on an
+    architecture where the runtime needs it to build its hardware (HipHardware.cpp GetDevice).
+
+    TensileLite's ``supportsChipIdPredicate`` says which architectures those are.
+    """
+    if record.get("kind") != "properties" or record.get("pciChipId") is not None:
+        return
+    from tensilelite.Common.Architectures import supportsChipIdPredicate
+
+    if supportsChipIdPredicate(arch):
+        raise ValueError(
+            f"the device record of {arch} has no pciChipId: the runtime reads "
+            "hipDeviceAttributePciChipId on this architecture and Origami picks its memory "
+            "constants by it"
+        )
+
+
+@dataclass(frozen=True)
+class Profile:
+    """The device and launch policy one ranking runs on."""
+
+    arch: str
+    native: object = field(repr=False, compare=False)  # the scorer module's Profile
+    device: dict
+    hardware: dict
+    policy: dict
+    exact: bool  # built as the runtime builds it, from device properties
+    reference: bool  # the scorer's reference record, not the caller's
+
+    @property
+    def compute_units(self):
+        """Physical compute units, as Origami counts them (two per WGP on RDNA)."""
+        return int(self.hardware["N_CU"])
+
+    def snapshot(self):
+        """The record and policy that rebuild this profile: what a job passes on and replays."""
+        return {
+            "device": self.device,
+            "policy": {name: self.policy[name] for name in POLICY_FIELDS},
+        }
+
+    def digest(self):
+        """sha256 of the snapshot."""
+        return hashlib.sha256(json.dumps(self.snapshot(), sort_keys=True).encode()).hexdigest()
+
+
+def profile(module, arch, device=None, policy=None):
+    """The profile of ``arch``: ``device`` (a record) or the caller's or reference record.
+
+    ``policy`` overrides launch-policy fields (``POLICY_FIELDS``); the rest keep the runtime's
+    defaults, which the scorer resolves. Raises ValueError with the scorer's own reason when
+    the architecture has no profile.
+    """
+    reference = device is None
+    if device is None:
+        device = device_record(arch)
+        reference = device is None
+    if device is not None:
+        _check_measured(arch, device)
+    native = module.profile(arch, device, dict(policy) if policy else None)
+    return Profile(
+        arch=arch,
+        native=native,
+        device=dict(native.device),
+        hardware=dict(native.hardware),
+        policy={
+            "uniform_summation_order": bool(native.uniform_summation_order),
+            "num_cus": int(native.num_cus),
+            "stream_k_scheduling_mode": int(native.stream_k_scheduling_mode),
+            "contention_unknown": bool(native.contention_unknown),
+        },
+        exact=dict(native.device).get("kind") == "properties",
+        reference=reference,
+    )
+
+
+def largest_first(entry):
+    """A type's matrix instructions, the largest tile first (Origami's table is unordered)."""
+    return sorted(entry.get("instructions", []), key=lambda row: (-row[0] * row[1], -row[2]))
+
+
+def one_wave(instruction, wave):
+    """The loader record of a kernel of one wave of ``instruction`` ([M, N, K])."""
+    m, n, k = instruction
+    return {
+        "macroTile": [m, n, 1],
+        "depthU": k * max(1, 32 // k),
+        "matrixInstruction": [m, n, k, 1],
+        "workGroup": [wave, 1, 1],
+        "customMainLoopScheduling": 0,
+        "CUOccupancy": 1,
+        "workGroupMapping": 1,
+        "workGroupMappingXCC": 1,
+        "workGroupMappingXCCGroup": -1,
+        "nonTemporalA": 0,
+        "nonTemporalB": 0,
+        "NonTemporalD": 0,
+        "workspaceSizePerElemC": 0,
+        "globalAccumulation": 0,
+        "globalSplitU": 1,
+        "grvwA": 1,
+        "grvwB": 1,
+        "gwvwD": 1,
+        "VectorWidthA": 1,
+        "VectorWidthB": 1,
+        "LocalSplitU": 1,
+        "DirectToVgprA": False,
+        "DirectToVgprB": False,
+        "DirectToLdsA": False,
+        "DirectToLdsB": False,
+        "WavefrontSize": wave,
+        "WaveGroup": [1, 1],
+        "PrefetchGlobalRead": 2,
+    }
+
+
+def _probe_kernel(module, found):
+    """A one-wave kernel of the largest matrix instruction of the first type the profile lists
+    one for, and its problem type."""
+    for name, entry in module.instructions(found.arch, found.device).items():
+        if entry.get("id") is None or not entry.get("instructions"):
+            continue
+        kernel = one_wave(largest_first(entry)[0][:3], int(found.hardware["wavefront_size"]))
+        code = entry["id"]
+        return name, {"DataType": code, "DestDataType": code, "ComputeDataType": code}, kernel
+    return None
 
 
 def probe_native(executable=None, *, arch):
     """Whether the scorer's native module can serve zero-shot synthesis on ``arch``, by calling it.
 
-    Returns ``{"available", "module", "detail", "runtime_profile"}``. Presence of the executable
-    is not enough: an older module lacks the runtime-parity entry points, and that is reported as
-    unavailable. ``runtime_profile`` is what the module reports about its device profile for
-    ``arch`` (``runtime_profile_source``), else ``unknown``; it is never inferred from the name.
+    Returns ``{"available", "module", "detail", "runtime_profile"}``. ``detail`` says why not,
+    for this architecture: no scorer, a module that predates device profiles, an architecture
+    Origami does not name, no device record, a record Origami cannot build, or no matrix
+    instruction to rank. ``runtime_profile`` is what the module reports about the profile.
     """
+    unavailable = {
+        "available": False,
+        "module": None,
+        "runtime_profile": {"status": "unknown", "detail": "no scorer module"},
+    }
     try:
         module, path = native_module(executable)
+    except Exception as error:  # noqa: BLE001 - reported, never raised
+        return dict(unavailable, detail=str(error))
+    reported = runtime_profile(module, arch)
+    try:
+        found = profile(module, arch)
+    except Exception as error:  # noqa: BLE001 - the per-architecture reason
+        return dict(unavailable, module=path, detail=f"{arch}: {error}", runtime_profile=reported)
+    try:
+        probe = _probe_kernel(module, found)
+        if probe is None:
+            raise ValueError("Origami's hardware table lists no matrix instruction")
+        name, problem_type, kernel = probe
         result = module.rank_latency(
-            arch,
-            {"DataType": 4, "DestDataType": 4, "ComputeDataType": 0},
-            {
-                "MacroTile0": 64,
-                "MacroTile1": 64,
-                "DepthU": 32,
-                "MatrixInstruction": [16, 16, 16, 1],
-                "GlobalReadVectorWidthA": 8,
-                "GlobalReadVectorWidthB": 8,
-                "StoreVectorWidth": 4,
-                "VectorWidthA": 1,
-                "VectorWidthB": 1,
-                "WavefrontSize": 32,
-                "MIWaveGroup": [2, 2],
-                "PrefetchGlobalRead": 2,
-                "CUOccupancy": 1,
-                "WorkGroupMapping": 8,
-                "CUCount": None,
-            },
-            {"m": 1024, "n": 1024, "k": 1024, "batch": 1},
+            found.native, problem_type, kernel, {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
         )
     except Exception as error:  # noqa: BLE001 - reported, never raised
-        return {
-            "available": False,
-            "module": None,
-            "detail": str(error),
-            "runtime_profile": {"status": "unknown", "detail": "no scorer module"},
-        }
-    ok = result.get("status") == "ok" and "mi_known" in result
+        return dict(unavailable, module=path, detail=f"{arch}: {error}", runtime_profile=reported)
+    ok = result.get("status") == "ok" and result.get("mi_known") is True
     return {
         "available": bool(ok),
         "module": path,
-        "detail": "" if ok else f"rank_latency probe returned {result}",
-        "runtime_profile": runtime_profile(module, arch),
+        "detail": "" if ok else f"{arch}: rank_latency of a {name} kernel returned {result}",
+        "runtime_profile": reported,
     }
 
 
+def probe_all(executable=None):
+    """``probe_native`` of every architecture Origami names (empty without a scorer module)."""
+    try:
+        names = architectures(executable)
+    except Exception:  # noqa: BLE001 - probe_native reports the reason per architecture
+        return {}
+    return {arch: probe_native(executable, arch=arch) for arch in names}
+
+
 def runtime_profile(module, arch):
-    """``{"status": "reported", "source": ...}`` if the module says which device profile it uses
-    for ``arch`` (exact or nominal), else ``{"status": "unknown"}``."""
+    """What the module says about the profile it ranks ``arch`` with, as a job records it.
+
+    ``status`` is ``reported`` for a profile built as the runtime builds it, from device
+    properties; ``nominal`` for a model of the architecture without them, which claims no
+    runtime parity; ``unknown`` when the module does not say or has no profile (``detail``
+    says why). A reported or nominal profile carries the device record, its hash, the derived
+    hardware and the launch policy.
+    """
     report = getattr(module, "runtime_profile_source", None)
     if report is None:
         return {"status": "unknown", "detail": "the scorer does not report its profile source"}
+    if not hasattr(module, "profile"):
+        try:
+            return {"status": "reported", "source": str(report(arch))}
+        except Exception as error:  # noqa: BLE001 - reported, never raised
+            return {"status": "unknown", "detail": f"runtime_profile_source failed: {error}"}
     try:
-        source = report(arch)
+        found = profile(module, arch)
+        source = report(arch, found.device)
     except Exception as error:  # noqa: BLE001 - reported, never raised
         return {"status": "unknown", "detail": f"runtime_profile_source failed: {error}"}
-    return {"status": "reported", "source": str(source)}
-
-
-def runtime_fields(solution):
-    """The solution's fields as the runtime's makeOrigamiConfig reads them."""
-    from tensilelite.ExecutionPolicy import hasDynamicAssignment, hasHybridAssignment, isStreamK
-
-    fields = dict(solution)
-    try:
-        stream = isStreamK(fields)
-        fields["StreamK"] = (
-            (4 if hasDynamicAssignment(fields) else 5 if hasHybridAssignment(fields) else 3)
-            if stream
-            else 0
-        )
-    except (KeyError, TypeError, ValueError):
-        fields["StreamK"] = 0
-    fields["_GlobalAccumulation"] = ACCUMULATION.get(fields.get("_GlobalAccumulation"), 0)
-    support = fields.get("InternalSupportParams") or {}
-    fields["_PerTileExtraIters"] = int(bool(support.get("SupportStreamKPerTileExtraIters", False)))
-    return fields
-
-
-def tile_intensity(solution):
-    """The arithmetic intensity of a kernel's macro tile, as rank_configs breaks ties with it."""
-    m, n, k = solution["MacroTile0"], solution["MacroTile1"], solution["DepthU"]
-    traffic = m * k + n * k + m * n
-    return 2.0 * m * n * k / traffic if traffic else 0.0
-
-
-class RuntimeScorer:
-    """Score kernels at sizes with the runtime's Origami ranking latency."""
-
-    def __init__(self, arch, problem_type, executable=None):
-        self.arch = arch
-        self.problem_type = problem_type
-        self.native, self.module_path = native_module(executable)
-        self.calls = 0
-        self._compute_units = None
-
-    @property
-    def compute_units(self):
-        """The CU count of the scorer's hardware profile of the arch.
-
-        ``rank_configs`` divides the tile grid by it in its last tie-break. A logic file's
-        ``CUCount`` never replaces it: the scorer refuses a file whose count differs.
-        """
-        if self._compute_units is None:
-            self._compute_units = int(self.native.hardware_profile(self.arch)["N_CU"])
-        return self._compute_units
-
-    def probe(self, solution, shape):
-        """The native result: ``status``, ``us``, ``detail`` and ``mi_known``."""
-        self.calls += 1
-        return self.native.rank_latency(self.arch, self.problem_type, solution, shape)
-
-    def latency(self, solution, shape):
-        """``(microseconds, None)`` or ``(None, reason)``."""
-        self.calls += 1
-        result = self.native.rank_latency(self.arch, self.problem_type, solution, shape)
-        if result["status"] == "ok":
-            return result["us"], None
-        return None, result["detail"] or result["status"]
-
-    def matrix(self, solutions, shapes, require_known=False):
-        """Latency array (kernels x sizes), ``inf`` where the model rejects; and the reasons.
-
-        With ``require_known`` a latency computed for a matrix instruction the hardware profile
-        does not know (a placeholder cost) is treated as no score.
-        """
-        prepared = [runtime_fields(solution) for solution in solutions]
-        out = np.full((len(prepared), len(shapes)), np.inf)
-        reasons = {}
-        for row, solution in enumerate(prepared):
-            for column, shape in enumerate(shapes):
-                self.calls += 1
-                result = self.native.rank_latency(self.arch, self.problem_type, solution, shape)
-                if result["status"] != "ok":
-                    why = result["detail"] or result["status"]
-                elif require_known and not result.get("mi_known"):
-                    why = "matrix instruction unknown to the hardware profile"
-                else:
-                    out[row, column] = result["us"]
-                    continue
-                reasons[why] = reasons.get(why, 0) + 1
-        return out, reasons
-
-    def native_order(self, solutions, shape):
-        """origami::rank_configs' own order of ``solutions`` at ``shape`` (indexes)."""
-        prepared = [runtime_fields(solution) for solution in solutions]
-        return [
-            int(item[0])
-            for item in self.native.rank_order(self.arch, self.problem_type, prepared, shape)
-        ]
+    record = found.device
+    origin = "the scorer's reference record" if found.reference else DEVICE_ENV
+    return {
+        "status": "reported" if found.exact else "nominal",
+        "source": f"{source.get('constructor')} over {record.get('name') or 'a device record'} "
+        f"({origin}): {record.get('source', 'no source stated')}",
+        "kind": record.get("kind"),
+        "reference": found.reference,
+        "device": record,
+        "device_sha256": hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest(),
+        "hardware": {k: v for k, v in found.hardware.items() if k != "device"},
+        "policy": found.policy,
+        "profile_sha256": found.digest(),
+    }
 
 
 def admits(solutions, shapes, problem_type):
-    """Boolean array: the kernel's own size predicates admit the size (advisor models)."""
+    """Boolean array (kernels x sizes): the kernel's own size and request predicates admit the
+    size (advisor models).
+
+    This knows no device and no launch policy. The runtime's selection filter, which adds the
+    refusals that depend on them, is ``RuntimeScorer.admits``.
+    """
     from tensilelite.ExecutionPolicy import isStreamK
 
     from ..models import Types, not_applicable
@@ -237,105 +370,184 @@ def admits(solutions, shapes, problem_type):
     return out
 
 
-def runtime_order(latency_column, intensities, buffer_rank, sizes, problem, occupancy=None, *, cus):
-    """The order ``rank_configs_analytical`` lists kernels in for one problem (indexes).
-
-    Scored kernels by latency, ties (equal within 1e-9) by buffer preference, tile arithmetic
-    intensity, the problem's long dimension, the larger tile and, for identical tiles, the
-    occupancy closest to the grid's waves per CU; then rejected kernels by tile arithmetic
-    intensity, stable in library order. ``cus`` is the CU count of the scorer's hardware
-    profile (``RuntimeScorer.compute_units``); it has no default, so no caller ranks for
-    another device's count.
-    """
-    m, n = problem["m"], problem["n"]
-    valid = [index for index, value in enumerate(latency_column) if math.isfinite(value)]
-    invalid = [index for index, value in enumerate(latency_column) if not math.isfinite(value)]
-    if not valid:
-        valid, invalid = invalid, []
-        latencies = {index: float("inf") for index in valid}
-    else:
-        latencies = {index: float(latency_column[index]) for index in valid}
-    valid.sort(key=lambda index: latencies[index])
-    if len(valid) > 1:
-        best = latencies[valid[0]]
-        tied = [
-            index
-            for index in valid
-            if latencies[index] == best or abs(latencies[index] - best) < 1e-9
-        ]
-        rest = valid[len(tied) :]
-
-        def dimension(index):
-            mt_m, mt_n, mt_k = sizes[index]
-            if m > n:
-                return (-mt_m, -mt_n)
-            if n > m:
-                return (-mt_n, -mt_m)
-            return (0, 0)
-
-        tied.sort(key=lambda index: buffer_rank[index])
-        tied.sort(key=lambda index: -intensities[index])
-        if len(tied) > 1:
-            top = intensities[tied[0]]
-            same = [index for index in tied if abs(intensities[index] - top) < 1e-6]
-            others = tied[len(same) :]
-            # The dimension sort, then the final larger-tile sort that decides all but exact
-            # macro-tile ties (rank_configs_analytical applies them in this order).
-            same.sort(key=dimension)
-
-            def occupancy_fit(index):
-                # Bit-identical macro tiles: the occupancy closest to the grid's waves per CU.
-                if occupancy is None:
-                    return 0.0
-                mt_m, mt_n, _ = sizes[index]
-                tiles = (
-                    -(-m // max(mt_m, 1)) * -(-n // max(mt_n, 1)) * max(problem.get("batch", 1), 1)
-                )
-                need = min(max(math.ceil(tiles / max(cus, 1)), 1.0), 4.0)
-                return abs(max(occupancy[index], 1) - need)
-
-            same.sort(
-                key=lambda index: (
-                    -sizes[index][0],
-                    -sizes[index][1],
-                    -sizes[index][2],
-                    occupancy_fit(index),
-                )
-            )
-            tied = same + others
-        valid = tied + rest
-    invalid.sort(key=lambda index: -intensities[index])
-    return valid + invalid
+# --- kernels as the host loads them ----------------------------------------------------------
 
 
-def runtime_pick(
-    latency, admitted, intensities, buffer_rank, sizes, shapes, members, occupancy=None, *, cus
-):
-    """For each size, the kernel of ``members`` the runtime launches (or -1).
+def runtime_fields(solution):
+    """A solution's fields with ``StreamK`` set to the mode its execution policy gives it:
+    0 (not Stream-K), 3 (static grid), 4 (dynamic work queue) or 5 (hybrid)."""
+    from tensilelite.ExecutionPolicy import hasDynamicAssignment, hasHybridAssignment, isStreamK
 
-    ``cus``: see ``runtime_order``.
-    """
-    members = list(members)
-    sub_occupancy = None if occupancy is None else [occupancy[k] for k in members]
-    picks = np.full(len(shapes), -1, dtype=int)
-    if not members:
-        return picks
-    sub_intensity = [intensities[k] for k in members]
-    sub_buffer = [buffer_rank[k] for k in members]
-    sub_sizes = [sizes[k] for k in members]
-    for column, shape in enumerate(shapes):
-        order = runtime_order(
-            latency[members, column],
-            sub_intensity,
-            sub_buffer,
-            sub_sizes,
-            shape,
-            sub_occupancy,
-            cus=cus,
+    fields = dict(solution)
+    try:
+        stream = isStreamK(fields)
+        fields["StreamK"] = (
+            (4 if hasDynamicAssignment(fields) else 5 if hasHybridAssignment(fields) else 3)
+            if stream
+            else 0
         )
-        for position in order:
-            kernel = members[position]
-            if admitted[kernel, column]:
-                picks[column] = kernel
-                break
-    return picks
+    except (KeyError, TypeError, ValueError):
+        fields["StreamK"] = 0
+    fields["_GlobalAccumulation"] = ACCUMULATION.get(fields.get("_GlobalAccumulation"), 0)
+    support = fields.get("InternalSupportParams") or {}
+    fields["_PerTileExtraIters"] = int(bool(support.get("SupportStreamKPerTileExtraIters", False)))
+    return fields
+
+
+def loader_record(solution):
+    """A stored solution as the host library loads it, for the scorer's ranking entry points.
+
+    The size mapping is TensileLite's own conversion (``Contractions.SizeMapping``, the record
+    a logic file holds per solution), so a field the loader derives, such as a space-filling
+    work-group mapping, is the loader's value. With it go the two values the loader takes from
+    elsewhere in the solution (``perTileExtraIters``, ``mxScaleFormat``), the solution's
+    position and the CU count its file names.
+    """
+    from tensilelite.Contractions import InternalArgsSupport, SizeMapping, mxScaleFormatId
+
+    mapping = SizeMapping.FromOriginalState(solution)
+    record = {}
+    for key in SizeMapping.StateKeys:
+        value = getattr(mapping, key)
+        record[key] = getattr(value, "value", value)  # an execution-policy enum by its name
+    record["perTileExtraIters"] = bool(
+        InternalArgsSupport.FromOriginalState(solution).perTileExtraIters
+    )
+    record["mxScaleFormat"] = mxScaleFormatId(solution)
+    record["index"] = solution.get("SolutionIndex") or 0
+    record["CUCount"] = solution.get("CUCount")
+    return record
+
+
+class RuntimeScorer:
+    """Rank kernels at sizes as the runtime does, on one profile."""
+
+    def __init__(
+        self, arch, problem_type, executable=None, *, device=None, policy=None, snapshot=None
+    ):
+        """``snapshot``: a recorded ``Profile.snapshot`` to rank on, in place of ``device`` and
+        ``policy``."""
+        self.arch = arch
+        self.problem_type = problem_type
+        self.native, self.module_path = native_module(executable)
+        if snapshot:
+            device, policy = snapshot.get("device"), snapshot.get("policy")
+        self.profile = profile(self.native, arch, device, policy)
+        self.target = self.profile.native
+        self.calls = 0
+        # Selection clauses that need a host value the loader record lacks: token -> count.
+        self.undecided = {}
+
+    @property
+    def compute_units(self):
+        """The device's CU count: what the runtime's occupancy tie-break divides by."""
+        return self.profile.compute_units
+
+    @property
+    def policy(self):
+        return self.profile.policy
+
+    def probe(self, solution, shape):
+        """The native result: ``status``, ``us``, ``detail`` and ``mi_known``."""
+        self.calls += 1
+        return self.native.rank_latency(
+            self.target, self.problem_type, loader_record(solution), shape
+        )
+
+    def latency(self, solution, shape):
+        """``(microseconds, None)`` or ``(None, reason)``."""
+        result = self.probe(solution, shape)
+        if result["status"] == "ok":
+            return result["us"], None
+        return None, result["detail"] or result["status"]
+
+    def matrix(self, solutions, shapes, require_known=False):
+        """Latency array (kernels x sizes), ``inf`` where the model rejects; and the reasons.
+
+        Each kernel is scored on its own, without the non-temporal siblings a library gives
+        it. With ``require_known`` a latency computed for a matrix instruction the hardware
+        profile does not know (a placeholder cost) is treated as no score.
+        """
+        prepared = [loader_record(solution) for solution in solutions]
+        out = np.full((len(prepared), len(shapes)), np.inf)
+        reasons = {}
+        for row, record in enumerate(prepared):
+            for column, shape in enumerate(shapes):
+                self.calls += 1
+                result = self.native.rank_latency(self.target, self.problem_type, record, shape)
+                if result["status"] != "ok":
+                    why = result["detail"] or result["status"]
+                elif require_known and not result.get("mi_known"):
+                    why = "matrix instruction unknown to the hardware profile"
+                else:
+                    out[row, column] = result["us"]
+                    continue
+                reasons[why] = reasons.get(why, 0) + 1
+        return out, reasons
+
+    def native_order(self, solutions, shape):
+        """origami::rank_configs' order of the library ``solutions`` at ``shape`` (indexes)."""
+        records = [loader_record(solution) for solution in solutions]
+        return [
+            int(item[0])
+            for item in self.native.rank_order(self.target, self.problem_type, records, shape)
+        ]
+
+    def admits(self, solutions, shapes, *, runs=False, undecided=None):
+        """Boolean array (kernels x sizes): the runtime's selection filter admits the size.
+
+        The filter of TensileLite's Prediction library: the kernel's problem predicates
+        (advisor models), and under uniform summation order also its task predicates and the
+        scorer's ``selection_refusals`` (a dynamic-queue kernel on a device it does not fit,
+        and a launch that cannot keep the order). A clause that needs a host value the record
+        lacks admits the size and is counted in ``undecided`` (the given dictionary, else
+        this scorer's). Of the two task predicates
+        (``launch.CLASSIFIED``) the workspace cap is applied here and the launch-grid limit by
+        ``launch.apply``, on the result.
+
+        With ``runs``, returns ``(admitted, runs)``: ``runs`` leaves out the pairs the host
+        selects with the order off although the workspace cap fails, which then serve nothing.
+        """
+        from ..models import WORKSPACE_CAP, Types, not_applicable
+
+        types = Types.of(self.problem_type)
+        ordered = self.policy["uniform_summation_order"]
+        records = [loader_record(solution) for solution in solutions]
+        shapes = list(shapes)
+        refusals = self.native.selection_refusals(self.target, self.problem_type, records, shapes)
+        out = np.zeros((len(solutions), len(shapes)), dtype=bool)
+        served = np.zeros_like(out)
+        counts = self.undecided if undecided is None else undecided
+        for row, solution in enumerate(solutions):
+            stream = records[row]["tileProcessingStrategy"] == "StreamK"
+            for column, shape in enumerate(shapes):
+                why = not_applicable(solution, shape, types, self.problem_type, stream_k=stream)
+                task = why == WORKSPACE_CAP
+                if why is not None and (ordered or not task):
+                    continue
+                token = refusals[row][column]
+                if token is not None and not token.startswith("?"):
+                    continue
+                if token is not None:
+                    counts[token[1:]] = counts.get(token[1:], 0) + 1
+                out[row, column] = True
+                served[row, column] = not task
+        return (out, served) if runs else out
+
+    def picks(self, solutions, shapes, admitted, members=None):
+        """For each size, the kernel the runtime launches from the library ``members`` of
+        ``solutions`` (default: all), as an index into ``solutions``; -1 where it finds none.
+
+        The order is ``origami::rank_configs`` over exactly those members, so its tie-breaks
+        (buffer use, tile intensity, the device's CU count) and the non-temporal siblings of a
+        tile are the runtime's. ``admitted`` is ``admits`` of ``solutions``.
+        """
+        members = list(range(len(solutions))) if members is None else list(members)
+        shapes = list(shapes)
+        if not members or not shapes:
+            return np.full(len(shapes), -1, dtype=int)
+        records = [loader_record(solutions[k]) for k in members]
+        rows = [[bool(value) for value in admitted[k]] for k in members]
+        self.calls += len(members) * len(shapes)
+        found = self.native.rank_picks(self.target, self.problem_type, records, shapes, rows)
+        return np.array([members[p] if p >= 0 else -1 for p in found], dtype=int)

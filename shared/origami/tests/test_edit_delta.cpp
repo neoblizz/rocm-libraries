@@ -12,6 +12,7 @@
 
 #include "common.hpp"
 #include "origami/edit_delta.hpp"
+#include "origami/simulator/tensilelite/formocast_simulator.hpp"
 
 namespace {
 using namespace origami;
@@ -171,6 +172,41 @@ TEST_CASE("Edit delta: filter both backends' finite rejection sentinels", "[edit
   CHECK(score(problem, hardware, config, config, "formocast").status == status_t::unsupported);
   CHECK(score(problem, make_hardware(1250), config, config, "formocast").status ==
         status_t::unsupported);
+}
+
+TEST_CASE("Edit delta: Formocast's own table says which architectures it simulates",
+          "[edit_delta]") {
+  using arch_t     = hardware_t::architecture_t;
+  size_t simulated = 0, refused_by_name = 0;
+  for (int index = 0; index < static_cast<int>(arch_t::Count); ++index) {
+    const auto arch = static_cast<arch_t>(index);
+    CAPTURE(hardware_t::arch_enum_to_name(arch));
+    bool known = true;
+    try {
+      Formocast{}.getHardwareConstants(arch);
+    } catch (const std::runtime_error&) { known = false; }
+    simulated += known;
+    const auto device =
+        hardware_t::get_hardware_for_arch(arch, 64, 65536, 524288, 4194304, 2400000);
+    const auto result  = score(problem, device, incumbent(), incumbent(), "formocast");
+    const bool by_name = result.detail == "unsupported Formocast architecture";
+    // An architecture Formocast lacks is refused, never an error; one it has is not refused
+    // as missing.
+    if (!known) CHECK(result.status == status_t::unsupported);
+    if (known) CHECK(!by_name);
+    refused_by_name += by_name;
+  }
+  CHECK(simulated > 0);
+  CHECK(refused_by_name > 0);
+}
+
+TEST_CASE("Edit delta: gfx942 TF32 matrix instructions are the ISA's", "[edit_delta][hardware]") {
+  // v_mfma_f32_32x32x4_xf32 and v_mfma_f32_16x16x8_xf32: the shapes TensileLite generates.
+  const auto known = hardware.get_valid_matrix_instructions(data_type_t::XFloat32);
+  CHECK(known.size() == 2);
+  CHECK(std::find(known.begin(), known.end(), dim3_t{32, 32, 4}) != known.end());
+  CHECK(std::find(known.begin(), known.end(), dim3_t{16, 16, 8}) != known.end());
+  CHECK(hardware.get_mi_latency(16, 16, 8, data_type_t::XFloat32) == 16 / hardware.parallel_mi_cu);
 }
 
 TEST_CASE("Edit delta: never omit the cost of an unmodeled reduction", "[edit_delta]") {

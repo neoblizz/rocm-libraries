@@ -32,6 +32,9 @@ class Fake:
         self.launch = launch or {"status": "ok", "base_us": 100.0, "edit_us": 90.0}
         self.asked = []
 
+    def reference_devices(self):
+        return [{"arch": "gfx942", "kind": "nominal"}]
+
     def score(self, backend, arch, kind, solution, change):
         self.asked.append(("launch", change["param"], change["to"]))
         return dict(self.launch)
@@ -268,7 +271,12 @@ def scorer_messages():
         for pattern in patterns:
             for match in re.finditer(pattern, text):
                 messages.add("".join(re.findall(literal, match.group(1))))
-    return messages
+    # The selection filter's refusals are the host's names for them, not scorer answers.
+    listed = binding_source(BINDING)
+    listed = listed[listed.index("selection_tokens[]") :]
+    names = set(re.findall(r'"(\w+)"', listed[: listed.index("};")]))
+    assert "GlobalAccumulation" in names
+    return {m for m in messages if m not in names and not m.startswith("?")}
 
 
 # The native words that name no reason more specific than "the scorer could not score it".
@@ -294,12 +302,19 @@ def test_every_native_answer_normalizes_to_a_specific_reason():
         "The model reads no field that this edit changes.": ("blind", None),
         "expected the same launch for both kernels": ("unsupported", "launch-changed"),
         "logic CU count does not match the hardware profile": ("unsupported", "cu-mismatch"),
-        "unsupported hardware profile": ("unsupported", "no-hardware-profile"),
         "invalid or unsupported hardware profile": ("unsupported", "no-hardware-profile"),
         "unsupported matrix instruction": ("unsupported", origami.INVALID_INPUT),
     }
     for message, answer in expected.items():
         assert message in messages and origami.normalize("unsupported", message) == answer
+    # A profile refusal names its architecture and cause after a fixed prefix.
+    prefix = "unsupported hardware profile: "
+    assert prefix in binding_source()
+    for cause in ("no device record for gfx90a: pass one", "the device record has no kind"):
+        assert origami.normalize("unsupported", prefix + cause) == (
+            "unsupported",
+            "no-hardware-profile",
+        )
     split = next(message for message in messages if "does not read GlobalSplitU" in message)
     assert origami.normalize("unsupported", split) == ("unsupported", "split-not-read")
     mapping = next(message for message in messages if "does not read WorkGroupMapping" in message)

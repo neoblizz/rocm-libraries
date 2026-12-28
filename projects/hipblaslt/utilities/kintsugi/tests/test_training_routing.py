@@ -48,6 +48,33 @@ def _model(kernels, sizes):
     return np.full(utility.shape, np.inf), np.ones(utility.shape, dtype=bool), utility
 
 
+def _picks(search):
+    """A stand-in for the scorer's pick, in the order ``rank_configs`` lists kernels: scored
+    ones by latency (``search.lat`` at the training sizes), then the unscored by descending
+    tile arithmetic intensity. The pick is the first member the size admits."""
+
+    def intensity(state):
+        m, n, k = state["MacroTile0"], state["MacroTile1"], state["DepthU"]
+        return 2 * m * n * k / (m * k + n * k + m * n)
+
+    def picks(solutions, shapes, admitted, members=None):
+        members = range(len(solutions)) if members is None else list(members)
+        scored = search.lat[FRONTIER] if len(shapes) == search.lat.shape[1] else None
+        out = []
+        for x in range(len(shapes)):
+            order = sorted(
+                members,
+                key=lambda row: (
+                    np.inf if scored is None else scored[row, x],
+                    -intensity(solutions[row]),
+                ),
+            )
+            out.append(next((row for row in order if admitted[row][x]), -1))
+        return np.array(out)
+
+    return picks
+
+
 def _search():
     """A vector-kernel Synthesis without TensileLite or a scorer, scored on the training sizes.
 
@@ -58,7 +85,7 @@ def _search():
     search.mode = "mac"
     search.targets = dict(synth.DEFAULT_TARGETS)
     search.types = models.Types("S", "S", "S", "S")
-    search.scorer = types.SimpleNamespace(compute_units=CUS)
+    search.scorer = types.SimpleNamespace(compute_units=CUS, picks=_picks(search))
     search.kernels = [_kernel(64, 16, True), _kernel(128, 32, False), _kernel(32, 8, True)]
     search.train = _sizes(LOW + HIGH)
     search.heldout, search.final_test = [], []

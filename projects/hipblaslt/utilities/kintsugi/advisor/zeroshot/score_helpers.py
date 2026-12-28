@@ -10,7 +10,8 @@ summed in block order, so reasons keep the order they first appear in: the resul
 the request scored in one piece, for any number of helpers.
 
 ``Trials`` computes the trial sets of one greedy step of a MAC library's fallback selection
-side by side and returns them in the kernels' order, for the caller's ordered scan.
+side by side and returns them in the kernels' order, for the caller's ordered scan. A helper
+ranks with a scorer of its own, built on the device and launch policy of its library's.
 """
 
 from __future__ import annotations
@@ -19,8 +20,6 @@ import dataclasses
 import pickle
 
 import numpy as np
-
-from .scoring import runtime_pick
 
 # A request is split only at or above both. Below SPLIT_PAIRS (kernel, size) pairs, sending the
 # request costs more than the helpers save. Below SPLIT_SIZES sizes, sending every kernel's
@@ -67,12 +66,7 @@ def blocks(synth, certificates, shapes):
     pool, scorer = synth.helpers, synth.scorer
     size = block_rows(len(certificates), len(shapes), pool.count + 1)
     rows = [(start, start + size) for start in range(0, len(certificates), size)]
-    state = (
-        type(synth),
-        {name: getattr(synth, name) for name in VIEW},
-        type(scorer),
-        scorer.module_path,
-    )
+    state = (type(synth), {name: getattr(synth, name) for name in VIEW}, recipe(scorer))
     # A Solution object stays here: scoring reads the derived state.
     kernels = [dataclasses.replace(item, solution=None) for item in certificates]
     pool.install(
@@ -128,63 +122,71 @@ def _scorer(state, request):
     return lambda rows: _block(synth, certificates[slice(*rows)], shapes)
 
 
-def _stand_in(cls, view, scorer, module_path):
-    """A synthesis that can only score: the owner's ``VIEW`` and a scorer built as
-    ``Synthesis`` builds its own, from the same native module."""
-    synth = object.__new__(cls)
-    vars(synth).update(view, helpers=None)
-    synth.scorer = scorer(view["arch"], view["logic_type"])
-    if synth.scorer.module_path != module_path:
+def recipe(scorer):
+    """What a helper builds the equal of ``scorer`` from: its class, architecture, problem
+    type, native module and, when it ranks on a device profile, that profile's record."""
+    found = getattr(scorer, "profile", None)
+    snapshot = None if found is None else found.snapshot()
+    return type(scorer), scorer.arch, scorer.problem_type, scorer.module_path, snapshot
+
+
+def rebuilt(cls, arch, problem_type, module_path, snapshot):
+    """In a helper process: the scorer of ``recipe``, from the same native module."""
+    scorer = (
+        cls(arch, problem_type) if snapshot is None else cls(arch, problem_type, snapshot=snapshot)
+    )
+    if scorer.module_path != module_path:
         raise RuntimeError(
-            f"the helper loaded the scorer module {synth.scorer.module_path}, "
+            f"the helper loaded the scorer module {scorer.module_path}, "
             f"its library's process {module_path}"
         )
+    return scorer
+
+
+def _stand_in(cls, view, scorer):
+    """A synthesis that can only score: the owner's ``VIEW`` and a scorer built as
+    ``Synthesis`` builds its own (``recipe``)."""
+    synth = object.__new__(cls)
+    vars(synth).update(view, helpers=None)
+    synth.scorer = rebuilt(*scorer)
     return synth
 
 
 # --- the MAC fallback selection's trials -------------------------------------------------------
 
 
-def served(order, efficiency, members):
+def served(scorer, order, efficiency, members):
     """The efficiency each size gets from the kernel the runtime launches of ``members``.
 
-    ``order``: ``runtime_pick``'s inputs ``(latency, admitted, intensities, buffer_rank, sizes,
-    shapes, occupancy, cus)``; ``efficiency``: kernels x sizes.
+    ``order``: what ``scorer.picks`` ranks, ``(solutions, shapes, admitted)``; ``efficiency``:
+    kernels x sizes.
     """
-    latency, admitted, intensities, buffer_rank, sizes, shapes, occupancy, cus = order
-    picks = runtime_pick(
-        latency,
-        admitted,
-        intensities,
-        buffer_rank,
-        sizes,
-        shapes,
-        members,
-        occupancy=occupancy,
-        cus=cus,
-    )
+    solutions, shapes, admitted = order
+    picks = scorer.picks(solutions, shapes, admitted, members)
     return np.array([efficiency[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
 
 
 class Trials:
     """The trial sets of one greedy selection under the runtime's fallback order.
 
-    ``pool`` (``helpers.HelperPool`` or None) computes the trials of a large step side by side.
+    ``pool`` (``helpers.HelperPool`` or None) computes the trials of a large step side by side;
+    each helper ranks with its own equal of ``scorer`` (``recipe``).
     """
 
-    def __init__(self, pool, order, efficiency):
-        self.pool, self.order, self.efficiency = pool, order, efficiency
+    def __init__(self, pool, scorer, order, efficiency):
+        self.pool, self.scorer, self.order, self.efficiency = pool, scorer, order, efficiency
         self._installed = False
 
     def served(self, chosen, candidates):
         """``served`` of ``chosen + [candidate]`` for each candidate, in the candidates' order."""
         sizes = self.efficiency.shape[1]
         if self.pool is None or len(candidates) < 2 or len(candidates) * sizes < SPLIT_PAIRS:
-            return (served(self.order, self.efficiency, chosen + [c]) for c in candidates)
-        if not self._installed:
-            self.pool.install(
-                "trial", _trials, pickle.dumps((self.order, self.efficiency), _PROTOCOL)
+            return (
+                served(self.scorer, self.order, self.efficiency, chosen + [c]) for c in candidates
             )
+        if not self._installed:
+            inputs = (recipe(self.scorer), self.order, self.efficiency)
+            self.pool.install("trial", _trials, pickle.dumps(inputs, _PROTOCOL))
             self._installed = True
         size = block_rows(len(candidates), sizes, self.pool.count + 1)
         blocks = [
@@ -192,18 +194,28 @@ class Trials:
             for start in range(0, len(candidates), size)
         ]
         found = self.pool.map("trial", blocks, local=self._block)
-        return [row for block in found for row in block]
+        # The scorer's call count is that of the trials ranked in one process.
+        self.scorer.calls += sum(calls for _, calls in found)
+        return [row for rows, _ in found for row in rows]
 
     def _block(self, block):
-        return _served_block(self.order, self.efficiency, block)
+        calls = self.scorer.calls
+        try:
+            return _served_block(self.scorer, self.order, self.efficiency, block)
+        finally:
+            self.scorer.calls = calls
 
 
-def _served_block(order, efficiency, block):
+def _served_block(scorer, order, efficiency, block):
+    """``(served of each trial, scorer calls)`` of one block of a step's trials."""
     chosen, candidates = block
-    return [served(order, efficiency, chosen + [candidate]) for candidate in candidates]
+    calls = scorer.calls
+    rows = [served(scorer, order, efficiency, chosen + [candidate]) for candidate in candidates]
+    return rows, scorer.calls - calls
 
 
 def _trials(inputs):
     """In a helper process: the function that computes one block of a step's trials."""
-    order, efficiency = pickle.loads(inputs)
-    return lambda block: _served_block(order, efficiency, block)
+    scorer, order, efficiency = pickle.loads(inputs)
+    scorer = rebuilt(*scorer)
+    return lambda block: _served_block(scorer, order, efficiency, block)

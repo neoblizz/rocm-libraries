@@ -468,8 +468,10 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 - **Backends.** `roofline` is the advisor's own first-order model (tile and wave quantization,
   loop iterations against matrix peak and an assumed L2 bandwidth, and the HBM bound) for gfx942,
   gfx950, gfx90a, gfx1100 and gfx1201; it ranks and is unvalidated. `origami-analytical` and
-  `formocast` run Origami through `origami-score`, which models gfx942 (304 CUs), gfx950 (256)
-  and gfx1201 (64); the roofline shortlists 16 kernels per size for them to score, and neither
+  `formocast` run Origami through `origami-score`, which builds a profile for any architecture
+  Origami names from a device record and has reference records for some (`models.origami_hardware`
+  lists them with their CU counts and whether Formocast has constants for them; `formocast` is
+  offered only where it has); the roofline shortlists 16 kernels per size for them to score, and neither
   scores Stream-K kernels. `auto`, the default, is `origami-analytical` when `origami-score` is
   installed and models the device (architecture and CU count), else `roofline`. A named Origami
   backend that cannot run for the device is an error that says why, never a fallback. `gpu`
@@ -612,8 +614,9 @@ precondition fails:
   layout is built). `kintsugi_parse_request` and the build give the same `effective_request`
   (fixed certificate targets, seed, always-on settings) and no pool, target or budget
   defaults; the build seals it in the frozen job record. A build refuses an architecture whose
-  scorer probe fails; `kintsugi_capabilities` reports the probe and `runtime_profile` per
-  architecture.
+  scorer probe fails; `kintsugi_capabilities` reports the probe, the reason an architecture
+  has no profile, and `runtime_profile` (the device record, its source and the launch policy)
+  per architecture.
 - **Verdict.** `verdict` is `complete` only when the outcome is `accepted`, every library is
   accepted by the loader with a passing certificate and ran with the job's recorded search
   settings, the gate passes, every worker audit is clean, the session ran under an active
@@ -1009,6 +1012,7 @@ Exit codes describe the stage, not individual edits.
 | Variable | Effect |
 | --- | --- |
 | `KINTSUGI_SCORER` | The `origami-score` executable (default: `origami-score` on `PATH`) |
+| `KINTSUGI_DEVICE_PROPERTIES` | A JSON file of device records for the zero-shot scorer (exactly one for the target architecture), in place of the scorer's reference record |
 | `KINTSUGI_OPERAND_BUDGET_BYTES` | Device memory, in bytes, that the operands of a zero-shot size may use. Required while the scorer reports no device memory |
 | `KINTSUGI_LOGIC_ROOT` | The MCP server's logic tree when `--logic-root` is not given (default: this checkout's) |
 | `KINTSUGI_BENCH` | The MCP server's `hipblaslt-bench` when `--bench` is not given (default: on `PATH`) |

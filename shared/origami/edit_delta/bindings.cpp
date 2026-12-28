@@ -3,67 +3,319 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <exception>
 #include <initializer_list>
 #include <limits>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "origami/edit_delta.hpp"
 #include "origami/gemm.hpp"
+#include "origami/gemm_intermediates.hpp"
 #include "origami/origami.hpp"
 #include "origami/simulator/tensilelite/formocast_simulator.hpp"
+#include "origami/streamk.hpp"
+#include "reference_devices.hpp"
 
 namespace nb = nanobind;
 
 namespace {
 using namespace origami;
+using arch_t = hardware_t::architecture_t;
 
-hardware_t profile(const std::string& name) {
-  using arch = hardware_t::architecture_t;
-  if (name == "gfx942")
-    return hardware_t::get_hardware_for_arch(arch::gfx942, 304, 65536, 524288, 4194304, 2100000);
-  if (name == "gfx950")
-    return hardware_t::get_hardware_for_arch(arch::gfx950, 256, 163840, 524288, 4194304, 2400000);
-  if (name == "gfx1201")
-    return hardware_t::get_hardware_for_arch(arch::gfx1201, 64, 131072, 524288, 8388608, 2970000);
-  throw nb::value_error("unsupported hardware profile");
+// Every architecture Origami's hardware table names. Nothing here lists one by hand.
+std::vector<std::string> architecture_names() {
+  std::vector<std::string> names;
+  for (int index = 0; index < static_cast<int>(arch_t::Count); ++index)
+    names.emplace_back(hardware_t::arch_enum_to_name(static_cast<arch_t>(index)));
+  return names;
 }
 
-// The hardware the hipBLASLt runtime ranks with: hardware_t::get_hardware_for_properties applied
-// to the device properties HIP reports for the target (multiProcessorCount in WGPs on RDNA,
-// sharedMemPerBlock, l2CacheSize, clockRate and memoryClockRate). These are device properties, not
-// performance data. A target without a recorded property set uses its nominal profile.
-hardware_t runtime_profile(const std::string& name) {
-  using arch = hardware_t::architecture_t;
-  if (name == "gfx1201") {
-    // 32 WGPs (64 CUs), 64 KiB LDS per workgroup, 8 MiB L2, SCLK 2400 MHz, MCLK 1258 MHz.
-    const auto constants = hardware_t::get_arch_constants(arch::gfx1201, std::nullopt, 64);
-    return hardware_t(arch::gfx1201, 64, 65536, 524288, constants, 1, 8388608, 2.4, 1.258);
+[[noreturn]] void no_profile(const std::string& why) {
+  const std::string message = "unsupported hardware profile: " + why;
+  throw nb::value_error(message.c_str());
+}
+
+arch_t architecture(const std::string& name) {
+  const auto found = hardware_t::arch_name_to_enum(name);
+  if (found != arch_t::Count) return found;
+  std::string known;
+  for (const auto& item : architecture_names()) known += (known.empty() ? "" : ", ") + item;
+  no_profile("Origami's hardware table names no architecture " + name + " (it names " + known +
+             ")");
+}
+
+long long number(const nb::dict& record, const char* key) {
+  if (!record.contains(key) || record[key].is_none())
+    no_profile(std::string("the device record has no ") + key);
+  try {
+    return nb::cast<long long>(record[key]);
+  } catch (const std::exception&) {
+    no_profile(std::string("the device record's ") + key + " is not an integer");
   }
-  return profile(name);
 }
 
-nb::dict hardware_profile(const std::string& arch) {
-  const auto hardware  = profile(arch);
-  const auto constants = Formocast{}.getHardwareConstants(hardware.arch);
-  nb::dict simulator;
-  simulator["NumCUs"]          = constants.NumCUs;
-  simulator["NumXCDs"]         = constants.NumXCDs;
-  simulator["L2CacheCapacity"] = constants.L2CacheCapacity;
-  simulator["boost_frequency"] = constants.boost_frequency;
-  simulator["math_frequency"]  = constants.math_frequency;
-  simulator["mem_frequency"]   = constants.mem_frequency;
+// A count, size or rate of a device: at least 1, and within the field Origami reads it into.
+long long positive(const nb::dict& record,
+                   const char* key,
+                   long long limit = std::numeric_limits<int>::max()) {
+  const long long value = number(record, key);
+  if (value < 1 || value > limit)
+    no_profile(std::string("the device record's ") + key + " is " + std::to_string(value) +
+               ", not a value from 1 to " + std::to_string(limit));
+  return value;
+}
+
+std::optional<int> optional_number(const nb::dict& record, const char* key) {
+  if (!record.contains(key) || record[key].is_none()) return std::nullopt;
+  return static_cast<int>(number(record, key));
+}
+
+// An attribute the runtime asks HIP for separately (the XCC count, the PCI chip id). A record of
+// device properties states it either way: the number HIP reports, or null where HIP reports
+// none and Origami's own default applies, as in the runtime.
+std::optional<int> stated(const nb::dict& record, const char* key, long long least) {
+  if (!record.contains(key))
+    no_profile(std::string("the device record does not state ") + key +
+               " (the value HIP reports, or null where it reports none)");
+  if (record[key].is_none()) return std::nullopt;
+  const long long value = number(record, key);
+  if (value < least || value > std::numeric_limits<int>::max())
+    no_profile(std::string("the device record's ") + key + " is " + std::to_string(value));
+  return static_cast<int>(value);
+}
+
+// What a new hipBLASLt handle reports for uniform summation order on the device (0 or 1).
+bool handle_order(const nb::dict& record) {
+  const long long value = number(record, "uniformSummationOrder");
+  if (value != 0 && value != 1)
+    no_profile("the device record's uniformSummationOrder is " + std::to_string(value) +
+               ", not 0 or 1");
+  return value == 1;
+}
+
+// The reference records (edit_delta/devices.json): devices whose values are on record.
+nb::list reference_devices() {
+  const auto document =
+      nb::module_::import_("json").attr("loads")(origami::edit_delta::reference_devices_json);
+  return nb::cast<nb::list>(document["devices"]);
+}
+
+// What a scorer entry point is asked about: the runtime's ranking, or an edit of a tuned file.
+enum class purpose_t { rank, score };
+
+// The reference record of an architecture. Ranking replays the runtime, so it takes device
+// properties where they are on record; edit scoring keeps the nominal device its logic files
+// name. No record at all is reported with the architecture, never as a generic failure.
+nb::dict reference_device(const std::string& arch, purpose_t purpose) {
+  architecture(arch);
+  const char* preferred = purpose == purpose_t::rank ? "properties" : "nominal";
+  nb::object fallback   = nb::none();
+  for (nb::handle item : reference_devices()) {
+    const auto record = nb::cast<nb::dict>(item);
+    if (nb::cast<std::string>(record["arch"]) != arch) continue;
+    if (nb::cast<std::string>(record["kind"]) == preferred) return record;
+    if (fallback.is_none()) fallback = record;
+  }
+  if (fallback.is_none())
+    no_profile("no device record for " + arch +
+               ": pass one (kind 'properties' with the hipDeviceProp_t fields "
+               "multiProcessorCount, sharedMemPerBlock, regsPerBlock, l2CacheSize, clockRate, "
+               "memoryClockRate recorded on the device, or kind 'nominal')");
+  return nb::cast<nb::dict>(fallback);
+}
+
+// Origami's factories throw for a device they cannot model, and accept values that give no
+// usable model (no CUs per XCD, a zero clock): either way the architecture is named.
+template <typename Factory>
+hardware_t build(const std::string& arch, Factory&& factory) {
+  try {
+    const hardware_t hardware = factory();
+    auto usable               = [](double value) { return std::isfinite(value) && value > 0; };
+    if (!hardware.N_CU || !hardware.NUM_XCD || hardware.NUM_XCD > hardware.N_CU ||
+        !hardware.lds_capacity || !hardware.L2_capacity || !usable(hardware.compute_clock_ghz) ||
+        !usable(hardware.mem1_perf_ratio) || !usable(hardware.mem2_perf_ratio) ||
+        !usable(hardware.mem3_perf_ratio))
+      no_profile("the device record of " + arch +
+                 " gives no usable compute units, XCDs, capacities, clock or bandwidth");
+    return hardware;
+  } catch (const nb::builtin_exception&) { throw; } catch (const std::exception& error) {
+    no_profile("Origami cannot build " + arch + ": " + error.what());
+  }
+}
+
+// The one place a hardware profile is built: Origami's own factories over a device record.
+// 'properties' is the runtime's path (hardware_t::get_hardware_for_properties over what HIP
+// reports, with the XCC count and PCI chip id the runtime queries); 'nominal' is Origami's
+// path for modelling without a device. Every per-architecture value comes from Origami.
+hardware_t make_hardware(const std::string& arch, const nb::dict& device) {
+  const auto named = architecture(arch);
+  if (device.contains("arch") && nb::cast<std::string>(device["arch"]) != arch)
+    no_profile("the device record is of " + nb::cast<std::string>(device["arch"]) + ", not " +
+               arch);
+  if (!device.contains("kind")) no_profile("the device record has no kind");
+  const auto kind = nb::cast<std::string>(device["kind"]);
+  handle_order(device);
+  if (kind == "properties") {
+    hipDeviceProp_t properties{};
+    std::snprintf(properties.gcnArchName, sizeof(properties.gcnArchName), "%s", arch.c_str());
+    // HIP counts WGPs on some architectures and Origami doubles them: keep the product small.
+    properties.multiProcessorCount =
+        static_cast<int>(positive(device, "multiProcessorCount", 1 << 20));
+    properties.sharedMemPerBlock = static_cast<size_t>(positive(device, "sharedMemPerBlock"));
+    properties.regsPerBlock      = static_cast<int>(positive(device, "regsPerBlock", 1 << 28));
+    properties.l2CacheSize       = static_cast<int>(positive(device, "l2CacheSize"));
+    properties.clockRate         = static_cast<int>(positive(device, "clockRate"));
+    properties.memoryClockRate   = static_cast<int>(positive(device, "memoryClockRate"));
+    const auto xccs              = stated(device, "numXccs", 1);
+    const auto chip              = stated(device, "pciChipId", 0);
+    return build(arch, [&] {
+      return hardware_t::get_hardware_for_properties(
+          properties, xccs ? static_cast<size_t>(*xccs) : 0, chip);
+    });
+  }
+  if (kind == "nominal") {
+    const auto units = static_cast<size_t>(positive(device, "compute_units", 1 << 20));
+    const auto lds   = static_cast<size_t>(positive(device, "lds_capacity"));
+    const auto rf    = static_cast<size_t>(positive(device, "rf_capacity"));
+    const auto l2    = static_cast<size_t>(positive(device, "l2_capacity"));
+    const auto clock = static_cast<int>(positive(device, "compute_clock_khz"));
+    const auto chip  = optional_number(device, "pciChipId");
+    return build(arch, [&] {
+      return hardware_t::get_hardware_for_arch(named, units, lds, rf, l2, clock, chip);
+    });
+  }
+  no_profile("unknown device record kind " + kind + " (expected properties or nominal)");
+}
+
+// A hardware profile with the record it was built from, and the launch policy the runtime
+// passes into ranking with it (TensileLite's PredictionLibrary.hpp). The summation-order
+// request defaults to what the device's handle reports (the record's uniformSummationOrder);
+// the CU target and the Stream-K scheduling mode default to the handle's and the problem's.
+struct profile_t {
+  std::string arch;
+  nb::dict device;
+  hardware_t hardware;
+  bool uniform_summation_order = false;
+  size_t num_cus               = 0;
+  int scheduling_mode          = 0;
+
+  // ContractionProblemParameters::cuContentionUnknown.
+  bool contention_unknown() const { return scheduling_mode == 2 && num_cus == 0; }
+};
+
+profile_t make_profile(const std::string& arch, nb::handle device, purpose_t purpose) {
+  const auto record =
+      device.is_none() ? reference_device(arch, purpose) : nb::cast<nb::dict>(device);
+  profile_t profile{arch, record, make_hardware(arch, record)};
+  profile.uniform_summation_order = handle_order(record);
+  return profile;
+}
+
+profile_t rank_profile(const std::string& arch, nb::handle device, nb::handle policy) {
+  auto profile = make_profile(arch, device, purpose_t::rank);
+  if (!policy.is_none()) {
+    const auto flags = nb::cast<nb::dict>(policy);
+    for (nb::handle key : flags.keys()) {
+      const auto name   = nb::cast<std::string>(key);
+      const auto value  = nb::cast<long long>(nb::int_(flags[key]));
+      const auto within = [&](long long most) {
+        if (value < 0 || value > most)
+          throw nb::value_error(("invalid ranking policy value for " + name).c_str());
+      };
+      if (name == "uniform_summation_order") {
+        within(1);
+        profile.uniform_summation_order = value == 1;
+      } else if (name == "num_cus") {
+        within(std::numeric_limits<int>::max());
+        profile.num_cus = static_cast<size_t>(value);
+      } else if (name == "stream_k_scheduling_mode") {
+        within(2);
+        profile.scheduling_mode = static_cast<int>(value);
+      } else {
+        throw nb::value_error(("invalid ranking policy field " + name).c_str());
+      }
+    }
+  }
+  return profile;
+}
+
+// A ranking entry point takes a profile, or an architecture name: its reference record with
+// the default launch policy.
+profile_t resolve(nb::handle profile) {
+  if (nb::isinstance<nb::str>(profile))
+    return make_profile(nb::cast<std::string>(profile), nb::none(), purpose_t::rank);
+  return nb::cast<profile_t>(profile);
+}
+
+// TensileLite's StreamK::Dynamic::bakedQueueCount and queueUnsupported: a dynamic-queue
+// Stream-K kernel needs the device's XCD count to be a power of two and Origami's default
+// for the architecture, which its kernels are generated for.
+size_t baked_queue_count(const hardware_t& hardware) {
+  try {
+    return hardware_t::get_default_num_xcds(hardware.arch);
+  } catch (const std::exception&) { return 0; }
+}
+
+bool queue_unsupported(const hardware_t& hardware) {
+  const size_t baked = baked_queue_count(hardware), xcds = hardware.NUM_XCD;
+  return baked == 0 || xcds == 0 || (xcds & (xcds - 1)) != 0 || xcds != baked;
+}
+
+nb::dict describe(const std::string& arch, const nb::dict& device, const hardware_t& hardware) {
   nb::dict result;
   result["arch"]              = arch;
   result["N_CU"]              = hardware.N_CU;
   result["NUM_XCD"]           = hardware.NUM_XCD;
+  result["CU_per_L2"]         = hardware.CU_per_L2;
   result["compute_clock_ghz"] = hardware.compute_clock_ghz;
   result["lds_capacity"]      = hardware.lds_capacity;
   result["rf_capacity"]       = hardware.rf_capacity;
   result["L2_capacity"]       = hardware.L2_capacity;
   result["wavefront_size"]    = hardware.wavefront_size();
-  result["formocast"]         = simulator;
+  result["parallel_mi_cu"]    = hardware.parallel_mi_cu;
+  result["mem1_perf_ratio"]   = hardware.mem1_perf_ratio;
+  result["mem2_perf_ratio"]   = hardware.mem2_perf_ratio;
+  result["mem3_perf_ratio"]   = hardware.mem3_perf_ratio;
+  result["pci_chip_id"]       = hardware.pci_chip_id ? nb::cast(*hardware.pci_chip_id) : nb::none();
+  result["dynamic_queue"]     = !queue_unsupported(hardware);
+  result["device"]            = device;
+  // Formocast has its own table of architectures; ask it rather than list them.
+  try {
+    const auto constants = Formocast{}.getHardwareConstants(hardware.arch);
+    nb::dict simulator;
+    simulator["NumCUs"]          = constants.NumCUs;
+    simulator["NumXCDs"]         = constants.NumXCDs;
+    simulator["L2CacheCapacity"] = constants.L2CacheCapacity;
+    simulator["boost_frequency"] = constants.boost_frequency;
+    simulator["math_frequency"]  = constants.math_frequency;
+    simulator["mem_frequency"]   = constants.mem_frequency;
+    result["formocast"]          = simulator;
+  } catch (const std::runtime_error&) { result["formocast"] = nb::none(); }
+  return result;
+}
+
+nb::dict hardware_profile(const std::string& arch, nb::handle device) {
+  const auto profile = make_profile(arch, device, purpose_t::score);
+  return describe(profile.arch, profile.device, profile.hardware);
+}
+
+// What the ranking of ``arch`` is built from: the record, its kind and source, and whether it
+// is the runtime's own construction ('exact': device properties) or a nominal model.
+nb::dict runtime_profile_source(const std::string& arch, nb::handle device) {
+  const auto profile = make_profile(arch, device, purpose_t::rank);
+  nb::dict result;
+  result["arch"]        = arch;
+  result["kind"]        = profile.device["kind"];
+  result["exact"]       = nb::cast<std::string>(profile.device["kind"]) == "properties";
+  result["reference"]   = device.is_none();
+  result["device"]      = profile.device;
+  result["hardware"]    = describe(profile.arch, profile.device, profile.hardware);
+  result["constructor"] = nb::cast<bool>(result["exact"])
+                              ? "origami::hardware_t::get_hardware_for_properties"
+                              : "origami::hardware_t::get_hardware_for_arch";
   return result;
 }
 
@@ -92,6 +344,40 @@ data_type_t dtype(int id, bool operand_b = false) {
   }
 }
 
+// The TensileLite type id the binding reads as an Origami type, or -1.
+int type_id(data_type_t type) {
+  for (int id = 0; id < 64; ++id)
+    if (dtype(id) == type) return id;
+  return -1;
+}
+
+// The matrix instructions of a profile by Origami type name, with the type's TensileLite id
+// (None if the binding maps none to it) and width: [M, N, K, cycles on one CU].
+nb::dict instructions(const std::string& arch, nb::handle device) {
+  const auto profile = make_profile(arch, device, purpose_t::rank);
+  nb::dict result;
+  for (int index = 0; index < static_cast<int>(data_type_t::Count); ++index) {
+    const auto type = static_cast<data_type_t>(index);
+    nb::list rows;
+    for (const auto& mi : profile.hardware.get_valid_matrix_instructions(type)) {
+      nb::list row;
+      row.append(mi.m);
+      row.append(mi.n);
+      row.append(mi.k);
+      row.append(profile.hardware.get_mi_latency(mi.m, mi.n, mi.k, type));
+      rows.append(row);
+    }
+    if (!nb::len(rows)) continue;
+    nb::dict entry;
+    const int id                             = type_id(type);
+    entry["id"]                              = id < 0 ? nb::none() : nb::cast(id);
+    entry["bits"]                            = datatype_to_bits(type);
+    entry["instructions"]                    = rows;
+    result[datatype_to_string(type).c_str()] = entry;
+  }
+  return result;
+}
+
 problem_t make_problem(const nb::dict& shape, const nb::dict& type) {
   problem_t problem;
   problem.size = {
@@ -105,6 +391,16 @@ problem_t make_problem(const nb::dict& shape, const nb::dict& type) {
   problem.b_dtype     = dtype(field(type, "DataTypeB", field(type, "MacDataTypeB", input)), true);
   problem.c_dtype = problem.d_dtype = dtype(field(type, "DestDataType", input));
   problem.mi_dtype                  = dtype(field(type, "F32XdlMathOp") == 10 ? 10 : mac);
+  return problem;
+}
+
+// The fields the runtime's ranking problem takes from the launch rather than the problem type:
+// the CU budget, contention and the summation-order request (PredictionLibrary.hpp).
+problem_t make_rank_problem(const nb::dict& shape, const nb::dict& type, const profile_t& profile) {
+  auto problem                    = make_problem(shape, type);
+  problem.num_cus                 = profile.num_cus;
+  problem.contention_unknown      = profile.contention_unknown();
+  problem.uniform_summation_order = profile.uniform_summation_order;
   return problem;
 }
 
@@ -179,87 +475,137 @@ config_t make_config(const nb::dict& solution, const nb::dict& type) {
   return config;
 }
 
+// A stored solution as the host loads it: the serialized size mapping TensileLite writes
+// (Contractions.SizeMapping.FromOriginalState) and Serialization/ContractionSolution.hpp reads.
+// A key that header requires is an error when missing; an optional one keeps the host struct's
+// default. Values are read as Python reads them, so a flag may be stored as a bool or an int.
+nb::handle need(const nb::dict& record, const char* key) {
+  if (!record.contains(key) || record[key].is_none()) {
+    const std::string message = std::string("the solution record has no ") + key;
+    throw nb::value_error(message.c_str());
+  }
+  return record[key];
+}
+
+long long integer(nb::handle value) { return nb::cast<long long>(nb::int_(value)); }
+
+long long required(const nb::dict& record, const char* key) { return integer(need(record, key)); }
+
+long long optional(const nb::dict& record, const char* key, long long fallback) {
+  return record.contains(key) && !record[key].is_none() ? integer(record[key]) : fallback;
+}
+
+bool flag(const nb::dict& record, const char* key, bool fallback) {
+  return record.contains(key) && !record[key].is_none() ? PyObject_IsTrue(record[key].ptr()) == 1
+                                                        : fallback;
+}
+
+std::string name(const nb::dict& record, const char* key, const char* fallback) {
+  return record.contains(key) && !record[key].is_none() ? nb::cast<std::string>(record[key])
+                                                        : std::string(fallback);
+}
+
+// SizeMapping::isStreamK with hasDynamicAssignment and hasHybridAssignment, as
+// makeOrigamiConfig encodes them: 0 (not Stream-K), 3 (static grid), 4 (dynamic work queue)
+// or 5 (hybrid).
+int stream_k_mode(const nb::dict& record) {
+  const auto strategy = name(record, "tileProcessingStrategy", "None");
+  if (strategy == "None" || strategy == "DataParallel") return 0;
+  const auto assignment = name(record, "workAssignment", "StaticGrid");
+  if (strategy == "StreamK" && assignment == "StaticGrid") return 3;
+  if (strategy == "StreamK" && assignment == "DynamicWorkQueue") return 4;
+  if (strategy == "StreamK" && assignment == "Hybrid") return 5;
+  const std::string message = "unknown execution policy " + strategy + " with " + assignment;
+  throw nb::value_error(message.c_str());
+}
+
 // The config the runtime ranks a solution of an Origami (Prediction) library with: TensileLite's
-// makeOrigamiConfig (UtilsOrigami.hpp) field for field, plus the two fields the library loader
-// sets (Serialization/PredictionLibrary.hpp). Fields makeOrigamiConfig leaves out keep Origami's
-// defaults (grid selection k_split_aware, GlobalSplitU 1, ...), as at run time.
-config_t make_runtime_config(const nb::dict& solution) {
+// makeOrigamiConfig (UtilsOrigami.hpp) field for field over the loaded size mapping, plus the
+// two fields the library loader sets (Serialization/PredictionLibrary.hpp). Fields
+// makeOrigamiConfig leaves out keep Origami's defaults (grid selection k_split_aware,
+// GlobalSplitU 1, ...), as at run time.
+config_t make_runtime_config(const nb::dict& record) {
   config_t config;
-  config.index           = field(solution, "SolutionIndex");
-  config.mt              = {nb::cast<size_t>(solution["MacroTile0"]),
-                            nb::cast<size_t>(solution["MacroTile1"]),
-                            nb::cast<size_t>(solution["DepthU"])};
-  const auto instruction = nb::cast<nb::list>(solution["MatrixInstruction"]);
+  config.index    = static_cast<size_t>(optional(record, "index", 0));
+  const auto tile = nb::cast<nb::list>(need(record, "macroTile"));
+  config.mt       = {static_cast<size_t>(integer(tile[0])),
+                     static_cast<size_t>(integer(tile[1])),
+                     static_cast<size_t>(required(record, "depthU"))};
+  // A kernel without a matrix instruction ranks with the dot2 lane widths.
+  const auto instruction = nb::cast<nb::list>(need(record, "matrixInstruction"));
   config.mi              = {1, 1, 64};
   if (nb::len(instruction) >= 3) {
-    const dim3_t mi = {nb::cast<size_t>(instruction[0]),
-                       nb::cast<size_t>(instruction[1]),
-                       nb::cast<size_t>(instruction[2])};
+    const dim3_t mi = {static_cast<size_t>(integer(instruction[0])),
+                       static_cast<size_t>(integer(instruction[1])),
+                       static_cast<size_t>(integer(instruction[2]))};
     if (!(mi == dim3_t{0, 0, 0})) config.mi = mi;
   } else if (nb::len(instruction) != 0) {
-    throw nb::value_error("expected an empty or complete MatrixInstruction");
+    throw nb::value_error("invalid matrixInstruction: expected none or at least three sizes");
   }
-  const bool temporal = field(solution, "_HasTemporalHint") != 0;
-  auto hint           = [&](const char* name, bool load) {
-    const int value = field(solution, name);
-    return load ? (value == 1 || value == 3 ? 4 : 0) : (value == 1 ? 4 : 0);
-  };
-  config.hand_optimized_main_loop = field(solution, "UseCustomMainLoopSchedule") > 0;
-  config.subtile                  = field(solution, "UseSubtileImpl") != 0;
-  config.occupancy                = std::max(field(solution, "CUOccupancy"), 1);
-  config.workgroup_mapping        = field(solution, "WorkGroupMapping");
-  config.cache_hints_a  = temporal ? hint("TemporalHintA", true) : field(solution, "NonTemporalA");
-  config.cache_hints_b  = temporal ? hint("TemporalHintB", true) : field(solution, "NonTemporalB");
-  config.cache_hints_d  = temporal ? hint("TemporalHintD", false) : field(solution, "NonTemporalD");
-  config.workspace_size = std::numeric_limits<size_t>::max();
-  config.workspace_size_per_elem_c = field(solution, "_WorkspaceSizePerElemC");
-  config.stream_k                  = field(solution, "StreamK");
-  config.grvw_a                    = nb::cast<size_t>(solution["GlobalReadVectorWidthA"]);
-  config.grvw_b                    = nb::cast<size_t>(solution["GlobalReadVectorWidthB"]);
-  config.gwvw_d                    = nb::cast<size_t>(solution["StoreVectorWidth"]);
-  config.vector_width_a            = nb::cast<int>(solution["VectorWidthA"]);
-  config.vector_width_b            = nb::cast<int>(solution["VectorWidthB"]);
-  if (solution.contains("ClusterDim") && !solution["ClusterDim"].is_none()) {
-    const auto cluster = nb::cast<nb::list>(solution["ClusterDim"]);
-    config.cluster_dim = {nb::len(cluster) > 0 ? nb::cast<size_t>(cluster[0]) : 1,
-                          nb::len(cluster) > 1 ? nb::cast<size_t>(cluster[1]) : 1,
-                          nb::len(cluster) > 2 ? nb::cast<size_t>(cluster[2]) : 1};
+  // SizeMapping::cacheHintA, cacheHintB and cacheHintD.
+  const bool hinted               = flag(record, "hasTemporalHint", false);
+  const int hint_a                = static_cast<int>(optional(record, "temporalHintA", 0));
+  const int hint_b                = static_cast<int>(optional(record, "temporalHintB", 0));
+  const int hint_d                = static_cast<int>(optional(record, "temporalHintD", 0));
+  config.hand_optimized_main_loop = required(record, "customMainLoopScheduling") > 0;
+  config.subtile                  = flag(record, "useSubtileImpl", false);
+  config.occupancy                = std::max(static_cast<int>(required(record, "CUOccupancy")), 1);
+  config.workgroup_mapping        = static_cast<int>(required(record, "workGroupMapping"));
+  config.cache_hints_a            = hinted ? (hint_a == 1 || hint_a == 3 ? 4 : 0)
+                                           : static_cast<int>(required(record, "nonTemporalA"));
+  config.cache_hints_b            = hinted ? (hint_b == 1 || hint_b == 3 ? 4 : 0)
+                                           : static_cast<int>(required(record, "nonTemporalB"));
+  config.cache_hints_d =
+      hinted ? (hint_d == 1 ? 4 : 0) : static_cast<int>(required(record, "NonTemporalD"));
+  config.workspace_size            = std::numeric_limits<size_t>::max();
+  config.workspace_size_per_elem_c = static_cast<size_t>(required(record, "workspaceSizePerElemC"));
+  config.stream_k                  = stream_k_mode(record);
+  config.grvw_a                    = static_cast<size_t>(required(record, "grvwA"));
+  config.grvw_b                    = static_cast<size_t>(required(record, "grvwB"));
+  config.gwvw_d                    = static_cast<size_t>(required(record, "gwvwD"));
+  config.vector_width_a            = static_cast<int>(required(record, "VectorWidthA"));
+  config.vector_width_b            = static_cast<int>(required(record, "VectorWidthB"));
+  if (record.contains("clusterDim") && !record["clusterDim"].is_none()) {
+    const auto cluster = nb::cast<nb::list>(record["clusterDim"]);
+    auto axis          = [&](size_t index) {
+      return nb::len(cluster) > index ? static_cast<size_t>(integer(cluster[index])) : size_t{1};
+    };
+    config.cluster_dim = {axis(0), axis(1), axis(2)};
   }
+  const auto group = nb::cast<nb::list>(need(record, "WaveGroup"));
   tensile_params_t params;
-  params.local_split_u                 = field(solution, "LocalSplitU", 1);
-  params.direct_to_vgpr_a              = field(solution, "DirectToVgprA") != 0;
-  params.direct_to_vgpr_b              = field(solution, "DirectToVgprB") != 0;
-  params.direct_to_lds_a               = field(solution, "DirectToLdsA") != 0;
-  params.direct_to_lds_b               = field(solution, "DirectToLdsB") != 0;
-  params.wavefront_size                = nb::cast<int>(solution["WavefrontSize"]);
-  params.wave_group_m                  = nb::cast<int>(solution["MIWaveGroup"][0]);
-  params.wave_group_n                  = nb::cast<int>(solution["MIWaveGroup"][1]);
-  params.prefetch_global_read          = nb::cast<int>(solution["PrefetchGlobalRead"]);
-  params.buffer_load                   = field(solution, "BufferLoad", 1) != 0;
-  params.buffer_store                  = field(solution, "BufferStore", 1) != 0;
-  params.workgroup_mapping_xcc         = field(solution, "WorkGroupMappingXCC", 1);
-  params.workgroup_mapping_xcc_group   = field(solution, "WorkGroupMappingXCCGroup", -1);
-  params.one_lds_buffer                = field(solution, "1LDSBuffer") == 1;
-  params.source_swap                   = field(solution, "SourceSwap") != 0;
-  params.unroll_major_lds_a            = solution.contains("UnrollMajorLDSA")
-                                             ? static_cast<int>(field(solution, "UnrollMajorLDSA") != 0)
-                                             : -1;
-  params.unroll_major_lds_b            = solution.contains("UnrollMajorLDSB")
-                                             ? static_cast<int>(field(solution, "UnrollMajorLDSB") != 0)
-                                             : -1;
-  params.lds_transpose_read_a          = field(solution, "enableLDSTrA") != 0;
-  params.lds_transpose_read_b          = field(solution, "enableLDSTrB") != 0;
-  params.tdm_inst                      = field(solution, "TDMInst");
-  params.prefetch_gl2                  = field(solution, "PrefetchGL2");
-  params.prefetch_local_read           = field(solution, "PrefetchLocalRead", 1);
-  params.half_plr                      = field(solution, "HalfPLR");
-  params.multicast                     = field(solution, "Multicast") != 0;
-  params.adaptive_gemm                 = field(solution, "AdaptiveGemm");
-  params.temporal_hint_a               = temporal ? field(solution, "TemporalHintA") : -1;
-  params.temporal_hint_b               = temporal ? field(solution, "TemporalHintB") : -1;
-  params.temporal_hint_d               = temporal ? field(solution, "TemporalHintD") : -1;
-  params.tdm_fuse                      = field(solution, "TDMFuse");
-  params.stream_k_per_tile_extra_iters = field(solution, "_PerTileExtraIters") != 0;
+  params.local_split_u         = static_cast<int>(required(record, "LocalSplitU"));
+  params.direct_to_vgpr_a      = required(record, "DirectToVgprA") != 0;
+  params.direct_to_vgpr_b      = required(record, "DirectToVgprB") != 0;
+  params.direct_to_lds_a       = required(record, "DirectToLdsA") != 0;
+  params.direct_to_lds_b       = required(record, "DirectToLdsB") != 0;
+  params.wavefront_size        = static_cast<int>(optional(record, "WavefrontSize", 0));
+  params.wave_group_m          = static_cast<int>(integer(group[0]));
+  params.wave_group_n          = static_cast<int>(integer(group[1]));
+  params.prefetch_global_read  = static_cast<int>(required(record, "PrefetchGlobalRead"));
+  params.buffer_load           = flag(record, "BufferLoad", true);
+  params.buffer_store          = flag(record, "BufferStore", true);
+  params.workgroup_mapping_xcc = static_cast<int>(required(record, "workGroupMappingXCC"));
+  params.workgroup_mapping_xcc_group =
+      static_cast<int>(required(record, "workGroupMappingXCCGroup"));
+  params.one_lds_buffer       = flag(record, "OneLDSBuffer", false);
+  params.source_swap          = flag(record, "SourceSwap", false);
+  params.unroll_major_lds_a   = static_cast<int>(optional(record, "UnrollMajorLDSA", -1));
+  params.unroll_major_lds_b   = static_cast<int>(optional(record, "UnrollMajorLDSB", -1));
+  params.lds_transpose_read_a = flag(record, "enableLDSTrA", false);
+  params.lds_transpose_read_b = flag(record, "enableLDSTrB", false);
+  params.tdm_inst             = static_cast<int>(optional(record, "TDMInst", 0));
+  params.prefetch_gl2         = static_cast<int>(optional(record, "PrefetchGL2", 0));
+  params.prefetch_local_read  = static_cast<int>(optional(record, "PrefetchLocalRead", 1));
+  params.half_plr             = static_cast<int>(optional(record, "HalfPLR", 0));
+  params.multicast            = optional(record, "Multicast", 0) != 0;
+  params.adaptive_gemm        = static_cast<int>(optional(record, "adaptiveGemm", 0));
+  params.temporal_hint_a      = hinted ? hint_a : -1;
+  params.temporal_hint_b      = hinted ? hint_b : -1;
+  params.temporal_hint_d      = hinted ? hint_d : -1;
+  params.tdm_fuse             = static_cast<int>(optional(record, "TDMFuse", 0));
+  // InternalArgsSupport::perTileExtraIters, set on the config by the library loader.
+  params.stream_k_per_tile_extra_iters = flag(record, "perTileExtraIters", false);
   config.backend                       = params;
   return config;
 }
@@ -267,6 +613,12 @@ config_t make_runtime_config(const nb::dict& solution) {
 // The CU count of a logic file must be the one the hardware profile models.
 void check_compute_units(const nb::dict& solution, const hardware_t& hardware) {
   if (!solution["CUCount"].is_none() && nb::cast<size_t>(solution["CUCount"]) != hardware.N_CU)
+    throw nb::value_error("logic CU count does not match the hardware profile");
+}
+
+void check_record_units(const nb::dict& record, const hardware_t& hardware) {
+  if (record.contains("CUCount") && !record["CUCount"].is_none() &&
+      static_cast<size_t>(integer(record["CUCount"])) != hardware.N_CU)
     throw nb::value_error("logic CU count does not match the hardware profile");
 }
 
@@ -303,8 +655,9 @@ nb::dict score_edit(const std::string& name,
                     const std::string& arch,
                     const nb::dict& type,
                     const nb::dict& solution,
-                    const nb::dict& edit) {
-  const auto hardware = profile(arch);
+                    const nb::dict& edit,
+                    nb::handle device) {
+  const auto hardware = make_profile(arch, device, purpose_t::score).hardware;
   check_compute_units(solution, hardware);
   const auto problem         = make_problem(nb::cast<nb::dict>(edit["problem"]), type);
   auto base                  = make_config(solution, type);
@@ -334,8 +687,9 @@ nb::dict score_kernels(const std::string& name,
                        const nb::dict& type,
                        const nb::dict& solution,
                        const nb::dict& edited_solution,
-                       const nb::dict& shape) {
-  const auto hardware = profile(arch);
+                       const nb::dict& shape,
+                       nb::handle device) {
+  const auto hardware = make_profile(arch, device, purpose_t::score).hardware;
   check_compute_units(solution, hardware);
   const auto problem         = make_problem(shape, type);
   auto base                  = make_config(solution, type);
@@ -365,20 +719,22 @@ nb::dict score_kernels(const std::string& name,
 // The latency the hipBLASLt runtime ranks a kernel of an Origami (Prediction) library with:
 // rank_configs_analytical's compute_ranked_latency, which refuses a tile that does not fit in
 // LDS and otherwise takes compute_total_latency, without the edit scorer's launch checks. The
-// config is the runtime's (make_runtime_config) and the hardware is the runtime's
-// properties-based profile (runtime_profile), so the ranking is the runtime's ranking.
-nb::dict rank_latency(const std::string& arch,
+// config is the runtime's (make_runtime_config), and the hardware and launch policy are the
+// profile's, so the ranking is the runtime's ranking on that device. Inside a library the
+// runtime also marks which tiles have a non-temporal sibling; rank_order and rank_picks do.
+nb::dict rank_latency(nb::handle profile,
                       const nb::dict& type,
-                      const nb::dict& solution,
+                      const nb::dict& record,
                       const nb::dict& shape) {
   nb::dict output;
   output["us"]       = nb::none();
   output["mi_known"] = false;
   try {
-    const auto hardware = runtime_profile(arch);
-    check_compute_units(solution, hardware);
-    const auto problem = make_problem(shape, type);
-    const auto config  = make_runtime_config(solution);
+    const auto resolved  = resolve(profile);
+    const auto& hardware = resolved.hardware;
+    check_record_units(record, hardware);
+    const auto problem = make_rank_problem(shape, type, resolved);
+    const auto config  = make_runtime_config(record);
     // Whether the hardware profile knows this matrix instruction for the type: an unknown one
     // is costed with a placeholder latency, so its score says nothing about the kernel.
     const auto known   = hardware.get_valid_matrix_instructions(problem.mi_dtype);
@@ -406,23 +762,30 @@ nb::dict rank_latency(const std::string& arch,
   return output;
 }
 
-// The order origami::rank_configs (analytical) lists ``solutions`` in for one problem, with the
-// runtime's configs and hardware: indexes into ``solutions`` and their latencies. Used to test
-// that the Python replay of the runtime's order (scoring.runtime_order) is exact.
-nb::list rank_order(const std::string& arch,
-                    const nb::dict& type,
-                    const nb::list& solutions,
-                    const nb::dict& shape) {
-  const auto hardware = runtime_profile(arch);
-  const auto problem  = make_problem(shape, type);
+// The configs of a library's solutions as its loader lists them: one per record, in order,
+// with the non-temporal availability the loader memoizes over the list.
+std::vector<config_t> library_configs(const nb::list& records) {
   std::vector<config_t> configs;
-  for (size_t i = 0; i < nb::len(solutions); ++i) {
-    auto config  = make_runtime_config(nb::cast<nb::dict>(solutions[i]));
+  for (size_t i = 0; i < nb::len(records); ++i) {
+    auto config  = make_runtime_config(nb::cast<nb::dict>(records[i]));
     config.index = i;
     configs.push_back(config);
   }
   memoize_non_temporal_availability(configs);
-  const auto ranked = rank_configs(problem, hardware, configs, rank_options_t{});
+  return configs;
+}
+
+// The order origami::rank_configs (analytical) lists a library's solutions in for one problem,
+// with the runtime's configs and the profile's hardware and policy: indexes into ``records``
+// and their latencies.
+nb::list rank_order(nb::handle profile,
+                    const nb::dict& type,
+                    const nb::list& records,
+                    const nb::dict& shape) {
+  const auto resolved = resolve(profile);
+  const auto problem  = make_rank_problem(shape, type, resolved);
+  const auto configs  = library_configs(records);
+  const auto ranked   = rank_configs(problem, resolved.hardware, configs, rank_options_t{});
   nb::list out;
   for (const auto& result : ranked) {
     nb::list item;
@@ -433,15 +796,238 @@ nb::list rank_order(const std::string& arch,
   return out;
 }
 
+// The solution the runtime launches from a library at each shape: the first in
+// origami::rank_configs' order that the selection filter admits (findTopSolutions), or -1.
+// ``admitted[i][j]`` says whether solution i passes the filter at shape j.
+nb::list rank_picks(nb::handle profile,
+                    const nb::dict& type,
+                    const nb::list& records,
+                    const nb::list& shapes,
+                    const nb::list& admitted) {
+  const auto resolved = resolve(profile);
+  const auto configs  = library_configs(records);
+  nb::list picks;
+  for (size_t column = 0; column < nb::len(shapes); ++column) {
+    long long pick = -1;
+    if (!configs.empty()) {
+      const auto problem = make_rank_problem(nb::cast<nb::dict>(shapes[column]), type, resolved);
+      for (const auto& result :
+           rank_configs(problem, resolved.hardware, configs, rank_options_t{})) {
+        const auto row = nb::cast<nb::list>(admitted[result.config.index]);
+        if (PyObject_IsTrue(row[column].ptr()) == 1) {
+          pick = static_cast<long long>(result.config.index);
+          break;
+        }
+      }
+    }
+    picks.append(pick);
+  }
+  return picks;
+}
+
+// ContractionSolution::streamK5EffectiveDynamic without its debug override: whether a hybrid
+// Stream-K kernel takes its dynamic sub-path for this problem under the launch policy.
+bool effective_dynamic(const problem_t& problem, const profile_t& profile, const config_t& config) {
+  if (profile.scheduling_mode == 1) return true;
+  if (profile.scheduling_mode == 0 && profile.num_cus == 0) return false;
+  problem_t asked;
+  asked.size               = problem.size;
+  asked.batch              = problem.batch;
+  asked.num_cus            = profile.num_cus;
+  asked.contention_unknown = profile.contention_unknown();
+  config_t kernel;
+  kernel.mt        = config.mt;
+  kernel.occupancy = config.occupancy;
+  return streamk::select_hybrid_mode(asked, profile.hardware, kernel, profile.num_cus) ==
+         hybrid_mode_t::dynamic;
+}
+
+// The refusals selection_refusal can give, by the host's own names for them.
+constexpr const char* selection_tokens[] = {"DynamicQueueUnsupported",
+                                            "StreamKAtomic",
+                                            "UseInitialStridesCD",
+                                            "PackedC0Index",
+                                            "PackedC1Index",
+                                            "WaveSplitK",
+                                            "MXScaleFormat",
+                                            "MXBlockSize",
+                                            "MXMatrixInstK",
+                                            "MXScaleSwizzleGranule",
+                                            "StreamKGridZero",
+                                            "ParallelReductionNotRowUniform",
+                                            "StaticSplitNotRowUniform",
+                                            "DynamicQueueSKTiles",
+                                            "UnknownReduction",
+                                            "GlobalAccumulation"};
+
+// Why the host's Prediction library drops a kernel under uniform summation order although its
+// problem predicates hold: ContractionSolution::streamKDynamicQueueSupported, then the clauses
+// of uniformSummationOrderLaunchObstacle in their order, with the host's token for each. The
+// Stream-K launch (grid, reduction, sub-path) is the one Origami models for the kernel
+// (gemm::compute_context_launch) and the split arithmetic is Origami's, as in the host. With
+// the order off the library applies none of this. Returns nullptr when the kernel stays, or
+// a token; a token that starts with '?' marks a clause that needs a host value the record does
+// not hold, and the kernel stays.
+const char* selection_refusal(const problem_t& problem,
+                              const profile_t& profile,
+                              const config_t& config,
+                              const nb::dict& record,
+                              const nb::dict& type) {
+  if (!profile.uniform_summation_order) return nullptr;
+  const auto& hardware = profile.hardware;
+  const int mode       = config.stream_k;
+  if ((mode == 4 || mode == 5) && queue_unsupported(hardware) &&
+      (mode == 4 || effective_dynamic(problem, profile, config)))
+    return "DynamicQueueUnsupported";
+
+  const size_t depth = config.mt.k;
+  const int format   = static_cast<int>(optional(record, "mxScaleFormat", 0));
+  // ContractionSolution::skKGranularity: iterations per scale epoch of a pre-swizzled MX layout.
+  constexpr size_t swizzle_k = 256;
+  const size_t granularity =
+      format == 1 && depth != 0 && depth < swizzle_k && swizzle_k % depth == 0 ? swizzle_k / depth
+                                                                               : 1;
+  if (mode) {
+    const int atomic = static_cast<int>(optional(record, "streamKAtomic", 0));
+    if (atomic) return "StreamKAtomic";
+    if (flag(type, "UseInitialStridesCD", false)) return "UseInitialStridesCD";
+    const auto packed = optional(record, "packBatchDims", 0);
+    if (packed & 1) return "PackedC0Index";
+    if (packed & 2) return "PackedC1Index";
+    const auto threads = nb::cast<nb::list>(need(record, "workGroup"));
+    if (nb::len(threads) > 2 && integer(threads[2]) > 1 && config.tensile().local_split_u <= 1)
+      return "WaveSplitK";
+    const auto block_a = optional(type, "MXBlockA", 0), block_b = optional(type, "MXBlockB", 0);
+    if ((block_a || block_b) && format != 2) {
+      if (format != 1) return "MXScaleFormat";
+      if ((block_a && block_a != 32) || (block_b && block_b != 32)) return "MXBlockSize";
+      if (config.mi.k != 128) return "MXMatrixInstK";
+      if ((depth * granularity) % swizzle_k) return "MXScaleSwizzleGranule";
+    }
+    // A clustered Stream-K kernel launches the host's own cluster schedule.
+    if (gemm::cluster_size(hardware, config) != 1) return "?ClusterSchedule";
+    const gemm::context_t context(problem, hardware, config);
+    const auto launch = gemm::compute_context_launch(problem, hardware, config, context);
+    if (launch.final_grid == 0) return "StreamKGridZero";
+    const bool queue    = mode == 4 || (mode == 5 && effective_dynamic(problem, profile, config));
+    const bool two_tile = !queue;
+    if (launch.reduction == reduction_t::parallel && queue) {
+      // Every tile splits alike and the parts are summed in part order.
+    } else if (launch.reduction == reduction_t::parallel) {
+      if (!streamk::parallel_reduction_row_uniform(
+              launch.reduction, launch.final_grid, launch.tiles, atomic, two_tile))
+        return "ParallelReductionNotRowUniform";
+    } else if (launch.reduction == reduction_t::tree) {
+      if (two_tile) {
+        const bool whole = streamk::uniform_order_data_parallel(
+            true, true, launch.reduction, 1, launch.final_grid, launch.tiles);
+        // One whole tile per workgroup beyond the remainder: TENSILE_STREAMK_FULL_TILES unset.
+        const auto split = streamk::static_split(
+            launch.tiles, launch.iters_per_tile, launch.final_grid, 1, whole, granularity);
+        if (!streamk::static_split_row_uniform(split,
+                                               launch.tiles,
+                                               launch.iters_per_tile,
+                                               launch.final_grid,
+                                               config.tensile().stream_k_per_tile_extra_iters,
+                                               true,
+                                               granularity))
+          return "StaticSplitNotRowUniform";
+      }
+      // StreamK::Dynamic::isRowUniform: every tile stays whole, or every tile splits.
+      if (queue) {
+        const auto items = streamk::dynamic_items(launch.tiles, launch.iters_per_tile, granularity);
+        if (items.sk_tiles != 0 && items.sk_tiles != launch.tiles) return "DynamicQueueSKTiles";
+      }
+    } else {
+      return "UnknownReduction";
+    }
+  }
+  // Accumulation codes 2 to 4 are row-uniform; 0 and 1 are only while nothing splits K.
+  const auto accumulation = required(record, "globalAccumulation");
+  if (accumulation == 0 || accumulation == 1) {
+    // An adaptive accumulation and an automatic split are resolved from the device's HIP
+    // compute-unit count by the host (getAccumulation, calculateAutoGSU).
+    if (optional(record, "adaptiveGemmGSUA", 0) != 0) return "?GlobalAccumulation";
+    const auto split = required(record, "globalSplitU");
+    if (split == -1) return "?GlobalAccumulation";
+    if (split > 1) return "GlobalAccumulation";
+  }
+  return nullptr;
+}
+
+// selection_refusal for every solution of a library at every shape: None where the kernel
+// stays selectable, else the token.
+nb::list selection_refusals(nb::handle profile,
+                            const nb::dict& type,
+                            const nb::list& records,
+                            const nb::list& shapes) {
+  const auto resolved = resolve(profile);
+  nb::list out;
+  for (size_t row = 0; row < nb::len(records); ++row) {
+    const auto record = nb::cast<nb::dict>(records[row]);
+    const auto config = make_runtime_config(record);
+    nb::list tokens;
+    for (size_t column = 0; column < nb::len(shapes); ++column) {
+      const auto problem = make_rank_problem(nb::cast<nb::dict>(shapes[column]), type, resolved);
+      const char* token  = selection_refusal(problem, resolved, config, record, type);
+      tokens.append(token ? nb::cast(std::string(token)) : nb::none());
+    }
+    out.append(tokens);
+  }
+  return out;
+}
+
 }  // namespace
 
 NB_MODULE(_origami_edit_delta, module) {
+  using namespace nb::literals;
+  nb::class_<profile_t>(module, "Profile")
+      .def_ro("arch", &profile_t::arch)
+      .def_ro("device", &profile_t::device)
+      .def_ro("uniform_summation_order", &profile_t::uniform_summation_order)
+      .def_ro("num_cus", &profile_t::num_cus)
+      .def_ro("stream_k_scheduling_mode", &profile_t::scheduling_mode)
+      .def_prop_ro("contention_unknown", &profile_t::contention_unknown)
+      .def_prop_ro("hardware", [](const profile_t& profile) {
+        return describe(profile.arch, profile.device, profile.hardware);
+      });
+  module.def("architectures", [] {
+    nb::list names;
+    for (const auto& name : architecture_names()) names.append(name);
+    return names;
+  });
+  module.def("reference_devices", &reference_devices);
+  module.def("profile", &rank_profile, "arch"_a, "device"_a = nb::none(), "policy"_a = nb::none());
   module.def("rank_latency", &rank_latency);
   module.def("rank_order", &rank_order);
-  module.attr("RANK_PARITY") = 2;
-  module.def("score", &score_edit);
-  module.def("score_kernels", &score_kernels);
-  module.def("hardware_profile", &hardware_profile);
+  module.def("rank_picks", &rank_picks);
+  module.def("selection_refusals", &selection_refusals);
+  module.def("selection_tokens", [] {
+    nb::list tokens;
+    for (const char* token : selection_tokens) tokens.append(token);
+    return tokens;
+  });
+  module.attr("RANK_PARITY") = 4;
+  module.def("score",
+             &score_edit,
+             "name"_a,
+             "arch"_a,
+             "type"_a,
+             "solution"_a,
+             "edit"_a,
+             "device"_a = nb::none());
+  module.def("score_kernels",
+             &score_kernels,
+             "name"_a,
+             "arch"_a,
+             "type"_a,
+             "solution"_a,
+             "edited_solution"_a,
+             "shape"_a,
+             "device"_a = nb::none());
+  module.def("hardware_profile", &hardware_profile, "arch"_a, "device"_a = nb::none());
+  module.def("runtime_profile_source", &runtime_profile_source, "arch"_a, "device"_a = nb::none());
+  module.def("instructions", &instructions, "arch"_a, "device"_a = nb::none());
   module.def("backends", [] {
     nb::dict result;
     for (const auto& [name, backend] : origami::edit_delta::backends()) {

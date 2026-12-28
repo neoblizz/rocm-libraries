@@ -44,7 +44,7 @@ That sentence is the exact run 8 request. Besides wait times, it was the only in
 |---|---|---|
 | CPU only | No GPU before the libraries are frozen | Operator: device masks and the hidden device node (workers default only `HIP_VISIBLE_DEVICES`). The synthesis code never launches a kernel |
 | Library-free | No shipped logic, installed library, earlier run or benchmark data is read | PEP 578 audit hook in the server, the driver CLI and every worker (Python-level, not a sandbox); a job without an active session audit is incomplete. An external `strace` run by the operator is reviewed by `attest`, which accepts only a trace of that job (§8) |
-| Origami-scored | MI kernels are ranked with the Origami latency the runtime uses to dispatch; MAC kernels use the advisor roofline | `rank_latency` / `rank_order` bindings; exact runtime profile for gfx1201 only |
+| Origami-scored | MI kernels are ranked with the Origami latency the runtime uses to dispatch; MAC kernels use the advisor roofline | `rank_latency` / `rank_order` bindings on a device profile; a profile exists for every architecture Origami names given a device record, and is the runtime's own construction only where device properties are on record (§3.5) |
 | No caller knobs | Kernel count, target, budget and sizes are not taken from the request | MCP returns `needs_input` for every stated target, duration, cap, size, batch count other than 1, basis, backend, CU count, hardware override or fusion, as a field or in the prose (§9.2). Runs 6 to 8 predate this: there a percentage or duration in the prose was parsed and ignored |
 | Post-hoc evaluation | GPU results never feed back into the run they measure | Automatic freeze, a challenge set drawn from the freeze hash, a plan published once with a receipt, and results re-derived from stored ingests (§8). Runs 6 to 8 used a manual freeze; run 8 reused run 7's challenge set (§5.1) |
 
@@ -162,7 +162,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `helpers.py` | Optional helper processes of one library (`HelperPool`): they derive candidates and score beside the library's process, each under the library's guard rules with an audit of its own |
 | `score_helpers.py` | Scoring on those helpers: `Synthesis._utility` in blocks of whole kernels for large requests, and the trial sets of a MAC fallback selection step side by side |
 | `synth.py` | One (arch, type, layout) synthesis: epilogue probe, mode, gene space, sizes, seeds, MAP-Elites, frontier, selection, hole loop, write |
-| `scoring.py` | Origami latency (`RuntimeScorer`), size predicates (`admits`), runtime order replay (`runtime_order`, `runtime_pick`), `probe_native` |
+| `scoring.py` | Origami latency (`RuntimeScorer`), the selection filter (`admits`), the runtime's pick (`picks`), `loader_record`, `probe_native` |
 | `shapes.py` | Log-space Sobol and Halton samples, boundary strata, regime labels, dedupe and exclusion |
 | `launch.py` | The host's launch-grid task predicate in the dispatch replay, under the handle's summation-order policy |
 | `select.py` | `saturate`, `refine`, `minimum_cover`, `online_bound`/`certificate`, `stats`, `meets`, `certificate_verdict` |
@@ -175,9 +175,10 @@ Other components:
 - `advisor/models.py`: roofline (`Roofline.latency`, with a `vector_rate=` argument) and the hardware tables.
 - `mcp/server.py` and `mcp/tools.py`: the MCP server.
 - `shared/origami/edit_delta/bindings.cpp`: the native `_origami_edit_delta` module beside the
-  `origami-score` executable. It exports `rank_latency` (whose result carries an `mi_known` field),
-  `rank_order` and `RANK_PARITY = 2`; `runtime_profile` and `make_runtime_config` are internal C++
-  helpers, not Python entry points.
+  `origami-score` executable. It exports `architectures`, `reference_devices`, `profile`,
+  `runtime_profile_source`, `instructions`, `rank_latency` (whose result carries an `mi_known`
+  field), `rank_order`, `rank_picks`, `selection_refusals` and `RANK_PARITY = 4`; `make_hardware` and `make_runtime_config` are internal
+  C++ helpers. `shared/origami/edit_delta/devices.json` holds the reference device records.
 - `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4285–4302`: the MAC
   thread-tile/vector-width rule (§7, C5).
 
@@ -450,8 +451,18 @@ least one layout is served:
 | Arch | Served | Gap | Inconclusive | Excluded | Error | Required (type, layout) | Probe |
 |---|---:|---:|---:|---:|---:|---:|---|
 | gfx1201 | 32 | 0 | 0 | 100 | 0 | 138 = 30 × 4 + 2 complex × 9 | PASS |
-| gfx942 | 36 | 1 | 0 | 95 | 0 | 154 | FAIL (gap: `f32->f32/xf32`; XF32 MFMA assembles, Origami does not model it) |
+| gfx942 | 36 | 1 | 0 | 95 | 0 | 154 | FAIL (gap: `f32->f32/xf32`) |
 | gfx950 | 37 | 3 | 41 | 51 | 0 | 158 | FAIL (fp4×f8 gaps; 41 fp6/bf6 mixes inconclusive: the MFMA exists but TensileLite `LocalRead` codegen fails). At pair level: 21 gap pairs across 6 labels, 155 inconclusive pairs |
+
+**Recomputed after the architecture-profile change** (CPU, same probe):
+
+| Arch | Served | Gap | Inconclusive | Excluded | Required | Probe | Cause of what still fails |
+|---|---:|---:|---:|---:|---:|---|---|
+| gfx942 | 37 | 0 | 0 | 95 | 158 | PASS | The TF32 gap was Origami's hardware table: it keyed `v_mfma_f32_16x16x8_xf32` as 16×16×32, a shape no kernel has, so `choose_mode` took a shape that does not assemble. With the key corrected TF32 is served (16×16×8) |
+| gfx950 | 37 | 3 | 41 | 51 | 158 | FAIL | Not a profile or policy cause. The 21 gap pairs (fp4×f8 and f8×fp4, 6 labels) need 4-bit scorer inputs (the MX scorer change). The 155 inconclusive pairs (every label with a 6-bit input, and fp4×f8 in NT) fail in TensileLite itself: `MatrixInstN 16 % GlobalReadVectorWidthB 32 must be 0` (70), `LocalRead` codegen finds no memory instruction for a 6-bit width (82), the assembler rejects `v_perm_b32` (3) |
+
+A gap now names its cause: the shape `choose_mode` took, or what Origami's profile answered for each
+shape TensileLite derives.
 
 **Forms probed** (CPU, generator plus assembler):
 `python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH --variants --workers N --output probe.json`
@@ -970,13 +981,42 @@ u is the fraction of the size's own roofline that the model predicts the kernel 
 clamped** and can exceed 1 where the two models disagree; only the frontier normalization in §3.7 bounds
 efficiency by 1.
 
-**Constants (gfx1201).** Three different hardware descriptions are in play and must not be mixed up:
+**Device profiles.** A ranking runs on a *profile*: Origami's hardware table for the architecture,
+built by Origami's own factory from a *device record* (`scoring.profile`, the binding's
+`make_hardware`). Nothing in the binding or in Python lists architectures; the scorer reports the ones
+Origami names (`architectures`, 14 today) and builds any of them from a record:
 
-| Use | Values |
-|---|---|
-| Advisor (`advisor/models.py`, `ideal_us` and the MAC roofline) | 64 CUs, 2.97 GHz, 644.6 GB/s, 4 µs launch; nominal peaks 48.7 / 194.7 / 389.4 / 389.4 TFLOP/s for f32 / f16 / f8 / i8 |
-| Native runtime profile (`bindings.cpp`, Origami MI latency) | 64 CUs, 64 KiB LDS, 8 MiB L2, 2.4 GHz core, 1.258 GHz memory |
-| V9 iteration-count rule (§5.3) | 64 CUs, 2.35 GHz, 644.6 GB/s |
+| Record kind | Fields | Origami factory | Claim |
+|---|---|---|---|
+| `properties` | What HIP and a hipBLASLt handle report for the device: `multiProcessorCount` (WGPs on RDNA; the physical count where HIP has it), `sharedMemPerBlock`, `regsPerBlock`, `l2CacheSize`, `clockRate`, `memoryClockRate`, `numXccs`, `pciChipId`, `uniformSummationOrder` | `hardware_t::get_hardware_for_properties`, the runtime's path (`HipHardware.cpp`) | The runtime's own profile (`runtime_profile.status = reported`) |
+| `nominal` | `compute_units`, `lds_capacity`, `rf_capacity`, `l2_capacity`, `compute_clock_khz`, `uniformSummationOrder` | `hardware_t::get_hardware_for_arch` | A model without a device; no runtime parity (`status = nominal`) |
+
+The device's variants are the record's: the CU count, the XCC count, and the PCI chip id that selects
+gfx950's memory row; the gfx1250 part follows the WGP count inside Origami. A record that does not give
+a usable device is refused, with the field named: a count, capacity or clock that is missing, zero,
+negative or out of range; more XCDs than compute units; a `properties` record that leaves out
+`numXccs` or `pciChipId` (each is a number, or `null` where HIP reports none); and a `properties`
+record without a PCI chip id on an architecture whose runtime hardware is built from it (TensileLite's
+`supportsChipIdPredicate`). A job's record comes from `KINTSUGI_DEVICE_PROPERTIES` (a JSON file of
+records; exactly one for the architecture) or, without it, from the scorer's reference records
+(`shared/origami/edit_delta/devices.json`, embedded in the module). Reference records exist only where
+the values are on record: device properties for gfx1201 (64 CUs, 64 KiB LDS, 8 MiB L2, 2.4 GHz core,
+1.258 GHz memory), nominal values for gfx942, gfx950, gfx1201, gfx1250, gfx1150, gfx1151 and gfx1170.
+The other architectures have no reference record and the probe says so by name; they are scored once a
+record is
+supplied. The job records the record, its hash, the derived hardware and the launch policy under
+`provenance.scorer.probe.runtime_profile`, and the driver hands that record and policy to every
+synthesis worker and to the parity replay (`options.profile`), so one job ranks on one profile whatever
+the environment of a later process. The coverage cache key includes the profile's hash.
+
+**Constants.** Synthesis takes the roofline's limits (`ideal_us` and the MAC model) from the job's
+profile (`models.hardware_from_origami`): each type class's fastest matrix instruction on every CU at
+the profile's clock, a memory rate of `mem3_perf_ratio × compute_clock_ghz` GB/s (the rate Origami's
+cycle model charges), and the record's LDS. On the gfx1201 reference record that is 64 CUs, 2.4 GHz,
+885.2 GB/s and 157.3 TFLOP/s for f16. The advisor's nominal rows (`models.HARDWARE`; gfx1201: 64 CUs,
+2.97 GHz, 644.6 GB/s, 4 µs launch) serve `advise` and the roofline backend; a test pins each row's
+compute units to the reference record and its peaks to Origami's instruction table, and
+`models.hardware` falls back to the profile for an architecture without a row.
 
 fp64 uses an assumed peak of fp32/32. Complex types fall into the f32 peak bucket by element width and
 have no explicit native mapping; treat them as exploratory.
@@ -991,47 +1031,79 @@ config, check LDS, run `gemm::compute_total_latency`, then convert cycles to µs
 On run 6's frozen libraries the CPU-predicted pick differed from the GPU-launched kernel in **66 of 364**
 MI cases. The binding now has:
 
-- an internal `runtime_profile()` helper. gfx1201 = 64 CUs, 64 KiB LDS, 8 MiB L2, 2.4 GHz core,
-  1.258 GHz memory. **Only gfx1201 has recorded runtime properties.** gfx942 and gfx950 fall back to
-  Origami's nominal profile, which does not give runtime parity; other architecture names are
-  unsupported.
-- an internal `make_runtime_config()` helper, mirroring `makeOrigamiConfig`.
-- the Python entry points `rank_latency`, `rank_order` (calls `origami::rank_configs`) and
-  `RANK_PARITY = 2`.
+- one `make_hardware(arch, device)` for every entry point, over the two record kinds above;
+- an internal `make_runtime_config()` helper that fills `makeOrigamiConfig`'s fields from a *loader
+  record*: the kernel's size mapping under the names the host's serialization gives it
+  (`Serialization/ContractionSolution.hpp`), plus the solution's library index and the
+  `perTileExtraIters` flag the loader adds. `scoring.loader_record` builds it with TensileLite's own
+  conversion (`Contractions.SizeMapping.FromOriginalState`), so derived values such as a
+  space-filling kernel's work-group mapping are the loader's. A test pins the names and which are
+  required to the serialization header and to `makeOrigamiConfig`;
+- the launch policy the runtime passes into ranking with the problem (`PredictionLibrary.hpp`), set
+  on the profile;
+- the Python entry points `profile`, `rank_latency`, `rank_order` (calls `origami::rank_configs`),
+  `rank_picks`, `selection_refusals`, `selection_tokens` and `RANK_PARITY = 4`.
 
 `scoring.native_module` loads the first sorted `_origami_edit_delta*.so` beside the `KINTSUGI_SCORER`
-executable and refuses it unless `RANK_PARITY ≥ 2` and `rank_order` exists (finding M7).
-`scoring.probe_native` then calls `rank_latency` once (a 64×64×32 WMMA tile at 1024³) and requires status
-`ok` and the **key** `mi_known` in the result; its value may be false. This is a compatibility check. It
-never compares rankings, and it passes for an architecture that only has a nominal profile.
+executable and refuses it unless `RANK_PARITY ≥ 4` and the profile entry points exist (finding M7).
+`scoring.probe_native` builds the architecture's profile and ranks one kernel of the first matrix
+instruction the profile lists, requiring status `ok` and `mi_known`. Its `detail` is the reason for
+that architecture: no scorer, an older module, a name Origami does not have, no device record, a
+record Origami cannot build, or no instruction. It never compares rankings.
 
-**Size predicates** (`scoring.admits` → `models.not_applicable`) implement the predicates kernels carry:
+**Launch policy.** The policy is part of the native profile, so the installed package needs no data
+file of its own and the binding and Python cannot disagree:
 
-- `LeadingFree*SizesGreaterOrEqual`;
-- `AssertSizeGreaterThan`, `AssertAnySizeLessThan`, `AssertAI*`;
-- buffer-offset limits and the GSU workspace limit.
+| Field | Default | Source |
+|---|---|---|
+| `uniform_summation_order` | the record's `uniformSummationOrder`: what a new handle reports on that device (on, except where the architecture name contains `gfx11`, `gfx120` or `gfx942`) | `handle.h`, the `_rocblaslt_handle` constructor in `handle.cpp`; a test holds every reference record to that rule |
+| `num_cus` | 0 (every CU) | `handle.h` `sm_count_target` |
+| `stream_k_scheduling_mode` | 0 | `ContractionProblem.hpp` |
+| `contention_unknown` | derived: scheduling mode 2 with no CU target | `ContractionProblem.hpp` `cuContentionUnknown` |
 
-**Runtime order replay** (`runtime_order`, `runtime_pick`). This mirrors `rank_configs_analytical` for
-one problem:
+A caller may state another policy (`scoring.profile(..., policy=...)`); the job records the one used.
+The summation-order flag reaches Origami's latency (Stream-K grids) through the binding, and it selects
+the runtime's filter.
 
-- **Scored kernels** are sorted by latency.
-- **Only the best latency group** (equal, or absolute difference < 1e-9) is re-ranked, by successive
-  stable sorts in the runtime's order: buffer rank, then descending tile intensity. If every kernel is
-  rejected, all of them enter this tie-break.
-  - Tile intensity is `TI = 2·MT0·MT1·DU / (MT0·DU + MT1·DU + MT0·MT1)`.
-  - Because the sorts are stable and successive, intensity is the dominant key and buffer rank the
-    secondary one.
-- **Only the leading intensity group** (within 1e-6) is then sorted by the problem's long dimension and
-  finally by descending (MT0, MT1, DU), with an occupancy fit for identical macro tiles **[added in
-  `4cf41d5`]**: `|occ − clamp(⌈tiles/CUs⌉, 1, 4)|`.
-- **Rejected (unscored) kernels** follow, by descending TI, stable in library order.
-- `runtime_pick(x)` is the first kernel in that order that `admits(x)`.
-- Synthesis passes zero buffer ranks and the CU count of the scorer's own hardware profile
-  (`RuntimeScorer.compute_units`; the replay has no default count). Through run 8 the replay assumed 64
-  CUs, which is right for gfx1201 only: on gfx942 and gfx950 it broke an occupancy tie differently
-  from `rank_configs`. The native runtime also supports a relative tolerance, so the Python replay is
-  a model of the runtime, not the runtime itself. The post-hoc parity check (§8) does not use it: it
-  takes `rank_configs`' own order (`native_order`) and the size predicates.
+**Selection filter** (`RuntimeScorer.admits`). The Prediction library keeps a kernel for a problem when
+its problem predicates hold, and under uniform summation order also when its task predicates hold and
+`streamKDynamicQueueSupported` and `uniformSummationOrderSupported` agree. The replay does the same:
+
+- **Problem predicates** (`models.not_applicable`): `LeadingFree*SizesGreaterOrEqual`,
+  `AssertSizeGreaterThan`, `AssertAnySizeLessThan`, `AssertAI*`, the buffer-offset limits.
+- **Task predicates**, only with the order on: the GSU workspace limit (`WorkspaceCheck`). With the
+  order off the host selects such a kernel and it then serves nothing; `admits(..., runs=True)`
+  returns those pairs apart. The other task predicate, `LaunchLimits`, is `launch.apply`'s, on the
+  result: passed over with the order on, selected and refused at launch with it off.
+- **`selection_refusals`** (binding), only with the order on:
+  - a dynamic-queue kernel needs the XCD count its queue is generated for (the host's
+    `StreamK::Dynamic::queueUnsupported`); a hybrid kernel is dynamic when the scheduling mode asks
+    for it, or when Origami's `select_hybrid_mode` says so under a CU target;
+  - the clauses the kernel and problem type decide: atomic Stream-K, `UseInitialStridesCD`, packed C
+    indices, `WaveSplitK`, the MX scale format, block size, instruction depth and scale granule, and
+    an atomic `GlobalAccumulation` under a fixed split;
+  - the clauses that need the launch: the Stream-K grid, reduction and split come from Origami's own
+    launch model (`gemm::compute_context_launch`) and the split primitives the host shares with it
+    (`streamk::static_split`, `static_split_row_uniform`, `parallel_reduction_row_uniform`,
+    `dynamic_items`).
+- A clause that needs a host value the record does not hold is *undecided*: the size stays admitted
+  and the job counts it (`selection_undecided`). Today that is an atomic accumulation whose split the
+  host chooses per problem (automatic GSU, adaptive accumulation) and a clustered Stream-K schedule.
+- `ORDER_REFUSALS_NOT_AT_SELECTION` lists the runtime's refusals that cannot occur here and why
+  (launch-only, rocRoller or handwritten kernels, a stagger the order sets to zero). A test fails when
+  the runtime names a refusal that is neither replayed nor listed.
+
+The launch is Origami's model of it, not the host library's call: a debug override of the grid or a
+per-call workspace limit is not seen. Dispatch parity on a device (§4) is the check.
+
+**Runtime pick** (`RuntimeScorer.picks`, the binding's `rank_picks`). For each size the pick is the
+first admitted kernel of `origami::rank_configs` over exactly the library's members, built as the
+loader builds them. Kintsugi keeps no copy of the order: the tie-breaks (buffer use, tile intensity,
+the long dimension, the occupancy fit against the profile's CU count) and the non-temporal siblings of
+a tile are Origami's. With 128×128 tiles, M = N = 2048 and occupancies 1 and 4, the pick is the
+occupancy-4 copy on 64 CUs and the occupancy-1 copy on 256. `tests/test_profiles.py` holds the pick to
+the first admitted kernel of `rank_order` on every architecture Origami names, over libraries that vary
+occupancy, buffer loads and non-temporal loads.
 
 Parity measured against GPU-launched UIDs:
 
@@ -1110,7 +1182,7 @@ the MCP answers.
 - Weights w are uniform over servable training sizes and sum to 1.
 - **Best-member regret:** `f_x(S) = max_{k∈S} E[k, x]`, `r_best(x) = 1 − f_x(S)`. MI selection, the online
   bound and the MILP cover use this.
-- **Dispatched regret:** `r_dispatch(x) = 1 − E[pick(S, x), x]`, with `pick = runtime_pick` and E = 0 when
+- **Dispatched regret:** `r_dispatch(x) = 1 − E[pick(S, x), x]`, with `pick = RuntimeScorer.picks` and E = 0 when
   no kernel of S admits x. The verdict and stopping use this.
 - **Dispatch loss** is defined **per size**, `r_dispatch(x) − r_best(x)`. Subtracting two worsts or two
   p95s does not give the worst or p95 of the loss.
@@ -1119,7 +1191,7 @@ the MCP answers.
   separately as `uncovered`. The hunt assigns them regret 1. A size the frontier serves but S does not
   stays inside the statistics at regret 1.
 - In the records, the top-level `train_regret` is the final selection's own figure: best-member regret
-  for MI, routed regret for MAC (the kernel `runtime_pick` launches, or the band's kernel when bands are
+  for MI, routed regret for MAC (the kernel the runtime picks, or the band's kernel when bands are
   used). `rounds[].train_regret` and the certificate's train fields come from the replay.
 
 **Regret is relative to the best frontier kernel under the same model.** It is not relative to hardware
@@ -1158,7 +1230,7 @@ against 1–12 in the 12-25 baseline.
 
 **MAC selection.**
 
-- **`choose_fallback`.** For each candidate, simulate `runtime_pick` over training sizes with S ∪ {k}, set
+- **`choose_fallback`.** For each candidate, simulate the runtime's pick (`picks`) over training sizes with S ∪ {k}, set
   `f_x = E[pick(x), x]`, and keep the candidate whose mean f beats the best value **so far** by more
   than 1e-4.
   - It costs O(|F|²·|X|) replays, which is slow but exact for the runtime's fallback order.
@@ -1273,7 +1345,7 @@ zero such misses there. Separate dense and local totals would make this explicit
 
 For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
 
-1. **Held-out regret** (`regret_on`) uses the kernel the runtime dispatches (`runtime_pick`), recorded
+1. **Held-out regret** (`regret_on`) uses the kernel the runtime dispatches (`picks`), recorded
    next to the best-member regret (`heldout_regret_best_member`). Their per-size difference is the
    **dispatch loss** (§3.7).
    - **[changed by `cf0ead3`]** MI originally certified the best member, which overstated quality wherever
@@ -1611,7 +1683,7 @@ per-library times from the per-layout records.
 | `u(k,x)` | ideal_us / model latency (unclamped) | Model fraction of the size's roofline | A measured efficiency |
 | `E[k,x]` | u / best frontier u | Within-model ratio to the best synthesized kernel | Ratio to the true optimum or to shipped kernels |
 | best-member regret | 1 − max over S of E | What selection, the online bound and the cover optimize | What the runtime launches |
-| dispatched regret | 1 − E of `runtime_pick` | Model loss from library choice and dispatch; used by the verdict | GPU slowdown |
+| dispatched regret | 1 − E of the runtime's pick | Model loss from library choice and dispatch; used by the verdict | GPU slowdown |
 | dispatch loss | per-size dispatched − best-member regret | What the runtime's order costs | A difference of two worsts or p95s |
 | held-out stats | `stats` on held-out sizes | A model **diagnostic** on unseen *sampled* sizes; adaptively used for stopping (§3.4) | An unbiased estimate, or a bound on unsampled sizes |
 | adversarial worst | Max regret found by the hunt | Lower bound on the true worst model regret | An upper bound |
@@ -1708,8 +1780,8 @@ procedure plans no correctness test (§6, step 9).
    no-solution are reported separately.
 6. **Aggregates.** Each (type, layout, M, N, K) case has equal weight; per type and pooled, the geomean
    `exp(mean(log ratio))`. Cross-run comparisons are **only joined** on identical cases (finding M6).
-7. **Dispatch parity:** replay `runtime_pick` on the CPU and compare with the launched UIDs (§3.5).
-   The current check replays `rank_configs`' own order instead (§8).
+7. **Dispatch parity:** replay the runtime's pick (`rank_configs`' own order, §8) on the CPU and compare
+   with the launched UIDs (§3.5).
 
 **Hardware.** Run 8 ran on historical gfx1201 nodes. The first-repetition device names across the 36
 pairs were 3 R9700, 3 RX 9070 XT and 30 generic "AMD Radeon Graphics"; the run did not restrict itself to
@@ -2033,14 +2105,15 @@ capability fields and `coverage.covered` below instead.
 
 **Step 1. Per-arch code, committed before the run.**
 
-- An entry for the arch in the internal `runtime_profile()` and `make_runtime_config()` helpers of
-  `shared/origami/edit_delta/bindings.cpp` (device properties: CUs, LDS, L2, clocks). Without it the arch
-  gets Origami's nominal profile (gfx942, gfx950) or is unsupported, and has **no runtime parity**. The
-  capability probe passes either way, so this has to be checked by hand.
-- Origami's arch constants and matrix-instruction latency table.
-- `HARDWARE` and `ORIGAMI_HARDWARE` entries in `advisor/models.py`.
-- `test_python_runtime_order_matches_origami_rank_configs` and the occupancy-tie test run for every
-  entry of `ORIGAMI_HARDWARE`, so the new arch is covered once it is listed there.
+- Origami's arch constants and matrix-instruction latency table. No architecture is listed in the
+  binding or in Python: the profile follows from Origami and a device record.
+- A device record of the target, kind `properties`, with the fields HIP reports on it (§3.5). Pass it
+  with `KINTSUGI_DEVICE_PROPERTIES`, or add it to `shared/origami/edit_delta/devices.json` and rebuild.
+  With a nominal record, or none, there is **no runtime parity**: `runtime_profile.status` reads
+  `nominal` or `unknown`, and the promotion check then needs a passing parity replay.
+- If the handle's summation-order default changes for the arch, the record's `uniformSummationOrder`
+  (a test holds the reference records to the handle's rule).
+- Nothing per arch in the tests: the parity and profile tests walk the architectures the scorer names.
 - Arch-specific items to check: wave64; MFMA shapes per type; FNUZ fp8 on gfx942; XCD count and
   `WorkGroupMappingXCC`; LDS rate (`LDS_BYTES_PER_CLOCK`); fp32/fp64 becoming MI and Origami-scoreable;
   chip-ID predicates (gfx950); the logic directory layout.
@@ -2048,7 +2121,7 @@ capability fields and `coverage.covered` below instead.
 **Step 2. Build the scorer at the same commit.** Configure `shared/origami` with CMake and
 `-DORIGAMI_BUILD_EDIT_DELTA_CLI=ON`. Point `KINTSUGI_SCORER` at the `origami-score` executable;
 `native_module` loads the first sorted `_origami_edit_delta*.so` beside it and refuses one older than
-`RANK_PARITY = 2`.
+`RANK_PARITY = 4`.
 
 **Step 3. Probe coverage first.**
 
@@ -2305,7 +2378,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 |---|---|---|
 | Type enumeration, all served types | **Code** (`coverage.matrix`, `build_all(types=None)`) | The agent cannot pass a type list for an all-types request. The matrix can be cached on disk (`--coverage-cache`), keyed by arch, toolchain, generator, sources and scorer; a cached matrix is used only if its digest matches and it holds every label and layout of the table with well-formed verdicts |
 | No kernel cap, target, budget, duration, sizes, batch count, basis, backend, hardware, CU count or fusions | **MCP** (`_zero_shot_refusals` → `needs_input`, in parse and build) | Structured or prose, in any wording; an all-types request that also states an output or compute type or a scaled variant is a question too; a stated layout is listed as ignored. Parse and build return the same `effective_request` and no pool/80 %/600 s defaults; the build seals it in the frozen job record |
-| Scorer check | **MCP** (`capabilities.modes.library.zero_shot_native`, per arch) | Every Origami arch without `arch`; `runtime_profile` is `reported` only if the scorer says so, else `unknown`. A build refuses an arch whose probe fails |
+| Scorer check | **MCP** (`capabilities.modes.library.zero_shot_native`, per arch) | Every arch Origami names without `arch`, each with its own reason when it has no profile; `runtime_profile` is `reported` for device properties, `nominal` for a nominal record, else `unknown`. A build refuses an arch whose probe fails |
 | Refusal of logic-tree tools | **MCP** (`_refuse_library_free`) | `find_logic`, `rank_kernels`, `optimize_gemm` |
 | Library-free reads | **Code** (PEP 578 guard in the server, the driver CLI and the workers; withdrawal on a bad worker audit; `library_free.session` in the job: a missing or inactive session guard or a session violation makes it incomplete; the server refuses to start without all three device masks) + **CLI** (`attest`: strace review with per-process cwd, bound to the freeze and to the job) + **operator** (running strace, `KINTSUGI_DENY_PATHS`, device-node hiding, fresh dir) | Python hooks miss some `dir_fd`-relative and all native access; native code is visible only to strace. `attest` refuses a job that was not traced and a trace that does not show the job's server, job record and workers (each a descendant of the server, writing its record and exiting); a line it cannot read or a path it cannot resolve makes the review inconclusive; the descriptor path of an open is checked, so a link into a denied root is a violation, and one that is cut off is inconclusive. The record is not trusted later: the promotion check reviews the kept trace against the frozen job again. A second `rename` path and hard links are not examined. No sandbox |
 | Legality (derive + codegen; assembly in coverage) and `logic --check-all` | **Code** | Enforced |
@@ -2325,7 +2398,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | Results, UID isolation, parity replay | **MCP** `kintsugi_record_evaluation`, with the receipt | Rows carry the freeze digest and `plan_sha256`; each call is stored as an ingest and the evaluation is re-derived from the plan, the freeze and the stored ingests (`evaluation.review`): the latest ingest is the one evaluated, and earlier ones stay listed. One result per planned step and no unplanned one; the executed options equal the plan's; each zero-shot timing row names a launched UID of that library and each baseline row a UID that is no frozen kernel; a positive time on both sides and a finite ratio; the load proof lists every frozen library. A plan that is not what its inputs produce is refused. Parity covers every planned case with `rank_configs`' own order, under the request its command states; the baseline side has its own parity, unavailable until a replay of the baseline's dispatch exists, which keeps the results incomplete; a missing UID is not an agreement; a replay by another scorer module than the frozen job's, or an unavailable scorer, is unavailable. Inputs are regular files inside the work directory or an `--evaluation-root`, bounded in number and size |
 | Promotion bar and eligibility | **MCP** `kintsugi_promotion_check` (advisory); bar (`kintsugi.promotion-bar/1`) attached to the plan only | Every check is re-derived. Each criterion is evaluated on the paired measurements of the fresh cases; a missing measurement makes it unavailable. The cases under a run-time condition are summarized apart. `baseline_parity` is its own gate. Unvalidated flags, an external audit that is malformed, unbound or not what a new review of its kept trace gives, and a registered dataset whose isolation is unproven block. Changes nothing; `unavailable` is not a pass |
 | External dataset | **MCP/CLI** registration in the plan, after the freeze | Records the sha256 and whether the session guard and every worker guard, as recorded, refused the file (an allowed root inside a denied one counts as readable). Registered only: no case of it is planned. Its rows are read once to count those outside the planned cases and outside the recorded sampling domain (§3.11). The server never reads a path it is denied; such a file is registered with the CLI in a separate process |
-| New-arch scorer profile | Reported as gaps by coverage; `runtime_profile: unknown` | Writing the profile is manual |
+| New-arch scorer profile | **Code**: built from Origami's table and a device record; the probe names what is missing | Recording the device's properties is manual (a GPU-side read of `hipGetDeviceProperties`) |
 | Evaluation records (issued freeze, plan receipt, ingest history, one lock) | **Code** (`records.py`) and the **MCP** session | The evaluation tools serve a job only while its directory holds the freeze digest its build issued. The plan's receipt (`kintsugi.eval-receipt/1`) is retained in `evaluation/receipt.json` before the plan: a plan that is missing or is not the one it names is never replaced or read, and the session keeps the first receipt of a job. A dataset's isolation is derived again from the frozen guards whenever the plan is read. Result files and stored records are read strictly (a repeated JSON field or a non-finite number is refused); a row with a number out of range is named as malformed and not stored; every stored row is validated again on read. Each ingest (`kintsugi.eval-ingest/2`) names the sha256 of the one before it, and the summary (`kintsugi.eval-results/3`) names the ingest it evaluates with its sha256 and lists every ingest with its status, malformed count and parity. Planning, recording and the promotion check take turns under `evaluation/.lock`. The files stay rewritable by their owner: a change shows only to a caller that kept the freeze digest, the `plan_sha256` or the `ingest_sha256` |
 
 ### 8.1 Always-on settings [changed by `8340e7b`]
@@ -2401,9 +2474,9 @@ re-run (the omitted path is code-identical).
    `eligible_for_promotion` is not set by synthesis; `kintsugi_promotion_check` answers it.
 2. **Reject what the build ignores, echo the effective request:** done (N3), including durations, caps
    and batch counts in any wording, and the effective request sealed in the frozen record.
-3. **Scorer check:** done in Python (`zero_shot_native`, `runtime_profile`). A native
-   `runtime_profile_source` binding needs a scorer rebuild: deferred, so every profile reads `unknown`
-   and the promotion check needs a passing parity replay instead.
+3. **Scorer check:** done (`zero_shot_native`, `runtime_profile`). The native `runtime_profile_source`
+   reports the record, its kind and the Origami factory; only a `properties` record reads `reported`,
+   so a nominal profile still needs a passing parity replay in the promotion check.
 4. **Freeze record and check:** done (automatic freeze, `kintsugi_freeze_check`). An incomplete job is
    frozen with its verdict; the evaluation plan then needs its reasons acknowledged.
 5. **Certificate targets as fixed defaults in the record:** done (`provenance.certificate_targets`).
@@ -2532,7 +2605,7 @@ params; `kintsugi_parse_request` requires `description`.
 
 | Tool | Extra inputs | Output and behaviour | Library-free |
 |---|---|---|---|
-| `kintsugi_capabilities` | `arch?` only | Modes and backends: logic tree, TensileLite loader, `origami-score`, bench, GPU nodes | Reports `library_free: true`; analytical and gpu unavailable; `modes.library.zero_shot_native` maps each probed arch (`arch`, or every arch Origami models) to `{available, module, detail, runtime_profile}`; `available` if the generator and any probe are. `modes.library.always_on` gives the server default, the allowed pins and the patterns with their fields |
+| `kintsugi_capabilities` | `arch?` only | Modes and backends: logic tree, TensileLite loader, `origami-score`, bench, GPU nodes | Reports `library_free: true`; analytical and gpu unavailable; `modes.library.zero_shot_native` maps each probed arch (`arch`, or every arch Origami names) to `{available, module, detail, runtime_profile}`; `available` if the generator and any probe are. `modes.library.always_on` gives the server default, the allowed pins and the patterns with their fields |
 | `kintsugi_parse_request` | `mode?` (gpu/analytical/library, can be inferred), `target_efficiency?`, `time_budget_s?` | Structured request, assumptions, questions, `ready`, `next_tool`, `stated` | No target, basis, budget, cap, backend or CU-count field at top level (stated ones are under `stated_values`). In library mode: `source: zero-shot`; `data_types {served, origami_unscoreable, not_served[status, reason]}`; a `coverage` probe block; the `effective_request` and assumptions the build returns; `ready=false` if nothing requested is served or a field the build would not use was stated (the same questions the build asks) |
 | `kintsugi_find_logic` | `limit?` (default 10, 1–100) | Exact count, matching shipped logic files and pool family | **Refused** |
 | `kintsugi_rank_kernels` | `top?` (default 5, 1–50) | Per-size analytical forecasts for generator-checked kernels | **Refused** |
@@ -2634,11 +2707,16 @@ synchronously, which takes minutes on gfx1201.
 - **MAC types** (fp32, fp64 and complex on gfx1201) are roofline-scored with an unvalidated model that has
   no per-tile latency floor. fp32 is 0.64× shipped and 0.75× develop. Fixing this needs an Origami
   vector-FMA cost or a calibrated roofline.
-- **Runtime parity exists only for gfx1201** (measured agreement 1,299/1,302, not 100 %). Other archs
-  pass the scorer probe with a nominal or no profile. `zero_shot_native` is now returned, but its
-  `runtime_profile` reads `unknown` until the scorer exposes `runtime_profile_source` (needs a rebuild).
-  The Python dispatch replay now takes the scorer's CU count and is tested against `rank_configs` on
-  every modelled arch; that is agreement with the CPU scorer, not with a GPU launch.
+- **Runtime parity is measured only for gfx1201** (agreement 1,299/1,302, not 100 %), the one
+  architecture with recorded device properties. Every architecture Origami names has a profile once a
+  device record is supplied, and the replay uses its CU count and summation-order default, but a
+  nominal record claims no parity and no other architecture has a GPU comparison.
+- **Under uniform summation order** (the default on gfx950, gfx1250 and gfx90a) the runtime refuses
+  kernels by the Stream-K grid, reduction and split it resolves at launch. The replay computes them
+  with Origami's launch model, not the host library's call (§3.5): a host override is not seen, and
+  an atomic accumulation with a split the host chooses per problem, or a clustered Stream-K
+  schedule, is left admitted and counted as undecided.
+  No device run has compared the filter with the runtime's.
 - **Run 8 covers 9 of the 32 served gfx1201 types.** The coverage fix is untested on GPU, and no library
   has been rebuilt under it.
 - **Kernel features are ranked by a model that has never timed them.** The search now produces several
@@ -2755,7 +2833,7 @@ synchronously, which takes minutes on gfx1201.
   toolchain, generator, sources and scorer, the in-process matrix is not. The assembler binary itself
   is not hashed: the probed capabilities stand in for it.
   - The search is bounded (6 points per instruction, 96 MAC seeds).
-  - gfx942 and gfx950 fail the probe today.
+  - gfx950 fails the probe today (narrow-input types, §3.1); gfx942 passes.
 - **Baselines.** The full challenge evaluation used the old base tree `2ddf46d`. V9 compared against
   develop `67fd6617fcc` only for FP32/FP16/BF16, with an inferred method. No evaluation covers all served
   types against a current baseline.
@@ -2831,8 +2909,13 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
 - `mcp/server.py` and `mcp/tools.py`: `TOOLS`, `INSTRUCTIONS`, `PROMPTS`, `_zero_shot_build`,
   `_zero_shot_types`, `type_coverage`, `_always_on_schema`, `_always_on_capabilities`; `Server(always_on=)`
   and `--always-on`.
-- `shared/origami/edit_delta/bindings.cpp`: Python entry points `rank_latency` (result field
-  `mi_known`), `rank_order`, `RANK_PARITY`; internal helpers `runtime_profile`, `make_runtime_config`.
+- `shared/origami/edit_delta/bindings.cpp`: Python entry points `architectures`, `reference_devices`,
+  `profile`, `runtime_profile_source`, `instructions`, `rank_latency` (result field `mi_known`),
+  `rank_order`, `rank_picks`, `selection_refusals`, `RANK_PARITY`; internal helpers `make_hardware`,
+  `make_runtime_config`.
+  `edit_delta/devices.json`: the reference device records.
+- `advisor/zeroshot/scoring.py`: `profile`, `probe_native`, `probe_all`, `loader_record`,
+  `RuntimeScorer.admits` and `RuntimeScorer.picks`.
 - `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4285–4302`: the C5 rule.
 - Tests: `tests/test_zeroshot.py`, `tests/test_coverage.py`, `tests/test_always_on.py`.
 
