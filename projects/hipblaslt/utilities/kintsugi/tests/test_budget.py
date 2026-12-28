@@ -392,6 +392,13 @@ def _check(directory, count, hold):
         return started, time.monotonic()
 
 
+def _exit_or_return(dies, value):
+    if dies:
+        os._exit(70)
+    time.sleep(0.05)
+    return value
+
+
 def _pool(shared, workers):
     import multiprocessing
 
@@ -413,6 +420,22 @@ def test_workers_start_with_one_thread_per_math_library(machine, monkeypatch):
     assert started == limited  # inherited when the process was spawned: before any import
     assert running == limited and throttled
     assert os.environ["OMP_NUM_THREADS"] == "7" and "OPENBLAS_NUM_THREADS" not in os.environ
+
+
+def test_a_worker_that_dies_fails_its_pools_calls_and_frees_every_slot(machine):
+    """The pool tells the gate about the death from a callback it runs under its own lock;
+    the calls still waiting must then be refused, not left waiting."""
+    shared = budget_module.Budget(2)
+    with _pool(shared, 2) as processes, shared.gate(processes) as pool:
+        futures = [pool.submit(_exit_or_return, index == 1, index) for index in range(8)]
+        outcomes = [future.exception(WAIT) for future in futures]
+        late = pool.submit(_exit_or_return, False, 8)  # the pool is broken by now
+        assert isinstance(late.exception(WAIT), BrokenProcessPool)
+    assert isinstance(outcomes[1], BrokenProcessPool)
+    for index, (future, outcome) in enumerate(zip(futures, outcomes)):
+        assert isinstance(outcome, BrokenProcessPool) or future.result() == index
+    with shared.slots() as free:
+        assert free == 2
 
 
 def _most_at_once(intervals):
