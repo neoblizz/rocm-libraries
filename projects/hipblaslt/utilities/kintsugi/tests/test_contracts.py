@@ -94,17 +94,22 @@ def test_only_the_scorer_accepts_an_unmarked_record(scorer, monkeypatch):
     scorer.scores(document, None, "all", "")
     with pytest.raises(ValueError, match="invalid or duplicate edit id"):
         scorer.scores(dict(document, edits=[dict(edit, id="0" * 64)]), None, "all", "")
-    assert '"edit_id_scheme": "logic-row-v1"' in (PLANNER / "planner.py").read_text("utf-8")
+    assert '"edit_id_scheme": ROW_SCHEME' in (PLANNER / "planner.py").read_text("utf-8")
 
 
-def test_the_structure_document_is_named_alike_in_both_trees():
+def test_the_scheme_and_structure_names_are_the_planners():
+    """One definition each, in the planner's schema module, which the benchmarks package
+    installs; this package and the planner's structure module take them from there."""
+    assert structure.SCHEMA == planner_schema.STRUCTURE_SCHEMA == "kintsugi.structure/1"
+    assert structure.ID_SCHEME == planner_schema.SOLUTION_SCHEME == "logic-solution-v1"
+    assert planner_schema.ROW_SCHEME == SOURCE["edit_id_scheme"]
     tree = ast.parse((PLANNER / "structure.py").read_text(encoding="utf-8"))
     assigned = {
-        node.targets[0].id: node.value.value
+        node.targets[0].id: node.value.id
         for node in tree.body
-        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Name)
     }
-    assert assigned["SCHEMA"] == structure.SCHEMA and assigned["ID_SCHEME"] == structure.ID_SCHEME
+    assert (assigned["SCHEMA"], assigned["ID_SCHEME"]) == ("STRUCTURE_SCHEMA", "SOLUTION_SCHEME")
 
 
 # Deriving one solution -----------------------------------------------------------------

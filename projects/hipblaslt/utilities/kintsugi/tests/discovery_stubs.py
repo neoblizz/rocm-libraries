@@ -128,7 +128,7 @@ def same_kernel(arch, label, layout, nn):
 
 
 def variants(arch, rows, workers=1, progress=None):
-    """Two variant rows per served type, split over processes as ``coverage.variants`` does."""
+    """Two form rows per served type, one process per type when there are several."""
     if workers and workers > 1 and len(rows) > 1:
 
         def tick(done, total):
@@ -147,11 +147,12 @@ def variants(arch, rows, workers=1, progress=None):
                 {
                     "type": row["type"],
                     "variant": name,
-                    "layout": "NN",
+                    "class": "scale",
+                    "layouts": {"NN": status},
+                    "reasons": {"NN": "a stub"},
                     "status": status,
-                    "reason": "",
                 }
-                for name, status in (("scaleCD", "scoped"), ("A stored as x", "refused"))
+                for name, status in (("UseScaleCD", "scoped"), ("UseScaleAB=Vector", "refused"))
             ]
     return found
 

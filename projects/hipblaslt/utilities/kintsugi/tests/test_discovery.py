@@ -25,7 +25,6 @@ from .test_zeroshot import needs_scorer
 
 ARCH = "gfxX"
 REAL_ARCH = "gfx1201"
-REAL_REPORT = coverage.report  # the job fakes replace it; one test puts it back
 PATIENCE = 60  # seconds a test waits for another thread or process before failing
 
 
@@ -52,7 +51,7 @@ def stubbed(tmp_path, monkeypatch):
 def fresh(monkeypatch):
     monkeypatch.setattr(coverage, "_MATRIX", {})
     monkeypatch.setattr(coverage, "_VARIANTS", {})
-    monkeypatch.setattr(coverage, "_SCOPED_VARIANTS", {})
+    monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
 
 
 def cache_in(directory, monkeypatch):
@@ -448,9 +447,7 @@ def test_a_refused_read_fails_the_enumeration_for_any_worker_count(
         monkeypatch.setattr(coverage, "_MATRIX", {ARCH: rows})
         with pytest.raises(coverage.CoverageError, match="library.yaml"):
             coverage.variant_rows(ARCH, workers=workers)
-        with pytest.raises(coverage.CoverageError, match="library.yaml"):
-            coverage.variant_rows(ARCH, workers=workers, types=["served", "served-2"])
-    assert coverage._VARIANTS == {} and coverage._SCOPED_VARIANTS == {}
+    assert coverage._VARIANTS == {}
     assert not (tmp_path / "cache").exists()  # nothing was cached either
     assert {refused["path"] for refused in active.violations} == {str(library)}
     assert all(("pid" in refused) is (workers == 2) for refused in active.violations)
@@ -616,32 +613,6 @@ def test_cancelling_stops_what_a_probe_started(stubbed, monkeypatch):
     assert multiprocessing.active_children() == []
 
 
-def test_a_scope_probes_only_its_own_variants(stubbed, tmp_path, monkeypatch):
-    def probed():
-        return sorted(e["label"] for e in entries(stubbed) if e["layout"] == "variants")
-
-    cache_in(tmp_path / "cache", monkeypatch)
-    scope = ["served-2", "served"]
-    first = coverage.variant_rows(ARCH, workers=2, types=scope)
-    assert probed() == ["served", "served-2"]
-    assert [row["type"] for row in first] == ["served", "served", "served-2", "served-2"]
-    # kept apart from the whole list: neither memoized as it nor cached
-    assert coverage._VARIANTS == {} and not list((tmp_path / "cache").glob("variants-*"))
-    assert coverage.variant_rows(ARCH, types=reversed(scope)) is first
-    whole = coverage.variant_rows(ARCH, workers=2)
-    assert probed() == sorted(["served", "served-2", *stubs.LABELS])  # every type, once more
-    assert first == [row for row in whole if row["type"] in scope]
-    assert len(list((tmp_path / "cache").glob("variants-*"))) == 1
-    # Once the whole list is known, in memory or in the cache, a scope is read from it.
-    stubbed.unlink()
-    monkeypatch.setattr(coverage, "_SCOPED_VARIANTS", {})
-    other = coverage.variant_rows(ARCH, workers=2, types=["mixed", "served-3"])
-    assert other == [row for row in whole if row["type"] in ("mixed", "served-3")] and other
-    fresh(monkeypatch)
-    assert coverage.variant_rows(ARCH, workers=2, types=scope) == first
-    assert not stubbed.exists() and coverage._SCOPED_VARIANTS == {}
-
-
 @pytest.mark.filterwarnings("ignore:.*found in sys.modules:RuntimeWarning")
 def test_the_coverage_cli_runs_the_importable_module(monkeypatch):
     """As ``__main__`` the module is a second copy: its preflight answer and its CoverageError
@@ -653,48 +624,46 @@ def test_the_coverage_cli_runs_the_importable_module(monkeypatch):
     assert stop.value.code == 0 and calls == [None]
 
 
-def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
-    """The pooled branch of the real ``coverage.variants``, with its probes faked in process."""
-    labels = {name: {"key": [name.upper()] * 4} for name in "abc"}
-    monkeypatch.setattr(coverage, "candidates", lambda: labels)
-    monkeypatch.setattr(coverage, "fp8_encodings", lambda arch: frozenset({"OCP"}))
-    monkeypatch.setattr(coverage, "_rule", lambda arch, row: "rule" if row is labels["c"] else None)
-    monkeypatch.setattr(coverage, "_type_name", lambda char: char.lower())
+def test_each_types_forms_are_probed_in_a_probe_process_of_its_own(monkeypatch):
+    """The real ``coverage.variants``, with the pool and the form probes faked in process."""
+    rows = [
+        {"type": name, "key": ["S"] * 4, "layouts": {"NN": {"status": "served"}}} for name in "abc"
+    ]
+    monkeypatch.setattr(
+        coverage, "_forms_of", lambda row: {"NN": [row["type"]]} if row["type"] != "c" else {}
+    )
     monkeypatch.setattr(
         coverage,
-        "_variant",
-        lambda arch, row, name, update, base: {"type": row["type"], "variant": name, **update},
+        "_variants_of",
+        lambda arch, row, forms, unowned, evidence: [{"type": row["type"], "forms": forms}],
     )
     monkeypatch.setattr(coverage, "_SCORER", {ARCH: {"available": True}})
     seen = []
 
     def each(workers, function, calls, setup=None, args=(), tick=None):
-        seen.append((workers, function, setup, args, [call[1] for call in calls]))
+        seen.append((workers, function, setup, args, len(calls)))
+        tick(0, 1)
         found = [function(*call) for call in calls]
-        tick(len(calls), len(calls))
+        tick(1, 1)
         return found
 
     monkeypatch.setattr(discovery, "each", each)
-    rows = [
-        {"type": name, "key": labels[name]["key"], "layouts": {"NN": {"status": "served"}}}
-        for name in labels
-    ]
-    serial = coverage.variants(ARCH, rows)
-    assert serial and not seen
     messages = []
-    assert coverage.variants(ARCH, rows, 3, messages.append) == serial
-    assert messages == [f"probed the variants of 3 of 3 types on {ARCH}"]
-    assert seen == [
-        (
-            3,
-            coverage.variants,
-            discovery.adopt_preflight,
-            (ARCH, {"available": True}),
-            [[row] for row in rows],
-        )
-    ]
-    assert coverage.variants(ARCH, rows[:1], 3) == coverage.variants(ARCH, rows[:1])
-    assert len(seen) == 1  # one row needs no process
+    found = coverage.variants(ARCH, rows, 2, messages.append)
+    assert [entry["type"] for entry in found] == ["a", "b"]  # row order; "c" is served nowhere
+    one = (1, coverage._variants_of, discovery.adopt_preflight, (ARCH, {"available": True}), 1)
+    assert seen == [one, one]
+    assert sorted(messages) == sorted(
+        f"{word} the forms of {name} on {ARCH}" for name in "ab" for word in ("probing", "probed")
+    )
+
+    def cancelled(message):
+        raise Cancelled("the server stopped this job")
+
+    # a cancelled job stops at the first report; the type that had not started is dropped
+    with pytest.raises(Cancelled):
+        coverage.variants(ARCH, rows, 1, cancelled)
+    assert len(seen) in (3, 4)
 
 
 # --- a job -----------------------------------------------------------------------------------
@@ -703,10 +672,13 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
 def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch, request):
     fakes.install(monkeypatch, arch=ARCH)
     log = request.getfixturevalue("stubbed")
-    # The real gate, so that the job holds the scope and the variants discovery returned; only
-    # its reading of the fake workers' logic files is replaced.
-    monkeypatch.setattr(coverage, "report", REAL_REPORT)
-    monkeypatch.setattr(coverage, "artifact_problem", lambda *arguments: None)
+    gate, gated = coverage.report, []
+
+    def report(arch, rows=None, libraries=None, **options):
+        gated.append(options["variant_list"])  # what discovery handed to the gate
+        return gate(arch, rows, libraries, **options)
+
+    monkeypatch.setattr(coverage, "report", report)
     scope = ["served-2", "slow-served", "served"]
     jobs = {}
     for workers in (1, 3):
@@ -722,36 +694,32 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
         )
         document = json.loads(json.dumps(result, default=str).replace(str(out), "<out>"))
         frozen = document.pop("freeze")
-        document.pop("elapsed_s")  # a time; the freeze's own digest covers its timestamp
+        for volatile in ("elapsed_s", "timing"):  # the freeze's own digest covers its timestamp
+            document.pop(volatile, None)
         files = {
             path.relative_to(out).as_posix(): path.read_bytes() for path in out.rglob("*.yaml")
         }
-        jobs[workers] = (document, frozen["list_digest"], files)
+        jobs[workers] = (document, frozen["list_digest"], files, gated[-1])
         pids = {entry["pid"] for entry in entries(log)}
-        assert (os.getpid() in pids) is (workers == 1)
-        # only the scope's variants were probed
+        assert (os.getpid() in pids) is (workers == 1)  # the matrix, in this process or not
+        # the gate reconciles the forms of the whole architecture: every type was probed
         probed = {entry["label"] for entry in entries(log) if entry["layout"] == "variants"}
-        assert probed == set(scope)
+        assert probed == set(stubs.LABELS)
         log.unlink()
     assert jobs[1] == jobs[3]
-    document, _, files = jobs[3]
+    document, _, files, forms = jobs[3]
     assert document["verdict"] == {"status": "complete", "reasons": []}
-    assert document["scope"] == {"all_types": False, "types": sorted(scope)}
+    assert document["scope"]["types"] == sorted(scope) and not document["scope"]["all_types"]
     assert [row["type"] for row in document["served_types"]] == [
         "slow-served",
         "served",
         "served-2",
     ]
-    gate = document["coverage"]
-    assert gate["passes"] and gate["scope"] == "subset" and gate["requested"] == sorted(scope)
-    assert len(gate["required"]) == len(gate["covered"]) == 3 * 4 and gate["uncovered"] == []
-    found = [(row["type"], row["variant"], row["status"]) for row in gate["variants"]["rows"]]
-    assert found == [
+    assert [(row["type"], row["variant"], row["status"]) for row in forms] == [
         (label, variant, status)
-        for label in ("slow-served", "served", "served-2")  # table order
-        for variant, status in (("scaleCD", "scoped"), ("A stored as x", "refused"))
+        for label in ("slow-served", "served", "mixed", "served-2", "served-3")  # table order
+        for variant, status in (("UseScaleCD", "scoped"), ("UseScaleAB=Vector", "refused"))
     ]
-    assert gate["variants"]["counts"] == {"scoped": 3, "refused": 3, "unresolved": 0}
     assert len(files) == len(document["libraries"]) == 3 * 4
 
 

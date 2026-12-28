@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import json
 import multiprocessing
 import os
@@ -26,6 +27,7 @@ from . import freeze as freeze_module
 from . import guard as guard_module
 from . import helpers as helpers_module
 from . import provenance as provenance_module
+from . import stages as stages_module
 
 # 2: problem-type labels, a recorded scope and out_dir; 3: verdict
 SCHEMA = "kintsugi.zero-shot-job/3"
@@ -136,20 +138,26 @@ def _stopped():
 def _worker(arch, label, layout, out_dir, deny, options):
     """Synthesize one library in this process under its own guard; return its record.
 
-    ``options["helpers"]`` is the number of helper processes that derive candidates beside
-    this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
+    ``options["helpers"]`` is the number of helper processes that derive candidates and score
+    beside this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
     exits count in the library's ``library_free_audit``.
     """
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
-    from . import synth
+    from . import axes, synth
 
     if _stopped():
         return {"type": label, "layout": layout, "outcome": "failed", "error": "cancelled"}
+    options = dict(options)
+    form = options.pop("form", None)
+    if form:
+        # Resolved by the parent: this process has neither the probe rows nor the owners.
+        axes.adopt(label, layout, axes.Form(**form))
     directory = Path(out_dir) / slug(label)
     directory.mkdir(parents=True, exist_ok=True)
     audit_path = Path(out_dir) / "audit" / f"{slug(label)}_{layout}.json"
     log = []
     started = time.time()
+    stages = stages_module.Stages()
     guard = _guard(out_dir, deny, audit_path)
     options = dict(options)
     count, pool = options.pop("helpers", 0), None
@@ -181,6 +189,8 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 "error": f"{type(error).__name__}: {error}"[:2000],
                 **getattr(error, "partial_record", {}),
             }
+    stages.close()
+    record.setdefault("timing", stages.record())  # of a library that failed without one
     record["library_free_audit"] = {
         "file": str(audit_path),
         "violations": len(guard.violations),
@@ -289,21 +299,69 @@ def verdict(result):
 def final_verdict(result):
     """The verdict a finished job is published with: ``verdict``, and for a job that wrote a
     file, a freeze that verifies now with the digest the build issued (else ``failed``)."""
+    return checked_verdict(result)[0]
+
+
+def checked_verdict(result):
+    """``(final_verdict, check)``. ``check`` says what the freeze verification did: ``verified``
+    (it verified under the digest the build issued), ``failed`` (it ran and did not), or
+    ``skipped`` (there was no freeze to verify: no file was written, or the freeze was
+    refused)."""
     found = verdict(result)
     if found["status"] == "failed":
-        return found
+        return found, "skipped"
     issued = result.get("freeze") or {}
     if issued.get("status") != "frozen" or not result.get("out_dir"):
-        return {"status": "failed", "reasons": ["freeze: the job was not frozen"]}
+        return {"status": "failed", "reasons": ["freeze: the job was not frozen"]}, "skipped"
     check = freeze_module.verify(result["out_dir"])
     if check["status"] != "verified":
+        reasons = [f"freeze: {check.get('detail') or check['status']}"]
+        return {"status": "failed", "reasons": reasons}, "failed"
+    if check["digest"] != issued.get("digest"):
         return {
             "status": "failed",
-            "reasons": [f"freeze: {check.get('detail') or check['status']}"],
-        }
-    if check["digest"] != issued.get("digest"):
-        return {"status": "failed", "reasons": ["freeze: not the digest the build issued"]}
-    return found
+            "reasons": ["freeze: not the digest the build issued"],
+        }, "failed"
+    return found, "verified"
+
+
+def publish(result, stages=None, stage="verify"):
+    """Set and return the verdict a finished job is published with (``final_verdict``).
+
+    With ``stages``, the recorder of the job, the check is timed as ``stage`` and ``timing``
+    becomes the record up to this verdict: ``to_verdict_s`` is the time from the recorder's
+    start to it, ``freeze_check`` what the freeze verification did (``checked_verdict``), and
+    ``discovery`` what producing the matrix and the variants cost (``stages.produced``).
+    """
+    if stages is None:
+        result["verdict"] = final_verdict(result)
+        return result["verdict"]
+    stages.lap(stage)
+    result["verdict"], check = checked_verdict(result)
+    stages.note(freeze_check=check)
+    stages.close()
+    result["timing"] = dict(
+        _timing(stages, result.get("arch")), to_verdict_s=stages.elapsed(), freeze_check=check
+    )
+    return result["verdict"]
+
+
+def _timing(stages, arch):
+    return dict(stages.record(), discovery=stages_module.produced(arch, stages))
+
+
+def _withdraw_unreported(out_dir, quarantine, records):
+    """Move to ``quarantine`` every logic file in the job that no worker record names: a
+    worker that died after publishing left the file without a record or an audit."""
+    reported = {
+        Path(record["logic_file"]).resolve() for record in records if record.get("logic_file")
+    }
+    for path in sorted(out_dir.rglob("*")):
+        relative = path.relative_to(out_dir)
+        if relative.parts[0] in freeze_module.UNFROZEN or path.suffix not in freeze_module.LOGIC:
+            continue
+        if path.is_file() and path.resolve() not in reported:
+            path.rename(quarantine / "__".join(relative.parts))
 
 
 def build_all(
@@ -320,15 +378,17 @@ def build_all(
     always_on=None,
     session=None,
     probe=None,
+    stages=None,
     attestation=None,
     request=None,
+    variants=None,
     discovery_workers=1,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
-    derive candidates beside each library's worker (a library then runs on ``helpers + 1``
+    derive candidates and score beside each library's worker (it then runs on ``helpers + 1``
     processes); the libraries and their records do not depend on it. ``cancelled``: a callable
     read twice a second; once true, unstarted libraries are skipped, running ones stop with
     their helpers, and ``jobs.Cancelled`` is raised. ``options``: see
@@ -336,14 +396,23 @@ def build_all(
     unchanged. ``session``: ``provenance.base`` taken before a guard started (collected here if
     omitted); ``probe``: the scorer probe of ``arch``; ``attestation``: returns the session's
     library-free record at job end (``attest.session``); ``request``: the effective request,
-    recorded in the job with the scope's types before the freeze seals it.
-    ``discovery_workers``: processes probing the types and their variants when they are not
-    known yet (1: in this process; see ``coverage.matrix``); the job is the same for any count.
+    recorded in the job with the scope's types before the freeze seals it. ``variants``: the
+    forms to build beside the base types (``coverage.form_selection``: ``"all"`` or class and
+    form names; ``coverage.buildable`` lists them). Each named form with a kernel gets a
+    library unless another library of the job admits it. ``stages``: a
+    ``stages.Stages`` the caller started when the request arrived, so the job's ``timing``
+    counts from there (a new one if omitted).
+    ``discovery_workers``: processes probing the types when they are not known yet (1: in
+    this process; see ``coverage.matrix``), and the forms if above 1 (else the job's worker
+    count probes them); the job is the same for any count.
     """
     started = time.monotonic()
+    stages = stages or stages_module.Stages()
+    stages.lap("discovery")
     settings = always_on_module.parse(always_on)
     if type(helpers) is not int or helpers < 0:
         raise ValueError("helpers must be a non-negative integer")
+    selection = coverage.form_selection(variants)  # ValueError before anything is written
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     search = search_configuration(options)
@@ -355,11 +424,16 @@ def build_all(
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
     if not scope["types"]:
         raise ValueError(f"nothing to build on {arch}: no served type in scope")
-    # Before any library is written: if the variants cannot be probed, nothing is left behind.
-    variant_list = coverage.variant_rows(
-        arch, progress, discovery_workers, None if scope["all_types"] else scope["types"]
-    )
+    if selection:
+        scope["variants"] = selection
+    # The forms are probed with the job's worker count unless discovery was given its own,
+    # and before any library is written: if they cannot be probed, nothing is left behind.
+    form_workers = discovery_workers
+    if not callable(form_workers) and form_workers <= 1:
+        form_workers = workers or max(1, (os.cpu_count() or 2) // 3)
+    variant_list = coverage.variant_rows(arch, progress, form_workers)
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
+    stages.lap("provenance")
     provenance = provenance_module.collect(
         arch, session=session, probe=probe, settings=settings, deny_roots=deny, search=search
     )
@@ -371,43 +445,65 @@ def build_all(
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     ]
+    probed, served_by, in_scope = [], {}, set(scope["types"])
+    if selection:
+        # Planned from the probes, before synthesis: one library per form no other one admits.
+        probed = variant_list
+        form_tasks, served_by = coverage.plan_forms(probed, selection, in_scope)
+        tasks += form_tasks
     workers = workers or max(1, min(len(tasks), (os.cpu_count() or 2) // 3))
     progress(
         f"zero-shot: {len(served)} problem types, {len(tasks)} (type, layout) libraries "
         f"on {workers} worker processes: " + ", ".join(v["type"] for v in served)
     )
+    stages.lap("synthesis", workers=workers, libraries=len(tasks))
     records = []
     context = multiprocessing.get_context("spawn")
     stop = context.Event()
     start = {"initializer": _start_worker, "initargs": (stop,)}
     # What each worker is given; the job's recorded options hold the search settings only.
     dispatch = dict(options, helpers=helpers) if helpers else options
-    executor = ProcessPoolExecutor(max_workers=workers, mp_context=context, **start)
-    with executor as pool, _relay(cancelled, stop):
-        futures = {
-            pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), dispatch): (
-                label,
-                layout,
-            )
-            for label, layout in tasks
-        }
-        for done, future in enumerate(as_completed(futures), 1):
-            label, layout = futures[future]
-            try:
-                record = future.result()
-            except Exception as error:  # a worker died
-                record = {
-                    "type": label,
-                    "layout": layout,
-                    "outcome": "failed",
-                    "error": f"worker: {type(error).__name__}: {error}",
-                }
-            records.append(record)
-            row = _summary(record)
-            progress(
-                f"[{done}/{len(tasks)}] {label} {layout}: {row['outcome']}, {row['kernels']} kernels, "
-                f"held-out worst regret {row['heldout_worst_regret']}, holes {row['residual_holes']}"
-            )
+
+    def run(batch):
+        executor = ProcessPoolExecutor(max_workers=workers, mp_context=context, **start)
+        with executor as pool, _relay(cancelled, stop):
+            futures = {}
+            for label, layout in batch:
+                mine = dispatch
+                if coverage.base(label) != label:
+                    mine = dict(dispatch, form=coverage.task_form(probed, label, layout))
+                future = pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), mine)
+                futures[future] = (label, layout)
+            for done, future in enumerate(as_completed(futures), 1):
+                label, layout = futures[future]
+                try:
+                    record = future.result()
+                except Exception as error:  # a worker died
+                    record = {
+                        "type": label,
+                        "layout": layout,
+                        "outcome": "failed",
+                        "error": f"worker: {type(error).__name__}: {error}",
+                    }
+                records.append(record)
+                row = _summary(record)
+                progress(
+                    f"[{done}/{len(batch)}] {label} {layout}: {row['outcome']}, "
+                    f"{row['kernels']} kernels, held-out worst regret "
+                    f"{row['heldout_worst_regret']}, holes {row['residual_holes']}"
+                )
+
+    run(tasks)
+    if selection:
+        # Synthesis may have dropped the epilogue a form was left to: plan again against the
+        # headers of the accepted libraries and build what none of them admits.
+        built = coverage.accepted_headers(records)
+        again, served_by = coverage.plan_forms(probed, selection, in_scope, built)
+        late = [task for task in again if task not in tasks]
+        if late:
+            progress(f"zero-shot: {len(late)} form libraries no accepted library admits")
+            tasks += late
+            run(late)
     order = {task: index for index, task in enumerate(tasks)}
     rows = sorted(
         (_summary(r) for r in records), key=lambda r: order.get((r["type"], r["layout"]), 1 << 30)
@@ -437,6 +533,7 @@ def build_all(
         # whose synthesis cannot be shown library-free.
         quarantine = out_dir / "withdrawn-audit"
         quarantine.mkdir(exist_ok=True)
+        _withdraw_unreported(out_dir, quarantine, records)
         for record in records:
             logic = record.get("logic_file")
             if logic and Path(logic).is_file():
@@ -447,6 +544,7 @@ def build_all(
             (_summary(r) for r in records),
             key=lambda r: order.get((r["type"], r["layout"]), 1 << 30),
         )
+    stages.lap("gate")
     gate = coverage.report(
         arch,
         coverage.matrix(arch),
@@ -455,12 +553,25 @@ def build_all(
         out_dir=out_dir,
         variant_list=variant_list,
         always_on=settings.as_dict(),
+        forms=selection,
     )
+    if "forms" in gate:
+        gate["forms"]["served_by"] = [
+            {"type": label, "layout": layout, "library": server}
+            for (label, layout), server in served_by.items()
+        ]
+    forms = gate.get("variants") or {}
+    if forms.get("rows"):
+        text = json.dumps(forms.pop("rows"), indent=1) + "\n"
+        (out_dir / freeze_module.FORMS).write_text(text)
+        forms["rows_file"] = freeze_module.FORMS
+        forms["rows_sha256"] = hashlib.sha256(text.encode()).hexdigest()
     outcome = (
         "accepted"
         if rows and all(r["outcome"] == "accepted" for r in rows) and gate["passes"]
         else "failed" if not any(r["logic_file"] for r in rows) else "partial"
     )
+    stages.lap("record")
     result = {
         "schema": SCHEMA,
         "kind": "library",
@@ -508,8 +619,11 @@ def build_all(
     if failed and outcome != "accepted":
         result["detail"] = "; ".join(failed)[:2000]
     result["verdict"] = verdict(result)  # sealed by the freeze; the published one follows it
+    # The stages before this record; the result returned adds writing it, freeze and verify.
+    result["timing"] = _timing(stages, arch)
     record = out_dir / "zero-shot-job.json"
     record.write_text(json.dumps(result, indent=1, default=str) + "\n")
+    stages.lap("freeze")
     if any(row["logic_file"] for row in rows):
         # The last step, so it cannot be skipped: the freeze hashes the record written above.
         try:
@@ -517,7 +631,7 @@ def build_all(
         except freeze_module.FreezeError as error:
             result["freeze"] = {"status": "refused", "reason": str(error)}
             record.write_text(json.dumps(result, indent=1, default=str) + "\n")
-    result["verdict"] = final_verdict(result)
+    publish(result, stages)
     return result
 
 
@@ -530,6 +644,14 @@ def main(argv=None):
     parser.add_argument("--out", required=True, help="a new directory for the job")
     parser.add_argument("--type", action="append", dest="types", help="label (repeatable)")
     parser.add_argument(
+        "--variant",
+        action="append",
+        dest="variants",
+        metavar="CLASS|FORM|all",
+        help="also build these forms (repeatable): a class such as scale or amax, a form "
+        "such as UseScaleAB=Scalar, or all",
+    )
+    parser.add_argument(
         "--workers",
         type=int,
         help="processes: for the libraries (default: a third of the CPUs) and, when given, "
@@ -540,7 +662,7 @@ def main(argv=None):
         type=int,
         default=0,
         metavar="N",
-        help="helper processes per library that derive candidates beside its worker "
+        help="helper processes per library that derive candidates and score beside its worker "
         "(default 0); the libraries are the same for any N",
     )
     parser.add_argument(
@@ -568,6 +690,10 @@ def main(argv=None):
         settings = always_on_module.from_cli(args.pin, args.attach)
     except always_on_module.AlwaysOnError as error:
         parser.error(str(error))
+    try:
+        coverage.form_selection(args.variants)
+    except ValueError as error:
+        parser.error(str(error))
     out = out.resolve()
     deny = [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
     # before any guard starts
@@ -588,9 +714,16 @@ def main(argv=None):
             always_on=settings,
             session=session,
             attestation=lambda: attest_module.session(guard, audit),
+            variants=args.variants,
         )
     status = result["verdict"]["status"]
-    print(f"{status.upper()}: {len(result['libraries'])} libraries in {result['out_dir']}")
+    timing = result["timing"]
+    checked = "verified verdict" if timing["freeze_check"] == "verified" else "verdict"
+    print(
+        f"{status.upper()}: {len(result['libraries'])} libraries in {result['out_dir']}, "
+        f"{checked} after {timing['to_verdict_s']:.1f} s"
+        + ("" if checked != "verdict" else f" (freeze verification {timing['freeze_check']})")
+    )
     for reason in result["verdict"]["reasons"]:
         print(f"  {reason}", file=sys.stderr)
     for row in result["libraries"]:

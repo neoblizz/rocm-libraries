@@ -243,7 +243,7 @@ class Probes:
                 self._count(future)
         self._close(complete=False)
         if issubclass(kind, BrokenProcessPool):
-            raise coverage.CoverageError(
+            raise coverage.ProbeDied(
                 f"a discovery probe process died before answering: {error}"[:400]
             ) from None
         return False
