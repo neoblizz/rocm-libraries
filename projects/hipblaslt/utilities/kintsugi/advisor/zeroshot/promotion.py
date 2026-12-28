@@ -81,6 +81,8 @@ def _plan_gates(root, frozen):
         found = _gate("fail", "no promotion bar was pre-registered in the plan")
     else:
         found = _gate("pass", f"bar {plan['gates']['sha256'][:12]}")
+    # A changed methodology does not block; the gate says which one the plan was made with.
+    found["detail"] += f"; methodology: {plan['methodology']['source']}"
     flags = _gate(
         "pass" if plan.get("flags_validated") is True else "unavailable",
         plan.get("flags_detail") or "",
