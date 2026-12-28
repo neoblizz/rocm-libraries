@@ -6,7 +6,8 @@
 The forecast loader (``space.origami.locate``) and the ranking loader
 (``advisor.zeroshot.scoring.native_module``) find the module beside ``origami-score`` with one
 step and convert a reduction with one table; each then applies its own interface check. The
-modules here are stand-ins: no scorer is built or needed.
+promotion check is asked through the MCP about frozen jobs that recorded each profile status.
+The modules here are stand-ins: no scorer is built or needed.
 """
 
 import ast
@@ -15,10 +16,11 @@ from types import SimpleNamespace
 
 import pytest
 from kintsugi import native
-from kintsugi.advisor.zeroshot import promotion, provenance, scoring
+from kintsugi.advisor.zeroshot import evaluation, freeze, promotion, provenance, scoring
 from kintsugi.space import origami
 
 from . import zeroshot_fakes as fakes
+from .test_mechanized import BAR, HELP, _attested, _record, _replay, _rows, _write
 
 SCORER = Path(__file__).resolve().parents[5] / "shared" / "origami" / "edit_delta" / "score.py.in"
 
@@ -189,7 +191,20 @@ def profiles(monkeypatch):
     return found
 
 
-def test_only_a_reported_profile_passes_without_the_parity_replay(profiles):
+@pytest.fixture
+def session_guard(tmp_path):
+    """An active session guard, as a library-free server runs under one."""
+    with fakes.session(tmp_path) as active:
+        yield active
+
+
+def replay(agree):
+    """The dispatch replay stand-in, on whatever profile the job recorded."""
+    answer = _replay(agree)
+    return lambda arch, logic_file, shapes, profile=None: answer(arch, logic_file, shapes)
+
+
+def test_the_profile_gate_passes_alone_only_for_a_reported_profile(profiles):
     alone = promotion.profile_gate(profiles["reported"], False)
     assert alone["status"] == "pass" and alone["detail"] == profiles["reported"]["source"]
     others = [profiles["nominal"], profiles["unknown"], {}, {"status": "another"}]
@@ -203,15 +218,57 @@ def test_only_a_reported_profile_passes_without_the_parity_replay(profiles):
             assert detail.startswith(f"{status} profile")
 
 
-def test_the_capabilities_state_the_rule_the_promotion_check_applies(
-    tmp_path, monkeypatch, profiles
+@pytest.mark.parametrize("status", ["reported", "nominal", "unknown"])
+def test_promotion_always_needs_the_replay_whatever_profile_the_job_recorded(
+    tmp_path, monkeypatch, session_guard, profiles, status
+):
+    complete = fakes.complete_provenance
+
+    def recorded(arch, search=None):
+        """The fake provenance with the scorer probe a real job records."""
+        record = complete(arch, search)
+        record["scorer"]["probe"] = fakes.probe(True, profiles[status])(arch=arch)
+        return record
+
+    monkeypatch.setattr(fakes, "complete_provenance", recorded)
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    frozen = fakes.load(out / freeze.JOB)["provenance"]["scorer"]["probe"]["runtime_profile"]
+    assert frozen == profiles[status]
+    monkeypatch.setattr(evaluation, "predict", replay(agree=True))
+    receipt = plan["plan_sha256"]
+    rows = _write(out, _rows(out, receipt), files=3)
+    assert _record(server, job, rows, receipt)["status"] == "complete"
+
+    def check():
+        return server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+
+    alone = status == "reported"
+    agreed = check()
+    assert agreed["eligible"], agreed["gates"]
+    gate = agreed["gates"]["runtime_profile"]
+    assert agreed["gates"]["parity"]["status"] == gate["status"] == "pass"
+    said = frozen["source"] if alone else f"{status} profile; the parity replay passed"
+    assert gate["detail"] == said
+    # The same job when the replay disagrees with what ran: not eligible, whatever the profile.
+    monkeypatch.setattr(evaluation, "predict", replay(agree=False))
+    refused = check()
+    assert not refused["eligible"] and refused["gates"]["parity"]["status"] == "fail"
+    assert "parity" in refused["blocking"]
+    assert refused["gates"]["runtime_profile"]["status"] == ("pass" if alone else "unavailable")
+    assert ("runtime_profile" in refused["blocking"]) != alone
+
+
+def test_the_capabilities_say_what_promotion_needs_of_each_profile(
+    tmp_path, monkeypatch, session_guard, profiles
 ):
     monkeypatch.setattr(scoring, "architectures", lambda executable=None: ["arch"])
     monkeypatch.setattr(scoring, "probe_native", fakes.probe(True))
-    with fakes.session(tmp_path):
-        report = fakes.server(tmp_path).handlers.call("kintsugi_capabilities", {})
+    report = fakes.server(tmp_path).handlers.call("kintsugi_capabilities", {})
     needs = report["modes"]["library"]["needs"]
-    assert "needs a passing parity replay" in needs and "blocks promotion" not in needs
+    assert "promotion always needs a passing parity replay" in needs
+    assert "blocks promotion" not in needs
+    # Each status is named on the side of the profile gate the check puts it on.
+    alone, held = needs.split("without one")
     for status, profile in profiles.items():
-        held = promotion.profile_gate(profile, False)["status"] != "pass"
-        assert (f"'{status}'" in needs) == held, status
+        passes = promotion.profile_gate(profile, False)["status"] == "pass"
+        assert f"'{status}'" in (alone if passes else held), status

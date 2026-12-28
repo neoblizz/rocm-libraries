@@ -2151,7 +2151,9 @@ capability fields and `coverage.covered` below instead.
 - A device record of the target, kind `properties`, with the fields HIP reports on it (§3.5). Pass it
   with `KINTSUGI_DEVICE_PROPERTIES`, or add it to `shared/origami/edit_delta/devices.json` and rebuild.
   With a nominal record, or none, there is **no runtime parity**: `runtime_profile.status` reads
-  `nominal` or `unknown`, and the promotion check then needs a passing parity replay.
+  `nominal` or `unknown`, and the promotion check's `runtime_profile` gate passes only with a
+  passing parity replay. Promotion needs that replay in any case (the `parity` gate); a `reported`
+  profile only passes its own gate without it.
 - If the handle's summation-order default changes for the arch, the record's `uniformSummationOrder`
   (a test holds the reference records to the handle's rule).
 - Nothing per arch in the tests: the parity and profile tests walk the architectures the scorer names.
@@ -2210,8 +2212,8 @@ export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data
 → {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"kintsugi_capabilities","arguments":{"arch":"ARCH"}}}
    check: library_free == true, modes.library.available == true,
           modes.library.zero_shot_native["ARCH"].available == true (its runtime_profile is
-          "reported", "nominal" or "unknown"; all but "reported" need a passing parity replay
-          before promotion)
+          "reported", "nominal" or "unknown"; promotion always needs a passing parity replay,
+          and only "reported" passes the runtime-profile gate without one)
 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kintsugi_parse_request","arguments":{"description":"<the full §1.1 request, with ARCH>"}}}
    check: ready == true, source == "zero-shot", data_types, coverage.passes, effective_request
 → {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"kintsugi_build_library","arguments":{"description":"<the same text>","wait_seconds":30},"_meta":{"progressToken":"build"}}}
@@ -2519,7 +2521,8 @@ re-run (the omitted path is code-identical).
    and batch counts in any wording, and the effective request sealed in the frozen record.
 3. **Scorer check:** done (`zero_shot_native`, `runtime_profile`). The native `runtime_profile_source`
    reports the record, its kind and the Origami factory; only a `properties` record reads `reported`,
-   so a nominal profile still needs a passing parity replay in the promotion check.
+   so a nominal profile passes the promotion check's `runtime_profile` gate only with a passing
+   parity replay. Every promotion needs that replay to pass (the `parity` gate).
 4. **Freeze record and check:** done (automatic freeze, `kintsugi_freeze_check`). An incomplete job is
    frozen with its verdict; the evaluation plan then needs its reasons acknowledged.
 5. **Certificate targets as fixed defaults in the record:** done (`provenance.certificate_targets`).

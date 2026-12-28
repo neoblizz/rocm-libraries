@@ -158,8 +158,9 @@ def profile_gate(profile, parity_passed):
     """The runtime-profile gate, from the profile a job recorded (``scoring.runtime_profile``).
 
     Only a ``reported`` profile, built from device properties as the runtime builds it, claims
-    runtime parity. Any other status (``nominal``, ``unknown``) does not block by itself: the
-    gate passes if the parity replay passed and is unavailable if not.
+    runtime parity and passes this gate by itself. Any other status (``nominal``, ``unknown``)
+    passes once the parity replay passed and is unavailable until then. The replay is a gate
+    of its own (``parity``): promotion needs it to pass whatever the profile.
     """
     status = profile.get("status") or "unknown"
     if status == "reported":
