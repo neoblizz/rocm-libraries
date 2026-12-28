@@ -345,6 +345,31 @@ def runtime_profile(module, arch):
     }
 
 
+def admits(solutions, shapes, problem_type):
+    """Boolean array (kernels x sizes): the kernel's own size and request predicates admit the
+    size (advisor models).
+
+    This knows no device and no launch policy. The runtime's selection filter, which adds the
+    refusals that depend on them, is ``RuntimeScorer.admits``.
+    """
+    from tensilelite.ExecutionPolicy import isStreamK
+
+    from ..models import Types, not_applicable
+
+    types = Types.of(problem_type)
+    out = np.zeros((len(solutions), len(shapes)), dtype=bool)
+    for row, solution in enumerate(solutions):
+        try:
+            stream = bool(isStreamK(solution))
+        except (KeyError, TypeError, ValueError):
+            stream = False
+        for column, shape in enumerate(shapes):
+            out[row, column] = (
+                not_applicable(solution, shape, types, problem_type, stream_k=stream) is None
+            )
+    return out
+
+
 # --- kernels as the host loads them ----------------------------------------------------------
 
 
@@ -468,14 +493,15 @@ class RuntimeScorer:
             for item in self.native.rank_order(self.target, self.problem_type, records, shape)
         ]
 
-    def admits(self, solutions, shapes, *, runs=False):
+    def admits(self, solutions, shapes, *, runs=False, undecided=None):
         """Boolean array (kernels x sizes): the runtime's selection filter admits the size.
 
         The filter of TensileLite's Prediction library: the kernel's problem predicates
         (advisor models), and under uniform summation order also its task predicates and the
         scorer's ``selection_refusals`` (a dynamic-queue kernel on a device it does not fit,
         and a launch that cannot keep the order). A clause that needs a host value the record
-        lacks admits the size and is counted in ``undecided``. Of the two task predicates
+        lacks admits the size and is counted in ``undecided`` (the given dictionary, else
+        this scorer's). Of the two task predicates
         (``launch.CLASSIFIED``) the workspace cap is applied here and the launch-grid limit by
         ``launch.apply``, on the result.
 
@@ -491,6 +517,7 @@ class RuntimeScorer:
         refusals = self.native.selection_refusals(self.target, self.problem_type, records, shapes)
         out = np.zeros((len(solutions), len(shapes)), dtype=bool)
         served = np.zeros_like(out)
+        counts = self.undecided if undecided is None else undecided
         for row, solution in enumerate(solutions):
             stream = records[row]["tileProcessingStrategy"] == "StreamK"
             for column, shape in enumerate(shapes):
@@ -502,7 +529,7 @@ class RuntimeScorer:
                 if token is not None and not token.startswith("?"):
                     continue
                 if token is not None:
-                    self.undecided[token[1:]] = self.undecided.get(token[1:], 0) + 1
+                    counts[token[1:]] = counts.get(token[1:], 0) + 1
                 out[row, column] = True
                 served[row, column] = not task
         return (out, served) if runs else out

@@ -529,7 +529,7 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_rank_kernels` | Ranks the pool for sizes with an analytical backend; writes no logic file |
 | `kintsugi_optimize_gemm` | Runs mode `gpu` or `analytical` as a job |
 | `kintsugi_build_library` | Runs mode `library` as a job |
-| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage; `variants` adds the scaled, MX and converted variants |
+| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage; `variants` adds the forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient and more) |
 | `kintsugi_freeze_check` | Recomputes every hash of a zero-shot job's freeze |
 | `kintsugi_challenge_sizes` | Draws the sealed challenge set of a frozen job from its freeze hash |
 | `kintsugi_evaluation_plan` | Publishes the GPU evaluation plan of a frozen job from a supplied methodology, once, and returns its `plan_sha256` |
@@ -546,15 +546,32 @@ Kintsugi cannot synthesize it), `inconclusive` (no kernel assembled and no capab
 why), `excluded` (hipBLASLt's API never asks for it, the target computes the other fp8 encoding,
 TensileLite refuses the problem type, or the target lacks the matrix instruction: TensileLite's
 MI tables or asmCaps say so, or the assembler rejects the instruction itself) or `error` (the
-toolchain failed; a failing assembler stops the enumeration instead of excluding types). Scaled
-(`UseScaleAB`/`UseScaleCD`), MX-block and converted-input variants are probed and listed per
-variant; zero-shot libraries never serve them, so none counts as covered.
+toolchain failed; a failing assembler stops the enumeration instead of excluding types).
+
+Every other key of TensileLite's `ProblemType` is classified in `advisor/zeroshot/axes.py` as
+enumerated, fixed, excluded or delegated (the MX keys, to the MX stage report), each with a
+reason and its evidence in the sources; a key without a classification stops the gate. The
+enumerated keys give the *forms* a request can carry on top of a type, named in its label
+(`f16->f16/f32+OutputAmaxD`): scaled A/B (scalar or vector) and C/D, converted inputs (one
+operand or both, as the API's compute modes reach them), int4 weights, swizzled inputs, `AmaxD`,
+grouped GEMM, aux output, the gradient epilogues, a peer D and fused A2A. With `variants`, each
+form of each served type is probed in every layout: `scoped` (a kernel assembles), `refused`,
+`unreachable` (the API cannot request it there) or `unresolved`, each with its reason, counted
+per class. `architecture_complete` is true only if every expected form has a verdict, none is
+unresolved, and every supported form has an accepted library that admits it. A build makes the
+forms it is asked for: `variants` (`"all"`, or class names such as `scale` and `amax`, or form
+names such as `UseScaleAB=Scalar`) on `kintsugi_build_library` of a library-free server, or
+the variant option of `python3 -m kintsugi.advisor.zeroshot.driver` (see its `--help`). Each
+named form with a kernel gets
+a library through the same synthesis, loader check, freeze and gate as a base type, unless
+another library of the job admits it; the job checks that again after synthesis, against the
+headers it wrote. A name no type in scope supports fails the job.
 
 A build records its scope (`scope.json`, and `scope` in `zero-shot-job.json`, schema 3) before
 it synthesizes, and gates itself against the matrix (`coverage` in its result): a gap, an
 inconclusive or error verdict, or a served (type, layout) in scope without an accepted library
-whose logic file is in the job's directory and records that problem type, fails the gate and
-keeps the outcome `partial`. `python3 -m kintsugi.advisor.zeroshot.coverage` prints the same
+whose logic file is in the job's directory and which TensileLite reads as that problem type in
+every key of its header, fails the gate and keeps the outcome `partial`. `python3 -m kintsugi.advisor.zeroshot.coverage` prints the same
 report for an architecture (a probe) or gates a job file (see its `--help`: it can add the variants
 and print every verdict); it exits 0 when coverage is complete, 1 when it is not and 2
 when it cannot enumerate or the job is malformed. Schema 1 jobs are translated by their labels
@@ -599,6 +616,14 @@ precondition fails:
   published library, refuses the freeze and fails the job. `kintsugi_freeze_check` and
   `python3 -m kintsugi.advisor.zeroshot.freeze verify DIR` recompute every hash; read-only
   modes are not relied on.
+- **Timing.** Every library record and the job carry `timing` (`kintsugi.stages/1`): per
+  stage the monotonic wall time, process, thread and descendant CPU time, peak memory,
+  processes started and worker count, and what enumerating the types cost where it was done.
+  The job's stages up to the gate are in the frozen record. The build's result adds the
+  freeze and its verification, and through MCP the request before the job and the job
+  runner's own check; `to_verdict_s` is the time to the published verdict and `freeze_check`
+  says whether the freeze verified
+  ([stage records](KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze)).
 - **After the freeze.** `kintsugi_challenge_sizes` publishes the challenge set once, seeded by
   the freeze: fresh draws inside the caps without any size a search of the job scored, and the
   residual holes kept apart as diagnostics; a library without recorded synthesis sizes, or caps
@@ -648,7 +673,8 @@ accepts for every selected kernel without moving its tile. The evidence
 kintsugi.advisor.zeroshot.always_on LOGIC_ROOT`) is keyed by each file's `ArchitectureName`: the
 target's Origami headers first, then its other logic, then all shipped logic.
 `BiasDataTypeList` needs `UseBias`. Attaching `UseScaleAB` adds scaling support to the base
-type's library; a request for the scaled variant itself (`scale_ab`) is still not served. The
+type's library. The scaled variant itself is a form with a library of its own, built when the
+build names it in `variants`; the `scale_ab` request field alone does not select it. The
 file name and `ProblemType` follow. Refused patterns are listed per library
 (`always_on.refused`) and per job (`always_on.unmet`, with libraries that failed under a pin);
 none is forced. Omitted, builds are unchanged.
@@ -797,7 +823,7 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 
 | Schema | Contents |
 | --- | --- |
-| `kintsugi.type-coverage/2` | Coverage summary by type and layout, plus the job gate when requested |
+| `kintsugi.type-coverage/3` | Coverage summary by type and layout, the forms counted per class, plus the job gate when requested |
 | `kintsugi.coverage-cache/2` | Cached matrix or variant rows with their key and digest (`--coverage-cache`) |
 | `kintsugi.zero-shot/1` | One library's search and size counts, with kernels, certificate and logic path when available |
 | `kintsugi.zero-shot-job/3` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1` and `kintsugi.zero-shot-job/2` |
@@ -845,6 +871,9 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_CHROMIUM` | A Chromium executable that enables the optional browser tests |
 | `KINTSUGI_ROCISA` | For `scripts/test-env.sh`: a directory that holds a built `rocisa` package, when it is not installed |
 | `KINTSUGI_TEST_TIMEOUT` | For `scripts/run-tests.sh`: seconds allowed per suite (default 1800) |
+| `KINTSUGI_TEST_NO_SKIP` | `1` fails a test that skips for a missing [test prerequisite](#tests) |
+| `KINTSUGI_TEST_REQUIRE` | Markers, comma-separated, of which a test run must select at least one test each |
+| `KINTSUGI_TEST_STUB` | Set by `tests/parallel_harness.py` for the stub processes it spawns (helper count, injected failures); nothing else reads it |
 | `HIPBLASLT_TUNING_MODE`, `HIPBLASLT_TUNING_CACHE_PATH`, `HIPBLASLT_TUNING_OVERLAY` | Read by hipBLASLt to [apply an overlay](#enable-the-overlay) |
 
 ### Limits
@@ -899,12 +928,43 @@ this directory, so the node ID of a test, as pytest's deselect option takes it, 
 `kintsugi/scripts/test-env.sh` (both trees on `PYTHONPATH`, no GPU shown to the runtimes) and
 prints, per suite, the result, each failure and why tests were skipped.
 
-The generator tests need TensileLite's Python requirements, an importable `rocisa` and the ROCm
-compiler; the zero-shot tests also NumPy and SciPy. Tests that need `rocisa`, `origami-score`, a
-browser or the shipped logic tree skip without it. The TensileLite half does not collect
-without `rocisa`. With the generator and `origami-score` present, the tests that start the
-second interpreter of MCP mode `gpu` run, and they fail before Python 3.11, which is the
-first to accept `-P`.
+The generator tests need TensileLite's Python requirements, a built `rocisa` and the ROCm
+compiler; the zero-shot tests also NumPy and SciPy. A test that needs more than Python skips
+without it and carries a marker, in both suites:
+
+| Marker | The test needs |
+| --- | --- |
+| `generator` | The TensileLite generator: a built `rocisa` |
+| `origami` | `origami-score` |
+| `browser` | Chromium and Playwright, named by `KINTSUGI_CHROMIUM` |
+| `shipped_logic` | The shipped logic tree of a checkout |
+| `gpu` | A GPU. No test needs one yet |
+
+`python3 -m pytest -q kintsugi/tests -m "not generator and not origami and not browser"` runs
+what needs only Python and a checkout. With `KINTSUGI_TEST_NO_SKIP=1` a selected test that
+skips for one of these fails instead, and `KINTSUGI_TEST_REQUIRE=generator,shipped_logic` stops
+a run whose selection holds no test of a named marker. A run that deselects what it lacks then
+cannot pass by skipping or by losing a group of tests. The
+[Component CI lane](../../../../.github/workflows/component-ci-kintsugi.yml) runs the suite
+that way, once with only Python and once with the generator.
+
+No test lists its markers.
+[`prerequisites.py`](../../tensilelite/tensilelite/Kintsugi/tests/prerequisites.py) gives a
+test the marker of every skip it can reach: on its `skip` and `skipif` marks, at the top of its
+module, or in the source of the test, its fixtures and the functions of the test directory they
+call by name. Two tables in the `conftest.py` files cover what that cannot see: `UNGATED`
+names the tests that use a prerequisite without skipping for it, and `SPARED` the cases of a
+parametrized test that need less than the others. A module that skips as a whole
+(`test_real_logic.py` without `rocisa`) is collected as one test, `import`, with the module's
+markers. A `rocisa` that is installed but fails to import is an error, not a skip.
+
+With the generator and `origami-score` present, the tests that start the second interpreter of
+MCP mode `gpu` run, and they fail before Python 3.11, which is the first to accept `-P`.
+
+`tests/parallel_harness.py` runs a zero-shot job in real spawned processes with a stub generator
+(`StubOracle`, an `Oracle` whose derivations follow fixed rules, optionally deriving in helper
+processes) and compares two runs on everything but times, solution UIDs and the hashes over them.
+`tests/test_parallel_results.py` uses it across worker and helper counts, with failures injected.
 
 ## See also
 

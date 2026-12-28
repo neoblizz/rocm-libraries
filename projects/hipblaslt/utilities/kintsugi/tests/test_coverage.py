@@ -49,25 +49,9 @@ def library(label, layout, logic=None, outcome="accepted"):
 
 def write_logic(directory, arch, label, layout, **override):
     """A logic file header as Kintsugi writes it, for (arch, label, layout)."""
-    from tensilelite.Common.DataType import DataType
+    from kintsugi.advisor.zeroshot import axes, oracle
 
-    a, b, d, c = coverage.candidates()[label]["key"][:4]
-    ptype = dict(
-        DataType=DataType(a).value,
-        MacDataTypeA=DataType(a).value,
-        MacDataTypeB=DataType(b).value,
-        DataTypeA=DataType(a).value,
-        DataTypeB=DataType(b).value,
-        DestDataType=DataType(d).value,
-        ComputeDataType=DataType(c).value,
-        F32XdlMathOp=0,
-        TransposeA=layout[0] != "N",
-        TransposeB=layout[1] != "N",
-        UseScaleAB="",
-        UseScaleCD=False,
-        MXBlockA=0,
-        MXBlockB=0,
-    )
+    ptype = axes.state(oracle.problem_type(label, layout, False))
     ptype.update(override)
     path = Path(directory) / driver.slug(label) / f"{arch}_{layout}.yaml"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -122,7 +106,18 @@ def test_instruction_lookup_includes_bf16_1k_mfma():
 
 
 # Zero-shot modules that name no GPU architecture.
-ARCH_NEUTRAL = ("always_on", "coverage", "driver", "guard", "oracle", "select", "shapes")
+ARCH_NEUTRAL = (
+    "always_on",
+    "coverage",
+    "driver",
+    "guard",
+    "helpers",
+    "oracle",
+    "score_helpers",
+    "select",
+    "shapes",
+    "stages",
+)
 
 
 @pytest.mark.parametrize("name", ARCH_NEUTRAL)
@@ -490,25 +485,30 @@ def test_gfx1201_matrix_serves_mixed_outputs_and_complex_and_excludes_by_capabil
 @needs_generator
 @needs_scorer
 def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped():
+    from kintsugi.advisor.zeroshot import axes
+
     rows = {item["type"]: item for item in coverage.matrix("gfx1201")}
     for label, name in (
-        ("f8->bf16/f32", "scaleAB=Scalar"),
-        ("f8->bf16/f32", "scaleAB=Vector+scaleCD"),
-        ("i8->i8/i32", "scaleAB=Vector"),
+        ("f8->bf16/f32", "UseScaleAB=Scalar"),
+        ("f8->bf16/f32", "UseScaleAB=Vector+UseScaleCD"),
+        ("i8->i8/i32", "UseScaleAB=Vector"),
     ):
-        base = {"instruction": rows[label]["seeding"]["matrix_instruction"]}
-        update = coverage.SCALE_VARIANTS[name]
-        verdict = coverage._variant("gfx1201", rows[label], name, update, base)
-        assert verdict["status"] == "scoped", verdict
+        instruction = rows[label]["seeding"]["matrix_instruction"]
+        form = axes.form_of(f"{label}+{name}", "NN")
+        verdict = coverage._variant("gfx1201", rows[label], form, "NN", instruction)
+        assert verdict[0] == "scoped" and form.cls == "scale", verdict
 
 
 @needs_generator
 def test_gfx950_mx_variants_are_legal_and_scoped():
+    from kintsugi.advisor.zeroshot import axes
+
+    form = axes.Form(axes.name(coverage.MX_FORM), "mx", dict(coverage.MX_FORM))
+    assert form.name == "MXBlockA=32+MXBlockB=32"
     for label in ("f8->bf16/f32", "fp4->bf16/f32"):
         row = {"type": label, "key": coverage.candidates()[label]["key"]}
-        update = {"MXBlockA": 32, "MXBlockB": 32}
-        verdict = coverage._variant("gfx950", row, "MX block 32", update, None)
-        assert verdict["status"] == "scoped" and verdict["layout"] == "TN", verdict
+        verdict = coverage._variant("gfx950", row, form, "TN", None, fixed_kernel=True)
+        assert verdict[0] == "scoped", verdict
 
 
 @needs_generator

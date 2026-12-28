@@ -1646,7 +1646,9 @@ def test_variants_are_returned_only_when_asked(tmp_path, monkeypatch):
 
     fakes.install(monkeypatch)
     monkeypatch.setattr(coverage, "report", REAL_REPORT)
-    monkeypatch.setattr(coverage, "_VARIANTS", {ARCH: [{"type": "a", "status": "scoped"}]})
+    form = {"type": "a", "variant": "v", "class": "c", "status": "scoped"}
+    form.update(layouts={"NN": "scoped"}, reasons={"NN": "r"})
+    monkeypatch.setattr(coverage, "_VARIANTS", {ARCH: [form]})
     server = fakes.server(tmp_path)
     plain = server.handlers.call("kintsugi_type_coverage", {"arch": ARCH})
     assert "variants" not in plain
