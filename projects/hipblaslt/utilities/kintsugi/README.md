@@ -640,15 +640,38 @@ document states it) or `override` (set by an override that gave no source).
 | `iterations` | `{"target_ms": 100, "overhead_us": 6}` | inferred | `iters`, per case: `ceil(target / (max(compute time, memory time) + overhead))` from the device's nominal limits. The rule is the product dashboard's; its two constants are not published. A positive integer fixes the count |
 | `warmup_iterations` | `{"iterations_divided_by": 1}` | documented | `cold_iters`, untimed launches before the timed batch: as many as timed. One product run on another architecture holds a fifth |
 | `type_names` | a table | documented | The bench's names of TensileLite's types, for `a_type` to `compute_type`. A type without a name is refused, never guessed |
+| `library_dirs` | `evaluation/libraries/zero-shot` and `evaluation/libraries/baseline` | inferred | The library directory each side's command names, relative to the job directory. The two sides of a case differ in nothing else |
+| `load_evidence` | a description | inferred | What each side's run records of the library it loads: one launch with `HIPBLASLT_LOG_LEVEL=4`, whose log names the directory, and the digests of that directory |
 | `uid_capture` | a description | documented | Where the launched SolutionUID comes from: the lines `print_kernel_info` adds |
 | `aggregation` | `geomean` | documented | Per case the baseline's time over the zero-shot time; across the fresh cases the geometric mean |
 
 The timing command also holds alpha 1, beta 0 and the heuristic's first solution (the product
-rows and the bench's defaults), and selects the library with `HIPBLASLT_TENSILE_LIBPATH`. The
-device limits behind `iterations` are the nominal ones of `advisor/models.py` for the job's
-architecture, recorded in the plan; an architecture without them needs a count or a `device` in
-the rule. Flags are checked against a help capture of the bench that will run (`bench_help`);
-without one the promotion check's `flags` gate stays unavailable.
+rows and the bench's defaults), and selects the library with `HIPBLASLT_TENSILE_LIBPATH`: each
+side's command names the directory `library_dirs` gives that side, and a result row reports the
+command as planned. Stage each side's built library at its directory, or override the two paths
+before planning. The command first clears `HIPBLASLT_TUNING_FILE` (with it the bench flushes
+the instruction cache whatever `icache_flush` says) and the two solution-selector variables the
+earlier evaluation cleared. The device limits behind `iterations` are the nominal ones of
+`advisor/models.py` for the job's architecture, recorded in the plan; an architecture without
+them needs a count or a `device` in the rule, whose peak rates are named by the model's type
+classes.
+
+The library-load proof has two parts. Its command checks the frozen logic files against
+`libraries.sha256`; it passes without a built library. Which library a timing process loaded
+is shown by what `load_evidence` describes, which the plan repeats with each side's directory.
+
+Commands are checked before a plan is published:
+
+- A command is plain words, and a placeholder is a plain `{name}`: no quoting, shell syntax,
+  format specification or conversion.
+- For `hipblaslt-bench` each option carries only the setting it means (`iters` the iterations,
+  `flush` the instruction-cache flush, and so on); the initialization and the type names are
+  ones its parser accepts, and counts fit its signed 32-bit integers. Any other executable is
+  a replacement runner, checked for structure and against its own help capture.
+- Every rendered command is checked again, counts included.
+- With a help capture of the bench that will run (`bench_help`), every option a command emits
+  must be listed there, and take a value only where the capture says so. Without one the
+  promotion check's `flags` gate stays unavailable.
 
 To see what a plan would use, call `kintsugi_evaluation_methodology` or
 `python3 -m kintsugi.advisor.zeroshot.evaluation methodology`. To change it:
@@ -676,6 +699,9 @@ hipblaslt-kintsugi mcp --library-free --evaluation-overrides overrides.json
   `--evaluation-methodology FILE` for a server. A call's replacement also sets the server's
   layers aside, and the plan says so (`not_applied`). The `methodology` and `plan` commands of
   the evaluation CLI take an overrides file or a replacement too (see its help).
+- **Files.** A methodology or overrides file holds one JSON object; `null`, a list or a repeated
+  key is refused. A library-free server reads its two files once its deny rules exist, inside
+  the session audit: a file under a denied root, directly or through a link, stops the server.
 - **The record.** `plan.json` holds the effective document, its sha256, its source (`built-in
   default`, `built-in default with overrides`, `replacement (call)`, ...), the layers it was
   resolved from, every overridden value with who changed it (`overridden`: path, from, to)
@@ -683,7 +709,9 @@ hipblaslt-kintsugi mcp --library-free --evaluation-overrides overrides.json
   and the overridden values, and the promotion check's `plan` gate names the source. A plan
   whose record was edited, or that was issued under another version of the default, is refused.
 - **Adding a setting** takes an entry in `methodology.SETTINGS` and one in the default; the
-  merge and the record name no setting.
+  merge and the record name no setting. A step must also be one the plan renders
+  (`evaluation.PLANNED`); a registered step without that is refused, not dropped. What the
+  options of another bench executable mean goes into `methodology.RUNNERS`.
 
 Always-on settings (`always_on` of `kintsugi_build_library`, the server's `--always-on JSON` for
 every build of a session, `build_all(always_on=...)`, or the pin and attach options of
