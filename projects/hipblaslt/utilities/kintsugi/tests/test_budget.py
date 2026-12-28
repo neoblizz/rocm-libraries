@@ -143,7 +143,7 @@ def test_a_container_memory_limit_caps_the_budget(monkeypatch, tmp_path):
         parallel._cgroupMemoryLimit, root=str(tmp_path / "root"), selfCgroup=str(tmp_path / "self")
     )
     monkeypatch.setattr(parallel, "_cgroupMemoryLimit", reader)
-    assert parallel.cgroupMemoryLimit() == 1 << 30
+    assert parallel._cgroupMemoryLimit() == 1 << 30
     assert budget_module._cgroup_memory_mb() == 1024
     monkeypatch.setattr(budget_module, "_available", lambda: 24)
     monkeypatch.setattr(budget_module, "_files", lambda: None)
