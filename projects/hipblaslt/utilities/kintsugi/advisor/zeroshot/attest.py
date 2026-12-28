@@ -148,7 +148,7 @@ def denied_to_synthesis(path, root, job):
 def _binding(review, recorded, records, audits, built, job_record):
     """Why the reviewed trace is not a trace of this job (empty: it is). ``records`` are the
     frozen worker records by relative name, of published and failed libraries alike; each
-    names its audit, which holds the worker's pid."""
+    names its audit, which holds the worker's pid, and the audits of its helper processes."""
     processes, watched = review["processes"], review["watched"]
     server = recorded.get("pid")
     problems = []
@@ -157,10 +157,10 @@ def _binding(review, recorded, records, audits, built, job_record):
     if not watched.get(job_record):
         problems.append("no traced process wrote the job record")
 
-    def descends(pid):
+    def descends(pid, ancestor=server):
         seen = set()
         while pid is not None and pid not in seen:
-            if pid == server:
+            if pid == ancestor:
                 return True
             seen.add(pid)
             pid = (processes.get(pid) or {}).get("parent")
@@ -183,6 +183,24 @@ def _binding(review, recorded, records, audits, built, job_record):
             problems.append(f"the worker of {name} (pid {pid}) does not descend from the server")
         elif pid != server and not processes[pid].get("exited"):
             problems.append(f"the trace ends before the worker of {name} (pid {pid}) exits")
+        # The helpers the worker's frozen record lists: native file access in one of them is
+        # seen only if the trace followed it from the worker to its exit.
+        own = record.get("library_free_audit")
+        for helper in (own.get("helpers") or []) if isinstance(own, dict) else []:
+            if not isinstance(helper, dict):
+                continue
+            file = Path(str((helper.get("audit") or {}).get("file"))).name
+            named.add(file)
+            child = (audits.get(file) or {}).get("pid")
+            who = f"helper {helper.get('helper')} of {name} (pid {child})"
+            if type(child) is not int or child not in processes:
+                problems.append(f"{who} is not in the trace")
+            elif child not in watched.get(str(built / "audit" / file), ()):
+                problems.append(f"{who} is not seen writing its audit")
+            elif not descends(child, pid):
+                problems.append(f"{who} does not descend from its library's worker")
+            elif not processes[child].get("exited"):
+                problems.append(f"the trace ends before {who} exits")
     problems += [
         f"the worker audit {audit} belongs to no worker record"
         for audit in sorted(set(audits) - named)
@@ -242,7 +260,11 @@ def _review(root, data):
     # What every worker could read (its own job, the pattern table) is not a violation.
     shared = set.intersection(*allowed) if allowed else set()
     rules = LibraryFree.recorded(roots, [str(built), *sorted(shared)])
-    watch = [job_record, *(str(built / name) for name in records)]
+    watch = [
+        job_record,
+        *(str(built / name) for name in records),
+        *(str(built / "audit" / name) for name in audits),
+    ]
     review = audit_trace(lines, rules, initial_cwd=started, watch=watch)
     if started and review["initial"] != recorded.get("pid"):
         # The trace starts in another process, whose directory the job does not record.
