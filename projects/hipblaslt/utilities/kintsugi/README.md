@@ -826,7 +826,9 @@ none is forced. Omitted, builds are unchanged.
 
 A job-starting tool and `kintsugi_job` return a job record: its ID, state, progress and, once the
 job has finished, its `result`. A job-starting tool waits up to `wait_seconds` (default: the
-server's `--wait`, 50) for that; `kintsugi_job` waits 0 seconds unless asked. Arguments are
+server's `--wait`, 50) for that; `kintsugi_job` waits 0 seconds unless asked, and such a poll is
+answered even while every call thread is busy (callers waiting for one discovery, say) or a batch
+holds a long call. Arguments are
 checked against each tool's schema before anything runs. Files go under the work directory, one
 directory per job, unless `output_dir` names a new or empty directory inside it. A ranking and a
 completed advisor result are `kintsugi.advisor/1` documents that name their `backend` and their

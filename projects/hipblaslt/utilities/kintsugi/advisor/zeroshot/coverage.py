@@ -115,6 +115,10 @@ class JobError(CoverageError):
     """The job cannot be gated: malformed, unscoped or of an unknown schema."""
 
 
+class ProbeDied(CoverageError):
+    """A probe process ended before it answered."""
+
+
 def _tables():
     import importlib
 
@@ -714,33 +718,27 @@ def _variants_of(arch, row, forms, unowned_mx=False, evidence=True):
     return list(out.values())
 
 
-def _variants_task(arch, row, forms, unowned_mx, evidence=True):
-    """``_variants_of`` in a worker process, under its own library-free guard."""
-    from . import guard
-
-    with guard.LibraryFree() as active:
-        found = _variants_of(arch, row, forms, unowned_mx, evidence)
-    if active.violations:
-        raise CoverageError(f"a form probe read a logic tree: {active.violations[:2]}")
-    return found
-
-
 # TensileLite's native code can end the process on a problem type it does not expect.
 _DIED = "TensileLite's generator process died while it probed this form"
 
 
-def _isolated(arch, row, forms, unowned_mx, evidence=True):
-    """``_variants_task`` in a process of its own. If the process dies, the forms are probed
-    in halves, down to the one that kills it, which is ``unresolved`` with that reason."""
-    import multiprocessing
-    from concurrent.futures import ProcessPoolExecutor
-    from concurrent.futures.process import BrokenProcessPool
+def _isolated(arch, row, forms, unowned_mx, evidence=True, watch=None):
+    """``_variants_of`` in a probe process of its own (``discovery.Probes``: the session
+    guard's rules, refusals journalled, stopped with whatever it started). If the process
+    dies, the forms are probed in halves, down to the one that kills it, which is
+    ``unresolved`` with that reason. ``watch(label, done)`` is called when the process ends
+    and every ``discovery.WAIT_NOTICE_S`` until then; an error it raises stops the process."""
+    from . import discovery
 
-    context = multiprocessing.get_context("spawn")
+    def tick(done, _total):
+        if watch is not None:
+            watch(row["type"], bool(done))
+
     try:
-        with ProcessPoolExecutor(max_workers=1, mp_context=context) as pool:
-            return pool.submit(_variants_task, arch, row, forms, unowned_mx, evidence).result()
-    except BrokenProcessPool:
+        call = (arch, row, forms, unowned_mx, evidence)
+        setup = (arch, _SCORER.get(arch))
+        return discovery.each(1, _variants_of, [call], discovery.adopt_preflight, setup, tick)[0]
+    except ProbeDied:
         pass
     listed = [(layout, form) for layout, found in forms.items() for form in found]
     if len(listed) <= 1:
@@ -758,11 +756,14 @@ def _isolated(arch, row, forms, unowned_mx, evidence=True):
         ]
         # The rows beside the forms are probed without them.
         empty = dict.fromkeys(forms, [])
-        return dead + (_isolated(arch, row, empty, unowned_mx, evidence) if listed else [])
+        if not listed:
+            return dead
+        return dead + _isolated(arch, row, empty, unowned_mx, evidence, watch)
     entries = []
     for index, half in enumerate((listed[: len(listed) // 2], listed[len(listed) // 2 :])):
         piece = {layout: [f for at, f in half if at == layout] for layout in forms}
-        entries += _isolated(arch, row, piece, unowned_mx and not index, evidence and not index)
+        first = not index
+        entries += _isolated(arch, row, piece, unowned_mx and first, evidence and first, watch)
     merged = {}
     for entry in entries:
         have = merged.setdefault(entry["variant"], entry)
@@ -775,23 +776,40 @@ def _isolated(arch, row, forms, unowned_mx, evidence=True):
     return list(merged.values())
 
 
-def variants(arch, rows, workers=1):
+def variants(arch, rows, workers=1, progress=None):
     """The forms of every type the target computes, probed per served layout.
 
     The forms are listed here and handed to the probes, so a worker process needs no owner
     registered. Each type is probed in a process of its own (``_isolated``), ``workers`` of
     them at a time, each under a guard. A form of a served type is tried with the type's own
     kernel first; MX blocks, until the MX stage report registers its forms, in TN with every
-    matrix instruction of the types.
+    matrix instruction of the types. ``progress`` hears of each type as its process ends and
+    every 30 s until then, which is where a cancelled job stops the processes.
     """
+    import threading
     from concurrent.futures import ThreadPoolExecutor
 
     unowned = "mx" not in axes.OWNERS
     tasks = [(arch, row, forms, unowned) for row in rows for forms in [_forms_of(row)] if forms]
     if not tasks:
         return []
-    with ThreadPoolExecutor(max_workers=max(1, min(workers or 1, len(tasks)))) as pool:
-        return [entry for chunk in pool.map(_isolated, *zip(*tasks)) for entry in chunk]
+    stopped = threading.Event()
+
+    def watch(label, done):
+        if stopped.is_set():
+            raise CoverageError(f"the forms of {label} were not probed: the enumeration stopped")
+        if progress:
+            progress(f"{'probed' if done else 'probing'} the forms of {label} on {arch}")
+
+    pool = ThreadPoolExecutor(max_workers=max(1, min(workers or 1, len(tasks))))
+    try:
+        futures = [pool.submit(_isolated, *task, True, watch) for task in tasks]
+        return [entry for future in futures for entry in future.result()]
+    finally:
+        # After an error or a cancelled job the types not started are dropped, and the
+        # running ones stop at their next report.
+        stopped.set()
+        pool.shutdown(wait=True, cancel_futures=True)
 
 
 def form_selection(spec):
@@ -1229,8 +1247,12 @@ def _cached(kind, arch, compute, extra=None):
     return rows
 
 
-def _compute_matrix(arch, progress):
+def _compute_matrix(arch, progress, workers=1):
     preflight(arch)
+    if workers and workers > 1:
+        from . import discovery
+
+        return discovery.matrix_rows(arch, workers, _SCORER.get(arch), progress)
     rows = []
     for label in candidates():
         if progress:
@@ -1247,30 +1269,58 @@ def _compute_matrix(arch, progress):
     return rows
 
 
-def matrix(arch, progress=None):
-    """The problem-type matrix of ``arch``: every candidate with its verdicts, in table order."""
-    if arch not in _MATRIX:
-        _MATRIX[arch] = _cached("matrix", arch, lambda: _compute_matrix(arch, progress))
-    return _MATRIX[arch]
+def _shared(kind, memo, arch, compute, progress, extra=None):
+    """``memo[arch]``, enumerated once for all callers that ask meanwhile (``discovery.once``)
+    and read from or written to the on-disk cache under the key of ``arch`` with ``extra``.
+
+    A CoverageError is every waiting caller's answer too. An enumeration during which the
+    library-free guard refused a read ends in one (``discovery.unrefused``): a probe turns the
+    refusal into a verdict, and such rows are neither kept nor cached."""
+    from . import discovery
+
+    def produce():
+        clean = lambda: discovery.unrefused(compute, f"{kind} of {arch}")  # noqa: E731
+        return _cached(kind, arch, clean, extra)
+
+    return discovery.once(kind, memo, arch, produce, progress, CoverageError)
+
+
+def matrix(arch, progress=None, workers=1):
+    """The problem-type matrix of ``arch``: every candidate with its verdicts, in table order.
+
+    ``workers`` above 1 probes in that many processes; the rows are the same for any count.
+    It may be a function instead (``discovery.held``), called only if probes have to run."""
+
+    def compute():
+        from . import discovery
+
+        with discovery.held(workers) as count:
+            return _compute_matrix(arch, progress, count)
+
+    return _shared("matrix", _MATRIX, arch, compute, progress)
 
 
 def variant_rows(arch, progress=None, workers=1):
     """The form rows of ``arch`` (``variants`` of its matrix), computed once for the owners
-    registered now."""
+    registered now. ``workers``: as for ``matrix``."""
     owners = axes.providers()
-    if arch not in _VARIANTS or _VARIANT_OWNERS.get(arch, owners) != owners:
+    if _VARIANT_OWNERS.get(arch, owners) != owners:
+        _VARIANTS.pop(arch, None)  # listed for other owners
 
-        def compute():
-            if progress:
-                progress(f"probing the forms of every served type on {arch}")
-            rows = matrix(arch)
-            return (
-                variants(arch, rows, workers) if workers and workers > 1 else variants(arch, rows)
-            )
+    def compute():
+        from . import discovery
 
-        _VARIANTS[arch] = _cached("variants", arch, compute, {"owners": owners})
-        _VARIANT_OWNERS[arch] = owners
-    return _VARIANTS[arch]
+        if progress:
+            progress(f"probing the forms of every served type on {arch}")
+        rows = matrix(arch, progress, workers)
+        with discovery.held(workers) as count:
+            if count and count > 1:
+                return variants(arch, rows, count, progress)
+            return variants(arch, rows)
+
+    rows = _shared("variants", _VARIANTS, arch, compute, progress, {"owners": owners})
+    _VARIANT_OWNERS[arch] = owners
+    return rows
 
 
 # --- jobs ----------------------------------------------------------------------------------
@@ -1784,7 +1834,9 @@ def main(argv=None):
     parser.add_argument(
         "--variants", action="store_true", help="probe the forms of every served type (slow)"
     )
-    parser.add_argument("--workers", type=int, default=1, help="processes probing the forms")
+    parser.add_argument(
+        "--workers", type=int, default=1, help="processes probing the types and the forms"
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="print every verdict")
     parser.add_argument(
         "--coverage-cache", metavar="DIR", help=f"cache the probed matrix here (env {CACHE_ENV})"
@@ -1806,6 +1858,7 @@ def main(argv=None):
             libraries, scope, out_dir, notes = load_job(record, Path(args.job).parent)
             forms = job_forms(record)
         probed = args.variants or forms
+        matrix(args.arch, workers=args.workers)  # memoized for the report and the listing
         result = report(
             args.arch,
             libraries=libraries,
@@ -1847,4 +1900,8 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Run the importable module, not this copy of it: discovery and its probe processes use
+    # that one, and its preflight answer and error types must be the ones they see.
+    from kintsugi.advisor.zeroshot import coverage as importable
+
+    sys.exit(importable.main())
