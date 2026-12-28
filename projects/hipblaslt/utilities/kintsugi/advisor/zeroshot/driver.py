@@ -398,9 +398,9 @@ def build_all(
     recorded in the job with the scope's types before the freeze seals it. ``variants``: the
     forms to build beside the base types (``coverage.form_selection``: ``"all"`` or class and
     form names; ``coverage.buildable`` lists them). Each named form with a kernel gets a
-    library unless another library of the job admits it. ``stages``: a
-    ``stages.Stages`` the caller started when the request arrived, so the job's ``timing``
-    counts from there (a new one if omitted).
+    library unless another library of the job admits it. ``stages``: a ``stages.Stages`` the
+    caller started when the request arrived, so the job's ``timing`` counts from there (a new
+    one if omitted).
     """
     started = time.monotonic()
     stages = stages or stages_module.Stages()
