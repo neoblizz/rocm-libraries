@@ -694,9 +694,13 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
         )
         document = json.loads(json.dumps(result, default=str).replace(str(out), "<out>"))
         frozen = document.pop("freeze")
-        # the freeze's own digest covers its timestamp, the written hashes the records' times
-        for volatile in ("elapsed_s", "timing", "written"):
+        for volatile in ("elapsed_s", "timing"):  # the freeze's own digest covers its timestamp
             document.pop(volatile, None)
+        # Records and audits name their job directory: only the logic files hash the same.
+        document["written"] = {
+            name: sha256 if name.endswith(".yaml") else "names its job directory"
+            for name, sha256 in document["written"].items()
+        }
         files = {
             path.relative_to(out).as_posix(): path.read_bytes() for path in out.rglob("*.yaml")
         }
@@ -722,6 +726,7 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
         for variant, status in (("UseScaleCD", "scoped"), ("UseScaleAB=Vector", "refused"))
     ]
     assert len(files) == len(document["libraries"]) == 3 * 4
+    assert sum(name.endswith(".yaml") for name in document["written"]) == 3 * 4
 
 
 @pytest.mark.parametrize("workers", [1, 2])
