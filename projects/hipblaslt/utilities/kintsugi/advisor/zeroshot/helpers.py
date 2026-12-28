@@ -81,6 +81,7 @@ def _serve(channel, rules, audit_path):
             "violations": len(guard.violations),
             "distinct_paths": len(guard.accessed),
             "library_free": not guard.violations,
+            "sha256": guard.log_sha256,  # of the audit file, for the freeze
         }
     with contextlib.suppress(OSError, ValueError):
         channel.send(("audit", audit))

@@ -179,10 +179,24 @@ def worker(overrides=None, pids=None):
             record[name] = {**record[name], **value} if merge else value
         if record.get("logic_file") is None:
             logic.unlink()
-        (logic.parent / f"record_{layout}.json").write_text(json.dumps(record))
-        return record
+        record_path = logic.parent / f"record_{layout}.json"
+        record_path.write_text(json.dumps(record))
+        # As a real worker returns it: the sha256 of each file it wrote, for the parent only.
+        files = [audit, record_path, *([logic] if record.get("logic_file") else [])]
+        written = {
+            path.relative_to(out_dir).as_posix(): provenance.sha256_file(path) for path in files
+        }
+        return dict(record, written=written)
 
     return run
+
+
+def rewrote(record, *paths):
+    """Bring what a fake worker reports writing in step with ``paths``, which a test's own
+    worker rewrote before returning ``record``."""
+    for path in paths:
+        name = next(name for name in record["written"] if Path(path).as_posix().endswith(name))
+        record["written"][name] = provenance.sha256_file(path)
 
 
 def uid(label, layout, index):

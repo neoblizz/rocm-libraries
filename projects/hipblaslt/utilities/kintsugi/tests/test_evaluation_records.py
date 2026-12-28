@@ -97,7 +97,7 @@ def test_the_same_library_files_draw_the_same_set_whatever_the_freeze(tmp_path, 
         (out / name).unlink()
     result = dict(job["result"], note="frozen again")
     (out / freeze.JOB).write_text(json.dumps(result))
-    again = freeze.freeze(out, result)
+    again = freeze.freeze(out, result, _sha(out / freeze.JOB))  # sealed as the record just written
     assert again["digest"] != job["result"]["freeze"]["digest"]
     assert again["list_digest"] == job["result"]["freeze"]["list_digest"]
     second = challenge.draw(out, draws=8, per_stratum=1)
