@@ -1333,6 +1333,7 @@ class Handlers:
                 directory,
                 deny=deny,
                 progress=job.progress,
+                cancelled=job.cancelled.is_set,
                 types=labels,
                 always_on=settings,
                 session=getattr(self.server, "provenance", None),

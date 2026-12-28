@@ -177,7 +177,8 @@ def structural_parameter(name: str) -> StructuralParameter:
 # Values ------------------------------------------------------------------------------
 
 
-def _pair(value: object) -> bool:
+def is_pair(value: object) -> bool:
+    """Whether a value is two positive integers, as a wave tile or wave group is stored."""
     return (
         isinstance(value, (list, tuple))
         and len(value) == 2
@@ -185,7 +186,10 @@ def _pair(value: object) -> bool:
     )
 
 
-def _registry(name: str, arch: str | None = None) -> list | None:
+_pair = is_pair  # deprecated alias
+
+
+def registered_values(name: str, arch: str | None = None) -> list | None:
     """The values TensileLite registers for a parameter, or None when it lists none.
 
     ``arch`` selects the registry of that architecture, which is wider than the base
@@ -196,29 +200,35 @@ def _registry(name: str, arch: str | None = None) -> list | None:
     return list(values) if isinstance(values, (list, tuple)) else None
 
 
-def _same(first: object, second: object) -> bool:
+_registry = registered_values  # deprecated alias
+
+
+def same(first: object, second: object) -> bool:
     """Typed equality, all the way down: True is not 1 and 1 is not 1.0.
 
     A list and a tuple with the same items are one value, as a logic file stores them.
     """
     if isinstance(first, (list, tuple)) and isinstance(second, (list, tuple)):
-        return len(first) == len(second) and all(map(_same, first, second))
+        return len(first) == len(second) and all(map(same, first, second))
     if isinstance(first, Mapping) and isinstance(second, Mapping):
         return first.keys() == second.keys() and all(
-            _same(value, second[key]) for key, value in first.items()
+            same(value, second[key]) for key, value in first.items()
         )
     return type(first) is type(second) and first == second
+
+
+_same = same  # deprecated alias
 
 
 def check_value(name: str, value: object, arch: str | None = None) -> None:
     """Raise ValueError unless TensileLite's registry accepts this value for the parameter."""
     parameter = structural_parameter(name)
     if name in GEOMETRY:
-        if not _pair(value):
+        if not is_pair(value):
             raise ValueError(f"{name} expects two positive integers, for example [2, 4]")
         return
-    registry = _registry(parameter.name, arch)
-    if registry is None or not any(_same(value, known) for known in registry):
+    registry = registered_values(parameter.name, arch)
+    if registry is None or not any(same(value, known) for known in registry):
         raise ValueError(f"{value!r} is not a registered {name} value")
 
 
@@ -226,7 +236,7 @@ def _steps(size: int) -> list[int]:
     return [size // 2 if size % 2 == 0 else 0, size - 1, size + 1, size * 2]
 
 
-def _neighbors(parameter: StructuralParameter, stored: object, arch: str | None = None) -> list:
+def neighbors(parameter: StructuralParameter, stored: object, arch: str | None = None) -> list:
     """Candidate values next to the stored one, in a fixed order and without repeats.
 
     ``arch`` selects the registry the neighbours are taken from.
@@ -235,7 +245,7 @@ def _neighbors(parameter: StructuralParameter, stored: object, arch: str | None 
     found: list = []
 
     def add(value):
-        if not any(_same(value, known) for known in (stored, *found)):
+        if not any(same(value, known) for known in (stored, *found)):
             found.append(value)
 
     if policy == "none":
@@ -261,7 +271,7 @@ def _neighbors(parameter: StructuralParameter, stored: object, arch: str | None 
             if min(value) >= 1:
                 add(value)
         return found
-    registry = _registry(parameter.name, arch) or []
+    registry = registered_values(parameter.name, arch) or []
     if policy == "registry" or type(stored) is bool:
         for value in registry:
             add(value)
@@ -277,6 +287,9 @@ def _neighbors(parameter: StructuralParameter, stored: object, arch: str | None 
     for value in [value for value in numbers if value > stored][:ADJACENT]:
         add(value)
     return found
+
+
+_neighbors = neighbors  # deprecated alias
 
 
 # Replay ------------------------------------------------------------------------------
@@ -302,7 +315,7 @@ def _geometry_reason(solution: Solution) -> str | None:
     state = solution.getAttributes()
     if not state.get("EnableMatrixInstruction") or len(state.get("MIBlock") or ()) != 6:
         return "Not a matrix-instruction kernel"
-    if not all(_pair(state.get(name)) for name in GEOMETRY):
+    if not all(is_pair(state.get(name)) for name in GEOMETRY):
         return "No stored wave tile and wave group"
     try:
         converted = _convert(solution, state["MIWaveTile"], state["MIWaveGroup"])
@@ -314,7 +327,7 @@ def _geometry_reason(solution: Solution) -> str | None:
     return None
 
 
-def _state_changes(solution: Solution, edits: Mapping[str, object]) -> dict:
+def state_changes(solution: Solution, edits: Mapping[str, object]) -> dict:
     """The stored keys an edit sets. Wave geometry also sets the workgroup that follows it.
 
     A key the edit pins itself is stored exactly as pinned, never as the conversion
@@ -333,17 +346,20 @@ def _state_changes(solution: Solution, edits: Mapping[str, object]) -> dict:
     return changes
 
 
+_state_changes = state_changes  # deprecated alias
+
+
 def _differs(first: Solution, second: Solution) -> bool:
     """Whether two solutions hold different state, compared typed: True is not 1."""
     keys = (set(first) | set(second)) - IDENTITY
     return any(
         (key in first) != (key in second)
-        or not _same(_value(first.get(key)), _value(second.get(key)))
+        or not same(_value(first.get(key)), _value(second.get(key)))
         for key in keys
     )
 
 
-class _Library:
+class Library:
     """Load one stored solution exactly as library creation does: through LibraryIO.
 
     The solution is loaded alone, in a copy of its logic file that holds no other
@@ -405,7 +421,10 @@ class _Library:
         return logic.solutions[0]
 
 
-def _constructed(entry: Mapping, defaults: Mapping, base: Solution) -> dict:
+_Library = Library  # deprecated alias
+
+
+def constructed(entry: Mapping, defaults: Mapping, base: Solution) -> dict:
     """The state the Solution constructor holds for a stored entry before it derives anything.
 
     LibraryIO and the constructor fill and normalize the entry with the helpers used
@@ -429,8 +448,15 @@ def _constructed(entry: Mapping, defaults: Mapping, base: Solution) -> dict:
     return state
 
 
-def _raised(error: BaseException) -> str:
+_constructed = constructed  # deprecated alias
+
+
+def raised(error: BaseException) -> str:
+    """How a failure TensileLite raised is reported: ``RAISED``, its type and its message."""
     return f"{RAISED}{type(error).__name__}: {error}"
+
+
+_raised = raised  # deprecated alias
 
 
 class _Reasons(list):
@@ -445,7 +471,7 @@ class _Reasons(list):
         self.sites = [tuple(site) for site in sites]
 
 
-def _explain(
+def explain_refusal(
     entry: Mapping, defaults: Mapping, base: Solution, loaded, failure, crashed: bool = False
 ) -> tuple:
     """The refused solution and the generator's own reasons, or nothing it can vouch for.
@@ -465,7 +491,7 @@ def _explain(
     probe, trace, crash = copy(base), None, None
     probe._name = None
     try:
-        probe._state = _constructed(entry, defaults, base)
+        probe._state = constructed(entry, defaults, base)
         # A rejection that always prints raises for a solution that has an index, before
         # the trace can record it. The index is only a label: leave it out of the probe.
         probe._state.pop("SolutionIndex", None)
@@ -476,7 +502,7 @@ def _explain(
                 state, probe.splitGSU, False, False, probe.isaInfoMap, probe.assembler.rocm_version
             )
     except (Exception, SystemExit) as error:
-        crash = _raised(error)
+        crash = raised(error)
     if trace is None:
         return None, []
     reasons = [reason or UNEXPLAINED for reason in trace.terminal_reject_reasons]
@@ -496,6 +522,9 @@ def _explain(
     if crash or probe["Valid"] or _differs(probe, loaded):
         return None, []
     return probe, reasons
+
+
+_explain = explain_refusal  # deprecated alias
 
 
 def _lds(solution: Solution | None) -> dict | None:
@@ -527,15 +556,18 @@ def _kernel(solution: Solution) -> Solution:
     return deepcopy(solution).getKernels()[0]
 
 
-class _Uncertified(Exception):
+class Uncertified(Exception):
     """A candidate whose derivation cannot certify it, whatever state it ended in."""
 
 
-class _Unchecked(_Uncertified):
+_Uncertified = Uncertified  # deprecated alias
+
+
+class _Unchecked(Uncertified):
     """A candidate the generator derived without the checks that establish legality."""
 
 
-class _Indeterminate(_Uncertified):
+class _Indeterminate(Uncertified):
     """A load that failed in a way no rule of the generator decided: a missing tool, an
     unexpected exception, a conversion that could not be carried out. It answers nothing."""
 
@@ -544,7 +576,7 @@ class _Indeterminate(_Uncertified):
         self.cause = cause
 
 
-class _Mismatched(_Uncertified):
+class _Mismatched(Uncertified):
     """A candidate with a value of the wrong type, which library creation refuses.
 
     ``reasons`` holds one sentence per mismatch the loader collected: they are kept, so
@@ -588,11 +620,11 @@ class Answer:
         return self.released if self.released is not None else self.fixed
 
 
-class _Incumbent:
+class Incumbent:
     """One stored solution, loaded alone, ready to evaluate edits of the fields it stores."""
 
     def __init__(
-        self, library: _Library, solution: Solution, slot: int, stored: Mapping, defaults: Mapping
+        self, library: Library, solution: Solution, slot: int, stored: Mapping, defaults: Mapping
     ):
         require_checked(solution)
         self.library = library
@@ -656,7 +688,7 @@ class _Incumbent:
             candidate, failure = self.library.load(entry), UNEXPLAINED
             refusal = failure
         except (Exception, SystemExit) as error:
-            candidate, failure = None, _raised(error)
+            candidate, failure = None, raised(error)
             refusal = f"{type(error).__name__}: {error}"
             # A refusal exit of the rule inventory: the generator raised it on purpose.
             if site := raised_by_rule(error):
@@ -678,13 +710,15 @@ class _Incumbent:
             # The loader raised and no rule raised it. Only the generator's own derivation,
             # failing the same way after it rejected, makes that a refusal; anything else,
             # such as a missing tool, decided nothing.
-            refused, reasons = _explain(entry, self.defaults, self.base, None, failure)
+            refused, reasons = explain_refusal(entry, self.defaults, self.base, None, failure)
             if not reasons:
                 raise _Indeterminate(failure)
             return refused, reasons
         if candidate is None or not candidate["Valid"]:
             if explain:
-                refused, reasons = _explain(entry, self.defaults, self.base, candidate, failure)
+                refused, reasons = explain_refusal(
+                    entry, self.defaults, self.base, candidate, failure
+                )
                 if reasons:
                     return refused, reasons
             # Here the loader either refused the solution or stopped at a rejection that
@@ -695,7 +729,7 @@ class _Incumbent:
         reasons = [
             f"TensileLite normalized {key} to {_value(candidate.get(key))}"
             for key in kept
-            if not _same(_value(candidate.get(key)), _value(changes[key]))
+            if not same(_value(candidate.get(key)), _value(changes[key]))
         ]
         return candidate, reasons
 
@@ -713,8 +747,8 @@ class _Incumbent:
         ]
         return (
             keys[0] == keys[1]
-            and _same(_quantities(first), _quantities(second))
-            and all(_same(_value(first.get(key)), _value(second.get(key))) for key in stored)
+            and same(_quantities(first), _quantities(second))
+            and all(same(_value(first.get(key)), _value(second.get(key))) for key in stored)
         )
 
     def _companions(self, decisions=MI_FAMILY) -> dict:
@@ -728,7 +762,7 @@ class _Incumbent:
         stored = {**self.defaults, **self.entry}
         eligible = {}
         for key, default in defaultSolution.items():
-            registry = _registry(key, self.library.arch)
+            registry = registered_values(key, self.library.arch)
             if type(default) is not int or default != -1 or registry is None or -1 not in registry:
                 continue
             if key in decisions or type(stored.get(key)) is not int or stored[key] == -1:
@@ -758,13 +792,11 @@ class _Incumbent:
         while released:
             try:
                 candidate, reasons = self._attempt(dict.fromkeys(released, -1), (), explain=False)
-            except _Uncertified:
+            except Uncertified:
                 return None
             if candidate is None or reasons:
                 return None
-            chosen = [
-                key for key, value in released.items() if not _same(candidate.get(key), value)
-            ]
+            chosen = [key for key, value in released.items() if not same(candidate.get(key), value)]
             if not chosen:
                 return released if self._same(self.base, candidate) else None
             for key in chosen:  # an explicit choice: keep it and ask again
@@ -776,7 +808,7 @@ class _Incumbent:
         after = _serialized(candidate)
         changes, removed = {}, []
         for key in sorted(set(self.state) | set(after)):
-            if key in self.state and key in after and _same(self.state[key], after[key]):
+            if key in self.state and key in after and same(self.state[key], after[key]):
                 continue  # the edit does not reach this field
             known = key in self.stored or key in self.defaults
             if not known and key not in requested:
@@ -789,7 +821,7 @@ class _Incumbent:
                 before = self.stored[key]
             else:
                 before = self.defaults[key] if key in self.defaults else self.state.get(key)
-            if not known or not _same(before, after[key]):  # True is not 1
+            if not known or not same(before, after[key]):  # True is not 1
                 changes[key] = [before, after[key]]
         if self.rename:
             kernel = _kernel(candidate)
@@ -839,7 +871,7 @@ class _Incumbent:
             verdict["type_mismatches"] = mismatched.reasons
             return Answer(verdict, requests={"fixed": dict(edits)})
         except (Exception, SystemExit) as error:
-            cause = _raised(error)
+            cause = raised(error)
             verdict = self._verdict(None, [cause], indeterminate=cause)
             return Answer(verdict, requests={"fixed": dict(edits)})
 
@@ -849,10 +881,10 @@ class _Incumbent:
         if reason := bypass_reason({**self.defaults, **self.entry, **edits}, "candidate"):
             raise _Unchecked(reason)
         try:
-            changes = _state_changes(self.base, edits)
+            changes = state_changes(self.base, edits)
         except (Exception, SystemExit) as error:
             # A conversion that raises was not decided by a rule unless one raised it.
-            message = f"TensileLite cannot convert the wave geometry: {_raised(error)}"
+            message = f"TensileLite cannot convert the wave geometry: {raised(error)}"
             if site := raised_by_rule(error):
                 verdict = self._verdict(None, _Reasons([message], [site]))
             else:
@@ -879,7 +911,7 @@ class _Incumbent:
             verdict = self._verdict(None, [failed.cause], indeterminate=failed.cause)
             verdict["mode"] = "released"
             released = verdict, None, {}
-        except _Uncertified:
+        except Uncertified:
             released = None
         if released is None:
             return Answer(fixed, requests=requests)
@@ -904,7 +936,7 @@ class _Incumbent:
         if retried is None or refused:
             return None
         closure = {
-            key: retried[key] for key in released if not _same(retried[key], self.companions[key])
+            key: retried[key] for key in released if not same(retried[key], self.companions[key])
         }
         pinned = {**changes, **closure}
         final, refused = self._attempt(pinned, pinned, explain=False)
@@ -924,7 +956,7 @@ class _Incumbent:
         """
         found = []
         for key, (_, after) in verdict["changes"].items():
-            if key in self.defaults and _same(self.defaults[key], after):  # True is not 1
+            if key in self.defaults and same(self.defaults[key], after):  # True is not 1
                 if key in self.entry:
                     found.append(("remove", key, None))
             else:
@@ -949,8 +981,7 @@ class _Incumbent:
             return verdict, None
         after = {key: pair[1] for key, pair in verdict["changes"].items()}
         if not verdict["removed"] and all(
-            key in requested and _same(_value(requested[key]), value)
-            for key, value in after.items()
+            key in requested and same(_value(requested[key]), value) for key, value in after.items()
         ):
             return verdict, candidate  # the patch stores nothing but the request, which loaded
         # The very entry the patch leaves: what is set, and what is removed or left to
@@ -1000,6 +1031,9 @@ class _Incumbent:
         elif verdict["lds"] and verdict["lds"]["used"] <= verdict["lds"]["limit"]:
             verdict["lds"] = None  # the derivation stopped before the LDS outgrew the device
         return verdict
+
+
+_Incumbent = Incumbent  # deprecated alias
 
 
 # Logic files ---------------------------------------------------------------------------
@@ -1059,13 +1093,13 @@ def _plan_parameter(incumbent, parameter, slot, logic_sha256) -> dict:
     stored = entry["stored"] = _value(state[name])
     if name in GEOMETRY:
         entry["reason"] = incumbent.geometry_reason
-    elif _registry(name, incumbent.library.arch) is None:
+    elif registered_values(name, incumbent.library.arch) is None:
         entry["reason"] = "TensileLite registers no values"
     elif type(stored) not in (int, bool):
         entry["reason"] = "The stored value is neither an integer nor a flag"
     if entry["reason"]:
         return entry
-    for value in _neighbors(parameter, stored, incumbent.library.arch):
+    for value in neighbors(parameter, stored, incumbent.library.arch):
         verdict = _legacy(incumbent.evaluate({name: value}))
         if verdict.pop("unchanged") | verdict.pop("replaced"):
             continue  # the stored kernel again, or a value the generator replaces: not an edit
@@ -1085,7 +1119,7 @@ def plan_structure(logic_file: str | Path) -> dict:
     if len(entries) != len(logic.solutions):
         raise ValueError("The logic file stores a different number of solutions than it loads")
     source.update(library_type=library_type, logic_format=layout, structure_id_scheme=ID_SCHEME)
-    library = _Library(path, logic.solutions)
+    library = Library(path, logic.solutions)
 
     rows = defaultdict(list)
     problems = []
@@ -1115,7 +1149,7 @@ def plan_structure(logic_file: str | Path) -> dict:
         }
         solutions.append(record)
         try:
-            incumbent = _Incumbent(library, solution, slot, entries[slot], defaults)
+            incumbent = Incumbent(library, solution, slot, entries[slot], defaults)
         except UnsupportedIncumbent as error:
             record["reason"] = str(error)
             continue
@@ -1147,7 +1181,7 @@ def plan_structure(logic_file: str | Path) -> dict:
                 "values": (
                     None
                     if parameter.name in GEOMETRY
-                    else _registry(parameter.name, logic.architecture)
+                    else registered_values(parameter.name, logic.architecture)
                 ),
             }
             for parameter in table.parameters.values()
@@ -1179,8 +1213,8 @@ def evaluate_edit(logic_file: str | Path, solution_index: int, edits: Mapping[st
         raise ValueError("The logic file stores a different number of solutions than it loads")
     solution = logic.solutions[solution_index]
     try:
-        library = _Library(path, logic.solutions)
-        incumbent = _Incumbent(library, solution, solution_index, entries[solution_index], defaults)
+        library = Library(path, logic.solutions)
+        incumbent = Incumbent(library, solution, solution_index, entries[solution_index], defaults)
     except UnsupportedIncumbent as error:
         raise ValueError(f"Solution {solution_index} cannot be replayed: {error}") from error
     state = solution.getAttributes()
