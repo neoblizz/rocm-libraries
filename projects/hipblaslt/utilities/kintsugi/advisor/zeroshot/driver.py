@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import multiprocessing
 import os
@@ -361,9 +362,15 @@ def build_all(
         rows,
         types=None if scope["all_types"] else scope["types"],
         out_dir=out_dir,
-        variant_list=coverage.variant_rows(arch, progress),
+        variant_list=coverage.variant_rows(arch, progress, workers),
         always_on=settings.as_dict(),
     )
+    forms = gate.get("variants") or {}
+    if forms.get("rows"):
+        text = json.dumps(forms.pop("rows"), indent=1) + "\n"
+        (out_dir / freeze_module.FORMS).write_text(text)
+        forms["rows_file"] = freeze_module.FORMS
+        forms["rows_sha256"] = hashlib.sha256(text.encode()).hexdigest()
     outcome = (
         "accepted"
         if rows and all(r["outcome"] == "accepted" for r in rows) and gate["passes"]
