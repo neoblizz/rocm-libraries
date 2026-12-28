@@ -19,7 +19,6 @@ from pathlib import Path
 from .schema import identity
 
 GENERATOR = Path(__file__).resolve().parents[2]
-KINDS = ("reject", "invalidate", "raise")
 
 
 def rule_modules() -> list[Path]:
