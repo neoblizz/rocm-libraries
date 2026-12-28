@@ -3,8 +3,11 @@
 
 """The oracle behind the space: bypassed checks are never legal, and every verdict has a scope."""
 
+import contextlib
+import io
 import json
 from collections import Counter
+from itertools import product
 from pathlib import Path
 
 import pytest
@@ -14,17 +17,17 @@ from ..legality import UnsupportedIncumbent, bypass_reason, require_checked
 from ..logic_loader import _load_with_metadata
 from ..space.activate import _plain, activation
 from ..space.catalog import build_catalog, generator_fingerprint
-from ..space.probe import (
-    answers,
-    default_probes,
-    evaluate,
-    slice_answers,
-    slice_states,
-    star,
-    values_in_use,
-)
+from ..space.probe import default_probes, evaluate, values_in_use
 from ..space.query import decoded
-from ..space.schema import REQUEST_STATES, SCOPES, classify, typed, value_key, witness_rows
+from ..space.schema import (
+    REQUEST_STATES,
+    SCOPES,
+    classify,
+    content_hash,
+    typed,
+    value_key,
+    witness_rows,
+)
 from ..structure import _Incumbent, _Library, stored_solutions
 from .space_cases import FIXTURES, HHS, SHIPPED_SAMPLES, golden, shipped
 
@@ -44,6 +47,90 @@ def incumbent_of(path: Path, slot: int = 0) -> _Incumbent:
     entries, defaults, _ = stored_solutions(path)
     library = _Library(path, logic.solutions)
     return _Incumbent(library, logic.solutions[slot], slot, entries[slot], defaults)
+
+
+def ask(incumbent, edits: dict) -> dict:
+    """The two answers of one request, as states: ``fixed``, ``released`` and its ``closure``.
+
+    ``fixed`` is the state of the request exactly as pinned. ``released`` is set only
+    when that request was refused and the generator then answered the request with
+    the companions in ``closure`` chosen again; that is the answer to another request,
+    so it never replaces the fixed one. Nothing raised here is a refusal.
+    """
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            answer = incumbent.answer(edits)
+    except (Exception, SystemExit) as error:
+        return {"fixed": classify(error=error), "released": None, "closure": {}}
+    released = answer.released
+    return {
+        "fixed": classify(answer.fixed),
+        "released": classify(released) if released is not None else None,
+        "closure": (
+            {key: typed(pair) for key, pair in released["closure"].items()} if released else {}
+        ),
+    }
+
+
+def answers(state: str, verdict: dict | None) -> dict:
+    """The two answers of ``ask``, read back from a request's final state and verdict."""
+    if verdict is None or verdict.get("mode") != "released":
+        return {"fixed": state, "released": None, "closure": {}}
+    pinned = {"legal": False, "reject_reasons": verdict["pinned_reject_reasons"]}
+    return {
+        "fixed": classify(pinned),
+        "released": state,
+        "closure": {key: typed(pair) for key, pair in verdict["closure"].items()},
+    }
+
+
+def star(catalog: dict, incumbent, *, in_use: dict | None = None) -> dict:
+    """Ask every default probe of one kernel and count the states.
+
+    A probe's state is its fixed answer: the value changed and every other input held.
+    The counts sum to the size of the probe set. ``released`` lists the probes refused
+    that way and accepted once the generator chose their companions again. ``sha256``
+    covers every probe with its state and the released list, so two runs agree only if
+    each request ended the same way.
+    """
+    results, released = [], []
+    for name, value in default_probes(catalog, incumbent, in_use=in_use):
+        answer = ask(incumbent, {name: value})
+        results.append([name, typed(value), answer["fixed"]])
+        if answer["released"] == "accepted":
+            released.append([name, typed(value)])
+    counts = Counter(state for _, _, state in results)
+    return {
+        "probes": len(results),
+        "classes": {state: counts.get(state, 0) for state in REQUEST_STATES if state != "unprobed"},
+        "sha256": content_hash({"results": results, "released": released}),
+        "results": results,
+        "released": released,
+    }
+
+
+def slice_answers(incumbent, axes: dict[str, list]) -> list[dict]:
+    """Every combination of the axes' values, asked as one request each with every axis pinned.
+
+    A value equal to the kernel's own is pinned like any other, so the generator never
+    releases an axis to accept a combination. Each cell holds the pinned values and the
+    two answers of ``ask``.
+    """
+    names = list(axes)
+    cells = []
+    for combination in product(*(axes[name] for name in names)):
+        answer = ask(incumbent, dict(zip(names, combination)))
+        cells.append({"values": [typed(value) for value in combination], **answer})
+    return cells
+
+
+def slice_states(incumbent, axes: dict[str, list]) -> list[list]:
+    """An exact table: the fixed answer of every combination of the axes' values.
+
+    A combination the generator accepts only by changing a companion outside the axes
+    is not accepted here: the table is exact for the pins it names.
+    """
+    return [[*cell["values"], cell["fixed"]] for cell in slice_answers(incumbent, axes)]
 
 
 @pytest.fixture(scope="module")
