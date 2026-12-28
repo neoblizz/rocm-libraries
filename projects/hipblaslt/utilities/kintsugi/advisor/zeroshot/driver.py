@@ -17,6 +17,7 @@ from pathlib import Path
 
 from . import always_on as always_on_module
 from . import attest as attest_module
+from . import budget as budget_module
 from . import coverage
 from . import freeze as freeze_module
 from . import guard as guard_module
@@ -124,6 +125,17 @@ def _worker(arch, label, layout, out_dir, deny, options):
         json.dumps(record, indent=1, default=str) + "\n"
     )
     return record
+
+
+def _expected_cost(served):
+    """The order key that starts the libraries expected to take longest first: those of
+    matrix-instruction kernels, which a (type, layout) the scorer models gets."""
+    modelled = {
+        (row["type"], layout): bool(found.get("origami_scoreable"))
+        for row in served
+        for layout, found in row["layouts"].items()
+    }
+    return lambda task: modelled.get(tuple(task[:2]), False)
 
 
 def _summary(record):
@@ -241,6 +253,7 @@ def build_all(
     *,
     deny=(),
     workers=None,
+    budget=None,
     progress=print,
     options=None,
     types=None,
@@ -253,6 +266,10 @@ def build_all(
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
+    A library starts when ``budget`` (a ``budget.Budget``, shared by the builds of one process;
+    made from ``workers`` if omitted) has a free CPU slot, the longest first. ``workers`` is the
+    most this build runs at once. Neither changes a library's record.
+
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``options``: see
     ``search_configuration``. ``always_on``: see ``always_on.parse``; omitted, the build is
@@ -264,6 +281,7 @@ def build_all(
     known yet (1: in this process; see ``coverage.matrix``); the job is the same for any count.
     """
     started = time.monotonic()
+    budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
     settings = always_on_module.parse(always_on)
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -288,20 +306,22 @@ def build_all(
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     ]
-    workers = workers or max(1, min(len(tasks), (os.cpu_count() or 2) // 3))
+    workers = budget.workers(len(tasks), workers)
     progress(
         f"zero-shot: {len(served)} problem types, {len(tasks)} (type, layout) libraries "
         f"on {workers} worker processes: " + ", ".join(v["type"] for v in served)
     )
     records = []
     context = multiprocessing.get_context("spawn")
-    with ProcessPoolExecutor(max_workers=workers, mp_context=context) as pool:
+    with ProcessPoolExecutor(
+        max_workers=workers, mp_context=context, **budget.pool_options()
+    ) as processes, budget.gate(processes, workers) as pool:
         futures = {
             pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), options): (
                 label,
                 layout,
             )
-            for label, layout in tasks
+            for label, layout in budget_module.longest_first(tasks, _expected_cost(served))
         }
         for done, future in enumerate(as_completed(futures), 1):
             label, layout = futures[future]
@@ -408,6 +428,7 @@ def build_all(
         },
         "provenance": provenance,
         "workers": workers,
+        "cpu_budget": budget.record,
         "elapsed_s": round(time.monotonic() - started, 2),
     }
     if request is not None:
