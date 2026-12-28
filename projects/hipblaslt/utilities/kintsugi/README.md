@@ -602,13 +602,21 @@ precondition fails:
   bind what its step is about (for timing, the case, the initialization, the library and
   every execution setting). The plan holds timing cases, a UID capture and the library-load
   proof, and no correctness test: a configuration TensileLite accepts is taken as valid. An
-  incomplete job gets only a `diagnostic` plan. A promotion bar (`kintsugi.promotion-bar/1`:
+  incomplete job gets only a `diagnostic` plan. The plan also times each frozen library under
+  the run-time conditions it admits (nonzero beta, bias types, activations, padded leading
+  dimensions and strides, the batch layout, the alpha sources, C and D together or apart), from the
+  methodology's `conditions` entries. The request each rendered command makes the client issue
+  is derived from the command; a condition the methodology does not state that way makes the
+  plan `diagnostic`. The plan records the size model's request assumptions and, for a
+  registered dataset, how many rows lie outside the planned cases and the recorded sampling domain. A promotion bar (`kintsugi.promotion-bar/1`:
   `min_speedup`, `min_geomean_speedup`, `max_slower_fraction`) is attached here or never. The
   plan's `plan_sha256` is the receipt of what was pre-registered: `kintsugi_record_evaluation`
   needs it, and so does every result row. Each record call stores its rows as an ingest under
   `evaluation/ingests/`; the evaluation is re-derived from the plan, the freeze and the stored
   ingests (the latest is the one evaluated, earlier ones stay listed), and a plan edited after
-  it was issued is refused. `kintsugi_promotion_check` re-derives all of it, evaluates the bar on the
+  it was issued is refused. A timing row names the kernel it launched on both sides; the
+  baseline's dispatch has no CPU replay yet, so `baseline_parity` is unavailable and results
+  stay incomplete for that reason. `kintsugi_promotion_check` re-derives all of it, evaluates the bar on the
   measurements and reports every gate as pass, fail or unavailable; it changes nothing. The
   evaluation tools read results and datasets only inside the work directory or an
   `--evaluation-root`. Each also has a CLI (`challenge`, `evaluation plan|record`,
@@ -648,6 +656,28 @@ completed advisor result are `kintsugi.advisor/1` documents that name their `bac
 `evidence` (`analytical` or `measured`).
 The prompts `optimize-gemm` and `build-library` start the two conversations. When the client
 closes stdin, requests in flight get a short grace period, then running jobs are cancelled.
+
+### Scripts for a library-free build
+
+Two scripts run a zero-shot build from a source checkout; the benchmarks package does not
+install them, and each lists its options with `--help`.
+
+- `scripts/mcp-server.sh` starts `python3 -m kintsugi.mcp --library-free` in the environment
+  of `scripts/test-env.sh` (this checkout on `PYTHONPATH`, no GPU shown to the runtimes,
+  `rocisa` from `KINTSUGI_ROCISA`) and hands it the server options that follow, such as
+  `--work-dir`. On request it runs the server under the `strace` command whose trace `attest`
+  reviews, and covers GPU device nodes for the server and its workers. The server reads
+  `KINTSUGI_SCORER` and `KINTSUGI_DENY_PATHS` as it always does.
+- `scripts/mcp_client.py` starts a server command, asks `kintsugi_capabilities` what it can do
+  and sends one request, without the white space around it and with no structured override,
+  to `kintsugi_parse_request` and `kintsugi_build_library`. It builds only when library mode is
+  available and the parsed request is ready and is a library request; every other check of
+  the answers is the caller's. It polls `kintsugi_job` until the job ends, then calls the tools
+  it was given for that job, such as `kintsugi_freeze_check`. It keeps every message of the
+  session and each answer as a file, in a directory that holds no earlier session, stops at a
+  question, and exits 0 only when the job succeeded and every later tool answered.
+
+[KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHOT.md) (section 6, steps 4 and 5) shows both in a run.
 
 ## Reference
 
@@ -771,6 +801,8 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.zero-shot-freeze/1` | `freeze.json`: digests of the published libraries, the job record and each library's record and audit |
 | `kintsugi.challenge-manifest/3` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/2`, the architecture and the freeze's list digest |
 | `kintsugi.eval-plan/2` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/1` document, with an optional `kintsugi.promotion-bar/1` |
+| `kintsugi.eval-conditions/2` | The `conditions` part of an evaluation plan: the source files read with their digests, the bench client's packed layout, each condition's definition and, per published library, its planned and excluded conditions with the reason and counts |
+| `kintsugi.request-assumptions/1` | The `request_assumptions` part of a job record and of an evaluation plan: what the size model takes a request to be (storage, beta, C equal to D, alpha, workspace), each with the request fields and runtime predicates it stands for |
 | `kintsugi.eval-ingest/1` | One stored set of result rows recorded under a plan |
 | `kintsugi.eval-results/2` | Per-ingest row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest |
 | `kintsugi.external-audit/2` | The review of an `strace` of the server, bound to the job's freeze |
