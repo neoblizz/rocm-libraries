@@ -1192,6 +1192,7 @@ def synthesize(
     out_dir,
     *,
     progress=print,
+    helpers=None,
     targets=None,
     seed=20261225,
     generations=40,
@@ -1200,6 +1201,10 @@ def synthesize(
     always_on=None,
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
+
+    ``helpers`` (``helpers.HelperPool``): processes that derive candidates beside this one once
+    the library's oracle is settled. The record is the same with or without them; the caller
+    closes the pool.
 
     ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
     ``post_selection`` the type is synthesized without the epilogue and the patterns are
@@ -1260,6 +1265,8 @@ def synthesize(
             "selection_model": "advisor roofline (explicit, not Origami), chosen under the "
             "runtime's fallback order",
         }
+    if helpers is not None:
+        synth.oracle.use_helpers(helpers)
     seeds = seed_genomes(synth.mode)
     say(f"seeding {len(seeds)} first-principles genomes ({synth.mode})")
     synth.add(seeds)

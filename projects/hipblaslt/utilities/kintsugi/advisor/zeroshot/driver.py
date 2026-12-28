@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import multiprocessing
 import os
@@ -20,6 +21,7 @@ from . import attest as attest_module
 from . import coverage
 from . import freeze as freeze_module
 from . import guard as guard_module
+from . import helpers as helpers_module
 from . import provenance as provenance_module
 
 # 2: problem-type labels, a recorded scope and out_dir; 3: verdict
@@ -84,17 +86,63 @@ def _guard(out_dir, deny, audit_path):
     )
 
 
+_CANCELLED = None  # in a library worker: the event its job sets when it is cancelled
+
+
+def _start_worker(cancelled, initializer=None, initargs=()):
+    """Initializer of a library worker process: keep the job's cancellation event, then run
+    ``initializer``, if any."""
+    global _CANCELLED
+    _CANCELLED = cancelled
+    if initializer is not None:
+        initializer(*initargs)
+
+
+@contextlib.contextmanager
+def _stop_on_error(cancelled):
+    """Set ``cancelled`` if the block raises (a cancelled job), so that the pool it is leaving
+    does not finish the job: a library not yet started is skipped, a running one stops at its
+    next step and stops its helpers."""
+    try:
+        yield
+    except BaseException:
+        cancelled.set()
+        raise
+
+
+def _stopped():
+    return _CANCELLED is not None and _CANCELLED.is_set()
+
+
 def _worker(arch, label, layout, out_dir, deny, options):
-    """Synthesize one library in this process under its own guard; return its record."""
+    """Synthesize one library in this process under its own guard; return its record.
+
+    ``options["helpers"]`` is the number of helper processes that derive candidates beside
+    this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
+    exits count in the library's ``library_free_audit``.
+    """
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
     from . import synth
 
+    if _stopped():
+        return {"type": label, "layout": layout, "outcome": "failed", "error": "cancelled"}
     directory = Path(out_dir) / slug(label)
     directory.mkdir(parents=True, exist_ok=True)
     audit_path = Path(out_dir) / "audit" / f"{slug(label)}_{layout}.json"
     log = []
     started = time.time()
     guard = _guard(out_dir, deny, audit_path)
+    options = dict(options)
+    count, pool = options.pop("helpers", 0), None
+    if count:
+        pool = helpers_module.HelperPool(count, guard=guard, cancelled=_stopped)
+        options["helpers"] = pool
+
+    def progress(message):
+        if _stopped():
+            raise helpers_module.Cancelled("the job was cancelled")
+        log.append(f"{time.time() - started:8.1f}s {message}")
+
     with guard:
         try:
             record = synth.synthesize(
@@ -102,7 +150,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 label,
                 layout,
                 directory,
-                progress=lambda message: log.append(f"{time.time() - started:8.1f}s {message}"),
+                progress=progress,
                 **options,
             )
         except Exception as error:  # one failed type must not stop the others
@@ -119,6 +167,8 @@ def _worker(arch, label, layout, out_dir, deny, options):
         "library_free": not guard.violations,
         "pid": os.getpid(),
     }
+    if pool is not None:
+        helpers_module.fold(record["library_free_audit"], pool.close())
     record["log"] = log
     (directory / f"record_{layout}.json").write_text(
         json.dumps(record, indent=1, default=str) + "\n"
@@ -241,6 +291,7 @@ def build_all(
     *,
     deny=(),
     workers=None,
+    helpers=0,
     progress=print,
     options=None,
     types=None,
@@ -253,7 +304,9 @@ def build_all(
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
-    the hole search stalls or its rounds run out, and says which. ``options``: see
+    the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
+    derive candidates beside each library's worker (a library then runs on ``helpers + 1``
+    processes); the libraries and their records do not depend on it. ``options``: see
     ``search_configuration``. ``always_on``: see ``always_on.parse``; omitted, the build is
     unchanged. ``session``: ``provenance.base`` taken before a guard started (collected here if
     omitted); ``probe``: the scorer probe of ``arch``; ``attestation``: returns the session's
@@ -292,7 +345,12 @@ def build_all(
     )
     records = []
     context = multiprocessing.get_context("spawn")
-    with ProcessPoolExecutor(max_workers=workers, mp_context=context) as pool:
+    cancelled = context.Event()
+    start = {"initializer": _start_worker, "initargs": (cancelled,)}
+    if helpers:
+        options = dict(options, helpers=helpers)
+    executor = ProcessPoolExecutor(max_workers=workers, mp_context=context, **start)
+    with executor as pool, _stop_on_error(cancelled):
         futures = {
             pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), options): (
                 label,
@@ -436,6 +494,14 @@ def main(argv=None):
     parser.add_argument("--type", action="append", dest="types", help="label (repeatable)")
     parser.add_argument("--workers", type=int)
     parser.add_argument(
+        "--helpers",
+        type=int,
+        default=0,
+        metavar="N",
+        help="helper processes per library that derive candidates beside its worker "
+        "(default 0); the libraries are the same for any N",
+    )
+    parser.add_argument(
         "--pin",
         action="append",
         default=[],
@@ -454,6 +520,8 @@ def main(argv=None):
     out = Path(args.out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")
+    if args.helpers < 0:
+        parser.error("--helpers must not be negative")
     try:
         settings = always_on_module.from_cli(args.pin, args.attach)
     except always_on_module.AlwaysOnError as error:
@@ -472,6 +540,7 @@ def main(argv=None):
             out,
             deny=deny,
             workers=args.workers,
+            helpers=args.helpers,
             types=args.types,
             always_on=settings,
             session=session,
