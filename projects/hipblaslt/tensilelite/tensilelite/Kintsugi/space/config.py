@@ -43,7 +43,7 @@ from ...Common.Types import makeDebugConfig
 from ...Common.TypeValidationErrors import ConfigTypeError
 from ...LibraryIO import StrictTypeLoader
 from ...SolutionStructs.Problem import _defaultProblemType
-from ..generator import build_solution, generator_state, rejections
+from ..generator import LOCK, build_solution, generator_state, rejections
 from ..legality import bypass_reason
 from ..logic_loader import toolchain
 from .activate import FILE_DEFAULT, GENERATOR_DEFAULT, STORED, _plain, _sort_key, _Table
@@ -137,8 +137,8 @@ def _problem(config: object, problem: int, group: int) -> tuple[dict, dict]:
 
 # The generator's process state ---------------------------------------------------------
 #
-# ``generator_state`` (in ``..generator``) lets one activation run at a time and puts the
-# generator's globals back. An activation also keeps its printing to itself.
+# One activation runs at a time, under ``LOCK``, inside a ``generator_state`` session that
+# puts the generator's globals back. An activation also keeps its printing to itself.
 
 
 class _ThreadOutput(io.TextIOBase):
@@ -172,7 +172,7 @@ def _quiet():
 @contextlib.contextmanager
 def _isolated():
     """One activation at a time, with the generator's state and printing kept to it."""
-    with generator_state(), _quiet():
+    with LOCK, generator_state(), _quiet():
         yield
 
 
