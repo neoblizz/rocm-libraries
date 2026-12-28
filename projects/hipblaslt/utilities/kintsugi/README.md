@@ -564,7 +564,9 @@ coverage for the selected labels. An unrestricted all-types request checks the w
 
 An unsupported field or conflicting value gets a question before a job starts. For example,
 “fp16 grouped GEMM”, “fp16 with AmaxD” and “all types with A/B scaling” each require a matching
-generated variant. The parser recognizes TensileLite problem-type keys and common hipBLASLt
+generated variant. A driver that lists the variant as buildable builds it beside the base type
+and records it in `effective_request.variants`. The `variants` field names such classes or
+forms directly. The parser recognizes TensileLite problem-type keys and common hipBLASLt
 names, including `grouped_gemm`, `amax_d`, `scale_ab`, `scale_cd`, swizzles and MX scale types.
 The `batch` field accepts positive signed 32-bit counts. “fp16 batch 32” requires a sampler
 whose batch range includes 32. A layout request gets a question when the driver would also

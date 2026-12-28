@@ -1647,11 +1647,11 @@ Thirteen tools. `kintsugi_parse_request`, `kintsugi_find_logic`, `kintsugi_rank_
 | Tool | Extra inputs | Output and behaviour | Library-free |
 |---|---|---|---|
 | `kintsugi_capabilities` | `arch?` only | Modes and backends: logic tree, TensileLite loader, `origami-score`, bench, GPU nodes | Reports `library_free: true`; analytical and gpu unavailable; `modes.library.zero_shot_native` maps each probed arch (`arch`, or every arch Origami models) to `{available, module, detail, runtime_profile}`; `available` if the generator and any probe are. `modes.library.always_on` gives the server default, the allowed pins and the patterns with their fields |
-| `kintsugi_parse_request` | `mode?` (gpu/analytical/library, can be inferred), `target_efficiency?`, `time_budget_s?`, `max_kernels?`, `basis?`, `always_on?` | Structured request, assumptions, questions, `ready`, `next_tool`, `stated` | In library mode, reports `data_types`, `effective_request` and a `coverage` probe for matching labels. A constraint the build cannot enforce yields `ready=false` and the same question as the build |
+| `kintsugi_parse_request` | `mode?` (gpu/analytical/library, can be inferred), `target_efficiency?`, `time_budget_s?`, `max_kernels?`, `basis?`, `always_on?`, `variants?` | Structured request, assumptions, questions, `ready`, `next_tool`, `stated` | In library mode, reports `data_types`, `effective_request` and a `coverage` probe for matching labels. A constraint the build cannot enforce yields `ready=false` and the same question as the build |
 | `kintsugi_find_logic` | `limit?` (default 10, 1–100) | Exact count, matching shipped logic files and pool family | **Refused** |
 | `kintsugi_rank_kernels` | `top?` (default 5, 1–50) | Per-size analytical forecasts for generator-checked kernels | **Refused** |
 | `kintsugi_optimize_gemm` | `mode` (gpu/analytical), `devices` (one 1–3 digit string), `edits` (0–10, default 3), `time_budget_s`, `wait_seconds`, `output_dir` | GPU timing or CPU logic YAML (job) | **Refused** |
-| `kintsugi_build_library` | `target_efficiency?` (0, 1], `time_budget_s?` (1–604800), `max_kernels?` (1–10000), `basis` (pool/roofline), `always_on?` (§8.1), `wait_seconds`, `output_dir` | Normal: build from shipped kernels to a target. Backend `gpu` is refused | **Zero-shot**; see the field effects below. The result carries `scope`, `out_dir`, `coverage`, `outcome`, `verdict`, `provenance`, `library_free.session`, `freeze`, `effective_request`, `zero_shot_native`, the job's `always_on` (with `unmet`) and, on failure, `detail` |
+| `kintsugi_build_library` | `target_efficiency?` (0, 1], `time_budget_s?` (1–604800), `max_kernels?` (1–10000), `basis` (pool/roofline), `always_on?` (§8.1), `variants?`, `wait_seconds`, `output_dir` | Normal: build from shipped kernels to a target. Backend `gpu` is refused | **Zero-shot**; see the field effects below. The result carries `scope`, `out_dir`, `coverage`, `outcome`, `verdict`, `provenance`, `library_free.session`, `freeze`, `effective_request`, `zero_shot_native`, the job's `always_on` (with `unmet`) and, on failure, `detail` |
 | `kintsugi_type_coverage` | `arch?`, `job_id?` (one at least), `variants?` | `arch`: the probe report. `job_id`: the **gate** for a finished zero-shot job (refuses a running job, an arch mismatch, or a missing scope; accepts an incomplete one). `passes`, `counts`, `gaps`, `inconclusive`, `errors`, `architecture_complete`, `reasons`; `variants` on request | Available |
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
 | `kintsugi_challenge_sizes` | `job_id`, `draws?`, `per_stratum?`, `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`); refuses an unverified freeze, an edited set or other parameters | Available |
@@ -1674,7 +1674,8 @@ a question before any job starts.
 | Effect | Fields |
 |---|---|
 | **Types** | The MCP filters the target's served labels by input storage, output and compute type. `all_types` leaves inputs open. An explicit input alongside `all_types` gets a question. Omitted output and compute types stay open. |
-| **Problem class** | Scaling, grouped GEMM, AmaxD, swizzle, MX and fusion requirements need a matching generated label. This includes a specific `bias_source` or `activation_type`. A successful probe or optional epilogue cannot guarantee one. |
+| **Problem class** | Scaling, grouped GEMM, AmaxD, swizzle, MX and fusion requirements need a library the driver generates for them. That is a served label that declares the fields, or one buildable form that sets all of them for a selected type. This includes a specific `bias_source` or `activation_type`. Any other stated ProblemType key needs a label or form that sets it to a value other than TensileLite's default. A successful probe or optional epilogue cannot guarantee one. |
+| **Variants** | `variants` (`"all"`, class names or form names) adds libraries to the selected types and does not filter them. The driver validates the names, and each named class or form needs a kernel for a selected type. Problem-class fields add the forms that match them. A driver that builds no forms gets a question. |
 | **Layouts** | The driver builds every served layout of a label. A requested `transpose`, `trans_a` or `trans_b` gets a question if the driver would include other layouts or cannot serve the requested one. |
 | **Batch** | `HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT` uses `int32_t`, so the parser accepts counts from 1 through 2,147,483,647. A count selects labels whose sampled batch range includes it. The sampler still chooses individual sizes. Without a batch axis, `batch=32` gets a question. |
 | **Other questions** | The build chooses its own sizes, budget policy and scoring configuration. It asks about `problems`, `max_kernels`, `target_efficiency`, `time_budget_s`, `basis`, `backend`, `compute_units` and `hardware`. A failed scorer probe also stops a build. |
@@ -1689,7 +1690,24 @@ given the job ID. Only an unrestricted all-types build uses the architecture gat
 `scope.json` records the selected labels and `constraints` before synthesis. The job record
 `zero-shot-job.json` includes that scope and `effective_request` before the freeze. The latter
 records the same constraints, normalized type codes, fixed certificate targets, seed and merged
-`always_on` settings. A request with no matching label returns `needs_input`.
+`always_on` settings. A request with no matching label returns `needs_input`. When forms are
+selected, `effective_request.variants` holds them as the driver normalizes them, which is the
+value a driver that builds forms writes to `scope.variants`. `kintsugi_type_coverage` with the
+job ID checks those forms again.
+
+The request path decides nothing about support itself. It reads what the build describes and
+asks a question when a description is missing:
+
+- **Batch.** `shapes.domain(arch, label)["box"]["batch"]` is the sampled interval of a label.
+  Without `domain`, `shapes.BOX` is read. A box without `batch` has no batch axis.
+- **Forms.** `coverage.FORMS_BUILT` says whether the driver builds forms.
+  `coverage.buildable(arch, types=...)` lists each form with its ProblemType fields and the
+  layouts it has a kernel for, per type. `coverage.form_selection` validates and normalizes
+  names. `driver.build_all(variants=...)` and `coverage.report(forms=...)` receive the
+  selection, and `coverage.job_forms` reads it back from a job.
+- **Labels.** `coverage.matrix` rows and `coverage.fields(label)` give the served labels and
+  the fields each declares. `always_on.PATTERNS` and `oracle.EPILOGUE` say which fields an
+  optional epilogue covers.
 
 **Client responsibilities.** Send the exact prose with no overrides; call parse first; poll; report the
 verdict line verbatim, and the scope, coverage and limitations; follow the post-freeze tools in order.
