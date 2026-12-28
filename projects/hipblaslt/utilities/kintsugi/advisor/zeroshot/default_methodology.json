@@ -1,0 +1,118 @@
+{
+ "schema": "kintsugi.eval-methodology/2",
+ "name": "hipblaslt-bench out-of-box timing",
+ "version": 1,
+ "description": "How the product team times GEMMs with hipblaslt-bench, as far as it is documented: one process per case with the out-of-box heuristic, trig_float data, rotating buffers and a warm-up as long as the timed batch. Paths are relative to projects/hipblaslt. A status of inferred marks what no document states.",
+ "steps": {
+  "timing": {
+   "command": "env -u HIPBLASLT_TUNING_FILE -u TENSILE_SOLUTION_SELECTION_METHOD -u TENSILE_PREDICTION_LIB HIPBLASLT_TENSILE_LIBPATH={library_dir} hipblaslt-bench -m {m} -n {n} -k {k} --batch_count {batch} --transA {trans_a} --transB {trans_b} --a_type {a_type} --b_type {b_type} --c_type {c_type} --d_type {d_type} --compute_type {compute_type} --alpha 1 --beta 0 --initialization {initialization} --algo_method heuristic --requested_solution 1 --rotating {rotating_buffer} {icache_flush} {gpu_timer} --cold_iters {warmup_iterations} --iters {iterations} --print_kernel_info",
+   "source": "Reconstructed; the product launch command is not published. One hipblaslt-bench process per problem with a fixed iteration count is how the nightly runs (TESTING.md, Performance and Benchmarking Testing). Every flag is in the bench's option table (clients/bench/src/client.cpp). The product run records hold alpha 1, beta 0 and the heuristic's first solution on every row, which are also the bench's defaults for --algo_method and --requested_solution. HIPBLASLT_TENSILE_LIBPATH selects the library (docs/conceptual/hipblaslt-clients.rst). The command clears three variables first. With HIPBLASLT_TUNING_FILE set the bench changes its defaults and flushes the instruction cache without --flush (clients/bench/src/client.cpp), so the recorded icache_flush would not describe the run. TENSILE_SOLUTION_SELECTION_METHOD and TENSILE_PREDICTION_LIB change which solution the library selects (tensilelite/src/Debug.cpp); the earlier out-of-box evaluation cleared both (KINTSUGI_ZERO_SHOT.md, section 5.3).",
+   "status": "inferred",
+   "note": "{library_dir} is the directory the setting library_dirs gives the entry's side: the two sides of a case differ in nothing else. Some product run records hold the two selector variables set; an override of this command sets them."
+  },
+  "library_load_proof": {
+   "command": "sha256sum -c libraries.sha256",
+   "bench": false,
+   "source": "The freeze writes libraries.sha256 from the published logic files (utilities/kintsugi/advisor/zeroshot/freeze.py), and the earlier evaluations re-checked the frozen list this way before building from it (KINTSUGI_ZERO_SHOT.md, section 5). No product document describes this step.",
+   "status": "inferred",
+   "note": "Run in the job directory. It checks the frozen logic files only and passes without a built library: which library a timing process loaded is shown by what the setting load_evidence describes, on each side. The result row lists the sha256 of every logic file the zero-shot side was built from."
+  }
+ },
+ "settings": {
+  "initialization": {
+   "value": "trig_float",
+   "source": "Owner instruction for product-style evaluation (\"trig init\"). Every matmul_probset*_bench.yaml under clients/scripts/performance/problems/ sets initialization: trig_float, and geko's bench input defaults to it (utilities/geko/geko/library/library.py). The bench's own default is hpl. The product run records do not store the initialization.",
+   "status": "owner-instruction"
+  },
+  "rotating_buffer": {
+   "value": 512,
+   "source": "TESTING.md, Performance and Benchmarking Testing: rotating: 512 cycles through as many copies of the problem's buffers as fit in 512 MiB, so the timed launches cannot all read a warm data cache. The perf problem sets and geko use 512, and the product run records store 512 on every row examined. Passed as --rotating; the bench's default is 0.",
+   "status": "documented",
+   "note": "This is the data-cache flush. A problem whose buffers fill the budget gets one block, and its addresses do not cycle."
+  },
+  "icache_flush": {
+   "value": false,
+   "flag": "--flush",
+   "source": "No product document or run record states it. The bench's default is off and no perf problem set turns it on; the bench's tuning mode and geko turn it on (clients/bench/src/client.cpp, utilities/geko/geko/library/library.py). The earlier out-of-box evaluation timed both settings and its aggregate changed by under 1 % (KINTSUGI_ZERO_SHOT.md, section 5.3).",
+   "status": "inferred",
+   "note": "--flush invalidates the instruction cache between launches and subtracts the flush kernel's time (clients/bench/README.md)."
+  },
+  "gpu_timer": {
+   "value": false,
+   "flag": "--use_gpu_timer",
+   "source": "The bench's default: the host timer around the timed batch (clients/bench/src/client.cpp). The product run records do not store the timer.",
+   "status": "inferred"
+  },
+  "iterations": {
+   "value": {
+    "target_ms": 100,
+    "overhead_us": 6
+   },
+   "source": "The nightly passes the bench an iteration count carried in its dataset, fixed ahead of time (TESTING.md). The product dashboard documents the rule behind those counts: iterations = ceil(target / (max(compute time, memory time) + overhead)), from the device's peak rate and memory bandwidth. It publishes neither the target nor the overhead: 100 ms and 6 us are inferred from stored product runs, whose timed batches last about 0.1 to 0.24 s and whose counts stop at 16,667 = ceil(100 ms / 6 us) for the 32-bit and 8-bit types.",
+   "status": "inferred",
+   "note": "The rule does not reproduce the product's stored counts exactly, and their counts for the 16-bit types stop at two and three times 16,667. The device limits are the nominal ones Kintsugi holds for the job's architecture (advisor/models.py: a type class without a peak rate there takes an eighth of the 16-bit one), recorded in the plan; a device object in this value (hbm_gbps, peak_tflops by type class) is laid over them. A positive integer instead of the rule fixes the count of every case."
+  },
+  "warmup_iterations": {
+   "value": {
+    "iterations_divided_by": 1
+   },
+   "source": "Untimed launches before the timed batch, passed as --cold_iters (TESTING.md). The perf problem sets set cold_iters equal to iters, except one entry of probset3 with four times as many. The product run records of the architecture the dashboard reports hold as many cold as timed iterations on every row that stores counts.",
+   "status": "documented",
+   "note": "One newer product run on another architecture holds ceil(iterations / 5); whether that follows the architecture or the harness version is not known. Set iterations_divided_by to 5 to reproduce it: the earlier out-of-box evaluation measured both and its aggregate changed by about 0.1 %."
+  },
+  "type_names": {
+   "value": {
+    "storage": {
+     "S": "f32_r",
+     "D": "f64_r",
+     "C": "f32_c",
+     "Z": "f64_c",
+     "H": "f16_r",
+     "B": "bf16_r",
+     "I": "i32_r",
+     "I8": "i8_r",
+     "F8": "f8_r",
+     "B8": "bf8_r",
+     "F8N": "f8_fnuz_r",
+     "B8N": "bf8_fnuz_r"
+    },
+    "compute": {
+     "S": "f32_r",
+     "D": "f64_r",
+     "C": "f32_c",
+     "Z": "f64_c",
+     "I": "i32_r",
+     "X": "xf32_r"
+    }
+   },
+   "source": "hipblaslt-bench's names of TensileLite's types, as its parser reads them: string_to_hip_datatype and string_to_hipblas_computetype (library/src/amd_detail/include/hipblaslt_type_strings.hpp), listed by the --a_type to --compute_type options (clients/bench/src/client.cpp). The real storage names are those of kintsugi/launch.py. X is TF32 math, which the bench takes as the compute type.",
+   "status": "documented",
+   "note": "A type without a name here is refused, never guessed. The parser has no name for a half-precision compute type, and the 4- and 6-bit types need block-scaling options this command does not hold."
+  },
+  "library_dirs": {
+   "value": {
+    "zero-shot": "evaluation/libraries/zero-shot",
+    "baseline": "evaluation/libraries/baseline"
+   },
+   "source": "No product document names a directory. The earlier out-of-box evaluation staged the built library of each side in a directory of its own and timed both with one bench binary, so that only HIPBLASLT_TENSILE_LIBPATH differed (KINTSUGI_ZERO_SHOT.md, section 5.3).",
+   "status": "inferred",
+   "note": "Relative to the job directory, where the commands run. Stage each side's built TensileLite library directory at its path, or override the paths before planning: every planned command holds the directory of its side, and a result row reports the command as planned."
+  },
+  "load_evidence": {
+   "value": "On each side, before its timing: one launch of that side's command with HIPBLASLT_LOG_LEVEL=4, whose log names the directory the library was loaded from (Using HIPBLASLT_TENSILE_LIBPATH=<directory>), and the sha256 of every file in that directory.",
+   "source": "The earlier out-of-box evaluation: every job ran each side once with HIPBLASLT_LOG_LEVEL=4 and recorded the digests of the library directory it staged (KINTSUGI_ZERO_SHOT.md, section 5.3). The line is logged at the info level by library/src/amd_detail/rocblaslt/src/tensile_host.cpp; docs/how-to/use-logging-heuristics.rst describes the levels. No product document describes this step.",
+   "status": "inferred",
+   "note": "Kept with the run's results. The launched SolutionUID of every zero-shot row (uid_capture) shows independently which library served it."
+  },
+  "uid_capture": {
+   "value": "the SolutionUID that --print_kernel_info prints for the launched solution",
+   "source": "clients/bench/src/client.cpp: --print_kernel_info prints the solution, the kernel name, the solution index and the SolutionUID. The earlier evaluations mapped each run's UID to its library.",
+   "status": "documented"
+  },
+  "aggregation": {
+   "value": "geomean",
+   "source": "The product dashboard's relative performance: for each matched shape divide the target's throughput by the reference's, then take the geometric mean. Here that is, per case, the baseline's time over the zero-shot time, each the bench's us column (the timed batch divided by its launch count, TESTING.md), and across the fresh cases the geometric mean with every case weighted equally (KINTSUGI_ZERO_SHOT.md, section 5.1).",
+   "status": "documented"
+  }
+ }
+}

@@ -225,8 +225,10 @@ def test_an_unknown_history_refuses_the_draw(tmp_path, monkeypatch, lost):
 
         def no_record(arch, label, layout, out_dir, *rest):
             record = run(arch, label, layout, out_dir, *rest)
-            if layout == "TT":
-                (tmp_path / driver.slug(label) / f"record_{layout}.json").unlink()
+            if layout == "TT":  # a worker that wrote no record: the freeze refuses a removed one
+                name = f"{driver.slug(label)}/record_{layout}.json"
+                (tmp_path / name).unlink()
+                del record["written"][name]
             return record
 
         fakes.Pool.worker = no_record

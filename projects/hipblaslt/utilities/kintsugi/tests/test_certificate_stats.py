@@ -331,6 +331,9 @@ def _synthesize(monkeypatch, tmp_path, final_regret):
         def choose_mode(self):
             return {"mode": "mac"}
 
+        def open_space(self):  # no generator: no gene space, so no feature seeds and no swap
+            return {}
+
         def make_sizes(self):
             self.train = [_size(i, "sobol") for i in range(8)]
             self.heldout = [_size(100 + i, "heldout") for i in range(40)]

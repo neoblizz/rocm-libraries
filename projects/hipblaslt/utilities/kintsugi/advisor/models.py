@@ -107,6 +107,10 @@ HARDWARE = {
 }
 
 
+# Every ``peak_tflops`` key ``type_class`` returns.
+PEAK_CLASSES = ("f64", "xf32", "i8", "f32", "f16", "f8", "f6", "f4")
+
+
 def type_class(a, b, compute):
     """The ``peak_tflops`` key for these input and compute type characters."""
     if compute == "D" or a == "D":

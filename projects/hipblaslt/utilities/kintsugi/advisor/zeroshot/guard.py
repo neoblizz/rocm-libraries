@@ -19,6 +19,7 @@ knowing; an outside trace of the whole process (``strace -f -e trace=%file``) co
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -86,6 +87,7 @@ class LibraryFree:
         self.started = None
         self.stopped = None
         self.events = 0
+        self.log_sha256 = None  # of the audit file, once the guard has stopped and written it
 
     @classmethod
     def recorded(cls, denied_roots, allowed_roots):
@@ -174,7 +176,7 @@ class LibraryFree:
             _STATE["guard"] = None
             self.stopped = time.time()
         if self.log_path is not None:
-            self.write(self.log_path)
+            self.log_sha256 = self.write(self.log_path)
         return False
 
     def report(self):
@@ -198,10 +200,13 @@ class LibraryFree:
         }
 
     def write(self, path):
+        """Write the audit with every path accessed; return the sha256 of the bytes written."""
         report = self.report()
         report["paths"] = sorted(self.accessed)
+        data = (json.dumps(report, indent=1, sort_keys=True) + "\n").encode()
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")
+        Path(path).write_bytes(data)
+        return hashlib.sha256(data).hexdigest()
 
 
 def _dispatch(event, args):
@@ -241,7 +246,10 @@ _NOTE = re.compile(r"\+\+\+ .* \+\+\+$|--- .* ---$|strace: |> ")
 _EXITED = re.compile(r"\+\+\+ (?:exited with|killed by) ")
 _STRING = r'"((?:[^"\\]|\\.)*)"'
 _FD_PATH = r"(?:<((?:[^>\\]|\\.)*)>)?"  # the fd's path, printed by strace -y
-_RESULT = re.compile(r"\)\s*=\s*(\?|-?\d+|0x[0-9a-fA-F]+)" + _FD_PATH)
+_RESULT = re.compile(r"\s*=\s*(\?|0x[0-9a-fA-F]+|-?\d+)" + _FD_PATH)
+# What can hide or move the end of a call's arguments: a quoted string, the path printed for
+# an fd, a quote that is never closed, a bracket.
+_ARGUMENT = re.compile(r'"(?:[^"\\]|\\.)*"|(?<=[0-9D])<(?:[^>\\]|\\.)*>|["()\[\]{}]')
 _PATH = re.compile(r"\s*" + _STRING + r"(\.\.\.)?")
 _DIRFD = re.compile(r"\s*(AT_FDCWD|-?\d+)" + _FD_PATH + r"\s*,")
 _FD = re.compile(r"\s*(\d+)" + _FD_PATH)
@@ -281,11 +289,27 @@ def _fd_path(text):
 
 
 def _result(text):
-    """``(value, fd path)`` of a call's result (value None for ``?``); None if it has none."""
-    found = None
-    for found in _RESULT.finditer(text):
-        pass
-    if found is None:
+    """``(value, fd path)`` of the result that follows the closing parenthesis of a call's
+    arguments (value None for ``?``). None if the arguments never close, no result follows
+    them, or the fd path strace -y prints after it is cut off: the opened target would go
+    unchecked, whatever the rest of the line says."""
+    depth = 0
+    for part in _ARGUMENT.finditer(text):
+        token = part.group()
+        if token == '"':
+            return None
+        if len(token) > 1:
+            continue
+        if token in "([{":
+            depth += 1
+        elif depth:
+            depth -= 1
+        else:
+            break
+    else:
+        return None
+    found = _RESULT.match(text, part.end()) if token == ")" else None
+    if found is None or (found.group(2) is None and text.startswith("<", found.end())):
         return None
     value = found.group(1)
     if value == "?":
@@ -368,7 +392,8 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
     """Check an ``strace -f -e trace=%file,%process`` log against the guard's rules.
 
     Returns ``{"lines", "events", "paths", "violations", "metadata", "unresolved", "unparsed",
-    "processes", "watched", "status"}``. A violation is an open or exec of a denied path (a
+    "processes", "initial", "watched", "status"}``. A violation is an open or exec of a denied
+    path (a
     directory listing needs an open first): content could have been read. A ``metadata`` entry
     is a stat, access, readlink or similar of a denied path: it reveals that the path exists,
     not what it holds. ``guard`` supplies extra denied roots; without it only the fixed rules
@@ -384,17 +409,26 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
 
     Quoted paths are decoded (octal and ``-xx`` hex escapes). ``unparsed`` lists what could not
     be read: text that is no syscall line, a resumed call without its start, a call without a
-    result, a path call that never resumed (its path is still checked), a path strace cut short
-    or with an unknown escape, a path argument that is not a string. ``status`` is
+    result (none, or one whose fd path is cut off before its ``>``), a path call that never
+    resumed (its path is still checked), a path strace cut short, a path or fd path with an
+    unknown escape, a path argument that is not a string. ``status`` is
     ``violations``, else ``inconclusive`` when anything is unresolved or unparsed or no call was
     read at all, else ``clean``.
 
     ``processes`` maps every pid seen to its ``parent`` (None if no fork of the trace created
     it) and whether it ``exited`` (an exit line or its own exit call); an unprefixed process
-    that later appears with a pid is listed under that pid. ``watched`` maps each path of
-    ``watch`` opened for writing or creation to the pids that did so.
+    that later appears with a pid is listed under that pid. ``initial`` is the pid of the
+    process ``initial_cwd`` was given to (None without a pid prefix). ``watched`` maps each
+    path of ``watch`` opened for writing or creation to the pids that did so.
     """
     rules = guard or LibraryFree()
+    reasons = {}  # a trace repeats its paths, and each check resolves the path's links
+
+    def denied(path):
+        if path not in reasons:
+            reasons[path] = rules.reason(path)
+        return reasons[path]
+
     count, events, unparsed, seen, exited = _trace_events(trace_lines)
 
     # Parent of each child pid, so a child seen before its parent's clone returns inherits.
@@ -408,20 +442,25 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
     claimed = []  # the first pid with no known parent is the initial process
 
     def proc(pid):
-        if pid in procs:
-            return procs[pid]
-        if pid in parents:
-            parent, share_fs, share_files = parents[pid]
-            fs, files = proc(parent) if parent != pid else ({"cwd": None}, {})
-            fs = fs if share_fs else dict(fs)
-            files = files if share_files else dict(files)
-            state = (fs, files)
-        elif not claimed:
-            claimed.append(pid)
-            state = procs[None]
-        else:
-            state = ({"cwd": None}, {})  # unknown origin: unknown cwd
-        procs[pid] = state
+        # Up to a process whose state is known; a trace can give an ancestry that loops.
+        children = []
+        while pid not in procs and pid in parents and parents[pid][0] not in (pid, *children):
+            children.append(pid)
+            pid = parents[pid][0]
+        if pid not in procs:
+            if pid not in parents and not claimed:
+                claimed.append(pid)
+                procs[pid] = procs[None]
+            else:
+                procs[pid] = ({"cwd": None}, {})  # unknown origin: unknown cwd
+        state = procs[pid]
+        for child in reversed(children):
+            fs, files = state
+            _, share_fs, share_files = parents[child]
+            state = procs[child] = (
+                fs if share_fs else dict(fs),
+                files if share_files else dict(files),
+            )
         return state
 
     watching = {os.path.normpath(os.fspath(path)): set() for path in watch}
@@ -471,6 +510,8 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
             continue
         opened = call in _OPENS and value is not None and value >= 0
         target = _fd_path(fd_path) if opened else None
+        if opened and fd_path and _unescape(fd_path) is None:
+            unparsed.append({"line": raw[:400], "why": f"{call}: unknown escape in the fd path"})
         if os.path.isabs(path):
             resolved = os.path.normpath(path)
         elif base is not None:
@@ -485,7 +526,7 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
         reason = None
         if resolved is not None:
             paths.add(resolved)
-            reason = rules.reason(resolved)
+            reason = denied(resolved)
             if reason:
                 entry = {"call": call, "line": raw[:400], "path": resolved, "reason": reason}
                 (violations if call in _READS else metadata).append(entry)
@@ -494,7 +535,7 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
         elif opened:
             if target and target != resolved:
                 paths.add(target)
-                behind = None if reason else rules.reason(target)
+                behind = None if reason else denied(target)
                 if behind:
                     entry = {"call": call, "line": raw[:400], "path": target, "reason": behind}
                     violations.append(dict(entry, via=resolved or path))
@@ -531,6 +572,7 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
         "unresolved": unresolved,
         "unparsed": unparsed,
         "processes": processes,
+        "initial": claimed[0] if claimed else None,
         "watched": {
             path: sorted({named(pid) for pid in pids}, key=lambda pid: (pid is not None, pid or 0))
             for path, pids in watching.items()
