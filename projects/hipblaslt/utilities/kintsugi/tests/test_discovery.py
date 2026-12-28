@@ -775,48 +775,65 @@ def test_a_build_whose_variants_cannot_be_probed_writes_no_library(
 # --- the MCP server --------------------------------------------------------------------------
 
 
-def test_a_job_poll_is_answered_while_every_call_thread_is_taken(tmp_path, monkeypatch):
+class Replies:
+    """The server's output stream: every reply, decoded, in the order it was sent."""
+
+    def __init__(self):
+        self.replies = []
+
+    def write(self, data):
+        self.replies.append(json.loads(data))
+
+    def flush(self):
+        pass
+
+    def answered(self, identifier):
+        return any(isinstance(r, dict) and r["id"] == identifier for r in self.replies)
+
+
+def tool_call(identifier, name, **arguments):
+    params = {"name": name, "arguments": arguments}
+    return {"jsonrpc": "2.0", "id": identifier, "method": "tools/call", "params": params}
+
+
+def line(message):
+    return json.dumps(message).encode() + b"\n"
+
+
+def blocking_server(tmp_path, monkeypatch, version="2025-06-18"):
+    """``(server, finished job, taken, release)``: its parse tool blocks until ``release`` is
+    set, as a caller waiting for a discovery does, and notes each call in ``taken``."""
     server = server_module.Server(tmp_path)
-    hello = {"protocolVersion": "2025-06-18", "capabilities": {}}
+    hello = {"protocolVersion": version, "capabilities": {}}
     hello["clientInfo"] = {"name": "test", "version": "1"}
     server.handle({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": hello})
     job = server.jobs.start("test", lambda job: {"answer": 42}, wait=PATIENCE)
     taken, release, real = [], threading.Event(), server.handlers.call
 
     def call(name, arguments, listener=None):
-        if name == "kintsugi_parse_request":  # stands for callers waiting for one discovery
+        if name == "kintsugi_parse_request":
             taken.append(1)
             assert release.wait(PATIENCE)
             return {"ready": False}
         return real(name, arguments, listener)
 
     monkeypatch.setattr(server.handlers, "call", call)
+    return server, job, taken, release
 
-    class Output:
-        def __init__(self):
-            self.replies = []
 
-        def write(self, data):
-            self.replies.append(json.loads(data))
-
-        def flush(self):
-            pass
-
-    output = Output()
-
-    def line(identifier, name, **arguments):
-        params = {"name": name, "arguments": arguments}
-        request = {"jsonrpc": "2.0", "id": identifier, "method": "tools/call", "params": params}
-        return json.dumps(request).encode() + b"\n"
+def test_a_job_poll_is_answered_while_every_call_thread_is_taken(tmp_path, monkeypatch):
+    server, job, taken, release = blocking_server(tmp_path, monkeypatch)
+    output = Replies()
 
     def requests():
         for index in range(server_module.MAX_WORKERS):
-            yield line(index + 1, "kintsugi_parse_request", description="x")
+            yield line(tool_call(index + 1, "kintsugi_parse_request", description="x"))
         until(lambda: len(taken) == server_module.MAX_WORKERS)
-        yield line(100, "kintsugi_job", job_id=job.id)
-        yield line(101, "kintsugi_job", job_id=job.id, wait_seconds=1)  # waits: needs a thread
-        until(lambda: any(reply["id"] == 100 for reply in output.replies))
-        yield line(102, "kintsugi_job", job_id="unknown")
+        yield line(tool_call(100, "kintsugi_job", job_id=job.id))
+        # a poll that waits needs a call thread
+        yield line(tool_call(101, "kintsugi_job", job_id=job.id, wait_seconds=1))
+        until(lambda: output.answered(100))
+        yield line(tool_call(102, "kintsugi_job", job_id="unknown"))
         release.set()
 
     server.serve(requests(), output)
@@ -826,6 +843,30 @@ def test_a_job_poll_is_answered_while_every_call_thread_is_taken(tmp_path, monke
     assert poll["structuredContent"]["state"] == "succeeded" and not poll.get("isError")
     assert poll["structuredContent"]["result"] == {"answer": 42}
     assert output.replies[1]["result"]["isError"]
+
+
+def test_a_job_poll_is_answered_while_a_batch_holds_a_long_call(tmp_path, monkeypatch):
+    server, job, taken, release = blocking_server(tmp_path, monkeypatch, "2025-03-26")
+    output = Replies()
+    batch = [
+        tool_call(1, "kintsugi_parse_request", description="x"),
+        tool_call(2, "kintsugi_job", job_id=job.id),
+    ]
+
+    def requests():
+        yield line(batch)
+        until(lambda: len(taken) == 1)
+        yield line(tool_call(100, "kintsugi_job", job_id=job.id))
+        until(lambda: output.answered(100))
+        yield line([tool_call(3, "kintsugi_job", job_id=job.id)])  # nothing in it can block
+        release.set()
+
+    server.serve(requests(), output)
+    first, quick, slow = output.replies
+    assert first["id"] == 100 and first["result"]["structuredContent"]["state"] == "succeeded"
+    assert [reply["id"] for reply in quick] == [3]  # answered by the reader, before the release
+    assert [reply["id"] for reply in slow] == [1, 2]  # still one reply for the batch
+    assert slow[1]["result"]["structuredContent"]["result"] == {"answer": 42}
 
 
 # --- the real generator ----------------------------------------------------------------------
