@@ -25,7 +25,6 @@ TILES = [1, 9, 2, 14, 3, 6, 20, 5, 11, 4, 8, 17, 0, 13, 7, 12, 10, 15, 16, 19, 1
 def every_request(monkeypatch):
     """Split every request, in blocks of about forty pairs."""
     monkeypatch.setattr(score_helpers, "SPLIT_PAIRS", 0)
-    monkeypatch.setattr(score_helpers, "SPLIT_TRIALS", 0)
     monkeypatch.setattr(score_helpers, "MIN_BLOCK_PAIRS", 40)
 
 
@@ -217,7 +216,7 @@ def test_small_steps_are_replayed_in_process(monkeypatch):
     blocks = mapped(monkeypatch)
     pool = helpers.HelperPool(1)
     try:
-        assert len(TILES) * 60 < score_helpers.SPLIT_TRIALS
+        assert len(TILES) * 60 < score_helpers.SPLIT_PAIRS
         found = fallback(pool)
     finally:
         assert pool.close()["helpers"] == []

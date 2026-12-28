@@ -30,17 +30,16 @@ import numpy as np
 
 from .scoring import runtime_pick
 
-# Requests below this many (kernel, size) pairs are scored in the library's process. Measured
-# with 1, 3 and 7 helpers on one MI and one MAC library (8 and 11 microseconds a pair in
-# process): helpers were faster for every request from 3,000 pairs up and slower below 1,000,
-# where sending the request's sizes and kernels (about a millisecond) is not paid back.
+# A request of fewer (kernel, size) pairs, or a greedy step of fewer (trial, size) pairs, stays
+# in the library's process. Measured with 1, 3 and 7 helpers on one MI and one MAC library (8
+# and 11 microseconds a pair in process, 3 to 7 a trial pair): helpers were faster for every
+# request from 3,000 pairs up and slower below 1,000, where sending the request's sizes and
+# kernels (about a millisecond) is not paid back.
 SPLIT_PAIRS = 4_000
 # A block is about this many pairs, less when that leaves a worker fewer than BLOCKS_PER_WORKER.
 BLOCK_PAIRS = 16_000
 MIN_BLOCK_PAIRS = 1_000
 BLOCKS_PER_WORKER = 4
-# A greedy step with fewer (trial, size) pairs than this is replayed in the library's process.
-SPLIT_TRIALS = 20_000
 # What a scoring method reads of its synthesis. A helper's stand-in has these and a scorer.
 VIEW = ("arch", "mode", "logic_type", "types", "device", "roofline")
 _PROTOCOL = pickle.HIGHEST_PROTOCOL
@@ -177,7 +176,7 @@ class Trials:
     def served(self, chosen, candidates):
         """``served`` of ``chosen + [candidate]`` for each candidate, in the candidates' order."""
         sizes = self.efficiency.shape[1]
-        if self.pool is None or len(candidates) < 2 or len(candidates) * sizes < SPLIT_TRIALS:
+        if self.pool is None or len(candidates) < 2 or len(candidates) * sizes < SPLIT_PAIRS:
             return (served(self.order, self.efficiency, chosen + [c]) for c in candidates)
         if not self._installed:
             self.pool.install(

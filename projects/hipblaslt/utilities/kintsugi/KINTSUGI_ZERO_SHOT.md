@@ -152,7 +152,8 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 |---|---|
 | `coverage.py` | Enumerates candidate problem types and layouts, gives verdicts, variants, job loading, the gate and a CLI |
 | `oracle.py` | TensileLite as the legality oracle: genome → derived `Solution` → in-process codegen (and assembly in coverage probes). Also problem types, logic writing, `DeviceNames`, and `logic_check` (the build's own check) |
-| `helpers.py` | Optional helper processes of one library (`HelperPool`): they derive candidates beside the library's process, each under the library's guard rules with an audit of its own |
+| `helpers.py` | Optional helper processes of one library (`HelperPool`): they derive candidates and score beside the library's process, each under the library's guard rules with an audit of its own |
+| `score_helpers.py` | Scoring on those helpers: `Synthesis._utility` in blocks of whole kernels for large requests, and the trial sets of a MAC fallback selection step side by side |
 | `synth.py` | One (arch, type, layout) synthesis: epilogue probe, mode, sizes, seeds, MAP-Elites, frontier, selection, hole loop, write |
 | `scoring.py` | Origami latency (`RuntimeScorer`), size predicates (`admits`), runtime order replay (`runtime_order`, `runtime_pick`), `probe_native` |
 | `shapes.py` | Log-space Sobol and Halton samples, boundary strata, regime labels, dedupe and exclusion |
@@ -338,8 +339,8 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
 - `printExit` (`SystemExit`) inside codegen is caught: it once killed an fp64 worker with exit 255.
 
 **Helper processes (optional).** `build_all(helpers=N)` and the driver's `--helpers N` give each library
-N helper processes (`helpers.HelperPool`) that derive candidates beside the library's own process, so a
-library runs on N + 1 processes. The default, 0, derives everything in the library's process.
+N helper processes (`helpers.HelperPool`) that derive candidates and score beside the library's own
+process, so a library runs on N + 1 processes. The default, 0, does everything in the library's process.
 
 - The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
   (`Oracle.use_helpers`). Those probes and always-on attachment (§8.1) use oracles of their own and stay
@@ -351,6 +352,19 @@ library runs on N + 1 processes. The default, 0, derives everything in the libra
   digest and `generator_derivations` stay with the library's process, so the record and the logic file
   do not depend on N. `tests/test_helpers.py` checks that on a stub generator and on one MI and one MAC
   library.
+- The helpers also score (`score_helpers.py`). `Synthesis._utility` cuts a request of at least 4,000
+  (kernel, size) pairs into blocks of whole kernels. The helpers and the library's process score the
+  blocks with the same method, and the rows are stacked in the request's order. The sizes, the kernels'
+  derived states and the scoring state go to each helper once per request; a block is two row numbers,
+  and at most two blocks per helper are in flight. Each block returns its refusal counts and scorer
+  calls, which the library's process adds in block order, so `refusals_top` and `origami_calls` do not
+  depend on N. Smaller requests stay in process: measured on one MI and one MAC library, helpers were
+  faster from 3,000 pairs up and slower below 1,000. A helper loads the scorer module itself and fails
+  its request if that is not the library's module.
+- A MAC library's fallback selection (`choose_fallback`) compares one trial set per open kernel in each
+  greedy step. The trial sets of a step of at least 4,000 (trial, size) pairs are computed side by side
+  and then compared in the kernels' order, so the kernel a step picks does not depend on N.
+  `tests/test_score_helpers.py` checks both on a stub scorer and on one MI and one MAC library.
 - Each helper runs under `LibraryFree` with the library's rules and writes
   `audit/<type>_<layout>.helper-<n>.json`. The library's `library_free_audit` lists every helper's exit
   code and audit, and is library-free only if all of them are clean. A helper that died or left no clean
@@ -1916,6 +1930,7 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
     `artifact_problem`, `report`, `main`;
   - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
   - `helpers.py`: `HelperPool` (`install`, `map`, `close`), `fold`;
+  - `score_helpers.py`: `split`, `utility`, `Trials`, `SPLIT_PAIRS`;
   - `synth.py`: `DEFAULT_TARGETS`, genes, `choose_mode`, `make_sizes`, `map_elites`, `choose`,
     `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;
   - `always_on.py`: `parse`, `merge`, `from_cli`, `pin`, `check_pins`, `evidence`, `plan`, `attach`,
