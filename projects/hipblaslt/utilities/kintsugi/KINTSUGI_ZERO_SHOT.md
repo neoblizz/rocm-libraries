@@ -416,11 +416,12 @@ these verdicts from `mx.base_probe`.
 
 *Scoring evidence.* A latency alone does not show that the scorer scored the MX kernel. An MX case
 passes scoring only when the scorer build reports the case's block sizes among the inputs it hands the
-model (`scoring.capability(arch, problem_type)["mx"]["scorer_inputs"]`). A build without that report, or
+model (`scoring.capability(arch, problem_type)["mx"]["ranking_inputs"]`). A build without that report, or
 one whose inputs carry other blocks, leaves the case a gap, and the stage keeps the latency `rank_latency`
-returns with and without the blocks. The report's `runtime_ranking_inputs` (the runtime's own ranking is
-given zero blocks) and `not_modelled` entries are kept in the stage evidence. The verdict changes by
-itself when the scorer build changes.
+returns with and without the blocks. The report's `read_by_the_score` (whether the latency changes with
+each block) and `not_modelled` entries are kept in the stage evidence: a block the ranking is given
+and the model does not cost is reported there, not hidden. The verdict changes by itself when the
+scorer build changes.
 
 *Generation.* A served case has a plan (`mx.plan`): its problem fields, the pinned parameters (the rules
 and the kernel scale format), the instruction and probe kernel that passed, and the size lattice its

@@ -1303,7 +1303,9 @@ def represented(arch, logic_type):
     evidence = {key: report.get(key) for key in ("status", "reason", "types", "mx")}
     if report.get("status") != "scoreable":
         return False, dict(evidence, reason=f"the scorer's own report: {report.get('reason')}")
-    inputs = (report.get("mx") or {}).get("scorer_inputs") or {}
+    listed = report.get("mx") or {}
+    # What the ranking is given: ``ranking_inputs``, or ``scorer_inputs`` in an older report.
+    inputs = listed.get("ranking_inputs") or listed.get("scorer_inputs") or {}
     carried = {
         "MXBlockA": inputs.get("a_mx_block_size", 0),
         "MXBlockB": inputs.get("b_mx_block_size", 0),

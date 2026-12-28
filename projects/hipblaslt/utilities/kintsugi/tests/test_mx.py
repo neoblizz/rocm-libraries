@@ -368,8 +368,10 @@ def capability(status="scoreable", blocks=(32, 32)):
             "reason": "" if status == "scoreable" else "no Origami type for it",
             "types": {"a": "Float8", "b": "Float8"},
             "mx": {
-                "scorer_inputs": {"a_mx_block_size": blocks[0], "b_mx_block_size": blocks[1]},
-                "runtime_ranking_inputs": {"a_mx_block_size": 0, "b_mx_block_size": 0},
+                "blocks": {"MXBlockA": 32, "MXBlockB": 32},
+                "ranking_inputs": {"a_mx_block_size": blocks[0], "b_mx_block_size": blocks[1]},
+                "read_by_the_score": {"MXBlockA": False, "MXBlockB": False},
+                "not_modelled": {"MXBlockA": "given to the ranking, but not costed"},
             },
         }
 
@@ -384,8 +386,15 @@ def test_mx_scoring_needs_the_scorer_to_show_that_it_takes_the_blocks(monkeypatc
     assert mx.represented("gfx950", unscaled) == (True, None)
     monkeypatch.setattr(scoring, "capability", capability(), raising=False)
     ok, evidence = mx.represented("gfx950", scaled)
-    assert ok and evidence["mx"]["scorer_inputs"]["a_mx_block_size"] == 32
-    assert evidence["mx"]["runtime_ranking_inputs"]["a_mx_block_size"] == 0
+    assert ok and evidence["mx"]["ranking_inputs"]["a_mx_block_size"] == 32
+    # What the model does with a block it is given stays in the evidence.
+    assert evidence["mx"]["read_by_the_score"] == {"MXBlockA": False, "MXBlockB": False}
+    assert "MXBlockA" in evidence["mx"]["not_modelled"]
+    older = {"status": "scoreable", "mx": {"scorer_inputs": {"a_mx_block_size": 32}}}
+    monkeypatch.setattr(scoring, "capability", lambda arch, problem_type: older, raising=False)
+    ok, evidence = mx.represented("gfx950", {"MXBlockA": 32, "MXBlockB": 0})
+    assert ok and evidence["mx"]["scorer_inputs"] == {"a_mx_block_size": 32}
+    monkeypatch.setattr(scoring, "capability", capability(), raising=False)
     # A build that takes the problem type and drops its blocks on the way to the model.
     monkeypatch.setattr(scoring, "capability", capability(blocks=(0, 0)), raising=False)
     ok, evidence = mx.represented("gfx950", scaled)
@@ -435,7 +444,7 @@ def test_gfx950_preswizzled_e8_32_fp8_is_served_only_with_scoring_evidence(
     monkeypatch.setattr(scoring, "capability", capability(), raising=False)
     found, stage = stages("gfx950", wanted)
     assert found["status"] == "served" and found["stage"] is None, found["reason"]
-    assert stage["scoring"]["capability"]["mx"]["scorer_inputs"]["b_mx_block_size"] == 32
+    assert stage["scoring"]["capability"]["mx"]["ranking_inputs"]["b_mx_block_size"] == 32
     assert mx.plan("gfx950", wanted)["case"] == mx.case_id(wanted)
 
 
