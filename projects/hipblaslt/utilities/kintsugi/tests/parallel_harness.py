@@ -22,7 +22,6 @@ import json
 import multiprocessing
 import os
 import random
-import re
 import time
 import types
 from concurrent.futures import ProcessPoolExecutor
@@ -30,7 +29,7 @@ from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 from kintsugi.advisor import library as advisor_library
-from kintsugi.advisor.zeroshot import driver
+from kintsugi.advisor.zeroshot import driver, freeze
 from kintsugi.advisor.zeroshot import oracle as oracle_module
 from kintsugi.advisor.zeroshot import stages as stages_module
 from kintsugi.advisor.zeroshot import synth
@@ -359,7 +358,6 @@ def build(directory, workers, completions=None):
 
 # --- comparison ----------------------------------------------------------------------------
 
-UID = re.compile(r"SolutionUID: '[^']*'")
 # What may differ between two runs of one request, by where it is: times, process details, and
 # solution UIDs with the hashes computed over bytes that hold them. "*" is any key or index.
 VOLATILE = (
@@ -424,7 +422,7 @@ def _bound_uids(root):
         logic = Path(record["logic_file"])
         if not logic.is_file():  # withdrawn by the driver after a missing or failed audit
             logic = root / "withdrawn-audit" / logic.name
-        in_file = [m.split("'")[1] for m in UID.findall(logic.read_text())]
+        in_file = freeze._solution_uids(logic)  # parsed as the freeze does, in any YAML style
         assert listed == in_file, f"{path}: the record's UIDs are not its logic file's"
         for uid in listed:
             assert uid not in seen, f"solution UID {uid} is in {seen[uid]} and {path}"
@@ -451,7 +449,10 @@ def comparable(result):
         if path.suffix == ".json":
             found[name] = _masked(json.loads(path.read_text()), str(root), (name,))
         elif path.suffix in (".yaml", ".yml"):
-            found[name] = UID.sub("SolutionUID: <volatile>", path.read_text())
+            text = path.read_text()
+            for uid in freeze._solution_uids(path):
+                text = text.replace(str(uid), "<volatile>")
+            found[name] = text
         elif name not in ("FROZEN", "libraries.sha256"):  # hashes over the UIDs
             found[name] = path.read_text()
     found["audits"] = sorted(p.name for p in (root / "audit").glob("*.json"))
