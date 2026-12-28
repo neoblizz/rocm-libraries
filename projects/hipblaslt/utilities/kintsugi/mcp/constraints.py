@@ -307,7 +307,7 @@ class Selection:
         if any(value is not False for value in self.problem.values()):
             try:
                 catalog = self._catalog(served)
-            except (KeyError, ValueError, RuntimeError, ImportError) as error:
+            except (LookupError, ValueError, RuntimeError, ImportError, OSError) as error:
                 return [], [], {}, f"the build cannot list its variants ({error})"
         near = []
         for group in (catalog or {"classes": {}})["classes"].values():
@@ -411,7 +411,7 @@ class Selection:
         if self.named and served:
             try:
                 reason = self._named_reason(served)
-            except (KeyError, ValueError, RuntimeError, ImportError) as error:
+            except (LookupError, ValueError, RuntimeError, ImportError, OSError) as error:
                 reason = f"the build cannot list its variants ({error})"
             if reason:
                 return self._excluded(reason)

@@ -1316,6 +1316,9 @@ def from_arguments(arguments, *, zero_shot=False, properties=()):
         if arguments.get(key) is not None:
             setattr(request, key, arguments[key])
             request.stated.append(key)
+    if zero_shot and request.mode is None and request.no_gpu:
+        # Ruling out a GPU names no mode: it is the CPU mode only when no field names one.
+        request.mode = "analytical"
     if request.arch is not None:
         request.arch = str(request.arch).lower()
     if request.compute_units is not None and (
