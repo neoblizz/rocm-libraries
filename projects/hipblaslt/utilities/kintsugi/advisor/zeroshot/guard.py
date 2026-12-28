@@ -30,7 +30,7 @@ from pathlib import Path
 # Path fragments that identify an existing kernel library, wherever it is.
 DENIED_FRAGMENTS = (
     "/Tensile/Logic/",  # the shipped logic tree of any checkout, build or install
-    "/kintsugi-mcp-eval/",  # the 2026-12-25 MCP evaluation: its libraries and results
+    "/kintsugi-mcp-eval/",  # MCP evaluation outputs: libraries and results
     "/hipblaslt/library/",  # installed hipBLASLt kernel libraries (lib/hipblaslt/library)
 )
 # File names of installed or built kernel libraries.

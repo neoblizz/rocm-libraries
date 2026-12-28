@@ -96,7 +96,6 @@ def test_candidates_are_tensilelite_typed_gemm_table_and_tf32():
     assert {key[:4] for key in keys} == set(table)
     assert len(candidates) == len(table) + 1  # fp32 with TF32 math
     assert ("S", "S", "S", "S", "X") in keys
-    # the type Executive Dashboard V9 measured and run 8 never enumerated
     assert candidates["f8->bf16/f32"]["fields"] == dict(
         DataType="F8", DestDataType="B", ComputeDataType="S", HighPrecisionAccumulate=True
     )
