@@ -22,6 +22,7 @@ ROOTS = {"kintsugi": UTILITIES, "tensilelite": TENSILELITE}
 
 # TensileLite modules outside tensilelite.Kintsugi that utilities/kintsugi imports.
 INTERNAL_MODULES = {
+    "tensilelite.Activation",
     "tensilelite.BenchmarkProblems",
     "tensilelite.BenchmarkStructs",
     "tensilelite.Common.Architectures",
