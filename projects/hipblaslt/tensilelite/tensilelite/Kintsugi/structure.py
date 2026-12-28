@@ -38,11 +38,12 @@ from .legality import UnsupportedIncumbent, _value, bypass_reason, require_check
 from .logic_loader import _load_with_metadata
 from .parameters import tunable_parameters
 from .planner import _problem_state, _source
-from .schema import digest
+from .schema import SOLUTION_SCHEME, STRUCTURE_SCHEMA, digest
 from .space.rules import raised_by_rule
+from .space.schema import RAISED
 
-SCHEMA = "kintsugi.structure/1"
-ID_SCHEME = "logic-solution-v1"
+SCHEMA = STRUCTURE_SCHEMA
+ID_SCHEME = SOLUTION_SCHEME
 TABLE = Path(__file__).with_name("structural_parameters.json")
 TABLE_SCHEMA = "kintsugi.structural-parameters/1"
 NEIGHBORS = ("adjacent", "registry", "scale", "wave_tile", "wave_group", "none")
@@ -55,8 +56,6 @@ CONSTRUCTED = ("ProblemType", "ISA", "CodeObjectVersion", "CUCount", "DeviceName
 UNEXPLAINED = "TensileLite invalidated the solution"
 # How a request is refused that derives, but whose patch the logic file cannot hold.
 UNSETTLED = "The fields this edit stores do not load as derived"
-# How a failure the generator did not attribute to a rule begins: never a refusal.
-RAISED = "TensileLite raised "
 # The matrix-instruction family: the instruction, the geometry it converts to and the keys
 # the conversion writes. The generator decides them together, so a release never frees one.
 MI_FAMILY = frozenset(newMIValidParameters)

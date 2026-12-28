@@ -41,8 +41,9 @@ such as StreamK=3 are set on every candidate before legality and Origami ranking
 that refuses one fails; post_selection epilogue patterns ('shipped' = all) are attached to the
 selected kernels where shipped logic carries them for the type and TensileLite accepts every
 selected kernel with them; the rest are reported as refused, never forced. Asking for a scaled
-variant (scale_ab) is different from attaching scaling: the variant is never served, but
-post_selection UseScaleAB/UseScaleCD attach scaling support to the base type's library where the
+variant (scale_ab) is different from attaching scaling: the variant is a form with a library
+of its own, built only when the build names it in variants, while post_selection
+UseScaleAB/UseScaleCD attach scaling support to the base type's library where the
 target's shipped logic has it. BiasDataTypeList needs UseBias. Example: kintsugi_build_library
 {"description": "fp8 NN on gfx1201", "always_on": {"in_process": {"StreamK": 3},
 "post_selection": ["Activation", "UseBias", "BiasDataTypeList", "UseScaleAB"]}}.
@@ -56,8 +57,11 @@ mode 'gpu'.
 Zero-shot coverage: the data types of a zero-shot library are not chosen by the agent.
 kintsugi_type_coverage enumerates every GEMM problem type of the target from TensileLite's typed-GEMM
 table (inputs, output, compute, TF32 math; every layout) with a verdict for each: served, gap,
-inconclusive, excluded or error, with the reason. Scaled-variant, MX and converted-input
-requests are never served by a zero-shot library (always_on can still attach scaling support).
+inconclusive, excluded or error, with the reason. A scaled, converted-input, swizzled, AmaxD,
+grouped, aux or gradient request is a form on top of a type: a zero-shot build serves the forms
+its variants name (kintsugi_type_coverage with variants lists those with a kernel on the
+target), and always_on can still attach scaling support to a base library. MX forms wait for
+the MX stage report.
 
 Zero-shot sequence (library-free servers). Each step is done or checked by the server; a step
 whose precondition fails is refused, never skipped:
@@ -344,6 +348,16 @@ TOOLS = [
                     "the size's roofline",
                 },
                 "always_on": _always_on_schema(),
+                "variants": {
+                    "description": "Zero-shot builds: the forms to build beside the base "
+                    "types, 'all' or a list of class names (scale, conversion, swizzle, amax, "
+                    "grouped, aux, gradient, ...) and form names (UseScaleAB=Scalar); "
+                    "kintsugi_type_coverage with variants lists what the target supports",
+                    "oneOf": [
+                        {"type": "string", "enum": ["all"]},
+                        {"type": "array", "items": {"type": "string"}},
+                    ],
+                },
                 **WAIT,
             }
         ),
@@ -356,8 +370,9 @@ TOOLS = [
         "synthesize it), inconclusive (the probe could not decide), error or excluded (with the "
         "reason). With job_id, gate that zero-shot job: every served (type, layout) needs an "
         "accepted library. 'passes' is false on any gap, inconclusive verdict, probe error or "
-        "uncovered library. With variants, also the scaled, MX and converted-input variants "
-        "(informational: zero-shot libraries never serve them). Give arch, job_id or both. "
+        "uncovered library. With variants, also the forms on top of each type (scaled, "
+        "converted, swizzled, AmaxD, grouped, aux, gradient), each with a verdict and a reason "
+        "per layout; a job that names forms is gated on them too. Give arch, job_id or both. "
         "Reads no logic file.",
         "inputSchema": {
             "type": "object",
@@ -1219,6 +1234,10 @@ class Handlers:
             raise InvalidArguments(
                 "always_on applies to zero-shot synthesis: start the server with --library-free"
             )
+        if arguments.get("variants") and not self._library_free():
+            raise InvalidArguments(
+                "variants applies to zero-shot synthesis: start the server with --library-free"
+            )
         request = self._request(arguments, mode="library")
         if self._library_free():
             # Before the normal-mode answers: those echo a pool, a target and a budget.
@@ -1266,8 +1285,14 @@ class Handlers:
         # From here, not from the job's start: types are enumerated before the job is admitted.
         stages = stages_module.Stages("request")
         settings = self._always_on(arguments)
+        try:
+            variants = coverage.form_selection(arguments.get("variants"))
+        except ValueError as error:
+            raise InvalidArguments(str(error)) from None
         refused = request.questions + _zero_shot_refusals(request, arguments)
         effective = _effective_request(request, arguments, settings)
+        if variants:
+            effective = dict(effective, variants=variants)
         if refused:
             return {"needs_input": refused, "effective_request": effective}
         try:
@@ -1320,6 +1345,7 @@ class Handlers:
                 stages=stages,
                 attestation=getattr(self.server, "session_attestation", None),
                 request=effective,  # sealed in the job record, with the scope's types
+                variants=variants,
             )
             result["zero_shot_native"] = native
             result["assumptions"] = request.assumptions
@@ -1332,7 +1358,7 @@ class Handlers:
         from ..advisor.zeroshot import coverage
 
         arch = arguments.get("arch")
-        libraries = types = out_dir = None
+        libraries = types = out_dir = forms = None
         notes = []
         if not arch and not arguments.get("job_id"):
             raise InvalidArguments("give arch, job_id or both")
@@ -1349,6 +1375,8 @@ class Handlers:
                     raise InvalidArguments(f"job {arguments['job_id']} is for {result.get('arch')}")
                 arch = result.get("arch")
                 libraries, types, out_dir, notes = coverage.load_job(result)
+                forms = coverage.job_forms(result)
+            probed = arguments.get("variants") or forms
             return coverage.report(
                 arch,
                 libraries=libraries,
@@ -1356,7 +1384,8 @@ class Handlers:
                 out_dir=out_dir,
                 notes=notes,
                 always_on=result.get("always_on") if arguments.get("job_id") else None,
-                variant_list=coverage.variant_rows(arch) if arguments.get("variants") else None,
+                variant_list=coverage.variant_rows(arch) if probed else None,
+                forms=forms,
             )
         except coverage.CoverageError as error:
             raise InvalidArguments(str(error)) from None

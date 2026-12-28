@@ -12,6 +12,7 @@ import sys
 from pathlib import Path, PurePosixPath
 from tempfile import NamedTemporaryFile
 
+from tensilelite.Kintsugi import schema as planner
 from tensilelite.Kintsugi.parameters import tunable_parameters
 
 
@@ -46,9 +47,8 @@ def _float(text):
 
 
 def encode(value):
-    """Use the same canonical bytes as TensileLite, including the final newline."""
-    text = json.dumps(value, allow_nan=False, ensure_ascii=False, sort_keys=True, indent=2)
-    return (text + "\n").encode("utf-8")
+    """TensileLite's canonical JSON as bytes, including the final newline."""
+    return planner.canonical_json(value).encode("utf-8")
 
 
 def sha256(data):
@@ -105,11 +105,9 @@ def finite(value):
 def edit_id(edit, source):
     """Identify a logical edit. The full plan hash binds its supporting evidence."""
     fields(source, "edit_id_scheme logic_sha256")
-    require(source["edit_id_scheme"] == "logic-row-v1", "unknown edit ID scheme")
-    names = "exact_index solution_index param from to"
-    fields(edit, names)
-    identity = {name: edit[name] for name in names.split()}
-    return sha256(encode(dict(identity, logic_sha256=source["logic_sha256"])))
+    require(source["edit_id_scheme"] == planner.ROW_SCHEME, "unknown edit ID scheme")
+    fields(edit, "exact_index solution_index param from to")
+    return planner.edit_id(source["logic_sha256"], edit)
 
 
 def _validate_source(source):
@@ -118,7 +116,7 @@ def _validate_source(source):
         "logic_file logic_sha256 tensilelite_git tensilelite_dirty library_type legality_scope "
         "edit_id_scheme",
     )
-    require(source["edit_id_scheme"] == "logic-row-v1", "unknown edit ID scheme")
+    require(source["edit_id_scheme"] == planner.ROW_SCHEME, "unknown edit ID scheme")
     require(type(source["tensilelite_dirty"]) is bool, "invalid planner dirty flag")
     for name in ("library_type", "legality_scope"):
         require(isinstance(source[name], str) and source[name], f"invalid {name}")
