@@ -794,6 +794,27 @@ RULES = (
         "swizzling requires DirectToVgpr",
     ),
     Rule(
+        "narrow-lds-transpose",
+        r"FP4 requires LDSTrInst == True",
+        {"LDSTrInst": True},
+        "SolutionStructs/Solution.py",
+        "Currently FP4 requires LDSTrInst == True for UnrolledMajorLDSA == False",
+    ),
+    Rule(
+        "lds-pad",
+        r"TDM requires LdsBlockSizePerPad([AB]) != 0 when LdsPad[AB] != 0",
+        lambda found: {f"LdsPad{found[1]}": 0},
+        "SolutionStructs/Solution.py",
+        "TDM requires LdsBlockSizePerPad",
+    ),
+    Rule(
+        "transposed-read-width",
+        r"requires lrvw[AB] == (\d+) for",
+        lambda found: {"LocalReadVectorWidth": int(found[1])},
+        "SolutionStructs/Solution.py",
+        "gfx1250 requires lrvwA == {maxLRVWA} for datatype",
+    ),
+    Rule(
         "local-read-width",
         r"LocalReadVectorWidth < MIInputPerThread (\d+)",
         lambda found: {"LocalReadVectorWidth": int(found[1])},
@@ -838,6 +859,18 @@ REFUSALS = (
         "writer",
         "KernelWriterAssembly.py",
         "Could not find valid memory instruction for operation=%s, width=%f",
+    ),
+    (
+        r"Compoment \w+ Not Found",
+        "writer",
+        "KernelWriterAssembly.py",
+        "Compoment lraTileAssignment Not Found",
+    ),
+    (
+        r"localReadMX: unsupported MX-scale local read",
+        "writer",
+        "Components/LocalRead.py",
+        "localReadMX: unsupported MX-scale local read for tc=%s ",
     ),
     (
         r"LocalReadVectorWidth[AB] \d+ is less than MIInput",
@@ -1810,10 +1843,11 @@ def section(arch, found, libraries=None, types=None, out_dir=None):
         "required": required,
         "complete": not failing,
     }
+    # A failing plain case is its base (type, layout) pair: the base gate names it.
     reasons = [
         f"{row['status']}: MX {row['case']}: {row['reason']}"[:400]
         for row in in_scope
-        if row["status"] in coverage.FAILING
+        if row["status"] in coverage.FAILING and not plain(parse_id(row["case"]))
     ]
     if libraries is not None:
         by_case = {row["case"]: row for row in in_scope}
