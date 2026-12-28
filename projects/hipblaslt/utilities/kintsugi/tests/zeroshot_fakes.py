@@ -10,7 +10,7 @@ import os
 from concurrent.futures import Future
 from pathlib import Path
 
-from kintsugi.advisor.zeroshot import coverage, driver, guard, oracle, provenance, scoring, shapes
+from kintsugi.advisor.zeroshot import coverage, driver, guard, oracle, provenance, scoring
 
 LAYOUTS = coverage.LAYOUTS
 # The header a zero-shot library carries with the default epilogue, and one without it.
@@ -78,8 +78,47 @@ class Pool:
         return future
 
 
-HOLE = {"m": 77, "n": 79, "k": 83, "regret": 0.2}
-FEEDBACK = {"m": 101, "n": 103, "k": 107, "regret": 0.3}
+HOLE = {"m": 77, "n": 79, "k": 83, "batch": 1, "regret": 0.2}
+FEEDBACK = {"m": 101, "n": 103, "k": 107, "batch": 1, "regret": 0.3}
+DEVICE = {"N_CU": 80, "totalGlobalMem": 16 << 30}
+
+
+def shape_record(arch):
+    """The size history a synthesis worker records: its domain, splits, probes and rounds."""
+    from kintsugi.advisor import models
+    from kintsugi.advisor.zeroshot import shapes
+
+    domain = shapes.domain(arch, models.Types("H", "H", "H", "S"), profile=DEVICE)
+    splits = {
+        name: [[11, 13, 17, batch]]
+        for batch, name in enumerate(("train", "heldout", "validation", "final_test"), 1)
+    }
+    return {
+        "sizes": {
+            **domain,
+            "axes": list(shapes.AXES),
+            "splits": splits,
+            **{name: len(rows) for name, rows in splits.items()},
+            "probes": [[11, 13, 17, 12]],
+            "feedback": 2,
+        },
+        "certificate": {"passes": True, "domain": domain},
+        "rounds": [
+            {
+                "adversarial_searched": 1,
+                "adversarial_sizes": [[11, 13, 17, 5]],
+                "feedback_sizes": [dict(m=11, n=13, k=17, batch=5)],
+            },
+            # The last round both fed a hole back and left one: only the second is residual.
+            {
+                "adversarial_searched": 2,
+                "adversarial_sizes": [list(shapes.key(HOLE)), list(shapes.key(FEEDBACK))],
+                "feedback_sizes": [dict(FEEDBACK)],
+                "worst_holes": [dict(HOLE), dict(FEEDBACK)],
+                "uncovered_holes": [],
+            },
+        ],
+    }
 
 
 def worker(overrides=None, pids=None):
@@ -123,7 +162,7 @@ def worker(overrides=None, pids=None):
                 "status": "accepted",
                 "sha256": hashlib.sha256(text.encode()).hexdigest(),
             },
-            "certificate": {"passes": True},
+            **shape_record(arch),
             "library_free_audit": {
                 "file": str(audit),
                 "library_free": True,
@@ -134,10 +173,10 @@ def worker(overrides=None, pids=None):
             "search": {name: options.get(name, value) for name, value in constants.items()},
         }
         record["kernels"] = [{"solution_uid": found} for found in uids]
-        # The last round both fed a hole back and left one: only the second is residual.
-        record["rounds"] = [{"worst_holes": [HOLE, FEEDBACK], "feedback_sizes": [FEEDBACK]}]
-        record["sizes"] = {"box": {axis: list(bounds) for axis, bounds in shapes.BOX.items()}}
-        record.update(changes)
+        for name, value in changes.items():
+            # A certificate override keeps the recorded domain unless it names one.
+            merge = name == "certificate" and isinstance(value, dict)
+            record[name] = {**record[name], **value} if merge else value
         if record.get("logic_file") is None:
             logic.unlink()
         (logic.parent / f"record_{layout}.json").write_text(json.dumps(record))
@@ -242,9 +281,8 @@ def condition_settings(**changes):
         "padded_leading_dimensions": entry(
             "--lda {lda} --ldb {ldb} --ldc {ldc} --ldd {ldd}", padding=3
         ),
-        "padded_batch_strides": entry(f"--batch_count {{batch}} {strides}", padding=5, batch=2),
-        "batch": entry("--batch_count {batch}", batch=4),
-        "general_batched": entry("--batch_mode 1 --batch_count {batch}", batch=4),
+        "padded_batch_strides": entry(strides, padding=5),
+        "general_batched": entry("--batch_mode 1"),
         "alpha_host_scalar": entry("--alpha 2.0"),
         "alpha_device_scalar": entry("--device_scalar_alpha"),
         "alpha_vector": entry("--scaleAlpha_vector"),

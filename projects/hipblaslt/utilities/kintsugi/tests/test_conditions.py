@@ -116,13 +116,16 @@ def test_the_conditions_cover_every_request_property_the_runtime_reads():
         "bias",
         "padded_leading_dimensions",
         "padded_batch_strides",
-        "batch",
         "general_batched",
         "alpha_host_scalar",
         "alpha_device_scalar",
         "alpha_vector",
     }
     assert required <= names
+    # the batch count is an axis of the challenge sizes, and its predicates read a size
+    assert "batch" not in names
+    sizes = next(v for k, v in conditions.OTHER_PREDICATES.items() if k.startswith("sizes"))
+    assert {"BatchSizeEqual", "BatchSizeMultiple"} <= set(sizes.split())
     activations = conditions.bench_activations()
     assert {
         f"activation_{item['activation'] or name}" for name, item in activations.items()
@@ -395,10 +398,9 @@ def test_case_values_come_from_the_catalog_and_the_parameters():
         by_name["padded_leading_dimensions"], SIZE, "TN", {"padding": 3}
     )
     assert values == {"lda": 33, "ldb": 33, "ldc": 13, "ldd": 13}  # A is stored K x M under T
-    values = conditions.case_values(
-        by_name["padded_batch_strides"], SIZE, "NN", {"padding": 5, "batch": 2}
-    )
-    assert values["batch"] == 2 and values["stride_a"] == 10 * 30 + 5
+    values = conditions.case_values(by_name["padded_batch_strides"], SIZE, "NN", {"padding": 5})
+    # the batch is the size's own: the catalog supplies the strides only
+    assert "batch" not in values and values["stride_a"] == 10 * 30 + 5
     assert conditions.case_values(by_name["activation_silu"], SIZE, "NN", {}) == {
         "activation": "swish"  # the client's name for the silu activation
     }
@@ -421,7 +423,6 @@ def test_a_library_with_the_epilogue_plans_what_its_header_enables():
         "beta",
         "c_differs_from_d",
         "c_equals_d",
-        "batch",
         "padded_leading_dimensions",
     } <= planned
     assert {"padded_batch_strides", "alpha_host_scalar", "alpha_vector"} <= planned
@@ -449,7 +450,7 @@ def test_a_library_without_the_epilogue_excludes_it_with_the_header_as_evidence(
         row = found[f"activation_{name}"]
         assert row["status"] == "excluded" and row["evidence"]["Activation"] is False
     assert found["alpha_vector"]["status"] == "excluded"
-    assert found["beta"]["status"] == found["batch"]["status"] == "planned"
+    assert found["beta"]["status"] == found["padded_batch_strides"]["status"] == "planned"
     integer = _statuses(dict(fakes.HEADER, ActivationComputeDataType=6))  # an integer accumulator
     assert integer["activation_relu"]["status"] == "planned"
     assert "not in the library's ActivationEnumWhiteList" in integer["activation_gelu"]["reason"]
@@ -526,11 +527,9 @@ def test_library_modes_are_not_conflated():
     general = dict(fakes.HEADER, StridedBatched=False)
     found = _statuses(general)
     assert found["general_batched"]["status"] == "planned"
-    for name in ("batch", "padded_batch_strides"):
-        assert found[name]["status"] == "excluded"
-        assert (
-            "StridedBatched false: StridedBatched refuses a strided batch" in found[name]["reason"]
-        )
+    strided = found["padded_batch_strides"]
+    assert strided["status"] == "excluded"
+    assert "StridedBatched false: StridedBatched refuses a strided batch" in strided["reason"]
     assert found["beta"]["status"] == "planned"  # on the library's mandatory general layout
     assert conditions.mandatory(general) == {"batch_layout": "general"}
     assert conditions.mandatory(fakes.HEADER) == {}

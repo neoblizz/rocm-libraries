@@ -17,13 +17,13 @@ bar (``kintsugi.promotion-bar/1``) can be attached to the plan, never afterwards
 
 The plan also times each frozen library under every run-time condition it admits and the
 client can state (``conditions``): a nonzero beta, a bias, an activation, padded leading
-dimensions, a batch and so on. The arguments of a condition come from the methodology's
+dimensions, a general batch and so on. The arguments of a condition come from the methodology's
 ``conditions`` entries. The request a rendered command makes the client issue is derived from
 that command and must be the condition and nothing else; a base case must issue the library's
 base request. A condition the methodology does not state that way makes the plan
 ``diagnostic`` with the reason. The plan records the request assumptions of the size model
 and, for a registered dataset, how many of its rows lie outside the planned cases and outside
-the recorded size box (counts only).
+the recorded sampling domain (counts only).
 
 The plan is published once, and its sha256 is the pre-registration receipt: ``record`` needs
 it, and so does every result row. Each ``record`` call stores its rows as an ingest; the
@@ -525,23 +525,12 @@ def _assumptions(job):
     return dict(recorded or models.request_assumptions(), recorded_in_job=recorded is not None)
 
 
-def _condition_sizes(pool, condition, parameters, count, limits):
+def _condition_sizes(pool, condition, count):
     """The first ``count`` fresh challenge sizes of a library that fit the condition, in draw
-    order."""
-    batch = parameters.get("batch", 1) if "batch" in condition.parameters else 1
-    chosen = []
-    for size in pool:
-        m, n, k = size["m"], size["n"], size["k"]
-        if batch > 1 and (
-            size.get("batch", 1) != 1
-            or m * n * k * batch > limits.get("max_mnk", math.inf)
-            or (m * k + k * n + m * n) * batch > limits.get("max_elements", math.inf)
-        ):
-            continue
-        chosen.append(size)
-        if len(chosen) == count:
-            break
-    return chosen
+    order. A condition on a batch fits the sizes whose batch is above 1: the batch count is
+    an axis of the challenge set, so no size is made up for it."""
+    fits = [size for size in pool if size.get("batch", 1) > 1 or not condition.batched()]
+    return fits[:count]
 
 
 def _condition_cases(root, job, published, covered, drawn, steps, methodology, base):
@@ -652,14 +641,12 @@ def _planned_conditions(root, job, published, covered, drawn, steps, methodology
             cases = []
             if not why:
                 parameters = entries[key].get("parameters") or {}
-                sizes = _condition_sizes(
-                    pool, condition, parameters, count, drawn["manifest"]["parameters"]
-                )
+                sizes = _condition_sizes(pool, condition, count)
                 if not sizes:
                     why = [f"no challenge size of {pair[0]} {pair[1]} fits it"]
                 for size in sizes:
                     placed = conditions_module.case_values(condition, size, pair[1], parameters)
-                    size = dict(size, batch=placed.get("batch", size.get("batch", 1)))
+                    size = dict(size, batch=size.get("batch", 1))
                     options = render(key, entries[key], pair, size, placed)
                     request, why = conditions_module.check_case(
                         condition, options, size, pair[1], header
@@ -770,49 +757,38 @@ def _client_types(root, published):
         return {}
 
 
-def _boxes(root, pairs):
-    """``{pair: box}``: the size box each frozen library's record states it sampled."""
+def _domains(root, pairs):
+    """``{pair: domain}``: the sampling domain each frozen library's record states (its
+    ``sizes``, as ``shapes.domain`` wrote them), for the libraries whose record holds one."""
+    from . import shapes
     from .driver import slug
 
-    boxes = {}
+    domains = {}
     for label, layout in pairs:
         try:
             record = json.loads((root / slug(label) / f"record_{layout}.json").read_text())
-            box = (record.get("sizes") or {}).get("box")
-        except (OSError, ValueError):
-            box = None
-        if isinstance(box, dict) and all(axis in box for axis in "mnk"):
-            boxes[(label, layout)] = box
-    return boxes
-
-
-def _outside_box(case, box):
-    """Why a size is outside a recorded box (empty: inside). A box without a batch axis is
-    one that sampled batch 1 only."""
-    why = []
-    for axis in "mnk":
-        low, high = box[axis]
-        if not low <= case[axis] <= high:
-            why.append(f"{axis} outside {low}..{high}")
-    if "batch" in box:
-        low, high = box["batch"]
-        if not low <= case["batch"] <= high:
-            why.append(f"batch outside {low}..{high}")
-    elif case["batch"] != 1:
-        why.append("batch above 1: the recorded box has no batch axis (batch 1 was sampled)")
-    return why
+            domain = record["sizes"]
+            shapes.outside_reason(dict.fromkeys(shapes.AXES, 1), domain)
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        domains[(label, layout)] = domain
+    return domains
 
 
 def _disclosure(dataset, root, published, timing):
     """How many rows of a registered dataset lie outside the planned cases and outside the
-    recorded size box, by reason. Counts only: no row is kept. A dataset whose rows cannot be
-    read is refused; one above ``MAX_DISCLOSED_BYTES`` is registered without counts, which the
-    plan says; rows without integer sizes are counted as ``unparsed``.
+    sampling domain the library records state, by reason. Counts only: no row is kept. A
+    dataset whose rows cannot be read is refused; one above ``MAX_DISCLOSED_BYTES`` is
+    registered without counts, which the plan says; rows without integer sizes are counted as
+    ``unparsed``.
 
-    A planned case is a distinct shape of a planned timing entry, condition cases included (a
-    batched row matches a batch case). A row whose library records no box is counted under
-    that reason and the library is named in ``gaps``.
+    A planned case is a distinct shape (M, N, K and batch) of a planned timing entry. A row
+    is outside a domain for the reason ``shapes.outside_reason`` gives, as a packed problem.
+    A row whose library records no domain is counted under that and the library is named in
+    ``gaps``.
     """
+    from . import shapes
+
     if dataset["bytes"] > MAX_DISCLOSED_BYTES:
         reason = f"the dataset is larger than {MAX_DISCLOSED_BYTES} bytes: its rows are not read"
         return {"status": "undisclosed", "reason": reason, "gaps": [f"dataset: {reason}"]}
@@ -827,7 +803,7 @@ def _disclosure(dataset, root, published, timing):
         planned.add(
             (entry["type"], entry["layout"], size["m"], size["n"], size["k"], size["batch"])
         )
-    boxes, by_client = _boxes(root, pairs), _client_types(root, published)
+    domains, by_client = _domains(root, pairs), _client_types(root, published)
     labels = {label for label, _ in pairs}
     columns = set().union(*(row.keys() for row in rows)) if rows else set()
 
@@ -836,8 +812,8 @@ def _disclosure(dataset, root, published, timing):
 
     typed = bool(column("type")) or (bool(by_client) and set(DATASET_TYPES) <= columns)
     split = ("trans_a", "trans_b") if column("trans_a") and column("trans_b") else ()
-    outside_plan, outside_box = {}, {}
-    counts = {"unparsed": 0, "plan": 0, "box": 0, "both": 0, "untyped": 0, "boxless": 0}
+    outside_plan, outside_domain = {}, {}
+    counts = {"unparsed": 0, "plan": 0, "domain": 0, "both": 0, "untyped": 0, "unknown": 0}
     for row in rows:
         try:
             case = {axis: int(row[column(axis)]) for axis in "mnk"}
@@ -870,23 +846,22 @@ def _disclosure(dataset, root, published, timing):
         if reason:
             counts["plan"] += 1
             outside_plan[reason] = outside_plan.get(reason, 0) + 1
-        # against the boxes of the libraries that would serve the row; every recorded box if
-        # none would
-        scope = served or pairs
-        why = min(
-            (_outside_box(case, boxes[pair]) for pair in scope if pair in boxes),
-            key=len,
-            default=None,
-        )
-        if served and not why and any(pair not in boxes for pair in served):
-            counts["boxless"] += 1
+        # against the domains of the libraries that would serve the row; every recorded
+        # domain if none would. A row is outside only if it is outside each of them.
+        scope = [domains[pair] for pair in served or pairs if pair in domains]
+        found = [shapes.outside_reason(case, domain) for domain in scope]
+        why = found[0] if found and all(found) else None
+        if served and not why and any(pair not in domains for pair in served):
+            counts["unknown"] += 1
         if why:
-            counts["box"] += 1
-            for item in why:
-                outside_box[item] = outside_box.get(item, 0) + 1
+            counts["domain"] += 1
+            outside_domain[why] = outside_domain.get(why, 0) + 1
         counts["both"] += bool(reason and why)
-    recorded = {json.dumps(box, sort_keys=True) for box in boxes.values()}
-    without = sorted(f"{label} {layout}" for label, layout in set(pairs) - set(boxes))
+    recorded = {
+        json.dumps({"box": d["box"], "memory_budget_bytes": d["memory"]["budget_bytes"]})
+        for d in domains.values()
+    }
+    without = sorted(f"{label} {layout}" for label, layout in set(pairs) - set(domains))
     return {
         "status": "disclosed",
         "format": kind,
@@ -898,15 +873,15 @@ def _disclosure(dataset, root, published, timing):
         "type_not_identified": counts["untyped"],
         "planned_shapes": len(planned),
         "outside_plan": {"rows": counts["plan"], "reasons": outside_plan},
-        "outside_box": {
-            "rows": counts["box"],
-            "reasons": outside_box,
-            "boxes": [json.loads(box) for box in sorted(recorded)],
-            "box_unknown": {"rows": counts["boxless"], "libraries": without},
+        "outside_domain": {
+            "rows": counts["domain"],
+            "reasons": outside_domain,
+            "domains": [json.loads(domain) for domain in sorted(recorded)],
+            "domain_unknown": {"rows": counts["unknown"], "libraries": without},
         },
         "outside_both": counts["both"],
         "note": "counts only: no row of the dataset is stored in the plan",
-        "gaps": [f"dataset: no size box recorded for {name}" for name in without],
+        "gaps": [f"dataset: no sampling domain recorded for {name}" for name in without],
     }
 
 
@@ -1360,7 +1335,7 @@ def predict(arch, logic_file, shapes):
     import yaml
 
     from .. import models
-    from . import oracle, scoring
+    from . import launch, oracle, scoring
 
     library = yaml.load(Path(logic_file).read_bytes(), Loader=yaml.CSafeLoader)
     problem = library["ProblemType"]
@@ -1381,13 +1356,15 @@ def predict(arch, logic_file, shapes):
                 undecided[index] = str(error)
                 columns.append(numpy.zeros((len(solutions), 1), dtype=bool))
         admitted = numpy.concatenate(columns, axis=1)
+    # What the host selects: under uniform summation order it passes over a launch it refuses.
+    selectable, _ = launch.apply(admitted, solutions, sizes, launch.record(arch, scorer))
     picks = []
     for column, size in enumerate(sizes):
         if column in undecided:
             picks.append({"unavailable": undecided[column]})
             continue
         order = scorer.native_order(solutions, size)
-        pick = next((index for index in order if admitted[index, column]), None)
+        pick = next((index for index in order if selectable[index, column]), None)
         picks.append(None if pick is None else solutions[pick]["SolutionUID"])
     return picks
 

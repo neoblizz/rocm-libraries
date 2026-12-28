@@ -388,22 +388,28 @@ TOOLS = [
         "description": "Draw the post-hoc challenge set of a finished zero-shot job, only after its "
         "freeze verifies: the seed is the hash of the freeze, so each freeze gets its own set and "
         "no set can be known during synthesis. Per frozen (type, layout): fresh log-uniform draws "
-        "and boundary strata without the synthesis splits or the library's hole feedback, and, "
-        "kept apart as diagnostics, the job's residual holes. Caps that leave a library without "
-        "a fresh case are refused. Published once to evaluation/challenge/; a later call returns "
-        "the same set or refuses.",
+        "and boundary strata over M, N, K and batch inside the caps, without any size a search "
+        "of the job scored, and, kept apart as diagnostics, the job's residual holes. Caps that "
+        "leave a library without a fresh case are refused. Published once to "
+        "evaluation/challenge/; a later call recomputes the set and returns it or refuses.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "job_id": _JOB_ID,
                 "draws": {"type": "integer", "minimum": 1, "maximum": 4096},
                 "per_stratum": {"type": "integer", "minimum": 0, "maximum": 64},
-                "max_mnk": {"type": "integer", "minimum": 1, "maximum": 1 << 50},
+                "max_mnk": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1 << 50,
+                    "description": "Cap on batch * M * N * K",
+                },
                 "max_elements": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 1 << 40,
-                    "description": "Cap on M*K + K*N + M*N (the footprint), recorded in the manifest",
+                    "description": "Cap on batch * (M*K + K*N + M*N), the element count of A, B "
+                    "and D; recorded in the manifest",
                 },
             },
             "required": ["job_id"],
@@ -421,7 +427,7 @@ TOOLS = [
         "Plans a timing entry on both sides for every challenge case of every covered (type, "
         "layout), with identical options, a UID capture and the library-load proof. Also "
         "times each frozen library under the run-time conditions it admits (beta, bias types, "
-        "activations, padded leading dimensions and strides, batch, alpha source, C and D "
+        "activations, padded leading dimensions and strides, batch layout, alpha source, C and D "
         "together or apart) from the methodology's conditions entries. The request each "
         "rendered command states is derived from it: a condition the methodology does not "
         "state, or a base case that is not the client's default request, makes the plan "
@@ -448,7 +454,7 @@ TOOLS = [
                     "an --evaluation-root, registered after the freeze with its sha256 and "
                     "whether every guard of the synthesis refused it. None of its cases is "
                     "planned; its rows are read once to count those outside the planned cases "
-                    "and outside the recorded size box. A file this server is denied is "
+                    "and outside the recorded sampling domain. A file this server is denied is "
                     "registered with the evaluation CLI instead",
                 },
                 "acknowledge": {"type": "array", "items": {"type": "string"}, "maxItems": 1000},

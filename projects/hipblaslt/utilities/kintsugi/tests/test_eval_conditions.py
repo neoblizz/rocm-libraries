@@ -64,6 +64,7 @@ def _recorded(server, job, out, plan, edit=None, name="ok"):
 
 
 TIMING = methodology()["steps"]["timing"]["command"]
+STRIDES = " ".join(f"--stride_{o} {{stride_{o}}}" for o in "abcd")
 
 
 # --- the plan ---------------------------------------------------------------------------------
@@ -116,8 +117,15 @@ def test_the_plan_times_every_planned_condition(tmp_path, monkeypatch):
     ]
     same = next(e for e in timing if e["condition"] == "c_equals_d")
     assert same["request"] == {"c_equals_d": True} and same["outside_assumptions"] == []
-    batch = next(e for e in timing if e["condition"] == "batch")
-    assert "x4@batch" in batch["case"] and batch["options"].endswith("--batch_count 4")
+    # every condition is timed at a fresh challenge shape; one on a batch at a batched shape
+    fresh = {e["case"] for e in document["steps"]["timing"] if e["sample"] == "fresh"}
+    assert all(e["case"].split("@")[0] in fresh for e in timing)
+    strided = [e for e in timing if e["condition"] == "padded_batch_strides"]
+    for entry in strided:
+        size = evaluation._case_fields(entry)[2]
+        assert size["batch"] > 1 and f"--batch_count {size['batch']} " in entry["options"]
+        assert entry["request"]["stride_a"] > size["m"] * size["k"]
+    assert strided and not [e for e in timing if e["condition"] == "batch"]
     padded = next(e for e in timing if e["condition"] == "padded_leading_dimensions")
     size = evaluation._case_fields(padded)[2]
     stored = conditions.stored(size, padded["layout"])
@@ -159,9 +167,9 @@ GAPS = [
         "activation is none: it must be gelu",
     ),
     (
-        {"conditions__batch__arguments": "--batch_count 1"},
-        "batch",
-        "the command states batch 1; the case is planned at batch 4",
+        {"conditions__padded_batch_strides__arguments": f"{STRIDES} --batch_count 2"},
+        "padded_batch_strides",
+        "--batch_count is stated twice",
     ),
     ({"conditions__beta__arguments": "--alpha 2"}, "beta", "alpha is 2.0, not the 1.0"),
     ({"conditions__beta__arguments": "--beta 0.5"}, "beta", "c_equals_d is False: it must be True"),
@@ -188,8 +196,11 @@ GAPS = [
         "padded_leading_dimensions",
         "it must exceed the packed",
     ),
-    ({"conditions__batch__parameters": {}}, "batch", "gives no integer parameter batch"),
-    ({"conditions__batch__parameters": {"batch": 1}}, "batch", "no integer parameter batch"),
+    (
+        {"conditions__padded_batch_strides__parameters": {}},
+        "padded_batch_strides",
+        "gives no integer parameter padding",
+    ),
     (
         {"conditions__padded_leading_dimensions__parameters": {"padding": 0}},
         "padded_leading_dimensions",
@@ -241,17 +252,19 @@ def test_base_cases_must_issue_the_library_base_request(tmp_path, monkeypatch, s
     ), plan["diagnostic_reasons"][:4]
 
 
-def test_a_base_command_may_state_the_client_defaults_and_bind_the_batch(tmp_path, monkeypatch):
-    command = TIMING.replace("{condition}", "--beta 0 --alpha 1 --batch_count {batch} {condition}")
-    changes = {
-        "steps__timing__command": command,
-        # the base command binds the batch, so these do not restate it
-        "conditions__batch__arguments": "--batch_mode 0",
-        "conditions__padded_batch_strides__arguments": " ".join(
-            f"--stride_{o} {{stride_{o}}}" for o in "abcd"
-        ),
-    }
-    _, _, out, plan = _plan(tmp_path, monkeypatch, changes=changes)
+def test_a_timing_command_must_state_the_batch_of_each_case(tmp_path, monkeypatch):
+    command = TIMING.replace(" --batch_count {batch}", "")
+    _, _, _, plan = _plan(tmp_path, monkeypatch, changes={"steps__timing__command": command})
+    assert plan["label"] == "diagnostic"
+    words = "the command states batch 1; the case is planned at batch "
+    reasons = plan["diagnostic_reasons"]
+    assert any(reason.startswith(f"base cases: {LABEL} NN: {words}") for reason in reasons)
+    assert any(r.startswith(f"methodology: padded_batch_strides: {words}") for r in reasons)
+
+
+def test_a_base_command_may_state_the_client_defaults(tmp_path, monkeypatch):
+    command = TIMING.replace("{condition}", "--beta 0 --alpha 1 {condition}")
+    _, _, out, plan = _plan(tmp_path, monkeypatch, changes={"steps__timing__command": command})
     # beta and alpha are now stated twice for their own conditions, and nothing else is wrong
     assert plan["label"] == "diagnostic"
     assert sorted(reason.split(": ")[1] for reason in plan["diagnostic_reasons"]) == [
@@ -260,8 +273,6 @@ def test_a_base_command_may_state_the_client_defaults_and_bind_the_batch(tmp_pat
         "c_differs_from_d",
     ]
     assert all("is stated twice" in reason for reason in plan["diagnostic_reasons"])
-    batch = next(e for e in _document(out)["steps"]["timing"] if e.get("condition") == "batch")
-    assert "--batch_count 4 --batch_mode 0" in batch["options"]
 
 
 @pytest.mark.parametrize(
@@ -332,7 +343,7 @@ def test_library_modes_reach_the_plan(tmp_path, monkeypatch):
     general = {row["condition"]: row for row in libraries["TN"]["conditions"]}
     assert libraries["TN"]["mandatory"] == {"batch_layout": "general"}
     assert (
-        general["batch"]["status"] == "excluded"
+        general["padded_batch_strides"]["status"] == "excluded"
         and general["general_batched"]["status"] == "planned"
     )
     assert plan["label"] == "diagnostic"
@@ -398,7 +409,7 @@ def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_
                     "conditions": [
                         {"condition": "beta", "status": "planned", "cases": 0},
                         {"condition": "bias", "status": "excluded"},
-                        {"condition": "batch", "status": "planned", "cases": 2},
+                        {"condition": "c_equals_d", "status": "planned", "cases": 2},
                     ],
                 }
             ]
@@ -423,7 +434,7 @@ def test_complete_results_with_conditions_record_and_promote(tmp_path, monkeypat
     # the bar is over the fresh cases; each condition is summarized apart
     bar = recorded["bar"]
     assert bar["passes"] is True and bar["fresh"]["cases"] < len(zero_shot)
-    assert {"beta", "bias_f32_r", "batch", "c_equals_d"} <= set(bar["conditions"])
+    assert {"beta", "bias_f32_r", "padded_batch_strides", "c_equals_d"} <= set(bar["conditions"])
     assert bar["conditions"]["beta"]["min_speedup"] == pytest.approx(1.2)
     assert bar["conditions"]["beta"]["measured"] == bar["conditions"]["beta"]["cases"] > 0
     promotion_check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
@@ -531,7 +542,8 @@ def test_parity_replays_the_request_each_command_states(tmp_path, monkeypatch):
     stated = [shape for shape in seen if shape["beta"]]
     assert stated and all(shape["beta"] == 0.5 for shape in stated)
     assert {shape["c_equals_d"] for shape in stated} == {True, False}  # beta, and C apart from D
-    assert {shape["batch"] for shape in seen} == {1, 2, 4}
+    planned = {evaluation._case_fields(e)[2]["batch"] for e in _document(out)["steps"]["timing"]}
+    assert {shape["batch"] for shape in seen} == planned and max(planned) > 1  # each case's own
     padded = [shape for shape in seen if shape["lda"] not in (shape["m"], shape["k"])]
     assert padded and all(shape["ldd"] == shape["m"] + 3 for shape in padded)
     parity = recorded["parity"]
@@ -547,7 +559,7 @@ def test_a_case_the_replay_cannot_decide_is_unavailable_not_agreed(tmp_path, mon
         return [
             (
                 {"unavailable": "automatic split unresolved"}
-                if shape["batch"] == 4
+                if shape["beta"]
                 else fakes.uid(LABEL, layout, 0)
             )
             for shape in shapes
@@ -557,7 +569,7 @@ def test_a_case_the_replay_cannot_decide_is_unavailable_not_agreed(tmp_path, mon
     parity = _recorded(server, job, out, plan)["parity"]
     assert parity["status"] == "unavailable" and parity["agree"] < parity["cases"]
     assert "cases have no replay: automatic split unresolved" in parity["reason"]
-    assert parity["undecided"][0]["batch"] == 4 and not parity["mismatches"]
+    assert parity["undecided"][0]["beta"] == 0.5 and not parity["mismatches"]
 
 
 def test_predict_admits_a_stated_request_and_marks_what_it_cannot_decide(tmp_path, monkeypatch):
@@ -565,6 +577,7 @@ def test_predict_admits_a_stated_request_and_marks_what_it_cannot_decide(tmp_pat
     from kintsugi.advisor.zeroshot import scoring
 
     kernel = {"MacroTile0": 128, "MacroTile1": 128, "DepthU": 16, "CUOccupancy": 1}
+    kernel["NumThreads"] = 256  # the launch-grid limit of the replay counts work items
     kernels = [
         dict(kernel, SolutionUID="split", GlobalSplitU=-1, _WorkspaceSizePerElemC=4),
         dict(kernel, SolutionUID="plain", GlobalSplitU=1, _WorkspaceSizePerElemC=0),
@@ -677,6 +690,15 @@ def test_a_ratio_that_is_not_finite_is_no_measurement(tmp_path, monkeypatch):
 # --- dataset disclosure -----------------------------------------------------------------------
 
 
+def _without(domains, pair):
+    """``evaluation._domains`` as if the record of ``pair`` stated no domain."""
+
+    def found(root, pairs):
+        return {key: value for key, value in domains(root, pairs).items() if key != pair}
+
+    return found
+
+
 def _with_dataset(tmp_path, monkeypatch, text, name="suite.tsv", overrides=None):
     monkeypatch.setattr(evaluation, "scorer_identity", lambda: fakes.SCORER_MODULE)
     server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,), overrides=overrides)
@@ -690,14 +712,19 @@ def _with_dataset(tmp_path, monkeypatch, text, name="suite.tsv", overrides=None)
 
 ROWS = (
     "type\ttranspose\tm\tn\tk\tbatch\tnote\n"
-    "f8->b8/f32\tNN\t{m}\t{n}\t{k}\t1\tSENTINEL-A\n"  # a planned case
-    "f8->b8/f32\tNN\t96\t224\t240\t1\tSENTINEL-B\n"  # in the box, not planned
-    "f8->b8/f32\tNT\t40000\t8\t8\t1\tSENTINEL-C\n"  # M above the box
-    "f8->b8/f32\tTN\t64\t64\t64\t8\tSENTINEL-D\n"  # batched
+    "f8->b8/f32\tNN\t{m}\t{n}\t{k}\t{batch}\tSENTINEL-A\n"  # a planned case
+    "f8->b8/f32\tNN\t96\t224\t240\t1\tSENTINEL-B\n"  # in the domain, not planned
+    "f8->b8/f32\tNT\t5000000000\t8\t8\t1\tSENTINEL-C\n"  # M above the index limit
+    "f8->b8/f32\tTN\t200000\t200000\t8\t1\tSENTINEL-D\n"  # operands above the memory budget
     "f64->f64/f64\tNN\t64\t64\t64\t1\tSENTINEL-E\n"  # a type the job did not build
     "f8->b8/f32\tNN\tmany\t64\t64\t1\tSENTINEL-F\n"  # no integer M
 )
-BOX = {"k": [1, 65536], "m": [1, 32768], "n": [1, 32768]}
+INDEX_MAX, BATCH_MAX = 2**32 - 1, 2**31 - 1
+# what the fixture libraries record: the limits of ``shapes.domain`` for the fakes' device
+DOMAIN = {
+    "box": {"m": [1, INDEX_MAX], "n": [1, INDEX_MAX], "k": [1, INDEX_MAX], "batch": [1, BATCH_MAX]},
+    "memory_budget_bytes": fakes.DEVICE["totalGlobalMem"],
+}
 
 
 def test_a_registered_dataset_is_disclosed_by_counts_only(tmp_path, monkeypatch):
@@ -714,14 +741,14 @@ def test_a_registered_dataset_is_disclosed_by_counts_only(tmp_path, monkeypatch)
             "no frozen library for its type and layout": 1,
         },
     }
-    assert found["outside_box"] == {
+    assert found["outside_domain"] == {
         "rows": 2,
         "reasons": {
-            "m outside 1..32768": 1,
-            "batch above 1: the recorded box has no batch axis (batch 1 was sampled)": 1,
+            f"m outside [1, {INDEX_MAX}]": 1,
+            "packed operands exceed the memory budget": 1,
         },
-        "boxes": [BOX],
-        "box_unknown": {"rows": 0, "libraries": []},
+        "domains": [DOMAIN],
+        "domain_unknown": {"rows": 0, "libraries": []},
     }
     assert found["outside_both"] == 2
     text = (out / "evaluation/plan.json").read_text()
@@ -732,46 +759,68 @@ def test_a_registered_dataset_is_disclosed_by_counts_only(tmp_path, monkeypatch)
     assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
 
 
-def test_a_row_at_a_planned_condition_shape_is_inside_the_plan(tmp_path, monkeypatch):
-    # the batch condition times the first two fresh NN sizes at batch 4: such a row is planned
-    rows = (
-        ROWS + "f8->b8/f32\tNN\t{m}\t{n}\t{k}\t4\tSENTINEL-G\nf8->b8/f32\tNN\t{m}\t{n}\t{k}\t3\tH\n"
-    )
+def test_the_batch_is_part_of_a_planned_shape(tmp_path, monkeypatch):
+    # condition cases are timed at fresh shapes, so they add no shape; another batch of a
+    # planned M, N and K is not planned
+    rows = ROWS + "f8->b8/f32\tNN\t{m}\t{n}\t{k}\t2147483000\tSENTINEL-G\n"
     plan, out = _with_dataset(tmp_path, monkeypatch, rows)
     found = plan["dataset"]["disclosure"]
-    assert found["rows"] == 8
-    assert found["outside_plan"]["reasons"]["size not among the planned cases"] == 4  # batch 3 only
+    assert found["rows"] == 7
+    assert found["outside_plan"]["reasons"]["size not among the planned cases"] == 4
     timing = _document(out)["steps"]["timing"]
     assert found["planned_shapes"] == len({(e["layout"], e["case"].split("@")[0]) for e in timing})
-    assert found["planned_shapes"] > len({e["case"] for e in timing if not e.get("condition")})
+    assert found["planned_shapes"] == len({e["case"] for e in timing if not e.get("condition")})
 
 
 def test_a_comma_separated_dataset_is_read_the_same_way(tmp_path, monkeypatch):
     plan, _ = _with_dataset(tmp_path, monkeypatch, ROWS.replace("\t", ","), name="suite.csv")
     found = plan["dataset"]["disclosure"]
     assert found["format"] == "csv" and found["rows"] == 6 and found["unparsed"] == 1
-    assert found["outside_plan"]["rows"] == 4 and found["outside_box"]["rows"] == 2
+    assert found["outside_plan"]["rows"] == 4 and found["outside_domain"]["rows"] == 2
 
 
-def test_a_box_with_a_batch_axis_is_used_as_recorded(tmp_path, monkeypatch):
-    box = {"m": [1, 32768], "n": [1, 32768], "k": [1, 65536], "batch": [1, 16]}
-    overrides = {(LABEL, layout): {"sizes": {"box": box}} for layout in fakes.LAYOUTS}
-    rows = ROWS + "f8->b8/f32\tTN\t64\t64\t64\t32\tSENTINEL-G\n"
-    plan, _ = _with_dataset(tmp_path, monkeypatch, rows, overrides=overrides)
-    found = plan["dataset"]["disclosure"]["outside_box"]
-    assert found["reasons"] == {"m outside 1..32768": 1, "batch outside 1..16": 1}
-    assert found["boxes"] == [box]
+def test_a_recorded_domain_is_used_with_its_joint_limits(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import shapes
+
+    domains = evaluation._domains
+
+    def capped(root, pairs):  # as if every library had recorded a joint cap
+        return {
+            pair: shapes.capped(domain, max_mnk=1 << 20)
+            for pair, domain in domains(root, pairs).items()
+        }
+
+    monkeypatch.setattr(evaluation, "_domains", capped)
+    rows = ROWS.splitlines(keepends=True)[0]
+    rows += "f8->b8/f32\tTN\t64\t64\t64\t8\tSENTINEL-G\nf8->b8/f32\tTN\t64\t64\t64\t1\tH\n"
+    plan, _ = _with_dataset(tmp_path, monkeypatch, rows)
+    found = plan["dataset"]["disclosure"]["outside_domain"]
+    assert found["reasons"] == {"exceeds the max_mnk cap": 1}  # 8 * 64**3 is above the cap
+    assert found["domains"][0]["box"]["m"] == [1, 1 << 20]
 
 
-def test_a_library_without_a_recorded_box_is_named_not_passed_over(tmp_path, monkeypatch):
-    rows = ROWS + "f8->b8/f32\tNN\t99999\t8\t8\t1\tSENTINEL-G\n"
-    plan, _ = _with_dataset(tmp_path, monkeypatch, rows, overrides={(LABEL, "NN"): {"sizes": {}}})
-    found = plan["dataset"]["disclosure"]["outside_box"]
-    # the NN rows cannot be placed against a box: three parsed NN rows, none counted as inside
-    assert found["box_unknown"] == {"rows": 3, "libraries": [f"{LABEL} NN"]}
-    assert found["boxes"] == [BOX] and found["rows"] == 2  # the NT and TN rows, as before
+def test_a_library_without_a_recorded_domain_is_named_not_passed_over(tmp_path, monkeypatch):
+    rows = ROWS + "f8->b8/f32\tNN\t5000000000\t8\t8\t1\tSENTINEL-G\n"
+    monkeypatch.setattr(evaluation, "_domains", _without(evaluation._domains, (LABEL, "NN")))
+    plan, _ = _with_dataset(tmp_path, monkeypatch, rows)
+    found = plan["dataset"]["disclosure"]["outside_domain"]
+    # the NN rows cannot be placed in a domain: three parsed NN rows, none counted as inside
+    assert found["domain_unknown"] == {"rows": 3, "libraries": [f"{LABEL} NN"]}
+    assert found["domains"] == [DOMAIN] and found["rows"] == 2  # the NT and TN rows, as before
     assert plan["label"] == "diagnostic"
-    assert plan["diagnostic_reasons"] == [f"dataset: no size box recorded for {LABEL} NN"]
+    assert plan["diagnostic_reasons"] == [f"dataset: no sampling domain recorded for {LABEL} NN"]
+
+
+def test_a_record_without_a_usable_domain_has_none(tmp_path):
+    from kintsugi.advisor.zeroshot import driver
+
+    recorded = fakes.shape_record("some-arch")["sizes"]
+    directory = tmp_path / driver.slug(LABEL)
+    directory.mkdir()
+    for layout, sizes in (("NN", recorded), ("NT", {}), ("TN", {"box": recorded["box"]})):
+        (directory / f"record_{layout}.json").write_text(json.dumps({"sizes": sizes}))
+    pairs = [(LABEL, layout) for layout in fakes.LAYOUTS]  # TT has no record at all
+    assert list(evaluation._domains(tmp_path, pairs)) == [(LABEL, "NN")]
 
 
 def test_a_dataset_in_client_type_names_is_matched_on_the_frozen_headers(tmp_path, monkeypatch):
@@ -779,9 +828,9 @@ def test_a_dataset_in_client_type_names_is_matched_on_the_frozen_headers(tmp_pat
     overrides = {(LABEL, layout): {"header": header} for layout in fakes.LAYOUTS}
     rows = (
         "transA,transB,m,n,k,batch,a_type,b_type,d_type,compute_type\n"
-        "N,N,{m},{n},{k},1,f16_r,f16_r,f16_r,f32_r\n"
-        "T,N,{m},{n},{k},1,f16_r,f16_r,f16_r,f32_r\n"
-        "N,N,{m},{n},{k},1,f32_r,f32_r,f32_r,f32_r\n"
+        "N,N,{m},{n},{k},{batch},f16_r,f16_r,f16_r,f32_r\n"
+        "T,N,{m},{n},{k},{batch},f16_r,f16_r,f16_r,f32_r\n"
+        "N,N,{m},{n},{k},{batch},f32_r,f32_r,f32_r,f32_r\n"
     )
     plan, _ = _with_dataset(tmp_path, monkeypatch, rows, name="typed.csv", overrides=overrides)
     found = plan["dataset"]["disclosure"]
@@ -820,18 +869,3 @@ def test_a_dataset_above_the_read_limit_is_registered_without_counts(tmp_path, m
     )
     assert plan["label"] == "diagnostic"
     assert plan["diagnostic_reasons"][0].startswith("dataset: the dataset is larger than 16 bytes")
-
-
-def test_outside_box_handles_a_box_with_and_without_batch():
-    box = {"m": [1, 8], "n": [1, 8], "k": [2, 8]}
-    case = {"m": 4, "n": 4, "k": 4, "batch": 1}
-    assert evaluation._outside_box(case, box) == []
-    assert evaluation._outside_box(dict(case, k=1, n=9), box) == [
-        "n outside 1..8",
-        "k outside 2..8",
-    ]
-    assert "no batch axis" in evaluation._outside_box(dict(case, batch=2), box)[0]
-    assert evaluation._outside_box(dict(case, batch=2), dict(box, batch=[1, 4])) == []
-    assert evaluation._outside_box(dict(case, batch=5), dict(box, batch=[1, 4])) == [
-        "batch outside 1..4"
-    ]

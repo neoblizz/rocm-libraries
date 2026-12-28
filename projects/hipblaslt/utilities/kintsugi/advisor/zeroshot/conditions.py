@@ -5,9 +5,10 @@
 
 A *condition* is what a request states beyond its problem type and its sizes: a nonzero beta,
 C in the same memory as D or apart from it, a bias vector of some type, an activation, padded
-leading dimensions or batch strides, a batch count and layout, the alpha source, operand
-scaling, a small workspace. Exercising one means timing a request that states it and
-capturing the kernel that served it; nothing here checks a kernel's output.
+leading dimensions or batch strides, the batch layout, the alpha source, operand scaling, a
+small workspace. Exercising one means timing a request that states it and capturing the
+kernel that served it; nothing here checks a kernel's output. The batch count is a size:
+the challenge sizes draw it, and a condition on a batch is planned at a batched size.
 
 No list of cases is written by hand. Per library the conditions come from:
 
@@ -746,7 +747,7 @@ class Condition:
     """One condition: the request fields it changes, and what stating it needs."""
 
     name: str
-    reads: str  # the request property (ACCESSORS, or batch and workspace) it varies
+    reads: str  # the request property (ACCESSORS, or workspace) it varies
     changes: tuple = ()  # (field, value or a key of _WANTED): the condition on the base request
     options: tuple = ()  # client options that state it: all must exist
     parameters: tuple = ()  # values the methodology must give
@@ -764,6 +765,10 @@ class Condition:
         if self.padded == "ld":  # the client raises a stride with its leading dimension
             fields |= {f"ld{operand}" for operand in OPERANDS}
         return fields
+
+    def batched(self):
+        """Whether a case of this condition needs a size whose batch is above 1."""
+        return dict(self.changes).get("batch") == "above 1"
 
     def holds(self, request, base):
         """Why ``request`` is not this condition (empty: it is)."""
@@ -829,25 +834,15 @@ def _fixed():
             "storage",
             strided,
             ("stride_a", "stride_b", "stride_c", "stride_d", "batch_count"),
-            parameters=("padding", "batch"),
+            parameters=("padding",),
             padded="stride",
             meaning="a strided batch whose strides exceed the matrix size",
-        ),
-        Condition(
-            "batch",
-            "batch",
-            strided,
-            ("batch_count",),
-            parameters=("batch",),
-            predicates=("BatchSizeEqual", "BatchSizeMultiple"),
-            meaning="a strided batch of more than one matrix",
         ),
         Condition(
             "general_batched",
             "batch_layout",
             (("batch", "above 1"), ("batch_layout", "general")),
             ("batch_mode", "batch_count"),
-            parameters=("batch",),
             meaning="a general (pointer-array) batch of more than one matrix",
         ),
         Condition(
@@ -1107,8 +1102,6 @@ def case_values(condition, size, layout, parameters):
     if condition.padded == "ld":
         for operand, (rows, _) in shape.items():
             values[f"ld{operand}"] = rows + parameters["padding"]
-    if "batch" in condition.parameters:
-        values["batch"] = parameters["batch"]
     if condition.padded == "stride":
         for operand, (rows, columns) in shape.items():
             values[f"stride_{operand}"] = rows * columns + parameters["padding"]
@@ -1133,7 +1126,7 @@ def methodology_gaps(condition, entry, command):
     parameters = entry.get("parameters") or {}
     for name in condition.parameters:
         value = parameters.get(name)
-        if type(value) is not int or value < (2 if name == "batch" else 1):
+        if type(value) is not int or value < 1:
             gaps.append(f"conditions entry {key} gives no integer parameter {name}")
     return gaps
 
