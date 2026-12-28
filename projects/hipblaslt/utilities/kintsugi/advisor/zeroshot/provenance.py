@@ -129,9 +129,15 @@ def server_mode(library_free, deny_roots=()):
 
 
 def base(library_free=True, deny_roots=()):
-    """The session's facts; call before a guard starts."""
+    """The session's facts; call before a guard starts. ``cwd`` is the directory the session
+    started in, which a review of its trace resolves relative paths against."""
     tensilelite = tensilelite_package()
+    try:
+        cwd = os.getcwd()
+    except OSError:
+        cwd = None
     return {
+        "cwd": cwd,
         "git": git_state(extra=tensilelite),
         "sources": sources(),
         "tensilelite_package": str(tensilelite) if tensilelite else None,

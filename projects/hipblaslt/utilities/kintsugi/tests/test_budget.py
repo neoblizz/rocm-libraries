@@ -143,7 +143,6 @@ def test_a_container_memory_limit_caps_the_budget(monkeypatch, tmp_path):
         parallel._cgroupMemoryLimit, root=str(tmp_path / "root"), selfCgroup=str(tmp_path / "self")
     )
     monkeypatch.setattr(parallel, "_cgroupMemoryLimit", reader)
-    assert parallel.cgroupMemoryLimit() == 1 << 30
     assert budget_module._cgroup_memory_mb() == 1024
     monkeypatch.setattr(budget_module, "_available", lambda: 24)
     monkeypatch.setattr(budget_module, "_files", lambda: None)
@@ -832,10 +831,11 @@ def build(directory, **options):
 
 def comparable(result, root):
     """A job without what two runs of one request may differ in: the worker count, the budget,
-    the elapsed time and the stage timing, and the freeze digest, which covers the job record
-    that holds them."""
+    the elapsed time and the stage timing, the hashes of the files as written (records and
+    audits hold paths and process ids; ``files`` compares their content), and the freeze
+    digest, which covers the job record that holds them."""
     job = json.loads(json.dumps(result, default=str).replace(str(root), "ROOT"))
-    for name in ("workers", "cpu_budget", "elapsed_s", "timing"):
+    for name in ("workers", "cpu_budget", "elapsed_s", "timing", "written"):
         del job[name]
     if "freeze" in job:
         del job["freeze"]["digest"]

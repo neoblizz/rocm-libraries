@@ -90,10 +90,12 @@ def _cgroup_memory_mb():
     """The memory limit of this process's cgroup in MB, as TensileLite reads it; None without
     a limit or without the generator."""
     try:
-        from tensilelite.Common.Parallel import cgroupMemoryLimit
+        # TensileLite's reader has no public name, and giving it one would change the
+        # generator's sources, which the recorded evidence of the space tests is bound to.
+        from tensilelite.Common.Parallel import _cgroupMemoryLimit
     except ImportError:
         return None
-    limit = cgroupMemoryLimit()
+    limit = _cgroupMemoryLimit()
     return None if limit is None else limit // 2**20
 
 

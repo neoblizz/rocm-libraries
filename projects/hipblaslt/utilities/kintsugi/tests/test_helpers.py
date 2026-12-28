@@ -506,10 +506,11 @@ GUARDED = {"attestation": lambda: {"status": "guarded", "violations": 0}}
 
 
 def _saved(out):
-    """The job record and the worker records as saved, without times, pids and audits."""
+    """The job record and the worker records as saved, without times, pids and audits, and
+    without the hashes of the files that hold them (``written``)."""
     text = (out / "zero-shot-job.json").read_text().replace(str(out), "OUT")
     job = json.loads(text)
-    for volatile in ("elapsed_s", "freeze", "timing"):
+    for volatile in ("elapsed_s", "freeze", "timing", "written"):
         job.pop(volatile, None)
     for row in job["libraries"]:
         row.pop("elapsed_s", None)

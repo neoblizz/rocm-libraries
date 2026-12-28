@@ -68,6 +68,8 @@ class Server:
         always_on=None,
         cpu_budget=None,
         evaluation_roots=(),
+        evaluation_methodology=None,
+        evaluation_overrides=None,
     ):
         from ..advisor.zeroshot.always_on import parse
         from ..advisor.zeroshot.budget import Budget
@@ -88,6 +90,11 @@ class Server:
         self.state_lock = threading.Lock()
         # Where, besides the work directory, the evaluation tools may read results and datasets.
         self.evaluation_roots = [Path(root) for root in evaluation_roots]
+        # The server's own evaluation methodology, or its changes to the default; a call
+        # can override further.
+        self.evaluation_methodology = _evaluation_methodology(
+            evaluation_methodology, evaluation_overrides
+        )
         self.issued_plans = {}  # job id -> sha256 of the evaluation plan this session issued
         self.provenance = None  # provenance.base of a library-free session, taken before its guard
         self.session_guard = None  # the session's LibraryFree guard, once serving
@@ -321,6 +328,42 @@ class Server:
         return _tool_result(result, error=failed)
 
 
+def _evaluation_methodology(methodology, overrides):
+    """The server's layers over the default methodology, checked; ValueError if refused."""
+    from ..advisor.zeroshot import methodology as module
+
+    layers = {"methodology": methodology, "overrides": overrides}
+    try:
+        found = module.resolve(module.select(server=layers))
+        module.check(found["document"])
+    except module.EvaluationError as error:
+        raise ValueError(f"evaluation methodology: {error}") from None
+    return layers
+
+
+def operator_methodology(options, guard=None):
+    """The server's evaluation layers, read from the files the operator named in ``options``
+    and checked; ValueError if a file is denied to the session (``guard``), is not one JSON
+    object, or holds a methodology the server would refuse."""
+    from ..advisor.zeroshot import methodology as module
+
+    found = {}
+    for name in ("evaluation_methodology", "evaluation_overrides"):
+        path, option = getattr(options, name), "--" + name.replace("_", "-")
+        found[name] = None
+        if path is None:
+            continue
+        # As written and as resolved through links, before the file is opened.
+        why = guard.reason(path) if guard is not None else None
+        if why:
+            raise ValueError(f"{option}: the file is denied to this session ({why})")
+        try:
+            found[name] = module.read(path, option)
+        except module.EvaluationError as error:
+            raise ValueError(str(error)) from None
+    return _evaluation_methodology(found["evaluation_methodology"], found["evaluation_overrides"])
+
+
 def _verdict_line(document):
     """``COMPLETE``, ``INCOMPLETE: reasons`` or ``FAILED: reasons`` of a finished zero-shot job."""
     job = document.get("result") if isinstance(document, dict) else None
@@ -423,6 +466,25 @@ def arguments(argv):
         "and datasets from (repeatable; default: KINTSUGI_EVALUATION_ROOT); tool calls cannot "
         "change it",
     )
+    parser.add_argument(
+        "--evaluation-methodology",
+        type=Path,
+        default=os.environ.get("KINTSUGI_EVALUATION_METHODOLOGY") or None,
+        metavar="FILE",
+        help="a complete evaluation methodology (one JSON object) this server plans with "
+        "instead of the built-in default (default: KINTSUGI_EVALUATION_METHODOLOGY); a tool "
+        "call can still override or replace it. A library-free server reads it under its "
+        "deny rules",
+    )
+    parser.add_argument(
+        "--evaluation-overrides",
+        type=Path,
+        default=os.environ.get("KINTSUGI_EVALUATION_OVERRIDES") or None,
+        metavar="FILE",
+        help="entries to change in the evaluation methodology (JSON: steps and settings, "
+        "merged into it; default: KINTSUGI_EVALUATION_OVERRIDES); a tool call can override "
+        "further",
+    )
     options = parser.parse_args(argv)
     if options.require_masks is None:
         options.require_masks = options.library_free
@@ -480,7 +542,15 @@ def main(argv=None):
         cpu_budget=options.cpu_budget,
         evaluation_roots=[root.resolve() for root in options.evaluation_root],
     )
+
+    def methodology(guard=None):
+        try:
+            return operator_methodology(options, guard)
+        except ValueError as error:
+            raise SystemExit(f"hipblaslt-kintsugi mcp: {error}") from None
+
     if not options.library_free:
+        server.evaluation_methodology = methodology()
         server.serve(sys.stdin.buffer, protocol)
         return 0
     # The whole session is guarded: the logic tree (the operator's or the default one) and every
@@ -504,5 +574,8 @@ def main(argv=None):
     )
     server.session_guard = guard
     with guard:
+        # Inside the guard: the operator's files are read under the session's deny rules,
+        # and the read is in its audit.
+        server.evaluation_methodology = methodology(guard)
         server.serve(sys.stdin.buffer, protocol)
     return 0

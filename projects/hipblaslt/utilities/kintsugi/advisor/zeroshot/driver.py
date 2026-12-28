@@ -202,9 +202,19 @@ def _worker(arch, label, layout, out_dir, deny, options):
     if pool is not None:
         helpers_module.fold(record["library_free_audit"], pool.close())
     record["log"] = log
-    (directory / f"record_{layout}.json").write_text(
-        json.dumps(record, indent=1, default=str) + "\n"
-    )
+    record_path = directory / f"record_{layout}.json"
+    data = (json.dumps(record, indent=1, default=str) + "\n").encode()
+    record_path.write_bytes(data)
+    # For the parent only, not in the file: the sha256 of each file as this process wrote it.
+    files = {record_path: hashlib.sha256(data).hexdigest(), audit_path: guard.log_sha256}
+    if record.get("logic_file"):
+        files[Path(record["logic_file"])] = (record.get("validation") or {}).get("sha256")
+    for helper in record["library_free_audit"].get("helpers") or []:
+        if helper.get("audit"):  # each helper sends the sha256 of the audit it wrote
+            files[Path(helper["audit"]["file"])] = helper["audit"].get("sha256")
+    record["written"] = {
+        path.relative_to(out_dir).as_posix(): sha256 for path, sha256 in files.items()
+    }
     return record
 
 
@@ -213,12 +223,18 @@ def _summary(record):
     settings = record.get("always_on") or {}
     post = settings.get("post") or {}
     refusals = record.get("refusals") or {}  # set only when every seed was refused
+    genes = record.get("genes") or {}
     return {
         "type": record.get("type"),
         "layout": record.get("layout"),
         "outcome": record.get("outcome"),
         "kernels": record.get("kernel_count", 0),
         "mode": (record.get("seeding") or {}).get("mode"),
+        # genes searched and, per feature gene, the values of the selected kernels
+        "genes": {
+            "searched": sorted(k for k, g in (genes.get("genes") or {}).items() if g["searched"]),
+            "selected": (genes.get("usage") or {}).get("selected"),
+        },
         "origami_scoreable": (
             (record.get("seeding") or {}).get("mode") == "mi" if record.get("seeding") else None
         ),
@@ -416,9 +432,9 @@ def build_all(
     recorded in the job with the scope's types before the freeze seals it. ``variants``: the
     forms to build beside the base types (``coverage.form_selection``: ``"all"`` or class and
     form names; ``coverage.buildable`` lists them). Each named form with a kernel gets a
-    library unless another library of the job admits it. ``stages``: a
-    ``stages.Stages`` the caller started when the request arrived, so the job's ``timing``
-    counts from there (a new one if omitted).
+    library unless another library of the job admits it. ``stages``: a ``stages.Stages`` the
+    caller started when the request arrived, so the job's ``timing`` counts from there (a new
+    one if omitted).
     """
     started = time.monotonic()
     stages = stages or stages_module.Stages()
@@ -535,6 +551,8 @@ def build_all(
         if row["origami_scoreable"] is not None:
             entry["origami_scoreable"] = row["origami_scoreable"]
     audits = [r.get("library_free_audit") or {} for r in records]
+    # Straight from the workers, never read back from the job directory.
+    written = {name: sha256 for r in records for name, sha256 in (r.get("written") or {}).items()}
     audited = len(audits) == len(tasks) and all(
         a.get("library_free") is True
         and Path(a.get("file", "")).is_file()
@@ -606,6 +624,9 @@ def build_all(
             "audit_dir": str(out_dir / "audit"),
             "session": (attestation or (lambda: attest_module.session(None)))(),
         },
+        # {path in the job: sha256} of every record, audit and published logic file, as its
+        # worker reported writing it; the freeze seals these bytes and no others.
+        "written": written,
         "options": options,
         "always_on": {
             **settings.as_dict(),
@@ -636,12 +657,14 @@ def build_all(
     # The stages before this record; the result returned adds writing it, freeze and verify.
     result["timing"] = _timing(stages, arch)
     record = out_dir / "zero-shot-job.json"
-    record.write_text(json.dumps(result, indent=1, default=str) + "\n")
+    data = (json.dumps(result, indent=1, default=str) + "\n").encode()
+    record.write_bytes(data)
     stages.lap("freeze")
     if any(row["logic_file"] for row in rows):
-        # The last step, so it cannot be skipped: the freeze hashes the record written above.
+        # The last step, so it cannot be skipped: the freeze seals the sha256 of these bytes.
         try:
-            result["freeze"] = freeze_module.freeze(out_dir, result)
+            sealed = hashlib.sha256(data).hexdigest()
+            result["freeze"] = freeze_module.freeze(out_dir, result, sealed)
         except freeze_module.FreezeError as error:
             result["freeze"] = {"status": "refused", "reason": str(error)}
             record.write_text(json.dumps(result, indent=1, default=str) + "\n")

@@ -111,6 +111,7 @@ ARCH_NEUTRAL = (
     "budget",
     "coverage",
     "driver",
+    "genes",
     "guard",
     "helpers",
     "oracle",

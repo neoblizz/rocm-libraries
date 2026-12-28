@@ -369,15 +369,19 @@ VOLATILE = (
     ("*", "validation", "sha256"),  # of the logic file, which holds the UIDs
     ("result", "workers"),
     ("result", "cpu_budget"),  # the slots and their caps: they follow the worker count
+    ("result", "written", "*"),  # of records, audits and logic files: UIDs, times, pids
     ("result", "freeze", "digest"),
     ("result", "freeze", "list_digest"),
     ("zero-shot-job.json", "workers"),
     ("zero-shot-job.json", "cpu_budget"),
+    ("zero-shot-job.json", "written", "*"),
     ("freeze.json", "frozen_at"),
     ("freeze.json", "list_digest"),
     ("freeze.json", "job_record", "sha256"),  # the job record holds times
     ("freeze.json", "records", "*"),  # of records and audits: UIDs, times, pids
     ("freeze.json", "published", "*", "sha256"),
+    ("freeze.json", "published", "*", "record_sha256"),
+    ("freeze.json", "published", "*", "audit_sha256"),
     ("freeze.json", "published", "*", "solution_uids"),
 )
 
