@@ -276,7 +276,7 @@ def attach(arch, base, certificates, names, *, table=None):
         except oracle_module.ProblemRefused as error:
             return None, str(error)[:300]
         derived = oracle.derive_many([c.genome for c in certificates])
-        work["derivations"] += oracle.derived
+        work["derivations"] += len(derived)
         for old, new in zip(certificates, derived):
             if not new.legal:
                 return None, f"{old.state.get('SolutionNameMin')}: {'; '.join(new.reasons)[:240]}"
