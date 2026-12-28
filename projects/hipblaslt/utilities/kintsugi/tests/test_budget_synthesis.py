@@ -26,7 +26,7 @@ LAYOUTS = ("NN", "TN")
 # What two builds of one library may differ in: when and where they ran (the build check's
 # last output lines hold a progress bar with times), the fresh solution UIDs and the hash of
 # the file that holds them.
-VOLATILE = ("elapsed_s", "log", "library_free_audit", "logic_file")
+VOLATILE = ("elapsed_s", "timing", "log", "library_free_audit", "logic_file")
 
 
 def library(directory, layout):

@@ -832,9 +832,10 @@ def build(directory, **options):
 
 def comparable(result, root):
     """A job without what two runs of one request may differ in: the worker count, the budget,
-    the elapsed time, and the freeze digest, which covers the job record that holds them."""
+    the elapsed time and the stage timing, and the freeze digest, which covers the job record
+    that holds them."""
     job = json.loads(json.dumps(result, default=str).replace(str(root), "ROOT"))
-    for name in ("workers", "cpu_budget", "elapsed_s"):
+    for name in ("workers", "cpu_budget", "elapsed_s", "timing"):
         del job[name]
     if "freeze" in job:
         del job["freeze"]["digest"]
