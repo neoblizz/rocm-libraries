@@ -602,13 +602,21 @@ precondition fails:
   bind what its step is about (for timing, the case, the initialization, the library and
   every execution setting). The plan holds timing cases, a UID capture and the library-load
   proof, and no correctness test: a configuration TensileLite accepts is taken as valid. An
-  incomplete job gets only a `diagnostic` plan. A promotion bar (`kintsugi.promotion-bar/1`:
+  incomplete job gets only a `diagnostic` plan. The plan also times each frozen library under
+  the run-time conditions it admits (nonzero beta, bias types, activations, padded leading
+  dimensions and strides, batch, the alpha sources, C and D together or apart), from the
+  methodology's `conditions` entries. The request each rendered command makes the client issue
+  is derived from the command; a condition the methodology does not state that way makes the
+  plan `diagnostic`. The plan records the size model's request assumptions and, for a
+  registered dataset, how many rows lie outside the planned cases and the recorded size box. A promotion bar (`kintsugi.promotion-bar/1`:
   `min_speedup`, `min_geomean_speedup`, `max_slower_fraction`) is attached here or never. The
   plan's `plan_sha256` is the receipt of what was pre-registered: `kintsugi_record_evaluation`
   needs it, and so does every result row. Each record call stores its rows as an ingest under
   `evaluation/ingests/`; the evaluation is re-derived from the plan, the freeze and the stored
   ingests (the latest is the one evaluated, earlier ones stay listed), and a plan edited after
-  it was issued is refused. `kintsugi_promotion_check` re-derives all of it, evaluates the bar on the
+  it was issued is refused. A timing row names the kernel it launched on both sides; the
+  baseline's dispatch has no CPU replay yet, so `baseline_parity` is unavailable and results
+  stay incomplete for that reason. `kintsugi_promotion_check` re-derives all of it, evaluates the bar on the
   measurements and reports every gate as pass, fail or unavailable; it changes nothing. The
   evaluation tools read results and datasets only inside the work directory or an
   `--evaluation-root`. Each also has a CLI (`challenge`, `evaluation plan|record`,
