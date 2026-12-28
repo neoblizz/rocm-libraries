@@ -306,9 +306,19 @@ class Synthesis:
         targets=None,
         pins=None,
         epilogue=True,
+        mx=None,
     ):
         self.arch, self.label, self.layout = arch, label, layout
         self.pins = dict(pins or {})  # always-on parameters set on every candidate
+        # An MX plan (``mx.plan``): its problem fields, the parameters its kernels need, its
+        # probe kernel and the size lattice its kernels assert.
+        self.mx = dict(mx) if mx else None
+        if self.mx:
+            self.pins.update(self.mx.get("pins") or {})
+        self.lattice = {
+            axis: step for axis, step in ((self.mx or {}).get("lattice") or {}).items() if step > 1
+        }
+        self._lattice_seen = set()
         self.seed = seed
         self.rng = random.Random(seed)
         self.progress = progress
@@ -319,22 +329,18 @@ class Synthesis:
         if not epilogue:
             self.notes.append("epilogue: none in-process; attached after selection (always_on)")
         try:
-            self.oracle = oracle_module.Oracle(
-                arch, oracle_module.problem_type(label, layout, epilogue)
-            )
+            self.oracle = oracle_module.Oracle(arch, self._problem_type(epilogue))
         except Exception as error:  # the generator refused the epilogue features for this type
             if not epilogue:
                 raise
             self.notes.append(f"epilogue features refused by TensileLite ({error}); built without")
             self.epilogue = False
-            self.oracle = oracle_module.Oracle(
-                arch, oracle_module.problem_type(label, layout, False)
-            )
+            self.oracle = oracle_module.Oracle(arch, self._problem_type(False))
         if self.epilogue:
             shapes = coverage.mi_shapes(coverage.fields(label))
             with_epilogue = self._probe(self.oracle, shapes)
             if not any(certificate.legal for certificate in with_epilogue[: len(shapes)]):
-                plain = oracle_module.Oracle(arch, oracle_module.problem_type(label, layout, False))
+                plain = oracle_module.Oracle(arch, self._problem_type(False))
                 without = self._probe(plain, shapes)
                 # Decide on the kernels the type is built from: matrix-instruction ones if any
                 # is legal without the epilogue, else every probe.
@@ -387,10 +393,19 @@ class Synthesis:
         self.adm = np.zeros((0, 0), dtype=bool)
         self.util = np.zeros((0, 0))
 
+    def _problem_type(self, epilogue):
+        fields = oracle_module.problem_type(self.label, self.layout, epilogue)
+        fields.update((self.mx or {}).get("problem") or {})
+        return fields
+
+    def probe_genome(self, instruction):
+        """The small kernel that decides the mode: the MX plan's own where it names one."""
+        return dict((self.mx or {}).get("probe") or mi_probe_genome(instruction))
+
     def _probe(self, oracle, shapes):
         """Certificates of one small kernel per matrix instruction, then the first MAC seeds."""
         return oracle.derive_many(
-            [self.params([mi_probe_genome(shape)], shape)[0] for shape in shapes]
+            [self.params([self.probe_genome(shape)], shape)[0] for shape in shapes]
             + self.params(seed_genomes("mac")[:24], None)
         )
 
@@ -414,6 +429,10 @@ class Synthesis:
         return peak / (self.device.hbm_gbps * 1e9)
 
     def _annotate(self, shapes):
+        if self.lattice:
+            from . import mx as mx_module
+
+            shapes = mx_module.snap(shapes, self.lattice, self._lattice_seen)
         bytes_a = models.TYPE_BYTES.get(self.types.a, 2)
         bytes_b = models.TYPE_BYTES.get(self.types.b, 2)
         bytes_d = models.TYPE_BYTES.get(self.types.d, 2)
@@ -549,9 +568,12 @@ class Synthesis:
         first = [[16, 16, 16, 1], [16, 16, 32, 1], [32, 32, 8, 1], [16, 16, 4, 1]]
         rest = coverage.mi_shapes(coverage.fields(self.label))
         tried = []
-        for instruction in first + [shape for shape in rest if shape not in first]:
+        shapes = first + [shape for shape in rest if shape not in first]
+        if self.mx and self.mx.get("instruction"):
+            shapes = [list(self.mx["instruction"])]  # the instruction its stages assembled
+        for instruction in shapes:
             certificate = self.oracle.derive(
-                self.params([mi_probe_genome(instruction)], instruction)[0]
+                self.params([self.probe_genome(instruction)], instruction)[0]
             )
             if not certificate.legal:
                 tried.append(f"{instruction}: {str(certificate.reasons[:1])[:160]}")
@@ -1201,12 +1223,14 @@ def synthesize(
     offspring=48,
     taken_uids=(),
     always_on=None,
+    mx=None,
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
 
     ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
     ``post_selection`` the type is synthesized without the epilogue and the patterns are
-    attached to the selected kernels before the library is written.
+    attached to the selected kernels before the library is written. ``mx`` (``mx.plan``): the
+    library of an MX case or of a type with a 4- or 6-bit input.
     """
     started = time.monotonic()
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
@@ -1220,6 +1244,7 @@ def synthesize(
         targets=targets,
         pins=settings.in_process,
         epilogue=not settings.post_selection,
+        mx=mx,
     )
     record = {
         "schema": SCHEMA,
@@ -1236,6 +1261,8 @@ def synthesize(
         "notes": synth.notes,
         "always_on": settings.as_dict(),
     }
+    if mx:
+        record["mx"] = {key: mx.get(key) for key in ("case", "problem", "pins", "lattice")}
     record["seeding"] = synth.choose_mode()
     synth.make_sizes()
     record["sizes"] = {

@@ -18,9 +18,11 @@ the conjugate layouts). Nothing is listed by hand. Each (type, layout) gets one 
   rejecting the instruction itself). The reason is the rule or the tool's own words;
 - ``error``: the probe itself failed (toolchain, scorer). Fails the gate.
 
-Scaled (UseScaleAB/CD), MX-block and converted-input (storage != MAC type) variants of each
-type are probed too. Zero-shot libraries do not serve them: each is listed with its verdict and
-never counts as covered.
+Scaled (UseScaleAB/CD) and converted-input (storage != MAC type) variants of each type are
+probed too. Zero-shot libraries do not serve them: each is listed with its verdict and never
+counts as covered. MX block scaling and the types with a 4- or 6-bit input are ``mx``'s: every
+case gets one verdict per stage there, a served case is a required library, and the report
+and the job gate include them (``report``'s ``mx_rows``).
 
 ``report`` gates a zero-shot job: every served (type, layout) in the job's scope needs an
 accepted library whose logic file is in the job's directory and records that problem type.
@@ -53,7 +55,6 @@ API_UNREACHABLE_COMPUTE = {
 }
 VECTOR_FMA_TYPES = ("S", "D", "C", "Z")  # inputs with native vector fused multiply-add
 FP8_ENCODING = {"F8": "OCP", "B8": "OCP", "F8N": "FNUZ", "B8N": "FNUZ"}
-MX_TYPES = ("F8", "B8", "F6", "B6", "F4")
 # TensileLite's asmCaps of the instruction family a MAC type needs.
 FAMILY_CAPS = {t: ("HasMFMA_f8f6f4", "HasWMMA_f8f6f4") for t in ("F6", "B6", "F4")}
 # TensileLite's MI tables refusing the instruction for the types on the target.
@@ -72,11 +73,11 @@ SCALE_VARIANTS = {
     "scaleAB=Vector+scaleCD": {"UseScaleAB": "Vector", "UseScaleCD": True},
 }
 VARIANT_SCOPE = (
-    "zero-shot libraries are unscaled, unconverted and without MX blocks; the runtime's "
-    "UseScaleAB/UseScaleCD/MXBlock/TypesEqual predicates keep them from serving any variant "
+    "base zero-shot libraries are unscaled and unconverted; the runtime's "
+    "UseScaleAB/UseScaleCD/TypesEqual predicates keep them from serving any variant "
     "below, so none counts as covered. 'scoped': a kernel assembles for the target (legal, "
     "not built); 'refused': TensileLite refuses it; 'unresolved': no kernel assembled in a "
-    "small search"
+    "small search. MX cases are not variants: see the report's mx section"
 )
 EXCLUDED_AXES = {
     "int4 weights with group scales (W4A16)": "Int4 is not a typed-GEMM table input",
@@ -367,6 +368,12 @@ def _search(oracle, shapes, fma, grid=True):
     return {"mi": None, "mac": False, "refusals": refusals}
 
 
+def mx_module():
+    from . import mx
+
+    return mx
+
+
 def probe(arch, label, layout="NN"):
     """One candidate's verdict on ``arch`` in one layout."""
     from . import oracle as oracle_module
@@ -381,6 +388,8 @@ def probe(arch, label, layout="NN"):
     rule = _rule(arch, row)
     if rule:
         return out("excluded", rule, layout_independent=True)
+    if mx_module().narrow(row["key"]):
+        return mx_module().base_probe(arch, label, layout)
     xdl = bool(row["fields"].get("F32XdlMathOp"))
     fma = row["fields"]["DataType"] in VECTOR_FMA_TYPES and not xdl
     try:
@@ -525,52 +534,19 @@ def _row(label, verdicts):
     )
 
 
-# MX kernels need TensileLite's subtile path: the kernel of its MXFP8 subtile smoke test
-# (Tests/common/gemm/<arch>/subtile_mxfp8_tail_loop_smoke.yaml), in TN, per K>=128 instruction.
-MX_KERNEL = dict(
-    UseSubtileImpl=True,
-    PrefetchGlobalRead=1,
-    PrefetchLocalRead=1,
-    DepthU=256,
-    ScheduleIterAlg=3,
-    DirectToLds=1,
-    TileProcessingStrategy="StreamK",
-    WorkAssignment="StaticGrid",
-    StaggerU=0,
-    WorkGroupMapping=1,
-)
-
-
-def _mx_kernels(oracle, shapes):
-    """The first subtile MX kernel that assembles, as ``_search`` reports it, or None."""
-    from . import synth
-
-    for shape in (s for s in shapes if s[2] >= 128):
-        params = synth.mi_params(
-            dict(wt0=4, wt1=4, wg0=2, wg1=2, du=256, pgr=1, lds1=0, sk=0), shape
-        )
-        certificate = oracle.derive(dict(params, **MX_KERNEL))
-        if certificate.legal and oracle.assembles(certificate) is None:
-            return {"mi": shape, "mac": False, "refusals": {}}
-    return None
-
-
 def _variant(arch, row, name, update, base):
-    """One scaled, MX or converted-input variant: scoped (legal), refused or unresolved."""
+    """One scaled or converted-input variant: scoped (legal), refused or unresolved."""
     from . import oracle as oracle_module
 
     label = row["type"]
-    mx = "MXBlockA" in update
-    layout = "TN" if mx else "NN"
+    layout = "NN"
     result = {"type": label, "variant": name, "layout": layout}
     ptype = oracle_module.problem_type(label, layout, False)
     ptype.update(update)
     shapes = mi_shapes(candidates()[label]["fields"])
     try:
         oracle = oracle_module.Oracle(arch, ptype)
-        if mx:
-            found = _mx_kernels(oracle, shapes) or _search(oracle, shapes, False, grid=False)
-        elif base and base.get("instruction"):
+        if base and base.get("instruction"):
             found = _search(oracle, [base["instruction"]], False, grid=False)
         else:
             fma = row["key"][0] in VECTOR_FMA_TYPES and row["key"][4:] != ["X"]
@@ -587,11 +563,7 @@ def _variant(arch, row, name, update, base):
 
 
 def variants(arch, rows):
-    """Scaled, MX and converted-input variants of each type the target computes.
-
-    Scale and conversion variants of a served type are tried with its own kernel; MX variants
-    of an 8-bit-or-narrower float type with every matrix instruction of its types.
-    """
+    """Scaled and converted-input variants of each served type, tried with its own kernel."""
     native = fp8_encodings(arch)
     storage = []
     for item in candidates().values():
@@ -601,12 +573,7 @@ def variants(arch, rows):
                     storage.append(t)
     out = []
     for row in rows:
-        mx = all(t in MX_TYPES for t in row["key"][:2])
         if _rule(arch, candidates()[row["type"]]) or row["layouts"]["NN"]["status"] != "served":
-            if mx and not _rule(arch, candidates()[row["type"]]):
-                out.append(
-                    _variant(arch, row, "MX block 32", {"MXBlockA": 32, "MXBlockB": 32}, None)
-                )
             continue
         seeding = row.get("seeding") or {}
         base = {
@@ -625,13 +592,12 @@ def variants(arch, rows):
                 if t != mac
             ]
         out += [_variant(arch, row, name, update, base) for name, update in specs]
-        if mx:
-            out.append(_variant(arch, row, "MX block 32", {"MXBlockA": 32, "MXBlockB": 32}, None))
     return out
 
 
 _MATRIX = {}
 _VARIANTS = {}
+_MX = {}
 
 # --- on-disk cache of the matrix and variant rows -------------------------------------------
 
@@ -900,11 +866,13 @@ def _compute_matrix(arch, progress):
             progress(f"probing {label} on {arch}")
         nn = probe(arch, label, "NN")
         verdicts = {"NN": nn}
+        own = mx_module().narrow(candidates()[label]["key"])  # its kernel rules vary by layout
         for layout in layouts(label)[1:]:
             verdicts[layout] = (
                 dict(nn, layout=layout)
                 if nn.get("layout_independent")
-                else _same_kernel(arch, label, layout, nn) or probe(arch, label, layout)
+                else (None if own else _same_kernel(arch, label, layout, nn))
+                or probe(arch, label, layout)
             )
         rows.append(_row(label, verdicts))
     return rows
@@ -917,12 +885,19 @@ def matrix(arch, progress=None):
     return _MATRIX[arch]
 
 
+def mx_matrix(arch, progress=None, workers=None):
+    """The MX cases of ``arch`` with their staged verdicts (``mx.matrix``), probed once."""
+    if arch not in _MX:
+        _MX[arch] = mx_module().matrix(arch, progress=progress, workers=workers)
+    return _MX[arch]
+
+
 def variant_rows(arch, progress=None):
     if arch not in _VARIANTS:
 
         def compute():
             if progress:
-                progress(f"probing scaled, MX and converted-input variants on {arch}")
+                progress(f"probing scaled and converted-input variants on {arch}")
             return variants(arch, matrix(arch))
 
         _VARIANTS[arch] = _cached("variants", arch, compute)
@@ -937,7 +912,8 @@ def load_job(record, job_dir=None):
 
     ``scope`` is None for an architecture-wide job, else its requested labels. Schema 1 labels
     are translated to problem types (``LEGACY_LABELS``); schema 1 has no scope, so it is gated
-    against the whole architecture.
+    against the whole architecture. The job's MX libraries (``mx_libraries``: rows that name
+    their ``mx`` case) follow the base ones.
     """
     job = record.get("result", record) if isinstance(record, dict) else None
     if not isinstance(job, dict) or job.get("source") != "zero-shot":
@@ -946,17 +922,21 @@ def load_job(record, job_dir=None):
     if schema not in JOB_SCHEMAS:
         raise JobError(f"unknown job schema {schema!r}; expected one of {JOB_SCHEMAS}")
     libraries = job.get("libraries")
+    extra = job.get("mx_libraries") or []
     if not isinstance(libraries, list) or not all(
         isinstance(r, dict) and isinstance(r.get("type"), str) and isinstance(r.get("layout"), str)
-        for r in libraries
+        for r in [*libraries, *(extra if isinstance(extra, list) else [None])]
     ):
         raise JobError("'libraries' must be a list of {type, layout, outcome, logic_file} records")
+    if not all(isinstance(r.get("mx"), str) for r in extra) or any(r.get("mx") for r in libraries):
+        raise JobError("'mx_libraries' rows name their MX case; 'libraries' rows name none")
     notes = []
     if schema == JOB_SCHEMAS[0]:
         unknown = sorted({r["type"] for r in libraries} - set(LEGACY_LABELS))
         if unknown:
             raise JobError(f"schema 1 labels without a translation: {unknown}")
         libraries = [dict(r, type=LEGACY_LABELS[r["type"]]) for r in libraries]
+        extra = []
         notes.append(
             "schema 1 job: labels translated by LEGACY_LABELS; no scope recorded, so it is gated against the whole architecture"
         )
@@ -978,7 +958,7 @@ def load_job(record, job_dir=None):
     out_dir = Path(out_dir).resolve()
     if job_dir is not None and not out_dir.is_relative_to(Path(job_dir).resolve()):
         raise JobError(f"the job's output directory {out_dir} is outside {job_dir}")
-    return libraries, scope, out_dir, notes
+    return libraries + list(extra), scope, out_dir, notes
 
 
 def _header(path):
@@ -1013,12 +993,13 @@ def _attached_scaling(arch, key, attached, requested):
     return claimed, None
 
 
-def artifact_problem(arch, label, layout, path, out_dir, attached=None, requested=()):
+def artifact_problem(arch, label, layout, path, out_dir, attached=None, requested=(), variant=None):
     """None if ``path`` is a logic file in ``out_dir`` of (arch, label, layout), else why not.
 
     ``attached``: the ProblemType fields an always-on post-selection pass wrote on the library;
     scaling there is the type's epilogue, not a scaled variant, if the job ``requested`` that
-    pattern and the target's shipped evidence carries that value."""
+    pattern and the target's shipped evidence carries that value. ``variant``: header fields
+    of a non-base library that replace the base ones (``mx.artifact_fields``)."""
     from tensilelite.Common.DataType import DataType
     from tensilelite.SolutionStructs.Problem import _defaultProblemType
 
@@ -1057,8 +1038,9 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
     if why:
         return f"logic file {path.name}: {why}"[:300]
     expected.update(scaling)
+    expected.update(variant or {})
     # Fields TensileLite omits take its defaults.
-    optional = ("Complex", "MX", "UseScale", "F32")
+    optional = ("Complex", "MX", "UseScale", "F32", "Swizzle")
     wrong = {
         k: ptype.get(k)
         for k, v in expected.items()
@@ -1087,14 +1069,18 @@ def report(
     notes=(),
     variant_list=None,
     always_on=None,
+    mx_rows=None,
 ):
     """The coverage report of ``arch``; with a job's ``libraries``, the gate verdict too.
 
     ``types`` narrows the scope to some labels: its failing verdicts and required libraries are
     those of the scope, and ``architecture_complete`` still says whether the whole matrix is.
     With ``libraries``, ``out_dir`` is the job's directory: every accepted logic file must be
-    in it and record its (arch, type, layout).
+    in it and record its (arch, type, layout). ``mx_rows`` (``mx_matrix``): the MX cases, which
+    the report and the gate then include; probed here when ``rows`` are too.
     """
+    if rows is None and mx_rows is None:
+        mx_rows = mx_matrix(arch)
     rows = matrix(arch) if rows is None else rows
     if types is not None:
         types = set(types)
@@ -1165,7 +1151,7 @@ def report(
     if libraries is not None:
         accepted, problems = {}, {}
         for lib in libraries:
-            if lib.get("outcome") != "accepted":
+            if lib.get("outcome") != "accepted" or lib.get("mx"):
                 continue
             pair = (lib.get("type"), lib.get("layout"))
             why = (
@@ -1191,7 +1177,9 @@ def report(
                 accepted[pair] = lib.get("logic_file")
             else:
                 problems[pair] = why
-        outcomes = {(r.get("type"), r.get("layout")): r.get("outcome") for r in libraries}
+        outcomes = {
+            (r.get("type"), r.get("layout")): r.get("outcome") for r in libraries if not r.get("mx")
+        }
         result["covered"] = [pair for pair in result["required"] if tuple(pair) in accepted]
         result["uncovered"] = [
             {
@@ -1210,6 +1198,12 @@ def report(
         ]
         if not result["required"]:
             reasons.append("the job's scope requires no library: nothing was gated")
+    if mx_rows is not None:
+        result["mx"] = mx_module().section(arch, mx_rows, libraries, types, out_dir)
+        reasons += result["mx"].pop("reasons")
+        result["architecture_complete"] = (
+            result["architecture_complete"] and result["mx"]["complete"]
+        )
     result["notes"] = list(notes)
     result["passes"] = not reasons
     result["reasons"] = reasons
@@ -1236,9 +1230,7 @@ def main(argv=None):
     parser.add_argument("--arch", required=True)
     parser.add_argument("--job", help="zero-shot-job.json or build-result.json of a job to gate")
     parser.add_argument("--output", help="write the report as JSON here")
-    parser.add_argument(
-        "--variants", action="store_true", help="probe scaled/MX/converted variants"
-    )
+    parser.add_argument("--variants", action="store_true", help="probe scaled/converted variants")
     parser.add_argument("-v", "--verbose", action="store_true", help="print every verdict")
     parser.add_argument(
         "--coverage-cache", metavar="DIR", help=f"cache the probed matrix here (env {CACHE_ENV})"
@@ -1283,6 +1275,8 @@ def main(argv=None):
     )
     for note in result["notes"]:
         print(f"  note: {note}")
+    if "mx" in result:
+        print("  MX: " + ", ".join(f"{k} {v}" for k, v in result["mx"]["counts"].items()))
     if args.verbose:
         for row in matrix(args.arch):
             for layout, v in row["layouts"].items():
