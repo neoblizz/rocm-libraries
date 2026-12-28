@@ -424,6 +424,8 @@ def build_all(
     served, not_served = served_types(arch, progress)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
+    if request and "constraints" in request:
+        scope["constraints"] = request["constraints"]
     if not scope["types"]:
         raise ValueError(f"nothing to build on {arch}: no served type in scope")
     if selection:

@@ -504,8 +504,8 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 - **Time budget.** A library build models until 60% of `time_budget_s` (default 600 seconds),
   chooses until 80% and spends the rest writing and checking. A build cut short still checks
   and writes what it selected, if anything, and says what stopped it.
-- **All data types.** A library request for "all data types" (or `all_types: true`, with no
-  type named) builds one library per input type whose pool the architecture's logic holds:
+- **All data types on a normal server.** A request for "all data types" (or `all_types: true`,
+  with no input type named) tries the input types in the architecture's logic.
   FP32, FP64, TF32, FP16, BF16, INT8, FP8, BF8, the two mixed 8-bit pairs, FP6, BF6 and FP4 are
   each tried as a one-type request would be. `kintsugi_parse_request` lists the types it will
   build and why the others are not served; when it serves none, it asks why instead of
@@ -578,8 +578,8 @@ the selected kernels use, and where the cost model could not tell kernels apart.
 and a data type, the genes that target takes and what it says about every other value of each pinned
 parameter.
 
-A build records its scope (`scope.json`, and `scope` in `zero-shot-job.json`, schema 3) before
-it synthesizes, and gates itself against the matrix (`coverage` in its result): a gap, an
+A build writes `scope.json` before synthesis and includes the same scope in `zero-shot-job.json`
+(schema 3). It checks coverage against the matrix (`coverage` in its result). A gap, an
 inconclusive or error verdict, or a served (type, layout) in scope without an accepted library
 whose logic file is in the job's directory and which TensileLite reads as that problem type in
 every key of its header, fails the gate and keeps the outcome `partial`. `python3 -m kintsugi.advisor.zeroshot.coverage` prints the same
@@ -590,18 +590,36 @@ and gated against the whole architecture. `--coverage-cache DIR` (server and CLI
 matrix on disk, keyed by architecture, toolchain, generator, sources and scorer; a cached
 matrix is reused only if its digest matches and it holds every label and layout of the table.
 
-The zero-shot steps after the build are done or checked by the server, each refusing when its
-precondition fails:
+**Zero-shot requests.** `kintsugi_parse_request` and `kintsugi_build_library` check the same
+constraints. “All types” means every served type matching the stated fields. For example, a
+build with `{"arch":"gfx1201","all_types":true,"d_type":"bf16","compute_type":"fp32"}` selects
+only BF16 outputs with FP32 accumulation. The job records `scope.all_types=false` and checks
+coverage for the selected labels. An unrestricted all-types request checks the whole architecture.
 
-- **Request.** A stated target, duration, basis, backend, CU count, hardware override, size
-  list, batch count other than 1, kernel cap or fusion (as a field or in the prose) gets a
-  question, as does an all-types request that also states an output or compute type or a
-  scaled variant; a stated layout is listed under `effective_request.ignored` (every served
-  layout is built). `kintsugi_parse_request` and the build give the same `effective_request`
-  (fixed certificate targets, seed, always-on settings) and no pool, target or budget
-  defaults; the build seals it in the frozen job record. A build refuses an architecture whose
-  scorer probe fails; `kintsugi_capabilities` reports the probe and `runtime_profile` per
-  architecture.
+An unsupported field or conflicting value gets a question before a job starts. For example,
+“fp16 grouped GEMM”, “fp16 with AmaxD” and “all types with A/B scaling” each require a matching
+generated variant. A driver that lists the variant as buildable builds it beside the base type
+and records it in `effective_request.variants`. The `variants` field names such classes or
+forms directly. The parser recognizes TensileLite problem-type keys, hipblaslt-bench options
+and `HIPBLASLT_` enumerators, including `grouped_gemm`, `amax_d`, `scale_ab`, `scale_cd`,
+swizzles and MX scale types. A stated value is compared with the problem type of every
+library the job would build: “GemmA2A” does not accept an `A2AGemm` library, and
+`Batched=false` has no library. A `name=value` pair the build cannot use gets a question, and
+`StreamK=3` joins the always-on pins.
+The `batch` field accepts positive signed 32-bit counts. “fp16 batch 32” requires a sampler
+whose batch range includes 32. A layout request gets a question when the driver would also
+build other layouts. See [the field rules](KINTSUGI_ZERO_SHOT.md#92-tools).
+
+The server checks each zero-shot step and refuses it if a precondition fails.
+
+- **Request.** The build asks about a stated target, duration, basis, backend, CU count,
+  hardware override, size list or kernel cap, as a field or in the prose. It records the
+  accepted fields, including explicit `false` values, in `scope.constraints` and
+  `effective_request.constraints`. `kintsugi_parse_request` and the build give the same
+  `effective_request` (fixed certificate targets, seed, always-on settings) and no pool,
+  target or budget defaults; the build seals it in the frozen job record. A build refuses
+  an architecture whose scorer probe fails; `kintsugi_capabilities` reports the probe and
+  `runtime_profile` per architecture.
 - **Verdict.** `verdict` is `complete` only when the outcome is `accepted`, every library is
   accepted by the loader with a passing certificate and ran with the job's recorded search
   settings, the gate passes, every worker audit is clean, the session ran under an active
@@ -683,8 +701,8 @@ accepts for every selected kernel without moving its tile. The evidence
 kintsugi.advisor.zeroshot.always_on LOGIC_ROOT`) is keyed by each file's `ArchitectureName`: the
 target's Origami headers first, then its other logic, then all shipped logic.
 `BiasDataTypeList` needs `UseBias`. Attaching `UseScaleAB` adds scaling support to the base
-type's library. The scaled variant itself is a form with a library of its own, built when the
-build names it in `variants`; the `scale_ab` request field alone does not select it. The
+type's library. The scaled variant itself is a form with a library of its own: an explicit
+`scale_ab` requirement, or a build that names it in `variants`, needs it generated. The
 file name and `ProblemType` follow. Refused patterns are listed per library
 (`always_on.refused`) and per job (`always_on.unmet`, with libraries that failed under a pin);
 none is forced. Omitted, builds are unchanged.
