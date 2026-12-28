@@ -97,9 +97,10 @@ def test_the_owner_keeps_first_genome_wins_and_per_occurrence_refusals():
         state = object.__new__(synth.Synthesis)
         state.mode, state.instruction, state.pins, state.train = "mac", None, {}, []
         state.kernels, state.index, state.refused, state.refusals = [], {}, 0, {}
-        state.lat = state.adm = state.util = np.zeros((0, 0))
+        state.lat = state.adm = state.can = state.util = np.zeros((0, 0))
         state.params = lambda genomes, instruction: [dict(genome) for genome in genomes]
         state._utility = lambda new, sizes: (np.ones((len(new), 1)),) * 3
+        state._launchable = lambda admitted: admitted
         state.oracle = cases.stub_oracle()
         if pool is not None:
             state.oracle.use_helpers(pool)

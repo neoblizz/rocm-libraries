@@ -1237,6 +1237,7 @@ def synthesize(
             offspring,
             taken_uids,
             always_on,
+            helpers,
         )
     except Exception as error:
         sizes = {"axes": list(shape_module.AXES), "observed": [list(size) for size in observed]}
@@ -1266,6 +1267,7 @@ def _synthesize(
     offspring,
     taken_uids,
     always_on,
+    helpers,
 ):
     started = time.monotonic()
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
