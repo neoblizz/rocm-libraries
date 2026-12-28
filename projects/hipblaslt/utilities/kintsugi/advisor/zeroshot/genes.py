@@ -1016,6 +1016,10 @@ class Space:
                 count += self.get(genome, item) != preferred
         return count
 
+    def preferring(self, genome):
+        """``genome`` with every gene that has a preferred value the target takes set to it."""
+        return dict(genome, **self.seed_values) if self.seed_values else genome
+
     # --- seeds ---------------------------------------------------------------------------------
 
     def _featured(self, genome):

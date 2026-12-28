@@ -481,6 +481,10 @@ def test_gfx1201_fp32_vector_kernels_take_dual_issue_and_prefer_it():
     off_first, on_second = search.add([dict(late, dual=False), late])
     assert search.representative(on_second) == off_first
     assert search.preferred(off_first, search.heldout[:40]) == on_second
+    # a kernel the search only derived without dual-issue gets its dual-issue variant on demand
+    (alone,) = search.add([dict(base, tt0=8, tt1=4, dual=False)])
+    twin = search.preferred(alone, search.heldout[:40])
+    assert twin != alone and search.kernels[twin].state["UseDualFMAC"] is True
 
 
 @needs_scorer

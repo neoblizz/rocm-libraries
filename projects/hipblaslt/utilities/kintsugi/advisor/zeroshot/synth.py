@@ -435,6 +435,10 @@ class Synthesis:
         one with the fewest feature genes away from their preferred value that the model also
         cannot tell from ``row`` at ``shapes``; ``row`` itself if there is none."""
         departures = lambda k: self.space.departures(self.kernels[k].genome_compact)  # noqa: E731
+        genome = self.kernels[row].genome_compact
+        wanted = self.space.preferring(genome)
+        if wanted != genome:  # the search may never have derived the preferred variant
+            self.add([wanted])
         members = self.classes[self.class_of[row]]
         for member in sorted(members, key=lambda k: (departures(k), k)):
             if member == row or departures(member) >= departures(row):
