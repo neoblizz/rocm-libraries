@@ -18,6 +18,10 @@ an Origami library the runtime launches the admitted kernel Origami ranks fastes
   regime meets its targets and the gain flattens. There is no kernel cap.
 - ``online_bound`` is the data-dependent upper bound on the best ``|S|``-kernel facility
   location value (Minoux / Krause): the certified optimality gap of the greedy set.
+- ``certificate_verdict`` is the per-round acceptance predicate: train and held-out regret
+  against the worst and p95 targets, unserved sizes per split, adversarial holes above target
+  and served sizes without a model score (``missing_scores``). ``final_verdict`` judges the
+  untouched final test sample, evaluated once after the rounds stop.
 """
 
 from __future__ import annotations
@@ -199,6 +203,24 @@ def certificate(E, weights, chosen):
     }
 
 
+def split_misses(summary, targets):
+    """Why a split's ``stats`` summary misses the worst or p95 target, overall or in a regime
+    (empty when it meets them); an empty split is a miss."""
+    worst, p95 = targets["worst"], targets["p95"]
+    overall = (summary or {}).get("all")
+    if not overall:
+        return ["empty split"]
+    reasons = []
+    if overall["worst"] > worst + 1e-12:
+        reasons.append(f"worst {overall['worst']:.4f} > {worst:g}")
+    if overall["p95"] > p95 + 1e-12:
+        reasons.append(f"p95 {overall['p95']:.4f} > {p95:g}")
+    failing = meets(summary, worst, p95)
+    if failing:
+        reasons.append(f"{len(failing)} regimes miss a target")
+    return reasons
+
+
 def certificate_verdict(
     *, train, heldout, targets, uncovered, holes_above_target, missing_scores=0
 ):
@@ -209,20 +231,9 @@ def certificate_verdict(
     ``uncovered`` maps split name -> count of sizes no selected kernel serves; every count must be
     zero, as must the adversarial holes above target and the sizes without a model score.
     """
-    worst, p95 = targets["worst"], targets["p95"]
     reasons = []
     for name, summary in (("train", train), ("heldout", heldout)):
-        if not summary or not summary.get("all"):
-            reasons.append(f"{name}: empty split")
-            continue
-        overall = summary["all"]
-        if overall["worst"] > worst + 1e-12:
-            reasons.append(f"{name}: worst {overall['worst']:.4f} > {worst:g}")
-        if overall["p95"] > p95 + 1e-12:
-            reasons.append(f"{name}: p95 {overall['p95']:.4f} > {p95:g}")
-        failing = meets(summary, worst, p95)
-        if failing:
-            reasons.append(f"{name}: {len(failing)} regimes miss a target")
+        reasons += [f"{name}: {why}" for why in split_misses(summary, targets)]
     for name, count in sorted(uncovered.items()):
         if count:
             reasons.append(f"{name}: {count} sizes not served")
@@ -231,3 +242,27 @@ def certificate_verdict(
     if missing_scores:
         reasons.append(f"{missing_scores} served sizes without a model score")
     return {"passes": not reasons, "reasons": reasons}
+
+
+def final_verdict(summary, targets, *, sizes, unserved, uncovered, missing_scores):
+    """Verdict on the final test sample: ``summary`` (``stats``) meets the worst and p95 targets
+    overall and in every regime, and no size is unserved, uncovered or without a model score."""
+    overall = (summary or {}).get("all")
+    reasons = split_misses(summary, targets)
+    for name, count in (
+        ("unserved", unserved),
+        ("uncovered", uncovered),
+        ("missing_scores", missing_scores),
+    ):
+        if count:
+            reasons.append(f"{count} sizes {name}")
+    return {
+        "sizes": int(sizes),
+        "worst": overall["worst"] if overall else None,
+        "p95": overall["p95"] if overall else None,
+        "unserved": int(unserved),
+        "uncovered": int(uncovered),
+        "missing_scores": int(missing_scores),
+        "passes": not reasons,
+        "reasons": reasons,
+    }

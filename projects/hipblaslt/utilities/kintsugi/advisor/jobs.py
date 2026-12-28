@@ -131,7 +131,9 @@ class Jobs:
         state, result, error = "succeeded", None, None
         try:
             result = function(job)
-            if isinstance(result, dict) and result.get("outcome") == "failed":
+            if _zero_shot(result):
+                state, error = _zero_shot_state(result)
+            elif isinstance(result, dict) and result.get("outcome") == "failed":
                 state = "failed"
                 validation = result.get("validation") or {}
                 error = {
@@ -189,6 +191,25 @@ class Jobs:
         for job in running:
             job.done.wait(max(0.0, deadline - time.monotonic()))
         return [job.id for job in running if not job.done.is_set()]
+
+
+def _zero_shot(result):
+    return isinstance(result, dict) and result.get("source") == "zero-shot" and "schema" in result
+
+
+def _zero_shot_state(result):
+    """A zero-shot job's state from its verdict, recomputed here from the rows, the audits and
+    the freeze on disk: ``succeeded`` only if complete and frozen under the issued digest."""
+    from .zeroshot import driver
+
+    verdict = result["verdict"] = driver.final_verdict(result)
+    state = driver.VERDICT_STATES[verdict["status"]]
+    if state == "succeeded":
+        return state, None
+    message = "; ".join(verdict["reasons"])
+    if state == "failed" and result.get("detail"):
+        message = result["detail"]  # what each library died of
+    return state, {"reason": verdict["status"], "message": message[:4000]}
 
 
 def _error(error):

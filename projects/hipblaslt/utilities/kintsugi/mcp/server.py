@@ -66,6 +66,7 @@ class Server:
         default_wait=50.0,
         library_free=False,
         always_on=None,
+        evaluation_roots=(),
     ):
         from ..advisor.zeroshot.always_on import parse
 
@@ -82,8 +83,19 @@ class Server:
         self.output = None
         self.write_lock = threading.Lock()
         self.state_lock = threading.Lock()
+        # Where, besides the work directory, the evaluation tools may read results and datasets.
+        self.evaluation_roots = [Path(root) for root in evaluation_roots]
+        self.issued_plans = {}  # job id -> sha256 of the evaluation plan this session issued
+        self.provenance = None  # provenance.base of a library-free session, taken before its guard
+        self.session_guard = None  # the session's LibraryFree guard, once serving
         self.version = None  # negotiated protocol version, once initialized
         self.initialized = False
+
+    def session_attestation(self):
+        """The session's library-free state for a job record, read when the job ends."""
+        from ..advisor.zeroshot import attest
+
+        return attest.session(self.session_guard, self.work_dir / "library-free-audit.json")
 
     # --- transport -----------------------------------------------------------------------
 
@@ -223,7 +235,7 @@ class Server:
             if not isinstance(name, str):
                 raise ProtocolError(INVALID_PARAMS, "prompt name must be a string")
             try:
-                return prompt(name, params.get("arguments"))
+                return prompt(name, params.get("arguments"), library_free=self.library_free)
             except KeyError:
                 raise ProtocolError(INVALID_PARAMS, f"unknown prompt {name!r}")
             except InvalidArguments as error:
@@ -306,10 +318,26 @@ class Server:
         return _tool_result(result, error=failed)
 
 
+def _verdict_line(document):
+    """``COMPLETE``, ``INCOMPLETE: reasons`` or ``FAILED: reasons`` of a finished zero-shot job."""
+    job = document.get("result") if isinstance(document, dict) else None
+    verdict = job.get("verdict") if isinstance(job, dict) else None
+    if not isinstance(verdict, dict) or document.get("state") == "running":
+        return None
+    reasons = "; ".join(verdict.get("reasons") or [])
+    return verdict["status"].upper() + (f": {reasons}" if reasons else "")
+
+
 def _tool_result(document, *, error=False):
-    """Wrap a document as text and, for an object, as the same ``structuredContent``."""
+    """Wrap a document as text and, for an object, as the same ``structuredContent``.
+
+    A finished zero-shot job's verdict comes first, as its own text block."""
     text = json.dumps(document, indent=1, ensure_ascii=False, default=str)
-    result = {"content": [{"type": "text", "text": text}], "isError": error}
+    line = _verdict_line(document)
+    content = [{"type": "text", "text": text}]
+    if line:
+        content.insert(0, {"type": "text", "text": line[:4000]})
+    result = {"content": content, "isError": error}
     if isinstance(document, dict):
         result["structuredContent"] = json.loads(text)
     return result
@@ -358,7 +386,44 @@ def arguments(argv):
         help="settings every zero-shot build carries (needs --library-free), such as "
         '\'{"in_process": {"StreamK": 3}, "post_selection": "shipped"}\'',
     )
+    parser.add_argument(
+        "--require-masks",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="refuse to start unless HIP_, ROCR_ and CUDA_VISIBLE_DEVICES are all -1 (default: "
+        "on with --library-free)",
+    )
+    parser.add_argument(
+        "--coverage-cache",
+        type=Path,
+        help="cache the zero-shot problem-type matrix here (keyed by arch, toolchain, generator, "
+        "sources and scorer; default: KINTSUGI_COVERAGE_CACHE, else no cache)",
+    )
+    parser.add_argument(
+        "--evaluation-root",
+        type=Path,
+        action="append",
+        default=[
+            Path(root)
+            for root in os.environ.get("KINTSUGI_EVALUATION_ROOT", "").split(os.pathsep)
+            if root
+        ],
+        help="a directory, besides the work directory, the evaluation tools may read results "
+        "and datasets from (repeatable; default: KINTSUGI_EVALUATION_ROOT); tool calls cannot "
+        "change it",
+    )
     options = parser.parse_args(argv)
+    if options.require_masks is None:
+        options.require_masks = options.library_free
+    if options.require_masks:
+        from ..advisor.zeroshot.provenance import DEVICE_MASKS
+
+        unmasked = [name for name in DEVICE_MASKS if os.environ.get(name) != "-1"]
+        if unmasked:
+            parser.error(
+                f"{', '.join(unmasked)} must be -1 for a library-free server (synthesis is "
+                "CPU-only); set them, or pass --no-require-masks"
+            )
     if options.always_on:
         from ..advisor.zeroshot.always_on import AlwaysOnError, parse
 
@@ -388,22 +453,31 @@ def main(argv=None):
         default_wait=options.wait,
         library_free=options.library_free,
         always_on=options.always_on,
+        evaluation_roots=[root.resolve() for root in options.evaluation_root],
     )
     if not options.library_free:
         server.serve(sys.stdin.buffer, protocol)
         return 0
     # The whole session is guarded: the logic tree (the operator's or the default one) and every
     # built library are refused; the work directory, where the jobs write, stays open.
+    from ..advisor.zeroshot import provenance
     from ..advisor.zeroshot.guard import LibraryFree, existing_children
 
     # What the work directory held before this session (earlier jobs and their libraries) is
     # denied too: a job reads back only what this session writes.
     earlier = existing_children(server.work_dir)
+    denied = [server.logic_root or os.environ.get("KINTSUGI_LOGIC_ROOT"), *earlier]
+    server.provenance = provenance.base(library_free=True, deny_roots=denied)  # before the guard
+    if options.coverage_cache:
+        from ..advisor.zeroshot import coverage
+
+        coverage.set_cache_dir(options.coverage_cache.resolve())
     guard = LibraryFree(
-        denied_roots=[server.logic_root or os.environ.get("KINTSUGI_LOGIC_ROOT"), *earlier],
+        denied_roots=denied,
         allowed_roots=[server.work_dir],
         log_path=server.work_dir / "library-free-audit.json",
     )
+    server.session_guard = guard
     with guard:
         server.serve(sys.stdin.buffer, protocol)
     return 0

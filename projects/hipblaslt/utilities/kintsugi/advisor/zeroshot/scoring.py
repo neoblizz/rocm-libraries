@@ -63,11 +63,13 @@ def native_module(executable=None):
     return module, str(candidates[0])
 
 
-def probe_native(executable=None, arch="gfx1201"):
-    """Whether the scorer's native module can serve zero-shot synthesis, by calling it.
+def probe_native(executable=None, *, arch):
+    """Whether the scorer's native module can serve zero-shot synthesis on ``arch``, by calling it.
 
-    Returns ``{"available", "module", "detail"}``. Presence of the executable is not enough: an
-    older module lacks the runtime-parity entry points, and that is reported as unavailable.
+    Returns ``{"available", "module", "detail", "runtime_profile"}``. Presence of the executable
+    is not enough: an older module lacks the runtime-parity entry points, and that is reported as
+    unavailable. ``runtime_profile`` is what the module reports about its device profile for
+    ``arch`` (``runtime_profile_source``), else ``unknown``; it is never inferred from the name.
     """
     try:
         module, path = native_module(executable)
@@ -94,13 +96,32 @@ def probe_native(executable=None, arch="gfx1201"):
             {"m": 1024, "n": 1024, "k": 1024, "batch": 1},
         )
     except Exception as error:  # noqa: BLE001 - reported, never raised
-        return {"available": False, "module": None, "detail": str(error)}
+        return {
+            "available": False,
+            "module": None,
+            "detail": str(error),
+            "runtime_profile": {"status": "unknown", "detail": "no scorer module"},
+        }
     ok = result.get("status") == "ok" and "mi_known" in result
     return {
         "available": bool(ok),
         "module": path,
         "detail": "" if ok else f"rank_latency probe returned {result}",
+        "runtime_profile": runtime_profile(module, arch),
     }
+
+
+def runtime_profile(module, arch):
+    """``{"status": "reported", "source": ...}`` if the module says which device profile it uses
+    for ``arch`` (exact or nominal), else ``{"status": "unknown"}``."""
+    report = getattr(module, "runtime_profile_source", None)
+    if report is None:
+        return {"status": "unknown", "detail": "the scorer does not report its profile source"}
+    try:
+        source = report(arch)
+    except Exception as error:  # noqa: BLE001 - reported, never raised
+        return {"status": "unknown", "detail": f"runtime_profile_source failed: {error}"}
+    return {"status": "reported", "source": str(source)}
 
 
 def runtime_fields(solution):
@@ -138,6 +159,18 @@ class RuntimeScorer:
         self.problem_type = problem_type
         self.native, self.module_path = native_module(executable)
         self.calls = 0
+        self._compute_units = None
+
+    @property
+    def compute_units(self):
+        """The CU count of the scorer's hardware profile of the arch.
+
+        ``rank_configs`` divides the tile grid by it in its last tie-break. A logic file's
+        ``CUCount`` never replaces it: the scorer refuses a file whose count differs.
+        """
+        if self._compute_units is None:
+            self._compute_units = int(self.native.hardware_profile(self.arch)["N_CU"])
+        return self._compute_units
 
     def probe(self, solution, shape):
         """The native result: ``status``, ``us``, ``detail`` and ``mi_known``."""
@@ -204,12 +237,15 @@ def admits(solutions, shapes, problem_type):
     return out
 
 
-def runtime_order(latency_column, intensities, buffer_rank, sizes, problem, occupancy=None, cus=64):
+def runtime_order(latency_column, intensities, buffer_rank, sizes, problem, occupancy=None, *, cus):
     """The order ``rank_configs_analytical`` lists kernels in for one problem (indexes).
 
     Scored kernels by latency, ties (equal within 1e-9) by buffer preference, tile arithmetic
-    intensity, the problem's long dimension and the larger tile; then rejected kernels by tile
-    arithmetic intensity, stable in library order.
+    intensity, the problem's long dimension, the larger tile and, for identical tiles, the
+    occupancy closest to the grid's waves per CU; then rejected kernels by tile arithmetic
+    intensity, stable in library order. ``cus`` is the CU count of the scorer's hardware
+    profile (``RuntimeScorer.compute_units``); it has no default, so no caller ranks for
+    another device's count.
     """
     m, n = problem["m"], problem["n"]
     valid = [index for index, value in enumerate(latency_column) if math.isfinite(value)]
@@ -273,9 +309,12 @@ def runtime_order(latency_column, intensities, buffer_rank, sizes, problem, occu
 
 
 def runtime_pick(
-    latency, admitted, intensities, buffer_rank, sizes, shapes, members, occupancy=None
+    latency, admitted, intensities, buffer_rank, sizes, shapes, members, occupancy=None, *, cus
 ):
-    """For each size, the kernel of ``members`` the runtime launches (or -1)."""
+    """For each size, the kernel of ``members`` the runtime launches (or -1).
+
+    ``cus``: see ``runtime_order``.
+    """
     members = list(members)
     sub_occupancy = None if occupancy is None else [occupancy[k] for k in members]
     picks = np.full(len(shapes), -1, dtype=int)
@@ -286,7 +325,13 @@ def runtime_pick(
     sub_sizes = [sizes[k] for k in members]
     for column, shape in enumerate(shapes):
         order = runtime_order(
-            latency[members, column], sub_intensity, sub_buffer, sub_sizes, shape, sub_occupancy
+            latency[members, column],
+            sub_intensity,
+            sub_buffer,
+            sub_sizes,
+            shape,
+            sub_occupancy,
+            cus=cus,
         )
         for position in order:
             kernel = members[position]

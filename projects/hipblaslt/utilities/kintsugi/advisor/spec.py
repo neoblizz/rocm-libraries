@@ -228,6 +228,9 @@ class Request:
     assumptions: list = field(default_factory=list)
     questions: list = field(default_factory=list)
     text: str | None = None
+    # Fields given or read from text, not defaulted; and "duration", "kernel_count" or
+    # "dimensions" for a constraint the text states that no field holds.
+    stated: list = field(default_factory=list)
 
     def as_dict(self):
         result = asdict(self)
@@ -357,6 +360,14 @@ _AMOUNT = (
 _DURATION = re.compile(
     rf"(?<![a-z0-9]){_AMOUNT}(?:(?<=\d)\s*|\s+)"
     r"(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)(?![a-z0-9])"
+)
+
+
+# A number of kernels in any wording ("a cap of 8 kernels", "8-kernel", "kernel limit 8").
+_KERNEL_COUNT = re.compile(
+    rf"(?<![a-z0-9]){_NUM}[\s-]*(?:kernels?|candidates|solutions?)(?![a-z0-9])"
+    r"|(?<![a-z])(?:kernels?|solutions?)[\s_-]*(?:cap|limit|budget|count|max(?:imum)?)"
+    rf"\s*(?:=|:|of|is|to|at)?\s*{_NUM}(?![a-z0-9])"
 )
 
 
@@ -491,6 +502,7 @@ def _read(text, request):
     match = re.search(rf"{_NUM}\s*(?:cus|compute\s+units)(?![a-z])", low)
     if match:
         request.compute_units = _number(match.group(1))
+        request.stated.append("compute_units")
 
     if _ALL_TYPES.search(low):
         request.all_types = True
@@ -566,9 +578,12 @@ def _read(text, request):
         sizes.append(problem(named["m"], named["n"], named["k"], batch or 1))
     elif batch is not None:
         sizes = [dict(size, batch=batch) if size["batch"] == 1 else size for size in sizes]
+    if named and len(named) < 3:
+        request.stated.append("dimensions")  # M, N or K alone: no size, but a constraint
     if batch is not None:
         problem(1, 1, 1, batch)  # range check
         request.batch = batch
+        request.stated.append("batch")
     if sizes:
         request.problems = sizes
 
@@ -606,6 +621,7 @@ def _read_targets(low, request):
     """Target efficiency and its basis, time budget and kernel cap."""
     found = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|percent)", low)
     if found:
+        request.stated.append("target_efficiency")
         value = float(found.group(1)) / 100
         if 0 < value <= 1:
             request.target_efficiency = value
@@ -618,8 +634,10 @@ def _read_targets(low, request):
             r"\s*(?:or\s+(?:above|more|better)\s+)?of\s+(?:the\s+)?(?:roofline|peak)", after
         ):
             request.basis = "roofline"
+            request.stated.append("basis")
         elif re.match(r"\s*(?:or\s+(?:above|more|better)\s+)?of\s+(?:the\s+)?best", after):
             request.basis = "pool"
+            request.stated.append("basis")
     durations = list(_DURATION.finditer(low))
     if durations and re.search(
         r"within|budget|in\s+under|under|at\s+most|limit|max(?:imum)?|(?<![a-z])in\s|take|spend|allow",
@@ -637,12 +655,22 @@ def _read_targets(low, request):
             previous = found
         if total > 0:
             request.time_budget_s = total
+            request.stated.append("time_budget_s")
     found = re.search(
         rf"(?:at most|up to|max(?:imum)?(?: of)?|no more than)\s+{_NUM}\s+(?:kernels|candidates|solutions)",
         low,
     )
     if found:
         request.max_kernels = _number(found.group(1))
+        request.stated.append("max_kernels")
+    # The rules above read some wordings into a field. A duration or a kernel count in any other
+    # wording is still stated: a build that takes neither asks about it instead of dropping it.
+    if "time_budget_s" not in request.stated and any(
+        found.group(1)[0].isdigit() or len(found.group(2)) > 1 for found in durations
+    ):
+        request.stated.append("duration")
+    if "max_kernels" not in request.stated and _KERNEL_COUNT.search(low):
+        request.stated.append("kernel_count")
 
 
 def _read_backend(low, request):
@@ -666,6 +694,8 @@ def _read_backend(low, request):
                     continue
                 if backend not in named:
                     named.append(backend)
+    if named:
+        request.stated.append("backend")
     if len(named) == 1:
         request.backend = named[0]
     elif len(named) > 1:
@@ -844,6 +874,8 @@ def from_arguments(arguments):
     ):
         if arguments.get(key) is not None:
             setattr(request, key, arguments[key])
+            request.stated.append(key)
+    request.stated = sorted(set(request.stated))
     if request.arch is not None:
         request.arch = str(request.arch).lower()
     if request.compute_units is not None and (

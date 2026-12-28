@@ -427,7 +427,9 @@ def test_mcp_schema_checks_always_on(tmp_path):
             )
 
 
-def test_always_on_needs_a_library_free_server(tmp_path):
+def test_always_on_needs_a_library_free_server(tmp_path, monkeypatch):
+    for mask in ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"):
+        monkeypatch.setenv(mask, "-1")
     server = Server(tmp_path)
     with pytest.raises(InvalidArguments, match="zero-shot"):
         server.handlers.call(

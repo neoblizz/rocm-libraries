@@ -1,0 +1,199 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""A zero-shot request: every constraint the build cannot use is a question, in any wording,
+and the parse response is the build's representation. CPU fakes only."""
+
+from pathlib import Path
+
+import pytest
+from kintsugi.advisor import spec
+from kintsugi.advisor.zeroshot import coverage, freeze
+from kintsugi.mcp.server import Server
+from kintsugi.mcp.tools import prompt
+
+from . import zeroshot_fakes as fakes
+
+ARCH = "gfx1201"
+FP32, BF16 = "f32->f32/f32", "bf16->bf16/f32"
+TABLE = {FP32: {"key": ["S", "S", "S", "S"]}, BF16: {"key": ["B", "B", "B", "S"]}}
+ONE = f"an fp32 Origami library for {ARCH}"
+EVERY = f"an Origami library of every data type for {ARCH}"
+NORMAL_MODE_FIELDS = (
+    "target_efficiency",
+    "basis",
+    "time_budget_s",
+    "max_kernels",
+    "backend",
+    "compute_units",
+)
+
+
+def _server(tmp_path, monkeypatch, **options):
+    """A library-free server on the fake pool; ``server.starts`` lists the jobs it started."""
+    fakes.install(monkeypatch, labels=(FP32, BF16))
+    monkeypatch.setattr(coverage, "candidates", lambda: TABLE)
+    server = Server(tmp_path, library_free=True, **options)
+    server.starts = []
+    start = server.jobs.start
+
+    def counted(*args, **kwargs):
+        server.starts.append(args)
+        return start(*args, **kwargs)
+
+    monkeypatch.setattr(server.jobs, "start", counted)
+    return server
+
+
+def _parse(server, **arguments):
+    return server.handlers.call("kintsugi_parse_request", dict(arguments, mode="library"))
+
+
+def _build(server, **arguments):
+    return server.handlers.call("kintsugi_build_library", dict(arguments, wait_seconds=60))
+
+
+@pytest.mark.parametrize(
+    "arguments, words",
+    [
+        ({"description": ONE + " for 2 hours"}, "a duration"),
+        ({"description": ONE + " for half an hour"}, "a duration"),
+        ({"description": ONE + " that takes half an hour"}, "a time budget"),
+        ({"description": ONE + " with a cap of 8 kernels"}, "a kernel count"),
+        ({"description": ONE + " as an 8-kernel library"}, "a kernel count"),
+        ({"description": ONE + " with a kernel limit of 12"}, "a kernel count"),
+        ({"description": ONE + " with batch count 8"}, "batch count 8"),
+        ({"description": ONE + " for N = 1"}, "a size constraint"),
+        ({"description": EVERY, "scale_ab": True}, "A/B scaling"),
+        ({"description": EVERY + " with MXFP8 block scaling"}, "all data types"),
+        ({"description": EVERY, "d_type": "bf16"}, "the output type"),
+        ({"description": EVERY, "compute_type": "fp32"}, "the compute type"),
+        ({"description": EVERY + ", accumulating in fp32"}, "the compute type"),
+    ],
+)
+def test_a_constraint_the_build_would_drop_is_a_question(tmp_path, monkeypatch, arguments, words):
+    server = _server(tmp_path, monkeypatch)
+    parsed = _parse(server, **arguments)
+    assert not parsed["ready"] and any(words in question for question in parsed["questions"])
+    built = _build(server, **arguments)
+    assert any(words in question for question in built["needs_input"]), built
+    assert "request" not in built and built["effective_request"]["source"] == "zero-shot"
+    assert server.starts == []
+
+
+@pytest.mark.parametrize("description", [ONE, ONE + " with batch count 1", EVERY])
+def test_a_request_without_such_a_constraint_starts_one_job(tmp_path, monkeypatch, description):
+    server = _server(tmp_path, monkeypatch)
+    parsed = _parse(server, description=description)
+    assert parsed["ready"] and parsed["questions"] == [], parsed["questions"]
+    job = _build(server, description=description)
+    assert len(server.starts) == 1 and job["result"]["source"] == "zero-shot"
+    expected = [FP32] if description != EVERY else [BF16, FP32]
+    assert job["result"]["effective_request"]["types"] == expected
+
+
+def test_the_wording_rules_of_normal_mode_are_unchanged():
+    def read(words):
+        return spec.parse_text(f"an fp32 library for {ARCH} {words}")
+
+    loose = read("for 2 hours")
+    assert loose.time_budget_s == 600.0 and "time_budget_s" not in loose.stated
+    assert "duration" in loose.stated
+    budget = read("within 2 hours")
+    assert budget.time_budget_s == 7200.0 and "duration" not in budget.stated
+    cap = read("with at most 8 kernels")
+    assert cap.max_kernels == 8 and "kernel_count" not in cap.stated
+    loose = read("with a cap of 8 kernels")
+    assert loose.max_kernels is None and "kernel_count" in loose.stated
+    assert read("with batch count 8").batch == 8 and "batch" in read("with batch 8").stated
+    # a type's digits and "a m" are neither a kernel count nor a duration
+    for words in ("of fp8 kernels", "for a m by n gemm", "using bf16 solutions"):
+        assert not {"duration", "kernel_count", "batch", "dimensions"} & set(read(words).stated)
+
+
+def test_the_parse_response_is_the_build_representation(tmp_path, monkeypatch):
+    server = _server(tmp_path, monkeypatch)
+    parsed = _parse(server, description=ONE)
+    for key in NORMAL_MODE_FIELDS:
+        assert key not in parsed and key not in parsed["effective_request"], key
+    assert parsed["source"] == "zero-shot" and parsed["stated_values"] == {}
+    notes = " ".join(parsed["assumptions"])
+    for words in ("600 seconds", "efficiency basis", "pool", "same as the input", "accumulator"):
+        assert words not in notes, words
+    job = _build(server, description=ONE)
+    assert job["result"]["effective_request"] == parsed["effective_request"]
+    assert job["result"]["assumptions"] == parsed["assumptions"]
+
+
+def test_stated_values_are_kept_apart_from_the_effective_request(tmp_path, monkeypatch):
+    server = _server(tmp_path, monkeypatch)
+    words = ONE + " at 90% of the best kernel within 2 minutes"
+    parsed = _parse(server, description=words)
+    assert not parsed["ready"]
+    assert parsed["stated_values"] == {
+        "target_efficiency": 0.9,
+        "basis": "pool",
+        "time_budget_s": 120.0,
+    }
+    for key in NORMAL_MODE_FIELDS:
+        assert key not in parsed and key not in parsed["effective_request"], key
+
+
+def test_an_unfinished_request_echoes_no_normal_mode_defaults(tmp_path, monkeypatch):
+    server = _server(tmp_path, monkeypatch)
+    words = "an fp32 Origami library at 90% of peak"  # no architecture
+    parsed = _parse(server, description=words)
+    assert not parsed["ready"] and parsed["source"] == "zero-shot"
+    assert any("architecture" in q for q in parsed["questions"])
+    assert any("an efficiency target" in q for q in parsed["questions"])
+    assert not set(NORMAL_MODE_FIELDS) & set(parsed)
+    assert not any("600 seconds" in note for note in parsed["assumptions"])
+    built = _build(server, description=words)
+    assert built["needs_input"] == parsed["questions"] and "request" not in built
+    assert server.starts == []
+
+
+def test_a_normal_server_keeps_its_defaults(tmp_path):
+    parsed = Server(tmp_path).handlers.call(
+        "kintsugi_parse_request", {"description": "a bf16 NN library on gfx942"}
+    )
+    assert parsed["target_efficiency"] == 0.8 and parsed["basis"] == "pool"
+    assert parsed["time_budget_s"] == 600.0 and "stated_values" not in parsed
+    assert "source" not in parsed and "effective_request" not in parsed
+
+
+def test_the_epilogue_note_states_the_merged_settings(tmp_path, monkeypatch):
+    server = _server(tmp_path, monkeypatch, always_on={"in_process": {"StreamK": 3}})
+    assert "post_selection" not in server.handlers._epilogue_note()  # the server default alone
+    parsed = _parse(server, description=ONE)
+    assert any("always_on pins {'StreamK': 3}" in note for note in parsed["assumptions"])
+    job = _build(server, description=ONE, always_on={"post_selection": ["Activation"]})
+    note = next(n for n in job["result"]["assumptions"] if n.startswith("epilogue:"))
+    assert "post_selection ['Activation']" in note and "{'StreamK': 3}" in note
+    merged = {"in_process": {"StreamK": 3}, "post_selection": ["Activation"]}
+    assert job["result"]["effective_request"]["always_on"] == merged
+
+
+def test_the_effective_request_is_sealed_in_the_frozen_record(tmp_path, monkeypatch):
+    server = _server(tmp_path, monkeypatch)
+    job = _build(server, description=ONE + ", NT layout")
+    out = Path(job["result"]["out_dir"])
+    sealed = fakes.load(out / "zero-shot-job.json")["effective_request"]
+    assert sealed == job["result"]["effective_request"]
+    assert sealed["types"] == [FP32] and sealed["ignored"][0]["field"] == "layout NT"
+    # the record is inside the frozen set: what the wrapper shows cannot drift from it
+    check = freeze.verify(out)
+    assert check["status"] == "verified" and check["digest"] == job["result"]["freeze"]["digest"]
+
+
+def test_the_build_library_prompt_follows_the_server_mode(tmp_path):
+    arguments = {"request": "fp32 on gfx1201"}
+    normal = prompt("build-library", arguments)["messages"][0]["content"]["text"]
+    assert "the coverage at the target, whether the budget sufficed" in normal
+    get = {"name": "build-library", "arguments": arguments}
+    zero_shot = Server(tmp_path, library_free=True).dispatch("prompts/get", get)
+    text = zero_shot["messages"][0]["content"]["text"]
+    assert "fp32 on gfx1201" in text and "kintsugi_build_library" in text
+    assert "budget sufficed" not in text and "coverage at the target" not in text
+    assert "INCOMPLETE" in text and "no target, time budget or kernel cap" in text
+    assert Server(tmp_path).dispatch("prompts/get", get)["messages"][0]["content"]["text"] == normal

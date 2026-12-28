@@ -15,7 +15,8 @@ For one (architecture, data type, layout):
    only when the generator certifies them. The union of elites and of each size's champion is
    the frontier.
 3. **Sizes** (``shapes``): log-space Sobol over the practical box plus boundary strata; a held
-   out Sobol sample with another seed is never used for selection.
+   out Sobol sample with another seed decides when the rounds stop but is never selected on;
+   a final test sample with its own seed is evaluated once, after the rounds stop.
 4. **Selection** (``select``): Saturate to a worst-case floor, then facility-location greedy
    with DRO up-weighting of failing regimes until every regime meets the regret targets and the
    gain flattens; the exact minimum cover and the online submodular bound certify it.
@@ -73,6 +74,34 @@ MAC_WORKGROUPS = (
 LDS_BYTES_PER_CLOCK = 64
 MAC_DEPTHS = (4, 8, 16, 32, 64)
 DEFAULT_TARGETS = {"worst": 0.05, "p95": 0.03, "flat": 1e-3, "hole_rounds": 4}
+# Seed offset of the final test sample: far from held-out (7919), validation (31337) and the
+# adversarial samples (104729 + training size count).
+FINAL_TEST_SEED = 1000003
+
+
+def split_sizes(seed):
+    """The four size splits of a search seed, disjoint after integer rounding.
+
+    ``train`` chooses the kernels; ``heldout`` stops the rounds and is never trained on;
+    ``validation`` chooses a MAC library's band count; ``final_test`` is evaluated once on the
+    final set, never used for selection, stopping or hole feedback. The one builder: synthesis
+    and the challenge set's exclusion both call it.
+    """
+    train = shape_module.dedupe(
+        shape_module.sobol(512, seed) + shape_module.boundary_strata(seed, 32)
+    )
+    heldout = shape_module.exclude(
+        shape_module.dedupe(shape_module.sobol(1024, seed + 7919, stratum="heldout")), train
+    )
+    validation = shape_module.exclude(
+        shape_module.dedupe(shape_module.sobol(512, seed + 31337, stratum="validation")),
+        train + heldout,
+    )
+    final_test = shape_module.exclude(
+        shape_module.dedupe(shape_module.sobol(1024, seed + FINAL_TEST_SEED, stratum="final_test")),
+        train + heldout + validation,
+    )
+    return {"train": train, "heldout": heldout, "validation": validation, "final_test": final_test}
 
 
 # --- genomes ---------------------------------------------------------------------------------
@@ -349,7 +378,9 @@ class Synthesis:
         self.index = {}  # digest -> row
         self.refused = 0
         self.refusals = {}
-        self.train, self.heldout, self.validation = [], [], []
+        self.train, self.heldout, self.validation, self.final_test = [], [], [], []
+        self.last_unserved = self.last_missing_scores = 0
+        self.last_unscored = np.zeros(0, dtype=bool)
         self._validation_cache = (None, None)
         self._fallback_local = []
         self.lat = np.zeros((0, 0))
@@ -396,25 +427,11 @@ class Synthesis:
         return shapes
 
     def make_sizes(self):
-        train = shape_module.sobol(512, self.seed) + shape_module.boundary_strata(self.seed, 32)
-        self.train = self._annotate(shape_module.dedupe(train))
-        # The splits are disjoint after integer rounding: held-out sizes are never trained on,
-        # and validation sizes are neither.
-        self.heldout = self._annotate(
-            shape_module.exclude(
-                shape_module.dedupe(shape_module.sobol(1024, self.seed + 7919, stratum="heldout")),
-                self.train,
-            )
-        )
-        # Sizes that choose a MAC library's band count; never the held-out ones.
-        self.validation = self._annotate(
-            shape_module.exclude(
-                shape_module.dedupe(
-                    shape_module.sobol(512, self.seed + 31337, stratum="validation")
-                ),
-                self.train + self.heldout,
-            )
-        )
+        splits = split_sizes(self.seed)
+        self.train = self._annotate(splits["train"])
+        self.heldout = self._annotate(splits["heldout"])
+        self.validation = self._annotate(splits["validation"])
+        self.final_test = self._annotate(splits["final_test"])
 
     # --- scoring ---------------------------------------------------------------------------
 
@@ -675,6 +692,11 @@ class Synthesis:
         ]
         summary["unservable_sizes"] = int((~servable).sum())
         summary["unservable_examples"] = unservable
+        # Unservable sizes apart: admitted by a frontier kernel without a model score, or
+        # admitted by none.
+        unscored = self.adm[frontier].any(axis=0) & ~servable
+        summary["missing_scores"] = int(unscored.sum())
+        summary["unadmitted_sizes"] = int((~servable & ~unscored).sum())
         return {
             "rows": [frontier[i] for i in chosen],
             "local": chosen,
@@ -712,7 +734,15 @@ class Synthesis:
                     continue
                 members = chosen + [candidate]
                 picks = runtime_pick(
-                    lat, adm, intensity, buffer, sizes, problems, members, occupancy=occupancy
+                    lat,
+                    adm,
+                    intensity,
+                    buffer,
+                    sizes,
+                    problems,
+                    members,
+                    occupancy=occupancy,
+                    cus=self.scorer.compute_units,
                 )
                 f = np.array([E[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
                 if float(np.mean(f)) > best_value + 1e-4:
@@ -909,6 +939,7 @@ class Synthesis:
             shape_module.to_problems(self.validation),
             local,
             occupancy=self.order_inputs(frontier)[2],
+            cus=self.scorer.compute_units,
         )
         f = np.array([E_val[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])[ok]
         return {
@@ -955,6 +986,7 @@ class Synthesis:
             shape_module.to_problems(self.train),
             local,
             occupancy=occupancy,
+            cus=self.scorer.compute_units,
         )
         best = util.max(axis=0)
         servable = best > 0
@@ -967,6 +999,7 @@ class Synthesis:
         certificates = [self.kernels[k] for k in frontier]
         latency, admitted, utility = self._utility(certificates, shapes)
         best = utility.max(axis=0)
+        frontier_admits = admitted.any(axis=0)
         position = {k: i for i, k in enumerate(frontier)}
         local = [position[k] for k in chosen_rows]
         # The kernel the runtime dispatches from the set (its order and the size predicates),
@@ -984,6 +1017,7 @@ class Synthesis:
             shape_module.to_problems(shapes),
             local,
             occupancy=occupancy,
+            cus=self.scorer.compute_units,
         )
         got = np.array([utility[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
         servable = best > 0
@@ -991,12 +1025,22 @@ class Synthesis:
         # A size the frontier serves but the chosen set does not is a regret-1 size (served
         # by nothing at run time), counted separately as ``unserved``.
         self.last_unserved = int((servable & (picks < 0)).sum())
+        # Unscored: a frontier kernel admits the size but no admitted kernel has a finite model
+        # score. Not servable, and not uncovered either (the runtime would launch a kernel).
+        self.last_unscored = frontier_admits & ~servable
+        self.last_missing_scores = int(self.last_unscored.sum())
         regret = np.where(servable, 1.0 - got / np.where(servable, best, 1.0), np.nan)
         return regret, servable, got, best
 
     def hunt(self, chosen_rows, frontier, count=4096, refine_top=24):
-        """Adversarial search for the worst regret: dense Sobol, then local refinement."""
-        reserved = self.heldout + self.validation
+        """Adversarial search for the worst regret: dense Sobol, then local refinement.
+
+        ``hole_counts`` splits the holes above target by sample (``dense``, ``local``);
+        ``unserved`` and ``missing_scores`` (``regret_on``) are summed over both samples. A size
+        that is not servable is ``uncovered`` (no frontier kernel admits it) or unscored (one
+        admits it without a model score); ``unservable_holes`` lists both in sample order.
+        """
+        reserved = self.heldout + self.validation + self.final_test
         dense = self._annotate(
             shape_module.exclude(
                 shape_module.dedupe(
@@ -1008,6 +1052,7 @@ class Synthesis:
             )
         )
         regret, servable, _, _ = self.regret_on(dense, chosen_rows, frontier)
+        unserved, unscored = self.last_unserved, self.last_unscored
         order = [i for i in np.argsort(-np.nan_to_num(regret, nan=-1)) if servable[i]][:refine_top]
         local = []
         for i in order:
@@ -1035,27 +1080,61 @@ class Synthesis:
             if local
             else (np.array([]), np.array([], bool), None, None)
         )
+        if local:
+            unserved += self.last_unserved
+            unscored = np.concatenate([unscored, self.last_unscored])
+        self.last_unserved, self.last_unscored = unserved, unscored
+        self.last_missing_scores = int(unscored.sum())
         shapes = dense + local
         regrets = np.concatenate([regret, regret2])
         valid = np.concatenate([servable, servable2])
-        # A size no frontier kernel admits is a hole of regret 1: the runtime finds no solution.
-        uncovered = [dict(shapes[i], regret=1.0, uncovered=True) for i in np.where(~valid)[0]]
+        # Regret-1 holes, both fed to the next round and counted apart. Uncovered: no frontier
+        # kernel admits the size, so the runtime finds no solution. Unscored: a kernel admits
+        # it, but the model has no score to rank the launch by.
+        unservable = [
+            dict(shapes[i], regret=1.0, **{"unscored" if unscored[i] else "uncovered": True})
+            for i in np.where(~valid)[0]
+        ]
+        uncovered = [hole for hole in unservable if hole.get("uncovered")]
         holes = [
             dict(shapes[i], regret=float(regrets[i]))
             for i in np.argsort(-np.nan_to_num(regrets, nan=-1))
             if valid[i] and regrets[i] > self.targets["worst"]
         ]
         worst = float(np.nanmax(np.where(valid, regrets, np.nan))) if valid.any() else 0.0
-        if uncovered:
+        if unservable:
             worst = 1.0
+        above = valid & (np.nan_to_num(regrets, nan=-1) > self.targets["worst"])
         return {
             "unique_holes": len({shape_module.key(h) for h in holes}),
+            "hole_counts": {
+                "dense": int(above[: len(dense)].sum()),
+                "local": int(above[len(dense) :].sum()),
+            },
+            "unserved": unserved,
+            "missing_scores": self.last_missing_scores,
             "searched": len(shapes),
             "worst": worst,
             "holes": holes,
             "uncovered": len(uncovered),
             "uncovered_holes": uncovered,
+            "unscored_holes": [hole for hole in unservable if hole.get("unscored")],
+            "unservable_holes": unservable,
         }
+
+    def evaluate_final_test(self, chosen_rows, frontier):
+        """Regret of the final set on the untouched test sample: call once, after the rounds."""
+        regret, servable, _, _ = self.regret_on(self.final_test, chosen_rows, frontier)
+        regimes = [s["regime"] for s, ok in zip(self.final_test, servable) if ok]
+        summary = selection.stats(1 - regret[servable], regimes)
+        return selection.final_verdict(
+            summary,
+            self.targets,
+            sizes=len(self.final_test),
+            unserved=self.last_unserved,
+            uncovered=int((~servable & ~self.last_unscored).sum()),
+            missing_scores=self.last_missing_scores,
+        )
 
     # --- writing -----------------------------------------------------------------------------
 
@@ -1150,6 +1229,7 @@ def synthesize(
         "isa_facts": synth.oracle.facts,
         "scorer_module": synth.scorer.module_path,
         "targets": synth.targets,
+        "search": {"seed": seed, "generations": generations, "offspring": offspring},
         "notes": synth.notes,
         "always_on": settings.as_dict(),
     }
@@ -1158,6 +1238,7 @@ def synthesize(
     record["sizes"] = {
         "train": len(synth.train),
         "heldout": len(synth.heldout),
+        "final_test": len(synth.final_test),
         "strata": {
             name: sum(1 for s in synth.train if s["stratum"] == name)
             for name in sorted({s["stratum"] for s in synth.train})
@@ -1211,6 +1292,7 @@ def synthesize(
         rows = choice["rows"]
         heldout, servable, _, held_best = synth.regret_on(synth.heldout, rows, frontier)
         held_unserved = synth.last_unserved
+        held_unscored = synth.last_unscored
         member = np.where(
             servable, 1.0 - synth.last_member_best / np.where(servable, held_best, 1.0), np.nan
         )
@@ -1223,8 +1305,21 @@ def synthesize(
             [s["regime"] for s, ok in zip(synth.train, train_servable) if ok],
         )
         hunt = synth.hunt(rows, frontier)
-        hunt_unserved = synth.last_unserved
-        uncovered = [s for s, ok in zip(synth.heldout, servable) if not ok]
+        hunt_unserved = hunt["unserved"]
+        train_split = choice["train_regret"]
+        # Sizes a frontier kernel admits without a model score, per split; they tighten the
+        # certificate and are never counted as uncovered.
+        missing_by_split = {
+            "train": train_split["missing_scores"],
+            "heldout": int(held_unscored.sum()),
+            "adversarial": hunt["missing_scores"],
+        }
+        missing_scores = sum(missing_by_split.values())
+        uncovered = [
+            s
+            for s, ok, unscored in zip(synth.heldout, servable, held_unscored)
+            if not ok and not unscored
+        ]
         rounds.append(
             {
                 "round": round_,
@@ -1250,11 +1345,15 @@ def synthesize(
                 "heldout_uncovered_examples": [
                     {k: s[k] for k in ("m", "n", "k", "regime")} for s in uncovered[:8]
                 ],
-                "train_uncovered": choice["train_regret"]["unservable_sizes"],
+                "train_uncovered": train_split["unadmitted_sizes"],
                 "adversarial_uncovered": hunt["uncovered"],
                 "adversarial_searched": hunt["searched"],
                 "adversarial_worst_regret": hunt["worst"],
                 "holes_above_target": len(hunt["holes"]),
+                "holes": dict(hunt["hole_counts"]),
+                # train, held-out and adversarial sizes admitted but without a model score
+                "missing_scores": missing_scores,
+                "missing_scores_by_split": missing_by_split,
                 "worst_holes": [
                     {k: h[k] for k in ("m", "n", "k", "regret", "regime", "stratum")}
                     for h in hunt["holes"][:8]
@@ -1263,26 +1362,31 @@ def synthesize(
                     {k: h[k] for k in ("m", "n", "k", "regime", "stratum")}
                     for h in hunt["uncovered_holes"][:8]
                 ],
+                "unscored_holes": [
+                    {k: h[k] for k in ("m", "n", "k", "regime", "stratum")}
+                    for h in hunt["unscored_holes"][:8]
+                ],
             }
         )
         say(
             f"round {round_}: {len(rows)} kernels, held-out worst regret {(held['all'] or {}).get('worst', float('nan')):.3f}, "
             f"adversarial worst {hunt['worst']:.3f}, {len(hunt['holes'])} holes, "
-            f"uncovered {choice['train_regret']['unservable_sizes']} train / {len(uncovered)} "
-            f"held-out / {hunt['uncovered']} adversarial"
+            f"uncovered {train_split['unadmitted_sizes']} train / {len(uncovered)} "
+            f"held-out / {hunt['uncovered']} adversarial, {missing_scores} without a model score"
         )
         verdict_ = selection.certificate_verdict(
             train=train,
             heldout=held,
             targets=synth.targets,
             uncovered={
-                "train (frontier)": choice["train_regret"]["unservable_sizes"],
+                "train (frontier)": train_split["unadmitted_sizes"],
                 "heldout (frontier)": len(uncovered),
                 "adversarial (frontier)": hunt["uncovered"],
                 "heldout (selected set)": held_unserved,
                 "adversarial (selected set)": hunt_unserved,
             },
             holes_above_target=hunt["unique_holes"],
+            missing_scores=missing_scores,
         )
         rounds[-1]["certificate_reasons"] = verdict_["reasons"]
         passed = verdict_["passes"]
@@ -1297,11 +1401,11 @@ def synthesize(
             if min(recent[1:]) > recent[0] - 1e-3:
                 rounds[-1]["stop"] = "no progress: adversarial worst regret flat for 2 rounds"
                 break
-        # Uncovered sizes first (up to half the slots), then the worst regret holes.
-        covered_slots = 64 - min(32, len(hunt["uncovered_holes"]))
+        # Unservable sizes first (up to half the slots), then the worst regret holes.
+        covered_slots = 64 - min(32, len(hunt["unservable_holes"]))
         # Unique sizes not already trained on (a repeated size would only re-weight it).
         holes = shape_module.exclude(
-            shape_module.dedupe(hunt["uncovered_holes"][:32] + hunt["holes"]), synth.train
+            shape_module.dedupe(hunt["unservable_holes"][:32] + hunt["holes"]), synth.train
         )
         holes = holes[: 32 + covered_slots]
         rounds[-1]["feedback_sizes"] = [
@@ -1331,6 +1435,8 @@ def synthesize(
         choice = synth.choose(frontier)
     record["rounds"] = rounds
     rows = choice["rows"]
+    # The one evaluation of the untouched test sample, after selection has stopped.
+    final_test = synth.evaluate_final_test(rows, frontier)
     # certificates of the final set
     E, weights = choice["E"], choice["weights"]
     if synth.mode == "mi":
@@ -1406,9 +1512,12 @@ def synthesize(
     record["origami_calls"] = synth.scorer.calls
     record["generator_derivations"] = synth.oracle.derived
     final = rounds[-1]
+    reasons = list(final.get("certificate_reasons", []))
+    if not final_test["passes"]:
+        reasons.append("final_test: " + "; ".join(final_test["reasons"]))
     record["certificate"] = {
-        "passes": final.get("stop") == "certificate passes",
-        "reasons": final.get("certificate_reasons", []),
+        "passes": final.get("stop") == "certificate passes" and final_test["passes"],
+        "reasons": reasons,
         "stop": final.get("stop"),
         "regret_of": "the kernel the runtime dispatches (runtime-parity Origami order)",
         "heldout_worst_best_member": (final.get("heldout_regret_best_member") or {}).get("worst"),
@@ -1420,12 +1529,22 @@ def synthesize(
         "heldout_p95": (final["heldout_regret"] or {}).get("p95"),
         "adversarial_worst": final["adversarial_worst_regret"],
         "residual_holes": final["holes_above_target"],
+        "holes": final["holes"],
+        "missing_scores": final["missing_scores"],
+        "missing_scores_by_split": {
+            **final["missing_scores_by_split"],
+            "meaning": "sizes a frontier kernel admits without a finite model score (the "
+            "runtime would launch a kernel the model cannot rank); any one fails the "
+            "certificate; never inside the regret statistics and never counted as uncovered",
+        },
+        "final_test": final_test,
         "uncovered": {
             "train": final["train_uncovered"],
             "heldout": final["heldout_uncovered"],
             "adversarial": final["adversarial_uncovered"],
             "meaning": "sizes no kernel of the frontier admits (the runtime would find no "
-            "solution); counted as regret 1 holes, never inside the regret statistics",
+            "solution); counted as regret 1 holes, never inside the regret statistics; a "
+            "size admitted without a model score is in missing_scores instead",
         },
         "regret_reference": (
             "the frontier's best kernel at each size (Origami runtime latency)"
