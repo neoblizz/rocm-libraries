@@ -867,9 +867,9 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_CHROMIUM` | A Chromium executable that enables the optional browser tests |
 | `KINTSUGI_ROCISA` | For `scripts/test-env.sh`: a directory that holds a built `rocisa` package, when it is not installed |
 | `KINTSUGI_TEST_TIMEOUT` | For `scripts/run-tests.sh`: seconds allowed per suite (default 1800) |
-| `KINTSUGI_TEST_STUB` | Set by `tests/parallel_harness.py` for the stub processes it spawns (helper count, injected failures); nothing else reads it |
 | `KINTSUGI_TEST_NO_SKIP` | `1` fails a test that skips for a missing [test prerequisite](#tests) |
 | `KINTSUGI_TEST_REQUIRE` | Markers, comma-separated, of which a test run must select at least one test each |
+| `KINTSUGI_TEST_STUB` | Set by `tests/parallel_harness.py` for the stub processes it spawns (helper count, injected failures); nothing else reads it |
 | `HIPBLASLT_TUNING_MODE`, `HIPBLASLT_TUNING_CACHE_PATH`, `HIPBLASLT_TUNING_OVERLAY` | Read by hipBLASLt to [apply an overlay](#enable-the-overlay) |
 
 ### Limits

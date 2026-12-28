@@ -212,12 +212,11 @@ class Stages:
 
 
 def producer(function):
-    """Decorate ``function(kind, key, compute, ...)``, which returns a result that is then
-    reused: record what the call cost, and whether ``compute`` ran or a stored result was
-    read."""
+    """Decorate ``function(kind, key, compute, *more)``, which returns a result that is then
+    reused: record what the call cost, and whether ``compute`` ran or a stored result was read."""
 
     @functools.wraps(function)
-    def run(kind, key, compute, *rest, **options):
+    def run(kind, key, compute, *more):
         ran = []
 
         def computed():
@@ -225,7 +224,7 @@ def producer(function):
             return compute()
 
         recorder = Stages(kind)
-        result = function(kind, key, computed, *rest, **options)
+        result = function(kind, key, computed, *more)
         recorder.close()
         cost = {k: v for k, v in recorder.stages[0].items() if k not in ("stage", "workers")}
         with _LOCK:
