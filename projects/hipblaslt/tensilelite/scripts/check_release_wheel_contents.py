@@ -50,7 +50,7 @@ def _forbidden(names: set[str]) -> list[str]:
     return sorted(
         name
         for name in names
-        if name.startswith(("Tensile/", "rocisa/", "tests/"))
+        if name.startswith(("Tensile/", "rocisa/", "tests/", "tensilelite/Kintsugi/tests/"))
         or "/Tests/" in name
         or "/__pycache__/" in name
         or "/bin/" in name
