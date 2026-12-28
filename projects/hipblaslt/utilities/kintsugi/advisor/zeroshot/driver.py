@@ -131,12 +131,18 @@ def _summary(record):
     settings = record.get("always_on") or {}
     post = settings.get("post") or {}
     refusals = record.get("refusals") or {}  # set only when every seed was refused
+    genes = record.get("genes") or {}
     return {
         "type": record.get("type"),
         "layout": record.get("layout"),
         "outcome": record.get("outcome"),
         "kernels": record.get("kernel_count", 0),
         "mode": (record.get("seeding") or {}).get("mode"),
+        # genes searched and, per feature gene, the values of the selected kernels
+        "genes": {
+            "searched": sorted(k for k, g in (genes.get("genes") or {}).items() if g["searched"]),
+            "selected": (genes.get("usage") or {}).get("selected"),
+        },
         "origami_scoreable": (
             (record.get("seeding") or {}).get("mode") == "mi" if record.get("seeding") else None
         ),

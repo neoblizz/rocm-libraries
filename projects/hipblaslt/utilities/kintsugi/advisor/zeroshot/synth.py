@@ -312,15 +312,28 @@ class Synthesis:
 
     # --- genes -----------------------------------------------------------------------------
 
+    def certify(self, params):
+        """Certificates of ``params`` as a library would hold them: derived, generated, and
+        loaded again by TensileLite's library loader. One the loader invalidates is refused."""
+        certificates = self.oracle.derive_many(params)
+        legal = [c for c in certificates if c.legal]
+        refused = dict(zip((id(c) for c in legal), self.oracle.loadable(legal)))
+        return [
+            (
+                oracle_module.Certificate(c.genome, False, [f"library loader: {refused[id(c)]}"])
+                if refused.get(id(c))
+                else c
+            )
+            for c in certificates
+        ]
+
     def _derive(self, genomes):
-        return self.oracle.derive_many(
-            self.params(genomes, self.instruction if self.mode == "mi" else None)
-        )
+        return self.certify(self.params(genomes, self.instruction if self.mode == "mi" else None))
 
     def _usable(self, shape):
         """Whether another matrix-instruction shape can be searched, as ``choose_mode`` decides
         the first: the generator derives it, Origami's profile knows it, the assembler takes it."""
-        certificate = self.oracle.derive(self.params([mi_probe_genome(shape)], shape)[0])
+        (certificate,) = self.certify(self.params([mi_probe_genome(shape)], shape))
         if not certificate.legal:
             return {"status": "refused", "reason": str(certificate.reasons[:1])[:160]}
         result = self.scorer.probe(
@@ -331,12 +344,13 @@ class Synthesis:
         why = self.oracle.assembles(certificate)
         return {"status": "legal"} if why is None else {"status": "not assembled", "reason": why}
 
-    def open_space(self, references=6):
+    def open_space(self, references=8):
         """The gene space of this synthesis (``genes.Space``); call after ``choose_mode``.
 
         The catalog's genes, narrowed to what the target takes: every other matrix-instruction
         shape of TensileLite's tables is tried as the first one was, and each feature value is
-        requested on ``references`` legal seed kernels. Returns the record of the space.
+        requested on ``references`` legal seed kernels spread over the seed grid (then on every
+        legal one of the spread, before it counts as not taken). Returns the record of the space.
         """
         shapes, tried = [], {}
         if self.mode == "mi":
@@ -355,10 +369,29 @@ class Synthesis:
         if tried:
             self.space.census["mi"] = tried
         seeds = self.space.seeds()
-        spread = seeds[:: max(1, len(seeds) // (4 * references))]
-        legal = [g for g, c in zip(spread, self._derive(spread)) if c.legal][:references]
-        self.space.probe(legal, self._derive, self.oracle.assembles)
+        spread = seeds[:: max(1, len(seeds) // (6 * references))]
+        legal = [g for g, c in zip(spread, self._derive(spread)) if c.legal]
+        picks = legal[:: max(1, len(legal) // references)][:references]
+        self.space.probe(picks, self._derive, self.oracle.assembles, wider=legal)
         return self.space.record()
+
+    def audit_pins(self, references=2, sizes=32, names=None, isolate=False):
+        """``genes.audit_pins`` on this target: every other value of each pinned parameter on
+        legal seed kernels, scored at a spread of the training sizes."""
+        seeds = self.space.seeds()
+        spread = seeds[:: max(1, len(seeds) // (8 * references))]
+        instruction = self.instruction if self.mode == "mi" else None
+        requests = self.params(spread, instruction)
+        legal = [r for r, c in zip(requests, self.certify(requests)) if c.legal]
+        shapes = self.train[:: max(1, len(self.train) // sizes)]
+        return gene_module.audit_pins(
+            legal[:references],
+            self.certify,
+            lambda certificates: self._utility(certificates, shapes)[2],
+            self.arch,
+            names,
+            isolate,
+        )
 
     def _model_key(self, row):
         state = self.kernels[row].state
@@ -502,7 +535,7 @@ class Synthesis:
             for genome, item in zip(genomes, params):
                 if genome.get("grvw"):
                     item["AssertAnySizeLessThan"] = self.narrow_limits()
-        certificates = self.oracle.derive_many(params)
+        certificates = self.certify(params)
         new, rows = [], []
         for genome, certificate in zip(genomes, certificates):
             reasons = certificate.reasons
@@ -1190,6 +1223,15 @@ def kernel_record(certificate):
         "threads": state.get("NumThreads"),
         "global_split_u": state.get("GlobalSplitU"),
         "stream_k": state.get("TileProcessingStrategy") == "StreamK",
+        "work_assignment": state.get("WorkAssignment"),
+        "local_split_u": state.get("LocalSplitU"),
+        # the kernel features in effect, as TensileLite derived them
+        "features": {
+            name: state[name]
+            for name in ("DirectToLds", "DirectToVgprA", "DirectToVgprB", "SourceSwap")
+            + ("UseSubtileImpl", "UseDualFMAC")
+            if state.get(name)
+        },
         "lds_bytes": state.get("LdsNumBytes"),
         "certificate_sha256": certificate.digest,
         "solution_name": state.get("SolutionNameMin"),

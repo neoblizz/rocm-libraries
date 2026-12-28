@@ -22,7 +22,10 @@ vector kernels) on one target: domains, moves, seeds and the record of what was 
 
 from __future__ import annotations
 
+import argparse
 import functools
+import json
+import sys
 from dataclasses import dataclass
 
 SCHEMA = "kintsugi.zero-shot-genes/1"
@@ -208,6 +211,30 @@ GENES = (
     Gene("swap", MODES, ("SourceSwap",), "registry", "any", False, "SourceSwap", feature=True),
     Gene("subtile", MODES, ("UseSubtileImpl",), "registry", "any", False, "UseSubtileImpl", True),
     Gene(
+        "tlds",
+        MODES,
+        ("TransposeLDS",),
+        "registry",
+        "any",
+        -1,
+        "TransposeLDS",
+        feature=True,
+        why="which dimension the LDS is laid out along; Origami reads the layout "
+        "(UnrollMajorLDSA/B) and ranks 2 above the automatic layout at some sizes",
+    ),
+    Gene(
+        "ldstr",
+        MODES,
+        ("LDSTrInst",),
+        "registry",
+        "any",
+        False,
+        "LDSTrInst",
+        feature=True,
+        why="the LDS transpose-read instruction; Origami reads it (enableLDSTrA/B) and ranks it "
+        "above the plain read at some sizes where the target has it",
+    ),
+    Gene(
         "dual",
         MODES,
         ("UseDualFMAC",),
@@ -367,7 +394,7 @@ _PINNED_FAMILIES = {
         "StinkyTofuParameters",
         "StinkyTofuRegisterAllocation",
     ),
-    "lds": ("LDSSegmentInterleave", "LDSSegmentBRotate", "LDSTrStoreShuffle", "LDSTrInst"),
+    "lds": ("LDSSegmentInterleave", "LDSSegmentBRotate", "LDSTrStoreShuffle"),
     "store": (
         "BufferStore",
         "CompactLoopStore",
@@ -464,10 +491,10 @@ _PINNED_FAMILIES = {
 PINNED = {
     "GlobalSplitU": (
         -1,
-        "the runtime's automatic split, which sizes the split to each request's grid. The "
-        "runtime ranking does not read a stored split and the vector roofline scores the "
-        "automatic split as the best fixed one, so no fixed split ranks higher. A Stream-K "
-        "kernel omits it and the generator stores 0",
+        "the runtime's automatic split, which sizes the split to each request's grid and the "
+        "device's compute units; a stored split is one value for every size a kernel serves. "
+        "Origami's runtime ranking does not read a stored split. A Stream-K kernel omits it and "
+        "the generator stores 0",
     ),
     "ScheduleIterAlg": (
         {"mi": DEFAULT, "mac": 1},
@@ -519,6 +546,16 @@ MODEL_PINNED = {
     "the wave tile); a gene of vector kernels",
     "VectorWidthB": "automatic for matrix-instruction kernels (the generator derives it from "
     "the wave tile); a gene of vector kernels",
+}
+# Pins the vector roofline would rank otherwise (``audit_pins`` on a vector type), and why the
+# pin stands. The roofline is a first-order model that no measurement has validated.
+ROOFLINE_ONLY = {
+    "GlobalSplitU": "the roofline counts a fixed split above 32 as that many concurrent "
+    "workgroups, while its automatic split stops at 32, as the runtime's does at the device's "
+    "compute units per tile; no measurement supports a stored split over the automatic one",
+    "MaxOccupancy": "the roofline charges a compute unit's whole resident set to a launch of "
+    "one tile, so an occupancy cap of 1 looks faster at small sizes; that is how the model "
+    "counts, not a property of the kernel",
 }
 # Solution fields the cost model reads that are not catalog inputs: what determines each.
 MODEL_DERIVED = {
@@ -654,10 +691,114 @@ def model_coverage(fields, arch=None):
     return out
 
 
+# --- what a target says about the pins ---------------------------------------------------------
+
+AUDIT_VALUES = 8  # values of a long registry that are tried: spread over it
+AUDIT_GAIN = 1e-3  # a utility gain below this is not a ranking the model can be held to
+
+
+def forked(call):
+    """``call()`` in a forked child: its JSON result, or a ``crashed`` verdict if the child dies.
+
+    A crash inside TensileLite's native code cannot be caught in the process it happens in.
+    """
+    import os
+
+    read, write = os.pipe()
+    pid = os.fork()
+    if pid == 0:
+        code = 1
+        try:
+            os.close(read)
+            with os.fdopen(write, "w") as out:
+                json.dump(call(), out)
+            code = 0
+        finally:
+            os._exit(code)
+    os.close(write)
+    with os.fdopen(read) as source:
+        text = source.read()
+    _, status = os.waitpid(pid, 0)
+    if os.WIFSIGNALED(status):
+        return {
+            "verdict": "crashed",
+            "reason": f"TensileLite died with signal {os.WTERMSIG(status)}",
+        }
+    if not text:
+        return {"verdict": "crashed", "reason": f"exit status {os.WEXITSTATUS(status)}"}
+    return json.loads(text)
+
+
+def audit_pins(references, derive, score, arch=None, names=None, isolate=False):
+    """What TensileLite and the cost model say about every other value of each pinned parameter.
+
+    ``references`` are legal requests (tuning parameters). Each other registry value of each
+    pinned parameter is set on them; ``derive(requests)`` returns the certificates and
+    ``score(certificates)`` their utilities (kernels x sizes, higher is better). Per value:
+
+    - ``refused``: TensileLite derives no reference with it;
+    - ``same kernel``: it derives the kernel the pinned value gives;
+    - ``blind``: another kernel, with the same utility at every size;
+    - ``never better``: another kernel, nowhere above the pinned value's utility by more than
+      ``AUDIT_GAIN``;
+    - ``better somewhere``: above the pinned value's utility at some size (``gain`` is the
+      largest ratio): the model would rank this value, so the pin costs something;
+    - ``crashed`` (with ``isolate``, which tries each value in a forked child): TensileLite
+      died on it.
+
+    Returns ``{parameter: {value text: {"verdict", ...}}}``. Evidence for a classification, not a
+    step of a search.
+    """
+    import numpy as np
+
+    roles = classify(arch)
+    base = derive(references)
+    kept = [(request, c) for request, c in zip(references, base) if c.legal]
+    if not kept:
+        raise ValueError("no reference request is legal")
+    base_scores = score([c for _, c in kept])
+
+    def verdict(name, value):
+        trial = derive([dict(request, **{name: value}) for request, _ in kept])
+        legal = [(i, c) for i, c in enumerate(trial) if c.legal]
+        if not legal:
+            reasons = [str(c.reasons[0])[:120] for c in trial if c.reasons]
+            return {"verdict": "refused", "reason": (reasons or ["refused"])[0]}
+        if all(c.digest == kept[i][1].digest for i, c in legal):
+            return {"verdict": "same kernel"}
+        scores = score([c for _, c in legal])
+        before = base_scores[[i for i, _ in legal]]
+        if np.array_equal(scores, before):
+            return {"verdict": "blind"}
+        if (scores <= before * (1 + AUDIT_GAIN)).all():
+            return {"verdict": "never better"}
+        gain = float((scores / np.maximum(before, 1e-300)).max())
+        return {"verdict": "better somewhere", "gain": round(gain, 4)}
+
+    report = {}
+    for name in sorted(names or roles):
+        role = roles[name]
+        values = registry(name, arch)
+        if role["role"] != "pinned" or not values or len(values) < 2:
+            continue
+        if len(values) > AUDIT_VALUES:
+            picks = np.linspace(0, len(values) - 1, AUDIT_VALUES).round().astype(int)
+            values = [values[i] for i in sorted(set(picks.tolist()))]
+        report[name] = {
+            str(value): (
+                forked(lambda value=value: verdict(name, value))
+                if isolate
+                else verdict(name, value)
+            )
+            for value in values
+        }
+    return report
+
+
 # --- genome <-> parameters -----------------------------------------------------------------------
 
 # Feature genes that set one registry parameter to the gene's value.
-PLAIN = ("dtl", "dtva", "dtvb", "swap", "subtile", "dual")
+PLAIN = ("dtl", "dtva", "dtvb", "swap", "subtile", "tlds", "ldstr", "dual")
 # Parameters an always-on pin may set, and the gene each freezes.
 PINNABLE = {"StreamK": "sk", "UseDualFMAC": "dual"}
 
@@ -735,6 +876,7 @@ class Space:
         self.census = {}  # gene -> value text -> what the target said
         self.inactive = {}  # gene -> why it is not searched here
         self.seed_values = {}  # gene -> the value seeds carry instead of the default
+        self.companions = {}  # (gene, value) -> (gene, value) it is only taken beside
         if len(self.shapes) < 2 and "mi" in self.genes:
             self.inactive["mi"] = "one usable instruction shape"
 
@@ -978,6 +1120,9 @@ class Space:
                 for parent in picks:
                     child = dict(parent)
                     self.put(child, item, value)
+                    if (key, value) in self.companions:
+                        other, beside = self.companions[(key, value)]
+                        self.put(child, self.genes[other], beside)
                     if key == "mi":  # as many instructions per iteration as the parent has
                         depth = self.shapes[0][2]
                         child["du"] = max(1, parent["du"] * value[2] // depth)
@@ -986,54 +1131,108 @@ class Space:
 
     # --- what the target takes -------------------------------------------------------------------
 
-    def probe(self, references, derive, assembles=None):
+    def probe(self, references, derive, assembles=None, wider=()):
         """Narrow each feature gene to the values the target takes, by asking TensileLite.
 
         Each value is requested on the ``references`` genomes. ``derive(genomes)`` returns
         their certificates. A value is kept when the generator derives a kernel that carries
         it and, with ``assembles``, the assembler accepts that kernel; a value the generator
-        refuses or drops everywhere is recorded with its reason and not searched.
+        refuses or drops everywhere, or that only ever gives the default's own kernel, is
+        recorded with its reason and not searched. Before that, a value no reference takes is
+        requested on the ``wider`` genomes (a feature can need a deep loop or a wide tile), and
+        then beside the first value each other gene takes (the subtile implementation needs a
+        persistent kernel); it is kept with that companion.
         """
-        for key in sorted(self.genes):
-            item = self.genes[key]
-            if not item.feature or item.step != "any" or key == "mi":
-                continue  # the caller probes the instruction shapes: they need the scorer
-            kept, report = [item.default], {}
-            for value in self.domains[key]:
-                if value in kept:
-                    continue
-                trial = []
-                for reference in references:
-                    genome = dict(reference)
-                    self.put(genome, item, value)
-                    trial.append(genome)
-                certificates = derive(trial)
-                carried = [c for c in certificates if c.legal and self.read(item, c.state) == value]
-                entry = {"tried": len(certificates), "carried": len(carried)}
-                if carried:
-                    why = assembles(carried[0]) if assembles else None
-                    if why is None:
-                        entry["status"] = "legal"
-                        kept.append(value)
-                    else:
-                        entry.update(status="not assembled", reason=str(why)[:200])
-                elif any(c.legal for c in certificates):
-                    entry.update(
-                        status="dropped",
-                        reason="the generator derives the kernel without the value",
-                    )
+        digests = {}
+
+        def ask(item, value, beside=None, pool=references):
+            trial = []
+            if id(pool) not in digests:
+                digests[id(pool)] = [c.digest for c in derive(pool)]
+            base = digests[id(pool)]
+            for reference in pool:
+                genome = dict(reference)
+                self.put(genome, item, value)
+                if beside:
+                    self.put(genome, self.genes[beside[0]], beside[1])
+                trial.append(genome)
+            certificates = derive(trial)
+            carried = [c for c in certificates if c.legal and self.read(item, c.state) == value]
+            entry = {"tried": len(certificates), "carried": len(carried)}
+            if carried and all(c.legal and c.digest == d for c, d in zip(certificates, base)):
+                entry.update(status="same kernel", reason="it is what the default resolves to")
+            elif carried:
+                why = assembles(carried[0]) if assembles else None
+                if why is None:
+                    entry["status"] = "legal"
                 else:
-                    reasons = [str(c.reasons[0])[:160] for c in certificates if c.reasons]
-                    entry.update(
-                        status="refused",
-                        reason=max(set(reasons), key=reasons.count) if reasons else "refused",
-                    )
-                report[str(value)] = entry
-            self.census[key] = report
-            self.domains[key] = tuple(kept)
-            if len(kept) < 2:
+                    entry.update(status="not assembled", reason=str(why)[:200])
+            elif any(c.legal for c in certificates):
+                entry.update(
+                    status="dropped", reason="the generator derives the kernel without the value"
+                )
+            else:
+                reasons = [str(c.reasons[0])[:160] for c in certificates if c.reasons]
+                entry.update(
+                    status="refused",
+                    reason=max(set(reasons), key=reasons.count) if reasons else "refused",
+                )
+            return entry
+
+        probed = [
+            key
+            for key in sorted(self.genes)
+            # the caller probes the instruction shapes: they need the scorer
+            if self.genes[key].feature and self.genes[key].step == "any" and key != "mi"
+        ]
+        kept = {key: [self.genes[key].default] for key in probed}
+        for key in probed:
+            self.census[key] = {}
+            for value in self.domains[key]:
+                if value not in kept[key]:
+                    entry = self.census[key][str(value)] = ask(self.genes[key], value)
+                    if entry["status"] == "legal":
+                        kept[key].append(value)
+        wider, fewer = list(wider), list(references[::2])
+        for key in probed if wider else ():
+            for value in self.domains[key]:
+                entry = self.census[key].get(str(value), {})
+                if entry.get("status") in ("refused", "dropped"):
+                    again = ask(self.genes[key], value, pool=wider)
+                    if again["status"] not in ("refused", "dropped"):
+                        self.census[key][str(value)] = again
+                    if again["status"] == "legal":
+                        kept[key].append(value)
+        # the first value each other gene takes alone
+        alone = [(key, kept[key][1]) for key in probed if len(kept[key]) > 1]
+        for key in probed:
+            for value in self.domains[key]:
+                entry = self.census[key].get(str(value), {})
+                if entry.get("status") not in ("refused", "dropped"):
+                    continue
+                for beside in alone:
+                    if beside[0] == key:
+                        continue
+                    again = ask(self.genes[key], value, beside, fewer)
+                    if again["status"] == "legal":
+                        again["beside"] = {beside[0]: beside[1]}
+                        again["alone"] = entry["reason"]
+                        self.census[key][str(value)] = again
+                        self.companions[(key, value)] = beside
+                        kept[key].append(value)
+                        break
+                    if again["status"] == "not assembled" and "not_assembled" not in entry:
+                        # TensileLite generated a kernel the assembler refuses
+                        entry["not_assembled"] = {
+                            "beside": {beside[0]: beside[1]},
+                            "reason": again["reason"],
+                        }
+        for key in probed:
+            item = self.genes[key]
+            self.domains[key] = tuple(kept[key])
+            if len(kept[key]) < 2:
                 self.inactive[key] = "the target takes no other value"
-            elif item.prefer is not None and item.prefer in kept:
+            elif item.prefer is not None and item.prefer in kept[key]:
                 self.seed_values[key] = item.prefer
         return self.census
 
@@ -1103,3 +1302,40 @@ def base_space(mode):
 def tables():
     """``{family: {gene: values}}`` of the base registry; None for a gene reached by moves."""
     return {mode: dict(base_space(mode).domains) for mode in MODES}
+
+
+def main(argv=None):
+    """Print the role of every catalog parameter; with a data type, the genes that target takes
+    and (``--audit``) what it says about every other value of each pinned parameter."""
+    parser = argparse.ArgumentParser(description=main.__doc__)
+    parser.add_argument("--arch", help="architecture (default: the base registry)")
+    parser.add_argument("--type", help="data type label, such as f16->f16/f32")
+    parser.add_argument("--layout", default="NN")
+    parser.add_argument("--audit", action="store_true", help="probe the pinned parameters")
+    parser.add_argument("--out", help="write the JSON here instead of standard output")
+    options = parser.parse_args(argv)
+    if (options.type or options.audit) and not (options.arch and options.type):
+        parser.error("--type and --audit need --arch and --type")
+    out = {"schema": SCHEMA, "arch": options.arch, "parameters": classify(options.arch)}
+    if options.type:
+        from . import synth
+
+        search = synth.Synthesis(
+            options.arch, options.type, options.layout, progress=lambda _m: None
+        )
+        search.choose_mode()
+        search.make_sizes()
+        out["space"] = search.open_space()
+        if options.audit:
+            out["audit"] = search.audit_pins(isolate=True)
+    text = json.dumps(out, indent=1, default=str) + "\n"
+    if options.out:  # TensileLite's native code also writes to standard output
+        with open(options.out, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

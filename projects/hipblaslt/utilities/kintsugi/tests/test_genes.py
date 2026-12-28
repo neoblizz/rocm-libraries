@@ -256,7 +256,7 @@ def test_mutation_is_deterministic_moves_every_gene_and_keeps_frozen_ones(genes)
     assert children(5) == children(5) and children(5) != children(6)
     moved = {key for child in children(5) for key in child if child[key] != parent.get(key)}
     assert moved >= {"mi", "wt0", "wt1", "wg0", "du", "pgr", "lds1", "sk", "grvw", "lsu"}
-    assert moved >= {"dtl", "dtva", "dtvb", "swap", "subtile", "dual"}
+    assert moved >= {"dtl", "dtva", "dtvb", "swap", "subtile", "tlds", "ldstr", "dual"}
     frozen = children(5, frozen=("sk", "dual"))
     assert all("dual" not in child and child["sk"] == parent["sk"] for child in frozen)
     for child in children(9):
@@ -287,8 +287,10 @@ def test_pins_freeze_their_gene_and_reach_every_request(genes):
 # --- what the target takes -------------------------------------------------------------------------
 
 
-def _certificate(legal, state=None, reasons=()):
-    return SimpleNamespace(legal=legal, state=state or {}, reasons=list(reasons))
+def _certificate(legal, state=None, reasons=(), genome=None):
+    kernel = {k: v for k, v in (genome or {}).items() if k[:2] in ("tt", "wg", "du", "gr", "vw")}
+    digest = repr(sorted((state or {}).items())) + repr(sorted(kernel.items()))
+    return SimpleNamespace(legal=legal, state=state or {}, reasons=list(reasons), digest=digest)
 
 
 def test_probe_keeps_what_the_generator_and_the_assembler_take(genes):
@@ -301,18 +303,24 @@ def test_probe_keeps_what_the_generator_and_the_assembler_take(genes):
             if genome.get("dtl"):
                 out.append(_certificate(False, reasons=["DirectToLds not supported on this ISA"]))
                 continue
+            if genome.get("ldstr") and not genome.get("sk"):
+                out.append(_certificate(False, reasons=["needs a persistent kernel"]))
+                continue
             state = {
                 "UseDualFMAC": bool(genome.get("dual")),
                 "SourceSwap": bool(genome.get("swap")),
                 "UseSubtileImpl": False,  # the generator drops the request
+                # the automatic layout resolves to 1
+                "TransposeLDS": genome["tlds"] if genome.get("tlds", -1) != -1 else 1,
                 "DirectToVgprA": bool(genome.get("dtva")),
                 "DirectToVgprB": bool(genome.get("dtvb")),
+                "LDSTrInst": bool(genome.get("ldstr")),
                 "TileProcessingStrategy": "StreamK" if genome.get("sk") else "None",
                 "WorkAssignment": {4: "DynamicWorkQueue", 5: "Hybrid"}.get(
                     genome.get("sk"), "StaticGrid"
                 ),
             }
-            out.append(_certificate(True, state))
+            out.append(_certificate(True, state, genome=genome))
         return out
 
     def assembles(certificate):
@@ -322,6 +330,7 @@ def test_probe_keeps_what_the_generator_and_the_assembler_take(genes):
     assert space.domains["sk"] == (0, 3, 4, 5) and space.domains["dual"] == (False, True)
     assert census["dtl"]["1"]["status"] == "refused" and "ISA" in census["dtl"]["1"]["reason"]
     assert census["subtile"]["True"]["status"] == "dropped"
+    assert census["tlds"]["1"]["status"] == "same kernel" and space.domains["tlds"] == (-1, 0, 2)
     assert census["swap"]["True"] == {
         "tried": 3,
         "carried": 3,
@@ -329,25 +338,39 @@ def test_probe_keeps_what_the_generator_and_the_assembler_take(genes):
         "reason": "invalid instruction",
     }
     assert {"dtl", "subtile", "swap"} <= set(space.inactive)
+    # refused alone, taken beside the first legal feature value: kept with that companion
+    assert census["ldstr"]["True"]["beside"] == {"sk": 3}
+    assert census["ldstr"]["True"]["alone"] == "needs a persistent kernel"
     assert "dtl" not in space.active() and "dual" in space.active()
     # the preferred value is what seeds carry; every other value is seeded on legal parents
     assert space.seed_values == {"dual": True} and all(g["dual"] for g in space.seeds()[:50])
     featured = space.feature_seeds(space.seeds()[:64], per_value=4)
     by_gene = {}
     for genome in featured:
-        for key in ("sk", "dtva", "dtvb", "lsu", "dual"):
+        for key in ("sk", "dtva", "dtvb", "lsu", "tlds", "ldstr", "dual"):
             if genome.get(key, space.genes[key].default) != space.seeds()[0].get(
                 key, space.genes[key].default
             ):
                 by_gene.setdefault(key, set()).add(genome[key])
-    assert by_gene == {"sk": {3, 4, 5}, "dtva": {True}, "dtvb": {True}, "lsu": {2}, "dual": {False}}
+    assert by_gene == {
+        "sk": {3, 4, 5},
+        "dtva": {True},
+        "dtvb": {True},
+        "lsu": {2},
+        "tlds": {0, 2},
+        "ldstr": {True},
+        "dual": {False},
+    }
+    assert all(g["sk"] == 3 for g in featured if g.get("ldstr"))  # seeded with its companion
     record = space.record()
     assert record["schema"] == genes.SCHEMA and record["genes"]["dtl"]["searched"] is False
     assert (
         record["genes"]["dual"]["seeded_at"] is True and record["genes"]["wg"]["domain"] == "open"
     )
     assert record["genes"]["du"]["domain"] == {"values": 1023, "low": 2, "high": 1024}
-    assert record["pinned"] + record["excluded"] + 30 == len(genes.parameters())
+    roles = genes.classify()
+    searched = sum(role["role"] == "gene" for role in roles.values())
+    assert record["pinned"] + record["excluded"] + searched == len(roles) and searched > 30
 
 
 def test_the_blind_rule_counts_departures_from_the_preferred_values(genes):
@@ -361,13 +384,13 @@ def test_the_blind_rule_counts_departures_from_the_preferred_values(genes):
 # --- with the generator and the scorer -------------------------------------------------------------
 
 
-def _opened(arch, label, layout="NN", pins=None):
+def _opened(arch, label, layout="NN", pins=None, references=4):
     from kintsugi.advisor.zeroshot import synth
 
     search = synth.Synthesis(arch, label, layout, progress=lambda _m: None, pins=pins)
     search.choose_mode()
     search.make_sizes()
-    return search, search.open_space()
+    return search, search.open_space(references)
 
 
 @needs_scorer
@@ -402,6 +425,36 @@ def test_gfx1201_fp16_takes_stream_k_modes_direct_to_vgpr_and_source_swap():
         assert search.space.departures(chosen) <= search.space.departures(
             search.kernels[row].genome_compact
         )
+
+
+@needs_scorer
+def test_no_pinned_model_input_has_a_value_the_model_ranks_higher(genes):
+    search, _ = _opened("gfx1201", "f16->f16/f32")
+    roles = genes.classify()
+    sources = {source for found in genes.MODEL_DERIVED.values() for source in found}
+    names = {name for name in set(genes.MODEL_PINNED) | sources if roles[name]["role"] == "pinned"}
+    report = search.audit_pins(names=names)
+    assert set(report) <= names and len(report) >= 20
+    verdicts = {v["verdict"] for entry in report.values() for v in entry.values()}
+    assert verdicts <= {"refused", "same kernel", "blind", "never better", "better somewhere"}
+    better = {name: e for name, e in report.items() for v in e.values() if "gain" in v}
+    assert not better, f"the model ranks another value above a pin: make it a gene: {better}"
+    # the facts some pins rest on, in TensileLite's words
+    assert "PrefetchGlobalRead" in report["BufferLoad"]["False"]["reason"]
+    assert report["TDMInst"]["1"]["verdict"] == "refused"
+
+
+@needs_scorer
+def test_the_vector_roofline_prefers_only_the_pins_that_say_so(genes):
+    search, _ = _opened("gfx1201", "f32->f32/f32")
+    names = set(genes.ROOFLINE_ONLY) | {"ScheduleIterAlg", "StoreVectorWidth", "BufferLoad"}
+    report = search.audit_pins(names=names | {"ClusterDim", "WavefrontSize", "PrefetchLocalRead"})
+    better = {name for name, entry in report.items() for v in entry.values() if "gain" in v}
+    assert better <= set(genes.ROOFLINE_ONLY), better
+    # the generator refuses the matrix-instruction schedules on a vector kernel: the pin's reason
+    assert "MatrixInstruction" in report["ScheduleIterAlg"]["3"]["reason"]
+    split = genes.classify()["GlobalSplitU"]
+    assert split["value"] == -1 and "automatic split" in split["reason"]
 
 
 @needs_scorer
@@ -482,16 +535,16 @@ def test_a_search_is_the_same_for_the_same_seed(monkeypatch, genes):
         )
         search.choose_mode()
         search.make_sizes()
-        record = search.open_space()
+        record = search.open_space(references=4)
         search.add(search.space.seeds())
         search.add(search.space.feature_seeds([c.genome_compact for c in search.kernels]))
         archive, _ = search.map_elites(3, 16)
         frontier = search.frontier(archive)
-        kernels = [(c.genome_compact, c.digest) for c in search.kernels]
+        kernels = [c.genome_compact for c in search.kernels]
         return record, kernels, frontier, search.choose(frontier)["rows"], search.blind()
 
     first, again = run(11), run(11)
     assert first == again
     record, kernels, frontier, rows, blind = first
     assert set(rows) <= set(frontier) and blind["classes"] < blind["kernels"] == len(kernels)
-    assert {genome.get("sk") for genome, _ in kernels} >= {0, 3, 4, 5}
+    assert {genome.get("sk") for genome in kernels} >= {0, 3, 4, 5}

@@ -77,6 +77,7 @@ class Oracle:
         self.arch = arch
         self.requested_type = deepcopy(ptype)
         self.cache = {}
+        self.loads = {}  # digest -> why the library loader invalidates it (None if it loads)
         self.derived = 0
         self.codegens = 0
         self._writer = None
@@ -273,6 +274,49 @@ class Oracle:
                         raise ToolError(f"the assembler failed without a diagnostic: {text}"[:400])
                     return f"{lines[0]}: {code}"[:200]
         return None
+
+    def loadable(self, certificates):
+        """Why TensileLite's library loader invalidates each legal certificate (None if it loads).
+
+        A logic file stores a solution by what differs from the defaults, and library creation
+        derives it again from that stored state. That second derivation is TensileLite's verdict
+        on the kernel as a library holds it, and it can refuse what the first one accepted.
+        """
+        missing = [c for c in certificates if c.digest not in self.loads]
+        if missing:
+            valid = self._load(missing)
+            for certificate, ok in zip(missing, valid):
+                if ok:
+                    self.loads[certificate.digest] = None
+                else:  # alone, to read its own reasons
+                    self.loads[certificate.digest] = self._load([certificate], reasons=True)
+        return [self.loads[c.digest] for c in certificates]
+
+    def _load(self, certificates, reasons=False):
+        from tensilelite import LibraryIO
+        from tensilelite.Kintsugi.space.config import _rejections
+
+        data, _ = logic(self.arch, self, certificates)
+        with self._generator(), _rejections() as found:
+            try:
+                loaded = LibraryIO.parseLibraryLogicData(
+                    data,
+                    "zero-shot.yaml",
+                    self.assembler,
+                    splitGSU=False,
+                    printSolutionRejectionReason=False,
+                    printIndexAssignmentInfo=False,
+                    isaInfoMap=self.capabilities,
+                    lazyLibraryLoading=False,
+                )
+                valid = [bool(solution["Valid"]) for solution in loaded.solutions]
+            except (Exception, SystemExit) as error:  # noqa: BLE001 - TensileLite's own refusal
+                valid, found = [], [f"{type(error).__name__}: {error}"]
+        if len(valid) != len(certificates):
+            valid = [False] * len(certificates)
+        if not reasons:
+            return valid
+        return (list(dict.fromkeys(found)) or ["invalid without a reason"])[0][:200]
 
     def instruction(self, shape):
         """``(mnemonic, refusal)`` of the matrix instruction ``shape`` emits for these types.
