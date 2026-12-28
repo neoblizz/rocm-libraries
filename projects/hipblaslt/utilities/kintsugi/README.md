@@ -820,6 +820,10 @@ compiler; the zero-shot tests also NumPy and SciPy. Tests that need `rocisa`, `o
 browser or the shipped logic tree skip without it. The TensileLite half does not collect
 without `rocisa`.
 
+`tests/parallel_harness.py` runs a zero-shot job in real spawned processes with a stub generator
+(`StubOracle`, an `Oracle` whose derivations follow fixed rules), and compares two runs on what the
+plan requires to be identical; `tests/test_parallel_results.py` uses it across worker counts.
+
 ## See also
 
 - [TensileLite planner](../../tensilelite/tensilelite/Kintsugi/README.md): candidate plans,

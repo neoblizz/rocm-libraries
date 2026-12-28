@@ -1882,6 +1882,11 @@ synchronously, which takes minutes on gfx1201.
   - M8, N3 and M1;
   - full type coverage;
   - a fresh challenge-set evaluation of all served types against a current baseline.
+- **A worker process that dies** (a native crash, an out-of-memory kill) breaks the whole library pool:
+  every library not finished by then fails with `BrokenProcessPool`, and which ones those are depends
+  on the worker count. The job is withdrawn either way (their audits are missing), but its records
+  differ between worker counts; `tests/test_parallel_results.py` keeps this as an expected failure. A
+  library whose synthesis raises fails alone, with the same records for any worker count.
 
 **Tests at `d3bc923`** (CPU):
 
