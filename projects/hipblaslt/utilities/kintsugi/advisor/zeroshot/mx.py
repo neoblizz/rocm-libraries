@@ -1081,6 +1081,7 @@ def _search(oracle, shapes, formats):
             finals = []
             for genome in _genomes(shape):
                 pins, applied, final = ({"MXScaleFormat": fmt} if fmt else {}), [], None
+                owners = {}  # parameter -> the rule that set it
                 for _ in range(len(RULES) + 1):
                     certificate = oracle.derive(dict(synth.mi_params(genome, shape), **pins))
                     at, reasons = "generator", [_short(r) for r in certificate.reasons]
@@ -1112,7 +1113,9 @@ def _search(oracle, shapes, formats):
                     for rule in RULES:
                         hit = next(filter(None, (re.search(rule.trigger, r) for r in reasons)), 0)
                         if hit and rule.name not in applied:
-                            repair.update(rule.pins(hit) if callable(rule.pins) else rule.pins)
+                            wanted = rule.pins(hit) if callable(rule.pins) else rule.pins
+                            repair.update(wanted)
+                            owners.update(dict.fromkeys(wanted, rule))
                             applied.append(rule.name)
                     if not repair:
                         break
@@ -1120,7 +1123,7 @@ def _search(oracle, shapes, formats):
                 kinds = [(_classify(r), r) for r in final[1]]
                 (kind, source), refusal = next((k for k in kinds if k[0][0]), kinds[0])
                 if kind is None:
-                    kind, source, refusal = _persisting(final[1], applied, pins) or (
+                    kind, source, refusal = _persisting(final[1], owners, pins) or (
                         kind,
                         source,
                         refusal,
@@ -1151,20 +1154,21 @@ def _search(oracle, shapes, formats):
     return dict(found=None, generated=generated, attempts=attempts, closed=closed)
 
 
-def _persisting(reasons, applied, pins):
+def _persisting(reasons, owners, pins):
     """``(kind, source, refusal)`` of a refusal the generator keeps after a rule met it: it
     repeats the rule's requirement, or now refuses the very parameter the rule set."""
-    for rule in RULES:
-        if rule.name not in applied:
-            continue
-        names = [name for name in pins if name != "MXScaleFormat"]
-        stuck = [r for r in reasons if re.search(rule.trigger, r)] or [
-            r for r in reasons if any(re.search(rf"\b{re.escape(name)}\b", r) for name in names)
-        ]
-        if stuck:
-            source = _generator_line(rule.source, rule.quote)
-            return "persisting", source, f"{stuck[0]} (still refused with {_pinned(pins)})"
-    return None
+    rules = {rule.name: rule for rule in owners.values()}.values()
+    stuck = [(rule, r) for rule in rules for r in reasons if re.search(rule.trigger, r)] or [
+        (rule, r)
+        for name, rule in owners.items()
+        for r in reasons
+        if re.search(rf"\b{re.escape(name)}\b", r)
+    ]
+    if not stuck:
+        return None
+    rule, refusal = stuck[0]
+    source = _generator_line(rule.source, rule.quote)
+    return "persisting", source, f"{refusal} (still refused with {_pinned(pins)})"
 
 
 def _root_cause(closed):

@@ -555,8 +555,9 @@ source line; launch is a GPU stage and is reported as not run with the `hipblasl
 arguments that would establish it. A case whose CPU stages all pass is served: the build
 synthesizes one library for it (listed under `mx_libraries`), and the gate requires that library,
 checking its MX header fields and every solution's `MXScaleFormat`. A gap or inconclusive MX case
-fails the gate like any other. `python3 -m kintsugi.advisor.zeroshot.mx --arch ARCH` prints the
-MX report of an architecture and `--case ID` one case's full verdict. Today the served cases are
+fails the gate like any other. `python3 -m kintsugi.advisor.zeroshot.mx` prints the MX report of
+an architecture, or one case's full verdict with every attempt (see its `--help`). Today the
+served cases are
 the 8-bit types on gfx950 in TN with pre-swizzled E8/32 scales; the 4-bit cases there and every
 gfx1250 case assemble and load but wait for the scorer to represent them.
 
