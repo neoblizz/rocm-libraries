@@ -25,6 +25,10 @@ gradient and the rest of ``axes.forms``). ``variants`` probes each form of each 
 each layout: ``scoped`` (a kernel assembles), ``refused`` (TensileLite's words), ``unreachable``
 (the public API cannot request it there) or ``unresolved``.
 
+The MX keys are ``mx``'s, which registers here as their owner: MX block scaling and the types
+with a 4- or 6-bit input get one verdict per stage there, a served case is a required library,
+and the report and the job gate include them (``report``'s ``mx_rows``).
+
 ``report`` gates a zero-shot job: every served (type, layout) in the job's scope needs an
 accepted library whose logic file is in the job's directory and which TensileLite reads as
 that problem type, key by key. ``architecture_complete`` also needs every form the target
@@ -403,6 +407,12 @@ def _search(oracle, shapes, fma, grid=True, pins=None, classify=True):
     return {"mi": None, "mac": False, "refusals": refusals, "rejected": rejected}
 
 
+def mx_module():
+    from . import mx
+
+    return mx
+
+
 def probe(arch, label, layout="NN"):
     """One candidate's verdict on ``arch`` in one layout."""
     from . import oracle as oracle_module
@@ -417,6 +427,8 @@ def probe(arch, label, layout="NN"):
     rule = _rule(arch, row)
     if rule:
         return out("excluded", rule, layout_independent=True)
+    if mx_module().narrow(row["key"]):
+        return mx_module().base_probe(arch, label, layout)
     xdl = bool(row["fields"].get("F32XdlMathOp"))
     fma = row["fields"]["DataType"] in VECTOR_FMA_TYPES and not xdl
     try:
@@ -959,6 +971,7 @@ def buildable(arch, types=None, variant_list=None):
 
 
 _MATRIX = {}
+_MX = {}
 _VARIANTS = {}
 _VARIANT_OWNERS = {}  # arch -> axes.providers() the rows of _VARIANTS were listed with
 
@@ -1260,11 +1273,13 @@ def _compute_matrix(arch, progress):
             progress(f"probing {label} on {arch}")
         nn = probe(arch, label, "NN")
         verdicts = {"NN": nn}
+        own = mx_module().narrow(candidates()[label]["key"])  # its kernel rules vary by layout
         for layout in layouts(label)[1:]:
             verdicts[layout] = (
                 dict(nn, layout=layout)
                 if nn.get("layout_independent")
-                else _same_kernel(arch, label, layout, nn) or probe(arch, label, layout)
+                else (None if own else _same_kernel(arch, label, layout, nn))
+                or probe(arch, label, layout)
             )
         rows.append(_row(label, verdicts))
     return rows
@@ -1275,6 +1290,13 @@ def matrix(arch, progress=None):
     if arch not in _MATRIX:
         _MATRIX[arch] = _cached("matrix", arch, lambda: _compute_matrix(arch, progress))
     return _MATRIX[arch]
+
+
+def mx_matrix(arch, progress=None, workers=None):
+    """The MX cases of ``arch`` with their staged verdicts (``mx.matrix``), probed once."""
+    if arch not in _MX:
+        _MX[arch] = mx_module().matrix(arch, progress=progress, workers=workers)
+    return _MX[arch]
 
 
 def variant_rows(arch, progress=None, workers=1):
@@ -1304,7 +1326,8 @@ def load_job(record, job_dir=None):
 
     ``scope`` is None for an architecture-wide job, else its requested labels. Schema 1 labels
     are translated to problem types (``LEGACY_LABELS``); schema 1 has no scope, so it is gated
-    against the whole architecture.
+    against the whole architecture. The job's MX libraries (``mx_libraries``: rows that name
+    their ``mx`` case) follow the base ones.
     """
     job = record.get("result", record) if isinstance(record, dict) else None
     if not isinstance(job, dict) or job.get("source") != "zero-shot":
@@ -1313,17 +1336,21 @@ def load_job(record, job_dir=None):
     if schema not in JOB_SCHEMAS:
         raise JobError(f"unknown job schema {schema!r}; expected one of {JOB_SCHEMAS}")
     libraries = job.get("libraries")
+    extra = job.get("mx_libraries") or []
     if not isinstance(libraries, list) or not all(
         isinstance(r, dict) and isinstance(r.get("type"), str) and isinstance(r.get("layout"), str)
-        for r in libraries
+        for r in [*libraries, *(extra if isinstance(extra, list) else [None])]
     ):
         raise JobError("'libraries' must be a list of {type, layout, outcome, logic_file} records")
+    if not all(isinstance(r.get("mx"), str) for r in extra) or any(r.get("mx") for r in libraries):
+        raise JobError("'mx_libraries' rows name their MX case; 'libraries' rows name none")
     notes = []
     if schema == JOB_SCHEMAS[0]:
         unknown = sorted({r["type"] for r in libraries} - set(LEGACY_LABELS))
         if unknown:
             raise JobError(f"schema 1 labels without a translation: {unknown}")
         libraries = [dict(r, type=LEGACY_LABELS[r["type"]]) for r in libraries]
+        extra = []
         notes.append(
             "schema 1 job: labels translated by LEGACY_LABELS; no scope recorded, so it is gated against the whole architecture"
         )
@@ -1345,7 +1372,7 @@ def load_job(record, job_dir=None):
     out_dir = Path(out_dir).resolve()
     if job_dir is not None and not out_dir.is_relative_to(Path(job_dir).resolve()):
         raise JobError(f"the job's output directory {out_dir} is outside {job_dir}")
-    return libraries, scope, out_dir, notes
+    return libraries + list(extra), scope, out_dir, notes
 
 
 def job_forms(record):
@@ -1517,6 +1544,7 @@ def report(
     variant_list=None,
     always_on=None,
     forms=None,
+    mx_rows=None,
 ):
     """The coverage report of ``arch``; with a job's ``libraries``, the gate verdict too.
 
@@ -1526,8 +1554,11 @@ def report(
     in it and record its (arch, type, layout). ``variant_list`` (``variant_rows``) adds the
     forms: without it they are not probed and the architecture is not complete. ``forms``
     (``form_selection``) are those the job's scope names: each one with a kernel, of a type
-    in scope, needs an accepted library that admits it.
+    in scope, needs an accepted library that admits it. ``mx_rows`` (``mx_matrix``): the MX
+    cases, which the report and the gate always include; probed here when omitted, as ``rows``
+    are.
     """
+    mx_rows = mx_matrix(arch) if mx_rows is None else mx_rows
     rows = matrix(arch) if rows is None else rows
     if types is not None:
         types = set(types)
@@ -1588,7 +1619,7 @@ def report(
     selection = form_selection(forms)
     if libraries is not None:
         for lib in libraries:
-            if lib.get("outcome") != "accepted":
+            if lib.get("outcome") != "accepted" or lib.get("mx"):
                 continue
             pair = (lib.get("type"), lib.get("layout"))
             why = (
@@ -1614,7 +1645,13 @@ def report(
                 accepted[pair] = lib.get("logic_file")
             else:
                 problems[pair] = why
-        outcomes.update({(r.get("type"), r.get("layout")): r.get("outcome") for r in libraries})
+        outcomes.update(
+            {
+                (r.get("type"), r.get("layout")): r.get("outcome")
+                for r in libraries
+                if not r.get("mx")
+            }
+        )
         result["covered"] = [pair for pair in result["required"] if tuple(pair) in accepted]
         result["uncovered"] = [
             {
@@ -1771,6 +1808,11 @@ def report(
                 if mine and name != "unresolved":
                     shown = ", ".join(f"{i['type']}+{i['variant']} {i['layout']}" for i in mine[:3])
                     reasons.append(f"{len(mine)} selected {why}: {shown}"[:400])
+    result["mx"] = mx_module().section(arch, mx_rows, libraries, types, out_dir, always_on)
+    reasons += result["mx"].pop("reasons")
+    if not result["mx"]["complete"]:
+        failing = sum(result["mx"]["counts"][status] for status in FAILING)
+        incomplete.append(f"{failing} MX cases are gaps, inconclusive or errors (see mx)")
     result["architecture_complete"] = not incomplete
     result["incomplete"] = incomplete
     result["notes"] = list(notes)
@@ -1853,6 +1895,7 @@ def main(argv=None):
         + ", ".join(f"{k} {v}" for k, v in counts.items())
         + f": {'PASS' if result['passes'] else 'FAIL'}"
     )
+    print("  MX: " + ", ".join(f"{k} {v}" for k, v in result["mx"]["counts"].items()))
     for note in result["notes"]:
         print(f"  note: {note}")
     if args.verbose:
@@ -1867,6 +1910,14 @@ def main(argv=None):
     for reason in result["reasons"]:
         print(f"  {reason}")
     return 0 if result["passes"] else 1
+
+
+def _mx_forms(label, layout):
+    """The forms the MX stage report hands to the generic form probe (``mx.forms``)."""
+    return mx_module().forms(label, layout)
+
+
+axes.register_owner("mx", _mx_forms)
 
 
 if __name__ == "__main__":

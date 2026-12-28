@@ -218,7 +218,8 @@ def test_api_mac_types_follow_the_host_rules():
 # --- labels and forms ------------------------------------------------------------------------
 
 
-def test_a_label_carries_its_form_and_refuses_what_is_not_enumerated():
+def test_a_label_carries_its_form_and_refuses_what_is_not_enumerated(monkeypatch):
+    monkeypatch.setattr(axes, "OWNERS", {})  # as before the MX stage report registers
     label = f"{F16}+UseScaleAB=Scalar+UseScaleCD"
     assert axes.split(label) == (F16, {"UseScaleAB": "Scalar", "UseScaleCD": True})
     assert axes.join(F16, {"UseScaleCD": True, "UseScaleAB": "Scalar"}) == label
@@ -384,11 +385,14 @@ def test_the_mx_keys_wait_for_their_owner(monkeypatch):
     assert delegated == {
         k for k in problem()._defaultProblemType if "MX" in k and "Mirror" not in k
     }
+    # The MX stage report registers when coverage is imported.
+    assert axes.summary()["delegated"]["MXBlockA"]["registered"]
+    assert axes.providers().startswith("mx=")
+    monkeypatch.setattr(axes, "OWNERS", {})
     assert not axes.summary()["delegated"]["MXBlockA"]["registered"]
     with pytest.raises(KeyError):
         axes.register_owner("nobody", lambda label, layout: [])
     mine = axes.Form("MXBlockA=32", "mx", {"MXBlockA": 32})
-    monkeypatch.setattr(axes, "OWNERS", {})
     axes.register_owner("mx", lambda label, layout: [mine] if layout == "TN" else [])
     assert axes.summary()["delegated"]["MXBlockA"]["registered"]
     assert mine in axes.forms(F8, "TN") and mine not in axes.forms(F8, "NN")

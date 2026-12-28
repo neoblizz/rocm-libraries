@@ -114,6 +114,7 @@ ARCH_NEUTRAL = (
     "genes",
     "guard",
     "helpers",
+    "mx",
     "oracle",
     "score_helpers",
     "select",
@@ -245,6 +246,7 @@ def test_a_job_outside_its_record_directory_is_refused(tmp_path):
 
 def test_cli_refuses_a_null_library_list(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(coverage, "_MATRIX", {"gfxX": [row("a", "served")]})
+    monkeypatch.setattr(coverage, "_MX", {"gfxX": {}})
     (tmp_path / "job.json").write_text(json.dumps({"arch": "gfxX", "libraries": None}))
     assert coverage.main(["--arch", "gfxX", "--job", str(tmp_path / "job.json")]) == 2
     assert "zero-shot" in capsys.readouterr().err
@@ -278,6 +280,7 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch):
     """Every worker succeeds, but a known gap keeps the job from being accepted."""
     rows = [row(F16, "served"), row(BF16, "gap", "Origami does not model it")]
     monkeypatch.setattr(coverage, "_MATRIX", {"gfxX": rows})
+    monkeypatch.setattr(coverage, "_MX", {"gfxX": {}})
     monkeypatch.setattr(coverage, "_VARIANTS", {"gfxX": []})
 
     def worker(arch, label, layout, out_dir, deny, options):
@@ -353,6 +356,7 @@ def test_mcp_type_coverage_reports_and_refuses_unscoped_jobs(tmp_path, monkeypat
     assert "kintsugi_type_coverage" in {tool["name"] for tool in TOOLS}
     rows = [row("a", "served"), row("c", "excluded", "no instruction")]
     monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows})
+    monkeypatch.setattr(coverage, "_MX", {"gfx1201": {}})
     server = Server(tmp_path, library_free=True)
     report = server.handlers.call("kintsugi_type_coverage", {"arch": "gfx1201"})
     assert report["kind"] == "probe"
@@ -389,6 +393,7 @@ def test_mcp_never_substitutes_a_type_the_person_stated(tmp_path, monkeypatch):
     monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows, "gfx942": rows})
     # A scaled or MX request reads the form list: no form of these types has a kernel.
     monkeypatch.setattr(coverage, "_VARIANTS", {"gfx1201": [], "gfx942": []})
+    monkeypatch.setattr(coverage, "_MX", {"gfx1201": {}, "gfx942": {}})
     server = Server(tmp_path, library_free=True)
     stated = _parse(server, arch="gfx1201", a_type="int8", d_type="bf16", compute_type="fp32")
     assert not stated["ready"] and stated["data_types"]["served"] == []

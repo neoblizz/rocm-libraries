@@ -529,7 +529,7 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_rank_kernels` | Ranks the pool for sizes with an analytical backend; writes no logic file |
 | `kintsugi_optimize_gemm` | Runs mode `gpu` or `analytical` as a job |
 | `kintsugi_build_library` | Runs mode `library` as a job |
-| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage; `variants` adds the forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient and more) |
+| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage, MX cases included; `variants` adds the forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient and more) |
 | `kintsugi_freeze_check` | Recomputes every hash of a zero-shot job's freeze |
 | `kintsugi_challenge_sizes` | Draws the sealed challenge set of a frozen job from its freeze hash |
 | `kintsugi_evaluation_methodology` | Shows the evaluation methodology a plan would use (the shipped default with the server's and the given changes) and where each entry comes from; plans nothing |
@@ -567,6 +567,27 @@ named form with a kernel gets
 a library through the same synthesis, loader check, freeze and gate as a base type, unless
 another library of the job admits it; the job checks that again after synthesis, against the
 headers it wrote. A name no type in scope supports fails the job.
+
+MX block scaling and the types with a 4- or 6-bit input are enumerated as cases
+(`advisor/zeroshot/mx.py`): a problem type with an MX matrix class on either input, a layout, a
+block scale mode or none per operand and a storage order per operand, all taken from
+TensileLite's validators and the hipBLASLt API (`mx_api.json` is the copy of the API tables; a
+test compares it with the sources). Each case gets one verdict per stage: API and backend
+routing, generation, assembly, scoring, loader, publication and launch. Generation searches every
+scale format, matrix instruction and kernel writer, meets the requirements the generator states
+in each way it allows, keeps every attempt, and names what remains with its source line. Scoring
+passes only when the scorer build ranks the kernel and reports the case's MX block sizes among
+its inputs. Launch is a GPU stage and is reported as not run, with the request, the backend
+setting and the `hipblaslt-bench` arguments where the bench can make the request (otherwise the
+bench argument check in the way). A case whose CPU stages all pass is served: the build
+synthesizes one library for it (listed under `mx_libraries`), and the gate requires that library,
+checking that TensileLite reads its header as the case's problem type and every
+solution's `MXScaleFormat`. A gap or inconclusive MX case
+fails the gate like any other. `python3 -m kintsugi.advisor.zeroshot.mx` prints the MX report of
+an architecture, or one case's full verdict with every attempt (see its `--help`). With a scorer
+build that does not report its MX inputs no case is served: the 8-bit cases on gfx950 in TN with
+pre-swizzled E8/32 scales, the 4-bit cases there and most gfx1250 cases assemble, load and pass
+the gate, and wait for the scorer to represent them (`KINTSUGI_ZERO_SHOT.md` §3.1 has the counts).
 
 The kernel genes of a zero-shot search come from TensileLite's parameter-space catalog
 (`advisor/zeroshot/genes.py`): every kernel parameter is a gene, pinned to one value with the
@@ -993,6 +1014,7 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | --- | --- |
 | `kintsugi.type-coverage/3` | Coverage summary by type and layout, the forms counted per class, plus the job gate when requested |
 | `kintsugi.coverage-cache/2` | Cached matrix or variant rows with their key and digest (`--coverage-cache`) |
+| `kintsugi.mx-coverage/2` | The MX part of a coverage report (`mx`): case counts, failing cases and exclusions by reason; also the cached verdicts of one type's MX cases |
 | `kintsugi.zero-shot/1` | One library's search and size counts, with kernels, certificate and logic path when available |
 | `kintsugi.zero-shot-job/3` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1` and `kintsugi.zero-shot-job/2` |
 | `kintsugi.zero-shot-provenance/1` | What built a job: sources, TensileLite, scorer, toolchain, search constants and always-on settings |
@@ -1036,6 +1058,7 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_CPU_BUDGET` | The most CPUs zero-shot builds use together (`--cpu-budget`; also caps the worker count of the zero-shot driver CLI) |
 | `KINTSUGI_WORKER_MEMORY_MB` | Memory budgeted per zero-shot worker process when the CPU budget is capped by memory (default 512) |
 | `KINTSUGI_COVERAGE_CACHE` | Directory of the on-disk zero-shot coverage matrix (`--coverage-cache`) |
+| `KINTSUGI_MX_WORKERS` | Processes that probe the MX cases of an architecture (default: a third of the CPUs) |
 | `KINTSUGI_EVALUATION_ROOT` | Directories (`:`-separated) the MCP evaluation tools may read results and datasets from (`--evaluation-root`) |
 | `KINTSUGI_EVALUATION_METHODOLOGY` | A JSON file with the MCP server's own evaluation methodology, instead of the shipped default (`--evaluation-methodology`) |
 | `KINTSUGI_EVALUATION_OVERRIDES` | A JSON file with the entries the MCP server changes in its evaluation methodology (`--evaluation-overrides`) |

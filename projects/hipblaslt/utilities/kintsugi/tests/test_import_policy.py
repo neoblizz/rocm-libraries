@@ -42,6 +42,7 @@ INTERNAL_MODULES = {
     "tensilelite.LibraryLogic",
     "tensilelite.SolutionIdGen",
     "tensilelite.SolutionStructs.Problem",
+    "tensilelite.SolutionStructs.Validators.MXScaleFormat",
     "tensilelite.Toolchain.Validators",
     "tensilelite.create_library.run",
 }
@@ -58,6 +59,9 @@ PRIVATE_NAMES = {
         "tensilelite.SolutionStructs.Problem._HPATypes",
         "tensilelite.SolutionStructs.Problem._defaultProblemType",
         "tensilelite.SolutionStructs.Problem._validGEMMTypes",
+        "tensilelite.SolutionStructs.Validators.MXScaleFormat._E8_ONLY",
+        "tensilelite.SolutionStructs.Validators.MXScaleFormat._FP4_SCALES",
+        "tensilelite.SolutionStructs.Validators.MXScaleFormat._MX_ALL",
     },
     "tensilelite.Kintsugi": {
         "tensilelite.BenchmarkProblems._build_and_validate_solution",

@@ -17,6 +17,7 @@ never from a logic file.
 from __future__ import annotations
 
 import contextlib
+import functools
 import hashlib
 import io
 import json
@@ -39,6 +40,18 @@ class ToolError(RuntimeError):
 
 class ProblemRefused(ValueError):
     """TensileLite's ProblemType refused the problem type (its own words)."""
+
+
+@functools.lru_cache(maxsize=None)
+def toolchain(arch):
+    """TensileLite's assembler and ISA capabilities of ``arch``, probed once: for callers that
+    derive many problem types (``Oracle(..., toolchain=toolchain(arch))``)."""
+    from tensilelite.Kintsugi.logic_loader import _toolchain
+
+    try:
+        return _toolchain(arch)
+    except ValueError as error:
+        raise ToolError(str(error)) from None
 
 
 def problem_type(label, layout, epilogue=True):
@@ -332,8 +345,9 @@ class Oracle:
                     return f"{lines[0]}: {code}"[:200]
         return None
 
-    def instruction(self, shape):
-        """``(mnemonic, refusal)`` of the matrix instruction ``shape`` emits for these types.
+    def instruction(self, shape, mx_block=0):
+        """``(mnemonic, refusal)`` of the matrix instruction ``shape`` emits for these types
+        (the scaled one of an MX block of ``mx_block`` elements).
 
         TensileLite names the instruction; the target's assembler, given the bare mnemonic,
         says "too few operands" when the ISA has it and "invalid instruction" when it does not.
@@ -358,6 +372,7 @@ class Oracle:
                 b,
                 state["ComputeDataType"],
                 hasMFMA=bool(caps.get("HasMFMA")),
+                mxBlock=mx_block,
             )
         except Exception as error:  # noqa: BLE001 - no name, no capability fact
             return None, f"unnamed: {error}"[:200]
