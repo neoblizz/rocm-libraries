@@ -736,9 +736,9 @@ against 1–12 in the 12-25 baseline.
     efficiency 0.806303 → 0.819870 and validation worst regret 0.767837 → 0.724548. Run 7 fp32 NT used
     15 bands. Run 8 used none.
   - **Caveat:** the runtime's AI includes beta, so with beta ≠ 0 a size near a band edge can route to the
-    neighbouring band. Also, `regret_on` (held-out) masks the AI bands when replaying dispatch, but
-    `dispatched_train` and the best-member reference do not, so parity claims for banded libraries are
-    weaker.
+    neighbouring band. Both dispatch replays (`dispatched_train` on train, `regret_on` on every other
+    split) admit a kernel only inside its band, as the emitted library does. The best-member reference
+    ignores the bands, so for a banded library the dispatch loss includes what the routing gives up.
 
 ### 3.8 Statistics and certificates of the final set
 
@@ -833,6 +833,11 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
    - **[changed by `cf0ead3`]** MI originally certified the best member, which overstated quality wherever
      ties or rejected kernels decided the order. That was the run 4 narrow-read failure.
 2. **Train regret** (`dispatched_train`): the same dispatched regret on train.
+   - **[changed by `57f7586ac69`]** The training replay originally ignored the AI bands of a banded MAC
+     library (§3.7) and ranked its kernels by the fallback order alone, so the certified train regret
+     was not that of the emitted library: it could fail on sizes the bands serve well, or pass on sizes
+     the band's kernel does not admit. The per-round train regret recorded for a banded library before
+     this change is that fallback-order figure; the top-level `train_regret` already followed the bands.
 3. **Hunt** (§3.9).
 4. **Verdict** (`certificate_verdict`): it fails, listing the reasons it checks, on any of:
    - an empty train or held-out split;
