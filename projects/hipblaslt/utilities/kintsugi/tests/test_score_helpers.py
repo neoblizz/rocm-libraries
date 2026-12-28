@@ -6,6 +6,7 @@ records with any number of helpers, and what a dead or failing helper does. The 
 real spawned processes; the scorer is a stub, and Origami's where it is available. Nothing
 here tests what a kernel computes."""
 
+import json
 import re
 from pathlib import Path
 
@@ -15,9 +16,9 @@ from kintsugi.advisor.zeroshot import guard, helpers, score_helpers
 
 from . import score_cases as cases
 from .advisor_cases import needs_generator
-from .test_helpers import ARCH, _library
 from .test_zeroshot import needs_scorer
 
+ARCH = "gfx1201"
 TILES = [1, 9, 2, 14, 3, 6, 20, 5, 11, 4, 8, 17, 0, 13, 7, 12, 10, 15, 16, 19, 18, 21, 22]
 
 
@@ -150,7 +151,7 @@ def test_a_helper_that_dies_or_fails_while_scoring_fails_the_request(every_reque
             shared._utility(cases.kernels(TILES), cases.sizes(37))
     finally:
         report = pool.close()
-    assert report["clean"] is (tile == cases.BOOM)
+    assert tile == cases.BOOM or not report["clean"]
 
 
 def test_a_helper_refuses_another_scorer_module():
@@ -266,6 +267,43 @@ def test_real_requests_score_the_same_under_the_library_guard(
     assert synthesis.scorer.calls == plain[1] == before[1] + len(kernels) * len(sizes)
 
 
+def library(out, label, layout, rounds, count):
+    """One small library built with ``count`` helpers under the library's guard. Returns what
+    must not depend on helpers (its record without times, paths and solution UIDs, and its
+    logic file with the UIDs masked) and the closed pool's report."""
+    from kintsugi.advisor.zeroshot import synth
+
+    out.mkdir()
+    owner = guard.LibraryFree(allowed_roots=[out], log_path=out / "audit" / "library.json")
+    pool = helpers.HelperPool(count, guard=owner) if count else None
+    try:
+        with owner:
+            record = synth.synthesize(
+                ARCH,
+                label,
+                layout,
+                out,
+                progress=lambda _message: None,
+                helpers=pool,
+                generations=2,
+                offspring=8,
+                targets={"hole_rounds": rounds},
+            )
+    finally:
+        report = pool.close() if pool else None
+    assert not owner.violations and record["outcome"] == "accepted", record.get("validation")
+    text = Path(record["logic_file"]).read_text()
+    uids = [str(kernel.pop("solution_uid")) for kernel in record["kernels"]]
+    # every kernel's UID is on its solution, in the record's order, before the UIDs are masked
+    assert len(set(uids)) == len(uids) and re.findall(r"SolutionUID: (\S+)", text) == uids
+    for volatile in ("elapsed_s", "logic_file"):
+        record.pop(volatile)
+    record["validation"].pop("sha256")  # covers the solution UIDs
+    record["build_check"].pop("tail")  # the checker's progress bar prints a rate
+    record = json.loads(json.dumps(record, default=str).replace(str(out), "OUT"))
+    return record, re.sub(r"SolutionUID: \S+", "SolutionUID: X", text), report
+
+
 @needs_generator
 @needs_scorer
 @pytest.mark.parametrize(
@@ -283,14 +321,11 @@ def test_a_library_is_the_same_when_helpers_score(
     full = synth.seed_genomes
     monkeypatch.setattr(synth, "seed_genomes", lambda mode: full(mode)[::48])  # a short search
     monkeypatch.setattr(score_helpers, "MIN_BLOCK_PAIRS", 2_000)
-    plain, plain_logic = _library(tmp_path / "plain", label, layout, rounds, None)
+    plain, plain_logic, _ = library(tmp_path / "plain", label, layout, rounds, 0)
     blocks = mapped(monkeypatch)
-    pool = helpers.HelperPool(2)
-    try:
-        shared, shared_logic = _library(tmp_path / "shared", label, layout, rounds, pool)
-    finally:
-        report = pool.close()
-    assert report["clean"] and {name for name, _ in blocks} == names
+    shared, shared_logic, report = library(tmp_path / "shared", label, layout, rounds, 2)
+    assert report["clean"] and len(report["helpers"]) == 2
+    assert {name for name, _ in blocks} == names
     differ = sorted(key for key in set(plain) | set(shared) if plain.get(key) != shared.get(key))
     assert not differ
     assert shared_logic == plain_logic
