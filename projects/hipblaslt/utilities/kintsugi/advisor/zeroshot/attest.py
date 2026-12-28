@@ -141,10 +141,10 @@ def _binding(review, recorded, published, audits, root, job_record):
     if not watched.get(job_record):
         problems.append("no traced process wrote the job record")
 
-    def descends(pid):
+    def descends(pid, ancestor=server):
         seen = set()
         while pid is not None and pid not in seen:
-            if pid == server:
+            if pid == ancestor:
                 return True
             seen.add(pid)
             pid = (processes.get(pid) or {}).get("parent")
@@ -161,7 +161,30 @@ def _binding(review, recorded, published, audits, root, job_record):
             problems.append(f"the worker of {name} (pid {pid}) does not descend from the server")
         elif pid != server and not processes[pid].get("exited"):
             problems.append(f"the trace ends before the worker of {name} (pid {pid}) exits")
+        # The helpers the worker's frozen record lists: native file access in one of them is
+        # seen only if the trace followed it from the worker to its exit.
+        for helper in _helpers(root / item["record"]):
+            file = Path(str((helper.get("audit") or {}).get("file"))).name
+            child = (audits.get(file) or {}).get("pid")
+            who = f"helper {helper.get('helper')} of {name} (pid {child})"
+            if type(child) is not int or child not in processes:
+                problems.append(f"{who} is not in the trace")
+            elif child not in watched.get(str(root / "audit" / file), ()):
+                problems.append(f"{who} is not seen writing its audit")
+            elif not descends(child, pid):
+                problems.append(f"{who} does not descend from its library's worker")
+            elif not processes[child].get("exited"):
+                problems.append(f"the trace ends before {who} exits")
     return problems
+
+
+def _helpers(record):
+    """The helper processes a worker record lists in its ``library_free_audit``."""
+    try:
+        audit = json.loads(Path(record).read_text()).get("library_free_audit") or {}
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [row for row in audit.get("helpers") or [] if isinstance(row, dict)]
 
 
 def attest(trace, job_dir, initial_cwd=None):
@@ -197,7 +220,11 @@ def attest(trace, job_dir, initial_cwd=None):
         lines,
         LibraryFree.recorded(roots, [str(root), *sorted(shared)]),
         initial_cwd=initial_cwd,
-        watch=[job_record, *(str(root / item["record"]) for item in check["published"])],
+        watch=[
+            job_record,
+            *(str(root / item["record"]) for item in check["published"]),
+            *(str(root / "audit" / name) for name in audits),
+        ],
     )
     unbound = _binding(review, recorded, check["published"], audits, root, job_record)
     if unbound:

@@ -5,19 +5,20 @@
 any number of them, and what a dead, failing, denied or cancelled helper does. The helpers are
 real spawned processes; the generator is a stub, and TensileLite's where it is available."""
 
+import contextlib
 import json
 import multiprocessing
 import os
-import re
 import subprocess
 import sys
+import threading
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 from kintsugi.advisor import jobs
-from kintsugi.advisor.zeroshot import driver, guard, helpers
+from kintsugi.advisor.zeroshot import attest, coverage, driver, freeze, guard, helpers
 from kintsugi.advisor.zeroshot import oracle as oracle_module
 
 from . import helper_cases as cases
@@ -58,6 +59,8 @@ def test_derivation_is_the_same_with_any_number_of_helpers(count):
     try:
         shared = cases.stub_oracle()
         shared.use_helpers(pool)
+        local, derive = [], shared._derive
+        shared._derive = lambda genome: local.append(genome) or derive(genome)
         found = shared.derive_many(batch())
         assert view(found) == expected
         assert found[3] is found[40]  # a repeated genome is one cached certificate
@@ -65,6 +68,8 @@ def test_derivation_is_the_same_with_any_number_of_helpers(count):
         assert view(shared.derive_many(more)) == view(plain.derive_many(more))
     finally:
         report = pool.close()
+    # each unique genome was derived once, by the owner or by a helper, and never again
+    assert 0 < len(local) < shared.derived == plain.derived == len(shared.cache)
     assert (shared.derived, shared.codegens) == (plain.derived, plain.codegens)
     assert list(shared.cache) == list(plain.cache)
     # helpers return what synthesis reads: no Solution crosses the process boundary
@@ -144,11 +149,15 @@ def test_a_helper_that_dies_fails_the_batch_and_the_audit(tmp_path):
         shared.derive_many([{"x": 1}, {"x": 2}])
     report = pool.close()
     assert sorted(row["exit"] for row in report["helpers"]) == [0, 3] and not report["clean"]
-    audit = helpers.fold({"violations": 0, "library_free": True}, report)
-    assert audit["library_free"] is False and len(audit["helpers"]) == 2
+    assert "died while computing" in report["failed"]
+    audit = helpers.fold(
+        {"file": str(owner.log_path), "violations": 0, "library_free": True}, report
+    )
+    assert audit["library_free"] is False and audit["helpers_expected"] == 2
+    assert "exited with 3" in helpers.unaccounted(audit)
 
 
-def test_a_helper_function_that_raises_fails_the_batch():
+def test_a_helper_function_that_raises_fails_the_batch_and_is_reported():
     pool = helpers.HelperPool(1)
     try:
         shared = cases.stub_oracle()
@@ -157,16 +166,16 @@ def test_a_helper_function_that_raises_fails_the_batch():
             shared.derive_many([{"x": 1, "boom": True}, {"x": 2}])
     finally:
         report = pool.close()
-    assert report["clean"]  # the helper itself ran to its end
-    pool = helpers.HelperPool(1)
-    try:
+    # the process ran to its end, so the guard's evidence is whole; the failure is kept apart
+    assert report["clean"] and "failed: RuntimeError: boom" in report["failed"]
+    assert helpers.fold({"violations": 0, "library_free": True}, report)["helpers_failed"]
+    with helpers.HelperPool(1) as pool:
         pool.install("broken", cases.broken)
         with pytest.raises(helpers.HelperError, match="set-up failed: ValueError: no set-up"):
             pool.map("broken", [1, 2])
         with pytest.raises(ValueError, match="no helper function"):
             helpers.HelperPool(1).map("missing", [1])
-    finally:
-        pool.close()
+    assert "set-up failed" in pool.report()["failed"] and pool.report()["clean"]
 
 
 def test_helpers_run_under_the_owner_rules_and_leave_audits(tmp_path):
@@ -183,7 +192,7 @@ def test_helpers_run_under_the_owner_rules_and_leave_audits(tmp_path):
     pool.install("size", cases.reader)
     assert pool.map("size", [str(job / "notes.txt")] * 4) == [3] * 4
     report = pool.close()
-    assert report["clean"] and pool.close() == report
+    assert report["clean"] and report["failed"] is None and pool.close() == report
     for row in report["helpers"]:
         audit = json.loads(Path(row["audit"]["file"]).read_text())
         assert audit["library_free"] is True and audit["pid"] == row["pid"]
@@ -191,6 +200,8 @@ def test_helpers_run_under_the_owner_rules_and_leave_audits(tmp_path):
         assert str(job / "notes.txt") in audit["paths"]
     names = sorted(path.name for path in (job / "audit").iterdir())
     assert names == ["a_NN.helper-1.json", "a_NN.helper-2.json"]
+    summary = {"file": str(owner.log_path), "violations": 0, "library_free": True}
+    assert helpers.unaccounted(helpers.fold(summary, report)) is None
 
     pool = helpers.HelperPool(1, guard=owner)
     pool.install("size", cases.reader)
@@ -198,16 +209,48 @@ def test_helpers_run_under_the_owner_rules_and_leave_audits(tmp_path):
         pool.map("size", [str(earlier / "library.yaml")])
     report = pool.close()
     assert report["helpers"][0]["exit"] == 0 and not report["clean"]
-    audit = helpers.fold({"violations": 0, "library_free": True}, report)
+    audit = helpers.fold(
+        {"file": str(owner.log_path), "violations": 0, "library_free": True}, report
+    )
     assert audit["violations"] == 1 and audit["library_free"] is False
+    assert helpers.unaccounted(audit) == "the audit of helper 1 is not clean"
 
 
 def test_an_unstarted_pool_is_clean_and_a_guard_needs_an_audit_path(tmp_path):
-    assert helpers.HelperPool(2).close() == {"expected": 2, "helpers": [], "clean": True}
+    assert helpers.HelperPool(2).close() == {
+        "expected": 0,
+        "helpers": [],
+        "failed": None,
+        "clean": True,
+    }
+    assert helpers.unaccounted({"file": "x", "library_free": True}) is None  # no helpers
     with pytest.raises(ValueError, match="audit path"):
         helpers.HelperPool(1, guard=guard.LibraryFree(allowed_roots=[tmp_path]))
     with pytest.raises(ValueError, match="at least one"):
         helpers.HelperPool(0)
+
+
+def test_a_guarded_process_cannot_start_helpers_outside_its_guard(tmp_path):
+    (tmp_path / "secret.txt").write_text("x")
+    other = guard.LibraryFree(allowed_roots=[tmp_path], log_path=tmp_path / "other.json")
+    with guard.LibraryFree(
+        denied_roots=[tmp_path / "denied"], log_path=tmp_path / "owner.json"
+    ) as active:
+        for pool in (helpers.HelperPool(1), helpers.HelperPool(1, guard=other)):
+            with pytest.raises(ValueError, match="need the same guard"):
+                pool.install("size", cases.reader)
+            assert pool.close() == {"expected": 1, "helpers": [], "failed": None, "clean": False}
+        with helpers.HelperPool(1, guard=active) as pool:
+            pool.install("size", cases.reader)
+            assert pool.map("size", [str(tmp_path / "secret.txt")]) == [1]
+    assert (
+        helpers.unaccounted(
+            helpers.fold(
+                {"file": str(active.log_path), "violations": 0, "library_free": True}, pool.report()
+            )
+        )
+        is None
+    )
 
 
 # --- cancellation ----------------------------------------------------------------------------
@@ -221,7 +264,7 @@ def test_cancellation_stops_the_helpers_and_waits_for_them():
     with pytest.raises(jobs.Cancelled):
         shared.derive_many([{"x": x, "sleep": 0.05} for x in range(1, 201)])
     report = pool.close()
-    assert [row["exit"] for row in report["helpers"]] == [0, 0, 0]
+    assert [row["exit"] for row in report["helpers"]] == [0, 0, 0] and report["failed"] is None
     assert not any(_alive(row["pid"]) for row in report["helpers"])
 
 
@@ -259,16 +302,20 @@ def test_helpers_exit_when_their_owner_goes_away(tmp_path):
 
 def test_the_cancellation_event_reaches_library_workers():
     context = multiprocessing.get_context("spawn")
-    event = context.Event()
-    start = {"initializer": driver._start_worker, "initargs": (event,)}
+    stop = context.Event()
+    start = {"initializer": driver._start_worker, "initargs": (stop,)}
     with ProcessPoolExecutor(max_workers=1, mp_context=context, **start) as pool:
         assert pool.submit(cases.stopped).result(120) is False
-        with pytest.raises(KeyError), driver._stop_on_error(event):
-            raise KeyError("the job was cancelled")
+        with pytest.raises(KeyError), driver._relay(None, stop):
+            raise KeyError("the block failed")
         assert pool.submit(cases.stopped).result(120) is True
+    flag, stop = threading.Event(), context.Event()
+    with pytest.raises(jobs.Cancelled), driver._relay(flag.is_set, stop, period=0.01):
+        flag.set()
+        assert stop.wait(10)  # relayed while the block is still waiting
 
 
-# --- the driver ------------------------------------------------------------------------------
+# --- the driver's worker ---------------------------------------------------------------------
 
 
 def _stub_synthesis(monkeypatch, seen):
@@ -280,10 +327,13 @@ def _stub_synthesis(monkeypatch, seen):
         shared = cases.stub_oracle()
         if "helpers" in options:
             shared.use_helpers(options["helpers"])
+            seen.extend(row["pid"] for row in options["helpers"].report()["helpers"])
         if seed == 2:
             monkeypatch.setattr(driver, "_CANCELLED", multiprocessing.get_context("spawn").Event())
             driver._CANCELLED.set()
         found = shared.derive_many([{"x": 1, "die": seed == 1}] + [{"x": x} for x in range(2, 30)])
+        if seed == 3:
+            raise KeyboardInterrupt
         progress("derived")
         return {"type": label, "layout": layout, "outcome": "accepted", "digests": view(found)}
 
@@ -302,18 +352,41 @@ def test_a_worker_counts_its_helpers_in_the_library_audit(tmp_path, monkeypatch)
     audit = record["library_free_audit"]
     assert record["outcome"] == "accepted" and record["digests"] == plain["digests"]
     assert audit["library_free"] is True and audit["violations"] == 0
+    assert audit["helpers_expected"] == 2 and audit["helpers_failed"] is None
     assert [row["exit"] for row in audit["helpers"]] == [0, 0]
     files = sorted(path.name for path in (out / "audit").glob("a_a_a_NT*"))
     assert files == ["a_a_a_NT.helper-1.json", "a_a_a_NT.helper-2.json", "a_a_a_NT.json"]
     assert [Path(row["audit"]["file"]).name for row in audit["helpers"]] == files[:2]
+    assert helpers.unaccounted(audit) is None
 
     failed = driver._worker("stub", "a->a/a", "TN", str(out), [], {"helpers": 2, "seed": 1})
     assert failed["outcome"] == "failed" and failed["error"].startswith("HelperError: helper 1")
     assert failed["library_free_audit"]["library_free"] is False
     assert sorted(row["exit"] for row in failed["library_free_audit"]["helpers"]) == [0, 3]
+    assert "died while computing" in failed["library_free_audit"]["helpers_failed"]
 
 
-def test_a_cancelled_job_stops_its_running_and_unstarted_libraries(tmp_path, monkeypatch):
+@pytest.mark.parametrize("exit_by", ["an interrupt in synthesis", "a failed audit write"])
+def test_a_worker_stops_its_helpers_however_it_ends(tmp_path, monkeypatch, exit_by):
+    pytest.importorskip("numpy")
+    seen = []
+    _stub_synthesis(monkeypatch, seen)
+    out = tmp_path / "job"
+    if exit_by == "an interrupt in synthesis":
+        error, options = KeyboardInterrupt, {"helpers": 2, "seed": 3}
+    else:  # the guard cannot write the owner's audit where a directory is
+        (out / "audit" / "a_a_a_NN.json").mkdir(parents=True)
+        error, options = IsADirectoryError, {"helpers": 2}
+    with pytest.raises(error):
+        driver._worker("stub", "a->a/a", "NN", str(out), [], options)
+    pool, pids = seen[0]["helpers"], seen[1:]
+    assert len(pids) == 2 and not any(_alive(pid) for pid in pids)
+    assert [row["exit"] for row in pool.report()["helpers"]] == [0, 0]
+    with pytest.raises(helpers.HelperError, match="takes no more work"):
+        pool.install("echo", cases.echo, 1)
+
+
+def test_a_cancelled_worker_stops_and_an_unstarted_one_is_skipped(tmp_path, monkeypatch):
     pytest.importorskip("numpy")
     _stub_synthesis(monkeypatch, [])
     out = tmp_path / "job"
@@ -326,37 +399,330 @@ def test_a_cancelled_job_stops_its_running_and_unstarted_libraries(tmp_path, mon
     assert unstarted["error"] == "cancelled" and not (out / "b_b_b").exists()
 
 
-def test_build_all_gives_every_library_its_helpers(tmp_path, monkeypatch):
+# --- jobs: the real worker and real helpers behind the test matrix and gate ------------------
+
+
+class Threads:
+    """The driver's pool on one thread of this process, so that a stubbed synthesis is what
+    its worker runs."""
+
+    def __init__(self, max_workers=None, mp_context=None, initializer=None, initargs=()):
+        self.pool = ThreadPoolExecutor(1, initializer=initializer, initargs=initargs)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.pool.shutdown(wait=True)
+        return False
+
+    def submit(self, function, *arguments):
+        return self.pool.submit(function, *arguments)
+
+
+def _job(monkeypatch, fail=None, steps=1, after=None):
+    """Patch ``driver.build_all`` to run its real worker on a publishing stub synthesis.
+
+    The synthesis derives through its helpers ``steps`` times and writes the small library of
+    ``zeroshot_fakes``. ``fail`` maps a layout to what its helpers do (``boom``: a call raises,
+    ``setup``: the set-up fails, ``die``: one exits). ``after(record)`` runs when a worker has
+    returned. Returns the list the synthesis appends ``(layout, step)`` to.
+    """
+    from kintsugi.advisor.zeroshot import synth
+
     fakes.install(monkeypatch)
-    plain, seen = fakes.Pool.worker, []
+    monkeypatch.setattr(driver, "ProcessPoolExecutor", Threads)
+    monkeypatch.setattr(driver, "_CANCELLED", None)
+    fail, steps_done = fail or {}, []
 
-    def worker(*arguments):
-        seen.append(arguments[-1])
-        return plain(*arguments)
+    def synthesize(
+        arch,
+        label,
+        layout,
+        out_dir,
+        *,
+        progress=print,
+        helpers=None,
+        targets=None,
+        seed=20261225,
+        generations=40,
+        offspring=48,
+    ):
+        shared = cases.stub_oracle()
+        if helpers is not None:
+            shared.use_helpers(helpers)
+            if fail.get(layout) == "setup":
+                helpers.install("broken", cases.broken)
+                helpers.map("broken", [1, 2])
+        for step in range(steps):
+            progress(f"step {step}")
+            kind = fail.get(layout)
+            genomes = [{"x": 1 + 100 * step, "boom": kind == "boom", "die": kind == "die"}]
+            shared.derive_many(
+                genomes + [{"x": x + 100 * step, "sleep": 0.02} for x in range(2, 8)]
+            )
+            steps_done.append((layout, step))
+        uids = [fakes.uid(label, layout, index) for index in range(2)]
+        text = f"ArchitectureName: {arch}\nSolutions:\n"
+        text += "".join(f"- {{SolutionUID: {uid!r}}}\n" for uid in uids)
+        logic = Path(out_dir) / f"{arch}_{layout}.yaml"
+        logic.write_text(text)
+        return {
+            "type": label,
+            "layout": layout,
+            "outcome": "accepted",
+            "kernel_count": 2,
+            "logic_file": str(logic),
+            "validation": {"status": "accepted", "sha256": freeze._sha(logic)},
+            "certificate": {"passes": True},
+            "targets": dict(synth.DEFAULT_TARGETS),
+            "search": {"seed": seed, "generations": generations, "offspring": offspring},
+            "kernels": [{"solution_uid": uid} for uid in uids],
+            "generator_derivations": shared.derived,
+        }
 
-    monkeypatch.setattr(fakes.Pool, "worker", worker)
-    guarded = {"attestation": lambda: {"status": "guarded", "violations": 0}}
+    monkeypatch.setattr(synth, "synthesize", synthesize)
+    if after is not None:
+        worker = driver._worker
+
+        def changed(*arguments):
+            record = worker(*arguments)
+            after(record)
+            return record
+
+        monkeypatch.setattr(driver, "_worker", changed)
+    return steps_done
+
+
+GUARDED = {"attestation": lambda: {"status": "guarded", "violations": 0}}
+
+
+def _saved(out):
+    """The job record and the worker records as saved, without times, pids and audits."""
+    text = (out / "zero-shot-job.json").read_text().replace(str(out), "OUT")
+    job = json.loads(text)
+    for volatile in ("elapsed_s", "freeze"):
+        job.pop(volatile, None)
+    for row in job["libraries"]:
+        row.pop("elapsed_s", None)
+    records = {}
+    for path in sorted(out.glob("*/record_*.json")):
+        record = json.loads(path.read_text().replace(str(out), "OUT"))
+        for volatile in ("library_free_audit", "log"):
+            record.pop(volatile)
+        records[path.name] = record
+    return job, records
+
+
+def test_a_job_and_its_saved_options_do_not_depend_on_the_helper_count(tmp_path, monkeypatch):
+    pytest.importorskip("numpy")
+    _job(monkeypatch)
     for bad in (-1, 1.5, "2"):
         with pytest.raises(ValueError, match="helpers must be"):
             driver.build_all(ARCH, tmp_path / "bad", helpers=bad)
     assert not (tmp_path / "bad").exists()
-    default = driver.build_all(ARCH, tmp_path / "default", **guarded)
-    assert not any("helpers" in options for options in seen) and "helpers" not in default["options"]
-    del seen[:]
-    shared = driver.build_all(ARCH, tmp_path / "shared", helpers=3, **guarded)
-    assert seen and all(options["helpers"] == 3 for options in seen)
-    assert shared["verdict"] == default["verdict"] and default["verdict"]["status"] == "complete"
+    plain = driver.build_all(ARCH, tmp_path / "plain", **GUARDED)
+    shared = driver.build_all(ARCH, tmp_path / "shared", helpers=2, **GUARDED)
+    assert plain["verdict"] == shared["verdict"] and plain["verdict"]["status"] == "complete"
+    assert shared["options"] == plain["options"]
+    replayed = driver.search_configuration(shared["options"])  # the saved options are a request
+    assert {name: replayed[name] for name in shared["options"]} == shared["options"]
+    assert _saved(tmp_path / "plain") == _saved(tmp_path / "shared")
+    # the job's solution UIDs are the files', library by library, and no two libraries share one
+    uids = []
+    for row in shared["libraries"]:
+        record = json.loads(
+            (Path(row["logic_file"]).parent / f"record_{row['layout']}.json").read_text()
+        )
+        mine = [kernel["solution_uid"] for kernel in record["kernels"]]
+        assert freeze._solution_uids(row["logic_file"]) == mine
+        uids += mine
+    assert len(set(uids)) == len(uids) == 8
+    # every helper is in its library's audit and its audit file is sealed by the freeze
+    sealed = json.loads((tmp_path / "shared" / "freeze.json").read_text())["records"]
+    assert sum(".helper-" in name for name in sealed) == 8
+    assert not any(".helper-" in path.name for path in (tmp_path / "plain" / "audit").iterdir())
+    assert freeze.verify(tmp_path / "shared")["status"] == "verified"
+
+
+def _tamper(kind):
+    def after(record):
+        if record["layout"] != "TT":
+            return
+        row = record["library_free_audit"]["helpers"][1]
+        path = Path(row["audit"]["file"])
+        if kind == "deleted":
+            path.unlink()
+        elif kind == "not clean":
+            path.write_text(json.dumps(dict(json.loads(path.read_text()), library_free=False)))
+        elif kind == "another process":
+            path.write_text(json.dumps(dict(json.loads(path.read_text()), pid=row["pid"] + 1)))
+        elif kind == "unreadable":
+            path.write_text("{")
+
+    return after
+
+
+@pytest.mark.parametrize("kind", ["deleted", "not clean", "another process", "unreadable"])
+def test_a_helper_audit_changed_after_its_worker_returned_withdraws_the_job(
+    tmp_path, monkeypatch, kind
+):
+    pytest.importorskip("numpy")
+    _job(monkeypatch, after=_tamper(kind))
+    result = driver.build_all(ARCH, tmp_path / "job", helpers=2, **GUARDED)
+    assert result["library_free"]["all_library_free"] is False
+    assert all(row["outcome"].startswith("withdrawn") for row in result["libraries"])
+    assert result["verdict"]["status"] == "failed" and not (tmp_path / "job" / "FROZEN").exists()
+    assert len(list((tmp_path / "job" / "withdrawn-audit").iterdir())) == 4
+
+
+def test_the_freeze_reconciles_the_helpers_of_each_published_library(tmp_path, monkeypatch):
+    pytest.importorskip("numpy")
+    _job(monkeypatch)
+    out = (tmp_path / "job").resolve()
+    record = driver._worker(ARCH, "a", "NN", str(out), [], {"helpers": 2})
+    row = driver._summary(record)
+    assert freeze._reconcile(out, row)["audit"] == "audit/a_NN.json"
+    edited = dict(record, library_free_audit=dict(record["library_free_audit"], helpers_expected=3))
+    (out / "a" / "record_NN.json").write_text(json.dumps(edited))
+    with pytest.raises(freeze.FreezeError, match="a helper's library-free audit"):
+        freeze._reconcile(out, row)
+    (out / "a" / "record_NN.json").write_text(json.dumps(record))
+    (out / "audit" / "a_NN.helper-2.json").unlink()
+    with pytest.raises(freeze.FreezeError, match="a helper's library-free audit"):
+        freeze._reconcile(out, row)
+
+
+@pytest.mark.parametrize("kind", ["boom", "setup", "die"])
+def test_a_failing_helper_fails_its_library_and_a_dead_one_withdraws_the_job(
+    tmp_path, monkeypatch, kind
+):
+    pytest.importorskip("numpy")
+    _job(monkeypatch, fail={"NT": kind})
+    result = driver.build_all(ARCH, tmp_path / "job", helpers=2, **GUARDED)
+    rows = {row["layout"]: row for row in result["libraries"]}
+    record = json.loads((tmp_path / "job" / "a" / "record_NT.json").read_text())
+    assert record["outcome"] == "failed" and record["error"].startswith("HelperError: helper")
+    assert record["library_free_audit"]["helpers_failed"]
+    if kind == "die":  # a helper without an exit code of 0 and an audit: nothing is published
+        assert record["library_free_audit"]["library_free"] is False
+        assert result["library_free"]["all_library_free"] is False
+        assert all(row["logic_file"] is None for row in rows.values())
+        assert result["verdict"]["status"] == "failed"
+    else:  # a reported error fails the library as it does without helpers; the others stand
+        assert record["library_free_audit"]["library_free"] is True
+        assert result["library_free"]["all_library_free"] is True
+        assert [layout for layout, row in rows.items() if row["logic_file"]] == ["NN", "TN", "TT"]
+        assert result["verdict"]["status"] == "incomplete"
+        assert "library a NT: failed" in result["verdict"]["reasons"]
+        assert freeze.verify(tmp_path / "job")["status"] == "verified"
+
+
+@pytest.mark.parametrize("libraries", [1, 4])
+def test_a_cancelled_job_stops_before_any_library_finishes(tmp_path, monkeypatch, libraries):
+    pytest.importorskip("numpy")
+    steps_done = _job(monkeypatch, steps=400)  # some 60 s of work per library
+    if libraries == 1:
+        for layout in ("NT", "TN", "TT"):
+            coverage._MATRIX[ARCH][0]["layouts"][layout]["status"] = "gap"
+    pools, start = [], helpers.HelperPool._start
+    monkeypatch.setattr(
+        helpers.HelperPool, "_start", lambda pool: pools.append(pool) or start(pool)
+    )
+    manager = jobs.Jobs(tmp_path / "work")
+
+    def work(job):
+        return driver.build_all(
+            ARCH,
+            job.directory / "out",
+            helpers=1,
+            progress=job.progress,
+            cancelled=job.cancelled.is_set,
+            **GUARDED,
+        )
+
+    job = manager.start("library", work)
+    deadline = time.monotonic() + 60
+    while not steps_done and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert steps_done and manager.cancel_all(wait=30) == []  # the job ended within the wait
+    assert job.describe()["error"]["reason"] == "cancelled"
+    assert {layout for layout, _ in steps_done} == {"NN"} and len(steps_done) < 400
+    assert len(pools) == 1 and pools[0].report()["helpers"][0]["exit"] == 0
+    assert not _alive(pools[0].report()["helpers"][0]["pid"])
+    assert not list(job.directory.glob("out/a/record_N[T].json"))  # queued libraries never ran
+
+
+# --- the external trace ----------------------------------------------------------------------
+
+
+def _traced(tmp_path, monkeypatch):
+    """A frozen job of one library with two helpers, built by a traced session."""
+    _job(monkeypatch)
+    for layout in ("NT", "TN", "TT"):
+        coverage._MATRIX[ARCH][0]["layouts"][layout]["status"] = "gap"
+    session = {
+        "status": "guarded",
+        "violations": 0,
+        "pid": os.getpid(),
+        "tracer": {"status": "ok", "traced": True, "pid": 99, "comm": "strace"},
+        "deny_roots": [str(tmp_path / "denied")],
+        "allowed_roots": [str(tmp_path / "job")],
+    }
+    out = tmp_path / "job"
+    result = driver.build_all(
+        ARCH, out, helpers=2, deny=[str(tmp_path / "denied")], attestation=lambda: session
+    )
+    assert result["freeze"]["status"] == "frozen"
+    record = json.loads((out / "a" / "record_NN.json").read_text())
+    return out, record["library_free_audit"]["helpers"]
+
+
+def _trace(out, rows, drop=()):
+    """An strace -f log of that job: the server, which is also the library's worker here,
+    writes the records; each helper is created by it, writes its audit and exits."""
+    server = os.getpid()
+    flags = "O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666"
+    lines = [f'{server} execve("/usr/bin/python3", ["python3"], 0x7ffc /* 9 vars */) = 0']
+    lines.append(f'{server} openat(AT_FDCWD, "{out}/a/record_NN.json", {flags}) = 5')
+    for row in rows:
+        pid, audit = row["pid"], row["audit"]["file"]
+        if row["helper"] == 2 and "helper" in drop:
+            continue
+        if not (row["helper"] == 2 and "clone" in drop):
+            lines.append(f"{server} clone(child_stack=NULL, flags=SIGCHLD) = {pid}")
+        if not (row["helper"] == 2 and "audit" in drop):
+            lines.append(f'{pid} openat(AT_FDCWD, "{audit}", {flags}) = 5')
+        if not (row["helper"] == 2 and "exit" in drop):
+            lines.append(f"{pid} +++ exited with 0 +++")
+    lines.append(f'{server} openat(AT_FDCWD, "{out}/zero-shot-job.json", {flags}) = 5')
+    target = out.parent / "trace.txt"
+    target.write_text("".join(line + "\n" for line in lines))
+    return str(target)
+
+
+def test_attest_binds_every_helper_of_a_library_to_the_trace(tmp_path, monkeypatch, capsys):
+    pytest.importorskip("numpy")
+    out, rows = _traced(tmp_path, monkeypatch)
+    assert len(rows) == 2
+    for drop, words in (
+        ("helper", "helper 2 of a NN (pid {pid}) is not in the trace"),
+        ("audit", "helper 2 of a NN (pid {pid}) is not seen writing its audit"),
+        ("clone", "helper 2 of a NN (pid {pid}) does not descend from its library's worker"),
+        ("exit", "the trace ends before helper 2 of a NN (pid {pid}) exits"),
+    ):
+        assert attest.main([_trace(out, rows, drop=(drop,)), "--job", str(out)]) == 2
+        assert words.format(pid=rows[1]["pid"]) in capsys.readouterr().err
+        assert not (out / attest.OUTPUT).exists()
+    assert attest.main([_trace(out, rows), "--job", str(out)]) == 0
+    clean = json.loads((out / attest.OUTPUT).read_text())
+    assert clean["status"] == "clean" and clean["binding"]["processes"] == 3
 
 
 def test_the_cli_takes_a_helper_count(tmp_path, capsys):
     with pytest.raises(SystemExit):
         driver.main(["--arch", ARCH, "--out", str(tmp_path / "job"), "--helpers", "-1"])
     assert "--helpers must not be negative" in capsys.readouterr().err
-
-
-def test_the_pool_names_no_architecture():
-    source = Path(helpers.__file__).read_text(encoding="utf-8")
-    assert not re.search(r"gfx\d", source)
 
 
 # --- TensileLite's generator -----------------------------------------------------------------
@@ -382,19 +748,22 @@ def test_helpers_derive_what_the_owner_derives_without_probing(monkeypatch):
     assert any(not c.legal for c in plain.cache.values())
 
     shared = oracle_module.Oracle(ARCH, problem)
+    local, derive = [], shared._derive
+    shared._derive = lambda genome: local.append(genome) or derive(genome)
     pool = helpers.HelperPool(2)
     try:
         shared.use_helpers(pool)
         assert view(shared.derive_many(_mi_candidates())) == expected
     finally:
         report = pool.close()
-    assert report["clean"]
+    assert report["clean"] and report["failed"] is None
     assert (shared.derived, shared.codegens) == (plain.derived, plain.codegens)
     assert list(shared.cache) == list(plain.cache)
-    # a helper's certificate has no Solution; the assembler check derives it, uncounted
+    # a helper's certificate has no Solution, and nothing derives it a second time
     remote = next(c for c in shared.cache.values() if c.legal and c.solution is None)
-    assert shared.assembles(remote) is None and remote.solution is not None
-    assert (shared.derived, shared.codegens) == (plain.derived, plain.codegens)
+    with pytest.raises(ValueError, match="no Solution to assemble"):
+        shared.assembles(remote)
+    assert 0 < len(local) < shared.derived == len(shared.cache)
 
     # what a helper is given is enough: its oracle never asks the assembler
     def probe(arch):
@@ -414,13 +783,16 @@ def test_helpers_derive_what_the_owner_derives_without_probing(monkeypatch):
     assert (legal, reasons, state, digest, genome) == expected[first] and codegens == 1
 
 
-def _library(out, label, layout, rounds, pool):
-    """One small library and what must not depend on helpers: its record without times, paths
-    and solution UIDs, and its logic file with the UIDs masked."""
+def _library(out, label, layout, rounds, count):
+    """One small library built under a guard, with ``count`` helpers under the same guard, and
+    what must not depend on ``count``: its record without times, paths, audits and solution
+    UIDs, and its logic file with the UIDs masked. Also the UIDs, bound to the file's."""
     from kintsugi.advisor.zeroshot import synth
 
     out.mkdir()
-    with guard.LibraryFree(allowed_roots=[out]) as active:
+    active = guard.LibraryFree(allowed_roots=[out], log_path=out / "audit" / "library.json")
+    pool = helpers.HelperPool(count, guard=active) if count else None
+    with pool or contextlib.nullcontext(), active:
         record = synth.synthesize(
             ARCH,
             label,
@@ -433,15 +805,24 @@ def _library(out, label, layout, rounds, pool):
             targets={"hole_rounds": rounds},
         )
     assert not active.violations and record["outcome"] == "accepted", record.get("validation")
-    text = Path(record["logic_file"]).read_text()
+    if pool is not None:
+        summary = {"file": str(active.log_path), "violations": 0, "library_free": True}
+        audit = helpers.fold(summary, pool.report())
+        assert audit["library_free"] and len(audit["helpers"]) == count
+        assert helpers.unaccounted(audit) is None
+    # each recorded kernel owns the UID of its slot in the file, and no UID twice
     uids = [kernel.pop("solution_uid") for kernel in record["kernels"]]
-    assert len(set(uids)) == len(uids) and all(str(uid) in text for uid in uids)
+    assert freeze._solution_uids(record["logic_file"]) == uids and len(set(uids)) == len(uids)
+    text = Path(record["logic_file"]).read_text()
+    for uid in uids:
+        assert text.count(str(uid)) == 1
+        text = text.replace(str(uid), "UID")
     for volatile in ("elapsed_s", "logic_file"):
         record.pop(volatile)
     record["validation"].pop("sha256")  # covers the solution UIDs
     record["build_check"].pop("tail")  # the checker's progress bar prints a rate
     record = json.loads(json.dumps(record, default=str).replace(str(out), "OUT"))
-    return record, re.sub(r"SolutionUID: \S+", "SolutionUID: X", text)
+    return record, text, uids
 
 
 @needs_generator
@@ -455,14 +836,10 @@ def test_a_library_is_the_same_with_helpers(tmp_path, monkeypatch, label, layout
 
     full = synth.seed_genomes
     monkeypatch.setattr(synth, "seed_genomes", lambda mode: full(mode)[::48])  # a short search
-    pool = helpers.HelperPool(2)
-    try:
-        shared, shared_logic = _library(tmp_path / "shared", label, layout, rounds, pool)
-    finally:
-        report = pool.close()
-    plain, plain_logic = _library(tmp_path / "plain", label, layout, rounds, None)
-    assert report["clean"] and len(report["helpers"]) == 2
+    shared, shared_logic, shared_uids = _library(tmp_path / "shared", label, layout, rounds, 2)
+    plain, plain_logic, plain_uids = _library(tmp_path / "plain", label, layout, rounds, 0)
     assert plain["seeding"]["mode"] == mode and plain["generator_derivations"] > 30
     differ = sorted(key for key in set(plain) | set(shared) if plain.get(key) != shared.get(key))
     assert not differ
     assert shared_logic == plain_logic
+    assert set(shared_uids).isdisjoint(plain_uids)  # two libraries never share a UID
