@@ -827,7 +827,7 @@ The CMake install does not read `pyproject.toml`; the benchmarks package is unch
 | A zero-shot library build (`--library-free`) and the evaluation tools | 3.10 | The `zeroshot` extra: NumPy, and SciPy 1.9 or later | A Git checkout of this package, as a source tree or an editable install. The job records its commit; from a copy without Git (the benchmarks package, a wheel) the verdict stays `incomplete` |
 | MCP mode `gpu` | 3.11 | As the first row | Edits are measured in a second interpreter started with `-P` |
 | `python3 -P -m kintsugi.mcp` | 3.11 | | `hipblaslt-kintsugi mcp` needs no `-P` |
-| The tests | 3.10 | The `test` extra; `browser` adds Playwright for the page tests | |
+| The tests | 3.10; 3.11 for those that start that second interpreter | The `test` extra; `browser` adds Playwright for the page tests | Those tests run only with the generator and `origami-score`, so a run with every prerequisite needs 3.11 |
 
 ### Tests
 
@@ -844,7 +844,9 @@ prints, per suite, the result, each failure and why tests were skipped.
 The generator tests need TensileLite's Python requirements, an importable `rocisa` and the ROCm
 compiler; the zero-shot tests also NumPy and SciPy. Tests that need `rocisa`, `origami-score`, a
 browser or the shipped logic tree skip without it. The TensileLite half does not collect
-without `rocisa`.
+without `rocisa`. With the generator and `origami-score` present, the tests that start the
+second interpreter of MCP mode `gpu` run, and they fail before Python 3.11, which is the
+first to accept `-P`.
 
 ## See also
 

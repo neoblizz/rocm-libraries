@@ -11,7 +11,8 @@ name = "hipblaslt-kintsugi"
 version = "0.1.0"
 description = "Predict and measure runtime edits to incumbent hipBLASLt solutions"
 readme = "README.md"
-# The MCP `gpu` mode and every `python3 -P` launch need 3.11; see "Install" in README.md.
+# MCP mode `gpu`, the tests that start its second interpreter and every `python3 -P`
+# launch need 3.11; see "Install" in README.md.
 requires-python = ">=3.10"
 license = "MIT"
 authors = [{name = "AMD"}]
