@@ -1223,6 +1223,7 @@ def test_a_server_refuses_to_start_with_a_methodology_it_would_refuse(tmp_path):
         '{"settings": {"icache_flush": {"value": true}},'
         ' "settings": {"rotating_buffer": {"value": 128}}}'
     )
+    (tmp_path / "endless.json").write_text('{"settings": {"rotating_buffer": {"value": Infinity}}}')
     (tmp_path / "large.json").write_text(" " * (methodology.MAX_DOCUMENT_BYTES + 1) + "{}")
     (tmp_path / "directory.json").mkdir()
     for name, words in (
@@ -1230,7 +1231,8 @@ def test_a_server_refuses_to_start_with_a_methodology_it_would_refuse(tmp_path):
         ("broken", "--evaluation-overrides is not JSON"),
         ("null", "--evaluation-overrides must be a JSON object, not NoneType"),
         ("list", "--evaluation-overrides must be a JSON object, not list"),
-        ("twice", "--evaluation-overrides repeats the key 'settings'"),
+        ("twice", "--evaluation-overrides: duplicate JSON field 'settings'"),
+        ("endless", "--evaluation-overrides: non-finite number"),
         ("large", "--evaluation-overrides is larger than"),
         ("directory", "--evaluation-overrides is not a regular file"),
         ("absent", "--evaluation-overrides cannot be read: FileNotFoundError"),
@@ -1240,10 +1242,10 @@ def test_a_server_refuses_to_start_with_a_methodology_it_would_refuse(tmp_path):
             server_module.operator_methodology(options)
     for name in ("null", "list", "twice"):
         options = _options_of("--evaluation-methodology", tmp_path / f"{name}.json")
-        with pytest.raises(ValueError, match="--evaluation-methodology (must be|repeats)"):
+        with pytest.raises(ValueError, match="--evaluation-methodology(: duplicate| must be)"):
             server_module.operator_methodology(options)
     # A null inside the object still removes an entry.
-    assert methodology.parse('{"settings": {"gpu_timer": null}}') == {
+    assert methodology.parse(b'{"settings": {"gpu_timer": null}}') == {
         "settings": {"gpu_timer": None}
     }
 
@@ -1380,7 +1382,7 @@ def test_the_command_line_plans_with_the_default_and_prints_the_methodology(
         (
             '{"settings": {"icache_flush": {"value": true}},'
             ' "settings": {"rotating_buffer": {"value": 128}}}',
-            "--overrides repeats the key 'settings'",
+            "--overrides: duplicate JSON field 'settings'",
         ),
         (json.dumps(_setting("icache_flush", flag=[])), "a switch names the one flag"),
         (json.dumps(_setting("iterations", value={"target_ms": 1e307})), "target_ms is not"),

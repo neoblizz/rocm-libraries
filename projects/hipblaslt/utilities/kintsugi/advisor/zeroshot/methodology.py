@@ -43,6 +43,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
+from ...schema import SchemaError, decode
+
 SCHEMA = "kintsugi.eval-methodology/2"
 OVERRIDE = "override"
 STATUSES = ("documented", "owner-instruction", "inferred", OVERRIDE)
@@ -855,21 +857,15 @@ def default_identity():
     }
 
 
-def parse(text, what="the document"):
-    """The JSON object in ``text``; EvaluationError unless it is one object in which no key
-    is repeated. A repeated key would drop one of its two values without a trace."""
-
-    def pairs(items):
-        seen = set()
-        for key, _ in items:
-            if key in seen:
-                raise EvaluationError(f"{what} repeats the key {key!r}")
-            seen.add(key)
-        return dict(items)
-
+def parse(data, what="the document"):
+    """The JSON object in ``data`` (UTF-8 bytes); EvaluationError unless it is one object
+    without a repeated key or a non-finite number (``schema.decode``). A repeated key would
+    drop one of its two values without a trace."""
     try:
-        found = json.loads(text, object_pairs_hook=pairs)
-    except ValueError as error:  # JSONDecodeError, or bytes that are not UTF-8
+        found = decode(data)
+    except SchemaError as error:
+        raise EvaluationError(f"{what}: {error}") from None
+    except ValueError as error:  # not JSON, or not UTF-8
         raise EvaluationError(f"{what} is not JSON: {error}") from None
     if not isinstance(found, dict):
         raise EvaluationError(f"{what} must be a JSON object, not {type(found).__name__}")
