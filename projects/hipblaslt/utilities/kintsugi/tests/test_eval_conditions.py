@@ -396,6 +396,13 @@ def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_
     document["steps"]["timing"] = [e for e in document["steps"]["timing"] if not e.get("condition")]
     path.chmod(0o644)
     path.write_text(json.dumps(document, indent=1) + "\n")
+    with pytest.raises(evaluation.EvaluationError, match="its retained receipt names"):
+        evaluation.check_plan(out, evaluation.freeze_module.verify(out))
+    # With the receipt rewritten to match, the plan is still not what its inputs produce.
+    receipt = out / "evaluation/receipt.json"
+    issued = dict(json.loads(receipt.read_text()), plan_sha256=evaluation._sha(path.read_bytes()))
+    receipt.chmod(0o644)
+    receipt.write_text(json.dumps(issued) + "\n")
     with pytest.raises(evaluation.EvaluationError, match="differs in steps"):
         evaluation.check_plan(out, evaluation.freeze_module.verify(out))
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
