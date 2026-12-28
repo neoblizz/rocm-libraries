@@ -48,9 +48,9 @@ def executable(tmp_path, monkeypatch):
     return found
 
 
-def build(monkeypatch, executable, **options):
+def build(monkeypatch, executable, tag="cpython-312-x86_64-linux-gnu.so", **options):
     """Put an extension file beside ``executable`` and make it load as a stand-in module."""
-    path = executable.parent / f"{native.MODULE}.cpython-312-x86_64-linux-gnu.so"
+    path = executable.parent / f"{native.MODULE}.{tag}"
     path.write_bytes(b"")
     module = Module(path, **options)
     monkeypatch.setitem(native._EXTENSIONS, str(path), module)
@@ -97,6 +97,18 @@ def test_only_the_forecast_loader_takes_a_source_module(executable):
     assert native.extension_file(executable.parent, (".so", ".pyd")) is None
     with pytest.raises(ValueError, match=f"no {native.MODULE} module beside"):
         scoring.native_module()
+
+
+def test_only_the_forecast_loader_takes_a_pyd_and_both_take_an_so_first(executable, monkeypatch):
+    pyd, module = build(monkeypatch, executable, tag="cp312-win_amd64.pyd")
+    assert origami.locate() is module
+    with pytest.raises(ValueError, match=f"no {native.MODULE} module beside"):
+        scoring.native_module()
+    # An .so beside it is the one loaded, although its name sorts after the .pyd's.
+    so, other = build(monkeypatch, executable, tag="later.so")
+    assert sorted([so.name, pyd.name]) == [pyd.name, so.name]
+    assert origami.locate() is other
+    assert scoring.native_module() == (other, str(so))
 
 
 def test_without_the_executable_one_loader_has_no_scorer_and_one_says_why(tmp_path, monkeypatch):
