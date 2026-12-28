@@ -55,6 +55,7 @@ class ComponentCIPathsTest(unittest.TestCase):
         cases = {
             ".github/workflows/component-ci-stinkytofu.yml": "stinkytofu",
             ".github/workflows/component-ci-rocisa.yml": "rocisa",
+            ".github/workflows/component-ci-kintsugi.yml": "kintsugi",
         }
         for workflow_path, expected_component in cases.items():
             with self.subTest(workflow_path=workflow_path):
@@ -107,6 +108,20 @@ class LogicCorpusSelectionTest(unittest.TestCase):
         changed = detect_changed_components({path})
         self.assertFalse(changed["hipblaslt_logic_corpus"])
         self.assertTrue(changed["tensilelite_coverage"])
+
+
+class KintsugiSelectionTest(unittest.TestCase):
+    def test_either_half_runs_kintsugi(self):
+        for path in (
+            "projects/hipblaslt/utilities/kintsugi/cli.py",
+            "projects/hipblaslt/tensilelite/tensilelite/Kintsugi/planner.py",
+        ):
+            with self.subTest(path=path):
+                self.assertTrue(detect_changed_components({path})["kintsugi"])
+
+    def test_other_tensilelite_code_skips_kintsugi(self):
+        path = "projects/hipblaslt/tensilelite/tensilelite/KernelWriterAssembly.py"
+        self.assertFalse(detect_changed_components({path})["kintsugi"])
 
 
 class MiopenProseSelectionTest(unittest.TestCase):
