@@ -83,6 +83,7 @@ class LibraryFree:
         self.log_path = Path(log_path) if log_path else None
         self.accessed = {}
         self.violations = []
+        self.children = {}  # pid -> what the guard of a child process checked (``absorb``)
         self.started = None
         self.stopped = None
         self.events = 0
@@ -177,8 +178,24 @@ class LibraryFree:
             self.write(self.log_path)
         return False
 
+    def absorb(self, pid, events, paths, violations):
+        """Count in this audit what the guard of child process ``pid``, running under these
+        rules, checked: its events, the paths it opened and the accesses it refused."""
+        with _LOCK:
+            child = self.children.setdefault(
+                pid, {"pid": pid, "events_checked": 0, "distinct_paths": 0, "violations": 0}
+            )
+            child["events_checked"] += events
+            child["distinct_paths"] += len(paths)
+            child["violations"] += len(violations)
+            self.events += events
+            for path in paths:
+                self.accessed[path] = self.accessed.get(path, 0) + 1
+            self.violations.extend(dict(violation, pid=pid) for violation in violations)
+
     def report(self):
         yaml_files = sorted(path for path in self.accessed if path.endswith((".yaml", ".yml")))
+        children = [self.children[pid] for pid in sorted(self.children)]
         return {
             "schema": "kintsugi.library-free-audit/1",
             "mechanism": "PEP 578 audit hook on open, os.listdir, os.scandir, os.walk, "
@@ -195,6 +212,8 @@ class LibraryFree:
             "violations": self.violations,
             "yaml_files_opened": yaml_files,
             "library_free": not self.violations,
+            # Processes whose own guard reported here; their numbers are in the totals above.
+            **({"child_processes": children} if children else {}),
         }
 
     def write(self, path):

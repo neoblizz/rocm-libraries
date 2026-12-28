@@ -1,22 +1,70 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Discovery shared between the callers that ask for it at the same time. CPU only."""
+"""Discovery shared between callers and probed in worker processes: the same rows, cache
+records and job for any worker count. Stub probes run in real spawned processes; the last test
+uses the real generator. CPU only."""
 
+import json
+import multiprocessing
+import os
 import threading
 import time
 
 import pytest
 from kintsugi.advisor.jobs import Cancelled
-from kintsugi.advisor.zeroshot import coverage, discovery
+from kintsugi.advisor.zeroshot import coverage, discovery, driver, guard
+
+from . import discovery_stubs as stubs
+from . import zeroshot_fakes as fakes
+from .advisor_cases import needs_generator
+from .test_zeroshot import needs_scorer
 
 ARCH = "gfxX"
-PATIENCE = 60  # seconds a test waits for another thread before failing
+REAL_ARCH = "gfx1201"
+PATIENCE = 60  # seconds a test waits for another thread or process before failing
+
+
+@pytest.fixture
+def stubbed(tmp_path, monkeypatch):
+    """``coverage`` with the stub probes and no cache; returns the stubs' call log."""
+    log = tmp_path / "probes.log"
+    monkeypatch.setenv(stubs.LOG, str(log))
+    monkeypatch.delenv(stubs.OPEN, raising=False)
+    monkeypatch.setattr(coverage, "candidates", stubs.candidates)
+    monkeypatch.setattr(coverage, "layouts", stubs.layouts)
+    monkeypatch.setattr(coverage, "probe", stubs.probe)
+    monkeypatch.setattr(coverage, "_same_kernel", stubs.same_kernel)
+    monkeypatch.setattr(coverage, "variants", stubs.variants)
+    monkeypatch.setattr(coverage, "preflight", lambda arch: None)
+    monkeypatch.setattr(coverage, "_SCORER", {})
+    monkeypatch.setattr(coverage, "CACHE_DIR", None)
+    monkeypatch.setattr(coverage, "_CACHE_DIR_SET", True)
+    fresh(monkeypatch)
+    return log
 
 
 def fresh(monkeypatch):
     monkeypatch.setattr(coverage, "_MATRIX", {})
     monkeypatch.setattr(coverage, "_VARIANTS", {})
+
+
+def cache_in(directory, monkeypatch):
+    """Turn the on-disk cache on, with fixed digests for everything the stubs do not have."""
+    monkeypatch.setattr(coverage, "asm_caps", lambda arch: {"HasX": True})
+    monkeypatch.setattr(coverage, "fp8_encodings", lambda arch: frozenset({"OCP"}))
+    for part in ("scorer", "generator", "source"):
+        monkeypatch.setattr(coverage, f"{part}_digest", lambda *arch: "digest")
+    coverage.set_cache_dir(directory)
+
+
+def entries(log):
+    return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+
+
+def started(log, label, layout):
+    """The position of a stub call in the log, which is in start order."""
+    return [(e["label"], e["layout"]) for e in entries(log)].index((label, layout))
 
 
 def until(condition):
@@ -40,6 +88,17 @@ def threads(count, target):
     for thread in found:
         thread.start()
     return found, results, errors
+
+
+def gone(pids):
+    """Whether none of ``pids`` is a process any more."""
+    for pid in pids:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            continue
+        return False
+    return True
 
 
 # --- one result for simultaneous callers -----------------------------------------------------
@@ -195,3 +254,272 @@ def test_matrix_and_variant_callers_share_one_enumeration(monkeypatch):
     assert all(rows is coverage._MATRIX[ARCH] for rows in results[::2])
     assert all(rows is coverage._VARIANTS[ARCH] for rows in results[1::2])
     assert (results[0], results[1]) == alone
+
+
+# --- probes in worker processes --------------------------------------------------------------
+
+
+@pytest.mark.parametrize("workers", [2, 3, 8])
+def test_rows_are_the_serial_rows_for_any_worker_count(stubbed, monkeypatch, workers):
+    serial = coverage.matrix(ARCH), coverage.variant_rows(ARCH)
+    assert {entry["pid"] for entry in entries(stubbed)} == {os.getpid()}
+    stubbed.unlink()
+    fresh(monkeypatch)
+    messages = []
+    pooled = (
+        coverage.matrix(ARCH, messages.append, workers),
+        coverage.variant_rows(ARCH, workers=workers),
+    )
+    # repr: tuples stay tuples and every dictionary keeps its order
+    assert pooled == serial and repr(pooled) == repr(serial)
+    assert [row["type"] for row in pooled[0]] == list(stubs.LABELS)
+    statuses = {row["type"]: row["status"] for row in pooled[0]}
+    assert statuses["mixed"] == "gap" and statuses["slow-served"] == "served"
+    assert pooled[0][0]["layouts"]["TT"]["reason"] == "probed in TT"  # the full-probe fallback
+    log = entries(stubbed)
+    assert os.getpid() not in {entry["pid"] for entry in log}
+    assert all(entry["guarded"] for entry in log)
+    begun = [message for message in messages if message.startswith("probing")]
+    assert begun == [f"probing {label} on {ARCH}" for label in stubs.LABELS]  # table order
+    assert len(messages) == 18 and messages[-1].endswith("(9 of 9)")
+    assert multiprocessing.active_children() == []
+
+
+def test_probes_run_in_several_processes_at_once(tmp_path):
+    meeting = tmp_path / "meeting"
+    pids = discovery.each(2, stubs.meet, [(str(meeting), 2)] * 2)
+    assert len(set(pids)) == 2 and os.getpid() not in pids
+    assert discovery.each(4, stubs.square, []) == []
+    # results by position: the first call finishes last
+    assert discovery.each(3, stubs.square, [(3, 0.5), (4, 0.1), (5, 0.0)]) == [9, 16, 25]
+
+
+def test_a_types_other_layouts_start_when_its_nn_probe_finishes(stubbed):
+    coverage.matrix(ARCH, workers=2)
+    # "served" answers in NN while the first type is still being probed: its layouts go
+    # next, ahead of the NN probes of the types after it.
+    for layout in ("NT:same-kernel", "TN:same-kernel", "TT:same-kernel", "TT"):
+        assert started(stubbed, "served", layout) < started(stubbed, "gap", "NN")
+        assert started(stubbed, "served", layout) < started(stubbed, "served-3", "NN")
+    # a layout-independent verdict is copied, never probed again
+    assert [e["layout"] for e in entries(stubbed) if e["label"] == "excluded"] == ["NN"]
+
+
+def test_the_preflight_scorer_answer_reaches_the_probe_processes(stubbed, monkeypatch):
+    def preflight(arch):
+        coverage._SCORER[arch] = {"available": False, "detail": "no module"}
+
+    monkeypatch.setattr(coverage, "preflight", preflight)
+    serial = coverage.matrix(ARCH)
+    fresh(monkeypatch)
+    monkeypatch.setattr(coverage, "_SCORER", {})
+    pooled = coverage.matrix(ARCH, workers=3)
+    assert pooled == serial
+    # without the answer a new process would have taken the scorer as available
+    assert [row["status"] for row in pooled if row["type"].startswith("served")] == ["gap"] * 3
+    assert pooled[2]["reason"] == f"legal on {ARCH}, unscored: no module"
+
+
+def test_the_cached_record_is_the_same_bytes_for_any_worker_count(stubbed, tmp_path, monkeypatch):
+    records = {}
+    for workers in (1, 3):
+        fresh(monkeypatch)
+        cache = tmp_path / f"cache-{workers}"
+        cache_in(cache, monkeypatch)
+        coverage.matrix(ARCH, workers=workers)
+        coverage.variant_rows(ARCH, workers=workers)
+        records[workers] = {path.name: path.read_bytes() for path in sorted(cache.iterdir())}
+    assert records[1] == records[3] and len(records[1]) == 2
+    # a caller with another count is served from the cache: nothing is probed
+    rows = coverage._MATRIX[ARCH]
+    fresh(monkeypatch)
+    stubbed.unlink()
+    assert coverage.matrix(ARCH, workers=2) == rows and not stubbed.exists()
+
+
+def test_probe_processes_run_under_the_callers_rules_and_count_in_its_audit(
+    stubbed, tmp_path, monkeypatch
+):
+    opened = tmp_path / "work" / "note.txt"
+    opened.parent.mkdir()
+    opened.write_text("x")
+    monkeypatch.setenv(stubs.OPEN, str(opened))
+    audit = tmp_path / "audit.json"
+    active = guard.LibraryFree(
+        denied_roots=[tmp_path / "denied"], allowed_roots=[opened.parent], log_path=audit
+    )
+    with active:
+        coverage.matrix(ARCH, workers=2)
+        coverage.variant_rows(ARCH, workers=2)
+    log = entries(stubbed)
+    assert all(e["denied"] == active.denied and e["allowed"] == active.allowed for e in log)
+    pids = {entry["pid"] for entry in log}
+    assert os.getpid() not in pids and set(active.children) == pids
+    report = json.loads(audit.read_text())
+    children = report["child_processes"]
+    assert [child["pid"] for child in children] == sorted(pids)
+    assert all(c["events_checked"] > 0 and c["distinct_paths"] > 0 for c in children)
+    assert report["library_free"] is True and report["violations"] == []
+    assert report["events_checked"] >= sum(child["events_checked"] for child in children)
+    assert str(opened) in report["paths"]  # opened by the probe processes only
+    # a serial enumeration leaves the audit as it was: no child processes
+    assert "child_processes" not in guard.LibraryFree().report()
+
+
+@pytest.mark.parametrize("session", [True, False])
+def test_a_probe_process_that_reads_a_library_fails_the_enumeration(
+    stubbed, tmp_path, monkeypatch, session
+):
+    library = tmp_path / "denied" / "Tensile" / "Logic" / "library.yaml"
+    library.parent.mkdir(parents=True)
+    library.write_text("Solutions: []\n")
+    monkeypatch.setenv(stubs.OPEN, str(library))
+    cache_in(tmp_path / "cache", monkeypatch)
+    active = guard.LibraryFree(denied_roots=[tmp_path / "denied"])
+    if session:
+        active.__enter__()
+    try:
+        # The stub, like a real probe, turns the refused read into a verdict; the audit does not.
+        with pytest.raises(coverage.CoverageError, match="existing kernel library.*library.yaml"):
+            coverage.matrix(ARCH, workers=2)
+    finally:
+        if session:
+            active.__exit__(None, None, None)
+    assert coverage._MATRIX == {} and not (tmp_path / "cache").exists()
+    assert multiprocessing.active_children() == []
+    if session:
+        assert active.violations and all(v["pid"] != os.getpid() for v in active.violations)
+        assert {v["path"] for v in active.violations} == {str(library)}
+        assert active.report()["library_free"] is False
+
+
+def test_a_probe_process_that_dies_fails_the_enumeration(stubbed, monkeypatch):
+    table = dict(stubs.LABELS, dies=stubs.KEYS["dies"])
+    monkeypatch.setattr(coverage, "candidates", lambda: table)
+    with pytest.raises(coverage.CoverageError, match="probe process died"):
+        coverage.matrix(ARCH, workers=2)
+    assert coverage._MATRIX == {}
+    assert multiprocessing.active_children() == []
+    assert gone({entry["pid"] for entry in entries(stubbed)})
+
+
+def test_a_probes_error_is_raised_as_the_serial_enumeration_raises_it(stubbed, monkeypatch):
+    table = dict(stubs.LABELS, raises=stubs.KEYS["raises"])
+    monkeypatch.setattr(coverage, "candidates", lambda: table)
+    for workers in (1, 2):
+        with pytest.raises(ValueError, match="no verdict for raises NN"):
+            coverage.matrix(ARCH, workers=workers)
+        assert coverage._MATRIX == {}
+    assert multiprocessing.active_children() == []
+
+
+def test_cancelling_stops_the_probe_processes(stubbed, monkeypatch):
+    table = {name: stubs.KEYS[name] for name in ("excluded", "sleeps", "sleeps-2")}
+    monkeypatch.setattr(coverage, "candidates", lambda: table)
+
+    def progress(message):
+        if message.startswith("probed excluded"):
+            until(lambda: len(entries(stubbed)) == 3)  # both sleepers are running
+            raise Cancelled("the server stopped this job")
+
+    began = time.monotonic()
+    with pytest.raises(Cancelled):
+        coverage.matrix(ARCH, progress, workers=3)
+    assert time.monotonic() - began < PATIENCE  # the sleepers would take ten minutes
+    pids = {entry["pid"] for entry in entries(stubbed)}
+    assert len(pids) >= 2 and gone(pids)
+    assert multiprocessing.active_children() == [] and coverage._MATRIX == {}
+
+
+def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
+    """The pooled branch of the real ``coverage.variants``, with its probes faked in process."""
+    labels = {name: {"key": [name.upper()] * 4} for name in "abc"}
+    monkeypatch.setattr(coverage, "candidates", lambda: labels)
+    monkeypatch.setattr(coverage, "fp8_encodings", lambda arch: frozenset({"OCP"}))
+    monkeypatch.setattr(coverage, "_rule", lambda arch, row: "rule" if row is labels["c"] else None)
+    monkeypatch.setattr(coverage, "_type_name", lambda char: char.lower())
+    monkeypatch.setattr(
+        coverage,
+        "_variant",
+        lambda arch, row, name, update, base: {"type": row["type"], "variant": name, **update},
+    )
+    monkeypatch.setattr(coverage, "_SCORER", {ARCH: {"available": True}})
+    seen = []
+
+    def each(workers, function, calls, setup=None, args=()):
+        seen.append((workers, function, setup, args, [call[1] for call in calls]))
+        return [function(*call) for call in calls]
+
+    monkeypatch.setattr(discovery, "each", each)
+    rows = [
+        {"type": name, "key": labels[name]["key"], "layouts": {"NN": {"status": "served"}}}
+        for name in labels
+    ]
+    serial = coverage.variants(ARCH, rows)
+    assert serial and not seen
+    assert coverage.variants(ARCH, rows, 3) == serial
+    assert seen == [
+        (
+            3,
+            coverage.variants,
+            discovery.adopt_preflight,
+            (ARCH, {"available": True}),
+            [[row] for row in rows],
+        )
+    ]
+    assert coverage.variants(ARCH, rows[:1], 3) == coverage.variants(ARCH, rows[:1])
+    assert len(seen) == 1  # one row needs no process
+
+
+# --- a job -----------------------------------------------------------------------------------
+
+
+def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch, request):
+    fakes.install(monkeypatch, arch=ARCH)
+    log = request.getfixturevalue("stubbed")
+    jobs = {}
+    for workers in (1, 3):
+        fresh(monkeypatch)
+        out = tmp_path / f"job-{workers}"
+        result = driver.build_all(
+            ARCH,
+            out,
+            progress=lambda message: None,
+            discovery_workers=workers,
+            attestation=lambda: {"status": "guarded", "violations": 0},
+        )
+        document = json.loads(json.dumps(result, default=str).replace(str(out), "<out>"))
+        frozen = document.pop("freeze")
+        document.pop("elapsed_s")  # a time; the freeze's own digest covers its timestamp
+        files = {
+            path.relative_to(out).as_posix(): path.read_bytes() for path in out.rglob("*.yaml")
+        }
+        jobs[workers] = (document, frozen["list_digest"], files)
+        pids = {entry["pid"] for entry in entries(log)}
+        assert (os.getpid() in pids) is (workers == 1)
+        log.unlink()
+    assert jobs[1] == jobs[3]
+    document, _, files = jobs[3]
+    assert document["verdict"]["status"] == "complete", document["verdict"]
+    served = ["slow-served", "served", "mixed", "served-2", "served-3"]
+    assert [row["type"] for row in document["served_types"]] == served
+    assert len(files) == len(document["libraries"]) == 4 * 4 + 1  # "mixed" is served in NN only
+
+
+# --- the real generator ----------------------------------------------------------------------
+
+
+@needs_generator
+@needs_scorer
+def test_real_probes_in_worker_processes_give_the_serial_rows(monkeypatch):
+    table = coverage.candidates()
+    excluded = next(label for label, row in table.items() if coverage._rule(REAL_ARCH, row))
+    chosen = {"f16->f16/f32", "f32->f32/f32", excluded}
+    subset = {label: row for label, row in table.items() if label in chosen}
+    monkeypatch.setattr(coverage, "candidates", lambda: subset)
+    serial = coverage._compute_matrix(REAL_ARCH, None)
+    pooled = coverage._compute_matrix(REAL_ARCH, None, 2)
+    assert pooled == serial and repr(pooled) == repr(serial)
+    assert [row["type"] for row in pooled] == list(subset)
+    assert {row["status"] for row in pooled} == {"served", "excluded"}
+    assert multiprocessing.active_children() == []

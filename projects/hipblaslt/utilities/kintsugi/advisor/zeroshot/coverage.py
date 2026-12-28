@@ -586,12 +586,25 @@ def _variant(arch, row, name, update, base):
     return dict(result, status="unresolved", reason=str(why).split(": {")[0][:300])
 
 
-def variants(arch, rows):
+def variants(arch, rows, workers=1):
     """Scaled, MX and converted-input variants of each type the target computes.
 
     Scale and conversion variants of a served type are tried with its own kernel; MX variants
     of an 8-bit-or-narrower float type with every matrix instruction of its types.
+    ``workers`` above 1 probes the types in that many processes (``discovery.Probes``).
     """
+    if workers and workers > 1 and len(rows) > 1:
+        from . import discovery
+
+        # A type's variants do not depend on the other rows: one call per row, in row order.
+        chunks = discovery.each(
+            workers,
+            variants,
+            [(arch, [row]) for row in rows],
+            discovery.adopt_preflight,
+            (arch, _SCORER.get(arch)),
+        )
+        return [entry for chunk in chunks for entry in chunk]
     native = fp8_encodings(arch)
     storage = []
     for item in candidates().values():
@@ -892,8 +905,12 @@ def _cached(kind, arch, compute):
     return rows
 
 
-def _compute_matrix(arch, progress):
+def _compute_matrix(arch, progress, workers=1):
     preflight(arch)
+    if workers and workers > 1:
+        from . import discovery
+
+        return discovery.matrix_rows(arch, workers, progress)
     rows = []
     for label in candidates():
         if progress:
@@ -920,15 +937,21 @@ def _shared(kind, memo, arch, compute, progress):
     )
 
 
-def matrix(arch, progress=None):
-    """The problem-type matrix of ``arch``: every candidate with its verdicts, in table order."""
-    return _shared("matrix", _MATRIX, arch, lambda: _compute_matrix(arch, progress), progress)
+def matrix(arch, progress=None, workers=1):
+    """The problem-type matrix of ``arch``: every candidate with its verdicts, in table order.
+
+    ``workers`` above 1 probes in that many processes; the rows are the same for any count."""
+    return _shared(
+        "matrix", _MATRIX, arch, lambda: _compute_matrix(arch, progress, workers), progress
+    )
 
 
-def variant_rows(arch, progress=None):
+def variant_rows(arch, progress=None, workers=1):
     def compute():
         if progress:
             progress(f"probing scaled, MX and converted-input variants on {arch}")
+        if workers and workers > 1:
+            return variants(arch, matrix(arch, workers=workers), workers)
         return variants(arch, matrix(arch))
 
     return _shared("variants", _VARIANTS, arch, compute, progress)
@@ -1246,6 +1269,9 @@ def main(argv=None):
     )
     parser.add_argument("-v", "--verbose", action="store_true", help="print every verdict")
     parser.add_argument(
+        "--workers", type=int, default=1, help="processes probing the types and their variants"
+    )
+    parser.add_argument(
         "--coverage-cache", metavar="DIR", help=f"cache the probed matrix here (env {CACHE_ENV})"
     )
     args = parser.parse_args(argv)
@@ -1263,13 +1289,14 @@ def main(argv=None):
                     f"--job is for {job.get('arch') if isinstance(job, dict) else None}, not {args.arch}"
                 )
             libraries, scope, out_dir, notes = load_job(record, Path(args.job).parent)
+        matrix(args.arch, workers=args.workers)  # memoized for the report and the listing
         result = report(
             args.arch,
             libraries=libraries,
             types=scope,
             out_dir=out_dir,
             notes=notes,
-            variant_list=variant_rows(args.arch) if args.variants else None,
+            variant_list=variant_rows(args.arch, workers=args.workers) if args.variants else None,
             always_on=job.get("always_on") if args.job else None,
         )
     except (CoverageError, OSError, ValueError) as error:

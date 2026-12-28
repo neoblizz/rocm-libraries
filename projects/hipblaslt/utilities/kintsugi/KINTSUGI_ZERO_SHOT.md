@@ -243,6 +243,13 @@ hand.
 - Callers that ask for the same architecture at the same time share one enumeration (`discovery.once`):
   the first computes and the others wait. A `CoverageError` answers every waiting caller; after any
   other failure, such as a cancelled job, a waiting caller enumerates for itself.
+- With a worker count (`matrix(arch, progress, workers)`, `--workers N`) the probes run in that many
+  spawned processes (`discovery.Probes`), each probe whole in one process. A type's other layouts start
+  as soon as its NN verdict is in. Each process gets the preflight's scorer answer and runs under a
+  guard with the session's rules; what its guard checked is counted in the session's audit
+  (`child_processes`), and a refused read or a dead process fails the enumeration. Rows are placed by
+  table and layout position, so the matrix, the variants and their cache records are the same for any
+  count. The default is 1: every probe in the calling process.
 
 **Variants never served** (`variants`):
 
@@ -292,6 +299,7 @@ independently of the job's files, and a probe report alone (no job) can pass.
 
 ```
 python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH [--job FILE] [--output report.json] [--variants] [-v]
+                                              [--workers N] [--coverage-cache DIR]
 ```
 
 Exit codes: 0 complete, 1 incomplete, 2 cannot enumerate or malformed job.
@@ -1397,6 +1405,7 @@ Then:
   job record and workers; an unreadable line or unresolvable path is `inconclusive`. The worker audits
   are checked by the build (a bad one withdraws every library) and again by the freeze; the server
   audit `library-free-audit.json` closes with the session, and each job records its violation count.
+  That audit and that count include the processes a discovery probed in.
 - A failed gate is frozen with its incomplete verdict, or the job is rebuilt.
 
 **Step 7. Freeze** (§3.11) is the build's last step and needs no action: the sha256 of each published

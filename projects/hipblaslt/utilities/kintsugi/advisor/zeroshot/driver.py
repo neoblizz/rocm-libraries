@@ -62,9 +62,9 @@ def search_configuration(options=None):
     return configuration
 
 
-def served_types(arch, progress=None):
+def served_types(arch, progress=None, workers=1):
     """Split ``coverage.matrix`` rows into types with a supported layout and types with none."""
-    rows = coverage.matrix(arch, progress)
+    rows = coverage.matrix(arch, progress, workers)
     return [r for r in rows if r["served"]], [r for r in rows if not r["served"]]
 
 
@@ -249,6 +249,7 @@ def build_all(
     probe=None,
     attestation=None,
     request=None,
+    discovery_workers=1,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
@@ -259,6 +260,8 @@ def build_all(
     omitted); ``probe``: the scorer probe of ``arch``; ``attestation``: returns the session's
     library-free record at job end (``attest.session``); ``request``: the effective request,
     recorded in the job with the scope's types before the freeze seals it.
+    ``discovery_workers``: processes probing the types and their variants when they are not
+    known yet (1: in this process); the job is the same for any count.
     """
     started = time.monotonic()
     settings = always_on_module.parse(always_on)
@@ -268,7 +271,7 @@ def build_all(
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
-    served, not_served = served_types(arch, progress)
+    served, not_served = served_types(arch, progress, discovery_workers)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
     if not scope["types"]:
@@ -359,7 +362,7 @@ def build_all(
         rows,
         types=None if scope["all_types"] else scope["types"],
         out_dir=out_dir,
-        variant_list=coverage.variant_rows(arch, progress),
+        variant_list=coverage.variant_rows(arch, progress, discovery_workers),
         always_on=settings.as_dict(),
     )
     outcome = (
@@ -434,7 +437,12 @@ def main(argv=None):
     parser.add_argument("--arch", required=True)
     parser.add_argument("--out", required=True, help="a new directory for the job")
     parser.add_argument("--type", action="append", dest="types", help="label (repeatable)")
-    parser.add_argument("--workers", type=int)
+    parser.add_argument(
+        "--workers",
+        type=int,
+        help="processes: for the libraries (default: a third of the CPUs) and, when given, "
+        "for probing the types too",
+    )
     parser.add_argument(
         "--pin",
         action="append",
@@ -472,6 +480,7 @@ def main(argv=None):
             out,
             deny=deny,
             workers=args.workers,
+            discovery_workers=args.workers or 1,
             types=args.types,
             always_on=settings,
             session=session,
