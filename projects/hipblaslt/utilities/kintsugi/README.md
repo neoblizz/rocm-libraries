@@ -614,9 +614,9 @@ precondition fails:
   `python3 -m kintsugi.advisor.zeroshot.freeze verify DIR` recompute every hash; read-only
   modes are not relied on.
 - **After the freeze.** `kintsugi_challenge_sizes` publishes the challenge set once, seeded by
-  the freeze: fresh draws without the synthesis splits or the libraries' hole feedback, and the
-  residual holes kept apart as diagnostics; caps that leave a library without a fresh case are
-  refused. `kintsugi_evaluation_plan` turns a methodology document
+  the freeze: fresh draws inside the caps without any size a search of the job scored, and the
+  residual holes kept apart as diagnostics; a library without recorded synthesis sizes, or caps
+  that leave a library without a fresh case, are refused. `kintsugi_evaluation_plan` turns a methodology document
   (`kintsugi.eval-methodology/1`: command templates and settings, each with a source and a
   status) into `evaluation/plan.json`; Kintsugi supplies no bench flag, and each template must
   bind what its step is about (for timing, the case, the initialization, the library and
@@ -790,7 +790,7 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.always-on/1` | `shipped_patterns.json`: a survey of the epilogue patterns shipped logic carries per architecture and data types |
 | `kintsugi.library-free-audit/1` | Paths checked by Python's audit hook in a library-free session, including attempts it denied (`library-free-audit.json`) |
 | `kintsugi.zero-shot-freeze/1` | `freeze.json`: digests of the published libraries, the job record and each library's record and audit |
-| `kintsugi.challenge-manifest/2` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/1`, the architecture and the freeze's list digest |
+| `kintsugi.challenge-manifest/3` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/2`, the architecture and the freeze's list digest |
 | `kintsugi.eval-plan/2` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/1` document, with an optional `kintsugi.promotion-bar/1` |
 | `kintsugi.eval-ingest/1` | One stored set of result rows recorded under a plan |
 | `kintsugi.eval-results/2` | Per-ingest row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest |
@@ -815,6 +815,7 @@ Exit codes describe the stage, not individual edits.
 | Variable | Effect |
 | --- | --- |
 | `KINTSUGI_SCORER` | The `origami-score` executable (default: `origami-score` on `PATH`) |
+| `KINTSUGI_OPERAND_BUDGET_BYTES` | Device memory, in bytes, that the operands of a zero-shot size may use. Required while the scorer reports no device memory |
 | `KINTSUGI_LOGIC_ROOT` | The MCP server's logic tree when `--logic-root` is not given (default: this checkout's) |
 | `KINTSUGI_BENCH` | The MCP server's `hipblaslt-bench` when `--bench` is not given (default: on `PATH`) |
 | `KINTSUGI_LIBRARY_FREE` | Any value but empty or `0` starts the MCP server library-free (`--library-free`) |
