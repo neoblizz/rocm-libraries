@@ -445,7 +445,10 @@ it with a client:
 ```
 
 `-P` (Python 3.11 or later; drop it on 3.10) keeps a file in the client's working directory
-from shadowing a module. The logic tree (`--logic-root`) and the benchmark (`--bench`) belong
+from shadowing a module. In an environment where Kintsugi and TensileLite are
+[installed](#install), `"command": "hipblaslt-kintsugi"` with
+`"args": ["mcp", "--work-dir", "<work directory>"]` serves the same tools and needs neither
+`-P` nor `PYTHONPATH`. The logic tree (`--logic-root`) and the benchmark (`--bench`) belong
 to whoever starts the server; a tool call cannot change them.
 
 | Mode | Needs | What happens | Writes |
@@ -802,10 +805,37 @@ Exit codes describe the stage, not individual edits.
 - Only the C++ extension's single-GEMM `algoGetHeuristic` path applies an overlay. Explicit
   tuning takes priority. The C API, grouped GEMM and `hipblaslt-bench` never apply one.
 
+### Install
+
+`pyproject.toml` describes this directory as the Python distribution `hipblaslt-kintsugi`
+(import name `kintsugi`). An editable install takes the place of the quick start's
+`PYTHONPATH` and adds the `hipblaslt-kintsugi` command:
+
+```sh
+python3 -m pip install -e projects/hipblaslt/utilities/kintsugi   # or kintsugi[zeroshot], kintsugi[test]
+python3 -m pip install -e projects/hipblaslt/tensilelite
+```
+
+TensileLite and `rocisa` are on no package index, so the distribution does not declare them:
+install TensileLite from the same checkout, as above, and `rocisa` with `invoke rocisa`
+([TensileLite's guide](../../tensilelite/README.md)), or keep both on `PYTHONPATH`.
+`cmake --install` does not read `pyproject.toml`; the benchmarks package is unchanged.
+
+| For | Python, at least | Python packages | Source tree |
+| --- | --- | --- | --- |
+| The commands of the [quick start](#quick-start); MCP modes `analytical` and `library` | 3.10 | PyYAML to read a logic file; TensileLite's requirements to run the generator | The MCP server reads the checkout's logic tree unless `--logic-root` names another |
+| A zero-shot library build (`--library-free`) and the evaluation tools | 3.10 | The `zeroshot` extra: NumPy, and SciPy 1.9 or later | A Git checkout of this package, as a source tree or an editable install. The job records its commit; from a copy without Git (the benchmarks package, a wheel) the verdict stays `incomplete` |
+| MCP mode `gpu` | 3.11 | As the first row | Edits are measured in a second interpreter started with `-P` |
+| `python3 -P -m kintsugi.mcp` | 3.11 | | `hipblaslt-kintsugi mcp` needs no `-P` |
+| The tests | 3.10 | The `test` extra; `browser` adds Playwright for the page tests | |
+
 ### Tests
 
-Run the CPU tests from `projects/hipblaslt/utilities`, with `../tensilelite` on `PYTHONPATH`:
-`python3 -m pytest -q kintsugi/tests`. `kintsugi/scripts/run-tests.sh` runs them and the
+Run the CPU tests from `projects/hipblaslt/utilities`, with `../tensilelite` on `PYTHONPATH` or
+both packages [installed](#install): `python3 -m pytest -q kintsugi/tests`. pytest's root is
+this directory, so a node ID given to `--deselect` starts with `tests/`. Start `python3 -m`
+from `utilities`, not from here: this directory holds a `queue.py`, which would be imported
+in place of the standard module. `kintsugi/scripts/run-tests.sh` runs them and the
 [TensileLite half](../../tensilelite/tensilelite/Kintsugi/README.md) in the environment of
 `kintsugi/scripts/test-env.sh` (both trees on `PYTHONPATH`, no GPU shown to the runtimes) and
 prints, per suite, the result, each failure and why tests were skipped.

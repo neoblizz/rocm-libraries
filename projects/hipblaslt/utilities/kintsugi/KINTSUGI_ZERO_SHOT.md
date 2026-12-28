@@ -1282,7 +1282,9 @@ capability fields and `coverage.covered` below instead.
 **Step 0. Prerequisites, pinned and recorded.**
 
 - ROCm compiler and assembler for the target (`--offload-arch` must accept it).
-- A rocisa build, a Python with NumPy, SciPy (HiGHS for `milp`), PyYAML, and nanobind for the scorer.
+- A rocisa build, a Python 3.11 or later (for `-P`) with NumPy, SciPy 1.9 or later (HiGHS for `milp`)
+  and PyYAML (the `zeroshot` extra of `pyproject.toml`), and nanobind for the scorer.
+- A Git checkout of the sources: the job records its commit, and without one the verdict is `incomplete`.
 - `PYTHONPATH` covering `projects/hipblaslt/utilities`, `projects/hipblaslt/tensilelite` and the rocisa
   build directory, run from `projects/hipblaslt/utilities` with `python3 -P`.
 - Record the compiler version, the Python dependency versions, the source commit, and the sha256 of the
