@@ -66,8 +66,9 @@ def utility(synth, method, certificates, shapes):
     ``synth`` and by this process.
 
     ``method`` returns a tuple of arrays with one row per certificate. It may count refusals in
-    ``synth.refusals`` and calls in ``synth.scorer.calls``, and must read nothing of ``synth``
-    beyond ``VIEW``, its scorer and its other methods.
+    ``synth.refusals`` and calls in ``synth.scorer.calls``. It must read nothing of ``synth``
+    beyond ``VIEW``, its scorer and its other methods, and leave nothing else on it: a helper
+    fails the request otherwise, because only the arrays and the two counts come back.
     """
     pool, scorer = synth.helpers, synth.scorer
     size = block_rows(len(certificates), len(shapes), pool.count + 1)
@@ -118,9 +119,12 @@ def _scorer(state, method, request):
 
     def block(rows):
         synth.refusals = {}
-        before = synth.scorer.calls
+        before, calls = dict(vars(synth)), synth.scorer.calls
         arrays = score(certificates[slice(*rows)], shapes)
-        return arrays, synth.refusals, synth.scorer.calls - before
+        left = sorted(n for n, value in vars(synth).items() if before.get(n, before) is not value)
+        if left:
+            raise RuntimeError(f"{method} left {', '.join(left)} on its synthesis")
+        return arrays, synth.refusals, synth.scorer.calls - calls
 
     return block
 

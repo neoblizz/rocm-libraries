@@ -154,6 +154,17 @@ def test_a_helper_that_dies_or_fails_while_scoring_fails_the_request(every_reque
     assert tile == cases.BOOM or not report["clean"]
 
 
+def test_a_method_that_leaves_more_than_its_arrays_fails_the_request(every_request):
+    """Rows kept on the synthesis would be those of the last block only."""
+    pool = helpers.HelperPool(2)
+    try:
+        shared = cases.StubSynthesis(pool)
+        with pytest.raises(helpers.HelperError, match="_keeps left last_latency"):
+            shared._keeps(cases.kernels(TILES), cases.sizes(37))
+    finally:
+        pool.close()
+
+
 def test_a_helper_refuses_another_scorer_module():
     class Other(cases.StubScorer):
         module_path = "another build"

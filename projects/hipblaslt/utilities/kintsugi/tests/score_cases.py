@@ -82,6 +82,14 @@ class StubSynthesis(synth.Synthesis):
         utility = np.where(admitted & np.isfinite(latency), ideal[None, :] / latency, 0.0)
         return latency, admitted, utility
 
+    def _keeps(self, certificates, shapes):
+        """A scoring method that also leaves an array of the request on its synthesis."""
+        if score_helpers.split(self, certificates, shapes):
+            return score_helpers.utility(self, "_keeps", certificates, shapes)
+        latency, _ = self.scorer.matrix([self._stored(item) for item in certificates], shapes)
+        self.last_latency = latency
+        return (latency,)
+
 
 def kernels(tiles):
     """Legal certificates with the given tiles; their Solution objects cannot be pickled."""
