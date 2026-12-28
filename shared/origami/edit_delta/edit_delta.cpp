@@ -35,12 +35,17 @@ double analytical(const problem_t& problem, const hardware_t& hardware, config_t
   return usable(cycles) ? cycles / (hardware.compute_clock_ghz * 1000) : cycles;
 }
 
-double simulation(const problem_t& problem, const hardware_t& hardware, config_t config) {
-  using arch = hardware_t::architecture_t;
-  if (hardware.arch != arch::gfx942 && hardware.arch != arch::gfx950 &&
-      hardware.arch != arch::gfx1201)
+// Formocast's own table says which architectures it simulates.
+Formocast::HardwareConstants simulated_device(const hardware_t& hardware) {
+  try {
+    return Formocast{}.getHardwareConstants(hardware.arch);
+  } catch (const std::runtime_error&) {
     throw std::invalid_argument("unsupported Formocast architecture");
-  const auto constants = Formocast{}.getHardwareConstants(hardware.arch);
+  }
+}
+
+double simulation(const problem_t& problem, const hardware_t& hardware, config_t config) {
+  const auto constants = simulated_device(hardware);
   const auto& params   = config.tensile();
   if (params.global_split_u > 1 && params.global_accumulation != 2 &&
       params.global_accumulation != 3)
