@@ -174,7 +174,6 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 directory,
                 progress=progress,
                 **options,
-                stages=stages,
             )
         except Exception as error:  # one failed type must not stop the others
             record = {
@@ -185,7 +184,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 **getattr(error, "partial_record", {}),
             }
     stages.close()
-    record["timing"] = stages.record()  # a failed library's too
+    record.setdefault("timing", stages.record())  # of a library that failed without one
     record["library_free_audit"] = {
         "file": str(audit_path),
         "violations": len(guard.violations),

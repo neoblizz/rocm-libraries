@@ -502,14 +502,14 @@ def _saved(out):
     """The job record and the worker records as saved, without times, pids and audits."""
     text = (out / "zero-shot-job.json").read_text().replace(str(out), "OUT")
     job = json.loads(text)
-    for volatile in ("elapsed_s", "freeze"):
+    for volatile in ("elapsed_s", "freeze", "timing"):
         job.pop(volatile, None)
     for row in job["libraries"]:
         row.pop("elapsed_s", None)
     records = {}
     for path in sorted(out.glob("*/record_*.json")):
         record = json.loads(path.read_text().replace(str(out), "OUT"))
-        for volatile in ("library_free_audit", "log"):
+        for volatile in ("library_free_audit", "log", "timing"):
             record.pop(volatile)
         records[path.name] = record
     return job, records
@@ -818,7 +818,7 @@ def _library(out, label, layout, rounds, count):
     for uid in uids:
         assert text.count(str(uid)) == 1
         text = text.replace(str(uid), "UID")
-    for volatile in ("elapsed_s", "logic_file"):
+    for volatile in ("elapsed_s", "logic_file", "timing"):
         record.pop(volatile)
     record["validation"].pop("sha256")  # covers the solution UIDs
     record["build_check"].pop("tail")  # the checker's progress bar prints a rate

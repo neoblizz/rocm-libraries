@@ -1223,9 +1223,11 @@ def synthesize(
     attached to the selected kernels before the library is written. ``stages``: a
     ``stages.Stages`` to record into (a new one if omitted); the record's ``timing`` holds it.
 
-    An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge.
+    An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge,
+    and the stages reached.
     """
     observed = {}
+    stages = stages or stages_module.Stages()
     try:
         return _synthesize(
             arch,
@@ -1245,7 +1247,8 @@ def synthesize(
         )
     except Exception as error:
         sizes = {"axes": list(shape_module.AXES), "observed": [list(size) for size in observed]}
-        error.partial_record = {"sizes": sizes}
+        stages.close()
+        error.partial_record = {"sizes": sizes, "timing": stages.record()}
         raise
 
 
@@ -1275,7 +1278,6 @@ def _synthesize(
     stages,
 ):
     started = time.monotonic()
-    stages = stages or stages_module.Stages()
     stages.lap("setup")
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
     settings = always_on_module.parse(always_on)
