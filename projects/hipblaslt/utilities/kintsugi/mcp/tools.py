@@ -74,7 +74,7 @@ whose precondition fails is refused, never skipped:
    (or failed), and the result's first text line is COMPLETE, INCOMPLETE: reasons or FAILED:
    reasons. Report that line verbatim; an incomplete job is never reported as done.
 2. kintsugi_freeze_check: every hash recomputed.
-3. kintsugi_challenge_sizes: the sealed challenge set, drawn from the freeze hash; caps that
+3. kintsugi_challenge_sizes: the sealed challenge set, seeded by the frozen libraries; caps that
    leave a library without a case are refused.
 4. kintsugi_evaluation_plan: from a methodology the person supplies (Kintsugi has no bench
    flags of its own); an incomplete job gets only a diagnostic plan, with its reasons
@@ -402,7 +402,7 @@ TOOLS = [
         "name": "kintsugi_challenge_sizes",
         "title": "Sealed challenge sizes of a frozen job",
         "description": "Draw the post-hoc challenge set of a finished zero-shot job, only after its "
-        "freeze verifies: the seed is the hash of the freeze, so each freeze gets its own set and "
+        "freeze verifies: the seed hashes the architecture and the published library files, so "
         "no set can be known during synthesis. Per frozen (type, layout): fresh log-uniform draws "
         "and boundary strata over M, N, K and batch inside the caps, without any size a search "
         "of the job scored, and, kept apart as diagnostics, the job's residual holes. Caps that "

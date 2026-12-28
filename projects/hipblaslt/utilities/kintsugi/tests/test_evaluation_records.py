@@ -10,7 +10,7 @@ import threading
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import evaluation, promotion, records
+from kintsugi.advisor.zeroshot import challenge, evaluation, freeze, promotion, records
 from kintsugi.mcp.tools import InvalidArguments
 
 from . import zeroshot_fakes as fakes
@@ -76,6 +76,33 @@ def test_another_freeze_in_the_job_directory_is_not_served_under_the_job(tmp_pat
     assert found["gates"]["freeze"]["status"] == "fail" and not found["eligible"]
     assert "issued" in found["gates"]["freeze"]["detail"]
     assert promotion.check(out)["gates"]["freeze"]["status"] == "pass"  # no digest to hold it to
+
+
+# --- the challenge set -----------------------------------------------------------------------
+
+
+def test_the_same_library_files_draw_the_same_set_whatever_the_freeze(tmp_path, monkeypatch):
+    """The seed is a hash of the architecture and the published files: the set is new when a
+    library is, not when the same files are frozen again."""
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
+    first = challenge.draw(out, draws=8, per_stratum=1)
+    shutil.rmtree(out / "evaluation")
+    for name in (freeze.MARK, freeze.RECORD, freeze.LIST, freeze.JOB):
+        (out / name).chmod(0o644)
+    for name in (freeze.MARK, freeze.RECORD, freeze.LIST):
+        (out / name).unlink()
+    result = dict(job["result"], note="frozen again")
+    (out / freeze.JOB).write_text(json.dumps(result))
+    again = freeze.freeze(out, result)
+    assert again["digest"] != job["result"]["freeze"]["digest"]
+    assert again["list_digest"] == job["result"]["freeze"]["list_digest"]
+    second = challenge.draw(out, draws=8, per_stratum=1)
+    assert second["manifest"]["freeze_digest"] == again["digest"]
+    assert second["manifest"]["seed"] == first["manifest"]["seed"]
+    assert second["sizes"] == first["sizes"]
+    # The job's tools serve neither set of that directory now: it is not the freeze they issued.
+    with pytest.raises(InvalidArguments, match="not the freeze its build issued"):
+        _challenge(server, job)
 
 
 # --- the plan's receipt ----------------------------------------------------------------------
