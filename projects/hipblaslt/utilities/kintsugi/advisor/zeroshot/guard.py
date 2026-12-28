@@ -395,6 +395,13 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
     ``watch`` opened for writing or creation to the pids that did so.
     """
     rules = guard or LibraryFree()
+    reasons = {}  # a trace repeats its paths, and each check resolves the path's links
+
+    def denied(path):
+        if path not in reasons:
+            reasons[path] = rules.reason(path)
+        return reasons[path]
+
     count, events, unparsed, seen, exited = _trace_events(trace_lines)
 
     # Parent of each child pid, so a child seen before its parent's clone returns inherits.
@@ -485,7 +492,7 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
         reason = None
         if resolved is not None:
             paths.add(resolved)
-            reason = rules.reason(resolved)
+            reason = denied(resolved)
             if reason:
                 entry = {"call": call, "line": raw[:400], "path": resolved, "reason": reason}
                 (violations if call in _READS else metadata).append(entry)
@@ -494,7 +501,7 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
         elif opened:
             if target and target != resolved:
                 paths.add(target)
-                behind = None if reason else rules.reason(target)
+                behind = None if reason else denied(target)
                 if behind:
                     entry = {"call": call, "line": raw[:400], "path": target, "reason": behind}
                     violations.append(dict(entry, via=resolved or path))
