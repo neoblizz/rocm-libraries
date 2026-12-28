@@ -152,6 +152,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 |---|---|
 | `coverage.py` | Enumerates candidate problem types and layouts, gives verdicts, variants, job loading, the gate and a CLI |
 | `oracle.py` | TensileLite as the legality oracle: genome → derived `Solution` → in-process codegen (and assembly in coverage probes). Also problem types, logic writing, `DeviceNames`, and `logic_check` (the build's own check) |
+| `helpers.py` | Optional helper processes of one library (`HelperPool`): they derive candidates beside the library's process, each under the library's guard rules with an audit of its own |
 | `synth.py` | One (arch, type, layout) synthesis: epilogue probe, mode, sizes, seeds, MAP-Elites, frontier, selection, hole loop, write |
 | `scoring.py` | Origami latency (`RuntimeScorer`), size predicates (`admits`), runtime order replay (`runtime_order`, `runtime_pick`), `probe_native` |
 | `shapes.py` | Log-space Sobol and Halton samples, boundary strata, regime labels, dedupe and exclusion |
@@ -340,6 +341,38 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
   identical verdicts, reasons, states and digests, although the kernel writer persists across
   derivations (`tests/test_derivation_independence.py`, real generator; skipped without it).
 - `printExit` (`SystemExit`) inside codegen is caught: it once killed an fp64 worker with exit 255.
+
+**Helper processes (optional).** `build_all(helpers=N)` and the driver's `--helpers N` give each library
+N helper processes (`helpers.HelperPool`) that derive candidates beside the library's own process, so a
+library runs on N + 1 processes. The default, 0, derives everything in the library's process.
+
+- The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
+  (`Oracle.use_helpers`). Those probes and always-on attachment (§8.1) use oracles of their own and stay
+  in process. So does coverage, which needs the derived `Solution` to assemble it: a helper returns none,
+  and `Oracle.assembles` refuses a certificate without one.
+- A helper is set up from the library's toolchain and ISA data, so it does not probe the assembler again.
+- `derive_many` sends each uncached genome of a batch once, to a helper or to its own process, and puts
+  every result back by request. A helper returns the verdict, the reasons, the derived state and the
+  digest, which is all synthesis reads. The cache, the refusal tallies, the first genome to reach a
+  digest and `generator_derivations` stay with the library's process. `tests/test_helpers.py` compares
+  the records and logic files of a stub generator and of one MI and one MAC library with and without
+  helpers; the job record's `options` hold the search settings only, not the helper count.
+- Each helper runs under `LibraryFree` with the library's rules and writes
+  `audit/<type>_<layout>.helper-<n>.json`; a process under a guard cannot start helpers outside it.
+  The library's `library_free_audit` lists the number of helpers expected (`helpers_expected`) and each
+  one's pid, exit code and audit (`helpers`). `build_all` and the freeze read every listed helper's audit
+  file again: a helper that exited with another code than 0, or whose audit is missing, changed, unclean
+  or of another process, withdraws the job's libraries like an unclean worker audit, or refuses the
+  freeze (§3.11).
+- A helper whose function raises fails its library, as the same error in the library's own process does,
+  and the other libraries stand. The error is recorded apart from the guard's evidence, as
+  `helpers_failed`.
+- `attest` binds helpers to the external trace: each one a published library's record lists must be
+  created by that library's worker, be seen writing its audit and exit within the trace.
+- Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
+  job's). Once it is set, a library not yet started is skipped, a running one stops at its next progress
+  message or derivation batch, stops its helpers and waits for them, and `build_all` raises. A worker
+  closes its pool however it ends, and a helper whose library process disappears exits by itself.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
@@ -2250,6 +2283,7 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
   - `coverage.py`: `candidates`, `preflight`, `probe`, `_same_kernel`, `variants`, `matrix`, `load_job`,
     `artifact_problem`, `report`, `main`;
   - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
+  - `helpers.py`: `HelperPool` (`install`, `map`, `close`), `fold`;
   - `synth.py`: `DEFAULT_TARGETS`, genes, `choose_mode`, `make_sizes`, `map_elites`, `choose`,
     `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;
   - `always_on.py`: `parse`, `merge`, `from_cli`, `pin`, `check_pins`, `evidence`, `plan`, `attach`,
