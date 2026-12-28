@@ -352,8 +352,8 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path):
     table = record["genes"]
     assert table["genes"]["sk"]["domain"] == [0, 3, 4, 5] and table["genes"]["sk"]["searched"]
     assert table["genes"]["dtl"]["searched"] is False and table["genes"]["dtl"]["probe"]
-    assert set(table["usage"]["legal"]["sk"]) >= {"0", "3", "4", "5"}
-    assert sum(table["usage"]["selected"]["sk"].values()) == record["kernel_count"]
+    assert set(table["usage"]["legal"]["sk"]["derived"]) >= {"0", "3", "4", "5"}
+    assert sum(table["usage"]["selected"]["sk"]["derived"].values()) == record["kernel_count"]
     assert table["blind"]["classes"] <= table["blind"]["kernels"]
     assert record["feature_seeds"]["legal"] > 0
 

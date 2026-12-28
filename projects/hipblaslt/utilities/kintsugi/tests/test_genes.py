@@ -69,6 +69,11 @@ def test_a_parameter_the_catalog_gains_must_be_classified(genes, monkeypatch):
     monkeypatch.setattr(genes, "parameters", lambda arch=None: fields)
     with pytest.raises(genes.Unclassified, match="BrandNewKnob"):
         genes.classify.__wrapped__(None)
+    # a matrix-instruction key is excluded only where the catalog saw the generator write it
+    del fields["BrandNewKnob"]
+    fields["MINewInput"] = dict(fields["MIWaveTile"], name="MINewInput", facets=["mi"])
+    with pytest.raises(genes.Unclassified, match="MINewInput"):
+        genes.classify.__wrapped__(None)
 
 
 def test_a_table_entry_the_catalog_lost_is_an_error(genes, monkeypatch):
@@ -134,7 +139,8 @@ def test_moves_are_the_catalogs_probe_policies(genes):
     genome = space.seeds()[0] | {"wt0": 4, "wt1": 6, "wg0": 2, "wg1": 2, "du": 64}
     assert space.moves(space.genes["wt0"], genome) == [2, 3, 5, 8]
     assert space.moves(space.genes["wt1"], genome) == [3, 5, 7, 12]
-    assert space.moves(space.genes["du"], genome) == [32, 48, 96, 128]
+    # the catalog's scale move, then the neighbouring registry values
+    assert space.moves(space.genes["du"], genome) == [32, 48, 96, 128, 63, 65]
     assert (1, 2) in space.moves(space.genes["wg"], genome)
     assert space.moves(space.genes["sk"], genome) == [3, 4, 5]
     # wave tiles have no table to end at: the generator bounds them per kernel
@@ -144,41 +150,57 @@ def test_moves_are_the_catalogs_probe_policies(genes):
 # --- cost-model coverage -------------------------------------------------------------------------
 
 
-def _function(source, name):
-    start = source.index(f" {name}(const nb::dict& solution")
-    depth, at = 0, source.index("{", start)
-    for end in range(at, len(source)):
-        depth += {"{": 1, "}": -1}.get(source[end], 0)
-        if depth == 0:
-            return source[at:end]
-    raise AssertionError(name)
-
-
-def _model_fields():
-    """Every solution field the scorer binding and ``scoring.runtime_fields`` read."""
-    from kintsugi.advisor.zeroshot import scoring
-    from tensilelite import ExecutionPolicy
-
-    source = BINDING.read_text()
-    found = set()
-    for name in ("make_config", "make_runtime_config", "check_compute_units"):
-        body = _function(source, name)
-        literals = set(re.findall(r'"(\w+)"', body))
-        other = set(re.findall(r'(?:field\(type, |type\[|shape\[)"(\w+)"', body))
-        found |= literals - other
-    replay = inspect.getsource(scoring.runtime_fields)
+def _model_fields(binding, replay, policy):
+    """Every solution field the scorer binding, ``scoring.runtime_fields`` and the execution
+    policy read, from their source text: any access to a dict whose name says solution, the
+    hint helper's argument, and the support switches read through InternalSupportParams."""
+    found = set(re.findall(r'field\(\s*\w*[sS]olution\w*\s*,\s*"(\w+)"', binding))
+    found |= set(re.findall(r'\w*[sS]olution\w*\[\s*"(\w+)"\s*\]', binding))
+    found |= set(re.findall(r'\w*[sS]olution\w*\.contains\(\s*"(\w+)"', binding))
+    found |= set(re.findall(r'hint\(\s*"(\w+)"', binding))
     found |= set(re.findall(r'fields(?:\.get\(|\[)"(\w+)"', replay))
-    policy = inspect.getsource(ExecutionPolicy)
+    found |= set(re.findall(r'support\.get\("(\w+)"', replay))
     found |= set(re.findall(r'state\.get\("(\w+)"', policy))
     found |= set(re.findall(r'"(\w+)" (?:not )?in state', policy))
     return found
 
 
+def _sources():
+    from kintsugi.advisor.zeroshot import scoring
+    from tensilelite import ExecutionPolicy
+
+    return (
+        BINDING.read_text(),
+        inspect.getsource(scoring.runtime_fields),
+        inspect.getsource(ExecutionPolicy),
+    )
+
+
 @pytest.mark.skipif(not BINDING.is_file(), reason="the scorer binding source is not checked out")
 def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
-    fields = _model_fields()
+    binding, replay, policy = _sources()
+    fields = _model_fields(binding, replay, policy)
     assert {"MacroTile0", "UseSubtileImpl", "LocalSplitU", "TileProcessingStrategy"} <= fields
+    assert "SupportStreamKPerTileExtraIters" in fields  # read through InternalSupportParams
     covered = genes.model_coverage(fields)
+    assert covered["SupportStreamKPerTileExtraIters"]["role"] == "support"
+    # a read added anywhere in the sources is seen, and fails until it is classified
+    grown = binding.replace(
+        "const auto problem = make_problem(shape, type);",
+        'const auto problem = make_problem(shape, type);\n    field(solution, "NewBindingRead");',
+        1,
+    )
+    assert grown != binding
+    for name, sources in (
+        ("NewBindingRead", (grown, replay, policy)),
+        ("NewReplayRead", (binding, replay + '\n    fields.get("NewReplayRead")', policy)),
+        ("NewSupportRead", (binding, replay + '\n    support.get("NewSupportRead")', policy)),
+        ("NewPolicyRead", (binding, replay, policy + '\n    state.get("NewPolicyRead")')),
+    ):
+        more = _model_fields(*sources)
+        assert name in more
+        with pytest.raises(genes.Unclassified, match=name):
+            genes.model_coverage(more)
     assert set(covered) == fields
     # a derived field is a field the catalog derives, and its sources are classified inputs
     names = {field["name"]: field["namespace"] for field in genes.catalog()["fields"]}
@@ -308,6 +330,9 @@ def test_probe_keeps_what_the_generator_and_the_assembler_take(genes):
             if genome.get("ldstr") and not genome.get("sk"):
                 out.append(_certificate(False, reasons=["needs a persistent kernel"]))
                 continue
+            if genome.get("lsu", 1) > 4:
+                out.append(_certificate(False, reasons=["LoopIters need to greater than 0"]))
+                continue
             state = {
                 "UseDualFMAC": bool(genome.get("dual")),
                 "SourceSwap": bool(genome.get("swap")),
@@ -317,6 +342,7 @@ def test_probe_keeps_what_the_generator_and_the_assembler_take(genes):
                 "DirectToVgprA": bool(genome.get("dtva")),
                 "DirectToVgprB": bool(genome.get("dtvb")),
                 "LDSTrInst": bool(genome.get("ldstr")),
+                "LocalSplitU": genome.get("lsu", 1),
                 "TileProcessingStrategy": "StreamK" if genome.get("sk") else "None",
                 "WorkAssignment": {4: "DynamicWorkQueue", 5: "Hybrid"}.get(
                     genome.get("sk"), "StaticGrid"
@@ -333,12 +359,14 @@ def test_probe_keeps_what_the_generator_and_the_assembler_take(genes):
     assert census["dtl"]["1"]["status"] == "refused" and "ISA" in census["dtl"]["1"]["reason"]
     assert census["subtile"]["True"]["status"] == "dropped"
     assert census["tlds"]["1"]["status"] == "same kernel" and space.domains["tlds"] == (-1, 0, 2)
-    assert census["swap"]["True"] == {
-        "tried": 3,
-        "carried": 3,
-        "status": "not assembled",
-        "reason": "invalid instruction",
-    }
+    swap = census["swap"]["True"]
+    assert (swap["status"], swap["reason"], swap["not_assembled"]) == (
+        "not assembled",
+        "invalid instruction",
+        3,
+    )
+    assert ("swap", True) in space.fragile  # each kernel that carries it would be assembled
+    assert space.domains["lsu"] == (1, 2, 4) and census["lsu"]["8"]["status"] == "refused"
     assert {"dtl", "subtile", "swap"} <= set(space.inactive)
     # refused alone, taken beside the first legal feature value: kept with that companion
     assert census["ldstr"]["True"]["beside"] == {"sk": 3}
@@ -358,7 +386,7 @@ def test_probe_keeps_what_the_generator_and_the_assembler_take(genes):
         "sk": {3, 4, 5},
         "dtva": {True},
         "dtvb": {True},
-        "lsu": {2},
+        "lsu": {2, 4},
         "tlds": {0, 2},
         "ldstr": {True},
         "dual": {False},
@@ -480,11 +508,18 @@ def test_gfx1201_fp32_vector_kernels_take_dual_issue_and_prefer_it():
     late = dict(base, tt0=8, tt1=8)
     off_first, on_second = search.add([dict(late, dual=False), late])
     assert search.representative(on_second) == off_first
-    assert search.preferred(off_first, search.heldout[:40]) == on_second
+    assert search.preferred(off_first) == on_second
     # a kernel the search only derived without dual-issue gets its dual-issue variant on demand
     (alone,) = search.add([dict(base, tt0=8, tt1=4, dual=False)])
-    twin = search.preferred(alone, search.heldout[:40])
+    twin = search.preferred(alone)
     assert twin != alone and search.kernels[twin].state["UseDualFMAC"] is True
+    # the choice rests on the training sizes: no other sample can change the library
+    assert "shapes" not in inspect.signature(search.preferred).parameters
+    search.heldout, search.final_test = search.final_test[:7], search.heldout[:9]
+    assert search.preferred(alone) == twin and search.settle([alone], [alone]) == ([twin], [twin])
+    # usage counts what TensileLite derived apart from what was requested
+    usage = search.space.usage([search.kernels[k] for k in (rows[2], twin)])["dual"]
+    assert usage == {"requested": {"True": 2}, "derived": {"False": 1, "True": 1}}
 
 
 @needs_scorer
@@ -589,3 +624,93 @@ def test_a_search_is_the_same_for_the_same_seed(monkeypatch, genes):
     record, kernels, frontier, rows, blind = first
     assert set(rows) <= set(frontier) and blind["classes"] < blind["kernels"] == len(kernels)
     assert {genome.get("sk") for genome in kernels} >= {0, 3, 4, 5}
+
+
+def test_every_registry_value_is_reachable_by_moves(genes):
+    # from the seeds, the moves reach every listed value: no part of a domain is cut off
+    for mode in genes.MODES:
+        space = genes.Space(mode, shapes=[[16, 16, 16, 1], [32, 32, 8, 1]])
+        seeds = space.seeds()
+        for key, item in space.genes.items():
+            if item.select in ("positive", "waves"):
+                continue  # open domains: checked below
+            if key == "wg":
+                wanted = set(space.grids)
+            else:
+                wanted = set(space.domains[key])
+            reached = {space.get(genome, item) for genome in seeds}
+            todo = list(reached)
+            while todo:
+                genome = dict(seeds[0])
+                space.put(genome, item, todo.pop())
+                for value in space.moves(item, genome):
+                    if value not in reached:
+                        reached.add(value)
+                        todo.append(value)
+            assert reached >= wanted, (mode, key, sorted(wanted - reached, key=str)[:8])
+    space = genes.Space("mi", wavefront=32)
+    genome = dict(space.seeds()[0], wt0=7, wg0=3, wg1=5)
+    assert {6, 8} <= set(space.moves(space.genes["wt0"], genome))
+    assert {(2, 5), (4, 5), (3, 4), (3, 6)} <= set(space.moves(space.genes["wg"], genome))
+
+
+def test_a_value_taken_only_on_another_shape_beside_a_feature_is_kept_and_seeded(genes):
+    space = genes.Space("mi", shapes=[[16, 16, 16, 1], [16, 16, 32, 1]])
+    references = space.seeds()[:4]
+
+    def derive(genomes):
+        out = []
+        for genome in genomes:
+            shape = tuple(genome.get("mi") or (16, 16, 16, 1))
+            if genome.get("subtile") and not genome.get("sk"):
+                out.append(_certificate(False, reasons=["needs persistence"]))
+                continue
+            state = {
+                "UseSubtileImpl": bool(genome.get("subtile")),
+                "MatrixInstruction": list(shape),
+                "TileProcessingStrategy": "StreamK" if genome.get("sk") else "None",
+                "WorkAssignment": "StaticGrid",
+                "LocalSplitU": 1,
+            }
+            out.append(_certificate(True, state, genome=genome))
+        return out
+
+    def assembles(certificate):  # the 16-deep instruction's subtile kernel does not assemble
+        state = certificate.state
+        bad = state["UseSubtileImpl"] and state["MatrixInstruction"][2] == 16
+        return "invalid operand for instruction" if bad else None
+
+    census = space.probe(references, derive, assembles)
+    entry = census["subtile"]["True"]
+    assert entry["status"] == "legal" and entry["beside"] == {"mi": [16, 16, 32, 1], "sk": 3}
+    assert entry["alone"] == "needs persistence" and ("subtile", True) in space.fragile
+    seeded = [g for g in space.feature_seeds(references, per_value=2) if g.get("subtile")]
+    assert seeded and all(g["mi"] == [16, 16, 32, 1] and g["sk"] == 3 for g in seeded)
+    parents = references[::2]
+    assert all(g["du"] == 2 * p["du"] for g, p in zip(seeded, parents))  # same loop count
+    good, bad = derive([seeded[0], dict(seeded[0], mi=[16, 16, 16, 1])])
+    assert space.unassembled(good, assembles) is None
+    assert space.unassembled(bad, assembles) == "assembler: invalid operand for instruction"
+
+
+def test_a_tie_between_refusal_reasons_does_not_depend_on_the_hash_seed(genes):
+    import subprocess
+    import sys
+
+    code = (
+        "from types import SimpleNamespace as N\n"
+        "from kintsugi.advisor.zeroshot import genes\n"
+        "space = genes.Space('mac')\n"
+        "def derive(genomes):\n"
+        "    return [N(legal=not g.get('swap'), state={'SourceSwap': False}, digest=str(i),\n"
+        "              reasons=['reason B' if i % 2 else 'reason A']) for i, g in enumerate(genomes)]\n"
+        "space.genes = {'swap': space.genes['swap']}\n"
+        "print(space.probe(space.seeds()[:4], derive)['swap']['True']['reason'])\n"
+    )
+    seen = set()
+    for seed in ("0", "4", "11"):
+        env = dict(__import__("os").environ, PYTHONHASHSEED=seed)
+        done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
+        assert done.returncode == 0, done.stderr[-400:]
+        seen.add(done.stdout.strip().splitlines()[-1])
+    assert seen == {"reason A"}

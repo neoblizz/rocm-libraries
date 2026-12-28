@@ -5,8 +5,9 @@
 
 For one (architecture, data type, layout):
 
-1. **Seed** (``seed_genomes``): kernels from the target's ISA facts alone. The genes and their
-   domains come from TensileLite's parameter-space catalog (``genes``): wave tiles, wave groups
+1. **Seed** (``seed_genomes``): kernels from TensileLite's registry and what the target takes,
+   never from an existing library. The genes and their domains come from TensileLite's
+   parameter-space catalog (``genes``): wave tiles, wave groups
    and depths over powers of two for each usable matrix instruction; for a data type without
    one, MAC kernels over thread tiles and wave-multiple work groups; then each kernel feature
    the target takes (``Space.probe``) on legal parents. TensileLite's generator
@@ -319,38 +320,36 @@ class Synthesis:
 
     # --- genes -----------------------------------------------------------------------------
 
-    def certify(self, params):
-        """Certificates of ``params`` as a library would hold them: derived, generated, and
-        loaded again by TensileLite's library loader. One the loader invalidates is refused."""
-        certificates = self.oracle.derive_many(params)
-        legal = [c for c in certificates if c.legal]
-        refused = dict(zip((id(c) for c in legal), self.oracle.loadable(legal)))
-        return [
-            (
-                oracle_module.Certificate(c.genome, False, [f"library loader: {refused[id(c)]}"])
-                if refused.get(id(c))
-                else c
-            )
-            for c in certificates
-        ]
-
     def _derive(self, genomes):
         instruction = self.instruction if self.mode == "mi" else None
-        return self.certify(self.params(genomes, instruction, search=True))
+        return self.oracle.derive_many(self.params(genomes, instruction, search=True))
 
     def _usable(self, shape):
-        """Whether another matrix-instruction shape can be searched, as ``choose_mode`` decides
-        the first: the generator derives it, Origami's profile knows it, the assembler takes it."""
-        (certificate,) = self.certify(self.params([mi_probe_genome(shape)], shape, search=True))
+        """The verdict on another matrix-instruction shape, in the order ``choose_mode`` asks:
+        TensileLite derives it, the assembler takes it, Origami's profile can rank it.
+
+        ``unranked`` is a legal shape without a latency in Origami's profile. Its kernels would
+        have no score (``_utility`` requires a known instruction), so it is not searched.
+        """
+        (certificate,) = self.oracle.derive_many(
+            self.params([mi_probe_genome(shape)], shape, search=True)
+        )
         if not certificate.legal:
             return {"status": "refused", "reason": str(certificate.reasons[:1])[:160]}
+        why = self.oracle.assembles(certificate)
+        if why is not None:
+            return {"status": "not assembled", "reason": why}
         result = self.scorer.probe(
             runtime_fields(self._stored(certificate)), {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
         )
-        if result["status"] != "ok" or not result.get("mi_known"):
-            return {"status": "unscored", "reason": "Origami's profile has no such instruction"}
-        why = self.oracle.assembles(certificate)
-        return {"status": "legal"} if why is None else {"status": "not assembled", "reason": why}
+        if result["status"] != "ok":
+            return {"status": "scorer refused", "reason": str(result["detail"])[:160]}
+        if not result.get("mi_known"):
+            return {
+                "status": "unranked",
+                "reason": "legal; Origami's profile has no such instruction",
+            }
+        return {"status": "legal"}
 
     def open_space(self, references=8):
         """The gene space of this synthesis (``genes.Space``); call after ``choose_mode``.
@@ -376,16 +375,17 @@ class Synthesis:
         )
         if tried:
             self.space.census["mi"] = tried
+        for name, value in self.pins.items():
+            key = gene_module.PINNABLE[name]
+            self.space.pinned[key] = value
+            if key in gene_module.frozen(self.pins):  # the pin is the whole domain
+                self.space.domains[key] = (value,)
+                self.space.inactive[key] = "pinned"
         seeds = self.space.seeds()
         spread = seeds[:: max(1, len(seeds) // (6 * references))]
         legal = [g for g, c in zip(spread, self._derive(spread)) if c.legal]
         picks = legal[:: max(1, len(legal) // references)][:references]
         self.space.probe(picks, self._derive, self.oracle.assembles, wider=legal)
-        for name, value in self.pins.items():
-            key = gene_module.PINNABLE[name]
-            self.space.pinned[key] = value
-            if key in gene_module.frozen(self.pins):
-                self.space.inactive[key] = "pinned"
         return self.space.record()
 
     def audit_pins(self, references=2, sizes=32, names=None, isolate=False):
@@ -395,11 +395,11 @@ class Synthesis:
         spread = seeds[:: max(1, len(seeds) // (8 * references))]
         instruction = self.instruction if self.mode == "mi" else None
         requests = self.params(spread, instruction)
-        legal = [r for r, c in zip(requests, self.certify(requests)) if c.legal]
+        legal = [r for r, c in zip(requests, self.oracle.derive_many(requests)) if c.legal]
         shapes = self.train[:: max(1, len(self.train) // sizes)]
         return gene_module.audit_pins(
             legal[:references],
-            self.certify,
+            self.oracle.derive_many,
             lambda certificates: self._utility(certificates, shapes)[2],
             self.arch,
             names,
@@ -430,25 +430,25 @@ class Synthesis:
         the search does not depend on which variants of a kernel exist."""
         return self.classes[self.class_of[row]][0]
 
-    def preferred(self, row, shapes=()):
+    def preferred(self, row):
         """The member of ``row``'s model class a library should hold (``genes.BLIND_RULE``): the
-        one with the fewest feature genes away from their preferred value that the model also
-        cannot tell from ``row`` at ``shapes``; ``row`` itself if there is none."""
+        one with the fewest feature genes away from their preferred value; ``row`` itself if
+        none has fewer. The class is of the training sizes alone: no other sample has a say."""
         departures = lambda k: self.space.departures(self.kernels[k].genome_compact)  # noqa: E731
         genome = self.kernels[row].genome_compact
         wanted = self.space.preferring(genome)
         if wanted != genome:  # the search may never have derived the preferred variant
             self.add([wanted])
-        members = self.classes[self.class_of[row]]
-        for member in sorted(members, key=lambda k: (departures(k), k)):
-            if member == row or departures(member) >= departures(row):
-                return row
-            if not len(shapes):
-                return member
-            pair = self._utility([self.kernels[member], self.kernels[row]], shapes)
-            if all(np.array_equal(part[0], part[1]) for part in pair):
-                return member
-        return row
+        best = min(self.classes[self.class_of[row]], key=lambda k: (departures(k), k))
+        return best if departures(best) < departures(row) else row
+
+    def settle(self, rows, frontier):
+        """``(rows, frontier)`` with each selected kernel replaced, in place, by the member of
+        its model class a library should hold. Positions do not move, so the selection's
+        matrices still describe them; the AI bands follow their kernels."""
+        swap = {row: self.preferred(row) for row in rows}
+        self.bands = {swap.get(row, row): band for row, band in self.bands.items()}
+        return [swap[row] for row in rows], [swap.get(row, row) for row in frontier]
 
     def blind(self):
         """Where the cost model could not tell kernels apart: classes with more than one member
@@ -564,10 +564,17 @@ class Synthesis:
             for genome, item in zip(genomes, params):
                 if genome.get("grvw"):
                     item["AssertAnySizeLessThan"] = self.narrow_limits()
-        certificates = self.certify(params)
+        certificates = self.oracle.derive_many(params)
         new, rows = [], []
         for genome, certificate in zip(genomes, certificates):
             reasons = certificate.reasons
+            unassembled = None
+            if certificate.legal and self.space is not None and self.space.fragile:
+                unassembled = self.space.unassembled(certificate, self.oracle.assembles)
+            if unassembled:
+                self.refused += 1
+                self.refusals[unassembled[:90]] = self.refusals.get(unassembled[:90], 0) + 1
+                continue
             if certificate.legal and self.pins:
                 # A pin is never dropped: a kernel the generator derives without it is no candidate.
                 seen = runtime_fields(certificate.state)
@@ -1526,7 +1533,9 @@ def synthesize(
         frontier = sorted({synth.representative(k) for k in set(new_frontier) | set(frontier)})
         choice = synth.choose(frontier)
     record["rounds"] = rounds
-    rows = choice["rows"]
+    # Of kernels the model cannot tell apart, the library holds the preferred one. The rows are
+    # fixed here, on the training sizes: the test sample below cannot change the library.
+    rows, frontier = synth.settle(choice["rows"], frontier)
     # The one evaluation of the untouched test sample, after selection has stopped.
     final_test = synth.evaluate_final_test(rows, frontier)
     # certificates of the final set
@@ -1557,9 +1566,7 @@ def synthesize(
     record["refine_trace"] = choice["refine"][-3:]
     record["refine_stop"] = (choice["refine"][-1] if choice["refine"] else {}).get("stop")
     record["refusals_top"] = dict(sorted(synth.refusals.items(), key=lambda item: -item[1])[:8])
-    # Of kernels the model cannot tell apart, the library holds the preferred one.
-    unseen = synth.heldout + synth.final_test
-    selected = [synth.kernels[synth.preferred(k, unseen)] for k in rows]
+    selected = [synth.kernels[k] for k in rows]
     always_on_module.check_pins([c.state for c in selected], settings.in_process)
     oracle = certificates = None
     if settings.post_selection:
@@ -1575,16 +1582,31 @@ def synthesize(
     if settings.in_process:
         record["always_on"]["pins_verified"] = len(rows)
     # write and load with TensileLite's own library creation path
-    target, data, logic, uids = synth.write(
-        rows, out_dir, taken_uids=taken_uids, oracle=oracle, certificates=certificates or selected
-    )
-    # Validate a staged copy in a directory of its own: libraries of other layouts may be
-    # written to the same directory at the same time.
-    with tempfile.TemporaryDirectory(prefix=".staging-", dir=out_dir) as staging:
-        staged = Path(staging) / target.name
-        staged.write_bytes(data)
-        verdict = advisor_library.validate(staged, None, None)
-        record["build_check"] = oracle_module.logic_check(staged, arch)
+    written = certificates or selected
+    withdrawn = []
+    while True:
+        target, data, logic, uids = synth.write(
+            rows, out_dir, taken_uids=taken_uids, oracle=oracle, certificates=written
+        )
+        # Validate a staged copy in a directory of its own: libraries of other layouts may be
+        # written to the same directory at the same time.
+        with tempfile.TemporaryDirectory(prefix=".staging-", dir=out_dir) as staging:
+            staged = Path(staging) / target.name
+            staged.write_bytes(data)
+            verdict = advisor_library.validate(staged, None, None)
+            record["build_check"] = oracle_module.logic_check(staged, arch)
+        bad = set(verdict.get("invalid_slots") or ())
+        if verdict["status"] != "refused" or not bad or len(bad) >= len(rows):
+            break
+        # TensileLite derived these kernels from parameters and its library loader invalidates
+        # them: a disagreement inside TensileLite. The library is written without them rather
+        # than lost; the certificate below fails and names them.
+        withdrawn += [kernel_record(c) for slot, c in enumerate(written) if slot in bad]
+        keep = [slot for slot in range(len(rows)) if slot not in bad]
+        rows, selected = [rows[i] for i in keep], [selected[i] for i in keep]
+        written = [written[i] for i in keep]
+    if withdrawn:
+        record["withdrawn_by_loader"] = withdrawn
     if record["build_check"]["status"] != "accepted":
         verdict = dict(verdict, status="rejected", reason="build_check")
     record["validation"] = verdict
@@ -1596,21 +1618,21 @@ def synthesize(
     # The published (re-derived, if attached) certificates; the searched one beside it.
     record["kernels"] = [
         dict(
-            kernel_record(written),
-            genome=gene_module.pinned_genome(written.genome_compact, settings.in_process),
+            kernel_record(held),
+            genome=gene_module.pinned_genome(held.genome_compact, settings.in_process),
             solution_uid=uid,
-            **({"search_certificate_sha256": found.digest} if written is not found else {}),
+            **({"search_certificate_sha256": found.digest} if held is not found else {}),
         )
-        for found, written, uid in zip(selected, certificates or selected, uids)
+        for found, held, uid in zip(selected, written, uids)
     ]
     record["kernel_count"] = len(rows)
-    # Which features the search produced and kept, and where the model could not rank them.
-    pinned = lambda c: gene_module.pinned_genome(
-        c.genome_compact, settings.in_process
-    )  # noqa: E731
+    # Which features the search produced and the library holds (requested and as TensileLite
+    # derived them), and where the model could not rank them.
+    for certificate, found in zip(written, selected):
+        certificate.genome_compact = getattr(certificate, "genome_compact", found.genome_compact)
     record["genes"]["usage"] = {
-        "legal": synth.space.usage([pinned(c) for c in synth.kernels]),
-        "selected": synth.space.usage([pinned(c) for c in selected]),
+        "legal": synth.space.usage(synth.kernels),
+        "selected": synth.space.usage(written),
     }
     record["genes"]["blind"] = synth.blind()
     record["origami_calls"] = synth.scorer.calls
@@ -1619,8 +1641,15 @@ def synthesize(
     reasons = list(final.get("certificate_reasons", []))
     if not final_test["passes"]:
         reasons.append("final_test: " + "; ".join(final_test["reasons"]))
+    if withdrawn:
+        reasons.append(
+            f"{len(withdrawn)} selected kernels withdrawn: TensileLite's library loader "
+            "invalidates them; the statistics are of the selection before withdrawal"
+        )
     record["certificate"] = {
-        "passes": final.get("stop") == "certificate passes" and final_test["passes"],
+        "passes": final.get("stop") == "certificate passes"
+        and final_test["passes"]
+        and not withdrawn,
         "reasons": reasons,
         "stop": final.get("stop"),
         "regret_of": "the kernel the runtime dispatches (runtime-parity Origami order)",

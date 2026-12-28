@@ -45,10 +45,10 @@ class Unclassified(ValueError):
 
 @functools.lru_cache(maxsize=None)
 def catalog(arch=None):
-    """The parameter-space catalog of ``arch`` (the base registry without one); no toolchain."""
-    from tensilelite.Kintsugi.space.catalog import build_catalog, supported_architectures
+    """The parameter-space catalog of ``arch``, or of the base registry without one."""
+    from tensilelite.Kintsugi.space.catalog import build_catalog
 
-    return build_catalog(arch or supported_architectures()[0], capabilities={})
+    return build_catalog(arch, capabilities={})
 
 
 @functools.lru_cache(maxsize=None)
@@ -278,8 +278,8 @@ BLIND_RULE = (
     "macro tile and occupancy) form one class. The search uses a class's first-derived member, "
     "so it does not depend on which variants of a kernel exist. The library holds the member "
     "with the fewest feature genes away from their preferred value (the generator's default "
-    "unless the gene names another with its source) that the model also cannot tell from the "
-    "searched one at the held-out and final test sizes."
+    "unless the gene names another with its source). The choice is made on the training sizes, "
+    "before the final test sample is evaluated."
 )
 
 
@@ -330,8 +330,9 @@ _FAMILIES = {
     "a plain GEMM kernel",
     "sparse": "structured-sparse inputs are an excluded problem axis; the kernel side stays off",
     "a2a": "fused all-to-all GEMM is an excluded problem axis; the kernel side stays off",
-    "tdm": "the tensor data mover and the GL2 prefetch exist on gfx1250 only, which has no "
-    "Origami profile to rank their kernels with; off",
+    "tdm": "the tensor data mover and the GL2 prefetch need capabilities (HasTDM, "
+    "HasGlobalPrefetch) that TensileLite refuses a kernel without; off, which is the "
+    "generator's default",
 }
 _PINNED_FAMILIES = {
     "predicate": (
@@ -507,7 +508,8 @@ PINNED = {
 MODEL_PINNED = {
     "PrefetchLocalRead": "the generator's default; the read-ahead that matters to the cost is "
     "PrefetchGlobalRead, which is a gene",
-    "PrefetchGL2": "gfx1250 only (global_prefetch_b8); no Origami profile ranks that target",
+    "PrefetchGL2": "needs the global-prefetch instruction (capability HasGlobalPrefetch); off, "
+    "the generator's default",
     "GlobalSplitU": PINNED["GlobalSplitU"][1],
     "GlobalSplitUCoalesced": "orders the workgroups of a fixed split; the split is automatic",
     "GlobalSplitUWorkGroupMappingRoundRobin": "orders the workgroups of a fixed split; the "
@@ -580,6 +582,12 @@ MODEL_DERIVED = {
     "_PerTileExtraIters": ("StreamK",),
     "_PersistentLoop": ("StreamK",),
 }
+# Internal support switches (catalog namespace ``support``) the cost model reads, and why each
+# keeps the generator's default.
+MODEL_SUPPORT = {
+    "SupportStreamKPerTileExtraIters": "set by the generator for the library it builds "
+    "(defaultInternalSupportParams); not a choice of one kernel",
+}
 # Bookkeeping the scorer reads from a stored solution: not kernel parameters.
 MODEL_RECORD = ("SolutionIndex", "CUCount", "InternalSupportParams")
 
@@ -620,7 +628,7 @@ def classify(arch=None):
                 role["otherwise"] = MODEL_PINNED[name]
         elif name in EXCLUDED:
             role = {"role": "excluded", "reason": EXCLUDED[name]}
-        elif field["namespace"] == "mi":
+        elif field["namespace"] == "mi" and "derivation-writes" in field["facets"]:
             role = {
                 "role": "excluded",
                 "reason": "not an input: the generator writes it from MatrixInstruction and the "
@@ -674,9 +682,12 @@ def model_coverage(fields, arch=None):
     named in ``MODEL_RECORD``. Anything else raises ``Unclassified``.
     """
     roles, out, bad = classify(arch), {}, []
+    support = {f["name"] for f in catalog(arch)["fields"] if f["namespace"] == "support"}
     for name in sorted(fields):
         if name in MODEL_RECORD:
             out[name] = {"role": "record"}
+        elif name in MODEL_SUPPORT and name in support:
+            out[name] = {"role": "support", "reason": MODEL_SUPPORT[name]}
         elif name in MODEL_DERIVED:
             sources = MODEL_DERIVED[name]
             if all(roles.get(source, {}).get("role") in ("gene", "pinned") for source in sources):
@@ -694,7 +705,7 @@ def model_coverage(fields, arch=None):
 
 # --- what a target says about the pins ---------------------------------------------------------
 
-AUDIT_VALUES = 8  # values of a long registry that are tried: spread over it
+AUDIT_VALUES = 8  # other values of a long registry that are tried: a spread, not all of it
 AUDIT_GAIN = 1e-3  # a utility gain below this is not a ranking the model can be held to
 
 
@@ -731,10 +742,11 @@ def forked(call):
 
 
 def audit_pins(references, derive, score, arch=None, names=None, isolate=False):
-    """What TensileLite and the cost model say about every other value of each pinned parameter.
+    """What TensileLite and the cost model say about other values of each pinned parameter.
 
-    ``references`` are legal requests (tuning parameters). Each other registry value of each
-    pinned parameter is set on them; ``derive(requests)`` returns the certificates and
+    ``references`` are legal requests (tuning parameters). The other registry values of each
+    pinned parameter (a spread of ``AUDIT_VALUES`` when the registry lists more) are set on
+    them; ``derive(requests)`` returns the certificates and
     ``score(certificates)`` their utilities (kernels x sizes, higher is better). Per value:
 
     - ``refused``: TensileLite derives no reference with it;
@@ -782,6 +794,8 @@ def audit_pins(references, derive, score, arch=None, names=None, isolate=False):
         values = registry(name, arch)
         if role["role"] != "pinned" or not values or len(values) < 2:
             continue
+        held = {str(c.state.get(name)) for _, c in kept}
+        values = [value for value in values if str(value) not in held]
         if len(values) > AUDIT_VALUES:
             picks = np.linspace(0, len(values) - 1, AUDIT_VALUES).round().astype(int)
             values = [values[i] for i in sorted(set(picks.tolist()))]
@@ -891,6 +905,7 @@ class Space:
         self.seed_values = {}  # gene -> the value seeds carry instead of the default
         self.companions = {}  # (gene, value) -> (gene, value) it is only taken beside
         self.pinned = {}  # gene -> the value an always-on pin sets on every request
+        self.fragile = set()  # (gene, value) TensileLite generates unassemblable code for
         if len(self.shapes) < 2 and "mi" in self.genes:
             self.inactive["mi"] = "one usable instruction shape"
 
@@ -968,31 +983,48 @@ class Space:
     # --- moves ---------------------------------------------------------------------------------
 
     def moves(self, item, genome):
-        """The neighbouring values of a gene in ``genome``, in a fixed order."""
+        """The neighbouring values of a gene in ``genome``, in a fixed order: the catalog's move
+        for its step policy, then the next registry value on each side, so that every value of
+        the domain can be reached from any other."""
         here = self.get(genome, item)
         domain = self.domains[item.key]
         if item.step == "any":
             return [value for value in domain if value != here]
-        if item.step == "adjacent":
-            if here not in domain:
-                return list(domain[:1])
-            at = domain.index(here)
-            return [domain[i] for i in (at - 1, at + 1) if 0 <= i < len(domain)]
-        from tensilelite.Kintsugi.structure import _neighbors, structural_parameter
+        found = []
+        if item.step != "adjacent":
+            from tensilelite.Kintsugi.structure import _neighbors, structural_parameter
 
         if item.step == "scale":
             found = _neighbors(structural_parameter("DepthU"), here, self.arch)
-            return [value for value in found if value in domain]
-        if item.step == "group":
-            found = _neighbors(structural_parameter("MIWaveGroup"), list(here), self.arch)
-            return [tuple(value) for value in found if self.admits(item, tuple(value))]
-        # tile: the catalog's wave-tile move along this gene's axis
-        axis = int(item.key[-1])
-        other = self.genes[item.key[:-1] + str(1 - axis)]
-        pair = [here, self.get(genome, other)] if axis == 0 else [self.get(genome, other), here]
-        found = _neighbors(structural_parameter("MIWaveTile"), pair, self.arch)
-        values = [value[axis] for value in found if value[1 - axis] == pair[1 - axis]]
-        return [value for value in values if self.admits(item, value)]
+        elif item.step == "group":
+            policy = _neighbors(structural_parameter("MIWaveGroup"), list(here), self.arch)
+            near = [(here[0] + da, here[1] + db) for da, db in ((-1, 0), (1, 0), (0, -1), (0, 1))]
+            if item.select == "threads":  # the next registry grid along each side
+                near = []
+                for side in (0, 1):
+                    line = sorted(g[side] for g in self.grids if g[1 - side] == here[1 - side])
+                    near += [
+                        (v, here[1]) if side == 0 else (here[0], v)
+                        for v in ([x for x in line if x < here[side]][-1:])
+                        + [x for x in line if x > here[side]][:1]
+                    ]
+            found = [tuple(value) for value in policy] + near
+        elif item.step == "tile":  # the catalog's wave-tile move along this gene's axis
+            axis = int(item.key[-1])
+            other = self.get(genome, self.genes[item.key[:-1] + str(1 - axis)])
+            pair = [here, other] if axis == 0 else [other, here]
+            policy = _neighbors(structural_parameter("MIWaveTile"), pair, self.arch)
+            found = [value[axis] for value in policy if value[1 - axis] == pair[1 - axis]]
+            if domain is None:
+                found += [here - 1, here + 1]
+        if domain is not None and item.step != "group":
+            at = domain.index(here) if here in domain else -1
+            found += [domain[i] for i in (at - 1, at + 1) if 0 <= i < len(domain)]
+        out = []
+        for value in found:
+            if value != here and value not in out and self.admits(item, value):
+                out.append(value)
+        return out
 
     def mutate(self, genome, rng, frozen=()):
         """One or two genes moved to a neighbouring value (the catalog's move for each)."""
@@ -1110,20 +1142,29 @@ class Space:
         return [self._featured(genome) for genome in out] if self.seed_values else out
 
     def feature_values(self, item):
-        """The non-default values of a feature gene to seed: what the target took in ``probe``."""
+        """The values of a feature gene to seed: every value the target took in ``probe``
+        except the one the seeds already carry."""
         if item.key in self.inactive:
             return []
-        domain = self.domains[item.key]
         start = self.seed_values.get(item.key, item.default)
         if item.key == "mi":
-            return list(domain[1:])
-        if item.step == "adjacent":
-            return [value for value in self.moves(item, {item.key: start}) if value != start]
-        return [value for value in domain if value != start]
+            return list(self.domains["mi"][1:])
+        return [value for value in self.domains[item.key] if value != start]
+
+    def beside(self, genome, item, value, companions=()):
+        """``genome`` with ``value`` of a gene and its companions set. Another instruction
+        shape keeps as many instructions per loop iteration as the genome had."""
+        child = dict(genome)
+        for gene_, wanted in ((item, value), *((self.genes[k], v) for k, v in companions)):
+            if gene_.key == "mi":
+                depth = self.get(child, gene_)[2]
+                child["du"] = max(1, child["du"] * wanted[2] // depth)
+            self.put(child, gene_, wanted)
+        return child
 
     def feature_seeds(self, parents, per_value=None):
         """Each value of each feature gene on ``per_value`` legal parents (``FEATURE_SEEDS``
-        without one), spread evenly."""
+        without one), spread evenly, with the companions it was taken beside in ``probe``."""
         parents, per_value = list(parents), per_value or FEATURE_SEEDS
         if not parents:
             return []
@@ -1132,19 +1173,9 @@ class Space:
         out = []
         for key in self.active():
             item = self.genes[key]
-            if not item.feature:
-                continue
-            for value in self.feature_values(item):
-                for parent in picks:
-                    child = dict(parent)
-                    self.put(child, item, value)
-                    if (key, value) in self.companions:
-                        other, beside = self.companions[(key, value)]
-                        self.put(child, self.genes[other], beside)
-                    if key == "mi":  # as many instructions per iteration as the parent has
-                        depth = self.shapes[0][2]
-                        child["du"] = max(1, parent["du"] * value[2] // depth)
-                    out.append(child)
+            for value in self.feature_values(item) if item.feature else ():
+                companions = self.companions.get((key, value), ())
+                out += [self.beside(parent, item, value, companions) for parent in picks]
         return out
 
     # --- what the target takes -------------------------------------------------------------------
@@ -1152,56 +1183,56 @@ class Space:
     def probe(self, references, derive, assembles=None, wider=()):
         """Narrow each feature gene to the values the target takes, by asking TensileLite.
 
-        Each value is requested on the ``references`` genomes. ``derive(genomes)`` returns
-        their certificates. A value is kept when the generator derives a kernel that carries
-        it and, with ``assembles``, the assembler accepts that kernel; a value the generator
-        refuses or drops everywhere, or that only ever gives the default's own kernel, is
-        recorded with its reason and not searched. Before that, a value no reference takes is
-        requested on the ``wider`` genomes (a feature can need a deep loop or a wide tile), and
-        then beside the first value each other gene takes (the subtile implementation needs a
-        persistent kernel); it is kept with that companion.
+        Each value is requested on the ``references`` genomes; ``derive(genomes)`` returns their
+        certificates. A value is kept when the generator derives a kernel that carries it and,
+        with ``assembles``, the assembler accepts such a kernel. A value no reference takes is
+        requested on the ``wider`` genomes (a feature can need a deep loop or a wide tile), then
+        beside other features and on the other instruction shapes (the subtile implementation
+        needs a persistent kernel, and assembles for some instructions only); it is kept with
+        those companions. Only then is it recorded as not taken, with TensileLite's reason.
+        A value some carriers assemble with and others do not is ``fragile``: TensileLite
+        generates code the assembler refuses, so each kernel that carries it is assembled.
         """
         digests = {}
+        self.fragile = set()
 
-        def ask(item, value, beside=None, pool=references):
-            trial = []
+        def ask(item, value, companions=(), pool=references):
             if id(pool) not in digests:
                 digests[id(pool)] = [c.digest for c in derive(pool)]
             base = digests[id(pool)]
-            for reference in pool:
-                genome = dict(reference)
-                self.put(genome, item, value)
-                if beside:
-                    self.put(genome, self.genes[beside[0]], beside[1])
-                trial.append(genome)
-            certificates = derive(trial)
+            certificates = derive([self.beside(genome, item, value, companions) for genome in pool])
             carried = [c for c in certificates if c.legal and self.read(item, c.state) == value]
             entry = {"tried": len(certificates), "carried": len(carried)}
             if carried and all(c.legal and c.digest == d for c, d in zip(certificates, base)):
                 entry.update(status="same kernel", reason="it is what the default resolves to")
             elif carried:
-                why = assembles(carried[0]) if assembles else None
-                if why is None:
+                refused = [assembles(c) for c in carried[:8]] if assembles else [None]
+                failed = sorted(str(why) for why in refused if why is not None)
+                if len(failed) < len(refused):
                     entry["status"] = "legal"
                 else:
-                    entry.update(status="not assembled", reason=str(why)[:200])
+                    entry["status"] = "not assembled"
+                if failed:
+                    entry.update(reason=failed[0][:200], not_assembled=len(failed))
+                    self.fragile.add((item.key, value))
             elif any(c.legal for c in certificates):
                 entry.update(
                     status="dropped", reason="the generator derives the kernel without the value"
                 )
             else:
-                reasons = [str(c.reasons[0])[:160] for c in certificates if c.reasons]
+                reasons = sorted(str(c.reasons[0])[:160] for c in certificates if c.reasons)
+                # ties go to the first reason in order, whatever the hash seed
                 entry.update(
                     status="refused",
-                    reason=max(set(reasons), key=reasons.count) if reasons else "refused",
+                    reason=max(reasons, key=reasons.count) if reasons else "refused",
                 )
             return entry
 
         probed = [
             key
             for key in sorted(self.genes)
-            # the caller probes the instruction shapes: they need the scorer
-            if self.genes[key].feature and self.genes[key].step == "any" and key != "mi"
+            # the caller probes the instruction shapes (they need the scorer) and records pins
+            if self.genes[key].feature and key != "mi" and key not in self.inactive
         ]
         kept = {key: [self.genes[key].default] for key in probed}
         for key in probed:
@@ -1211,38 +1242,45 @@ class Space:
                     entry = self.census[key][str(value)] = ask(self.genes[key], value)
                     if entry["status"] == "legal":
                         kept[key].append(value)
+        untaken = lambda entry: entry.get("status") in (
+            "refused",
+            "dropped",
+            "not assembled",
+        )  # noqa: E731
         wider, fewer = list(wider), list(references[::2])
         for key in probed if wider else ():
             for value in self.domains[key]:
-                entry = self.census[key].get(str(value), {})
-                if entry.get("status") in ("refused", "dropped"):
+                if untaken(self.census[key].get(str(value), {})):
                     again = ask(self.genes[key], value, pool=wider)
-                    if again["status"] not in ("refused", "dropped"):
+                    if not untaken(again):
                         self.census[key][str(value)] = again
                     if again["status"] == "legal":
                         kept[key].append(value)
-        # the first value each other gene takes alone
+        # beside the first value each other gene takes alone, on each other shape, then both
         alone = [(key, kept[key][1]) for key in probed if len(kept[key]) > 1]
+        shapes = [("mi", shape) for shape in (self.domains.get("mi") or ())[1:]]
+        besides = [(c,) for c in alone] + [(m,) for m in shapes]
+        besides += [(m, c) for m in shapes for c in alone]
         for key in probed:
             for value in self.domains[key]:
                 entry = self.census[key].get(str(value), {})
-                if entry.get("status") not in ("refused", "dropped"):
+                if not untaken(entry):
                     continue
-                for beside in alone:
-                    if beside[0] == key:
+                for companions in besides:
+                    if any(other == key for other, _ in companions):
                         continue
-                    again = ask(self.genes[key], value, beside, fewer)
+                    again = ask(self.genes[key], value, companions, fewer)
                     if again["status"] == "legal":
-                        again["beside"] = {beside[0]: beside[1]}
-                        again["alone"] = entry["reason"]
+                        again["beside"] = {k: list(v) if k == "mi" else v for k, v in companions}
+                        again["alone"] = entry.get("reason", entry["status"])
                         self.census[key][str(value)] = again
-                        self.companions[(key, value)] = beside
+                        self.companions[(key, value)] = companions
                         kept[key].append(value)
                         break
-                    if again["status"] == "not assembled" and "not_assembled" not in entry:
+                    if again["status"] == "not assembled" and "not_assembled_beside" not in entry:
                         # TensileLite generated a kernel the assembler refuses
-                        entry["not_assembled"] = {
-                            "beside": {beside[0]: beside[1]},
+                        entry["not_assembled_beside"] = {
+                            **{k: list(v) if k == "mi" else v for k, v in companions},
                             "reason": again["reason"],
                         }
         for key in probed:
@@ -1253,6 +1291,14 @@ class Space:
             elif item.prefer is not None and item.prefer in kept[key]:
                 self.seed_values[key] = item.prefer
         return self.census
+
+    def unassembled(self, certificate, assembles):
+        """Why the assembler refuses a kernel that carries a fragile feature value, else None."""
+        for key, value in sorted(self.fragile, key=str):
+            if self.read(self.genes[key], certificate.state) == value:
+                why = assembles(certificate)
+                return None if why is None else f"assembler: {why}"
+        return None
 
     # --- the record ----------------------------------------------------------------------------
 
@@ -1298,18 +1344,28 @@ class Space:
             "blind_rule": BLIND_RULE,
         }
 
-    def usage(self, genomes):
-        """``{gene: {value: count}}`` over ``genomes`` for the feature genes."""
+    def usage(self, certificates):
+        """Per feature gene, the values the kernels of ``certificates`` requested (their
+        genomes) and carry (their derived states): ``{gene: {"requested", "derived"}}``.
+
+        The two differ where TensileLite drops or settles a request (dual-issue on an odd
+        thread tile, DirectToLds of both operands kept for one).
+        """
+        text = lambda value: str(list(value) if isinstance(value, tuple) else value)  # noqa: E731
         out = {}
         for key, item in self.genes.items():
             if not item.feature:
                 continue
-            counts = {}
-            for genome in genomes:
-                value = self.get(genome, item)
-                text = str(list(value) if isinstance(value, tuple) else value)
-                counts[text] = counts.get(text, 0) + 1
-            out[key] = dict(sorted(counts.items()))
+            requested, derived = {}, {}
+            for certificate in certificates:
+                asked = self.get(certificate.genome_compact, item)
+                got = self.read(item, certificate.state)
+                for counts, value in ((requested, asked), (derived, asked if got is None else got)):
+                    counts[text(value)] = counts.get(text(value), 0) + 1
+            out[key] = {
+                "requested": dict(sorted(requested.items())),
+                "derived": dict(sorted(derived.items())),
+            }
         return out
 
 

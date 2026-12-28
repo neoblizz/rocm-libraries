@@ -568,16 +568,18 @@ def capability_facts(info) -> dict:
     return dict(sorted(facts.items()))
 
 
-def build_catalog(arch: str, *, capabilities: dict | None = None) -> dict:
+def build_catalog(arch: str | None, *, capabilities: dict | None = None) -> dict:
     """The catalog of one architecture: fields, typed domains, lanes, positions and rules.
 
     ``capabilities`` is an already probed ``capability_facts`` map; without one the ROCm
     compiler is probed here. The result is the same bytes for the same generator and
-    toolchain.
+    toolchain. Without ``arch`` the catalog is of the base registry: no target, no capability.
     """
-    if arch not in supported_architectures():
+    if arch is not None and arch not in supported_architectures():
         raise ValueError(f"TensileLite does not support ArchitectureName {arch!r}")
-    registry = ValidParameters.validParametersForArch(arch)
+    registry = (
+        ValidParameters.validParametersForArch(arch) if arch else ValidParameters.validParameters
+    )
     overlay = ValidParameters.newMIValidParameters
     tunable = tunable_parameters()
     survey = _survey()
@@ -642,7 +644,7 @@ def build_catalog(arch: str, *, capabilities: dict | None = None) -> dict:
 
     target = None
     if capabilities is None:
-        capabilities, target = _capabilities(arch)
+        capabilities, target = _capabilities(arch) if arch else ({}, None)
     for name in capabilities:
         fields.append(_field("target", name, "input", ["capability"], _open(None, kind="fact")))
     # A key the generator reads that the probe did not report: still a field, so a rule
@@ -735,7 +737,7 @@ def build_catalog(arch: str, *, capabilities: dict | None = None) -> dict:
         "id": identity("catalog", content),
         "schema": SCHEMA,
         "arch": arch,
-        "isa": typed(gfxToIsa(arch)),
+        "isa": typed(gfxToIsa(arch)) if arch else None,
         "generator": generator_fingerprint(),
         "width": WIDTH,
         "small": SMALL,
