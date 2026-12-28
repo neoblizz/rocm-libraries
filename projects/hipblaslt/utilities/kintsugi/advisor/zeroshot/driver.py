@@ -261,7 +261,7 @@ def build_all(
     library-free record at job end (``attest.session``); ``request``: the effective request,
     recorded in the job with the scope's types before the freeze seals it.
     ``discovery_workers``: processes probing the types and their variants when they are not
-    known yet (1: in this process); the job is the same for any count.
+    known yet (1: in this process; see ``coverage.matrix``); the job is the same for any count.
     """
     started = time.monotonic()
     settings = always_on_module.parse(always_on)

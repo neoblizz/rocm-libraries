@@ -249,7 +249,9 @@ hand.
   guard with the session's rules; what its guard checked is counted in the session's audit
   (`child_processes`), and a refused read or a dead process fails the enumeration. Rows are placed by
   table and layout position, so the matrix, the variants and their cache records are the same for any
-  count. The default is 1: every probe in the calling process.
+  count. The default is 1: every probe in the calling process. The count may be a function that returns
+  a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it is
+  called only when probes have to run, so a memoized or cached matrix claims nothing.
 
 **Variants never served** (`variants`):
 

@@ -4,15 +4,17 @@
 """Share one discovery result between simultaneous callers, and probe in worker processes.
 
 ``once`` gives callers that ask for the same result at the same time one computation: the first
-computes, the others wait. ``Probes`` runs ``coverage``'s probes in spawned processes, each
-probe whole in one process, under a library-free guard with the caller's rules. ``matrix_rows``
-and ``each`` place results by position, never by completion order, so the rows are those of a
-serial enumeration for any worker count.
+computes, the others wait. ``held`` settles the worker count once probes have to run.
+``Probes`` runs ``coverage``'s probes in spawned processes, each probe whole in one process,
+under a library-free guard with the caller's rules. ``matrix_rows`` and ``each`` place results
+by position, never by completion order, so the rows are those of a serial enumeration for any
+worker count.
 """
 
 from __future__ import annotations
 
 import collections
+import contextlib
 import os
 import pickle  # nosec B403 - only checks that an error can cross to the parent
 import threading
@@ -76,6 +78,18 @@ def once(kind, memo, key, compute, progress=None, shared=()):
             waited += WAIT_NOTICE_S
         if shared and isinstance(flight.error, shared):
             raise type(flight.error)(*flight.error.args)
+
+
+@contextlib.contextmanager
+def held(workers):
+    """The worker count of one enumeration: ``workers`` itself or, if it is callable, what the
+    context manager it returns yields. A budget passes its slot claim this way, so that CPU
+    slots are held only while probes run: a memoized or cached result takes none."""
+    if callable(workers):
+        with workers() as count:
+            yield count
+    else:
+        yield workers
 
 
 _REPORTED = {"events": 0, "paths": 0, "violations": 0}  # what this process's parent has counted

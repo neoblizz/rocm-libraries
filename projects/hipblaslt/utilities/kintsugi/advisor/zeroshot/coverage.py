@@ -940,19 +940,29 @@ def _shared(kind, memo, arch, compute, progress):
 def matrix(arch, progress=None, workers=1):
     """The problem-type matrix of ``arch``: every candidate with its verdicts, in table order.
 
-    ``workers`` above 1 probes in that many processes; the rows are the same for any count."""
-    return _shared(
-        "matrix", _MATRIX, arch, lambda: _compute_matrix(arch, progress, workers), progress
-    )
+    ``workers`` above 1 probes in that many processes; the rows are the same for any count.
+    It may be a function instead (``discovery.held``), called only if probes have to run."""
+
+    def compute():
+        from . import discovery
+
+        with discovery.held(workers) as count:
+            return _compute_matrix(arch, progress, count)
+
+    return _shared("matrix", _MATRIX, arch, compute, progress)
 
 
 def variant_rows(arch, progress=None, workers=1):
     def compute():
+        from . import discovery
+
         if progress:
             progress(f"probing scaled, MX and converted-input variants on {arch}")
-        if workers and workers > 1:
-            return variants(arch, matrix(arch, workers=workers), workers)
-        return variants(arch, matrix(arch))
+        rows = matrix(arch, workers=workers)
+        with discovery.held(workers) as count:
+            if count and count > 1:
+                return variants(arch, rows, count)
+            return variants(arch, rows)
 
     return _shared("variants", _VARIANTS, arch, compute, progress)
 

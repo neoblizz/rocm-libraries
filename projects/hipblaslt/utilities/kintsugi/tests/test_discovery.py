@@ -5,6 +5,7 @@
 records and job for any worker count. Stub probes run in real spawned processes; the last test
 uses the real generator. CPU only."""
 
+import contextlib
 import json
 import multiprocessing
 import os
@@ -336,6 +337,41 @@ def test_the_cached_record_is_the_same_bytes_for_any_worker_count(stubbed, tmp_p
     fresh(monkeypatch)
     stubbed.unlink()
     assert coverage.matrix(ARCH, workers=2) == rows and not stubbed.exists()
+
+
+def test_a_worker_count_is_claimed_only_while_probes_run(stubbed, tmp_path, monkeypatch):
+    claims = {"open": 0, "most": 0, "made": 0}
+
+    @contextlib.contextmanager
+    def slots(count=3):
+        claims["open"] += 1
+        claims["made"] += 1
+        claims["most"] = max(claims["most"], claims["open"])
+        try:
+            yield count
+        finally:
+            claims["open"] -= 1
+
+    serial = coverage.matrix(ARCH), coverage.variant_rows(ARCH)
+    fresh(monkeypatch)
+    stubbed.unlink()
+    cache_in(tmp_path / "cache", monkeypatch)
+    # cold: one claim for the matrix, then one for the variants, never both at once
+    assert coverage.variant_rows(ARCH, workers=slots) == serial[1]
+    assert coverage.matrix(ARCH, workers=slots) == serial[0]
+    assert claims == {"open": 0, "most": 1, "made": 2}
+    assert os.getpid() not in {entry["pid"] for entry in entries(stubbed)}
+    # memoized, then read from the cache: nothing is claimed
+    assert coverage.matrix(ARCH, workers=slots) == serial[0]
+    fresh(monkeypatch)
+    assert coverage.variant_rows(ARCH, workers=slots) == serial[1]
+    assert claims["made"] == 2
+    # a claim of one slot probes in the calling process
+    fresh(monkeypatch)
+    coverage.set_cache_dir(None)
+    stubbed.unlink()
+    assert coverage.matrix(ARCH, workers=lambda: slots(1)) == serial[0]
+    assert {entry["pid"] for entry in entries(stubbed)} == {os.getpid()} and claims["made"] == 3
 
 
 def test_probe_processes_run_under_the_callers_rules_and_count_in_its_audit(
