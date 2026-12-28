@@ -35,6 +35,7 @@ char.json
 unit.json
 unit_tests.xml
 char_tests.xml
+kintsugi_tests.xml
 common_tests.xml
 comm_tests.xml
 MatchTable.yaml
