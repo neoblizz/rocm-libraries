@@ -25,6 +25,7 @@ import json
 import sys
 from pathlib import Path
 
+from ...schema import decode
 from . import attest, driver
 from . import evaluation as evaluation_module
 from . import freeze as freeze_module
@@ -70,16 +71,25 @@ def _uncovered(plan):
     ]
 
 
+def _summary(path):
+    """``(document, problem)`` of the stored summary, read as strictly as the ingests: None and
+    no problem if there is none, None and why if it repeats a JSON field or is not JSON."""
+    try:
+        return decode(path.read_bytes()), None
+    except FileNotFoundError:
+        return None, None
+    except (OSError, ValueError, RecursionError) as error:
+        return None, f"{type(error).__name__}: {error}"[:200]
+
+
 def _plan_gates(root, frozen, plan_sha256):
     """``(plan, gates)``: the stored plan if it holds, and the plan and flags gates."""
     try:
-        plan, digest = evaluation_module.check_plan(root, frozen)
+        plan, _ = evaluation_module.check_plan(root, frozen, plan_sha256)
     except evaluation_module.EvaluationError as error:
         status = "unavailable" if str(error).startswith("no evaluation plan") else "fail"
         return None, {"plan": _gate(status, error), "flags": _gate("unavailable", "no plan")}
-    if plan_sha256 not in (None, digest):
-        found = _gate("fail", "the plan is not the one issued under this plan_sha256")
-    elif plan.get("label") != "promotion":
+    if plan.get("label") != "promotion":
         why = "; ".join(plan.get("diagnostic_reasons") or [])
         found = _gate("fail", "a diagnostic plan cannot promote" + (": " + why) * bool(why))
     elif _uncovered(plan):
@@ -106,7 +116,10 @@ def _result_gates(root, plan_sha256, ingest_sha256):
         missing = str(error).startswith(("no recorded results", "no evaluation plan"))
         return {name: _gate("unavailable" if missing else "fail", error) for name in names}
     gates = {}
-    if _read(root / evaluation_module.DIRECTORY / "results.json") != results:
+    stored, problem = _summary(root / evaluation_module.DIRECTORY / "results.json")
+    if problem:
+        gates["results"] = _gate("fail", f"results.json is unreadable: {problem}")
+    elif stored != results:
         gates["results"] = _gate(
             "fail", "results.json is not what the plan and the stored ingests produce"
         )

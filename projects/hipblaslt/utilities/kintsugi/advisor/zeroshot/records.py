@@ -145,6 +145,17 @@ def _well_formed(document, number):
     )
 
 
+def ordered(names):
+    """Ingest file names by number, so that 10000 follows 9999; a name that is not a number
+    comes first, where the sequence check refuses it."""
+
+    def number(name):
+        stem = Path(name).stem
+        return int(stem) if stem.isascii() and stem.isdigit() else -1
+
+    return sorted(names, key=lambda name: (number(name), name))
+
+
 def ingests(root):
     """Every stored ingest in order, each with its file ``name`` and ``sha256``.
 
@@ -152,7 +163,8 @@ def ingests(root):
     repeats a JSON field, is out of sequence or does not name the sha256 of the one before it.
     """
     found, previous = [], None
-    for number, path in enumerate(sorted((Path(root) / INGESTS).glob("*.json")), 1):
+    paths = {path.name: path for path in (Path(root) / INGESTS).glob("*.json")}
+    for number, path in enumerate((paths[name] for name in ordered(paths)), 1):
         try:
             data = path.read_bytes()
             document = decode(data)

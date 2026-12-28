@@ -651,9 +651,10 @@ precondition fails:
   one before it, and every stored row is validated again when it is read. The summary
   (`kintsugi.eval-results/3`) names the ingest it evaluates and its sha256 (`ingest_sha256`)
   and lists every ingest with its status. Keep that digest with the `plan_sha256`: the
-  session holds the plan and the history to them, and so does the `promotion` CLI when it is
-  given both. Calls on one job take turns under `evaluation/.lock`, so a record call reports
-  its own ingest.
+  session, and the `promotion` CLI when it is given both, promote only the plan issued under
+  the first and the latest ingest recorded under the second, so an ingest recorded later by
+  another call is not promoted under an earlier digest. Calls on one job take turns under
+  `evaluation/.lock`, so a record call reports its own ingest.
 - **External trace.** `attest` reviews an `strace -f -y -e trace=%file,%process,chdir,fchdir
   -o TRACE` of the server against the job's deny roots. It refuses a job whose session was not
   traced and a trace that does not show this job: the recorded server process, a process

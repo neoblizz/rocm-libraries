@@ -1846,11 +1846,9 @@ and differ.
 
 **Step 9. Evaluate post hoc** (§5.1 describes the earlier, scripted runs):
 
-- `kintsugi_challenge_sizes` draws the challenge set of this freeze's libraries, once. The seed
-  hashes the architecture and the published library files: the set cannot be known before the last
-  library is written, a job with other library bytes draws another set, and the same files frozen
-  again draw the same one. It refuses an unverified freeze and caps that would leave a library
-  without a case.
+- `kintsugi_challenge_sizes` draws the challenge set once, after freeze verification. The
+  architecture and the library list determine the seed; identical inputs and draw settings reproduce
+  the sizes. It refuses an unverified freeze and caps that would leave a library without a case.
 - `kintsugi_evaluation_plan` derives the bench list from `coverage.covered` (conjugate layouts
   included) and the frozen kernels, from the methodology you supply: Kintsugi has no bench flags of its
   own. The methodology maps each problem to the bench's type and transpose flags; every template must
@@ -2265,7 +2263,8 @@ synchronously, which takes minutes on gfx1201.
   kernel that cannot launch is a TensileLite selection matter to raise there, not one for
   Kintsugi to work around.
 - **Independent samples.** Held-out results influence stopping. The final test runs once after
-  selection. `kintsugi_challenge_sizes` draws a separate set per freeze. Jobs with a library whose
+  selection. `kintsugi_challenge_sizes` draws after freeze verification: the architecture and the library list
+  determine the seed, and identical inputs and draw settings reproduce the sizes. Jobs with a library whose
   synthesis sizes are not on record, including older jobs and a worker that died without a record,
   get no challenge set. Residual holes are diagnostic observations and contribute no independent
   cases.

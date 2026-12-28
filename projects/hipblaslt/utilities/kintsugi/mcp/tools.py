@@ -402,8 +402,9 @@ TOOLS = [
         "name": "kintsugi_challenge_sizes",
         "title": "Sealed challenge sizes of a frozen job",
         "description": "Draw the post-hoc challenge set of a finished zero-shot job, only after its "
-        "freeze verifies: the seed hashes the architecture and the published library files, so "
-        "no set can be known during synthesis. Per frozen (type, layout): fresh log-uniform draws "
+        "freeze verifies. The architecture and the library list determine the seed; identical "
+        "inputs and draw settings reproduce the sizes. "
+        "Per frozen (type, layout): fresh log-uniform draws "
         "and boundary strata over M, N, K and batch inside the caps, without any size a search "
         "of the job scored, and, kept apart as diagnostics, the job's residual holes. Caps that "
         "leave a library without a fresh case are refused. Published once to "
@@ -1445,7 +1446,7 @@ class Handlers:
         result, issued = self._frozen_job(arguments["job_id"])
         parameters = {k: arguments[k] for k in challenge.DEFAULTS if k in arguments}
         try:
-            drawn = challenge.draw(result["out_dir"], **parameters)
+            drawn = challenge.draw(result["out_dir"], freeze_digest=issued, **parameters)
         except challenge.ChallengeError as error:
             raise InvalidArguments(str(error)) from None
         self._same_freeze(arguments["job_id"], issued, drawn["manifest"].get("freeze_digest"))
@@ -1519,6 +1520,7 @@ class Handlers:
                 dataset=self._evaluation_input("dataset", dataset) if dataset else None,
                 acknowledge=arguments.get("acknowledge"),
                 gates=arguments.get("gates"),
+                freeze_digest=issued,
             )
         except evaluation.EvaluationError as error:
             raise InvalidArguments(str(error)) from None
@@ -1551,36 +1553,42 @@ class Handlers:
         }
 
     def record_evaluation(self, arguments, listener=None):
-        from ..advisor.zeroshot import evaluation
+        from ..advisor.zeroshot import evaluation, records
 
         result, issued = self._frozen_job(arguments["job_id"])
         receipt = self._issued_plan(arguments["job_id"], arguments["plan_sha256"])
-        try:
-            document = evaluation.record(
-                result["out_dir"],
-                self._evaluation_input("results_dir", arguments["results_dir"]),
-                plan_sha256=receipt,
-                ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
-            )
-        except evaluation.EvaluationError as error:
-            raise InvalidArguments(str(error)) from None
-        self._same_freeze(arguments["job_id"], issued, document["freeze_digest"])
-        # Any ingest of the session stands for the history up to it: each names the one before.
-        self.server.recorded_ingests[arguments["job_id"]] = document["ingest_sha256"]
+        results_dir = self._evaluation_input("results_dir", arguments["results_dir"])
+        # One lock over reading the session's digest, recording and keeping the new one: the
+        # digest the session holds is always that of the call that recorded last.
+        with records.locked(result["out_dir"]):
+            try:
+                document = evaluation.record(
+                    result["out_dir"],
+                    results_dir,
+                    plan_sha256=receipt,
+                    ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
+                    freeze_digest=issued,
+                )
+            except evaluation.EvaluationError as error:
+                raise InvalidArguments(str(error)) from None
+            self.server.recorded_ingests[arguments["job_id"]] = document["ingest_sha256"]
         return dict(document, job_id=arguments["job_id"])
 
     def promotion_check(self, arguments, listener=None):
-        from ..advisor.zeroshot import promotion
+        from ..advisor.zeroshot import promotion, records
 
         result = self._zero_shot_job(arguments["job_id"])
         receipt = self._issued_plan(arguments["job_id"], arguments.get("plan_sha256"))
-        found = promotion.check(
-            result["out_dir"],
-            receipt,
-            # A job that was never frozen issued no digest: no freeze in its directory is its own.
-            freeze_digest=(result.get("freeze") or {}).get("digest") or "",
-            ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
-        )
+        # Read under the lock a record call keeps the session's digest under.
+        with records.locked(result["out_dir"], shared=True):
+            found = promotion.check(
+                result["out_dir"],
+                receipt,
+                # A job that was never frozen issued no digest: no freeze in its directory is
+                # its own.
+                freeze_digest=(result.get("freeze") or {}).get("digest") or "",
+                ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
+            )
         return dict(found, job_id=arguments["job_id"])
 
     def job(self, arguments, listener=None):

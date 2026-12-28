@@ -897,19 +897,35 @@ def _disclosure(dataset, root, published, timing):
     }
 
 
-def _verified(job_dir):
+def _verified(job_dir, freeze_digest=None):
+    """``(root, check)`` of a job whose freeze verifies and, with ``freeze_digest``, is the
+    freeze issued under that digest; EvaluationError otherwise."""
     root = Path(job_dir).resolve()
     check = freeze_module.verify(root)
     if check["status"] != "verified":
         raise EvaluationError(f"the job's freeze is {check['status']}: {check.get('detail', '')}")
+    if freeze_digest not in (None, check["digest"]):
+        raise EvaluationError(
+            "the job directory holds another freeze, not the one issued under this freeze_digest"
+        )
     return root, check
 
 
-def plan(job_dir, methodology, *, help_text=None, dataset=None, acknowledge=None, gates=None):
+def plan(
+    job_dir,
+    methodology,
+    *,
+    help_text=None,
+    dataset=None,
+    acknowledge=None,
+    gates=None,
+    freeze_digest=None,
+):
     """Publish ``evaluation/plan.json`` for a frozen job, once, and return it with its
-    ``plan_sha256``: the receipt ``record`` and every result row must carry. EvaluationError if
-    refused."""
-    root, check = _verified(job_dir)
+    ``plan_sha256``: the receipt ``record`` and every result row must carry. ``freeze_digest``:
+    the digest the build issued, if the caller kept it; nothing is published for another
+    freeze. EvaluationError if refused."""
+    root, check = _verified(job_dir, freeze_digest)
     _unplanned(root)
     job = json.loads((root / freeze_module.JOB).read_text())
     document = _build(
@@ -924,6 +940,7 @@ def plan(job_dir, methodology, *, help_text=None, dataset=None, acknowledge=None
     )
     data = (json.dumps(document, indent=1) + "\n").encode()
     with records.locked(root):
+        _verified(root, check["digest"])  # the directory still holds the freeze that was planned
         _unplanned(root)  # again, now that no other call can publish
         try:
             digest = records.publish(root, check["digest"], data)
@@ -961,15 +978,19 @@ def _registered(dataset, root, job):
         return None
     if not isinstance(dataset, dict) or not isinstance(dataset.get("path"), str):
         raise EvaluationError("the dataset registration names no path")
+    if "disclosure" not in dataset:
+        # ``plan`` stores the disclosure with the registration: a stored plan opens no dataset.
+        raise EvaluationError("the dataset registration holds no disclosure")
     proven, detail = attest.denied_to_synthesis(Path(dataset["path"]), root, job)
     return dict(dataset, isolation="proven" if proven else "unproven", detail=detail)
 
 
-def check_plan(root, check):
-    """``(plan, sha256)`` of the stored plan, only if it is exactly what its own methodology,
-    bar and help capture, the challenge set, the freeze and the frozen guards produce, and
-    the plan its retained receipt names. EvaluationError otherwise: a plan edited after it was
-    issued is never read."""
+def check_plan(root, check, plan_sha256=None):
+    """``(plan, sha256)`` of the stored plan, only if it is the plan its retained receipt names
+    (and the one issued under ``plan_sha256``, if the caller kept it) and exactly what its own
+    methodology, bar and help capture, the challenge set, the freeze and the frozen guards
+    produce. EvaluationError otherwise: a plan edited after it was issued is never read, and
+    nothing it names is derived again before its sha256 is the issued one."""
     path = root / DIRECTORY / "plan.json"
     if not path.exists():
         if _issued(root) is not None:
@@ -977,6 +998,22 @@ def check_plan(root, check):
         raise EvaluationError("no evaluation plan (kintsugi_evaluation_plan)")
     try:
         data = path.read_bytes()
+    except OSError as error:
+        raise EvaluationError(f"the plan is unreadable: {type(error).__name__}") from None
+    issued, digest = _issued(root), _sha(data)
+    if issued is None:
+        raise EvaluationError(
+            f"the plan has no retained receipt ({DIRECTORY / records.RECEIPT}): nothing shows "
+            "it is the plan that was issued"
+        )
+    if (issued["freeze_digest"], issued["plan_sha256"]) != (check["digest"], digest):
+        raise EvaluationError(
+            "the plan is not the one issued for this freeze, which its retained receipt names: "
+            "it was changed after it was issued"
+        )
+    if plan_sha256 not in (None, digest):
+        raise EvaluationError("the plan is not the one issued under this plan_sha256")
+    try:
         planned = decode(data)
         if planned["freeze_digest"] != check["digest"]:
             raise EvaluationError("the plan belongs to another freeze")
@@ -1002,17 +1039,6 @@ def check_plan(root, check):
         raise EvaluationError(
             "the plan is not what its methodology, bar, challenge set and freeze produce "
             f"(differs in {', '.join(differing)}): it was changed after it was issued"
-        )
-    issued, digest = _issued(root), _sha(data)
-    if issued is None:
-        raise EvaluationError(
-            f"the plan has no retained receipt ({DIRECTORY / records.RECEIPT}): nothing shows "
-            "it is the plan that was issued"
-        )
-    if (issued["freeze_digest"], issued["plan_sha256"]) != (check["digest"], digest):
-        raise EvaluationError(
-            "the plan is not the one issued for this freeze, which its retained receipt names: "
-            "it was changed after it was issued"
         )
     return planned, digest
 
@@ -1040,7 +1066,20 @@ def _row(item):
         if name == "solution_uid" and type(value) is int and not -MAX_UID < value < MAX_UID:
             return None, f"{name} is out of range"
         row[name] = value
-    return (row, None) if "id" in row else (None, "id is missing")
+    if "id" not in row:
+        return None, "id is missing"
+    if not _storable(row):
+        return None, "it holds text that is not valid Unicode"
+    return row, None
+
+
+def _storable(value):
+    """Whether ``value`` can be written as UTF-8 JSON: a lone surrogate cannot."""
+    try:
+        json.dumps(value, ensure_ascii=False).encode("utf-8")
+    except (ValueError, RecursionError):
+        return False
+    return True
 
 
 def _read_results(directory):
@@ -1092,6 +1131,7 @@ def _read_results(directory):
                 continue
             identifier = item.get("id")
             identifier = identifier[:200] if isinstance(identifier, str) else None
+            identifier = identifier if _storable(identifier) else None
             malformed.append({"file": name, "row": number, "id": identifier, "problem": problem})
         files.append({"name": name, "sha256": _sha(data), "rows": len(items)})
     return files, rows, malformed
@@ -1333,27 +1373,34 @@ def evaluate_bar(planned, by_id):
     return result
 
 
-def review(job_dir, *, plan_sha256=None, ingest_sha256=None, replay=None, identity=None):
+def review(
+    job_dir,
+    *,
+    plan_sha256=None,
+    ingest_sha256=None,
+    freeze_digest=None,
+    replay=None,
+    identity=None,
+):
     """The evaluation of a frozen job, re-derived from its plan and the stored ingests; what
     ``record`` writes and the promotion check reads. The latest ingest is the one evaluated
     (``ingest``, ``ingest_sha256``); every ingest is listed with its sha256, its status and
     its count of gaps. EvaluationError if the freeze, the plan or an ingest does not hold,
-    ``plan_sha256`` (the plan's receipt) is not the plan's, or ``ingest_sha256`` (what an
-    earlier ``record`` returned) is not the sha256 of a stored ingest."""
-    root, check = _verified(job_dir)
+    ``plan_sha256`` (the plan's receipt) is not the plan's, ``ingest_sha256`` (what ``record``
+    returned) is not the sha256 of the latest ingest, the one evaluated, or ``freeze_digest``
+    (the digest the build issued) is not the freeze's."""
+    root, check = _verified(job_dir, freeze_digest)
     with records.locked(root, shared=True):
         return _derive(root, check, plan_sha256, ingest_sha256, replay, identity)
 
 
 def _derive(root, check, plan_sha256, ingest_sha256, replay, identity):
     """``review`` of a verified freeze; the caller holds the lock."""
-    planned, digest = check_plan(root, check)
-    if plan_sha256 is not None and plan_sha256 != digest:
-        raise EvaluationError("the plan is not the one issued under this plan_sha256")
+    planned, digest = check_plan(root, check, plan_sha256)
     ingests = _ingests(root, check, digest)
     if not ingests:
         raise EvaluationError("no recorded results (kintsugi_record_evaluation)")
-    _recorded(ingests, ingest_sha256)
+    _latest(ingests, ingest_sha256)
     job = json.loads((root / freeze_module.JOB).read_text())
     replayed = {}  # the replay depends on the plan alone: one run serves every ingest
     evaluated = [
@@ -1397,7 +1444,8 @@ def _derive(root, check, plan_sha256, ingest_sha256, replay, identity):
 
 
 def _recorded(ingests, ingest_sha256):
-    """EvaluationError unless ``ingest_sha256`` is None or the sha256 of a stored ingest."""
+    """EvaluationError unless ``ingest_sha256`` is None or the sha256 of a stored ingest: the
+    history a new ingest is appended to still holds the one the caller recorded."""
     if ingest_sha256 is not None and ingest_sha256 not in {i["sha256"] for i in ingests}:
         raise EvaluationError(
             "no stored ingest has this ingest_sha256: an ingest was changed or removed after "
@@ -1405,20 +1453,43 @@ def _recorded(ingests, ingest_sha256):
         )
 
 
-def record(job_dir, results_dir, *, plan_sha256, ingest_sha256=None, replay=None, identity=None):
+def _latest(ingests, ingest_sha256):
+    """EvaluationError unless ``ingest_sha256`` is None or the sha256 of the latest ingest:
+    the evaluation is of that ingest, so an ingest recorded after the caller's is another
+    evaluation."""
+    _recorded(ingests, ingest_sha256)
+    if ingest_sha256 is not None and ingest_sha256 != ingests[-1]["sha256"]:
+        raise EvaluationError(
+            "the latest stored ingest is not the one recorded under this ingest_sha256: "
+            f"ingest {len(ingests)} was recorded after it"
+        )
+
+
+def record(
+    job_dir,
+    results_dir,
+    *,
+    plan_sha256,
+    ingest_sha256=None,
+    freeze_digest=None,
+    replay=None,
+    identity=None,
+):
     """Store the results of a GPU run as the job's next ingest and write
     ``evaluation/results.json`` (``review``): the summary of that ingest, whatever other call
     runs at the same time. ``plan_sha256`` is the receipt ``plan`` returned; every row must
     carry it and the freeze digest. ``ingest_sha256``: what an earlier ``record`` returned, if
-    the caller kept it. EvaluationError if refused: nothing is stored."""
-    root, check = _verified(job_dir)
+    the caller kept it; ``freeze_digest``: the digest the build issued. EvaluationError if
+    refused: nothing is stored. The summary is of the bytes this call stored: if the stored
+    ingest is no longer those bytes, nothing is reported or published."""
+    root, check = _verified(job_dir, freeze_digest)
     with records.locked(root):
         return _store(root, check, results_dir, plan_sha256, ingest_sha256, replay, identity)
 
 
 def _store(root, check, results_dir, plan_sha256, ingest_sha256, replay, identity):
     """``record`` of a verified freeze; the caller holds the lock."""
-    _, digest = check_plan(root, check)
+    _, digest = check_plan(root, check, plan_sha256)
     if plan_sha256 != digest:
         raise EvaluationError("the plan is not the one issued under this plan_sha256")
     earlier = _ingests(root, check, digest)
@@ -1442,12 +1513,18 @@ def _store(root, check, results_dir, plan_sha256, ingest_sha256, replay, identit
         "rows": rows,
     }
     try:
-        records.append(root, document, earlier)
+        number, stored = records.append(root, document, earlier)
     except FileExistsError:
         raise EvaluationError(
             "another ingest was recorded at the same time: record again"
         ) from None
-    result = _derive(root, check, digest, None, replay, identity)
+    except ValueError as error:  # a file name that is not valid Unicode
+        raise EvaluationError(f"the results cannot be stored: {type(error).__name__}") from None
+    # Held to the bytes just written: a file replaced by a writer that ignores the lock is
+    # not this call's ingest.
+    result = _derive(root, check, digest, stored, replay, identity)
+    if (result["ingest"], result["ingest_sha256"]) != (number, stored):
+        raise EvaluationError("the stored ingest is not the one this call recorded")
     atomic_write(
         root / DIRECTORY / "results.json",
         (json.dumps(result, indent=1) + "\n").encode(),
