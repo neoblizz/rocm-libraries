@@ -565,6 +565,19 @@ a library through the same synthesis, loader check, freeze and gate as a base ty
 another library of the job admits it; the job checks that again after synthesis, against the
 headers it wrote. A name no type in scope supports fails the job.
 
+The kernel genes of a zero-shot search come from TensileLite's parameter-space catalog
+(`advisor/zeroshot/genes.py`): every kernel parameter is a gene, pinned to one value with the
+reason, or excluded with the reason, and a parameter without a role fails. Gene domains are the
+catalog's registries and moves are its probe policies. Each feature value (Stream-K modes,
+`DirectToLds`, `DirectToVgprA/B`, `SourceSwap`, `UseSubtileImpl`, `TransposeLDS`, dual-issue FP32,
+further matrix-instruction shapes) is requested on the target: what TensileLite derives and
+generates and the assembler accepts is searched; what it refuses or drops is recorded in its own
+words. Each library's record lists the genes, their domains, which values the legal and
+the selected kernels use, and where the cost model could not tell kernels apart.
+`python3 -m kintsugi.advisor.zeroshot.genes` (see its help) prints the roles and, for an architecture
+and a data type, the genes that target takes and what it says about every other value of each pinned
+parameter.
+
 A build writes `scope.json` before synthesis and includes the same scope in `zero-shot-job.json`
 (schema 3). It checks coverage against the matrix (`coverage` in its result). A gap, an
 inconclusive or error verdict, or a served (type, layout) in scope without an accepted library
@@ -631,6 +644,14 @@ The server checks each zero-shot step and refuses it if a precondition fails.
   published library, refuses the freeze and fails the job. `kintsugi_freeze_check` and
   `python3 -m kintsugi.advisor.zeroshot.freeze verify DIR` recompute every hash; read-only
   modes are not relied on.
+- **Timing.** Every library record and the job carry `timing` (`kintsugi.stages/1`): per
+  stage the monotonic wall time, process, thread and descendant CPU time, peak memory,
+  processes started and worker count, and what enumerating the types cost where it was done.
+  The job's stages up to the gate are in the frozen record. The build's result adds the
+  freeze and its verification, and through MCP the request before the job and the job
+  runner's own check; `to_verdict_s` is the time to the published verdict and `freeze_check`
+  says whether the freeze verified
+  ([stage records](KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze)).
 - **After the freeze.** `kintsugi_challenge_sizes` publishes the challenge set once, seeded by
   the freeze: fresh draws inside the caps without any size a search of the job scored, and the
   residual holes kept apart as diagnostics; a library without recorded synthesis sizes, or caps
@@ -669,7 +690,7 @@ The server checks each zero-shot step and refuses it if a precondition fails.
 Always-on settings (`always_on` of `kintsugi_build_library`, the server's `--always-on JSON` for
 every build of a session, `build_all(always_on=...)`, or the pin and attach options of
 `python3 -m kintsugi.advisor.zeroshot.driver`, see its help) come in two classes. `in_process` pins solution
-parameters (`{"StreamK": 3}`) on every candidate before TensileLite derives it, so legality,
+parameters (`{"StreamK": 3}`, `{"UseDualFMAC": 0}`) on every candidate before TensileLite derives it, so legality,
 MAP-Elites and Origami's ranking see them; every selected kernel is checked to carry the pin as
 the runtime reads it, and a type that refuses the pin fails. `post_selection` (`"shipped"` or a
 list of `Activation`, `UseBias`, `BiasDataTypeList`, `UseScaleAlphaVec`, `UseScaleAB`,
@@ -877,6 +898,9 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_CHROMIUM` | A Chromium executable that enables the optional browser tests |
 | `KINTSUGI_ROCISA` | For `scripts/test-env.sh`: a directory that holds a built `rocisa` package, when it is not installed |
 | `KINTSUGI_TEST_TIMEOUT` | For `scripts/run-tests.sh`: seconds allowed per suite (default 1800) |
+| `KINTSUGI_TEST_NO_SKIP` | `1` fails a test that skips for a missing [test prerequisite](#tests) |
+| `KINTSUGI_TEST_REQUIRE` | Markers, comma-separated, of which a test run must select at least one test each |
+| `KINTSUGI_TEST_STUB` | Set by `tests/parallel_harness.py` for the stub processes it spawns (helper count, injected failures); nothing else reads it |
 | `HIPBLASLT_TUNING_MODE`, `HIPBLASLT_TUNING_CACHE_PATH`, `HIPBLASLT_TUNING_OVERLAY` | Read by hipBLASLt to [apply an overlay](#enable-the-overlay) |
 
 ### Limits
@@ -931,12 +955,43 @@ this directory, so the node ID of a test, as pytest's deselect option takes it, 
 `kintsugi/scripts/test-env.sh` (both trees on `PYTHONPATH`, no GPU shown to the runtimes) and
 prints, per suite, the result, each failure and why tests were skipped.
 
-The generator tests need TensileLite's Python requirements, an importable `rocisa` and the ROCm
-compiler; the zero-shot tests also NumPy and SciPy. Tests that need `rocisa`, `origami-score`, a
-browser or the shipped logic tree skip without it. The TensileLite half does not collect
-without `rocisa`. With the generator and `origami-score` present, the tests that start the
-second interpreter of MCP mode `gpu` run, and they fail before Python 3.11, which is the
-first to accept `-P`.
+The generator tests need TensileLite's Python requirements, a built `rocisa` and the ROCm
+compiler; the zero-shot tests also NumPy and SciPy. A test that needs more than Python skips
+without it and carries a marker, in both suites:
+
+| Marker | The test needs |
+| --- | --- |
+| `generator` | The TensileLite generator: a built `rocisa` |
+| `origami` | `origami-score` |
+| `browser` | Chromium and Playwright, named by `KINTSUGI_CHROMIUM` |
+| `shipped_logic` | The shipped logic tree of a checkout |
+| `gpu` | A GPU. No test needs one yet |
+
+`python3 -m pytest -q kintsugi/tests -m "not generator and not origami and not browser"` runs
+what needs only Python and a checkout. With `KINTSUGI_TEST_NO_SKIP=1` a selected test that
+skips for one of these fails instead, and `KINTSUGI_TEST_REQUIRE=generator,shipped_logic` stops
+a run whose selection holds no test of a named marker. A run that deselects what it lacks then
+cannot pass by skipping or by losing a group of tests. The
+[Component CI lane](../../../../.github/workflows/component-ci-kintsugi.yml) runs the suite
+that way, once with only Python and once with the generator.
+
+No test lists its markers.
+[`prerequisites.py`](../../tensilelite/tensilelite/Kintsugi/tests/prerequisites.py) gives a
+test the marker of every skip it can reach: on its `skip` and `skipif` marks, at the top of its
+module, or in the source of the test, its fixtures and the functions of the test directory they
+call by name. Two tables in the `conftest.py` files cover what that cannot see: `UNGATED`
+names the tests that use a prerequisite without skipping for it, and `SPARED` the cases of a
+parametrized test that need less than the others. A module that skips as a whole
+(`test_real_logic.py` without `rocisa`) is collected as one test, `import`, with the module's
+markers. A `rocisa` that is installed but fails to import is an error, not a skip.
+
+With the generator and `origami-score` present, the tests that start the second interpreter of
+MCP mode `gpu` run, and they fail before Python 3.11, which is the first to accept `-P`.
+
+`tests/parallel_harness.py` runs a zero-shot job in real spawned processes with a stub generator
+(`StubOracle`, an `Oracle` whose derivations follow fixed rules, optionally deriving in helper
+processes) and compares two runs on everything but times, solution UIDs and the hashes over them.
+`tests/test_parallel_results.py` uses it across worker and helper counts, with failures injected.
 
 ## See also
 

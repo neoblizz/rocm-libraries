@@ -5,14 +5,18 @@
 
 For one (architecture, data type, layout):
 
-1. **Seed** (``seed_genomes``): kernels from the target's ISA facts alone. The gfx12 WMMA tile
-   (16x16x16, wave32) with wave tiles, wave groups and depths over powers of two; for a data
-   type without a matrix instruction, MAC kernels over thread tiles and wave-multiple work
-   groups. TensileLite's generator (``oracle.Oracle``) certifies each one.
+1. **Seed** (``seed_genomes``): kernels from TensileLite's registry and what the target takes,
+   never from an existing library. The genes and their domains come from TensileLite's
+   parameter-space catalog (``genes``): wave tiles, wave groups
+   and depths over powers of two for each usable matrix instruction; for a data type without
+   one, MAC kernels over thread tiles and wave-multiple work groups; then each kernel feature
+   the target takes (``Space.probe``) on legal parents. TensileLite's generator
+   (``oracle.Oracle``) certifies each one.
 2. **Frontier** (``map_elites``): MAP-Elites over the regimes of the sizes (aspect x arithmetic
    intensity x CU saturation). Each niche keeps its best kernels by Origami-predicted
-   throughput over its sizes; offspring are legal mutations of elites (one or two genes), kept
-   only when the generator certifies them. The union of elites and of each size's champion is
+   throughput over its sizes; offspring are legal mutations of elites (one or two genes, by the
+   catalog's moves), kept only when the generator certifies them. Kernels the model cannot tell
+   apart count once (``genes.BLIND_RULE``). The union of elites and of each size's champion is
    the frontier.
 3. **Sizes** (``shapes``): log-space Sobol over the practical box plus boundary strata; a held
    out Sobol sample with another seed decides when the rounds stop but is never selected on;
@@ -45,36 +49,20 @@ from .. import library as advisor_library
 from .. import models
 from . import always_on as always_on_module
 from . import axes, coverage
+from . import genes as gene_module
 from . import launch as launch_module
 from . import oracle as oracle_module
 from . import score_helpers
 from . import select as selection
 from . import shapes as shape_module
+from . import stages as stages_module
 from .scoring import RuntimeScorer, admits, runtime_fields, runtime_pick, tile_intensity
 
 SCHEMA = "kintsugi.zero-shot/1"
-WAVE_TILES = (1, 2, 3, 4, 5, 6, 7, 8)
-WAVE_GROUPS = ((1, 1), (1, 2), (2, 1), (2, 2), (1, 4), (4, 1), (2, 4), (4, 2))
-DEPTHS = (16, 32, 64, 128, 256, 512)
-THREAD_TILES = (1, 2, 3, 4, 6, 8, 12, 16)
-# Work groups of a vector (MAC) kernel: whole wave32 waves, square and skewed, 64-512 threads.
-MAC_WORKGROUPS = (
-    (16, 16),
-    (32, 8),
-    (8, 32),
-    (16, 8),
-    (8, 16),
-    (32, 4),
-    (64, 4),
-    (32, 16),
-    (16, 32),
-    (64, 2),
-)
 # LDS bytes a CU reads per clock: RDNA's LDS serves 128 bytes per clock to a work-group processor
 # (two CUs), so 64 per CU. A vector kernel reads ThreadTile0 + ThreadTile1 operands from LDS for
 # ThreadTile0 x ThreadTile1 FMAs, so small thread tiles are LDS bound.
 LDS_BYTES_PER_CLOCK = 64
-MAC_DEPTHS = (4, 8, 16, 32, 64)
 DEFAULT_TARGETS = {"worst": 0.05, "p95": 0.03, "flat": 1e-3, "hole_rounds": 4}
 # Seed offset of the final test sample: far from held-out (7919), validation (31337) and the
 # adversarial samples (104729 + training size count).
@@ -111,9 +99,11 @@ def split_sizes(seed, domain, excluded=None):
 
 
 def mi_params(genome, instruction):
+    """Tuning parameters of a matrix-instruction genome; its ``mi`` gene names the shape, else
+    ``instruction`` does."""
     params = {
         "MatrixInstruction": [
-            *instruction,
+            *(genome.get("mi") or instruction),
             1,
             genome["wt0"],
             genome["wt1"],
@@ -129,10 +119,15 @@ def mi_params(genome, instruction):
         # (LeadingFree0/1SizesGreaterOrEqual): narrow reads are what serve M or N of 1.
         params["GlobalReadVectorWidthA"] = genome["grvw"]
         params["GlobalReadVectorWidthB"] = genome["grvw"]
-    if genome["sk"]:
-        params["StreamK"] = 3
+    if genome.get("lsu", 1) > 1:
+        # The generator takes the thread grid from the instruction and the split from here.
+        params["WorkGroup"] = [*gene_module.default_of("WorkGroup")[:2], genome["lsu"]]
+    stream_k = gene_module.stream_k(genome)
+    if stream_k:
+        params["StreamK"] = stream_k
     else:
         params["GlobalSplitU"] = -1  # the runtime splits a CU-starved grid (AutoGSU)
+    params.update(gene_module.feature_params(genome, "mi"))
     return params
 
 
@@ -159,6 +154,10 @@ def mac_params(genome):
         "PrefetchGlobalRead": genome["pgr"],
         "GlobalSplitU": -1,
     }
+    stream_k = gene_module.stream_k(genome)
+    if stream_k:
+        params["StreamK"] = stream_k
+        del params["GlobalSplitU"]
     gate = genome.get("gate", 0)
     if gate:
         # Origami rejects every vector kernel, so the runtime launches the admitted kernel of
@@ -167,99 +166,19 @@ def mac_params(genome):
         tile0 = genome["tt0"] * genome["wg0"]
         tile1 = genome["tt1"] * genome["wg1"]
         params["AssertSizeGreaterThan"] = {0: gate * tile0 - 1, 1: gate * tile1 - 1}
+    params.update(gene_module.feature_params(genome, "mac"))
     return params
 
 
 def seed_genomes(mode):
-    """The first-principles seed grid of a mode (``mi`` or ``mac``)."""
-    out = []
-    if mode == "mi":
-        for wt0 in (1, 2, 4, 8):
-            for wt1 in (1, 2, 4, 8):
-                for wg0, wg1 in WAVE_GROUPS:
-                    for du in (16, 32, 64, 128, 256):
-                        out.append(
-                            dict(
-                                wt0=wt0,
-                                wt1=wt1,
-                                wg0=wg0,
-                                wg1=wg1,
-                                du=du,
-                                pgr=2,
-                                lds1=0,
-                                sk=0,
-                                grvw=0,
-                            )
-                        )
-        # Narrow global reads (the generator's default width is the widest legal one), so that
-        # a leading free size of 1 has a kernel.
-        for wt0 in (1, 2):
-            for wt1 in (1, 2):
-                for wg0, wg1 in WAVE_GROUPS:
-                    for du in (16, 32, 64):
-                        for grvw in (1, 2):
-                            out.append(
-                                dict(
-                                    wt0=wt0,
-                                    wt1=wt1,
-                                    wg0=wg0,
-                                    wg1=wg1,
-                                    du=du,
-                                    pgr=2,
-                                    lds1=0,
-                                    sk=0,
-                                    grvw=grvw,
-                                )
-                            )
-    else:
-        for tt0 in (2, 4, 8, 16):
-            for tt1 in (2, 4, 8, 16):
-                for wg0, wg1 in MAC_WORKGROUPS:
-                    for du in (8, 16, 32):
-                        for grvw in (1, 4):
-                            # Large thread tiles also with size gates (1, 2 or 4 tiles per side).
-                            gates = (0, 1, 2, 4) if min(tt0, tt1) >= 8 else (0,)
-                            for gate in gates:
-                                out.append(
-                                    dict(
-                                        tt0=tt0,
-                                        tt1=tt1,
-                                        wg0=wg0,
-                                        wg1=wg1,
-                                        lsu=1,
-                                        du=du,
-                                        grvw=grvw,
-                                        vw=grvw if grvw > 1 else 1,
-                                        pgr=1,
-                                        gate=gate,
-                                    )
-                                )
-    return out
+    """The first-principles seed grid of a mode (``mi`` or ``mac``) over the base registry."""
+    return gene_module.base_space(mode).seeds()
 
 
-GENES = {
-    "mi": {
-        "wt0": WAVE_TILES,
-        "wt1": WAVE_TILES,
-        "wg": WAVE_GROUPS,
-        "du": DEPTHS,
-        "pgr": (1, 2),
-        "lds1": (0, 1),
-        "sk": (0, 1),
-        "grvw": (0, 1, 2, 4),  # 0: the generator's default (widest legal)
-    },
-    "mac": {
-        "tt0": THREAD_TILES,
-        "tt1": THREAD_TILES,
-        "wg": MAC_WORKGROUPS,
-        "lsu": (1, 2, 4),
-        "du": MAC_DEPTHS,
-        "grvw": (1, 2, 4),
-        "vw": (1, 2, 4),
-        "pgr": (1, 2),
-        "gate": (0, 1, 2, 4),  # AssertSizeGreaterThan at this many macro tiles per side
-    },
-}
+def __getattr__(name):
+    if name == "GENES":  # the gene tables of the base registry, by family
+        return gene_module.tables()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def _merge(segments):
@@ -273,23 +192,10 @@ def _merge(segments):
     return merged
 
 
-def mutate(genome, mode, rng, frozen=()):
-    """A legal-looking move: one or two genes stepped to a neighbouring value."""
-    child = dict(genome)
-    genes = {gene: values for gene, values in GENES[mode].items() if gene not in frozen}
-    for _ in range(rng.choice((1, 1, 2))):
-        gene = rng.choice(sorted(genes))
-        if gene == "wg":
-            child["wg0"], child["wg1"] = rng.choice(WAVE_GROUPS if mode == "mi" else MAC_WORKGROUPS)
-            continue
-        values = genes[gene]
-        child.setdefault(gene, values[0])
-        here = values.index(child[gene]) if child[gene] in values else 0
-        step = rng.choice((-1, 1))
-        child[gene] = values[min(len(values) - 1, max(0, here + step))]
-        if child[gene] == genome.get(gene, values[0]):
-            child[gene] = rng.choice(values)
-    return child
+def mutate(genome, mode, rng, frozen=(), space=None):
+    """A legal-looking move: one or two genes moved to a neighbouring value of ``space`` (the
+    base registry's without one)."""
+    return (space or gene_module.base_space(mode)).mutate(genome, rng, frozen)
 
 
 # --- one synthesis ---------------------------------------------------------------------------
@@ -299,6 +205,8 @@ class Synthesis:
     """The state of one (arch, type, layout) synthesis."""
 
     helpers = None  # helpers.HelperPool that scores large requests beside this process
+    space = None  # genes.Space of this synthesis, once open_space has run
+    _classes = (None, {}, [])  # (kernels, sizes) it was built for; model classes; class of each row
     # Admitted (kernel, training size) pairs the host can also launch. None: all of them.
     can = None
     _last_launchable = None
@@ -423,18 +331,199 @@ class Synthesis:
             + self.params(seed_genomes("mac")[:24], None)
         )
 
-    def params(self, genomes, instruction):
-        """Tuning parameters of ``genomes`` (MAC ones without ``instruction``), pins set."""
-        out = []
+    def params(self, genomes, instruction, search=False):
+        """Tuning parameters of ``genomes`` (MAC ones without ``instruction``), pins set.
+
+        ``search`` leaves out the pins that do not shape the search (``genes.shadow``): what a
+        target takes is probed as the unpinned search would see it.
+        """
+        held = dict(self.pins)
+        for name in gene_module.shadow(held) if search else ():
+            del held[name]
+        out, pins = [], gene_module.typed_pins(held)
         for genome in genomes:
-            if instruction is None:
-                item = mac_params(genome)
-            else:
-                if "StreamK" in self.pins:
-                    genome = dict(genome, sk=int(self.pins["StreamK"] > 0))
-                item = mi_params(genome, instruction)
-            out.append(always_on_module.pin(item, self.pins))
+            genome = gene_module.pinned_genome(genome, held)
+            item = mac_params(genome) if instruction is None else mi_params(genome, instruction)
+            out.append(always_on_module.pin(item, pins))
         return out
+
+    # --- genes -----------------------------------------------------------------------------
+
+    def _derive(self, genomes):
+        instruction = self.instruction if self.mode == "mi" else None
+        return self.oracle.derive_many(self.params(genomes, instruction, search=True))
+
+    def _usable(self, shape):
+        """The verdict on another matrix-instruction shape, in the order ``choose_mode`` asks:
+        TensileLite derives it, the assembler takes it, Origami's profile can rank it.
+
+        ``unranked`` is a legal shape without a latency in Origami's profile. Its kernels would
+        have no score (``_utility`` requires a known instruction), so it is not searched.
+        """
+        (certificate,) = self.oracle.derive_many(
+            self.params([mi_probe_genome(shape)], shape, search=True)
+        )
+        if not certificate.legal:
+            return {"status": "refused", "reason": str(certificate.reasons[:1])[:160]}
+        why = self.oracle.assembles(certificate)
+        if why is not None:
+            return {"status": "not assembled", "reason": why}
+        result = self.scorer.probe(runtime_fields(self._stored(certificate)), dict(MODE_PROBE))
+        if result["status"] != "ok":
+            return {"status": "scorer refused", "reason": str(result["detail"])[:160]}
+        if not result.get("mi_known"):
+            return {
+                "status": "unranked",
+                "reason": "legal; Origami's profile has no such instruction",
+            }
+        return {"status": "legal"}
+
+    def open_space(self, references=8):
+        """The gene space of this synthesis (``genes.Space``); call after ``choose_mode``.
+
+        The catalog's genes, narrowed to what the target takes: every other matrix-instruction
+        shape of TensileLite's tables is tried as the first one was, and each feature value is
+        requested on ``references`` legal seed kernels spread over the seed grid (then on every
+        legal one of the spread, before it counts as not taken). Returns the record of the space.
+        """
+        shapes, tried = [], {}
+        if self.mode == "mi":
+            shapes = [self.instruction]
+            for shape in coverage.mi_shapes(coverage.fields(self.label)):
+                if shape != self.instruction:
+                    tried[str(shape)] = self._usable(shape)
+                    if tried[str(shape)]["status"] == "legal":
+                        shapes.append(shape)
+        self.space = gene_module.Space(
+            self.mode,
+            self.arch,
+            shapes=shapes,
+            wavefront=32 if self.oracle.facts["wave32"] else 64,
+        )
+        if tried:
+            self.space.census["mi"] = tried
+        for name, value in self.pins.items():
+            key = gene_module.PINNABLE.get(name)
+            if key is None:  # a pin of the request's form, not of a gene
+                continue
+            self.space.pinned[key] = value
+            if key in gene_module.frozen(self.pins):  # the pin is the whole domain
+                self.space.domains[key] = (value,)
+                self.space.inactive[key] = "pinned"
+        seeds = self.space.seeds()
+        spread = seeds[:: max(1, len(seeds) // (6 * references))]
+        legal = [g for g, c in zip(spread, self._derive(spread)) if c.legal]
+        picks = legal[:: max(1, len(legal) // references)][:references]
+        self.space.probe(picks, self._derive, self.oracle.assembles, wider=legal)
+        return self.space.record()
+
+    def audit_pins(self, references=2, sizes=32, names=None, isolate=False):
+        """``genes.audit_pins`` on this target: every other value of each pinned parameter on
+        legal seed kernels, scored at a spread of the training sizes."""
+        seeds = self.space.seeds()
+        spread = seeds[:: max(1, len(seeds) // (8 * references))]
+        instruction = self.instruction if self.mode == "mi" else None
+        requests = self.params(spread, instruction)
+        legal = [r for r, c in zip(requests, self.oracle.derive_many(requests)) if c.legal]
+        shapes = self.train[:: max(1, len(self.train) // sizes)]
+        return gene_module.audit_pins(
+            legal[:references],
+            self.oracle.derive_many,
+            lambda certificates: self._utility(certificates, shapes)[2],
+            self.arch,
+            names,
+            isolate,
+        )
+
+    def _model_key(self, row):
+        state = self.kernels[row].state
+        return (
+            self.lat[row].tobytes(),
+            self.adm[row].tobytes(),
+            self.can[row].tobytes(),
+            self.util[row].tobytes(),
+            state["MacroTile0"],
+            state["MacroTile1"],
+            state["DepthU"],
+            max(1, int(state.get("CUOccupancy", 1) or 1)),
+        )
+
+    def _model_classes(self):
+        """``(classes, class_of)``: the rows of each model class in derivation order, and each
+        row's class. Rebuilt when kernels or training sizes were added: kernels equal on the
+        earlier sizes may differ on new ones."""
+        built = (len(self.kernels), self.util.shape)
+        if self._classes[0] != built:
+            classes, class_of = {}, []
+            for row in range(len(self.kernels)):
+                key = self._model_key(row)
+                classes.setdefault(key, []).append(row)
+                class_of.append(key)
+            self._classes = (built, classes, class_of)
+        return self._classes[1], self._classes[2]
+
+    def representative(self, row):
+        """The kernel the search uses for ``row``'s model class: its first-derived member, so
+        the search does not depend on which variants of a kernel exist."""
+        classes, class_of = self._model_classes()
+        return classes[class_of[row]][0]
+
+    def preferred(self, row):
+        """The member of ``row``'s model class a library should hold (``genes.BLIND_RULE``): the
+        one with the fewest feature genes away from their preferred value; ``row`` itself if
+        none has fewer. The class is of the training sizes alone: no other sample has a say."""
+        departures = lambda k: self.space.departures(self.kernels[k].genome_compact)  # noqa: E731
+        genome = self.kernels[row].genome_compact
+        wanted = self.space.preferring(genome)
+        if wanted != genome:  # the search may never have derived the preferred variant
+            self.add([wanted])
+        classes, class_of = self._model_classes()
+        best = min(classes[class_of[row]], key=lambda k: (departures(k), k))
+        return best if departures(best) < departures(row) else row
+
+    def settle(self, rows, frontier):
+        """``(rows, frontier)`` with each selected kernel replaced, in place, by the member of
+        its model class a library should hold. Positions do not move, so the selection's
+        matrices still describe them; the AI bands follow their kernels."""
+        if self.space is None:
+            return rows, frontier
+        swap = {row: self.preferred(row) for row in rows}
+        self.bands = {swap.get(row, row): band for row, band in self.bands.items()}
+        return [swap[row] for row in rows], [swap.get(row, row) for row in frontier]
+
+    def feature_seeds(self):
+        """Each feature value the target takes, on legal kernels found so far."""
+        if self.space is None:
+            return []
+        return self.space.feature_seeds([c.genome_compact for c in self.kernels])
+
+    def _assembles(self, certificate):
+        """``oracle.assembles`` of a certificate. One a helper derived carries no Solution: it
+        is derived again here, without counting the derivation twice."""
+        if certificate.solution is None:
+            counts = self.oracle.derived, self.oracle.codegens
+            with self.oracle._generator():
+                certificate = self.oracle._derive(certificate.genome)
+            self.oracle.derived, self.oracle.codegens = counts
+        return self.oracle.assembles(certificate)
+
+    def blind(self):
+        """Where the cost model could not tell kernels apart: classes with more than one member
+        and, per gene, the classes whose members differ in it."""
+        classes, class_of = self._model_classes()
+        shared = [rows for rows in classes.values() if len(rows) > 1]
+        by_gene = {}
+        for rows in shared:
+            genomes = [self.kernels[row].genome_compact for row in rows]
+            for key, item in self.space.genes.items():
+                if len({str(self.space.get(genome, item)) for genome in genomes}) > 1:
+                    by_gene[key] = by_gene.get(key, 0) + 1
+        return {
+            "kernels": len(class_of),
+            "classes": len(classes),
+            "classes_with_several_kernels": len(shared),
+            "classes_differing_in": dict(sorted(by_gene.items())),
+        }
 
     # --- sizes -----------------------------------------------------------------------------
 
@@ -552,8 +641,9 @@ class Synthesis:
 
     def add(self, genomes):
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
-        if self.mode == "mi" and "StreamK" in self.pins:
-            genomes = [dict(g, sk=int(self.pins["StreamK"] > 0)) for g in genomes]
+        shaping = {k: v for k, v in self.pins.items() if k not in gene_module.shadow(self.pins)}
+        if shaping:
+            genomes = [gene_module.pinned_genome(g, shaping) for g in genomes]
         params = self.params(genomes, self.instruction if self.mode == "mi" else None)
         if self.mode == "mi":
             for genome, item in zip(genomes, params):
@@ -562,9 +652,22 @@ class Synthesis:
         certificates = self.oracle.derive_many(params)
         new, rows = [], []
         for genome, certificate in zip(genomes, certificates):
-            if not certificate.legal:
+            reasons = certificate.reasons
+            unassembled = None
+            if certificate.legal and self.space is not None and self.space.fragile:
+                unassembled = self.space.unassembled(certificate, self._assembles)
+            if unassembled:
                 self.refused += 1
-                reason = (certificate.reasons or ["refused"])[0][:90]
+                self.refusals[unassembled[:90]] = self.refusals.get(unassembled[:90], 0) + 1
+                continue
+            if certificate.legal and self.pins:
+                # A pin is never dropped: a kernel the generator derives without it is no candidate.
+                seen = runtime_fields(certificate.state)
+                lost = [name for name, pinned in self.pins.items() if seen.get(name) != pinned]
+                reasons = [f"the generator dropped the pinned {name}" for name in lost]
+            if not certificate.legal or (self.pins and reasons):
+                self.refused += 1
+                reason = (reasons or ["refused"])[0][:90]
                 self.refusals[reason] = self.refusals.get(reason, 0) + 1
                 continue
             if certificate.digest in self.index:
@@ -645,11 +748,13 @@ class Synthesis:
     def map_elites(self, generations, offspring, elites=6, focus=None):
         niches = self.niches() if focus is None else focus
         archive = {}
-        rows = np.arange(len(self.kernels))
+        rows = np.array(sorted({self.representative(k) for k in range(len(self.kernels))}), int)
         for name, mask in niches.items():
             if mask.any() and len(rows):
                 fit = self.fitness(rows, mask)
-                archive[name] = [int(rows[i]) for i in np.argsort(-fit)[:elites]]
+                # Ties go to the earlier kernel: the elites are then the best of every kernel
+                # seen, whatever else happens to be in the pool.
+                archive[name] = [int(rows[i]) for i in np.lexsort((rows, -fit))[:elites]]
         history = []
         for generation in range(generations):
             parents = [k for members in archive.values() for k in members] or list(
@@ -662,7 +767,8 @@ class Synthesis:
                     self.kernels[self.rng.choice(parents)].genome_compact,
                     self.mode,
                     self.rng,
-                    frozen=("sk",) if "StreamK" in self.pins else (),
+                    frozen=gene_module.frozen(self.pins),
+                    space=self.space,
                 )
                 for _ in range(offspring)
             ]
@@ -673,11 +779,12 @@ class Synthesis:
             for name, mask in niches.items():
                 if not mask.any():
                     continue
-                pool = np.array(sorted(set(archive.get(name, [])) | set(new.tolist())), dtype=int)
+                both = (*archive.get(name, []), *new.tolist())
+                pool = np.array(sorted({self.representative(k) for k in both}), dtype=int)
                 if not len(pool):
                     continue
                 fit = self.fitness(pool, mask)
-                best = [int(pool[i]) for i in np.argsort(-fit)[:elites]]
+                best = [int(pool[i]) for i in np.lexsort((pool, -fit))[:elites]]
                 if set(best) != set(archive.get(name, [])):
                     improved += 1
                 archive[name] = best
@@ -690,7 +797,7 @@ class Synthesis:
         rows = {k for members in archive.values() for k in members}
         champions = np.argmax(self.util, axis=0)
         rows |= {int(k) for k, best in zip(champions, self.util.max(axis=0)) if best > 0}
-        return sorted(rows)
+        return sorted({self.representative(k) for k in rows})
 
     # --- selection ---------------------------------------------------------------------------
 
@@ -1211,6 +1318,15 @@ def kernel_record(certificate):
         "threads": state.get("NumThreads"),
         "global_split_u": state.get("GlobalSplitU"),
         "stream_k": state.get("TileProcessingStrategy") == "StreamK",
+        "work_assignment": state.get("WorkAssignment"),
+        "local_split_u": state.get("LocalSplitU"),
+        # the kernel features in effect, as TensileLite derived them
+        "features": {
+            name: state[name]
+            for name in ("DirectToLds", "DirectToVgprA", "DirectToVgprB", "SourceSwap")
+            + ("UseSubtileImpl", "LDSTrInst", "UseDualFMAC")
+            if state.get(name)
+        },
         "lds_bytes": state.get("LdsNumBytes"),
         "certificate_sha256": certificate.digest,
         "solution_name": state.get("SolutionNameMin"),
@@ -1231,6 +1347,7 @@ def synthesize(
     offspring=48,
     taken_uids=(),
     always_on=None,
+    stages=None,
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
 
@@ -1240,11 +1357,14 @@ def synthesize(
 
     ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
     ``post_selection`` the type is synthesized without the epilogue and the patterns are
-    attached to the selected kernels before the library is written.
+    attached to the selected kernels before the library is written. ``stages``: a
+    ``stages.Stages`` to record into (a new one if omitted); the record's ``timing`` holds it.
 
-    An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge.
+    An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge,
+    and the stages reached.
     """
     observed = {}
+    stages = stages or stages_module.Stages()
     try:
         return _synthesize(
             arch,
@@ -1260,10 +1380,12 @@ def synthesize(
             taken_uids,
             always_on,
             helpers,
+            stages,
         )
     except Exception as error:
         sizes = {"axes": list(shape_module.AXES), "observed": [list(size) for size in observed]}
-        error.partial_record = {"sizes": sizes}
+        stages.close()
+        error.partial_record = {"sizes": sizes, "timing": stages.record()}
         raise
 
 
@@ -1290,8 +1412,10 @@ def _synthesize(
     taken_uids,
     always_on,
     helpers,
+    stages,
 ):
     started = time.monotonic()
+    stages.lap("setup")
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
     settings = always_on_module.parse(always_on)
     synth = Synthesis(
@@ -1330,7 +1454,12 @@ def _synthesize(
             "fields": synth.form.fields,
             "pins": synth.form.pins,
         }
+    stages.counting(
+        lambda: {"derivations": synth.oracle.derived, "scorer_calls": synth.scorer.calls}
+    )
+    stages.lap("mode")
     record["seeding"] = synth.choose_mode()
+    stages.lap("sizes")
     synth.make_sizes()
     record["sizes"] = {
         **synth.domain,
@@ -1364,14 +1493,27 @@ def _synthesize(
             "selection_model": "advisor roofline (explicit, not Origami), chosen under the "
             "runtime's fallback order",
         }
+    # The probe assembles kernels, which needs their Solutions: it runs here, before helpers
+    # derive (a helper's certificate carries none).
+    record["genes"] = synth.open_space()
     if helpers is not None:
         synth.oracle.use_helpers(helpers)
         synth.helpers = helpers
     seeds = seed_genomes(synth.mode)
+    if synth.space is not None:
+        seeds = synth.space.seeded(seeds)
     say(f"seeding {len(seeds)} first-principles genomes ({synth.mode})")
+    stages.lap("seeds")
     synth.add(seeds)
     record["seed_legal"] = len(synth.kernels)
     record["seed_refused"] = synth.refused
+    # Each feature value the target takes, on legal seeds: mutation alone would reach it late.
+    featured = synth.feature_seeds()
+    synth.add(featured)
+    record["feature_seeds"] = {
+        "tried": len(featured),
+        "legal": len(synth.kernels) - record["seed_legal"],
+    }
     if not synth.kernels:
         pinned = ", ".join(f"{k}={v}" for k, v in settings.in_process.items())
         record.update(
@@ -1382,8 +1524,11 @@ def _synthesize(
         )
         record["sizes"]["probes"] = _probes(observed, record)
         record["host_launch"] = synth.launch
+        stages.close()
+        record["timing"] = stages.record()
         return record
     say(f"{len(synth.kernels)} legal seeds; MAP-Elites {generations} x {offspring}")
+    stages.lap("search")
     archive, history = synth.map_elites(generations, offspring)
     record["map_elites"] = {
         "generations": generations,
@@ -1398,6 +1543,7 @@ def _synthesize(
     frontier = synth.frontier(archive)
     choice = synth.choose(frontier)
     for round_ in range(synth.targets["hole_rounds"] + 1):
+        stages.lap("round", round=round_)
         rows = choice["rows"]
         heldout, servable, _, held_best = synth.regret_on(synth.heldout, rows, frontier)
         held_unserved = synth.last_unserved
@@ -1541,12 +1687,15 @@ def _synthesize(
         if len(synth.kernels) == before and set(new_frontier) == set(frontier):
             rounds[-1]["stop"] = "stalled: hole-targeted search found no new kernel"
             break
-        frontier = sorted(set(new_frontier) | set(frontier))
+        frontier = sorted({synth.representative(k) for k in set(new_frontier) | set(frontier)})
         choice = synth.choose(frontier)
     record["rounds"] = rounds
     record["sizes"]["feedback"] = len(synth.train) - record["sizes"]["train"]
-    rows = choice["rows"]
+    # Of kernels the model cannot tell apart, the library holds the preferred one. The rows are
+    # fixed here, on the training sizes: the test sample below cannot change the library.
+    rows, frontier = synth.settle(choice["rows"], frontier)
     # The one evaluation of the untouched test sample, after selection has stopped.
+    stages.lap("final_test")
     final_test = synth.evaluate_final_test(rows, frontier)
     # certificates of the final set
     E, weights = choice["E"], choice["weights"]
@@ -1581,10 +1730,13 @@ def _synthesize(
     oracle = certificates = None
     if settings.post_selection:
         say(f"attaching {', '.join(settings.post_selection)}")
+        stages.lap("attach")
         oracle, certificates, attached = always_on_module.attach(
             arch, synth.oracle, selected, settings.post_selection
         )
         record["always_on"]["post"] = attached
+        # The trials derive with oracles of their own, outside the search's counter.
+        stages.note(trials=attached["trials"], trial_derivations=attached["derivations"])
         if certificates is not None:
             always_on_module.check_pins([c.state for c in certificates], pins)
             record["problem_type"] = oracle.problem_name
@@ -1592,19 +1744,37 @@ def _synthesize(
     if settings.in_process:
         record["always_on"]["pins_verified"] = len(rows)
     # write and load with TensileLite's own library creation path
-    target, data, logic, uids = synth.write(
-        rows, out_dir, taken_uids=taken_uids, oracle=oracle, certificates=certificates
-    )
-    # Validate a staged copy in a directory of its own: libraries of other layouts may be
-    # written to the same directory at the same time.
-    with tempfile.TemporaryDirectory(prefix=".staging-", dir=out_dir) as staging:
-        staged = Path(staging) / target.name
-        staged.write_bytes(data)
-        verdict = advisor_library.validate(staged, None, None)
-        record["build_check"] = oracle_module.logic_check(staged, arch)
+    written = certificates or selected
+    withdrawn = []
+    while True:
+        stages.lap("write")
+        target, data, logic, uids = synth.write(
+            rows, out_dir, taken_uids=taken_uids, oracle=oracle, certificates=written
+        )
+        # Validate a staged copy in a directory of its own: libraries of other layouts may be
+        # written to the same directory at the same time.
+        stages.lap("check")
+        with tempfile.TemporaryDirectory(prefix=".staging-", dir=out_dir) as staging:
+            staged = Path(staging) / target.name
+            staged.write_bytes(data)
+            verdict = advisor_library.validate(staged, None, None)
+            record["build_check"] = oracle_module.logic_check(staged, arch)
+        bad = set(verdict.get("invalid_slots") or ())
+        if verdict["status"] != "refused" or not bad or len(bad) >= len(rows):
+            break
+        # TensileLite derived these kernels from parameters and its library loader invalidates
+        # them: a disagreement inside TensileLite. The library is written without them rather
+        # than lost; the certificate below fails and names them.
+        withdrawn += [kernel_record(c) for slot, c in enumerate(written) if slot in bad]
+        keep = [slot for slot in range(len(rows)) if slot not in bad]
+        rows, selected = [rows[i] for i in keep], [selected[i] for i in keep]
+        written = [written[i] for i in keep]
+    if withdrawn:
+        record["withdrawn_by_loader"] = withdrawn
     if record["build_check"]["status"] != "accepted":
         verdict = dict(verdict, status="rejected", reason="build_check")
     record["validation"] = verdict
+    stages.lap("publish")
     if verdict["status"] in ("accepted", "unchecked"):
         verdict["sha256"] = advisor_library.publish(target, data)
         record["logic_file"] = str(target)
@@ -1613,19 +1783,36 @@ def _synthesize(
     # The published (re-derived, if attached) certificates; the searched one beside it.
     record["kernels"] = [
         dict(
-            kernel_record(written),
+            kernel_record(held),
+            genome=gene_module.pinned_genome(held.genome_compact, settings.in_process),
             solution_uid=uid,
-            **({"search_certificate_sha256": found.digest} if written is not found else {}),
+            **({"search_certificate_sha256": found.digest} if held is not found else {}),
         )
-        for found, written, uid in zip(selected, certificates or selected, uids)
+        for found, held, uid in zip(selected, written, uids)
     ]
     record["kernel_count"] = len(rows)
+    # Which features the search produced and the library holds (requested and as TensileLite
+    # derived them), and where the model could not rank them.
+    if synth.space is not None:
+        for certificate, found in zip(written, selected):
+            compact = getattr(certificate, "genome_compact", found.genome_compact)
+            certificate.genome_compact = compact
+        record["genes"]["usage"] = {
+            "legal": synth.space.usage(synth.kernels),
+            "selected": synth.space.usage(written),
+        }
+        record["genes"]["blind"] = synth.blind()
     record["origami_calls"] = synth.scorer.calls
     record["generator_derivations"] = synth.oracle.derived
     final = rounds[-1]
     reasons = list(final.get("certificate_reasons", []))
     if not final_test["passes"]:
         reasons.append("final_test: " + "; ".join(final_test["reasons"]))
+    if withdrawn:
+        reasons.append(
+            f"{len(withdrawn)} selected kernels withdrawn: TensileLite's library loader "
+            "invalidates them; the statistics are of the selection before withdrawal"
+        )
     record["sizes"]["probes"] = _probes(observed, record)
     record["host_launch"] = synth.launch
     unresolved = launch_module.unresolved_reason(synth.launch)
@@ -1635,7 +1822,8 @@ def _synthesize(
         "domain": synth.domain,
         "passes": final.get("stop") == "certificate passes"
         and final_test["passes"]
-        and not unresolved,
+        and not unresolved
+        and not withdrawn,
         "reasons": reasons,
         "stop": final.get("stop"),
         "regret_of": "the kernel the runtime dispatches (runtime-parity Origami order)",
@@ -1677,4 +1865,6 @@ def _synthesize(
         else ("unchecked" if record["logic_file"] else "failed")
     )
     record["elapsed_s"] = round(time.monotonic() - started, 2)
+    stages.close()
+    record["timing"] = stages.record()
     return record

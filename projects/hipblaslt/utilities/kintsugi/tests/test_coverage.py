@@ -110,12 +110,14 @@ ARCH_NEUTRAL = (
     "always_on",
     "coverage",
     "driver",
+    "genes",
     "guard",
     "helpers",
     "oracle",
     "score_helpers",
     "select",
     "shapes",
+    "stages",
 )
 
 

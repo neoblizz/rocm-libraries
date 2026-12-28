@@ -23,7 +23,7 @@ from .fingerprint import Fingerprint, fingerprint_groups
 from .legality import LegalityChecker, UnsupportedIncumbent
 from .logic_loader import _load_with_metadata, _validate_compute_units, load_logic
 from .parameters import TunableParameter
-from .schema import edit_id
+from .schema import ROW_SCHEME, edit_id
 
 
 def _sha256(path: Path) -> str:
@@ -68,7 +68,7 @@ def _source(path: Path) -> dict:
         "tensilelite_git": revision,
         "tensilelite_dirty": bool(status),
         "legality_scope": "generator_only",
-        "edit_id_scheme": "logic-row-v1",
+        "edit_id_scheme": ROW_SCHEME,
     }
 
 

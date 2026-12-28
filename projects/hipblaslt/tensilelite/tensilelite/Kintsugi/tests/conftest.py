@@ -1,6 +1,14 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
+"""Fixtures of the planner and parameter-space tests, and what each test needs to run.
+
+This file imports nothing of the generator, so the directory collects without rocisa: a test
+module that imports the generator is then one skipped test, and a fixture that needs it skips
+its test. ``prerequisites`` derives the ``generator`` and ``shipped_logic`` markers from those
+skips.
+"""
+
 import subprocess
 import sys
 from copy import deepcopy
@@ -8,8 +16,74 @@ from pathlib import Path
 
 import pytest
 
-from ... import LibraryIO
-from .. import automatic, load_logic
+from .. import automatic
+from . import prerequisites
+
+HERE = Path(__file__).parent
+# Test modules that import generator code at module level. Each is one skipped test without
+# rocisa, and its tests carry ``generator``. A module that is not named here runs without it.
+GENERATOR = {
+    "test_generator",
+    "test_legality",
+    "test_planner",
+    "test_public_names",
+    "test_space_activate",
+    "test_space_catalog",
+    "test_space_cli",
+    "test_space_config",
+    "test_space_evidence",
+    "test_space_gates",
+    "test_space_oracle",
+    "test_space_query",
+    "test_structure",
+}
+# Cases that need less than the other cases of their test.
+SPARED = {
+    "test_space_query.py::test_the_indexed_support_equals_the_reference_scan[fixture]": {
+        "shipped_logic"
+    },
+}
+
+
+def requires_generator():
+    """Skip the test or module that asks, unless a built rocisa is installed."""
+    if not prerequisites.generator_available():
+        pytest.skip("requires the TensileLite rocisa module")
+
+
+class GeneratorModule(prerequisites.Module):
+    """A test module that imports the generator."""
+
+    def before_import(self):
+        requires_generator()
+
+
+def pytest_pycollect_makemodule(module_path, parent):
+    if module_path.parent != HERE:
+        return None
+    kind = GeneratorModule if module_path.stem in GENERATOR else prerequisites.Module
+    return kind.from_parent(parent, path=module_path)
+
+
+def pytest_configure(config):
+    prerequisites.register(config)
+
+
+def pytest_collection_modifyitems(items):
+    prerequisites.mark(items, HERE, SPARED)
+    for item in items:
+        if isinstance(item.getparent(pytest.Module), GeneratorModule):
+            item.add_marker("generator")
+
+
+def pytest_collection_finish(session):
+    prerequisites.require_groups(session.items)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport():
+    outcome = yield
+    prerequisites.require(outcome.get_result())
 
 
 @pytest.fixture(scope="session")
@@ -46,6 +120,9 @@ def logic_file():
 @pytest.fixture
 def logic_data(logic_file, monkeypatch):
     """Allow one test to vary the input; LibraryIO normalizes each copy in place."""
+    requires_generator()
+    from ... import LibraryIO
+
     data = LibraryIO.read(str(logic_file), customizedLoader=True)
     monkeypatch.setattr(LibraryIO, "read", lambda *args, **kwargs: deepcopy(data))
     return data
@@ -66,12 +143,16 @@ def auto_logic(logic_data):
 
 @pytest.fixture(scope="session")
 def incumbents(logic_file):
+    requires_generator()
+    from .. import load_logic
+
     return load_logic(logic_file).solutions
 
 
 @pytest.fixture(scope="session")
 def grid(tmp_path_factory):
     """The largest shipped logic file, activated once in a fresh process and measured."""
+    requires_generator()
     from .space_cases import GRID, measured_witnesses, shipped
 
     output = tmp_path_factory.mktemp("grid") / "space.json"
