@@ -3,24 +3,20 @@
 
 """Helper processes of one zero-shot library: they compute beside the library's own process.
 
-The library's process (the *owner*) keeps every decision: which requests to make, the order
-their results are used in, every counter and every random draw. A helper only computes. It is
-given a function by name (``install``), receives one argument at a time and returns the result,
-and ``map`` places each result by the position of its argument, never by the order results
-arrive in. A library's record is therefore the same with any number of helpers, none included,
-as long as the installed function depends on its argument alone.
+The library's process (the *owner*) installs a function by name and maps it over arguments;
+results come back by the position of their argument. The function must depend on its argument
+alone, and the owner keeps every counter, tie-break and random draw.
 
-A helper is a spawned process that lives as long as the pool. It runs under its own
-``guard.LibraryFree`` with the owner's rules and writes its audit beside the owner's. The pool
-tracks every helper it started: ``close`` stops them, waits for them and reports each one's exit
-and audit. A helper that died, failed or left no clean audit fails the request it was serving
-and makes the report unclean. A helper whose owner goes away exits by itself.
+A helper is a spawned process under ``guard.LibraryFree`` with the owner's rules and an audit
+file of its own. The owner must ``close`` the pool (or use it as a context manager) and check
+its report: which helpers ran, their exit codes, their audits and any failure.
 """
 
 from __future__ import annotations
 
 import collections
 import contextlib
+import json
 import multiprocessing
 import os
 import pickle
@@ -115,7 +111,9 @@ class HelperPool:
     ``guard`` is the owner's ``guard.LibraryFree``: each helper runs under the same rules and
     writes ``<owner audit>.helper-<n>.json``. Without one the helpers are not guarded.
     ``cancelled`` is a callable that turns true when the job is cancelled; ``map`` then raises
-    ``jobs.Cancelled``. Helpers start with the first ``install``.
+    ``jobs.Cancelled``. Helpers start with the first ``install``. In a process with an active
+    guard the pool must be given that guard: ValueError otherwise, before any helper starts.
+    Leaving the pool as a context manager closes it.
     """
 
     def __init__(self, count, *, guard=None, cancelled=None):
@@ -133,7 +131,15 @@ class HelperPool:
         self._installed = []
         self._ticket = 0
         self._stopped = None  # why the pool takes no more work
+        self._failed = None  # the helper failure that stopped it, if one did
         self._closed = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+        return False
 
     # --- owner side ------------------------------------------------------------------------
 
@@ -187,6 +193,9 @@ class HelperPool:
                     self._collect(flying, results, 0)
                 else:
                     self._collect(flying, results, POLL_SECONDS)
+        except HelperError as error:
+            self._failed = self._stopped = str(error)
+            raise
         except BaseException as error:
             self._stopped = f"{type(error).__name__}: {error}"
             raise
@@ -206,17 +215,22 @@ class HelperPool:
         return self.report()
 
     def report(self):
-        """``{"expected", "helpers", "clean"}`` after ``close``: per helper its pid, exit code
-        and audit summary. ``clean`` needs every expected helper to have exited with 0 and,
-        under a guard, to have left an audit file without violations."""
+        """``{"expected", "helpers", "failed", "clean"}`` after ``close``.
+
+        ``expected`` is the number of helpers that had to start (0 if nothing was installed)
+        and ``helpers`` lists each one's pid, exit code and audit summary. ``failed`` is the
+        ``HelperError`` that stopped the pool, if one did. ``clean`` needs every expected
+        helper to have exited with 0 and, under a guard, to have left an audit file without
+        violations; a helper whose function raised can still be clean."""
         rows = [
             {"helper": h.index, "pid": h.process.pid, "exit": h.exit, "audit": h.audit}
             for h in self._helpers
         ]
-        clean = len(rows) == (self.count if self._installed else 0) and all(
+        expected = self.count if self._installed else 0
+        clean = len(rows) == expected and all(
             row["exit"] == 0 and (self._rules is None or _clean(row["audit"])) for row in rows
         )
-        return {"expected": self.count, "helpers": rows, "clean": clean}
+        return {"expected": expected, "helpers": rows, "failed": self._failed, "clean": clean}
 
     # --- internals -------------------------------------------------------------------------
 
@@ -227,11 +241,20 @@ class HelperPool:
     def _start(self):
         if self._helpers:
             return
+        active = guard_module.active()
+        if active is not None and (
+            self._rules != (list(active.denied), list(active.allowed))
+            or self._audit != active.log_path
+        ):
+            raise ValueError(
+                "this process runs under a library-free guard: its helpers need the same "
+                "guard (HelperPool(count, guard=...)) so that their file access is audited"
+            )
         context = multiprocessing.get_context("spawn")
         for index in range(1, self.count + 1):
             audit = None
             if self._audit is not None:
-                audit = self._audit.with_name(f"{self._audit.stem}.helper-{index}.json")
+                audit = audit_path(self._audit, index)
             ours, theirs = context.Pipe()
             process = context.Process(target=_serve, args=(theirs, self._rules, audit), daemon=True)
             process.start()
@@ -304,12 +327,58 @@ def _clean(audit):
     )
 
 
+def audit_path(owner, index):
+    """The audit file of helper ``index`` of the process whose audit file is ``owner``."""
+    owner = Path(owner)
+    return owner.with_name(f"{owner.stem}.helper-{index}.json")
+
+
 def fold(audit, report):
     """Add a closed pool's ``report`` to its owner's ``library_free_audit``: the library is
-    library-free only if the owner and every expected helper are."""
+    library-free only if the owner and every expected helper are. ``helpers_failed`` keeps a
+    helper failure apart from the guard's evidence."""
+    audit["helpers_expected"] = report["expected"]
     audit["helpers"] = report["helpers"]
+    audit["helpers_failed"] = report["failed"]
     audit["violations"] += sum(
         (row["audit"] or {}).get("violations", 0) for row in report["helpers"]
     )
     audit["library_free"] = bool(audit["library_free"] and report["clean"])
     return audit
+
+
+def unaccounted(audit, owner=None):
+    """Why the helpers a ``library_free_audit`` lists are not all accounted for on disk now,
+    or None (also for a library that had no helpers).
+
+    Each of the ``helpers_expected`` helpers must be listed once with exit code 0, and its audit
+    file beside the owner's (``owner``, default ``audit["file"]``) must be the audit of that
+    process and hold no violation.
+    """
+    if "helpers" not in audit and "helpers_expected" not in audit:
+        return None
+    rows, expected = audit.get("helpers"), audit.get("helpers_expected")
+    if type(expected) is not int or not isinstance(rows, list) or len(rows) != expected:
+        return "the helpers listed are not the helpers expected"
+    for index, row in enumerate(rows, 1):
+        if not isinstance(row, dict) or row.get("helper") != index:
+            return f"helper {index} is not listed"
+        if row.get("exit") != 0:
+            return f"helper {index} exited with {row.get('exit')}"
+        path = audit_path(owner or str(audit.get("file")), index)
+        recorded = (row.get("audit") or {}).get("file")
+        if not recorded or Path(str(recorded)).name != path.name:
+            return f"helper {index} recorded no audit {path.name}"
+        try:
+            document = json.loads(path.read_text())
+        except (OSError, ValueError):
+            return f"helper {index} has no readable audit {path.name}"
+        if (
+            not isinstance(document, dict)
+            or document.get("library_free") is not True
+            or document.get("violations")
+        ):
+            return f"the audit of helper {index} is not clean"
+        if type(row.get("pid")) is not int or document.get("pid") != row["pid"]:
+            return f"the audit of helper {index} is of another process"
+    return None

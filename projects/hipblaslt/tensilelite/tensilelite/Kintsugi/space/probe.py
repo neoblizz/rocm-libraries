@@ -8,30 +8,17 @@ input held. The set is defined here once, from the catalog: every other value of
 small domain and, for a large one, the values in use, the neighbours of the kernel's own
 value and the extremes. Domains are those of the kernel's architecture. No probe sets a
 bypass flag or an active diagnostic value.
-
-A slice asks every combination of its axes as one fully pinned request each, and keeps
-the answer with every other input held apart from the answer with companions released.
 """
 
 from __future__ import annotations
 
 import contextlib
 import io
-from collections import Counter
-from itertools import product
 from types import SimpleNamespace
 
 from ..structure import GEOMETRY, _neighbors, _registry
 from .activate import _plain
-from .schema import (
-    REQUEST_STATES,
-    classify,
-    content_hash,
-    decode_column,
-    slot_states,
-    typed,
-    value_key,
-)
+from .schema import classify, decode_column, slot_states, typed, value_key
 
 PROBE_POLICIES = {"MIWaveTile": "wave_tile", "MIWaveGroup": "wave_group"}
 
@@ -129,7 +116,7 @@ def default_probes(catalog: dict, incumbent, *, in_use: dict | None = None) -> l
 def evaluate(incumbent, edits: dict) -> tuple[str, dict | None, str | None]:
     """One request's final state, its raw verdict and, for a failure, what was raised.
 
-    The final verdict is the released answer where there is one; ``ask`` keeps both.
+    The final verdict is the released answer where there is one.
     """
     try:
         with contextlib.redirect_stdout(io.StringIO()):  # the generator prints its rejections
@@ -137,93 +124,3 @@ def evaluate(incumbent, edits: dict) -> tuple[str, dict | None, str | None]:
     except (Exception, SystemExit) as error:
         return classify(error=error), None, f"{type(error).__name__}: {error}"
     return classify(verdict), verdict, None
-
-
-def ask(incumbent, edits: dict) -> dict:
-    """The two answers of one request, as states: ``fixed``, ``released`` and its ``closure``.
-
-    ``fixed`` is the state of the request exactly as pinned. ``released`` is set only
-    when that request was refused and the generator then answered the request with
-    the companions in ``closure`` chosen again; that is the answer to another request,
-    so it never replaces the fixed one. Nothing raised here is a refusal.
-    """
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            answer = incumbent.answer(edits)
-    except (Exception, SystemExit) as error:
-        return {"fixed": classify(error=error), "released": None, "closure": {}}
-    released = answer.released
-    return {
-        "fixed": classify(answer.fixed),
-        "released": classify(released) if released is not None else None,
-        "closure": (
-            {key: typed(pair) for key, pair in released["closure"].items()} if released else {}
-        ),
-    }
-
-
-def answers(state: str, verdict: dict | None) -> dict:
-    """The two answers of one request, read back from its final verdict.
-
-    ``fixed`` is the state of the request exactly as pinned. ``released`` is set only
-    when the request was refused that way and the generator accepted it after choosing
-    other values for the companions in ``closure``; that acceptance is of another
-    request, so it is never the fixed answer.
-    """
-    if verdict is None or verdict.get("mode") != "released":
-        return {"fixed": state, "released": None, "closure": {}}
-    pinned = {"legal": False, "reject_reasons": verdict["pinned_reject_reasons"]}
-    return {
-        "fixed": classify(pinned),
-        "released": state,
-        "closure": {key: typed(pair) for key, pair in verdict["closure"].items()},
-    }
-
-
-def star(catalog: dict, incumbent, *, in_use: dict | None = None) -> dict:
-    """Ask every default probe of one kernel and count the states.
-
-    A probe's state is its fixed answer: the value changed and every other input held.
-    The counts sum to the size of the probe set. ``released`` lists the probes refused
-    that way and accepted once the generator chose their companions again. ``sha256``
-    covers every probe with its state and the released list, so two runs agree only if
-    each request ended the same way.
-    """
-    results, released = [], []
-    for name, value in default_probes(catalog, incumbent, in_use=in_use):
-        answer = ask(incumbent, {name: value})
-        results.append([name, typed(value), answer["fixed"]])
-        if answer["released"] == "accepted":
-            released.append([name, typed(value)])
-    counts = Counter(state for _, _, state in results)
-    return {
-        "probes": len(results),
-        "classes": {state: counts.get(state, 0) for state in REQUEST_STATES if state != "unprobed"},
-        "sha256": content_hash({"results": results, "released": released}),
-        "results": results,
-        "released": released,
-    }
-
-
-def slice_answers(incumbent, axes: dict[str, list]) -> list[dict]:
-    """Every combination of the axes' values, asked as one request each with every axis pinned.
-
-    A value equal to the kernel's own is pinned like any other, so the generator never
-    releases an axis to accept a combination. Each cell holds the pinned values and the
-    two answers of ``ask``.
-    """
-    names = list(axes)
-    cells = []
-    for combination in product(*(axes[name] for name in names)):
-        answer = ask(incumbent, dict(zip(names, combination)))
-        cells.append({"values": [typed(value) for value in combination], **answer})
-    return cells
-
-
-def slice_states(incumbent, axes: dict[str, list]) -> list[list]:
-    """An exact table: the fixed answer of every combination of the axes' values.
-
-    A combination the generator accepts only by changing a companion outside the axes
-    is not accepted here: the table is exact for the pins it names.
-    """
-    return [[*cell["values"], cell["fixed"]] for cell in slice_answers(incumbent, axes)]

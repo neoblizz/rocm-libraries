@@ -31,7 +31,6 @@ from . import coverage
 # activations and a per-row alpha vector, with the user-argument (grouped) entry. Each is a
 # runtime switch of the kernel; a feature the generator refuses for a type is dropped for it.
 EPILOGUE = dict(UseBias=1, Activation=True, ActivationType="hipblaslt_all", UseScaleAlphaVec=1)
-LAYOUTS = {"NN": (False, False), "NT": (False, True), "TN": (True, False), "TT": (True, True)}
 
 
 class ToolError(RuntimeError):
@@ -168,8 +167,8 @@ class Oracle:
     def use_helpers(self, pool):
         """Derive the uncached genomes of each later batch with ``pool`` (``helpers.HelperPool``)
         beside this process. Certificates, cache and counters are the same as without it, except
-        that a certificate a helper derived carries no ``solution`` (``assembles`` derives it
-        again when it needs one).
+        that a certificate a helper derived carries no ``solution``, so ``assembles`` refuses
+        it: derive what is to be assembled before this call.
 
         The helpers take this oracle's toolchain and ISA data, so they do not probe the
         assembler again.
@@ -204,15 +203,6 @@ class Oracle:
                 self.codegens += codegens
                 result = Certificate(genome, legal, reasons, state, None, digest)
             self.cache[key] = result
-
-    def _solution(self, certificate):
-        """The derived Solution of a legal certificate, inside a generator session. A helper's
-        certificate has none: it is derived again here, outside the counters."""
-        if certificate.solution is None:
-            counted = self.derived, self.codegens
-            certificate.solution = self._derive(certificate.genome).solution
-            self.derived, self.codegens = counted
-        return certificate.solution
 
     @staticmethod
     def _load_isa(data):
@@ -306,10 +296,12 @@ class Oracle:
         import rocisa
         from tensilelite.create_library.run import processKernelSource
 
+        if certificate.solution is None:
+            raise ValueError("this certificate has no Solution to assemble (a helper derived it)")
         with self._generator(), tempfile.TemporaryDirectory(prefix="kintsugi-asm-") as scratch:
             isa = rocisa.rocIsa.getInstance()
             data, options = isa.getData(), isa.getOutputOptions()
-            for index, kernel in enumerate(self._solution(certificate).getKernels()):
+            for index, kernel in enumerate(certificate.solution.getKernels()):
                 with contextlib.redirect_stdout(io.StringIO()):
                     result = processKernelSource(self._writer, data, options, False, kernel)
                 source = f"{scratch}/{index}.s"

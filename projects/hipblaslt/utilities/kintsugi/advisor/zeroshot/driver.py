@@ -12,10 +12,12 @@ import multiprocessing
 import os
 import re
 import sys
+import threading
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
+from ..jobs import Cancelled
 from . import always_on as always_on_module
 from . import attest as attest_module
 from . import coverage
@@ -99,15 +101,31 @@ def _start_worker(cancelled, initializer=None, initargs=()):
 
 
 @contextlib.contextmanager
-def _stop_on_error(cancelled):
-    """Set ``cancelled`` if the block raises (a cancelled job), so that the pool it is leaving
-    does not finish the job: a library not yet started is skipped, a running one stops at its
-    next step and stops its helpers."""
+def _relay(cancelled, stop, period=0.5):
+    """Set the workers' event ``stop`` when the block raises or when ``cancelled()``, read
+    every ``period`` seconds, turns true; then raise ``Cancelled`` if the block did not."""
+    done = threading.Event()
+
+    def watch():
+        while not done.wait(period):
+            if cancelled():
+                stop.set()
+                return
+
+    watcher = threading.Thread(target=watch, name="kintsugi-cancel", daemon=True)
+    if cancelled is not None:
+        watcher.start()
     try:
         yield
     except BaseException:
-        cancelled.set()
+        stop.set()
         raise
+    finally:
+        done.set()
+        if watcher.is_alive():
+            watcher.join()
+    if stop.is_set():
+        raise Cancelled("the job was cancelled")
 
 
 def _stopped():
@@ -140,10 +158,11 @@ def _worker(arch, label, layout, out_dir, deny, options):
 
     def progress(message):
         if _stopped():
-            raise helpers_module.Cancelled("the job was cancelled")
+            raise Cancelled("the job was cancelled")
         log.append(f"{time.time() - started:8.1f}s {message}")
 
-    with guard:
+    # The pool is closed, and its helpers joined, however the guarded work ends.
+    with pool or contextlib.nullcontext(), guard:
         try:
             record = synth.synthesize(
                 arch,
@@ -292,6 +311,7 @@ def build_all(
     deny=(),
     workers=None,
     helpers=0,
+    cancelled=None,
     progress=print,
     options=None,
     types=None,
@@ -306,7 +326,9 @@ def build_all(
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
     derive candidates beside each library's worker (a library then runs on ``helpers + 1``
-    processes); the libraries and their records do not depend on it. ``options``: see
+    processes); the libraries and their records do not depend on it. ``cancelled``: a callable
+    read twice a second; once true, unstarted libraries are skipped, running ones stop with
+    their helpers, and ``jobs.Cancelled`` is raised. ``options``: see
     ``search_configuration``. ``always_on``: see ``always_on.parse``; omitted, the build is
     unchanged. ``session``: ``provenance.base`` taken before a guard started (collected here if
     omitted); ``probe``: the scorer probe of ``arch``; ``attestation``: returns the session's
@@ -347,14 +369,14 @@ def build_all(
     )
     records = []
     context = multiprocessing.get_context("spawn")
-    cancelled = context.Event()
-    start = {"initializer": _start_worker, "initargs": (cancelled,)}
-    if helpers:
-        options = dict(options, helpers=helpers)
+    stop = context.Event()
+    start = {"initializer": _start_worker, "initargs": (stop,)}
+    # What each worker is given; the job's recorded options hold the search settings only.
+    dispatch = dict(options, helpers=helpers) if helpers else options
     executor = ProcessPoolExecutor(max_workers=workers, mp_context=context, **start)
-    with executor as pool, _stop_on_error(cancelled):
+    with executor as pool, _relay(cancelled, stop):
         futures = {
-            pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), options): (
+            pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), dispatch): (
                 label,
                 layout,
             )
@@ -396,7 +418,10 @@ def build_all(
             entry["origami_scoreable"] = row["origami_scoreable"]
     audits = [r.get("library_free_audit") or {} for r in records]
     audited = len(audits) == len(tasks) and all(
-        a.get("library_free") is True and Path(a.get("file", "")).is_file() for a in audits
+        a.get("library_free") is True
+        and Path(a.get("file", "")).is_file()
+        and helpers_module.unaccounted(a) is None
+        for a in audits
     )
     if not audited:
         # A missing or failed audit withdraws every library of the job: nothing is published

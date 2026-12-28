@@ -344,14 +344,15 @@ process, so a library runs on N + 1 processes. The default, 0, does everything i
 
 - The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
   (`Oracle.use_helpers`). Those probes and always-on attachment (§8.1) use oracles of their own and stay
-  in process. So does coverage, which needs the derived `Solution` to assemble it.
+  in process. So does coverage, which needs the derived `Solution` to assemble it: a helper returns none,
+  and `Oracle.assembles` refuses a certificate without one.
 - A helper is set up from the library's toolchain and ISA data, so it does not probe the assembler again.
 - `derive_many` sends each uncached genome of a batch once, to a helper or to its own process, and puts
   every result back by request. A helper returns the verdict, the reasons, the derived state and the
   digest, which is all synthesis reads. The cache, the refusal tallies, the first genome to reach a
-  digest and `generator_derivations` stay with the library's process, so the record and the logic file
-  do not depend on N. `tests/test_helpers.py` checks that on a stub generator and on one MI and one MAC
-  library.
+  digest and `generator_derivations` stay with the library's process. `tests/test_helpers.py` compares
+  the records and logic files of a stub generator and of one MI and one MAC library with and without
+  helpers; the job record's `options` hold the search settings only, not the helper count.
 - The helpers also score (`score_helpers.py`). `Synthesis._utility` cuts a request of at least 4,000
   (kernel, size) pairs into blocks of whole kernels. The helpers and the library's process score the
   blocks with the same method, and the rows are stacked in the request's order. The sizes, the kernels'
@@ -366,11 +367,21 @@ process, so a library runs on N + 1 processes. The default, 0, does everything i
   and then compared in the kernels' order, so the kernel a step picks does not depend on N.
   `tests/test_score_helpers.py` checks both on a stub scorer and on one MI and one MAC library.
 - Each helper runs under `LibraryFree` with the library's rules and writes
-  `audit/<type>_<layout>.helper-<n>.json`. The library's `library_free_audit` lists every helper's exit
-  code and audit, and is library-free only if all of them are clean. A helper that died or left no clean
-  audit fails its library and, like any unclean worker audit, withdraws the job's libraries (§3.11).
-- When a job is cancelled, a library not yet started is skipped and a running one stops at its next
-  step, stops its helpers and waits for them. A helper whose library process disappears exits by itself.
+  `audit/<type>_<layout>.helper-<n>.json`; a process under a guard cannot start helpers outside it.
+  The library's `library_free_audit` lists the number of helpers expected (`helpers_expected`) and each
+  one's pid, exit code and audit (`helpers`). `build_all` and the freeze read every listed helper's audit
+  file again: a helper that exited with another code than 0, or whose audit is missing, changed, unclean
+  or of another process, withdraws the job's libraries like an unclean worker audit, or refuses the
+  freeze (§3.11).
+- A helper whose function raises fails its library, as the same error in the library's own process does,
+  and the other libraries stand. The error is recorded apart from the guard's evidence, as
+  `helpers_failed`.
+- `attest` binds helpers to the external trace: each one a published library's record lists must be
+  created by that library's worker, be seen writing its audit and exit within the trace.
+- Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
+  job's). Once it is set, a library not yet started is skipped, a running one stops at its next progress
+  message or derivation batch, stops its helpers and waits for them, and `build_all` raises. A worker
+  closes its pool however it ends, and a helper whose library process disappears exits by itself.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
@@ -711,8 +722,9 @@ the MCP answers.
   kernel) get weight 0, are excluded from the train and held-out means and quantiles, and are counted
   separately as `uncovered`. The hunt assigns them regret 1. A size the frontier serves but S does not
   stays inside the statistics at regret 1.
-- In the records, the top-level `train_regret` comes from selection (best member), while
-  `rounds[].train_regret` and the certificate's train fields come from the replay.
+- In the records, the top-level `train_regret` is the final selection's own figure: best-member regret
+  for MI, routed regret for MAC (the kernel `runtime_pick` launches, or the band's kernel when bands are
+  used). `rounds[].train_regret` and the certificate's train fields come from the replay.
 
 **Regret is relative to the best frontier kernel under the same model.** It is not relative to hardware
 peak, shipped kernels or the true optimum. The model has no absolute calibration, so a ratio within one
@@ -772,9 +784,11 @@ against 1–12 in the 12-25 baseline.
     efficiency 0.806303 → 0.819870 and validation worst regret 0.767837 → 0.724548. Run 7 fp32 NT used
     15 bands. Run 8 used none.
   - **Caveat:** the runtime's AI includes beta, so with beta ≠ 0 a size near a band edge can route to the
-    neighbouring band. Also, `regret_on` (held-out) masks the AI bands when replaying dispatch, but
-    `dispatched_train` and the best-member reference do not, so parity claims for banded libraries are
-    weaker.
+    neighbouring band. The dispatch replays (`dispatched_train` on train; `regret_on` on the held-out,
+    adversarial and final test sizes) admit a kernel only inside its band, as the emitted library does.
+    The validation sizes go through neither: `choose_bands` routes them by each candidate partition and
+    compares that with the unbanded order (`fallback_validation`). The best-member reference ignores the
+    bands, so for a banded library the dispatch loss includes what the routing gives up.
 
 ### 3.8 Statistics and certificates of the final set
 
@@ -869,6 +883,14 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
    - **[changed by `cf0ead3`]** MI originally certified the best member, which overstated quality wherever
      ties or rejected kernels decided the order. That was the run 4 narrow-read failure.
 2. **Train regret** (`dispatched_train`): the same dispatched regret on train.
+   - **[changed by `57f7586ac69`]** The training replay originally ignored the AI bands of a banded MAC
+     library (§3.7): it used the runtime's order without the band mask, so the certified train regret
+     was not that of the emitted library. It could fail on sizes the bands serve well, or pass on sizes
+     the band's kernel does not admit. A per-round train regret recorded for a banded library before
+     this change is that unmasked figure. With the mask, the final round's train regret of a banded
+     library equals the top-level `train_regret` (the same selection on the same sizes); earlier rounds
+     certify earlier selections. The verdict decides whether the rounds stop, so the change can also
+     move the round at which a banded library's search stops, and with it the kernels it emits.
 3. **Hunt** (§3.9).
 4. **Verdict** (`certificate_verdict`): it fails, listing the reasons it checks, on any of:
    - an empty train or held-out split;
