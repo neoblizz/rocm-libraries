@@ -1439,6 +1439,10 @@ export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data
   `-o`; `-y` prints descriptor paths, which resolve relative opens and expose links. The filter the
   earlier runs used (`-f -qq -e trace=%file`) cannot be attested.
 - Evaluation data must be under a deny path here for its isolation to be provable later (step 9).
+- `kintsugi/scripts/mcp-server.sh --trace TRACE --hide-device NODE --work-dir FRESH_DIR/work` is this
+  command, from any directory: it sets the masks and `PYTHONPATH` (the rocisa build from
+  `KINTSUGI_ROCISA`), starts the server library-free under that `strace`, and covers each NODE that
+  exists. `KINTSUGI_SCORER` and `KINTSUGI_DENY_PATHS` stay the operator's.
 
 **Step 5. Drive it over stdio** (newline-delimited JSON-RPC; the run 8 client did exactly this):
 
@@ -1473,6 +1477,26 @@ export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data
 - Before the mechanization pass (runs 6 to 8) the state `succeeded` did not mean success, and the
   client had to read the outcome, scope, coverage, audits and certificates itself. The run 8 client
   also predates the job gate and did not call `kintsugi_type_coverage`.
+- `kintsugi/scripts/mcp_client.py` makes these calls (capabilities without `arch`, so for every
+  architecture) and keeps the transcript and each answer in DIR, which must hold no earlier session:
+
+  ```
+  kintsugi/scripts/mcp_client.py --out DIR --request-file REQUEST.txt \
+      --then kintsugi_type_coverage --then kintsugi_freeze_check --then kintsugi_challenge_sizes \
+      --then kintsugi_evaluation_plan=@PLAN_ARGUMENTS.json \
+      -- kintsugi/scripts/mcp-server.sh --trace DIR/trace --hide-device NODE --work-dir DIR/work
+  ```
+
+  Before it builds, it checks that the server offers each tool, that each planned call fits the schema
+  the tool advertises (argument names, required arguments, number bounds), that
+  `modes.library.available` is true, and that the parse is `ready` with mode `library`. The other
+  checks above stay manual, on `capabilities.json` and `parsed-request.json`: `library_free`,
+  `zero_shot_native` for the architecture and its `runtime_profile`, `source`, `data_types`,
+  `coverage.passes` and `effective_request`. It stops at a question (`needs_input`, or a parse that is
+  not `ready`), prints the verdict line and exits 0 only when the job state is `succeeded` and every
+  `--then` tool answered. A `--then` tool gets this session's job ID, which its arguments cannot
+  replace, and the JSON object after `=` (`@FILE` reads it from a file); a second call of the same
+  tool is saved as `<tool>-2.json`.
 
 **Step 6. Check the files.** Four records exist and are different things:
 
