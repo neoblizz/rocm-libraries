@@ -58,7 +58,7 @@ class Answer(NamedTuple):
         document = self.document if isinstance(self.document, dict) else {}
         asked = document.get("needs_input")
         if asked is None and document.get("ready") is False:
-            asked = document.get("questions")
+            asked = document.get("questions") or ["the request is not ready"]
         return [asked] if isinstance(asked, str) else list(asked or [])
 
 
@@ -270,6 +270,10 @@ def options(argv):
     if not parsed.request:
         parser.error("the request is empty")
     parsed.command = command
+    try:
+        parsed.out.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        parser.error(f"--out: {error}")
     return parsed
 
 
@@ -306,7 +310,8 @@ def run(session, request, out, *, parse_only=False, poll=600, then=()):
     _save(out, "capabilities.json", capabilities.document)
     if capabilities.failed:
         raise ClientError(f"kintsugi_capabilities failed: {json.dumps(capabilities.document)}")
-    modes = {name: mode.get("available") for name, mode in capabilities.document["modes"].items()}
+    modes = capabilities.document.get("modes") or {}
+    modes = {name: mode.get("available") for name, mode in modes.items()}
     print("capabilities: library_free", capabilities.document.get("library_free", False), modes)
 
     parsed = session.tool("kintsugi_parse_request", {"description": request})
@@ -353,7 +358,6 @@ def run(session, request, out, *, parse_only=False, poll=600, then=()):
 
 def main(argv=None):
     parsed = options(sys.argv[1:] if argv is None else argv)
-    parsed.out.mkdir(parents=True, exist_ok=True)
     sys.stdout.reconfigure(line_buffering=True)  # a redirected log follows the job
 
     def progress(params):

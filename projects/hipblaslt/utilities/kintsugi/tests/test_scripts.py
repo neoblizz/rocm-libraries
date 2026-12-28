@@ -36,14 +36,16 @@ def executable(path, text):
 
 # The launcher ----------------------------------------------------------------------------
 
-# Records the call; `then` says what the stand-in does next.
+# Records the call and the variables the launcher sets; `then` is what the stand-in does next.
 STAND_IN = """#!{python}
 import json, os, sys
 with open({log!r}, "a") as log:
-    call = {{"tool": {name!r}, "argv": sys.argv[1:], "cwd": os.getcwd(), "env": dict(os.environ)}}
+    env = {{name: os.environ.get(name) for name in {kept!r}}}
+    call = {{"tool": {name!r}, "argv": sys.argv[1:], "cwd": os.getcwd(), "env": env}}
     log.write(json.dumps(call) + "\\n")
 {then}
 """
+KEPT = (*MASKS, "PYTHONPATH", "OMP_NUM_THREADS")
 PROBE = 'sys.exit({status} if sys.argv[1:3] == ["-P", "-c"] else 0)'
 AFTER_OUTPUT = 'rest = sys.argv[sys.argv.index("-o") + 2 :]\nos.execvp(rest[0], rest)'
 AFTER_FLAGS = "os.execvp(sys.argv[2], sys.argv[2:])"
@@ -59,7 +61,7 @@ def stand_ins(tmp_path, python=PROBE.format(status=0)):
         ("unshare", AFTER_FLAGS),
         ("mount", ""),
     ):
-        text = STAND_IN.format(python=sys.executable, log=str(log), name=name, then=then)
+        text = STAND_IN.format(python=sys.executable, log=str(log), kept=KEPT, name=name, then=then)
         executable(directory / name, text)
     return directory, log
 
@@ -428,20 +430,27 @@ def test_a_job_that_ends_within_the_build_call_is_not_polled(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "tool, document, calls",
+    "tool, document, question, calls",
     [
         (
             "kintsugi_parse_request",
             {"ready": False, "questions": ["Which architecture?", "Which type?"]},
+            "Which architecture?",
             START[:2],
         ),
-        ("kintsugi_build_library", {"needs_input": ["Which architecture?"]}, START),
+        ("kintsugi_parse_request", {"ready": False}, "the request is not ready", START[:2]),
+        (
+            "kintsugi_build_library",
+            {"needs_input": ["Which architecture?"]},
+            "Which architecture?",
+            START,
+        ),
     ],
 )
-def test_client_stops_at_a_question(tmp_path, tool, document, calls):
+def test_client_stops_at_a_question(tmp_path, tool, document, question, calls):
     run = Run(tmp_path, "--then", "kintsugi_freeze_check", **{tool: [{"document": document}]})
     assert run.status == 1 and run.calls() == calls
-    assert f"{tool}: the server asks:\n  - Which architecture?" in run.stdout
+    assert f"{tool}: the server asks:\n  - {question}" in run.stdout
     assert not (run.out / "kintsugi_freeze_check.json").exists()
 
 
@@ -524,6 +533,13 @@ def test_client_usage_errors_start_nothing(tmp_path, arguments):
     )
     assert process.returncode == 2 and b"usage:" in process.stderr
     assert not (tmp_path / "out").exists()
+
+
+def test_client_refuses_an_output_directory_it_cannot_make(tmp_path):
+    (tmp_path / "out").write_text("a file")
+    run = Run(tmp_path)
+    assert run.status == 2 and "--out:" in run.stderr
+    assert (tmp_path / "out").read_text() == "a file"
 
 
 def test_later_tool_arguments_can_come_from_a_file(tmp_path):
