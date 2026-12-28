@@ -334,6 +334,10 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
   candidate.
 - Certificates are cached by the genome's canonical JSON. A refusal keeps TensileLite's reasons, which are
   tallied as `refusals_top`.
+- A certificate depends on its genome alone: the same candidates derived in order, reversed, one
+  generator session each, or one per fresh process give identical verdicts, reasons, states and digests,
+  although the kernel writer persists across derivations (`tests/test_derivation_independence.py`, real
+  generator; skipped without it).
 - `printExit` (`SystemExit`) inside codegen is caught: it once killed an fp64 worker with exit 255.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
