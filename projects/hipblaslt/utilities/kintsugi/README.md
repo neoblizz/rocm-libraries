@@ -590,10 +590,11 @@ precondition fails:
   record and audit: the bytes on disk have the sha256 the loader accepted, and the record's
   kernels are the file's solutions. Each worker returns the sha256 of its record, its audit and
   its published file to the build (`written` in the job record), and the freeze seals a file
-  only with those bytes, so an edit made after the worker finished refuses the freeze. It then
-  writes `libraries.sha256`, `freeze.json` and `FROZEN` and makes the files read-only in place;
-  a mismatch, or a logic file that is not a published library, refuses the freeze and fails the
-  job. `kintsugi_freeze_check` and
+  only with those bytes, so an edit made after the worker finished refuses the freeze. Each
+  file is read once, so what is parsed is what is hashed, and the job record is sealed with
+  the sha256 of the bytes the build wrote. It then writes `libraries.sha256`, `freeze.json`
+  and `FROZEN` and makes the files read-only in place; a mismatch, or a logic file that is not
+  a published library, refuses the freeze and fails the job. `kintsugi_freeze_check` and
   `python3 -m kintsugi.advisor.zeroshot.freeze verify DIR` recompute every hash; read-only
   modes are not relied on.
 - **After the freeze.** `kintsugi_challenge_sizes` publishes the challenge set once, seeded by

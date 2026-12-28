@@ -909,6 +909,8 @@ as much as round 0.
      those UIDs, and the worker audit must be clean. Every logic file, worker record and audit about
      to be sealed must also have the sha256 its worker returned (`written`): a file edited, added or
      removed after its worker finished is not sealed, even when the record's hash was edited with it.
+     Each file is read once, so what is parsed is what is hashed, and the job record is sealed with
+     the sha256 of the bytes the build wrote.
      Any mismatch refuses the freeze, as does a logic file that is not a published library; the job
      then fails.
    - **Then seal:** `libraries.sha256` (each published logic file), `freeze.json` (list digest, sha256

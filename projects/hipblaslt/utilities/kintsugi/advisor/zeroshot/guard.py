@@ -87,7 +87,7 @@ class LibraryFree:
         self.started = None
         self.stopped = None
         self.events = 0
-        self.log_sha256 = None  # of the audit file, once ``write`` has written it
+        self.log_sha256 = None  # of the audit file, once the guard has stopped and written it
 
     @classmethod
     def recorded(cls, denied_roots, allowed_roots):
@@ -176,7 +176,7 @@ class LibraryFree:
             _STATE["guard"] = None
             self.stopped = time.time()
         if self.log_path is not None:
-            self.write(self.log_path)
+            self.log_sha256 = self.write(self.log_path)
         return False
 
     def report(self):
@@ -206,8 +206,7 @@ class LibraryFree:
         data = (json.dumps(report, indent=1, sort_keys=True) + "\n").encode()
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         Path(path).write_bytes(data)
-        self.log_sha256 = hashlib.sha256(data).hexdigest()
-        return self.log_sha256
+        return hashlib.sha256(data).hexdigest()
 
 
 def _dispatch(event, args):

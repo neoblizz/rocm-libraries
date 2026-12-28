@@ -427,11 +427,13 @@ def build_all(
         result["detail"] = "; ".join(failed)[:2000]
     result["verdict"] = verdict(result)  # sealed by the freeze; the published one follows it
     record = out_dir / "zero-shot-job.json"
-    record.write_text(json.dumps(result, indent=1, default=str) + "\n")
+    data = (json.dumps(result, indent=1, default=str) + "\n").encode()
+    record.write_bytes(data)
     if any(row["logic_file"] for row in rows):
-        # The last step, so it cannot be skipped: the freeze hashes the record written above.
+        # The last step, so it cannot be skipped: the freeze seals the sha256 of these bytes.
         try:
-            result["freeze"] = freeze_module.freeze(out_dir, result)
+            sealed = hashlib.sha256(data).hexdigest()
+            result["freeze"] = freeze_module.freeze(out_dir, result, sealed)
         except freeze_module.FreezeError as error:
             result["freeze"] = {"status": "refused", "reason": str(error)}
             record.write_text(json.dumps(result, indent=1, default=str) + "\n")
