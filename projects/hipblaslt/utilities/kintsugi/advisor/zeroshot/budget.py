@@ -94,19 +94,15 @@ def _memory_mb(environ):
     return min(found) if found else None
 
 
-def detect(limit=None, *, environ=None):
-    """The CPU budget of this process and what bounds it.
+def settings(limit=None, *, environ=None):
+    """The operator's settings, checked: ``(CPU limit, MB of memory per worker)``.
 
-    ``cpus`` is the smallest of: the CPUs the process may use; the CPUs Slurm allocated to its
-    task, else to the job on this node; the operator's limit (``limit`` and ``LIMIT_VARIABLE``);
-    and the workers that fit in memory at ``worker_memory_mb`` each (``WORKER_MEMORY_VARIABLE``,
-    else ``WORKER_MEMORY_MB``). ``bound_by`` names the first of those that sets it.
+    The limit is the smaller of ``limit`` and ``LIMIT_VARIABLE``, None if neither is set; the
+    memory is ``WORKER_MEMORY_VARIABLE``, else ``WORKER_MEMORY_MB``. ValueError names a
+    setting that is not a positive integer.
     """
     environ = os.environ if environ is None else environ
-    worker_mb = _positive(environ.get(WORKER_MEMORY_VARIABLE), WORKER_MEMORY_VARIABLE)
-    worker_mb = worker_mb or WORKER_MEMORY_MB
-    memory = _memory_mb(environ)
-    operator = [
+    stated = [
         value
         for value in (
             _positive(limit or None, "the worker limit"),
@@ -114,10 +110,24 @@ def detect(limit=None, *, environ=None):
         )
         if value
     ]
+    worker_mb = _positive(environ.get(WORKER_MEMORY_VARIABLE), WORKER_MEMORY_VARIABLE)
+    return (min(stated) if stated else None), worker_mb or WORKER_MEMORY_MB
+
+
+def detect(limit=None, *, environ=None):
+    """The CPU budget of this process and what bounds it.
+
+    ``cpus`` is the smallest of: the CPUs the process may use; the CPUs Slurm allocated to its
+    task, else to the job on this node; the operator's limit; and the workers that fit in
+    memory (see ``settings`` for both). ``bound_by`` names the first of those that sets it.
+    """
+    environ = os.environ if environ is None else environ
+    operator, worker_mb = settings(limit, environ=environ)
+    memory = _memory_mb(environ)
     limits = {
         "available": _available(),
         "slurm": _slurm(environ, "SLURM_CPUS_PER_TASK", "SLURM_CPUS_ON_NODE"),
-        "operator": min(operator) if operator else None,
+        "operator": operator,
         "memory": None if memory is None else max(1, memory // worker_mb),
     }
     bound_by = min((name for name in limits if limits[name] is not None), key=limits.get)
@@ -209,12 +219,13 @@ class _Claim:
 class Budget:
     """The CPU slots of one process, shared by everything it runs at once.
 
-    Nothing is detected until the first use. ``limit`` is the operator's (see ``detect``).
-    A free slot goes to the waiting build that holds the fewest; among equals, to the one
-    that asked first.
+    ``limit`` is the operator's (``settings``, which raises ValueError here for a bad one);
+    the CPUs and the memory are detected at the first use. A free slot goes to the waiting
+    build that holds the fewest; among equals, to the one that asked first.
     """
 
     def __init__(self, limit=None):
+        settings(limit)
         self._limit = limit
         self._lock = threading.Lock()
         self._record = None

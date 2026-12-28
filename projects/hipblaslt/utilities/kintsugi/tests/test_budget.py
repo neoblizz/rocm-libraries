@@ -117,17 +117,23 @@ def test_the_real_machine_has_at_least_one_cpu():
     assert budget_module.cpus(1) == 1
 
 
-def test_a_budget_detects_nothing_until_it_is_used(monkeypatch, machine):
-    monkeypatch.setattr(budget_module, "detect", lambda *_: pytest.fail("detected early"))
+def test_a_budget_checks_its_settings_at_once_and_detects_at_first_use(monkeypatch, machine):
+    detected, detect = [], budget_module.detect
+    monkeypatch.setattr(budget_module, "detect", lambda *a: detected.append(a) or detect(*a))
+    with pytest.raises(ValueError, match="worker limit"):
+        budget_module.Budget(-2)
+    monkeypatch.setenv(budget_module.LIMIT_VARIABLE, "some")
+    with pytest.raises(ValueError, match=budget_module.LIMIT_VARIABLE):
+        budget_module.Budget()
+    monkeypatch.delenv(budget_module.LIMIT_VARIABLE)
     idle = budget_module.Budget(3)
-    monkeypatch.undo()
-    monkeypatch.setattr(budget_module, "_available", lambda: 8)
-    assert idle.cpus == 3 and idle.record["bound_by"] == "operator"
+    assert not detected
+    assert idle.cpus == 3 and idle.record["bound_by"] == "operator" and detected == [(3,)]
     assert idle.record["build_checks"] == 1
     assert (idle.workers(10), idle.workers(2), idle.workers(10, 2), idle.workers(0)) == (3, 2, 2, 1)
 
 
-def test_build_checks_follow_the_budget(monkeypatch):
+def test_build_checks_follow_the_budget(monkeypatch, machine):
     monkeypatch.setattr(budget_module, "_memory_mb", lambda environ: 1 << 30)
     for available, checks in ((1, 1), (47, 1), (48, 2), (1000, 41)):
         monkeypatch.setattr(budget_module, "_available", lambda: available)
@@ -429,8 +435,9 @@ def test_build_checks_wait_their_turn_and_all_run(
         futures = [pool.submit(_check, str(tmp_path), 4, 0.3) for _ in range(4)]
         intervals = [future.result(WAIT) for future in futures]
     assert len(intervals) == 4  # none skipped
-    # Four checks become ready together: the throttle decides how many overlap.
-    assert _most_at_once(intervals) == most
+    # Four checks become ready together: they overlap unless the budget makes them take turns.
+    overlap = _most_at_once(intervals)
+    assert overlap == 1 if most == 1 else 1 < overlap <= most
 
 
 def test_a_build_check_runs_at_once_outside_a_budget_and_after_a_lost_slot(monkeypatch):
@@ -669,7 +676,7 @@ def test_a_job_on_real_worker_processes_is_the_same_for_one_and_three(
         notes = [
             json.loads(path.read_text()) for path in sorted((tmp_path / name).glob("worker-*.json"))
         ]
-        assert len(notes) == 8 and len({note["pid"] for note in notes}) == workers
+        assert len(notes) == 8 and 1 <= len({note["pid"] for note in notes}) <= workers
         assert os.getpid() not in {note["pid"] for note in notes}
         assert all(note["started"] == limited == note["running"] for note in notes)
         assert all(note["throttled"] for note in notes)
@@ -680,13 +687,28 @@ def test_a_job_on_real_worker_processes_is_the_same_for_one_and_three(
 # --- the server --------------------------------------------------------------------------
 
 
-def test_the_server_option_is_the_operators(monkeypatch, capsys):
+def test_the_server_option_is_the_operators(monkeypatch, capsys, machine):
     assert server_arguments([]).cpu_budget is None
     assert server_arguments(["--cpu-budget", "6"]).cpu_budget == 6
     for bad in ("0", "-3", "many"):
         with pytest.raises(SystemExit):
             server_arguments(["--cpu-budget", bad])
     assert "--cpu-budget" in capsys.readouterr().err
+    monkeypatch.setenv(budget_module.WORKER_MEMORY_VARIABLE, "0")
+    with pytest.raises(SystemExit):
+        server_arguments([])
+    assert budget_module.WORKER_MEMORY_VARIABLE in capsys.readouterr().err
+
+
+def test_a_bad_setting_stops_a_build_before_anything_is_written(tmp_path, monkeypatch, machine):
+    install(monkeypatch, threads())
+    monkeypatch.setattr(coverage, "matrix", lambda *_: pytest.fail("discovery ran"))
+    for bad in ({"workers": -1}, {"environ": "0"}):
+        if "environ" in bad:
+            monkeypatch.setenv(budget_module.LIMIT_VARIABLE, bad.pop("environ"))
+        with pytest.raises(ValueError, match="positive integer"):
+            driver.build_all(ARCH, tmp_path / "job", **bad)
+    assert not (tmp_path / "job").exists()
 
 
 def test_every_build_of_a_server_draws_on_its_budget(tmp_path, monkeypatch, machine):

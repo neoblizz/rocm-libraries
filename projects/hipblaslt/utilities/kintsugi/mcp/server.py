@@ -426,6 +426,12 @@ def arguments(argv):
     options = parser.parse_args(argv)
     if options.cpu_budget is not None and options.cpu_budget < 1:
         parser.error("--cpu-budget must be a positive integer")
+    from ..advisor.zeroshot import budget
+
+    try:
+        budget.settings(options.cpu_budget)
+    except ValueError as error:
+        parser.error(str(error))
     if options.require_masks is None:
         options.require_masks = options.library_free
     if options.require_masks:

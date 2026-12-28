@@ -278,6 +278,7 @@ def build_all(
     recorded in the job with the scope's types before the freeze seals it.
     """
     started = time.monotonic()
+    budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
     settings = always_on_module.parse(always_on)
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -302,7 +303,6 @@ def build_all(
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     ]
-    budget = budget or budget_module.Budget(workers)
     workers = budget.workers(len(tasks), workers)
     progress(
         f"zero-shot: {len(served)} problem types, {len(tasks)} (type, layout) libraries "
