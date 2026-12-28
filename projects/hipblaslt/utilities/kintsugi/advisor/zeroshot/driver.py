@@ -515,7 +515,8 @@ def build_all(
         probed = coverage.variant_rows(arch, progress, workers or (os.cpu_count() or 2) // 3)
         form_tasks, served_by = coverage.plan_forms(probed, selection, in_scope)
         tasks += form_tasks
-    workers = budget.workers(len(tasks) + len(mx_tasks), workers)
+    count = len(tasks) + len(mx_tasks)
+    workers = budget.workers(count, workers)
     progress(
         f"zero-shot: {len(served)} problem types, {count} libraries "
         f"({len(mx_tasks)} of MX cases) "

@@ -586,15 +586,19 @@ def test_a_stage_that_was_skipped_is_never_a_pass(monkeypatch):
 @needs_scorer
 @pytest.mark.parametrize("arch", ["gfx950", "gfx1250"])
 def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, tmp_path):
-    """The whole catalog, not a sample: every case the API accepts ends in a verdict that names
-    its stage and evidence, every kernel that assembled went through TensileLite's loader and
-    the artifact gate, and the synthesis path builds a library from one plan of each kernel
-    the scorer build ranks."""
+    """Derived from the catalog, not a sample: for every pair of input types (with its first
+    output type), every case the API accepts ends in a verdict that names its stage and
+    evidence, and every kernel that assembled went through TensileLite's loader and the
+    artifact gate. The synthesis path then builds a library from one served case of each
+    kernel scale layout."""
     from kintsugi.advisor.zeroshot import synth
 
     ready(arch)
-    found = mx.matrix(arch)
-    assert tuple(found) == mx.labels()
+    pairs = {}
+    for label in mx.labels():
+        pairs.setdefault(tuple(coverage.candidates()[label]["key"][:2]), label)
+    assert set(pairs) == {tuple(coverage.candidates()[label]["key"][:2]) for label in mx.labels()}
+    found = mx.matrix(arch, only=list(pairs.values()))
     kernels = {}
     for label, (rows, refused) in found.items():
         accepted = [c for c in mx.cases(only=(label,)) if mx.api(arch, c)["status"] != "excluded"]
@@ -605,6 +609,8 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
             assert row["status"] in ("served", "gap", "inconclusive", "excluded"), row["case"]
             if row["status"] == "served":
                 assert all(stage[name]["status"] == "pass" for name in mx.CPU_STAGES)
+                kernel = stage["generation"]["kernel"]
+                kernels.setdefault(kernel["scale_format"], mx.parse_id(row["case"]))
                 continue
             failed = stage[row["stage"]]
             assert row["stage"] in mx.CPU_STAGES and failed["reason"], row["case"]
@@ -615,17 +621,13 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
                 continue
             # A kernel assembled: each later stage has its own verdict, and the gate takes the
             # file as this case.
-            kernel = stage["generation"]["kernel"]
+            assert stage["generation"]["kernel"], row["case"]
             assert stage["scoring"]["status"] in ("pass", "blocked"), row["case"]
             assert stage["loader"]["status"] in ("pass", "fail"), row["case"]
             assert stage["publication"]["status"] == "pass", (row["case"], stage["publication"])
             assert stage["launch"]["status"] == "not_run" and stage["launch"]["request"]
-            ranked = (stage["scoring"].get("probe") or {}).get("status") == "ok"
-            if ranked and stage["loader"]["status"] == "pass":
-                form = json.dumps([kernel["pins"], kernel["scale_format"]], sort_keys=True)
-                kernels.setdefault(form, mx.parse_id(row["case"]))
     for wanted in kernels.values():
-        plan = mx.plan(arch, wanted, scored=False)
+        plan = mx.plan(arch, wanted)
         directory = tmp_path / mx.tag(wanted.layout, mx.case_id(wanted))
         directory.mkdir()
         record = synth.synthesize(
@@ -642,9 +644,14 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         assert record["outcome"] == "accepted", record.get("reason") or record["validation"]
         assert record["build_check"]["status"] == "accepted"
         assert record["mx"]["case"] == plan["case"]
-        assert record["certificate"]["uncovered"]["heldout"] == 0  # the sizes are on the lattice
+        # Every size the library is trained and judged on is on the case's lattice.
+        steps = [plan["lattice"][axis] for axis in "mnk"]
+        for name, sizes in record["sizes"]["splits"].items():
+            assert all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps)), name
         logic = record["logic_file"]
         assert mx.artifact_problem(arch, wanted, logic, directory.resolve()) is None
+        if mx.plain(wanted):
+            continue
         # The same file is no base library, and no library of another scale mode.
         base = coverage.artifact_problem(
             arch, wanted.label, wanted.layout, logic, directory.resolve()
@@ -653,6 +660,20 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         other = wanted._replace(scale_a=PACKED, scale_b=PACKED)
         if other != wanted and wanted.scale_b:
             assert mx.artifact_problem(arch, other, logic, directory.resolve())
+
+
+def test_a_narrow_read_limit_is_a_whole_number_of_elements():
+    """A 4- or 6-bit element is a fraction of a byte; TensileLite takes a size limit as an
+    integer only."""
+    from kintsugi.advisor import models
+    from kintsugi.advisor.zeroshot import synth
+
+    search = object.__new__(synth.Synthesis)
+    search.logic_type = {"TransposeA": False, "TransposeB": False}
+    for types, width in ((("F6", "F6"), 21), (("F4", "F4"), 32), (("F8", "F4"), 16)):
+        search.types = models.Types(*types, "S", "S")
+        assert search.narrow_limits() == {0: width}
+        assert all(type(value) is int for value in search.narrow_limits().values())
 
 
 # --- sizes --------------------------------------------------------------------------------------

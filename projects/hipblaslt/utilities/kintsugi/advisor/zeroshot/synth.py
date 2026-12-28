@@ -674,11 +674,11 @@ class Synthesis:
         exist to serve M or N of 1 (LeadingFree0/1SizesGreaterOrEqual), so they carry
         AssertAnySizeLessThan on the leading free sizes at the 16-byte vector width.
         """
-        width = max(
-            1,
-            16
-            // max(models.TYPE_BYTES.get(self.types.a, 2), models.TYPE_BYTES.get(self.types.b, 2)),
+        # A whole number of elements: a 4- or 6-bit type takes a fraction of a byte.
+        element = max(
+            models.TYPE_BYTES.get(self.types.a, 2), models.TYPE_BYTES.get(self.types.b, 2)
         )
+        width = max(1, int(16 // element))
         trans_a = bool(self.logic_type.get("TransposeA"))
         trans_b = bool(self.logic_type.get("TransposeB"))
         leading = [index for index, lead in ((0, not trans_a), (1, trans_b)) if lead] or [0, 1]
