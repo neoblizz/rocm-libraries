@@ -750,10 +750,12 @@ def test_a_worker_that_dies_in_a_build_check_frees_the_slot(machine, tmp_path):
     assert started <= ended <= later[0]
 
 
-def test_a_build_check_runs_at_once_in_a_process_no_budget_started():
-    assert budget_module._WORKER["build_checks"] is None
+def test_a_build_check_runs_at_once_in_a_process_no_budget_started(monkeypatch):
+    monkeypatch.setitem(budget_module._WORKER, "build_checks", None)
+    ran = []
     with budget_module.build_check_slot():
-        pass
+        ran.append(True)
+    assert ran
 
 
 def test_the_logic_check_holds_a_build_check_slot_while_it_runs(monkeypatch, tmp_path):

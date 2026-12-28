@@ -122,7 +122,17 @@ def test_instruction_lookup_includes_bf16_1k_mfma():
 
 
 # Zero-shot modules that name no GPU architecture.
-ARCH_NEUTRAL = ("always_on", "budget", "coverage", "driver", "guard", "oracle", "select", "shapes")
+ARCH_NEUTRAL = (
+    "always_on",
+    "budget",
+    "coverage",
+    "driver",
+    "guard",
+    "helpers",
+    "oracle",
+    "select",
+    "shapes",
+)
 
 
 @pytest.mark.parametrize("name", ARCH_NEUTRAL)

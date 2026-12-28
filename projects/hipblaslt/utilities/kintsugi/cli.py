@@ -470,7 +470,7 @@ def _checked_reports(paths):
 def _forecast(plan, args, logic, compute_units):
     """Ask the scorer about the structural edits. Without a scorer the plan says it was not asked."""
     scorer = scoring.OrigamiScorer(
-        args.scorer, args.backend, scoring._checkout(Path(logic).resolve().parent)
+        args.scorer, args.backend, scoring.checkout(Path(logic).resolve().parent)
     )
     try:
         structure.score(plan, scorer, compute_units)

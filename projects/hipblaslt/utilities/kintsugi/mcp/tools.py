@@ -425,7 +425,13 @@ TOOLS = [
         "(documented, owner-instruction, inferred). Each template must bind what its step is "
         "about (for timing the case, initialization, library and every execution setting). "
         "Plans a timing entry on both sides for every challenge case of every covered (type, "
-        "layout), with identical options, a UID capture and the library-load proof. It plans "
+        "layout), with identical options, a UID capture and the library-load proof. Also "
+        "times each frozen library under the run-time conditions it admits (beta, bias types, "
+        "activations, padded leading dimensions and strides, batch layout, alpha source, C and D "
+        "together or apart) from the methodology's conditions entries. The request each "
+        "rendered command states is derived from it: a condition the methodology does not "
+        "state, or a base case that is not the client's default request, makes the plan "
+        "diagnostic (diagnostic_reasons). Records the size model's request assumptions. It plans "
         "no correctness test: a configuration TensileLite accepts is taken as valid. Needs "
         "kintsugi_challenge_sizes first. An incomplete freeze gets only a "
         "diagnostic plan, with acknowledge equal to its verdict reasons. Nothing runs on a GPU; "
@@ -446,8 +452,9 @@ TOOLS = [
                     "maxLength": 4096,
                     "description": "An external evaluation dataset inside the work directory or "
                     "an --evaluation-root, registered after the freeze with its sha256 and "
-                    "whether every guard of the synthesis refused it. Registered only: none of "
-                    "its cases is planned or checked. A file this server is denied is "
+                    "whether every guard of the synthesis refused it. None of its cases is "
+                    "planned; its rows are read once to count those outside the planned cases "
+                    "and outside the recorded sampling domain. A file this server is denied is "
                     "registered with the evaluation CLI instead",
                 },
                 "acknowledge": {"type": "array", "items": {"type": "string"}, "maxItems": 1000},
@@ -469,8 +476,11 @@ TOOLS = [
         "every ingest against the plan and the freeze; writes evaluation/results.json "
         "(evaluation only; synthesis never reads it). One result per planned step, no "
         "unplanned ones; the executed options equal the plan's; every zero-shot timing row "
-        "names a launched UID of that library; a positive time on both sides; the library-load "
-        "proof; and a CPU replay of the runtime's Origami dispatch over every planned case. "
+        "names a launched UID of that library and every baseline row a UID that is no frozen "
+        "kernel; a positive time on both sides; the library-load "
+        "proof; and a CPU replay of the runtime's Origami dispatch over every planned case, "
+        "under the request its command states. The baseline's dispatch has no replay yet, so "
+        "baseline_parity is unavailable and the results incomplete for that reason. "
         "Any gap is a named reason. The latest ingest is the one evaluated; earlier ones stay "
         "stored and listed. Rows must carry freeze_digest and plan_sha256.",
         "inputSchema": {
@@ -499,7 +509,8 @@ TOOLS = [
         "title": "Advisory promotion check",
         "description": "Whether a frozen zero-shot job is eligible for promotion: freeze, "
         "verdict, coverage, external audit, plan (non-diagnostic, bar pre-registered, unchanged "
-        "since it was issued), validated bench flags, results, parity, each criterion of the bar "
+        "since it was issued, every planned run-time condition timed), validated bench flags, "
+        "results, parity, baseline parity, each criterion of the bar "
         "on the measurements, runtime profile and any registered dataset's isolation, each "
         "pass, fail or unavailable (unavailable is not a pass). Every check is re-derived from "
         "the freeze, the plan and the stored ingests. Changes nothing and installs nothing.",
@@ -1298,6 +1309,7 @@ class Handlers:
                 deny=deny,
                 budget=getattr(self.server, "budget", None),
                 progress=job.progress,
+                cancelled=job.cancelled.is_set,
                 types=labels,
                 always_on=settings,
                 session=getattr(self.server, "provenance", None),
@@ -1443,6 +1455,12 @@ class Handlers:
             "counts": {"timing": len(document["steps"]["timing"])},
             "dataset": document["dataset"],
             "gates": document["gates"] and document["gates"]["sha256"],
+            "diagnostic_reasons": document["diagnostic_reasons"],
+            "conditions": document["conditions"].get("counts")
+            or {"status": document["conditions"].get("status")},
+            "request_assumptions": [
+                item["name"] for item in document["request_assumptions"]["assumptions"]
+            ],
         }
 
     def record_evaluation(self, arguments, listener=None):

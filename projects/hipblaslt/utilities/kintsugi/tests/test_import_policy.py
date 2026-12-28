@@ -22,6 +22,7 @@ ROOTS = {"kintsugi": UTILITIES, "tensilelite": TENSILELITE}
 
 # TensileLite modules outside tensilelite.Kintsugi that utilities/kintsugi imports.
 INTERNAL_MODULES = {
+    "tensilelite.Activation",
     "tensilelite.BenchmarkProblems",
     "tensilelite.BenchmarkStructs",
     "tensilelite.Common.Architectures",
@@ -50,8 +51,6 @@ PRIVATE_NAMES = {
         "tensilelite.Kintsugi.logic_loader._toolchain",
         "tensilelite.Kintsugi.space.config._generator_state",
         "tensilelite.Kintsugi.space.config._rejections",
-        "tensilelite.Kintsugi.space.evidence._finite",
-        "tensilelite.Kintsugi.space.evidence._query_section",
         "tensilelite.SolutionStructs.Problem._HPATypes",
         "tensilelite.SolutionStructs.Problem._defaultProblemType",
         "tensilelite.SolutionStructs.Problem._validGEMMTypes",
