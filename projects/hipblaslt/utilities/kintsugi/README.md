@@ -809,7 +809,7 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 
 | Schema | Contents |
 | --- | --- |
-| `kintsugi.type-coverage/2` | Coverage summary by type and layout, plus the job gate when requested |
+| `kintsugi.type-coverage/3` | Coverage summary by type and layout, the forms counted per class, plus the job gate when requested |
 | `kintsugi.coverage-cache/2` | Cached matrix or variant rows with their key and digest (`--coverage-cache`) |
 | `kintsugi.zero-shot/1` | One library's search and size counts, with kernels, certificate and logic path when available |
 | `kintsugi.zero-shot-job/3` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1` and `kintsugi.zero-shot-job/2` |
