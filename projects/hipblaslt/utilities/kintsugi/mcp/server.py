@@ -66,11 +66,13 @@ class Server:
         default_wait=50.0,
         library_free=False,
         always_on=None,
+        cpu_budget=None,
         evaluation_roots=(),
         evaluation_methodology=None,
         evaluation_overrides=None,
     ):
         from ..advisor.zeroshot.always_on import parse
+        from ..advisor.zeroshot.budget import Budget
 
         self.always_on = parse(always_on)  # every zero-shot build of the session carries it
         if self.always_on and not library_free:
@@ -81,6 +83,7 @@ class Server:
         self.bench = bench
         self.default_wait = default_wait
         self.jobs = Jobs(self.work_dir)
+        self.budget = Budget(cpu_budget)  # the CPU slots every zero-shot build here shares
         self.handlers = Handlers(self)
         self.output = None
         self.write_lock = threading.Lock()
@@ -431,6 +434,14 @@ def arguments(argv):
         '\'{"in_process": {"StreamK": 3}, "post_selection": "shipped"}\'',
     )
     parser.add_argument(
+        "--cpu-budget",
+        type=int,
+        metavar="N",
+        help="the most CPUs the zero-shot builds of this server use together, one per library "
+        "being synthesized (default: KINTSUGI_CPU_BUDGET, else every CPU the process may use, "
+        "within its Slurm allocation and its memory); tool calls cannot change it",
+    )
+    parser.add_argument(
         "--require-masks",
         action=argparse.BooleanOptionalAction,
         default=None,
@@ -487,6 +498,14 @@ def arguments(argv):
                 f"{', '.join(unmasked)} must be -1 for a library-free server (synthesis is "
                 "CPU-only); set them, or pass --no-require-masks"
             )
+    if options.cpu_budget is not None and options.cpu_budget < 1:
+        parser.error("--cpu-budget must be a positive integer")
+    from ..advisor.zeroshot import budget
+
+    try:
+        budget.settings(options.cpu_budget)
+    except ValueError as error:
+        parser.error(str(error))
     if options.always_on:
         from ..advisor.zeroshot.always_on import AlwaysOnError, parse
 
@@ -501,6 +520,11 @@ def arguments(argv):
 
 def main(argv=None):
     options = arguments(sys.argv[1:] if argv is None else argv)
+    if options.library_free:
+        from ..advisor.zeroshot import budget
+
+        # A synthesis server: its workers and the tools it starts inherit one thread each.
+        budget.limit_threads()
     # The protocol owns file descriptor 1. Point it, and Python's stdout, at stderr so that a
     # diagnostic printed by the generator or a native module cannot corrupt a message.
     protocol = os.fdopen(os.dup(sys.stdout.fileno()), "wb", buffering=0)
@@ -516,6 +540,7 @@ def main(argv=None):
         default_wait=options.wait,
         library_free=options.library_free,
         always_on=options.always_on,
+        cpu_budget=options.cpu_budget,
         evaluation_roots=[root.resolve() for root in options.evaluation_root],
     )
 

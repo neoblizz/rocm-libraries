@@ -1387,6 +1387,7 @@ class Handlers:
                 request.arch,
                 directory,
                 deny=deny,
+                budget=getattr(self.server, "budget", None),
                 progress=job.progress,
                 cancelled=job.cancelled.is_set,
                 types=labels,

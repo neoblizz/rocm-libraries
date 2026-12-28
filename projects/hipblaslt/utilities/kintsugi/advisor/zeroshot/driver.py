@@ -22,6 +22,7 @@ from ..jobs import Cancelled
 from ..models import request_assumptions
 from . import always_on as always_on_module
 from . import attest as attest_module
+from . import budget as budget_module
 from . import coverage
 from . import freeze as freeze_module
 from . import guard as guard_module
@@ -380,6 +381,17 @@ def _withdraw_unreported(out_dir, quarantine, records):
             path.rename(quarantine / "__".join(relative.parts))
 
 
+def _expected_cost(served):
+    """The order key that starts the libraries expected to take longest first: those of
+    matrix-instruction kernels, which a (type, layout) the scorer models gets."""
+    modelled = {
+        (row["type"], layout): bool(found.get("origami_scoreable"))
+        for row in served
+        for layout, found in row["layouts"].items()
+    }
+    return lambda task: modelled.get(tuple(task[:2]), False)
+
+
 def build_all(
     arch,
     out_dir,
@@ -389,6 +401,7 @@ def build_all(
     helpers=0,
     cancelled=None,
     progress=print,
+    budget=None,
     options=None,
     types=None,
     always_on=None,
@@ -400,6 +413,11 @@ def build_all(
     variants=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
+
+    A library starts when ``budget`` (a ``budget.Budget``, shared by the builds of one process;
+    made from ``workers`` if omitted) has a free CPU slot, the longest first, in a worker
+    process of its own. ``workers`` is the most this build runs at once. Neither changes a
+    library's record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
@@ -428,6 +446,7 @@ def build_all(
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     search = search_configuration(options)
+    budget = budget or budget_module.Budget(workers)  # ValueError before discovery starts
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
@@ -457,7 +476,7 @@ def build_all(
         probed = coverage.variant_rows(arch, progress, workers or (os.cpu_count() or 2) // 3)
         form_tasks, served_by = coverage.plan_forms(probed, selection, in_scope)
         tasks += form_tasks
-    workers = workers or max(1, min(len(tasks), (os.cpu_count() or 2) // 3))
+    workers = budget.workers(len(tasks), workers)
     progress(
         f"zero-shot: {len(served)} problem types, {len(tasks)} (type, layout) libraries "
         f"on {workers} worker processes: " + ", ".join(v["type"] for v in served)
@@ -466,15 +485,19 @@ def build_all(
     records = []
     context = multiprocessing.get_context("spawn")
     stop = context.Event()
-    start = {"initializer": _start_worker, "initargs": (stop,)}
+    start = {
+        "initializer": _start_worker,
+        "initargs": (stop, budget_module.start_worker, budget.pool_options()["initargs"]),
+    }
     # What each worker is given; the job's recorded options hold the search settings only.
     dispatch = dict(options, helpers=helpers) if helpers else options
 
     def run(batch):
-        executor = ProcessPoolExecutor(max_workers=workers, mp_context=context, **start)
-        with executor as pool, _relay(cancelled, stop):
+        with budget.gate(
+            lambda: ProcessPoolExecutor(max_workers=1, mp_context=context, **start), workers
+        ) as pool, _relay(cancelled, stop):
             futures = {}
-            for label, layout in batch:
+            for label, layout in budget_module.longest_first(batch, _expected_cost(served)):
                 mine = dispatch
                 if coverage.base(label) != label:
                     mine = dict(dispatch, form=coverage.task_form(probed, label, layout))
@@ -622,6 +645,7 @@ def build_all(
         "provenance": provenance,
         "request_assumptions": request_assumptions(),
         "workers": workers,
+        "cpu_budget": budget.record,
         "elapsed_s": round(time.monotonic() - started, 2),
     }
     if request is not None:
@@ -689,6 +713,7 @@ def main(argv=None):
         + ", ".join(always_on_module.PATTERNS),
     )
     args = parser.parse_args(argv)
+    budget_module.limit_threads()  # this process and every worker and tool it starts
     out = Path(args.out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")

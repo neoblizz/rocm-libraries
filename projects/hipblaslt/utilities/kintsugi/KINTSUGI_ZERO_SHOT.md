@@ -167,6 +167,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `launch.py` | The host's launch-grid task predicate in the dispatch replay, under the handle's summation-order policy |
 | `select.py` | `saturate`, `refine`, `minimum_cover`, `online_bound`/`certificate`, `stats`, `meets`, `certificate_verdict` |
 | `driver.py` | Served types, the process pool, guard per worker, audit-gated withdrawal, the coverage gate, the job record |
+| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns |
 | `guard.py` | `LibraryFree` PEP 578 audit hook; `audit_trace` for an external strace log |
 
 Other components:
@@ -1499,8 +1500,34 @@ as much as round 0.
      are counted as `unparsed`. A dataset that cannot be read is refused; one above 64 MiB is
      registered without counts and the plan says so.
 
-**Workers.** `min(tasks, cpu_count // 3)` spawn-context processes, 8 on the build workstation. Each one
-imports fresh and installs its own guard.
+**Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
+Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
+outnumber the slots and a worker that dies fails its own library only.
+
+- **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
+  of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
+  server, `--workers` on the driver CLI, `KINTSUGI_CPU_BUDGET`) and by memory at 512 MB per worker
+  (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds).
+  Memory is the smallest of the machine's, the cgroup's limit (a container, a Slurm step) and Slurm's
+  `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU`. The parent keeps 8 descriptors open per live worker, so
+  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`).
+- **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
+  others (recorded medians: 937 s against 468 s per library), each group in planned order. The job lists
+  them in planned order. Builds running at once in one server share the slots: a free slot goes to the
+  build that holds the fewest, and among equals to the one served least recently.
+- **Threads.** A library-free server and the driver CLI set one thread for OpenMP, OpenBLAS, MKL, BLIS,
+  vecLib and numexpr in their own environment at start, so every worker and tool they start inherits it;
+  a worker sets it again before it imports the generator. `build_all` itself never changes the caller's
+  environment. The minimum-cover solves pass `threads=1` to HiGHS, which otherwise starts a thread for
+  every other CPU of the machine.
+- **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
+  a time per 24 CPUs of the budget. A check waits for its turn as long as it takes and none is skipped;
+  the slot of a worker that died is free at once (a byte-range lock the kernel releases).
+- **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
+  changes a library: the same request gives the same records for any number of slots.
+
+The runs in the table below used the earlier rule, `min(tasks, cpu_count // 3)`: 8 workers on the build
+workstation.
 
 | Run | Libraries | Outer MCP job time | Driver time | Per library |
 |---|---:|---:|---:|---|
@@ -2378,7 +2405,7 @@ re-run (the omitted path is code-identical).
 ### 9.1 Server
 
 ```
-python3 -P -m kintsugi.mcp --work-dir DIR [--logic-root P] [--bench P] [--wait 50] [--library-free]
+python3 -P -m kintsugi.mcp --work-dir DIR [--logic-root P] [--bench P] [--wait 50] [--library-free] [--cpu-budget N]
                             [--always-on JSON] [--[no-]require-masks] [--coverage-cache DIR]
                             [--evaluation-root DIR]... [--evaluation-methodology FILE]
                             [--evaluation-overrides FILE]
@@ -2394,6 +2421,7 @@ python3 -P -m kintsugi.mcp --work-dir DIR [--logic-root P] [--bench P] [--wait 5
 | `--library-free` | `KINTSUGI_LIBRARY_FREE` (non-empty, not `0`) | off |
 | `--always-on JSON` | — | none; needs `--library-free` (§8.1) |
 | `--require-masks` | — | on with `--library-free`: refuse to start unless `HIP_`, `ROCR_` and `CUDA_VISIBLE_DEVICES` are `-1` |
+| `--cpu-budget N` | `KINTSUGI_CPU_BUDGET` | every CPU the process may use, within its Slurm allocation and memory (§3.11, Workers) |
 | `--coverage-cache DIR` | `KINTSUGI_COVERAGE_CACHE` | no cache |
 | `--evaluation-root DIR` (repeatable) | `KINTSUGI_EVALUATION_ROOT` (`:`-separated) | none: the evaluation tools read results and datasets only inside the work dir |
 | `--evaluation-methodology FILE` | `KINTSUGI_EVALUATION_METHODOLOGY` | the shipped default methodology (§5.4). One JSON object; a library-free server reads it under its deny rules, inside the session audit |
