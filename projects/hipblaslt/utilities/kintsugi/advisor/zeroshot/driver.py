@@ -178,6 +178,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 "layout": layout,
                 "outcome": "failed",
                 "error": f"{type(error).__name__}: {error}"[:2000],
+                **getattr(error, "partial_record", {}),
             }
     record["library_free_audit"] = {
         "file": str(audit_path),

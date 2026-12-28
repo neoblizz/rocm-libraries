@@ -13,7 +13,7 @@ import time
 
 import numpy as np
 from kintsugi.advisor.zeroshot import oracle as oracle_module
-from kintsugi.advisor.zeroshot import score_helpers, synth
+from kintsugi.advisor.zeroshot import synth
 
 DIE, BOOM = 97, 98  # tiles that kill a helper and raise in one
 
@@ -57,38 +57,62 @@ class StubScorer:
         return out, reasons
 
 
-class StubSynthesis(synth.Synthesis):
-    """A synthesis with only what scoring and the fallback selection read: no generator."""
+class ElsewhereScorer(StubScorer):
+    """A scorer that a helper process loads from another module file than its library does."""
 
-    def __init__(self, pool=None):
+    @property
+    def module_path(self):
+        return "another build" if in_helper() else StubScorer.module_path
+
+
+class StubSynthesis(synth.Synthesis):
+    """A synthesis with only what scoring and the fallback selection read: no generator.
+
+    ``_utility`` is the real one; ``_score`` has its shape on the stub scorer.
+    """
+
+    def __init__(self, pool=None, scorer=StubScorer):
         self.arch, self.mode, self.logic_type = "stub", "mi", {"Type": "stub"}
         self.types = self.device = self.roofline = None
-        self.scorer = StubScorer(self.arch, self.logic_type)
+        self.launch = {"kernel_sizes": {"refused": 0, "launch_refused": 0}}
+        self.scorer = scorer(self.arch, self.logic_type)
         self.refusals = {"refused before scoring": 2}
+        self.observed = {}
         self.helpers = pool
 
-    def _utility(self, certificates, shapes):
-        """The shape of ``Synthesis._utility`` on the stub scorer."""
-        if score_helpers.split(self, certificates, shapes):
-            return score_helpers.utility(self, "_utility", certificates, shapes)
+    def _score(self, certificates, shapes):
         solutions = [self._stored(item) for item in certificates]
-        admitted = np.array(
-            [[(s["Tile"] + shape["n"]) % 4 != 0 for shape in shapes] for s in solutions], dtype=bool
-        )
+        shape = (len(solutions), len(shapes))
+        tiles = np.array([s["Tile"] for s in solutions])[:, None]
+        admitted = (tiles + np.array([s["n"] for s in shapes])[None, :]) % 4 != 0
+        refused = (tiles + np.array([s["m"] for s in shapes])[None, :]) % 9 == 0
+        launchable = admitted & ~refused
         latency, reasons = self.scorer.matrix(solutions, shapes, require_known=True)
-        for why, count in reasons.items():
-            self.refusals[f"origami: {why}"] = self.refusals.get(f"origami: {why}", 0) + count
-        ideal = np.array([shape["ideal_us"] for shape in shapes])
-        utility = np.where(admitted & np.isfinite(latency), ideal[None, :] / latency, 0.0)
-        return latency, admitted, utility
+        launched = {"refused": int((admitted & refused).sum()), "launch_refused": 0}
+        ideal = np.array([s["ideal_us"] for s in shapes])
+        utility = np.where(launchable & np.isfinite(latency), ideal[None, :] / latency, 0.0)
+        assert admitted.shape == shape
+        return (latency, admitted, utility, launchable), (reasons, launched)
 
-    def _keeps(self, certificates, shapes):
-        """A scoring method that also leaves an array of the request on its synthesis."""
-        if score_helpers.split(self, certificates, shapes):
-            return score_helpers.utility(self, "_keeps", certificates, shapes)
-        latency, _ = self.scorer.matrix([self._stored(item) for item in certificates], shapes)
-        self.last_latency = latency
-        return (latency,)
+
+class KeepingSynthesis(StubSynthesis):
+    """Its scoring leaves the rows it scored last on the synthesis, in a helper process."""
+
+    def _keeps(self, certificates):
+        return in_helper()
+
+    def _score(self, certificates, shapes):
+        found = super()._score(certificates, shapes)
+        if self._keeps(certificates):
+            self.last_latency = found[0][0]
+        return found
+
+
+class TailKeepingSynthesis(KeepingSynthesis):
+    """It does so only for the block that holds a kernel marked ``last``."""
+
+    def _keeps(self, certificates):
+        return any(item.genome.get("last") for item in certificates)
 
 
 def kernels(tiles):

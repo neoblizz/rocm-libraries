@@ -3,22 +3,14 @@
 
 """Scoring on the helper processes of one zero-shot library (``helpers.HelperPool``).
 
-``Synthesis._utility`` scores kernels at sizes one (kernel, size) pair at a time, and no pair
-depends on another. A request of at least ``SPLIT_PAIRS`` pairs is cut into blocks of whole
-kernels (rows of the result). The helpers and the library's own process score the blocks with
-the same method, and the rows are stacked in the request's order. What the method changes
-besides its arrays (the refusal counts and the scorer's call count) comes back with each block
-and is applied by the library's process in block order. The arrays, the counters and the order
-in which refusal reasons first appear are therefore those of the request scored in one piece,
-for any number of helpers.
+``Synthesis._score`` scores every (kernel, size) pair on its own. ``blocks`` cuts a large
+request into blocks of whole kernels, which the helpers and the library's process score with
+that method. Rows are stacked in the request's order and the counts each block returns are
+summed in block order, so reasons keep the order they first appear in: the result is that of
+the request scored in one piece, for any number of helpers.
 
-What the blocks of a request share (the sizes, the kernels' derived states and the scoring
-state of the synthesis) is sent to each helper once per request. A block is two row numbers,
-so the pool can queue blocks ahead and bounds the blocks in flight at two per helper.
-
-A MAC library's fallback selection compares one trial set per open kernel in each greedy step
-(``Trials``): the trials of a step are computed side by side and handed back in the kernels'
-order, so the scan that picks the step's kernel is unchanged.
+``Trials`` computes the trial sets of one greedy step of a MAC library's fallback selection
+side by side and returns them in the kernels' order, for the caller's ordered scan.
 """
 
 from __future__ import annotations
@@ -30,18 +22,18 @@ import numpy as np
 
 from .scoring import runtime_pick
 
-# A request of fewer (kernel, size) pairs, or a greedy step of fewer (trial, size) pairs, stays
-# in the library's process. Measured with 1, 3 and 7 helpers on one MI and one MAC library (8
-# and 11 microseconds a pair in process, 3 to 7 a trial pair): helpers were faster for every
-# request from 3,000 pairs up and slower below 1,000, where sending the request's sizes and
-# kernels (about a millisecond) is not paid back.
+# A request is split only at or above both. Below SPLIT_PAIRS (kernel, size) pairs, sending the
+# request costs more than the helpers save. Below SPLIT_SIZES sizes, a kernel's derived state,
+# which every helper receives, costs more to send than the kernel's row costs to score.
 SPLIT_PAIRS = 4_000
-# A block is about this many pairs, less when that leaves a worker fewer than BLOCKS_PER_WORKER.
+SPLIT_SIZES = 32
+# A block: at most BLOCK_PAIRS pairs, at least MIN_BLOCK_PAIRS, and BLOCKS_PER_WORKER blocks
+# for each process when the request allows, so the last blocks spread over every process.
 BLOCK_PAIRS = 16_000
 MIN_BLOCK_PAIRS = 1_000
 BLOCKS_PER_WORKER = 4
-# What a scoring method reads of its synthesis. A helper's stand-in has these and a scorer.
-VIEW = ("arch", "mode", "logic_type", "types", "device", "roofline")
+# What ``Synthesis._score`` reads of its synthesis. A helper's stand-in has these and a scorer.
+VIEW = ("arch", "mode", "logic_type", "types", "device", "roofline", "launch")
 _PROTOCOL = pickle.HIGHEST_PROTOCOL
 
 
@@ -50,6 +42,7 @@ def split(synth, certificates, shapes):
     return (
         synth.helpers is not None
         and len(certificates) > 1
+        and len(shapes) >= SPLIT_SIZES
         and len(certificates) * len(shapes) >= SPLIT_PAIRS
     )
 
@@ -61,79 +54,85 @@ def block_rows(rows, columns, workers):
     return max(1, min(rows, round(pairs / max(columns, 1))))
 
 
-def utility(synth, method, certificates, shapes):
-    """``getattr(synth, method)(certificates, shapes)`` computed in row blocks by the helpers of
-    ``synth`` and by this process.
+def blocks(synth, certificates, shapes):
+    """``synth._score(certificates, shapes)`` computed in blocks of kernels by the helpers of
+    ``synth`` and by this process: ``(arrays, tallies)``.
 
-    ``method`` returns a tuple of arrays with one row per certificate. It may count refusals in
-    ``synth.refusals`` and calls in ``synth.scorer.calls``. It must read nothing of ``synth``
-    beyond ``VIEW``, its scorer and its other methods, and leave nothing else on it: a helper
-    fails the request otherwise, because only the arrays and the two counts come back.
+    ``_score`` returns arrays with one row per certificate and a tuple of count dictionaries.
+    It must depend on ``VIEW`` and its arguments alone and change nothing of its synthesis but
+    the scorer's call count, which is added here once every block has answered. A block that
+    rebinds an attribute of its synthesis fails the request, in a helper and here; a change
+    inside an attribute's value is not detected.
     """
     pool, scorer = synth.helpers, synth.scorer
     size = block_rows(len(certificates), len(shapes), pool.count + 1)
-    blocks = [(start, start + size) for start in range(0, len(certificates), size)]
+    rows = [(start, start + size) for start in range(0, len(certificates), size)]
     state = (
         type(synth),
         {name: getattr(synth, name) for name in VIEW},
         type(scorer),
         scorer.module_path,
     )
-    # A Solution object stays here: a method scores the derived state.
+    # A Solution object stays here: scoring reads the derived state.
     kernels = [dataclasses.replace(item, solution=None) for item in certificates]
     pool.install(
         "score",
         _scorer,
         pickle.dumps(state, _PROTOCOL),
-        method,
         pickle.dumps((kernels, shapes), _PROTOCOL),
     )
 
     def local(block):
-        kept = synth.helpers, synth.refusals
-        synth.helpers, synth.refusals = None, {}
+        calls = scorer.calls
         try:
-            return getattr(synth, method)(certificates[slice(*block)], shapes), synth.refusals, 0
+            return _block(synth, certificates[slice(*block)], shapes)
         finally:
-            synth.helpers, synth.refusals = kept
+            scorer.calls = calls
 
-    found = pool.map("score", blocks, local=local)
-    for _, refusals, calls in found:
-        for why, count in refusals.items():
-            synth.refusals[why] = synth.refusals.get(why, 0) + count
-        scorer.calls += calls
-    return tuple(np.vstack(parts) for parts in zip(*(arrays for arrays, _, _ in found)))
+    found = pool.map("score", rows, local=local)
+    scorer.calls += sum(calls for _, _, calls in found)
+    arrays = tuple(np.vstack(parts) for parts in zip(*(item[0] for item in found)))
+    return arrays, tuple(_summed(parts) for parts in zip(*(item[1] for item in found)))
+
+
+def _block(synth, certificates, shapes):
+    """One block's ``(arrays, tallies, scorer calls)``. RuntimeError if scoring rebound an
+    attribute of ``synth``: its value would be that of one block, not of the request."""
+    before, calls = dict(vars(synth)), synth.scorer.calls
+    arrays, tallies = synth._score(certificates, shapes)
+    left = sorted(n for n, value in vars(synth).items() if before.get(n, before) is not value)
+    if left:
+        raise RuntimeError(f"scoring a block left {', '.join(left)} on its synthesis")
+    return arrays, tallies, synth.scorer.calls - calls
+
+
+def _summed(tallies):
+    """One count dictionary from those of successive blocks; keys in first-seen order."""
+    total = {}
+    for tally in tallies:
+        for key, count in tally.items():
+            total[key] = total.get(key, 0) + count
+    return total
 
 
 _STAND_IN = [None, None]  # in a helper: the scoring state last received and its stand-in
 
 
-def _scorer(state, method, request):
+def _scorer(state, request):
     """In a helper process: the function that scores one block (first row, end row) of a
-    request and returns ``(arrays, refusals, scorer calls)``."""
+    request."""
     if _STAND_IN[0] != state:
         _STAND_IN[:] = state, _stand_in(*pickle.loads(state))
     synth = _STAND_IN[1]
     certificates, shapes = pickle.loads(request)
-    score = getattr(synth, method)
-
-    def block(rows):
-        synth.refusals = {}
-        before, calls = dict(vars(synth)), synth.scorer.calls
-        arrays = score(certificates[slice(*rows)], shapes)
-        left = sorted(n for n, value in vars(synth).items() if before.get(n, before) is not value)
-        if left:
-            raise RuntimeError(f"{method} left {', '.join(left)} on its synthesis")
-        return arrays, synth.refusals, synth.scorer.calls - calls
-
-    return block
+    return lambda rows: _block(synth, certificates[slice(*rows)], shapes)
 
 
 def _stand_in(cls, view, scorer, module_path):
     """A synthesis that can only score: the owner's ``VIEW`` and a scorer built as
     ``Synthesis`` builds its own, from the same native module."""
     synth = object.__new__(cls)
-    vars(synth).update(view, helpers=None, refusals={})
+    vars(synth).update(view, helpers=None)
     synth.scorer = scorer(view["arch"], view["logic_type"])
     if synth.scorer.module_path != module_path:
         raise RuntimeError(

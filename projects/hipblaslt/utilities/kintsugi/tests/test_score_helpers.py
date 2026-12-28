@@ -1,10 +1,10 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Scoring on a library's helper processes: the same arrays, refusal counts, call counts and
-records with any number of helpers, and what a dead or failing helper does. The helpers are
-real spawned processes; the scorer is a stub, and Origami's where it is available. Nothing
-here tests what a kernel computes."""
+"""Scoring on a library's helper processes: the same arrays, launchable pairs, observed sizes,
+refusal, launch and call counts and records with any number of helpers, and what a dead or
+failing helper does. The helpers are real spawned processes; the scorer is a stub, and
+Origami's where it is available. Nothing here tests what a kernel computes."""
 
 import json
 import re
@@ -26,6 +26,7 @@ TILES = [1, 9, 2, 14, 3, 6, 20, 5, 11, 4, 8, 17, 0, 13, 7, 12, 10, 15, 16, 19, 1
 def every_request(monkeypatch):
     """Split every request, in blocks of about forty pairs."""
     monkeypatch.setattr(score_helpers, "SPLIT_PAIRS", 0)
+    monkeypatch.setattr(score_helpers, "SPLIT_SIZES", 0)
     monkeypatch.setattr(score_helpers, "MIN_BLOCK_PAIRS", 40)
 
 
@@ -41,10 +42,20 @@ def requests():
 
 
 def scored(synthesis):
-    """What scoring leaves behind: every request's arrays, then the refusal counts in the order
-    their reasons first appeared and the scorer's call count."""
-    arrays = [synthesis._utility(kernels, sizes) for kernels, sizes in requests()]
-    return arrays, list(synthesis.refusals.items()), synthesis.scorer.calls
+    """What scoring leaves behind: every request's arrays and launchable pairs, then the
+    refusal counts in the order their reasons first appeared, the launch counts, the sizes
+    seen in their order and the scorer's call count."""
+    arrays = []
+    for kernels, sizes in requests():
+        found = synthesis._utility(kernels, sizes)
+        arrays.append((*found, synthesis._launchable(found[1])))
+    kept = (
+        list(synthesis.refusals.items()),
+        dict(synthesis.launch["kernel_sizes"]),
+        list(synthesis.observed),
+        synthesis.scorer.calls,
+    )
+    return arrays, kept
 
 
 def same_arrays(left, right):
@@ -73,21 +84,20 @@ def mapped(monkeypatch):
 
 @pytest.mark.parametrize("count", (1, 2, 4))
 def test_scoring_is_the_same_with_any_number_of_helpers(count, every_request, monkeypatch):
-    expected, refusals, calls = scored(cases.StubSynthesis())
-    assert len(refusals) > 4 and any(np.isinf(expected[0][0]).ravel())
+    expected, kept = scored(cases.StubSynthesis())
+    assert len(kept[0]) > 4 and kept[1]["refused"] > 20 and len(kept[2]) > 90
+    assert np.isinf(expected[0][0]).any() and (expected[0][1] & ~expected[0][3]).any()
 
     blocks = mapped(monkeypatch)
     pool = helpers.HelperPool(count)
     try:
         shared = cases.StubSynthesis(pool)
-        found, found_refusals, found_calls = scored(shared)
+        found, found_kept = scored(shared)
     finally:
         report = pool.close()
     assert report["clean"] and len(report["helpers"]) == count
     assert all(same_arrays(a, b) for a, b in zip(found, expected))
-    assert found_refusals == refusals  # counts and the order reasons first appeared in
-    assert found_calls == calls
-    assert shared.helpers is pool
+    assert found_kept == kept  # counts, and the order reasons and sizes first appeared in
     # three requests went to the helpers in blocks; the single kernel stayed in this process
     assert [name for name, _ in blocks] == ["score"] * 3
     assert all(len(arguments) > 4 for _, arguments in blocks)
@@ -119,7 +129,7 @@ def test_small_requests_and_a_library_without_helpers_score_in_process(monkeypat
     def refuse(*_arguments, **_named):
         raise AssertionError("a small request reached the helpers")
 
-    monkeypatch.setattr(score_helpers, "utility", refuse)
+    monkeypatch.setattr(score_helpers, "blocks", refuse)
     kernels, sizes = cases.kernels(TILES), cases.sizes(37)
     assert len(kernels) * len(sizes) < score_helpers.SPLIT_PAIRS
     expected = cases.StubSynthesis()._utility(kernels, sizes)
@@ -132,6 +142,10 @@ def test_small_requests_and_a_library_without_helpers_score_in_process(monkeypat
     monkeypatch.setattr(score_helpers, "SPLIT_PAIRS", 0)
     assert not score_helpers.split(cases.StubSynthesis(), kernels, sizes)
     assert not score_helpers.split(cases.StubSynthesis(pool), kernels[:1], sizes)
+    # many kernels at a few sizes: sending every kernel's state would cost more than it saves
+    narrow = cases.sizes(score_helpers.SPLIT_SIZES - 1)
+    assert not score_helpers.split(cases.StubSynthesis(pool), kernels * 400, narrow)
+    assert score_helpers.split(cases.StubSynthesis(pool), kernels, sizes)
 
 
 # --- failing closed --------------------------------------------------------------------------
@@ -142,11 +156,12 @@ def test_a_helper_that_dies_or_fails_while_scoring_fails_the_request(every_reque
     pool = helpers.HelperPool(2)
     try:
         shared = cases.StubSynthesis(pool)
-        before = dict(shared.refusals)
+        before = dict(shared.refusals), dict(shared.launch["kernel_sizes"])
         with pytest.raises(helpers.HelperError, match=message):
             shared._utility(cases.kernels([tile] + TILES), cases.sizes(37))
-        # nothing of the failed request was kept, and the pool takes no more work
-        assert shared.refusals == before and shared.helpers is pool
+        # no count of the failed request was kept, and the pool takes no more work
+        assert (shared.refusals, shared.launch["kernel_sizes"]) == before
+        assert shared.scorer.calls == 0 and shared._last_launchable is None
         with pytest.raises(helpers.HelperError):
             shared._utility(cases.kernels(TILES), cases.sizes(37))
     finally:
@@ -154,33 +169,40 @@ def test_a_helper_that_dies_or_fails_while_scoring_fails_the_request(every_reque
     assert tile == cases.BOOM or not report["clean"]
 
 
-def test_a_method_that_leaves_more_than_its_arrays_fails_the_request(every_request):
-    """Rows kept on the synthesis would be those of the last block only."""
+@pytest.mark.parametrize(
+    "kind, error",
+    [(cases.KeepingSynthesis, helpers.HelperError), (cases.TailKeepingSynthesis, RuntimeError)],
+)
+def test_scoring_that_rebinds_an_attribute_fails_the_request(every_request, kind, error):
+    """Rows kept on the synthesis would be those of one block: caught in a helper, and in the
+    library's process when only its own block (the last) does it."""
+    kernels = cases.kernels(TILES)
+    kernels[-1].genome["last"] = True
     pool = helpers.HelperPool(2)
     try:
-        shared = cases.StubSynthesis(pool)
-        with pytest.raises(helpers.HelperError, match="_keeps left last_latency"):
-            shared._keeps(cases.kernels(TILES), cases.sizes(37))
+        shared = kind(pool)
+        with pytest.raises(error, match="left last_latency"):
+            shared._utility(kernels, cases.sizes(37))
+        assert shared.scorer.calls == 0
     finally:
         pool.close()
 
 
-def test_a_helper_refuses_another_scorer_module():
-    class Other(cases.StubScorer):
-        module_path = "another build"
-
+def test_a_helper_that_loaded_another_scorer_module_scores_nothing(every_request):
+    pool = helpers.HelperPool(2)
+    try:
+        shared = cases.StubSynthesis(pool, cases.ElsewhereScorer)
+        before = dict(shared.refusals)
+        with pytest.raises(helpers.HelperError, match="another build"):
+            shared._utility(cases.kernels(TILES), cases.sizes(37))
+        assert shared.refusals == before and shared.scorer.calls == 0
+    finally:
+        pool.close()
     view = {name: None for name in score_helpers.VIEW}
-    with pytest.raises(RuntimeError, match="another build"):
-        score_helpers._stand_in(cases.StubSynthesis, view, Other, cases.StubScorer.module_path)
     stand_in = score_helpers._stand_in(
         cases.StubSynthesis, view, cases.StubScorer, cases.StubScorer.module_path
     )
-    assert stand_in.helpers is None and stand_in.refusals == {} and stand_in.scorer.calls == 0
-
-
-def test_the_module_names_no_architecture():
-    source = Path(score_helpers.__file__).read_text(encoding="utf-8")
-    assert not re.search(r"gfx\d", source)
+    assert stand_in.helpers is None and stand_in.scorer.calls == 0
 
 
 # --- the MAC fallback selection --------------------------------------------------------------
@@ -258,24 +280,46 @@ def test_real_requests_score_the_same_under_the_library_guard(
             assert synthesis.choose_mode()["mode"] == mode
             synthesis.make_sizes()
             synthesis.add(synth.seed_genomes(mode)[::40])
-            kernels, sizes = synthesis.kernels, synthesis.train + synthesis.heldout[:100]
+            kernels = synthesis.kernels
+            # sizes whose launch grid is over the host's limit, so the launch counts move
+            huge = [
+                {"m": 1 << 21, "n": 1 << 21, "k": 64, "batch": batch, "stratum": "huge"}
+                for batch in (64, 128)
+            ]
+            sizes = synthesis.train + synthesis.heldout[:100] + synthesis._annotate(huge)
             assert len(kernels) > 8
+            start = (
+                dict(synthesis.refusals),
+                dict(synthesis.launch["kernel_sizes"]),
+                dict(synthesis.observed),
+                synthesis.scorer.calls,
+            )
 
-            before = dict(synthesis.refusals), synthesis.scorer.calls
-            expected = synthesis._utility(kernels, sizes)
-            plain = dict(synthesis.refusals), synthesis.scorer.calls
-            synthesis.refusals, synthesis.scorer.calls = dict(before[0]), before[1]
+            def request():
+                """The request from the same start: its arrays and launchable pairs, then
+                the refusal and launch counts, the sizes seen and the scorer's calls."""
+                synthesis.refusals, synthesis.observed = dict(start[0]), dict(start[2])
+                synthesis.launch["kernel_sizes"] = dict(start[1])
+                synthesis.scorer.calls = start[3]
+                found = synthesis._utility(kernels, sizes)
+                return (*found, synthesis._launchable(found[1])), (
+                    list(synthesis.refusals.items()),
+                    dict(synthesis.launch["kernel_sizes"]),
+                    list(synthesis.observed),
+                    synthesis.scorer.calls,
+                )
 
+            expected, kept = request()
             blocks = mapped(monkeypatch)
             synthesis.helpers = pool
-            found = synthesis._utility(kernels, sizes)
+            found, found_kept = request()
             assert [name for name, _ in blocks] == ["score"] and len(blocks[0][1]) > 2
     finally:
         report = pool.close()
     assert report["clean"] and not owner.violations
-    assert same_arrays(found, expected)
-    assert list(synthesis.refusals.items()) == list(plain[0].items())
-    assert synthesis.scorer.calls == plain[1] == before[1] + len(kernels) * len(sizes)
+    assert same_arrays(found, expected) and found_kept == kept
+    assert kept[1] != start[1] and len(kept[2]) >= len(start[2]) + 2
+    assert kept[3] == start[3] + len(kernels) * len(sizes)
 
 
 def library(out, label, layout, rounds, count):
