@@ -251,7 +251,31 @@ hand.
 - For a type served in NN, each other layout re-derives and assembles NN's kind of kernel
   (`_same_kernel`). It falls back to a full probe only if that fails.
 - A full `Synthesis` per layout pushed gfx1201 past 20 minutes. The matrix now takes about 8 min of CPU on
-  gfx1201 and about 2.5 min on gfx942. It is cached per process only.
+  gfx1201 and about 2.5 min on gfx942. It is kept per process, and on disk with `--coverage-cache`.
+- Callers that ask for the same architecture at the same time share one enumeration (`discovery.once`):
+  the first computes and the others wait. A `CoverageError` answers every waiting caller; after any
+  other failure, such as a cancelled job, a waiting caller enumerates for itself.
+- With a worker count (`matrix(arch, progress, workers)`, `--workers N`) the probes run in that many
+  spawned processes (`discovery.Probes`), each probe whole in one process. A type's other layouts start
+  as soon as its NN verdict is in. Each process gets the preflight's scorer answer and runs under a
+  guard with the session's rules; what its guard checked is counted in the session's audit
+  (`child_processes`), and a refused read or a dead process fails the enumeration. Rows are placed by
+  table and layout position, so the matrix, the variants and their cache records are the same for any
+  count. The default is 1: every probe in the calling process. The count may be a function that returns
+  a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it is
+  called only when probes have to run, so a memoized or cached matrix claims nothing.
+- Failures leave nothing behind, whatever the count. A probe turns a read the library-free guard
+  refuses into a verdict, so an enumeration during which the guard refused a read ends in
+  `CoverageError` and is neither kept nor cached. A probe process journals each refusal as it happens:
+  it reaches the session's audit even if the process dies or is stopped, and the audit lists every
+  process that started with whether its report is complete. An error or a cancelled job kills each
+  probe process with everything it had started (its process group); the wait for a probe reports
+  every 30 s, which is where a cancelled job stops.
+- A build probes the forms before it synthesizes any library, so a failure there leaves no library
+  without a job record. Each type's forms still run in a process of their own, and one that dies is
+  still isolated down to the form that killed it; that process is now a probe process like the
+  matrix's (the session guard's rules, journalled refusals, stopped with what it started), and a
+  cancelled job stops the forms at the next report.
 
 **Every other ProblemType key** (`axes.py`). The typed-GEMM table fixes only the types. Each of the 68
 keys of TensileLite's `Problem._defaultProblemType`, and each of the 5 further config keys `ProblemType`
@@ -413,7 +437,8 @@ as a base type.
 **CLI:**
 
 ```
-python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH [--job FILE] [--output report.json] [--variants [--workers N]] [-v]
+python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH [--job FILE] [--output report.json] [--variants] [--workers N] [-v]
+                                              [--coverage-cache DIR]
 ```
 
 Exit codes: 0 complete, 1 incomplete, 2 cannot enumerate or malformed job. The exit code follows `passes`;
@@ -2213,6 +2238,7 @@ Then:
   which the promotion check reviews again. The worker audits
   are checked by the build (a bad one withdraws every library) and again by the freeze; the server
   audit `library-free-audit.json` closes with the session, and each job records its violation count.
+  That audit and that count include the processes a discovery probed in.
 - A failed gate is frozen with its incomplete verdict, or the job is rebuilt.
 
 **Step 7. Freeze** (§3.11) is the build's last step and needs no action: the sha256 of each published
