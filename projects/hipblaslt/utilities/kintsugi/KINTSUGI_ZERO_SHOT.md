@@ -252,6 +252,9 @@ hand.
   count. The default is 1: every probe in the calling process. The count may be a function that returns
   a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it is
   called only when probes have to run, so a memoized or cached matrix claims nothing.
+- `coverage.how(kind, arch)` says how the process came by its matrix or variant rows: probed (with the
+  worker count and the time that first enumeration took) or read from the on-disk cache. A later, warm
+  call costs a lookup, so the cold cost is kept with the rows.
 
 **Variants never served** (`variants`):
 

@@ -927,14 +927,35 @@ def _compute_matrix(arch, progress, workers=1):
     return rows
 
 
+_HOW = {}  # (kind, arch) -> (rows, how this process came by them); read with ``how``
+
+
 def _shared(kind, memo, arch, compute, progress):
     """``memo[arch]``, enumerated once for all callers that ask meanwhile (``discovery.once``).
-    A CoverageError is every waiting caller's answer too."""
+    A CoverageError is every waiting caller's answer too. ``compute(facts)`` notes in ``facts``
+    the worker count it probes with."""
+    import time
+
     from . import discovery
 
-    return discovery.once(
-        kind, memo, arch, lambda: _cached(kind, arch, compute), progress, CoverageError
-    )
+    def produce():
+        began, facts = time.monotonic(), {}
+        rows = _cached(kind, arch, lambda: compute(facts))
+        facts.update(source="probed" if facts else "cache")
+        _HOW[kind, arch] = rows, dict(facts, wall_s=round(time.monotonic() - began, 3))
+        return rows
+
+    return discovery.once(kind, memo, arch, produce, progress, CoverageError)
+
+
+def how(kind, arch):
+    """How this process came by its ``kind`` rows (``matrix`` or ``variants``) of ``arch``:
+    ``{"source": "probed", "workers", "wall_s"}`` for an enumeration it ran, ``{"source":
+    "cache", "wall_s"}`` for rows read from the on-disk cache, None if it holds none of its
+    own making. The time is that first call's: later ones are answered from memory."""
+    rows, facts = _HOW.get((kind, arch), (None, None))
+    held = {"matrix": _MATRIX, "variants": _VARIANTS}.get(kind, {})
+    return dict(facts) if rows is not None and held.get(arch) is rows else None
 
 
 def matrix(arch, progress=None, workers=1):
@@ -943,24 +964,26 @@ def matrix(arch, progress=None, workers=1):
     ``workers`` above 1 probes in that many processes; the rows are the same for any count.
     It may be a function instead (``discovery.held``), called only if probes have to run."""
 
-    def compute():
+    def compute(facts):
         from . import discovery
 
         with discovery.held(workers) as count:
+            facts["workers"] = count if count and count > 1 else 1
             return _compute_matrix(arch, progress, count)
 
     return _shared("matrix", _MATRIX, arch, compute, progress)
 
 
 def variant_rows(arch, progress=None, workers=1):
-    def compute():
+    def compute(facts):
         from . import discovery
 
         if progress:
             progress(f"probing scaled, MX and converted-input variants on {arch}")
         rows = matrix(arch, workers=workers)
         with discovery.held(workers) as count:
-            if count and count > 1:
+            facts["workers"] = count if count and count > 1 else 1
+            if facts["workers"] > 1:
                 return variants(arch, rows, count)
             return variants(arch, rows)
 
