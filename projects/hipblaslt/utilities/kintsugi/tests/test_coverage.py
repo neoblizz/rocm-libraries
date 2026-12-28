@@ -111,6 +111,7 @@ ARCH_NEUTRAL = (
     "coverage",
     "discovery",
     "driver",
+    "genes",
     "guard",
     "helpers",
     "oracle",
