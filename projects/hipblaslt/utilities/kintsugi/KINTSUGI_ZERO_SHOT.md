@@ -930,9 +930,9 @@ Each one imports fresh and installs its own guard.
   Memory is the machine's, or Slurm's `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU` if smaller; a container
   memory limit is not read, so set the limit there.
 - **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
-  others (run 8 medians: 937 s against 468 s), each group in planned order. The job lists them in planned
-  order. Builds running at once in one server share the slots: a free slot goes to the build that holds
-  the fewest.
+  others (recorded medians: 937 s against 468 s per library), each group in planned order. The job lists
+  them in planned order. Builds running at once in one server share the slots: a free slot goes to the
+  build that holds the fewest.
 - **Threads.** Every worker starts with one thread for OpenMP, OpenBLAS, MKL, BLIS, vecLib and numexpr.
   SciPy's HiGHS has no such setting and still starts its own threads for the minimum-cover solve.
 - **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
@@ -940,7 +940,8 @@ Each one imports fresh and installs its own guard.
 - **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
   changes a library: the same request gives the same records for any number of slots.
 
-Runs 6 and 8 below used the earlier rule, `min(tasks, cpu_count // 3)`: 8 workers on the build workstation.
+The runs in the table below used the earlier rule, `min(tasks, cpu_count // 3)`: 8 workers on the build
+workstation.
 
 | Run | Libraries | Outer MCP job time | Driver time | Per library |
 |---|---:|---:|---:|---|
