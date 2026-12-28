@@ -18,12 +18,17 @@ the conjugate layouts). Nothing is listed by hand. Each (type, layout) gets one 
   rejecting the instruction itself). The reason is the rule or the tool's own words;
 - ``error``: the probe itself failed (toolchain, scorer). Fails the gate.
 
-Scaled (UseScaleAB/CD), MX-block and converted-input (storage != MAC type) variants of each
-type are probed too. Zero-shot libraries do not serve them: each is listed with its verdict and
-never counts as covered.
+Every other key of TensileLite's ProblemType is classified in ``axes``: enumerated, fixed,
+excluded or delegated, each with its evidence. The enumerated ones give the *forms* a request
+can carry on top of a type (scaled, converted input, swizzled input, AmaxD, grouped, aux,
+gradient and the rest of ``axes.forms``). ``variants`` probes each form of each served type in
+each layout: ``scoped`` (a kernel assembles), ``refused`` (TensileLite's words), ``unreachable``
+(the public API cannot request it there) or ``unresolved``.
 
 ``report`` gates a zero-shot job: every served (type, layout) in the job's scope needs an
-accepted library whose logic file is in the job's directory and records that problem type.
+accepted library whose logic file is in the job's directory and which TensileLite reads as
+that problem type, key by key. ``architecture_complete`` also needs every form the target
+supports to have a library that admits it.
 """
 
 from __future__ import annotations
@@ -37,7 +42,11 @@ import re
 import sys
 from pathlib import Path
 
-SCHEMA = "kintsugi.type-coverage/2"
+from . import axes
+
+# 3: every ProblemType key classified; forms per layout and class
+SCHEMA = "kintsugi.type-coverage/3"
+ALL_FORMS = "all"
 JOB_SCHEMAS = ("kintsugi.zero-shot-job/1", "kintsugi.zero-shot-job/2", "kintsugi.zero-shot-job/3")
 LAYOUTS = ("NN", "NT", "TN", "TT")
 CONJUGATE_LAYOUTS = ("NC", "CN", "TC", "CT", "CC")  # C: transposed and conjugated
@@ -64,25 +73,21 @@ _TABLE_REFUSAL = re.compile(
 _ISA_REFUSAL = re.compile(
     r"^(invalid instruction|instruction not supported on this GPU)[^:]*: v_(s?mfma|s?wmma)"
 )
-SCALE_VARIANTS = {
-    "scaleAB=Scalar": {"UseScaleAB": "Scalar"},
-    "scaleAB=Vector": {"UseScaleAB": "Vector"},
-    "scaleCD": {"UseScaleCD": True},
-    "scaleAB=Scalar+scaleCD": {"UseScaleAB": "Scalar", "UseScaleCD": True},
-    "scaleAB=Vector+scaleCD": {"UseScaleAB": "Vector", "UseScaleCD": True},
-}
+VARIANT_STATUSES = ("scoped", "unresolved", "refused", "unreachable")
 VARIANT_SCOPE = (
-    "zero-shot libraries are unscaled, unconverted and without MX blocks; the runtime's "
-    "UseScaleAB/UseScaleCD/MXBlock/TypesEqual predicates keep them from serving any variant "
-    "below, so none counts as covered. 'scoped': a kernel assembles for the target (legal, "
-    "not built); 'refused': TensileLite refuses it; 'unresolved': no kernel assembled in a "
-    "small search"
+    "a form is a set of non-base ProblemType fields on top of a type, named by the fields "
+    "(type+Key=value). 'scoped': a kernel assembles for the target; 'refused': TensileLite "
+    "refuses the problem type, or the target does not compute a storage type's encoding; "
+    "'unreachable': the public API cannot request it in that layout; 'unresolved': no kernel "
+    "assembled in the probe's search and nothing refused the form, so the architecture is "
+    "not complete. A form counts as covered only by an accepted library the runtime's "
+    "predicates admit it to"
 )
-EXCLUDED_AXES = {
-    "int4 weights with group scales (W4A16)": "Int4 is not a typed-GEMM table input",
-    "structured sparsity (Sparse)": "a hipSPARSELt problem, not a hipblasLtMatmul one",
-    "gradient, aux output, gate residual, A2A fusion": "not part of the out-of-the-box epilogue",
-}
+# TensileLite's printExit while it writes a kernel (oracle.Oracle._codegen).
+_GENERATOR_REFUSAL = "Tensile::FATAL"
+# A zero-shot job builds the forms its scope names (``driver.build_all(variants=...)``).
+FORMS_BUILT = True
+MX_FORM = {"MXBlockA": 32, "MXBlockB": 32}
 # Run 8's job labels (schema 1) as problem types, from FIRST_PRINCIPLES_TYPES at d3bc923.
 LEGACY_LABELS = {
     "fp32": "f32->f32/f32",
@@ -160,14 +165,30 @@ def candidates():
     return out
 
 
+def base(label):
+    """The type of a label: the label itself unless it names a form (``type+Key=value``)."""
+    return label.split("+", 1)[0]
+
+
+def known(label):
+    """Whether ``label`` is a candidate type, or one with a form the classification accepts."""
+    try:
+        return base(label) in candidates() and (label == base(label) or bool(fields(label)))
+    except (ValueError, axes.Unclassified):
+        return False
+
+
 def fields(label):
-    """The ProblemType fields of a label (KeyError for an unknown one)."""
-    return dict(candidates()[label]["fields"])
+    """The ProblemType fields of a label: its type's, then its form's (KeyError or
+    ValueError for an unknown one)."""
+    if label == base(label):
+        return dict(candidates()[label]["fields"])
+    return axes.fields(label)
 
 
 def layouts(label):
     """The layouts of a label: complex types add the conjugate ones."""
-    complex_ = any(t in ("C", "Z") for t in candidates()[label]["key"][:2])
+    complex_ = any(t in ("C", "Z") for t in candidates()[base(label)]["key"][:2])
     return LAYOUTS + CONJUGATE_LAYOUTS if complex_ else LAYOUTS
 
 
@@ -191,7 +212,8 @@ def mi_shapes(fields_):
     from tensilelite.Common.ValidParameters import makeValidMFMA, makeValidWMMA
 
     mfma = makeValidMFMA()
-    pair = fields_["DataType"] + fields_.get("DataTypeB", fields_["DataType"])
+    mac_a = fields_.get("MacDataTypeA", fields_["DataType"])
+    pair = mac_a + fields_.get("MacDataTypeB", fields_.get("DataTypeB", fields_["DataType"]))
     shapes = mfma.get(pair, []) + (mfma["B1k"] if pair == "BB" else []) + makeValidWMMA()
     if fields_.get("F32XdlMathOp"):
         shapes = mfma["XX"] + shapes
@@ -282,18 +304,24 @@ def preflight(arch):
     _SCORER[arch] = probe_native(arch=arch)
 
 
+def _foreign_encoding(arch, types):
+    """Why ``arch`` does not compute one of the 8-bit float ``types``, or None."""
+    foreign = sorted({FP8_ENCODING[t] for t in types if t in FP8_ENCODING} - fp8_encodings(arch))
+    if not foreign:
+        return None
+    return (
+        f"{arch} computes 8-bit floats as {'/'.join(sorted(fp8_encodings(arch)))}, "
+        f"not {'/'.join(foreign)} (HIP_FP8_TYPE_* of the ROCm toolchain for {arch})"
+    )
+
+
 def _rule(arch, row):
     """A capability rule that excludes the type in every layout, or None."""
     if row["api_unreachable"]:
         return "hipBLASLt API: " + "; ".join(row["api_unreachable"])
-    foreign = sorted(
-        {FP8_ENCODING[t] for t in row["key"][:3] if t in FP8_ENCODING} - fp8_encodings(arch)
-    )
+    foreign = _foreign_encoding(arch, row["key"][:3])
     if foreign:
-        return (
-            f"{arch} computes 8-bit floats as {'/'.join(sorted(fp8_encodings(arch)))}, "
-            f"not {'/'.join(foreign)} (HIP_FP8_TYPE_* of the ROCm toolchain for {arch})"
-        )
+        return foreign
     caps = asm_caps(arch)
     for t in row["key"][:2]:
         if t in FAMILY_CAPS and not any(caps.get(name) for name in FAMILY_CAPS[t]):
@@ -305,15 +333,18 @@ def _rule(arch, row):
     return None
 
 
-def _search(oracle, shapes, fma, grid=True):
+def _search(oracle, shapes, fma, grid=True, pins=None, classify=True):
     """The first matrix instruction (or MAC kernel) of ``oracle`` that assembles, and why not.
 
     ``refusals`` maps each refused shape to ``(kind, why)``: ``tensilelite`` (its MI tables),
-    ``isa`` (the assembler rejects the instruction itself) or ``inconclusive``.
+    ``isa`` (the assembler rejects the instruction itself) or ``inconclusive``. ``pins`` are
+    set on every kernel tried; ``classify`` asks the assembler about each unexplained shape.
     """
     from . import synth
 
+    pins = pins or {}
     refusals = {}
+    rejected = False  # a shape none of whose kernels TensileLite derived
     for shape in shapes:
         depth = max(32, shape[2])
         genomes = (
@@ -326,7 +357,10 @@ def _search(oracle, shapes, fma, grid=True):
             else [None]
         )
         certificates = oracle.derive_many(
-            [synth.mi_params(g, shape) if g else synth.mi_probe(shape) for g in genomes]
+            [
+                dict(synth.mi_params(g, shape) if g else synth.mi_probe(shape), **pins)
+                for g in genomes
+            ]
         )
         diagnostics = []
         for certificate in certificates:
@@ -335,6 +369,7 @@ def _search(oracle, shapes, fma, grid=True):
                 if why is None:
                     return {"mi": shape, "mac": False, "refusals": refusals}
                 diagnostics.append(why)
+        rejected = rejected or not diagnostics
         if diagnostics:
             kind = "isa" if all(_ISA_REFUSAL.search(d) for d in diagnostics) else "inconclusive"
             refusals[str(shape)] = (kind, diagnostics[0])
@@ -344,7 +379,7 @@ def _search(oracle, shapes, fma, grid=True):
             refusals[str(shape)] = (
                 ("tensilelite", table) if table else ("inconclusive", (reasons or ["?"])[0])
             )
-    for shape, (kind, why) in list(refusals.items()):
+    for shape, (kind, why) in list(refusals.items()) if classify else ():
         if kind == "inconclusive":
             mnemonic, refused = oracle.instruction(json.loads(shape))
             if mnemonic and refused:
@@ -354,7 +389,7 @@ def _search(oracle, shapes, fma, grid=True):
         first = None
         for start in range(0, len(seeds), 12):
             for certificate in oracle.derive_many(
-                [synth.mac_params(g) for g in seeds[start : start + 12]]
+                [dict(synth.mac_params(g), **pins) for g in seeds[start : start + 12]]
             ):
                 if not certificate.legal:
                     first = first or str(certificate.reasons[:1])
@@ -364,7 +399,7 @@ def _search(oracle, shapes, fma, grid=True):
                     return {"mi": None, "mac": True, "refusals": refusals}
                 first = first or why
         refusals["MAC"] = ("inconclusive", f"no MAC kernel of {len(seeds)} seeds: {first}")
-    return {"mi": None, "mac": False, "refusals": refusals}
+    return {"mi": None, "mac": False, "refusals": refusals, "rejected": rejected}
 
 
 def probe(arch, label, layout="NN"):
@@ -555,83 +590,371 @@ def _mx_kernels(oracle, shapes):
     return None
 
 
-def _variant(arch, row, name, update, base):
-    """One scaled, MX or converted-input variant: scoped (legal), refused or unresolved."""
+def _variant(arch, row, form, layout, instruction, fixed_kernel=False):
+    """One form of a type in one layout: ``(status, reason, pins)``, a ``VARIANT_STATUSES``
+    status and, for a kernel that needed one of the form's alternative parameter sets
+    (``axes.pin_sets``), those parameters.
+
+    ``instruction``: the matrix instruction the type is served with (tried first), or None
+    for a type served by MAC kernels. ``fixed_kernel``: probe with ``MX_KERNEL`` instead."""
     from . import oracle as oracle_module
 
+    if form.unreachable:
+        return "unreachable", form.unreachable, None
+    foreign = _foreign_encoding(arch, [form.fields.get(key) for key in axes._TYPE_KEYS])
+    if foreign:
+        return "refused", foreign, None
     label = row["type"]
-    mx = "MXBlockA" in update
-    layout = "TN" if mx else "NN"
-    result = {"type": label, "variant": name, "layout": layout}
     ptype = oracle_module.problem_type(label, layout, False)
-    ptype.update(update)
+    ptype.update(form.fields)
     shapes = mi_shapes(candidates()[label]["fields"])
+    used = first = None
     try:
         oracle = oracle_module.Oracle(arch, ptype)
-        if mx:
+        if fixed_kernel:
             found = _mx_kernels(oracle, shapes) or _search(oracle, shapes, False, grid=False)
-        elif base and base.get("instruction"):
-            found = _search(oracle, [base["instruction"]], False, grid=False)
         else:
             fma = row["key"][0] in VECTOR_FMA_TYPES and row["key"][4:] != ["X"]
-            found = _search(oracle, [] if base else shapes, fma, grid=False)
+            tried = [instruction] + [s for s in shapes if s != instruction] if instruction else []
+            for pins in axes.pin_sets(form, asm_caps(arch)):
+                found = _search(oracle, tried, fma, grid=False, pins=pins, classify=False)
+                if tried and found.get("rejected"):
+                    # TensileLite rejected the one kernel per instruction for its parameters
+                    # (a tile size the form needs, say): try the type's own instruction with
+                    # the grid of tiles and depths.
+                    found = _search(oracle, tried[:1], False, grid=True, pins=pins, classify=False)
+                if found["mi"] or found["mac"]:
+                    used = pins if pins != form.pins else None
+                    break
+                first = first or found
+            else:
+                found = first
     except oracle_module.ProblemRefused as error:
-        return dict(result, status="refused", reason=str(error)[:300])
+        return "refused", str(error)[:240], None
     except oracle_module.ToolError as error:
-        return dict(result, status="unresolved", reason=f"toolchain: {error}"[:300])
+        return "unresolved", f"toolchain: {error}"[:240], None
     if found["mi"] or found["mac"]:
-        kernel = found["mi"] or "MAC"
-        return dict(result, status="scoped", reason=f"legal on {arch} ({kernel} assembles)")
-    why = next(iter(found["refusals"].values()), ("", "no kernel tried"))[1]
-    return dict(result, status="unresolved", reason=str(why).split(": {")[0][:300])
+        return "scoped", f"legal on {arch} ({found['mi'] or 'MAC'} assembles)", used
+    why = str(next(iter(found["refusals"].values()), ("", "no kernel tried"))[1])
+    # TensileLite ending the generation in its own words refuses the form, not one kernel.
+    status = "refused" if _GENERATOR_REFUSAL in why else "unresolved"
+    return status, why.split(": {")[0][:240] or "no kernel assembled", None
 
 
-def variants(arch, rows):
-    """Scaled, MX and converted-input variants of each type the target computes.
+def variant_pairs(row):
+    """``{layout: (status, reason)}`` of a form row."""
+    reasons = row.get("reasons") or {}
+    return {layout: (status, reasons.get(layout, "")) for layout, status in row["layouts"].items()}
 
-    Scale and conversion variants of a served type are tried with its own kernel; MX variants
-    of an 8-bit-or-narrower float type with every matrix instruction of its types.
-    """
-    native = fp8_encodings(arch)
-    storage = []
-    for item in candidates().values():
-        for t in item["key"][:2]:
-            if t not in storage and t not in API_UNREACHABLE_STORAGE:
-                if FP8_ENCODING.get(t, next(iter(native))) in native:
-                    storage.append(t)
-    out = []
-    for row in rows:
-        mx = all(t in MX_TYPES for t in row["key"][:2])
-        if _rule(arch, candidates()[row["type"]]) or row["layouts"]["NN"]["status"] != "served":
-            if mx and not _rule(arch, candidates()[row["type"]]):
-                out.append(
-                    _variant(arch, row, "MX block 32", {"MXBlockA": 32, "MXBlockB": 32}, None)
-                )
-            continue
-        seeding = row.get("seeding") or {}
-        base = {
-            "instruction": (
-                seeding.get("matrix_instruction") if row.get("origami_scoreable") else None
-            )
+
+def _forms_of(row):
+    """``{layout: [Form]}``: the forms to probe for one matrix row, in the layouts its type
+    is served in (``axes.forms``, the registered owners' forms included)."""
+    return {
+        layout: axes.forms(row["type"], layout)
+        for layout, verdict in row["layouts"].items()
+        if verdict["status"] == "served"
+    }
+
+
+def _variants_of(arch, row, forms, unowned_mx=False, evidence=True):
+    """The form rows of one matrix row: each of ``forms`` (``_forms_of``) with its verdict,
+    reason and, where an alternative did it, kernel parameters per layout. A row without a
+    ``label`` is evidence only: no job can name or build it. ``unowned_mx``: no MX stage
+    report listed its forms, so MX types get one such row from the built-in probe.
+    ``evidence``: also the row of the storage pairs the API refuses."""
+    label = row["type"]
+    out = {}
+
+    def record(form, layout, status, reason, pins=None, named=True):
+        entry = out.setdefault(
+            form.name,
+            {
+                "type": label,
+                "variant": form.name,
+                "class": form.cls,
+                **({"label": f"{label}+{form.name}"} if named else {}),
+                "layouts": {},
+                "reasons": {},
+                **({"via": form.via} if form.via else {}),
+            },
+        )
+        entry["layouts"][layout] = status
+        entry["reasons"][layout] = reason
+        if pins:
+            entry.setdefault("pins", {})[layout] = pins
+
+    seeding = row.get("seeding") or {}
+    instruction = seeding.get("matrix_instruction") if row.get("origami_scoreable") else None
+    for layout, listed in forms.items():
+        for form in listed:
+            record(form, layout, *_variant(arch, row, form, layout, instruction))
+    key = row["key"]
+    refused = {}
+    if forms and evidence:
+        refused = axes.api_refused(key[0], key[1], key[3], key[4:] == ["X"])
+    if refused:
+        why = "; ".join(f"{count} storage pairs: {rule}" for rule, count in refused.items())
+        out["DataTypeA=*+DataTypeB=*"] = {
+            "type": label,
+            "variant": "DataTypeA=*+DataTypeB=*",
+            "class": "conversion",
+            "layouts": dict.fromkeys(forms, "unreachable"),
+            "reasons": dict.fromkeys(forms, why),
+            "count": sum(refused.values()),
         }
-        specs = list(SCALE_VARIANTS.items())
-        for side, mac in zip("AB", row["key"][:2]):
-            specs += [
-                (
-                    f"{side} stored as {_type_name(t)}",
-                    {f"DataType{side}": t, f"MacDataType{side}": mac},
+    if forms and unowned_mx and all(t in MX_TYPES for t in key[:2]):
+        form = axes.Form(axes.name(MX_FORM), "mx", dict(MX_FORM))
+        status, reason, _ = _variant(arch, row, form, "TN", None, fixed_kernel=True)
+        note = "the mx stage report is not registered: evidence only, with one fixed kernel"
+        record(form, "TN", status, f"{reason}; {note}", named=False)
+    for entry in out.values():
+        entry["status"] = next(s for s in VARIANT_STATUSES if s in entry["layouts"].values())
+    return list(out.values())
+
+
+def _variants_task(arch, row, forms, unowned_mx, evidence=True):
+    """``_variants_of`` in a worker process, under its own library-free guard."""
+    from . import guard
+
+    with guard.LibraryFree() as active:
+        found = _variants_of(arch, row, forms, unowned_mx, evidence)
+    if active.violations:
+        raise CoverageError(f"a form probe read a logic tree: {active.violations[:2]}")
+    return found
+
+
+# TensileLite's native code can end the process on a problem type it does not expect.
+_DIED = "TensileLite's generator process died while it probed this form"
+
+
+def _isolated(arch, row, forms, unowned_mx, evidence=True):
+    """``_variants_task`` in a process of its own. If the process dies, the forms are probed
+    in halves, down to the one that kills it, which is ``unresolved`` with that reason."""
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    from concurrent.futures.process import BrokenProcessPool
+
+    context = multiprocessing.get_context("spawn")
+    try:
+        with ProcessPoolExecutor(max_workers=1, mp_context=context) as pool:
+            return pool.submit(_variants_task, arch, row, forms, unowned_mx, evidence).result()
+    except BrokenProcessPool:
+        pass
+    listed = [(layout, form) for layout, found in forms.items() for form in found]
+    if len(listed) <= 1:
+        dead = [
+            {
+                "type": row["type"],
+                "variant": form.name,
+                "class": form.cls,
+                "label": f"{row['type']}+{form.name}",
+                "layouts": {layout: "unresolved"},
+                "reasons": {layout: _DIED},
+                "status": "unresolved",
+            }
+            for layout, form in listed
+        ]
+        # The rows beside the forms are probed without them.
+        empty = dict.fromkeys(forms, [])
+        return dead + (_isolated(arch, row, empty, unowned_mx, evidence) if listed else [])
+    entries = []
+    for index, half in enumerate((listed[: len(listed) // 2], listed[len(listed) // 2 :])):
+        piece = {layout: [f for at, f in half if at == layout] for layout in forms}
+        entries += _isolated(arch, row, piece, unowned_mx and not index, evidence and not index)
+    merged = {}
+    for entry in entries:
+        have = merged.setdefault(entry["variant"], entry)
+        if have is not entry:
+            for part in ("layouts", "reasons", "pins"):
+                if part in entry:
+                    have.setdefault(part, {}).update(entry[part])
+    for entry in merged.values():
+        entry["status"] = next(s for s in VARIANT_STATUSES if s in entry["layouts"].values())
+    return list(merged.values())
+
+
+def variants(arch, rows, workers=1):
+    """The forms of every type the target computes, probed per served layout.
+
+    The forms are listed here and handed to the probes, so a worker process needs no owner
+    registered. Each type is probed in a process of its own (``_isolated``), ``workers`` of
+    them at a time, each under a guard. A form of a served type is tried with the type's own
+    kernel first; MX blocks, until the MX stage report registers its forms, in TN with every
+    matrix instruction of the types.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    unowned = "mx" not in axes.OWNERS
+    tasks = [(arch, row, forms, unowned) for row in rows for forms in [_forms_of(row)] if forms]
+    if not tasks:
+        return []
+    with ThreadPoolExecutor(max_workers=max(1, min(workers or 1, len(tasks)))) as pool:
+        return [entry for chunk in pool.map(_isolated, *zip(*tasks)) for entry in chunk]
+
+
+def form_selection(spec):
+    """The forms a job builds, normalized: ``{"all", "classes", "forms"}`` or None for none.
+
+    ``spec`` is None, ``"all"`` or a list of class names (``axes.classes``) and form names
+    (``UseScaleAB=Scalar``, ``axes.name`` of the form's fields). ValueError for anything else.
+    """
+    if isinstance(spec, dict) and set(spec) == {"all", "classes", "forms"}:
+        return spec if spec["all"] or spec["classes"] or spec["forms"] else None
+    if spec is None or spec == [] or spec == ():
+        return None
+    if spec == ALL_FORMS or spec == [ALL_FORMS]:
+        return {"all": True, "classes": [], "forms": []}
+    if not isinstance(spec, (list, tuple)) or not all(isinstance(item, str) for item in spec):
+        raise ValueError(f"variants is '{ALL_FORMS}' or a list of class and form names")
+    known, classes, names = axes.classes(), set(), set()
+    for item in spec:
+        if item in known:
+            classes.add(item)
+            continue
+        try:
+            names.add(axes.name(axes.split(f"+{item}")[1]))
+        except ValueError as error:
+            raise ValueError(
+                f"{item!r} is neither a form class ({', '.join(known)}) nor a form: {error}"
+            ) from None
+    return {"all": False, "classes": sorted(classes), "forms": sorted(names)}
+
+
+def selected(selection, row):
+    """Whether a form row is in a job's ``form_selection``."""
+    if not selection or "label" not in row:
+        return False
+    return (
+        selection["all"]
+        or row.get("class") in selection["classes"]
+        or row["variant"] in selection["forms"]
+    )
+
+
+def plan_forms(variant_list, selection, types=None, built=None):
+    """``(tasks, served_by)``: the form libraries a job builds for ``selection``.
+
+    Every selected form with a kernel (``scoped``) in a layout needs a library that admits
+    it. Before synthesis (``built`` None) a form the type's own library with the default
+    epilogue would admit is left to it, and so is one a form already planned admits (a
+    library scaled in A/B and C/D also serves each alone). Synthesis can drop the epilogue,
+    so the job plans again afterwards with ``built``, the headers of its accepted libraries
+    (``accepted_headers``): a form is then left only to a library that does admit it, and a
+    planned library is taken to hold its own fields alone. ``served_by`` maps the
+    ``(label, layout)`` left to another library to that library's label.
+    """
+    from . import oracle as oracle_module
+
+    def state(label, layout, epilogue):
+        return axes.state(oracle_module.problem_type(label, layout, epilogue))
+
+    groups = {}
+    for row in variant_list:
+        if selected(selection, row) and (types is None or row["type"] in types):
+            for layout, (status, _) in variant_pairs(row).items():
+                if status == "scoped":
+                    groups.setdefault((row["type"], layout), []).append(row["label"])
+    tasks, served_by = [], {}
+    for (label, layout), wanted in groups.items():
+        request = {name: state(name, layout, False) for name in wanted}
+        planned = {name: state(name, layout, built is None) for name in wanted}
+        reach = {
+            name: sum(axes.admits(planned[name], other) for other in request.values())
+            for name in wanted
+        }
+        if built is None:
+            libraries = {label: state(label, layout, True)}
+        else:
+            found = built.get((label, layout), {})
+            libraries = dict(sorted(found.items(), key=lambda item: item[0] != label))
+        for name in sorted(wanted, key=lambda n: -reach[n]):
+            server = next((k for k, v in libraries.items() if axes.admits(v, request[name])), None)
+            if server is None:
+                libraries[name] = planned[name]
+                tasks.append((name, layout))
+            elif server != name:
+                served_by[(name, layout)] = server
+    return tasks, served_by
+
+
+def accepted_headers(libraries):
+    """``{(type, layout): {library label: header state}}`` of a job's accepted libraries, as
+    TensileLite reads each logic file's header; a form's library is under its type."""
+    out = {}
+    for lib in libraries:
+        if lib.get("outcome") != "accepted" or not lib.get("logic_file"):
+            continue
+        try:
+            state = axes.state(_header(lib["logic_file"])[1], header=True)
+        except (OSError, ValueError, TypeError, KeyError):
+            continue
+        out.setdefault((base(lib["type"]), lib["layout"]), {})[lib["type"]] = state
+    return out
+
+
+def task_form(variant_list, label, layout):
+    """What a worker needs to build the form ``label`` in ``layout`` without resolving the
+    label itself: its fields and the kernel parameters its probe assembled with."""
+    form = axes.form_of(label, layout)
+    row = next((row for row in variant_list if row.get("label") == label), {})
+    pins = (row.get("pins") or {}).get(layout) or form.pins
+    return {"name": form.name, "cls": form.cls, "fields": form.fields, "pins": pins}
+
+
+def capabilities():
+    """What this module builds beside base types, for whoever turns a request into a job:
+    whether forms are built, the classes with their ProblemType keys, and how to name them."""
+    table = axes.classification()
+    return {
+        "forms_built": FORMS_BUILT,
+        "classes": {
+            cls: sorted(key for key, axis in table.items() if axis.group == cls)
+            for cls in axes.classes()
+        },
+        "select": "driver.build_all(variants=...): 'all', class names or form names",
+        "buildable": "coverage.buildable(arch, types): the forms with a kernel on the target",
+        "label": "type+Key=value (axes.name(fields)); a set flag is the bare key",
+    }
+
+
+def buildable(arch, types=None, variant_list=None):
+    """What a job on ``arch`` can build beside the base types, for whoever turns a request
+    into ``build_all(variants=...)``.
+
+    ``classes``: per class, its ProblemType keys and each form with a kernel, as
+    ``{form name: {"fields", "types": {type: {"layouts", "fields"}}}}``: the fields the name
+    sets, and per type the layouts with a kernel and the full fields there (the MAC types a
+    converted input implies differ by type). Pass class or form names as ``variants``.
+    ``not_buildable``: per class, the forms without one, by status with the first reason. A
+    request for a form or class that is not under ``classes`` has no library.
+    """
+    rows = variant_rows(arch) if variant_list is None else variant_list
+    out = {"arch": arch, "variants": ALL_FORMS, "classes": {}, "not_buildable": {}}
+    for row in rows:
+        if "label" not in row or (types is not None and row["type"] not in types):
+            continue
+        layouts_ = variant_pairs(row)
+        scoped = [layout for layout, (status, _) in layouts_.items() if status == "scoped"]
+        if scoped:
+            entry = out["classes"].setdefault(row["class"], {"keys": [], "forms": {}})
+            form = axes.form_of(row["label"])
+            entry["keys"] = sorted(set(entry["keys"]) | set(axes.split(row["label"])[1]))
+            explicit = axes.split(row["label"])[1]
+            item = entry["forms"].setdefault(row["variant"], {"fields": explicit, "types": {}})
+            item["types"][row["type"]] = {"layouts": scoped, "fields": form.fields}
+        for layout, (status, reason) in layouts_.items():
+            if status != "scoped":
+                per = (
+                    out["not_buildable"].setdefault(row["class"], {}).setdefault(row["variant"], {})
                 )
-                for t in storage
-                if t != mac
-            ]
-        out += [_variant(arch, row, name, update, base) for name, update in specs]
-        if mx:
-            out.append(_variant(arch, row, "MX block 32", {"MXBlockA": 32, "MXBlockB": 32}, None))
+                per.setdefault(status, {"reason": reason, "pairs": 0})["pairs"] += 1
     return out
 
 
 _MATRIX = {}
 _VARIANTS = {}
+_VARIANT_OWNERS = {}  # arch -> axes.providers() the rows of _VARIANTS were listed with
 
 # --- on-disk cache of the matrix and variant rows -------------------------------------------
 
@@ -642,8 +965,8 @@ CACHE_ENV = "KINTSUGI_COVERAGE_CACHE"
 CACHE_DIR = None
 _CACHE_DIR_SET = False
 _VERDICT_KEYS = {"status", "reason", "origami_scoreable"}
-_VARIANT_KEYS = {"type", "variant", "layout", "status", "reason"}
-_VARIANT_STATUSES = ("scoped", "refused", "unresolved")
+_VARIANT_KEYS = {"type", "variant", "class", "layouts", "reasons", "status"}
+_VARIANT_OPTIONAL = {"label", "via", "pins", "count"}
 
 
 def set_cache_dir(path):
@@ -815,22 +1138,31 @@ def _valid_matrix(rows):
 
 
 def _valid_variants(rows):
-    """Whether ``rows`` are variant verdicts as ``_variant`` writes them, of candidate types and
-    their layouts, none listed twice. The set of variants itself is not re-derived here."""
+    """Whether ``rows`` are form rows as ``_variants_of`` writes them: of candidate types and
+    their layouts, a status and a reason per layout, none listed twice. That every expected
+    form is among them is the report's check (``_missing_forms``)."""
     table = candidates()
     if not isinstance(rows, list):
         return False
     seen = set()
     for row in rows:
-        if not isinstance(row, dict) or set(row) != _VARIANT_KEYS:
+        if not isinstance(row, dict) or not (
+            _VARIANT_KEYS <= set(row) <= _VARIANT_KEYS | _VARIANT_OPTIONAL
+        ):
             return False
         name = (row["type"], row["variant"])
+        verdicts, reasons = row["layouts"], row["reasons"]
         if (
-            not all(isinstance(row[key], str) for key in _VARIANT_KEYS)
-            or row["type"] not in table
-            or row["layout"] not in layouts(row["type"])
-            or row["status"] not in _VARIANT_STATUSES
+            row["type"] not in table
             or name in seen
+            or not isinstance(verdicts, dict)
+            or not isinstance(reasons, dict)
+            or not verdicts
+            or not set(verdicts) <= set(layouts(row["type"]))
+            or set(reasons) != set(verdicts)
+            or not all(status in VARIANT_STATUSES for status in verdicts.values())
+            or not all(isinstance(reason, str) and reason for reason in reasons.values())
+            or row["status"] != next(s for s in VARIANT_STATUSES if s in verdicts.values())
         ):
             return False
         seen.add(name)
@@ -879,11 +1211,14 @@ def _cache_store(path, kind, key, rows):
         pass
 
 
-def _cached(kind, arch, compute):
+def _cached(kind, arch, compute, extra=None):
+    """``compute()``, or its rows from the cache directory under the key of ``arch`` with
+    ``extra`` (what else the rows depend on)."""
     directory = _cache_dir()
     key = _cache_key(arch) if directory is not None else None
     if key is None:
         return compute()
+    key = dict(key, **(extra or {}))
     path = _cache_path(directory, kind, arch, key)
     rows = _cache_load(path, kind, key)
     if rows is None:
@@ -917,15 +1252,22 @@ def matrix(arch, progress=None):
     return _MATRIX[arch]
 
 
-def variant_rows(arch, progress=None):
-    if arch not in _VARIANTS:
+def variant_rows(arch, progress=None, workers=1):
+    """The form rows of ``arch`` (``variants`` of its matrix), computed once for the owners
+    registered now."""
+    owners = axes.providers()
+    if arch not in _VARIANTS or _VARIANT_OWNERS.get(arch, owners) != owners:
 
         def compute():
             if progress:
-                progress(f"probing scaled, MX and converted-input variants on {arch}")
-            return variants(arch, matrix(arch))
+                progress(f"probing the forms of every served type on {arch}")
+            rows = matrix(arch)
+            return (
+                variants(arch, rows, workers) if workers and workers > 1 else variants(arch, rows)
+            )
 
-        _VARIANTS[arch] = _cached("variants", arch, compute)
+        _VARIANTS[arch] = _cached("variants", arch, compute, {"owners": owners})
+        _VARIANT_OWNERS[arch] = owners
     return _VARIANTS[arch]
 
 
@@ -981,6 +1323,13 @@ def load_job(record, job_dir=None):
     return libraries, scope, out_dir, notes
 
 
+def job_forms(record):
+    """The ``form_selection`` a job record's scope names, or None."""
+    job = record.get("result", record) if isinstance(record, dict) else None
+    scope = job.get("scope") if isinstance(job, dict) else None
+    return form_selection(scope.get("variants")) if isinstance(scope, dict) else None
+
+
 def _header(path):
     """``(ArchitectureName, ProblemType)`` of a logic YAML, reading only its header."""
     import yaml
@@ -995,33 +1344,43 @@ def _header(path):
     return head.get("ArchitectureName"), head.get("ProblemType") or {}
 
 
-def _attached_scaling(arch, key, attached, requested):
-    """``(fields, why)``: the scaling fields of ``attached`` that the job requested and the
-    target's shipped evidence sets to exactly that value; ``why`` names the first that is not."""
+def _attached(arch, label, layout, attached, requested):
+    """``(fields, why)``: the always-on fields a library record claims, each of a pattern the
+    job requested and with the value the target's shipped evidence gives that pattern for
+    the library's types; ``why`` names the first that is not."""
     from . import always_on
+    from . import oracle as oracle_module
 
-    claimed = {k: v for k, v in (attached or {}).items() if k in ("UseScaleAB", "UseScaleCD")}
-    if not claimed:
+    if not attached:
         return {}, None
-    planned = always_on.plan(arch, key, [k for k in claimed if k in (requested or ())])
-    for name, value in claimed.items():
-        if name not in (requested or ()):
+    try:
+        request = axes.state(oracle_module.problem_type(label, layout, False))
+    except (KeyError, ValueError) as error:
+        return {}, f"unknown problem type {label}: {error}"
+    requested = [name for name in always_on.PATTERNS if name in (requested or ())]
+    planned = always_on.plan(arch, always_on.type_key(request), requested)
+    allowed = {f: v for fields in planned["fields"].values() for f, v in fields.items()}
+    for name, value in attached.items():
+        pattern = next((p for p, fields in always_on.PATTERNS.items() if name in fields), None)
+        if pattern is None:
+            return {}, f"{name} is not a field an always-on pattern sets"
+        if pattern not in requested:
             return {}, f"{name} attached but not requested by the job's always_on"
-        if planned["fields"].get(name, {}).get(name) != value:
-            why = planned["refused"].get(name) or f"shipped evidence sets {planned['fields']}"
+        if name not in allowed or allowed[name] != value:
+            why = planned["refused"].get(pattern) or f"shipped evidence sets {planned['fields']}"
             return {}, f"{name}={value!r} attached against the evidence: {why}"
-    return claimed, None
+    return dict(attached), None
 
 
 def artifact_problem(arch, label, layout, path, out_dir, attached=None, requested=()):
     """None if ``path`` is a logic file in ``out_dir`` of (arch, label, layout), else why not.
 
-    ``attached``: the ProblemType fields an always-on post-selection pass wrote on the library;
-    scaling there is the type's epilogue, not a scaled variant, if the job ``requested`` that
-    pattern and the target's shipped evidence carries that value."""
-    from tensilelite.Common.DataType import DataType
-    from tensilelite.SolutionStructs.Problem import _defaultProblemType
-
+    The header must read, to TensileLite, as the problem type of the label and layout in
+    every key (``axes.header_problem``); ``label`` may name a form. ``attached``: the
+    ProblemType fields an always-on post-selection pass wrote on the library. Each must be a
+    field of a pattern the job ``requested``, with the value the target's shipped evidence
+    carries for the library's types (``_attached``); scaling there is then the type's
+    epilogue, not a scaled form."""
     if not path:
         return "no logic file"
     path = Path(path).resolve()
@@ -1033,37 +1392,13 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
         found_arch, ptype = _header(path)
     except Exception as error:  # noqa: BLE001 - an unreadable file is not a library
         return f"unreadable logic file {path}: {error}"[:300]
-    a, b, d, c = candidates()[label]["key"][:4]
-    value = lambda t: DataType(t).value  # noqa: E731
-    expected = {
-        "MacDataTypeA": value(a),
-        "MacDataTypeB": value(b),
-        "DataTypeA": value(a),
-        "DataTypeB": value(b),
-        "DestDataType": value(d),
-        "ComputeDataType": value(c),
-        "F32XdlMathOp": value("X") if candidates()[label]["key"][4:] else 0,
-        "TransposeA": layout[0] != "N",
-        "TransposeB": layout[1] != "N",
-        "ComplexConjugateA": layout[0] == "C",
-        "ComplexConjugateB": layout[1] == "C",
-        "UseScaleAB": "",
-        "UseScaleCD": False,
-        "MXBlockA": 0,
-        "MXBlockB": 0,
-    }
-    key = ",".join(DataType(t).toChar() for t in (a, b, d, c))
-    scaling, why = _attached_scaling(arch, key, attached, requested)
-    if why:
-        return f"logic file {path.name}: {why}"[:300]
-    expected.update(scaling)
-    # Fields TensileLite omits take its defaults.
-    optional = ("Complex", "MX", "UseScale", "F32")
-    wrong = {
-        k: ptype.get(k)
-        for k, v in expected.items()
-        if ptype.get(k, _defaultProblemType.get(k, v) if k.startswith(optional) else None) != v
-    }
+    try:
+        fields, why = _attached(arch, label, layout, attached, requested)
+        if why:
+            return f"logic file {path.name}: {why}"[:300]
+        wrong = axes.header_problem(label, layout, ptype, fields)
+    except axes.Unclassified as error:
+        return str(error)[:300]
     if found_arch != arch or wrong:
         return f"logic file {path.name} is not {arch} {label} {layout}: arch {found_arch}, {wrong}"[
             :300
@@ -1078,6 +1413,75 @@ def _count(rows, status):
     return sum(row["status"] == status for row in rows)
 
 
+def _axes_report():
+    """The classification of every ProblemType key: counts, and each key that is not
+    enumerated with its reason and evidence."""
+    try:
+        table = axes.summary()
+    except axes.Unclassified as error:
+        return {"unclassified": str(error)}
+    except ImportError as error:  # no generator here: nothing can be gated either
+        return {"unavailable": f"TensileLite is not importable: {error}"}
+    return {
+        "source": "TensileLite Problem._defaultProblemType, classified in zeroshot/axes.py",
+        "counts": {kind: len(keys) for kind, keys in table.items()},
+        "enumerated": {key: entry["group"] for key, entry in table["enumerated"].items()},
+        **{kind: table[kind] for kind in ("fixed", "excluded", "delegated")},
+    }
+
+
+def _variant_counts(rows):
+    """Pairs of ``rows`` per status, and per class and status."""
+    counts = dict.fromkeys(VARIANT_STATUSES, 0)
+    classes = {}
+    for row in rows:
+        for status, _ in variant_pairs(row).values():
+            counts[status] = counts.get(status, 0) + 1
+            per = classes.setdefault(row.get("class", "unclassified"), {})
+            per[status] = per.get(status, 0) + 1
+    return {"counts": counts, "classes": classes}
+
+
+def _missing_forms(rows, variant_list):
+    """The ``{type, variant, layout, class}`` of every expected form (``axes.forms`` of each
+    served layout of ``rows``) that ``variant_list`` has no verdict for."""
+    table = candidates()
+    have = {(row["type"], row["variant"]): row["layouts"] for row in variant_list}
+    return [
+        {"type": row["type"], "variant": form.name, "layout": layout, "class": form.cls}
+        for row in rows
+        if row["type"] in table
+        for layout, verdict in row["layouts"].items()
+        if verdict["status"] == "served"
+        for form in axes.forms(row["type"], layout)
+        if layout not in have.get((row["type"], form.name), ())
+    ]
+
+
+def _admitted(accepted):
+    """``admitted(row, layout)``: the label of a library the gate accepted (``{(type, layout):
+    logic file}``), of the form's own type and layout, that admits the form under the
+    runtime's predicates, or None."""
+    from . import oracle as oracle_module
+
+    headers = accepted_headers(
+        {"type": label, "layout": layout, "outcome": "accepted", "logic_file": logic}
+        for (label, layout), logic in accepted.items()
+    )
+
+    def admitted(row, layout):
+        candidates_ = headers.get((row["type"], layout))
+        if not candidates_ or "label" not in row:
+            return None
+        try:
+            request = axes.state(oracle_module.problem_type(row["label"], layout, False))
+        except (KeyError, ValueError):
+            return None
+        return next((k for k, v in candidates_.items() if axes.admits(v, request)), None)
+
+    return admitted
+
+
 def report(
     arch,
     rows=None,
@@ -1087,13 +1491,17 @@ def report(
     notes=(),
     variant_list=None,
     always_on=None,
+    forms=None,
 ):
     """The coverage report of ``arch``; with a job's ``libraries``, the gate verdict too.
 
     ``types`` narrows the scope to some labels: its failing verdicts and required libraries are
     those of the scope, and ``architecture_complete`` still says whether the whole matrix is.
     With ``libraries``, ``out_dir`` is the job's directory: every accepted logic file must be
-    in it and record its (arch, type, layout).
+    in it and record its (arch, type, layout). ``variant_list`` (``variant_rows``) adds the
+    forms: without it they are not probed and the architecture is not complete. ``forms``
+    (``form_selection``) are those the job's scope names: each one with a kernel, of a type
+    in scope, needs an accepted library that admits it.
     """
     rows = matrix(arch) if rows is None else rows
     if types is not None:
@@ -1131,7 +1539,7 @@ def report(
             for row in rows
             if row["status"] == "excluded"
         ],
-        "excluded_axes": EXCLUDED_AXES,
+        "axes": _axes_report(),
         "required": [
             [row["type"], layout] for row, layout, v in scoped_pairs if v["status"] == "served"
         ],
@@ -1139,31 +1547,21 @@ def report(
     if types is not None:
         result["requested"] = sorted(types)
     failing = [p for p in pairs if p[2]["status"] in FAILING]
-    result["architecture_complete"] = not failing
     reasons = [
         f"{v['status']}: {row['type']} {layout}: {v.get('reason', '')}"[:400]
         for row, layout, v in scoped_pairs
         if v["status"] in FAILING
     ]
     if types is not None:
-        known = {row["type"]: row for row in rows}
+        by_type = {row["type"]: row for row in rows}
         for label in sorted(types):
-            row = known.get(label)
+            row = by_type.get(label)
             if row is None or not row["served"]:
                 why = row["reason"] if row else "not a candidate problem type"
                 reasons.append(f"requested but not served: {label}: {why}"[:400])
-    if variant_list is not None:
-        chosen = [v for v in variant_list if types is None or v["type"] in types]
-        result["variants"] = {
-            "scope": VARIANT_SCOPE,
-            "rows": chosen,
-            "counts": {
-                s: sum(v["status"] == s for v in chosen)
-                for s in ("scoped", "refused", "unresolved")
-            },
-        }
+    accepted, problems, outcomes = {}, {}, {}
+    selection = form_selection(forms)
     if libraries is not None:
-        accepted, problems = {}, {}
         for lib in libraries:
             if lib.get("outcome") != "accepted":
                 continue
@@ -1178,7 +1576,7 @@ def report(
                     (lib.get("always_on") or {}).get("fields"),
                     (always_on or {}).get("post_selection") or (),
                 )
-                if out_dir is not None and pair[0] in candidates()
+                if out_dir is not None and known(pair[0])
                 else (
                     "no job directory to check the logic file in"
                     if out_dir is None
@@ -1191,7 +1589,7 @@ def report(
                 accepted[pair] = lib.get("logic_file")
             else:
                 problems[pair] = why
-        outcomes = {(r.get("type"), r.get("layout")): r.get("outcome") for r in libraries}
+        outcomes.update({(r.get("type"), r.get("layout")): r.get("outcome") for r in libraries})
         result["covered"] = [pair for pair in result["required"] if tuple(pair) in accepted]
         result["uncovered"] = [
             {
@@ -1210,6 +1608,146 @@ def report(
         ]
         if not result["required"]:
             reasons.append("the job's scope requires no library: nothing was gated")
+    if "unclassified" in result["axes"]:
+        reasons.append(result["axes"]["unclassified"])
+    incomplete = [f"{v['status']}: {row['type']} {layout}" for row, layout, v in failing]
+    incomplete += [
+        result["axes"][k] for k in ("unclassified", "unavailable") if k in result["axes"]
+    ]
+    if variant_list is None:
+        incomplete.append("forms not probed: ask for the variants")
+        if selection:
+            reasons.append("the job's scope names forms, and the forms were not probed")
+    else:
+        chosen = [v for v in variant_list if types is None or v["type"] in types]
+        result["variants"] = {
+            "scope": VARIANT_SCOPE,
+            "combinations": axes.COMBINATIONS,
+            "rows": chosen,
+            **_variant_counts(chosen),
+        }
+        admitted = _admitted(accepted)
+        if selection:
+            wanted = [
+                (row, layout)
+                for row in chosen
+                for layout, (status, _) in variant_pairs(row).items()
+                if status == "scoped" and selected(selection, row)
+            ]
+            named = {row["class"] for row, _ in wanted} | {row["variant"] for row, _ in wanted}
+            unsupported = [
+                name for name in selection["classes"] + selection["forms"] if name not in named
+            ]
+            reasons += [
+                f"requested form not supported by any type in scope: {name}" for name in unsupported
+            ]
+            result["forms"] = {"requested": selection, "required": len(wanted)}
+            if libraries is not None:
+                # The libraries that serve the forms: timed like the base ones.
+                serving = {}
+                for row, layout in wanted:
+                    server = admitted(row, layout)
+                    if server:
+                        serving.setdefault((server, layout), []).append(row["label"])
+                result["forms"]["libraries"] = [
+                    {"type": label, "layout": layout, "serves": served}
+                    for (label, layout), served in serving.items()
+                ]
+                result["covered"] += [
+                    [label, layout]
+                    for label, layout in serving
+                    if [label, layout] not in result["covered"]
+                ]
+                missing = [
+                    {
+                        "type": row["label"],
+                        "layout": layout,
+                        "outcome": outcomes.get((row["label"], layout), "not built"),
+                        **(
+                            {"problem": problems[(row["label"], layout)]}
+                            if (row["label"], layout) in problems
+                            else {}
+                        ),
+                    }
+                    for row, layout in wanted
+                    if not admitted(row, layout)
+                ]
+                result["forms"].update(covered=len(wanted) - len(missing), uncovered=missing)
+                reasons += [
+                    f"uncovered form: {u['type']} {u['layout']}: "
+                    + u.get("problem", f"{u['outcome']}; no accepted library admits it")
+                    for u in missing
+                ]
+        unserved = [
+            {"type": row["type"], "variant": row.get("variant", ""), "layout": layout}
+            for row in variant_list
+            for layout, (status, _) in variant_pairs(row).items()
+            if status == "scoped" and not admitted(row, layout)
+        ]
+        result["variants"]["unserved"] = {
+            "count": len(unserved),
+            "examples": unserved[:20],
+            "reason": (
+                "a kernel assembles for the form, and no accepted library of the job admits it"
+                if libraries is not None
+                else "a kernel assembles for the form; a probe has no library to admit it"
+            )
+            + ("; a job builds the forms its variants name" if FORMS_BUILT else ""),
+        }
+        if unserved:
+            incomplete.append(f"{len(unserved)} supported forms without a library")
+        # The rows are evidence only if they are every expected form, each with a reason.
+        triples = [
+            ({"type": row["type"], "variant": row["variant"], "layout": layout}, *verdict)
+            for row in variant_list
+            for layout, verdict in variant_pairs(row).items()
+        ]
+        classes = {(row["type"], row["variant"]): row.get("class") for row in variant_list}
+        try:
+            missing = _missing_forms(rows, variant_list)
+            for item in missing:
+                classes[(item["type"], item["variant"])] = item.pop("class")
+        except (ImportError, axes.Unclassified) as error:
+            missing = []
+            incomplete.append(f"forms not reconciled with the classification: {error}"[:300])
+            if selection:
+                reasons.append("the job's forms were not reconciled with the classification")
+        for name, found, why in (
+            ("missing", missing, "expected forms without a probe verdict"),
+            (
+                "unreasoned",
+                [item for item, _, reason in triples if not reason],
+                "form verdicts without a reason",
+            ),
+            (
+                "unresolved",
+                [item for item, status, _ in triples if status == "unresolved"],
+                "forms unresolved: no kernel assembled in the probe's search and nothing "
+                "refused them",
+            ),
+        ):
+            result["variants"][name] = {"count": len(found), "examples": found[:20]}
+            if found:
+                incomplete.append(f"{len(found)} {why}")
+            if selection:
+                # The job's own forms: without a verdict or a reason there is no evidence
+                # that the job built what it could; an unresolved one is reported.
+                mine = [
+                    item
+                    for item in found
+                    if (types is None or item["type"] in types)
+                    and (
+                        selection["all"]
+                        or item["variant"] in selection["forms"]
+                        or classes.get((item["type"], item["variant"])) in selection["classes"]
+                    )
+                ]
+                result["forms"][name] = len(mine)
+                if mine and name != "unresolved":
+                    shown = ", ".join(f"{i['type']}+{i['variant']} {i['layout']}" for i in mine[:3])
+                    reasons.append(f"{len(mine)} selected {why}: {shown}"[:400])
+    result["architecture_complete"] = not incomplete
+    result["incomplete"] = incomplete
     result["notes"] = list(notes)
     result["passes"] = not reasons
     result["reasons"] = reasons
@@ -1223,6 +1761,11 @@ def report(
             else {}
         ),
     }
+    if "forms" in result:
+        result["counts"]["required_forms"] = result["forms"]["required"]
+        if "uncovered" in result["forms"]:
+            result["counts"]["covered_forms"] = result["forms"]["covered"]
+            result["counts"]["uncovered_forms"] = len(result["forms"]["uncovered"])
     return result
 
 
@@ -1237,8 +1780,9 @@ def main(argv=None):
     parser.add_argument("--job", help="zero-shot-job.json or build-result.json of a job to gate")
     parser.add_argument("--output", help="write the report as JSON here")
     parser.add_argument(
-        "--variants", action="store_true", help="probe scaled/MX/converted variants"
+        "--variants", action="store_true", help="probe the forms of every served type (slow)"
     )
+    parser.add_argument("--workers", type=int, default=1, help="processes probing the forms")
     parser.add_argument("-v", "--verbose", action="store_true", help="print every verdict")
     parser.add_argument(
         "--coverage-cache", metavar="DIR", help=f"cache the probed matrix here (env {CACHE_ENV})"
@@ -1246,7 +1790,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.coverage_cache:
         set_cache_dir(args.coverage_cache)
-    libraries = scope = out_dir = None
+    libraries = scope = out_dir = forms = None
     notes = []
     try:
         if args.job:
@@ -1258,13 +1802,16 @@ def main(argv=None):
                     f"--job is for {job.get('arch') if isinstance(job, dict) else None}, not {args.arch}"
                 )
             libraries, scope, out_dir, notes = load_job(record, Path(args.job).parent)
+            forms = job_forms(record)
+        probed = args.variants or forms
         result = report(
             args.arch,
             libraries=libraries,
             types=scope,
             out_dir=out_dir,
             notes=notes,
-            variant_list=variant_rows(args.arch) if args.variants else None,
+            variant_list=variant_rows(args.arch, workers=args.workers) if probed else None,
+            forms=forms,
             always_on=job.get("always_on") if args.job else None,
         )
     except (CoverageError, OSError, ValueError) as error:
@@ -1288,7 +1835,10 @@ def main(argv=None):
             for layout, v in row["layouts"].items():
                 print(f"  {v['status']:12} {row['type']} {layout}: {v.get('reason', '')}"[:300])
         for v in (result.get("variants") or {}).get("rows", []):
-            print(f"  variant {v['status']:10} {v['type']} {v['variant']}: {v['reason']}"[:300])
+            for layout, (status, reason) in variant_pairs(v).items():
+                print(f"  form {status:11} {v['type']}+{v['variant']} {layout}: {reason}"[:300])
+    for item in result["incomplete"]:
+        print(f"  architecture incomplete: {item}")
     for reason in result["reasons"]:
         print(f"  {reason}")
     return 0 if result["passes"] else 1

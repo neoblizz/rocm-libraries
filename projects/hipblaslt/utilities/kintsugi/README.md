@@ -527,7 +527,7 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_rank_kernels` | Ranks the pool for sizes with an analytical backend; writes no logic file |
 | `kintsugi_optimize_gemm` | Runs mode `gpu` or `analytical` as a job |
 | `kintsugi_build_library` | Runs mode `library` as a job |
-| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage; `variants` adds the scaled, MX and converted variants |
+| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage; `variants` adds the forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient and more) |
 | `kintsugi_freeze_check` | Recomputes every hash of a zero-shot job's freeze |
 | `kintsugi_challenge_sizes` | Draws the sealed challenge set of a frozen job from its freeze hash |
 | `kintsugi_evaluation_plan` | Publishes the GPU evaluation plan of a frozen job from a supplied methodology, once, and returns its `plan_sha256` |
@@ -544,15 +544,32 @@ Kintsugi cannot synthesize it), `inconclusive` (no kernel assembled and no capab
 why), `excluded` (hipBLASLt's API never asks for it, the target computes the other fp8 encoding,
 TensileLite refuses the problem type, or the target lacks the matrix instruction: TensileLite's
 MI tables or asmCaps say so, or the assembler rejects the instruction itself) or `error` (the
-toolchain failed; a failing assembler stops the enumeration instead of excluding types). Scaled
-(`UseScaleAB`/`UseScaleCD`), MX-block and converted-input variants are probed and listed per
-variant; zero-shot libraries never serve them, so none counts as covered.
+toolchain failed; a failing assembler stops the enumeration instead of excluding types).
+
+Every other key of TensileLite's `ProblemType` is classified in `advisor/zeroshot/axes.py` as
+enumerated, fixed, excluded or delegated (the MX keys, to the MX stage report), each with a
+reason and its evidence in the sources; a key without a classification stops the gate. The
+enumerated keys give the *forms* a request can carry on top of a type, named in its label
+(`f16->f16/f32+OutputAmaxD`): scaled A/B (scalar or vector) and C/D, converted inputs (one
+operand or both, as the API's compute modes reach them), int4 weights, swizzled inputs, `AmaxD`,
+grouped GEMM, aux output, the gradient epilogues, a peer D and fused A2A. With `variants`, each
+form of each served type is probed in every layout: `scoped` (a kernel assembles), `refused`,
+`unreachable` (the API cannot request it there) or `unresolved`, each with its reason, counted
+per class. `architecture_complete` is true only if every expected form has a verdict, none is
+unresolved, and every supported form has an accepted library that admits it. A build makes the
+forms it is asked for: `variants` (`"all"`, or class names such as `scale` and `amax`, or form
+names such as `UseScaleAB=Scalar`) on `kintsugi_build_library` of a library-free server, or
+the variant option of `python3 -m kintsugi.advisor.zeroshot.driver` (see its `--help`). Each
+named form with a kernel gets
+a library through the same synthesis, loader check, freeze and gate as a base type, unless
+another library of the job admits it; the job checks that again after synthesis, against the
+headers it wrote. A name no type in scope supports fails the job.
 
 A build records its scope (`scope.json`, and `scope` in `zero-shot-job.json`, schema 3) before
 it synthesizes, and gates itself against the matrix (`coverage` in its result): a gap, an
 inconclusive or error verdict, or a served (type, layout) in scope without an accepted library
-whose logic file is in the job's directory and records that problem type, fails the gate and
-keeps the outcome `partial`. `python3 -m kintsugi.advisor.zeroshot.coverage` prints the same
+whose logic file is in the job's directory and which TensileLite reads as that problem type in
+every key of its header, fails the gate and keeps the outcome `partial`. `python3 -m kintsugi.advisor.zeroshot.coverage` prints the same
 report for an architecture (a probe) or gates a job file (see its `--help`: it can add the variants
 and print every verdict); it exits 0 when coverage is complete, 1 when it is not and 2
 when it cannot enumerate or the job is malformed. Schema 1 jobs are translated by their labels
@@ -656,7 +673,8 @@ accepts for every selected kernel without moving its tile. The evidence
 kintsugi.advisor.zeroshot.always_on LOGIC_ROOT`) is keyed by each file's `ArchitectureName`: the
 target's Origami headers first, then its other logic, then all shipped logic.
 `BiasDataTypeList` needs `UseBias`. Attaching `UseScaleAB` adds scaling support to the base
-type's library; a request for the scaled variant itself (`scale_ab`) is still not served. The
+type's library. The scaled variant itself is a form with a library of its own, built when the
+build names it in `variants`; the `scale_ab` request field alone does not select it. The
 file name and `ProblemType` follow. Refused patterns are listed per library
 (`always_on.refused`) and per job (`always_on.unmet`, with libraries that failed under a pin);
 none is forced. Omitted, builds are unchanged.
@@ -806,7 +824,7 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 
 | Schema | Contents |
 | --- | --- |
-| `kintsugi.type-coverage/2` | Coverage summary by type and layout, plus the job gate when requested |
+| `kintsugi.type-coverage/3` | Coverage summary by type and layout, the forms counted per class, plus the job gate when requested |
 | `kintsugi.coverage-cache/2` | Cached matrix or variant rows with their key and digest (`--coverage-cache`) |
 | `kintsugi.zero-shot/1` | One library's search and size counts, with kernels, certificate and logic path when available |
 | `kintsugi.zero-shot-job/3` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1` and `kintsugi.zero-shot-job/2` |
