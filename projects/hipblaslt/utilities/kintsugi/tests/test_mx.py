@@ -139,7 +139,6 @@ def test_every_public_scale_mode_is_an_mx_mode_or_says_why_not():
 def test_catalog_is_complete_against_the_generator():
     from tensilelite.Common.DataType import DataType
     from tensilelite.Common.ValidParameters import validParameters
-    from tensilelite.Contractions import MX_SCALE_FORMAT_IDS
     from tensilelite.SolutionStructs.Validators import MXScaleFormat as validator
 
     assert set(mx.matrix_types()) == {DataType(v).toChar() for v in validator._MX_ALL}
@@ -150,7 +149,7 @@ def test_catalog_is_complete_against_the_generator():
     assert set(coverage.FAMILY_CAPS) <= set(mx.matrix_types())
     assert set(mx.matrix_types()) <= set(mx.hip_types())  # the API can name each of them
     formats = mx.scale_formats()
-    assert list(formats) == validParameters["MXScaleFormat"][1:] and formats == MX_SCALE_FORMAT_IDS
+    assert list(formats) == validParameters["MXScaleFormat"][1:]
     # Every layout a kernel can declare answers some scale mode: a new one must be classified.
     assert {f for need in mx.API["layouts"].values() for f in need} == set(formats)
     assert set(axes["scale_modes"]["excluded"]) | set(mx.modes()) == set(mx.API["modes"])

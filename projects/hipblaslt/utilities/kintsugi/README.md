@@ -783,6 +783,7 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | --- | --- |
 | `kintsugi.type-coverage/2` | Coverage summary by type and layout, plus the job gate when requested |
 | `kintsugi.coverage-cache/2` | Cached matrix or variant rows with their key and digest (`--coverage-cache`) |
+| `kintsugi.mx-coverage/2` | The MX part of a coverage report (`mx`): case counts, failing cases and exclusions by reason; also the cached verdicts of one type's MX cases |
 | `kintsugi.zero-shot/1` | One library's search and size counts, with kernels, certificate and logic path when available |
 | `kintsugi.zero-shot-job/3` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1` and `kintsugi.zero-shot-job/2` |
 | `kintsugi.zero-shot-provenance/1` | What built a job: sources, TensileLite, scorer, toolchain, search constants and always-on settings |
@@ -818,6 +819,7 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_BENCH` | The MCP server's `hipblaslt-bench` when `--bench` is not given (default: on `PATH`) |
 | `KINTSUGI_LIBRARY_FREE` | Any value but empty or `0` starts the MCP server library-free (`--library-free`) |
 | `KINTSUGI_COVERAGE_CACHE` | Directory of the on-disk zero-shot coverage matrix (`--coverage-cache`) |
+| `KINTSUGI_MX_WORKERS` | Processes that probe the MX cases of an architecture (default: a third of the CPUs) |
 | `KINTSUGI_EVALUATION_ROOT` | Directories (`:`-separated) the MCP evaluation tools may read results and datasets from (`--evaluation-root`) |
 | `KINTSUGI_DENY_PATHS` | More directories (`:`-separated) a library-free run must never read, such as earlier output trees |
 | `KINTSUGI_WORK_DIR` | The MCP server's work directory when `--work-dir` is not given (default: `kintsugi-mcp`) |

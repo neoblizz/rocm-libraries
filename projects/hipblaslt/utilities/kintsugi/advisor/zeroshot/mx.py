@@ -9,8 +9,7 @@ a storage order on A and on B. The axes come from their owners:
 
 - operand types, scale types: ``SolutionStructs/Validators/MXScaleFormat.py`` and the typed-GEMM
   table (``coverage.candidates``);
-- scale formats (the layout a kernel reads): ``ValidParameters["MXScaleFormat"]`` with the ids
-  of ``Contractions.MX_SCALE_FORMAT_IDS``;
+- scale formats (the layout a kernel reads): ``ValidParameters["MXScaleFormat"]``;
 - scale modes (scale type, block size, layout need), storage orders, the type map, backend
   routing and the bench client's argument checks: the hipBLASLt sources, copied in
   ``mx_api.json`` (``API``) because the server may run without them; ``api_tables`` re-derives
@@ -373,11 +372,10 @@ def scale_types():
 
 @functools.lru_cache(maxsize=None)
 def scale_formats():
-    """``{MXScaleFormat: id}`` of the layouts a kernel can declare (``Auto`` resolves to one)."""
+    """The scale layouts a kernel can declare (``MXScaleFormat``; ``Auto`` resolves to one)."""
     from tensilelite.Common.ValidParameters import validParameters
-    from tensilelite.Contractions import MX_SCALE_FORMAT_IDS
 
-    return {name: MX_SCALE_FORMAT_IDS[name] for name in validParameters["MXScaleFormat"][1:]}
+    return tuple(validParameters["MXScaleFormat"][1:])
 
 
 @functools.lru_cache(maxsize=None)
@@ -572,8 +570,8 @@ def axes():
         "block_sizes": sorted({row["block"] for row in modes().values()}),
         "free_block": {"values": [1], "excluded": {"above 1": FREE_BLOCK}},
         "scale_formats": {
-            "values": scale_formats(),
-            "source": "ValidParameters['MXScaleFormat'], Contractions.MX_SCALE_FORMAT_IDS",
+            "values": list(scale_formats()),
+            "source": "ValidParameters['MXScaleFormat']",
             "needs": {k: v for k, v in API["layouts"].items() if v},
         },
         "storage": {

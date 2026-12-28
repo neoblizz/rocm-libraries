@@ -267,7 +267,7 @@ axis is listed by hand:
 | Operand types | fp8, bf8 (OCP and FNUZ), fp6, bf6, fp4 | `Validators/MXScaleFormat.py` (`_MX_ALL`) × the typed-GEMM table |
 | Scale type and block | E8/16, E8/32, E8/128, E4M3/16, E4M3/32, E5M3/16, E5M3/32 | `hipblasLtMatmulMatrixScale_t`, as `rocblaslt_auxiliary.cpp` (the switch of A and the switch of B) and `tensile_host.cpp` map it (9 of its 25 modes attach an MX scale; the other 16 are classified with the reason) |
 | What the mode needs of a kernel | packed scales, pre-swizzled 32×8, pre-swizzled 128×4 | `mx_scale_format.hpp` |
-| Kernel scale format | `NoSwizzle`, `HostPreSwizzle`, `InMemorySwizzle`, `HostPreSwizzle128x4` | `ValidParameters["MXScaleFormat"]`, `Contractions.MX_SCALE_FORMAT_IDS` |
+| Kernel scale format | `NoSwizzle`, `HostPreSwizzle`, `InMemorySwizzle`, `HostPreSwizzle128x4` | `ValidParameters["MXScaleFormat"]` |
 | Storage per operand | column; swizzled; tiled (the 6-bit swizzled order) | `hipblasLtOrder_t`, `isValidOrderForDatatype` |
 | Free block | 1 | hipBLASLt never passes one (`mx_scale_setup.hpp`), so a 2D scale tile is no request |
 | Layout | NN, NT, TN, TT | |
