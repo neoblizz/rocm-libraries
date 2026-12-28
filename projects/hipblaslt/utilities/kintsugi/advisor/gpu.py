@@ -559,7 +559,7 @@ def optimize(
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     analytical_backend = request.backend if request.backend != "gpu" else "auto"
-    matrix = engine._matrix(ctx, request.problems, analytical_backend, deadline, progress)
+    matrix = engine.model_matrix(ctx, request.problems, analytical_backend, deadline, progress)
     index = _index(ctx.kernels)
     sizes, measured_rows, fastest_record, stopped = [], {}, {}, None
     plain = not any(corpus.features(ctx.header["ProblemType"])[name] for name in corpus.EPILOGUE)
@@ -576,7 +576,7 @@ def optimize(
             continue
         progress(f"Timing every installed kernel for {label} on GPU {device.id}")
         try:
-            with scheduler._reserve_devices([device], 1, lock_dir):
+            with scheduler.reserve_devices([device], 1, lock_dir):
                 result = sweep(
                     executable,
                     ctx.header["ProblemType"],
@@ -660,7 +660,7 @@ def optimize(
             library_type="Equality",
             rows=rows,
             comment=note,
-            taken_uids=engine._uids(ctx),
+            taken_uids=engine.kernel_uids(ctx),
             columns=columns,
             empty_reason="no usable measured kernel belongs to the pool",
         )

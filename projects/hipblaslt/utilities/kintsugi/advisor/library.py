@@ -36,7 +36,8 @@ def comment(text):
     return "".join(f"# {line}\n" for line in textwrap.wrap(text, 98))
 
 
-def _fresh_uids(count, taken):
+def fresh_uids(count, taken):
+    """``count`` new SolutionUID values, none of them in ``taken``; None each without TensileLite."""
     try:
         from tensilelite.SolutionIdGen import (
             decode_solution_uid,
@@ -59,6 +60,9 @@ def _fresh_uids(count, taken):
     return result
 
 
+_fresh_uids = fresh_uids  # deprecated alias
+
+
 def row_key(problem, problem_type, width):
     """An exact-row key: M, N, batch, K and, in the wide form, the four leading dimensions."""
     m, n, batch, k = problem["m"], problem["n"], problem["batch"], problem["k"]
@@ -75,7 +79,7 @@ def compose(header, kernels, *, library_type, rows=(), taken_uids=()):
     ``rows`` holds ``(problem, slot, value)`` triples and is written only for ``Equality``.
     """
     defaults = header.get("DefaultSolution") or {}
-    uids = _fresh_uids(len(kernels), taken_uids)
+    uids = fresh_uids(len(kernels), taken_uids)
     solutions = []
     for slot, (kernel, uid) in enumerate(zip(kernels, uids)):
         state = dict(kernel.solution)

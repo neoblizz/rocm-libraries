@@ -23,8 +23,10 @@ HERE = Path(__file__).parent
 # Test modules that import generator code at module level. Each is one skipped test without
 # rocisa, and its tests carry ``generator``. A module that is not named here runs without it.
 GENERATOR = {
+    "test_generator",
     "test_legality",
     "test_planner",
+    "test_public_names",
     "test_space_activate",
     "test_space_catalog",
     "test_space_cli",

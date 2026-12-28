@@ -172,15 +172,15 @@ def _sites(incumbent, edits: Mapping) -> tuple[list[str], list[tuple]]:
     is explained as the oracle explains it: ``Type: message`` at the site of that raise.
     """
     from ...SolutionStructs.Solution import Solution
-    from ..structure import _constructed, _state_changes
+    from ..structure import constructed, state_changes
     from .rules import raised_by_rule
 
     probe = copy(incumbent.base)
     probe._name = None
     try:
-        changes = _state_changes(incumbent.base, edits)
+        changes = state_changes(incumbent.base, edits)
         entry = {**incumbent.entry, **changes}
-        probe._state = _constructed(entry, incumbent.defaults, incumbent.base)
+        probe._state = constructed(entry, incumbent.defaults, incumbent.base)
     except Exception as error:
         site = raised_by_rule(error)
         return ([f"{type(error).__name__}: {error}"], [site]) if site else ([], [])
