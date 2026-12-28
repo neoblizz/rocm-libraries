@@ -299,8 +299,8 @@ Import from `tensilelite.Kintsugi`. Names load their modules on first use, so
 
 `tensilelite.Kintsugi.space` exports `activate`, `activate_config`, `build_catalog`, `light`,
 `region`, `support`, `strokes`, `classify`, `rule_inventory`, `consumed_records`, `attach`,
-`strip_evidence`, `validate_evidence` and `forecast_text`. `schema` and `evidence` import
-without the generator.
+`strip_evidence`, `validate_evidence`, `forecast_text` and `SCHEMA`, the document's schema
+name. `schema` and `evidence` import without the generator.
 
 ## Documents
 
