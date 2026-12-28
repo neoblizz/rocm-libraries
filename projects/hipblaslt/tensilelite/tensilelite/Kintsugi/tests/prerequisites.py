@@ -82,7 +82,7 @@ class _Source:
         self.functions = {}  # name -> definition, at module level or in a class
         self.imports = {}  # local name -> (sibling file, name there)
         self.reasons = set()  # skips outside every function: they skip the whole module
-        self._reached = {}
+        self._calls = {}
         self._scan(ast.parse(path.read_text(encoding="utf-8"), filename=str(path)))
 
     def _scan(self, node):
@@ -103,36 +103,30 @@ class _Source:
         sibling = self.path.with_name(node.module.split(".")[0] + ".py")
         return {alias.asname or alias.name: (sibling, alias.name) for alias in node.names}
 
-    def reach(self, name: str, sources: "Sources") -> set[str]:
-        """The skip reasons a function of this file can reach, through calls by name."""
-        if name in self._reached:
-            return self._reached[name]
-        found = self._reached[name] = set()  # filled in place: a cycle sees what is known so far
-        definition = self.functions.get(name)
-        if definition is None:
-            sibling, original = self.imports.get(name, (None, None))
-            if sibling is not None and sibling.is_file():
-                found |= sources.of(sibling).reach(original, sources)
-            return found
-        imported, used, bound = {}, set(), set()
-        for node in ast.walk(definition):
-            if isinstance(node, ast.Call) and (reason := _reason(node)) is not None:
-                found.add(reason)
-            elif isinstance(node, ast.ImportFrom):
-                imported.update(self._siblings(node))
-            elif isinstance(node, ast.arg):
-                bound.add(node.arg)
-            elif isinstance(node, ast.Name):
-                (used if isinstance(node.ctx, ast.Load) else bound).add(node.id)
-        # A parameter or a local variable hides the function of the same name.
-        for callee in used - bound - {name}:
-            if callee in imported:
-                sibling, original = imported[callee]
-                if sibling.is_file():
-                    found |= sources.of(sibling).reach(original, sources)
-            else:
-                found |= self.reach(callee, sources)
-        return found
+    def calls(self, name: str) -> tuple[set, set]:
+        """The skip reasons in one function, and the (file, name) pairs it refers to by name."""
+        if name not in self._calls:
+            definition = self.functions.get(name)
+            if definition is None:
+                self._calls[name] = (set(), {self.imports[name]} if name in self.imports else set())
+                return self._calls[name]
+            found, imported, used, bound = set(), {}, set(), set()
+            for node in ast.walk(definition):
+                if isinstance(node, ast.Call) and (reason := _reason(node)) is not None:
+                    found.add(reason)
+                elif isinstance(node, ast.ImportFrom):
+                    imported.update(self._siblings(node))
+                elif isinstance(node, ast.arg):
+                    bound.add(node.arg)
+                elif isinstance(node, ast.Name):
+                    (used if isinstance(node.ctx, ast.Load) else bound).add(node.id)
+            # A parameter or a local variable hides the function of the same name.
+            used -= bound
+            self._calls[name] = (
+                found,
+                {imported.get(callee, (self.path, callee)) for callee in used},
+            )
+        return self._calls[name]
 
 
 class Sources:
@@ -141,10 +135,24 @@ class Sources:
     def __init__(self):
         self._files = {}
 
-    def of(self, path: Path) -> _Source:
+    def of(self, path: Path) -> _Source | None:
         if path not in self._files:
-            self._files[path] = _Source(path)
+            self._files[path] = _Source(path) if path.is_file() else None
         return self._files[path]
+
+    def reach(self, path: Path, name: str) -> set[str]:
+        """The skip reasons a function can reach through calls by name, across files."""
+        found, seen, pending = set(), set(), [(path, name)]
+        while pending:
+            target = pending.pop()
+            source = self.of(target[0])
+            if target in seen or source is None:
+                continue
+            seen.add(target)
+            reasons, callees = source.calls(target[1])
+            found |= reasons
+            pending.extend(callees)
+        return found
 
 
 def reasons(item, sources: Sources) -> set[str]:
@@ -162,10 +170,8 @@ def reasons(item, sources: Sources) -> set[str]:
     conftest = item.path.with_name("conftest.py")
     names = [getattr(item, "originalname", None) or item.name, *getattr(item, "fixturenames", ())]
     for name in names:
-        if name in source.functions or name in source.imports:
-            found |= source.reach(name, sources)
-        elif conftest.is_file():
-            found |= sources.of(conftest).reach(name, sources)
+        here = name in source.functions or name in source.imports
+        found |= sources.reach(item.path if here else conftest, name)
     return found
 
 

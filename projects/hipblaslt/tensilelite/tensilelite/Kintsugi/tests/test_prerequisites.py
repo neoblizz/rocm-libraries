@@ -46,7 +46,7 @@ def grid():
 MODULE = """
 import pytest
 from . import helpers
-from .helpers import generator, shipped, first
+from .helpers import generator, shipped, first, second
 from .helpers import shipped as logic_file
 
 unused = pytest.mark.skip(reason="requires the shipped logic tree")
@@ -63,6 +63,7 @@ def test_module_fixture(document): pass
 def test_directory_fixture(scorer): pass
 def test_local_import(grid): pass
 def test_cycle(): first()
+def test_cycle_entered_later(): second()
 def test_unnamed_import(): pytest.importorskip("tensilelite.Kintsugi.space.catalog")
 def test_expected(): helpers.shipped(None)
 def test_shadowed(tmp_path):
@@ -134,6 +135,7 @@ def test_a_skip_reason_names_the_missing_prerequisite(reason, names):
         ("test_directory_fixture", ("scorer",), ["origami"]),
         ("test_local_import", ("grid",), ["shipped_logic"]),
         ("test_cycle", (), ["shipped_logic"]),
+        ("test_cycle_entered_later", (), ["shipped_logic"]),
         ("test_unnamed_import", (), ["generator"]),
         ("test_nested", (), ["shipped_logic"]),
         ("test_helper[case0]", ("tmp_path", "request"), ["shipped_logic"]),
@@ -147,6 +149,12 @@ def test_a_test_needs_what_it_its_fixtures_and_their_helpers_can_skip_for(
     directory, name, fixtures, names
 ):
     assert needs(item(directory, name, fixtures), Sources()) == names
+
+
+def test_a_cycle_of_helpers_gives_each_the_skips_of_all(directory):
+    sources = Sources()
+    assert needs(item(directory, "test_cycle"), sources) == ["shipped_logic"]
+    assert needs(item(directory, "test_cycle_entered_later"), sources) == ["shipped_logic"]
 
 
 def test_marks_and_module_level_skips_count_too(directory):
