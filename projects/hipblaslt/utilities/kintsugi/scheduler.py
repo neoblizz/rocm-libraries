@@ -234,7 +234,7 @@ def _default_lock_dir():
 
 
 @contextmanager
-def _reserve_devices(devices, limit, lock_dir):
+def reserve_devices(devices, limit, lock_dir):
     """Lock physical ordinals so distinct ROCr masks cannot reserve the same GPU."""
     import fcntl
 
@@ -263,6 +263,9 @@ def _reserve_devices(devices, limit, lock_dir):
         if not reserved:
             raise ValueError("no available GPUs for measurement")
         yield reserved
+
+
+_reserve_devices = reserve_devices  # deprecated alias
 
 
 def run_tasks(tasks, run, devices, *, max_workers=None, lock_dir=None) -> list:
@@ -307,7 +310,7 @@ def run_tasks(tasks, run, devices, *, max_workers=None, lock_dir=None) -> list:
                 raise
 
     limit = min(max_workers or len(pending), len(pending))
-    with _reserve_devices(devices, limit, lock_dir) as reserved:
+    with reserve_devices(devices, limit, lock_dir) as reserved:
         with ThreadPoolExecutor(max_workers=len(reserved)) as pool:
             try:
                 futures = [pool.submit(worker, device) for device in reserved]
