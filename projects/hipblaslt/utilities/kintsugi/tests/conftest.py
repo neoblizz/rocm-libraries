@@ -18,6 +18,7 @@ environment is never changed, until a browser test asks for the executable.
 
 import functools
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -25,18 +26,38 @@ from tensilelite.Kintsugi.tests import prerequisites
 
 VARIABLE = "KINTSUGI_CHROMIUM"
 AUTOMATIC = "1"
-# Tests that run the generator without a skip of their own, as the start and the end of
-# "file::test". They take the marker, and skip without rocisa, here.
+# Tests that use a prerequisite without a skip of their own: its marker, then the start and
+# the end of "file::test". They take the marker, and skip without the prerequisite, here.
 UNGATED = (
-    ("test_always_on.py::test_mcp_build_passes_server_and_call_settings_to_the_driver", ""),
-    ("test_space_config.py::test_unclear_requests_are_usage_errors[", "-no 9]"),
+    ("generator", "test_advisor.py::test_finds_the_exact_problem_type_and_its_pool", ""),
+    ("generator", "test_space_config.py::test_unclear_requests_are_usage_errors[", "-no 9]"),
     (
+        "generator",
         "test_space_evidence.py"
         "::test_influence_edges_cover_the_launch_couplings_of_the_runtime_graph",
         "",
     ),
-    ("test_zeroshot.py::test_mac_thread_tiles_must_be_multiples_of_the_vector_width", ""),
+    (
+        "generator",
+        "test_zeroshot.py::test_mac_thread_tiles_must_be_multiples_of_the_vector_width",
+        "",
+    ),
+    (
+        "origami",
+        "test_always_on.py::test_mcp_build_passes_server_and_call_settings_to_the_driver",
+        "",
+    ),
 )
+
+
+def absent() -> dict:
+    """The skip reason of each prerequisite an ungated test can need and this run lacks."""
+    reasons = {}
+    if not prerequisites.generator_available():
+        reasons["generator"] = "requires the TensileLite rocisa module"
+    if not shutil.which(os.environ.get("KINTSUGI_SCORER", "origami-score")):
+        reasons["origami"] = "set KINTSUGI_SCORER or put origami-score on PATH"
+    return reasons
 
 
 def pytest_configure(config):
@@ -47,15 +68,16 @@ def pytest_configure(config):
 def pytest_collection_modifyitems(items):
     here = Path(__file__).parent
     prerequisites.mark(items, here)
-    available = prerequisites.generator_available()
+    reasons = absent()
     for item in items:
+        if item.path.parent != here:
+            continue
         name = f"{item.path.name}::{item.name}"
-        if item.path.parent == here and any(
-            name.startswith(start) and name.endswith(end) for start, end in UNGATED
-        ):
-            item.add_marker("generator")
-            if not available:
-                item.add_marker(pytest.mark.skip(reason="requires the TensileLite rocisa module"))
+        for marker, start, end in UNGATED:
+            if name.startswith(start) and name.endswith(end):
+                item.add_marker(marker)
+                if marker in reasons:
+                    item.add_marker(pytest.mark.skip(reason=reasons[marker]))
 
 
 @pytest.hookimpl(hookwrapper=True)

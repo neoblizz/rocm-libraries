@@ -55,25 +55,45 @@ def test_real_tests_need_what_their_skips_say(module, name, fixtures, names):
 
 
 def test_every_ungated_test_exists():
-    for start, _ in conftest.UNGATED:
+    for marker, start, _ in conftest.UNGATED:
         module, _, name = start.partition("::")
+        assert marker in prerequisites.MARKERS
         assert f"\ndef {name.rstrip('[')}(" in (TESTS / module).read_text(), start
 
 
-def test_ungated_tests_take_the_marker_and_skip_without_the_generator(monkeypatch):
-    def run(available):
-        monkeypatch.setattr(prerequisites, "generator_available", lambda: available)
-        start, end = conftest.UNGATED[1]
-        module, _, name = start.partition("::")
-        ungated = collected(module, f"{name}arguments12{end}")
-        other = collected(module, f"{name}arguments0-other]")
-        elsewhere = collected(f"nested/{module}", ungated.name)
-        added = []
-        for item in (ungated, other, elsewhere):
-            item.add_marker = lambda mark, item=item: added.append((item, mark))
-        conftest.pytest_collection_modifyitems([ungated, other, elsewhere])
-        assert all(item is ungated for item, _ in added)
-        return [getattr(mark, "name", mark) for _, mark in added]
+@pytest.mark.parametrize(
+    "lacking, marks", [({}, ["generator"]), ({"generator": "no rocisa"}, ["generator", "skip"])]
+)
+def test_an_ungated_test_takes_the_marker_and_skips_without_the_prerequisite(
+    monkeypatch, lacking, marks
+):
+    monkeypatch.setattr(conftest, "absent", lambda: lacking)
+    marker, start, end = next(entry for entry in conftest.UNGATED if entry[2])
+    module, _, name = start.partition("::")
+    ungated = collected(module, f"{name}arguments12{end}")
+    others = [
+        collected(module, f"{name}arguments0-other]"),
+        collected(f"nested/{module}", ungated.name),
+    ]
+    added = []
+    for item in (ungated, *others):
+        item.add_marker = lambda mark, item=item: added.append((item, mark))
+    conftest.pytest_collection_modifyitems([ungated, *others])
+    assert all(item is ungated for item, _ in added)
+    assert [getattr(mark, "name", mark) for _, mark in added] == marks
+    assert marker == "generator"
 
-    assert run(True) == ["generator"]
-    assert run(False) == ["generator", "skip"]
+
+def test_absent_names_the_prerequisites_this_run_lacks(monkeypatch, tmp_path):
+    scorer = tmp_path / "origami-score"
+    scorer.write_text("#!/bin/sh\n")
+    scorer.chmod(0o755)
+    monkeypatch.setattr(prerequisites, "generator_available", lambda: True)
+    monkeypatch.setenv("KINTSUGI_SCORER", str(scorer))
+    assert conftest.absent() == {}
+    monkeypatch.setattr(prerequisites, "generator_available", lambda: False)
+    monkeypatch.setenv("KINTSUGI_SCORER", str(tmp_path / "missing"))
+    assert set(conftest.absent()) == {"generator", "origami"}
+    assert all(
+        prerequisites.missing(reason) == [name] for name, reason in conftest.absent().items()
+    )
