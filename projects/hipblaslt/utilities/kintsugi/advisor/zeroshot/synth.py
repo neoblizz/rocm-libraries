@@ -46,6 +46,7 @@ from .. import models
 from . import always_on as always_on_module
 from . import coverage
 from . import oracle as oracle_module
+from . import score_helpers
 from . import select as selection
 from . import shapes as shape_module
 from .scoring import RuntimeScorer, admits, runtime_fields, runtime_pick, tile_intensity
@@ -295,6 +296,8 @@ def mutate(genome, mode, rng, frozen=()):
 class Synthesis:
     """The state of one (arch, type, layout) synthesis."""
 
+    helpers = None  # helpers.HelperPool that scores large requests beside this process
+
     def __init__(
         self,
         arch,
@@ -440,6 +443,8 @@ class Synthesis:
 
     def _utility(self, certificates, shapes):
         """(latency, admitted, utility): utility is ideal/latency (0 where not usable)."""
+        if score_helpers.split(self, certificates, shapes):
+            return score_helpers.utility(self, "_utility", certificates, shapes)
         solutions = [self._stored(item) for item in certificates]
         admitted = admits(solutions, shape_module.to_problems(shapes), self.logic_type)
         if self.mode == "mi":
@@ -725,26 +730,15 @@ class Synthesis:
         lat = self.lat[frontier]
         adm = self.adm[frontier]
         problems = shape_module.to_problems(self.train)
+        order = (lat, adm, intensity, buffer, sizes, problems, occupancy, self.scorer.compute_units)
+        trials = score_helpers.Trials(self.helpers, order, E)
         chosen, trace = [], []
         current = np.zeros(E.shape[1])
         while True:
             best, best_value, best_f = None, float(np.mean(current)), None
-            for candidate in range(len(frontier)):
-                if candidate in chosen:
-                    continue
-                members = chosen + [candidate]
-                picks = runtime_pick(
-                    lat,
-                    adm,
-                    intensity,
-                    buffer,
-                    sizes,
-                    problems,
-                    members,
-                    occupancy=occupancy,
-                    cus=self.scorer.compute_units,
-                )
-                f = np.array([E[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
+            # Trials may be computed side by side; they are compared in the kernels' order.
+            candidates = [k for k in range(len(frontier)) if k not in chosen]
+            for candidate, f in zip(candidates, trials.served(chosen, candidates)):
                 if float(np.mean(f)) > best_value + 1e-4:
                     best, best_value, best_f = candidate, float(np.mean(f)), f
             if best is None:
@@ -1202,9 +1196,9 @@ def synthesize(
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
 
-    ``helpers`` (``helpers.HelperPool``): processes that derive candidates beside this one once
-    the library's oracle is settled. The record is the same with or without them; the caller
-    closes the pool.
+    ``helpers`` (``helpers.HelperPool``): processes that derive candidates and score large
+    requests (``score_helpers``) beside this one once the library's oracle is settled. The
+    record is the same with or without them; the caller closes the pool.
 
     ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
     ``post_selection`` the type is synthesized without the epilogue and the patterns are
@@ -1267,6 +1261,7 @@ def synthesize(
         }
     if helpers is not None:
         synth.oracle.use_helpers(helpers)
+        synth.helpers = helpers
     seeds = seed_genomes(synth.mode)
     say(f"seeding {len(seeds)} first-principles genomes ({synth.mode})")
     synth.add(seeds)

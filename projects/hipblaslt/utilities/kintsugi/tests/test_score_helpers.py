@@ -1,0 +1,297 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""Scoring on a library's helper processes: the same arrays, refusal counts, call counts and
+records with any number of helpers, and what a dead or failing helper does. The helpers are
+real spawned processes; the scorer is a stub, and Origami's where it is available. Nothing
+here tests what a kernel computes."""
+
+import re
+from pathlib import Path
+
+import numpy as np
+import pytest
+from kintsugi.advisor.zeroshot import guard, helpers, score_helpers
+
+from . import score_cases as cases
+from .advisor_cases import needs_generator
+from .test_helpers import ARCH, _library
+from .test_zeroshot import needs_scorer
+
+TILES = [1, 9, 2, 14, 3, 6, 20, 5, 11, 4, 8, 17, 0, 13, 7, 12, 10, 15, 16, 19, 18, 21, 22]
+
+
+@pytest.fixture
+def every_request(monkeypatch):
+    """Split every request, in blocks of about forty pairs."""
+    monkeypatch.setattr(score_helpers, "SPLIT_PAIRS", 0)
+    monkeypatch.setattr(score_helpers, "SPLIT_TRIALS", 0)
+    monkeypatch.setattr(score_helpers, "MIN_BLOCK_PAIRS", 40)
+
+
+def requests():
+    """Kernels and sizes of successive requests: new kernels, new sizes, one kernel alone."""
+    kernels = cases.kernels(TILES)
+    return [
+        (kernels, cases.sizes(37)),
+        (kernels[5:], cases.sizes(11, offset=4)),
+        (kernels[::-1], cases.sizes(37)),
+        (kernels[:1], cases.sizes(90)),
+    ]
+
+
+def scored(synthesis):
+    """What scoring leaves behind: every request's arrays, then the refusal counts in the order
+    their reasons first appeared and the scorer's call count."""
+    arrays = [synthesis._utility(kernels, sizes) for kernels, sizes in requests()]
+    return arrays, list(synthesis.refusals.items()), synthesis.scorer.calls
+
+
+def same_arrays(left, right):
+    return len(left) == len(right) and all(
+        a.dtype == b.dtype and a.shape == b.shape and np.array_equal(a, b)
+        for a, b in zip(left, right)
+    )
+
+
+def mapped(monkeypatch):
+    """The name and arguments of every ``HelperPool.map`` from here on."""
+    calls = []
+    plain = helpers.HelperPool.map
+
+    def record(self, name, arguments, local=None):
+        arguments = list(arguments)
+        calls.append((name, arguments))
+        return plain(self, name, arguments, local)
+
+    monkeypatch.setattr(helpers.HelperPool, "map", record)
+    return calls
+
+
+# --- the same results for any number of helpers ----------------------------------------------
+
+
+@pytest.mark.parametrize("count", (1, 2, 4))
+def test_scoring_is_the_same_with_any_number_of_helpers(count, every_request, monkeypatch):
+    expected, refusals, calls = scored(cases.StubSynthesis())
+    assert len(refusals) > 4 and any(np.isinf(expected[0][0]).ravel())
+
+    blocks = mapped(monkeypatch)
+    pool = helpers.HelperPool(count)
+    try:
+        shared = cases.StubSynthesis(pool)
+        found, found_refusals, found_calls = scored(shared)
+    finally:
+        report = pool.close()
+    assert report["clean"] and len(report["helpers"]) == count
+    assert all(same_arrays(a, b) for a, b in zip(found, expected))
+    assert found_refusals == refusals  # counts and the order reasons first appeared in
+    assert found_calls == calls
+    assert shared.helpers is pool
+    # three requests went to the helpers in blocks; the single kernel stayed in this process
+    assert [name for name, _ in blocks] == ["score"] * 3
+    assert all(len(arguments) > 4 for _, arguments in blocks)
+
+
+def test_blocks_are_whole_kernels_in_order(every_request, monkeypatch):
+    blocks = mapped(monkeypatch)
+    pool = helpers.HelperPool(2)
+    try:
+        cases.StubSynthesis(pool)._utility(cases.kernels(TILES), cases.sizes(37))
+    finally:
+        pool.close()
+    ((_, rows),) = blocks
+    assert rows[0][0] == 0 and rows[-1][1] >= len(TILES)
+    assert all(end == start for (_, end), (start, _) in zip(rows, rows[1:]))
+    assert all(type(part) is int for row in rows for part in row)
+
+
+@pytest.mark.parametrize("rows, columns, workers", [(832, 800, 8), (22, 800, 2), (3, 9000, 4)])
+def test_a_block_is_bounded_and_leaves_every_worker_several(rows, columns, workers):
+    size = score_helpers.block_rows(rows, columns, workers)
+    assert 1 <= size <= rows
+    assert size == 1 or size * columns <= 1.5 * score_helpers.BLOCK_PAIRS
+    if rows * columns >= 8 * workers * score_helpers.MIN_BLOCK_PAIRS and rows >= 8 * workers:
+        assert -(-rows // size) >= 2 * workers
+
+
+def test_small_requests_and_a_library_without_helpers_score_in_process(monkeypatch):
+    def refuse(*_arguments, **_named):
+        raise AssertionError("a small request reached the helpers")
+
+    monkeypatch.setattr(score_helpers, "utility", refuse)
+    kernels, sizes = cases.kernels(TILES), cases.sizes(37)
+    assert len(kernels) * len(sizes) < score_helpers.SPLIT_PAIRS
+    expected = cases.StubSynthesis()._utility(kernels, sizes)
+    pool = helpers.HelperPool(1)
+    try:
+        assert same_arrays(cases.StubSynthesis(pool)._utility(kernels, sizes), expected)
+        assert pool.report()["helpers"] == []  # no helper was started
+    finally:
+        assert pool.close()["clean"]
+    monkeypatch.setattr(score_helpers, "SPLIT_PAIRS", 0)
+    assert not score_helpers.split(cases.StubSynthesis(), kernels, sizes)
+    assert not score_helpers.split(cases.StubSynthesis(pool), kernels[:1], sizes)
+
+
+# --- failing closed --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("tile, message", [(cases.DIE, "died"), (cases.BOOM, "boom")])
+def test_a_helper_that_dies_or_fails_while_scoring_fails_the_request(every_request, tile, message):
+    pool = helpers.HelperPool(2)
+    try:
+        shared = cases.StubSynthesis(pool)
+        before = dict(shared.refusals)
+        with pytest.raises(helpers.HelperError, match=message):
+            shared._utility(cases.kernels([tile] + TILES), cases.sizes(37))
+        # nothing of the failed request was kept, and the pool takes no more work
+        assert shared.refusals == before and shared.helpers is pool
+        with pytest.raises(helpers.HelperError):
+            shared._utility(cases.kernels(TILES), cases.sizes(37))
+    finally:
+        report = pool.close()
+    assert report["clean"] is (tile == cases.BOOM)
+
+
+def test_a_helper_refuses_another_scorer_module():
+    class Other(cases.StubScorer):
+        module_path = "another build"
+
+    view = {name: None for name in score_helpers.VIEW}
+    with pytest.raises(RuntimeError, match="another build"):
+        score_helpers._stand_in(cases.StubSynthesis, view, Other, cases.StubScorer.module_path)
+    stand_in = score_helpers._stand_in(
+        cases.StubSynthesis, view, cases.StubScorer, cases.StubScorer.module_path
+    )
+    assert stand_in.helpers is None and stand_in.refusals == {} and stand_in.scorer.calls == 0
+
+
+def test_the_module_names_no_architecture():
+    source = Path(score_helpers.__file__).read_text(encoding="utf-8")
+    assert not re.search(r"gfx\d", source)
+
+
+# --- the MAC fallback selection --------------------------------------------------------------
+
+
+def fallback(pool):
+    """A fallback selection over kernels Origami rejects: several greedy steps."""
+    rng = np.random.default_rng(7)
+    stub = cases.StubSynthesis(pool)
+    stub.kernels = cases.kernels(TILES)
+    stub.train = cases.sizes(60)
+    shape = (len(stub.kernels), len(stub.train))
+    stub.lat = np.full(shape, np.inf)
+    stub.lat[:, :6] = rng.random((shape[0], 6))  # the sizes Origami does score
+    stub.adm = rng.random(shape) < 0.4
+    efficiency = np.where(stub.adm, rng.random(shape), 0.0)
+    chosen, _, trace, served = stub.choose_fallback(list(range(shape[0])), efficiency)
+    return chosen, trace, served
+
+
+@pytest.mark.parametrize("count", (1, 3))
+def test_the_fallback_selection_is_the_same_with_trials_side_by_side(
+    count, every_request, monkeypatch
+):
+    chosen, trace, served = fallback(None)
+    assert len(chosen) > 3 and trace[-1].get("stop")
+
+    blocks = mapped(monkeypatch)
+    pool = helpers.HelperPool(count)
+    try:
+        found = fallback(pool)
+    finally:
+        report = pool.close()
+    assert report["clean"]
+    assert found[0] == chosen and found[1] == trace and np.array_equal(found[2], served)
+    # one map per greedy step, the last one finding no kernel; each trial sent once, in order
+    assert [name for name, _ in blocks] == ["trial"] * (len(chosen) + 1)
+    for step, (_, arguments) in enumerate(blocks):
+        assert all(members == chosen[:step] for members, _ in arguments)
+        trials = [kernel for _, candidates in arguments for kernel in candidates]
+        assert trials == [k for k in range(len(TILES)) if k not in chosen[:step]]
+
+
+def test_small_steps_are_replayed_in_process(monkeypatch):
+    blocks = mapped(monkeypatch)
+    pool = helpers.HelperPool(1)
+    try:
+        assert len(TILES) * 60 < score_helpers.SPLIT_TRIALS
+        found = fallback(pool)
+    finally:
+        assert pool.close()["helpers"] == []
+    expected = fallback(None)
+    assert found[:2] == expected[:2] and np.array_equal(found[2], expected[2]) and not blocks
+
+
+# --- Origami's scorer and TensileLite's generator --------------------------------------------
+
+
+@needs_generator
+@needs_scorer
+@pytest.mark.parametrize(
+    "label, layout, mode", [("f16->f16/f32", "NN", "mi"), ("f32->f32/f32", "NT", "mac")]
+)
+def test_real_requests_score_the_same_under_the_library_guard(
+    tmp_path, every_request, monkeypatch, label, layout, mode
+):
+    from kintsugi.advisor.zeroshot import synth
+
+    monkeypatch.setattr(score_helpers, "MIN_BLOCK_PAIRS", 2_000)
+    owner = guard.LibraryFree(allowed_roots=[tmp_path], log_path=tmp_path / "audit" / "a.json")
+    pool = helpers.HelperPool(2, guard=owner)
+    try:
+        with owner:
+            synthesis = synth.Synthesis(ARCH, label, layout, progress=lambda _message: None)
+            assert synthesis.choose_mode()["mode"] == mode
+            synthesis.make_sizes()
+            synthesis.add(synth.seed_genomes(mode)[::40])
+            kernels, sizes = synthesis.kernels, synthesis.train + synthesis.heldout[:100]
+            assert len(kernels) > 8
+
+            before = dict(synthesis.refusals), synthesis.scorer.calls
+            expected = synthesis._utility(kernels, sizes)
+            plain = dict(synthesis.refusals), synthesis.scorer.calls
+            synthesis.refusals, synthesis.scorer.calls = dict(before[0]), before[1]
+
+            blocks = mapped(monkeypatch)
+            synthesis.helpers = pool
+            found = synthesis._utility(kernels, sizes)
+            assert [name for name, _ in blocks] == ["score"] and len(blocks[0][1]) > 2
+    finally:
+        report = pool.close()
+    assert report["clean"] and not owner.violations
+    assert same_arrays(found, expected)
+    assert list(synthesis.refusals.items()) == list(plain[0].items())
+    assert synthesis.scorer.calls == plain[1] == before[1] + len(kernels) * len(sizes)
+
+
+@needs_generator
+@needs_scorer
+@pytest.mark.parametrize(
+    "label, layout, rounds, names",
+    [
+        ("f16->f16/f32", "NN", 1, {"derive", "score"}),
+        ("f32->f32/f32", "NT", 0, {"derive", "score", "trial"}),
+    ],
+)
+def test_a_library_is_the_same_when_helpers_score(
+    tmp_path, every_request, monkeypatch, label, layout, rounds, names
+):
+    from kintsugi.advisor.zeroshot import synth
+
+    full = synth.seed_genomes
+    monkeypatch.setattr(synth, "seed_genomes", lambda mode: full(mode)[::48])  # a short search
+    monkeypatch.setattr(score_helpers, "MIN_BLOCK_PAIRS", 2_000)
+    plain, plain_logic = _library(tmp_path / "plain", label, layout, rounds, None)
+    blocks = mapped(monkeypatch)
+    pool = helpers.HelperPool(2)
+    try:
+        shared, shared_logic = _library(tmp_path / "shared", label, layout, rounds, pool)
+    finally:
+        report = pool.close()
+    assert report["clean"] and {name for name, _ in blocks} == names
+    differ = sorted(key for key in set(plain) | set(shared) if plain.get(key) != shared.get(key))
+    assert not differ
+    assert shared_logic == plain_logic
