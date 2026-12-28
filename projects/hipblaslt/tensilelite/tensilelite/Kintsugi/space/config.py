@@ -255,12 +255,6 @@ def permutations_at(forks: dict, groups: list, ordinals) -> dict:
         raise ValueError(str(error)) from error
 
 
-def permutation(forks: dict, groups: list, ordinal: int) -> tuple[dict, list]:
-    """Fork permutation ``ordinal`` of a step and the group entries it takes."""
-    entries, chosen = permutations_at(forks, groups, [ordinal])[ordinal]
-    return chosen, entries
-
-
 def _ordered(values: dict, domain: list | None) -> list:
     """Region values in the order a column keeps: the domain's, else by size."""
     if domain is None:
