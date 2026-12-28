@@ -10,8 +10,13 @@ by hand. A test carries the marker of every skip reason found on its ``skip`` an
 marks, at the top of its module, or in the source of the test, of its fixtures and of the
 functions of its test directory that they call by name.
 
-``KINTSUGI_TEST_NO_SKIP=1`` fails a selected test that skips for one of these reasons, so a
-run that deselects what it lacks cannot pass by skipping.
+A module that skips as a whole is collected as one test, ``import``, which carries the
+module's markers, so a marker deselects it like any other test.
+
+``KINTSUGI_TEST_NO_SKIP=1`` fails a selected test that skips for one of these reasons, and
+``KINTSUGI_TEST_REQUIRE=generator,shipped_logic`` stops a run whose selection holds no test of
+a named marker. Together they keep a run that deselects what it lacks from passing by skipping
+or by losing a group of tests.
 
 Standard library and pytest only: the utility's suite imports this module without the
 generator.
@@ -21,7 +26,10 @@ import ast
 import importlib.util
 import os
 import sys
+import types
 from pathlib import Path
+
+import pytest
 
 MARKERS = {
     "generator": "needs the TensileLite generator: an importable, built rocisa",
@@ -38,6 +46,7 @@ REASONS = {
     "shipped_logic": ("requires the shipped",),
 }
 NO_SKIP = "KINTSUGI_TEST_NO_SKIP"
+REQUIRE = "KINTSUGI_TEST_REQUIRE"
 
 
 def missing(reason: str) -> list[str]:
@@ -203,6 +212,36 @@ def mark(items, directory: Path, spared=None):
                     item.add_marker(name)
 
 
+class Unavailable(pytest.Item):
+    """The one test that stands for a module skipped as a whole."""
+
+    def runtest(self):
+        raise AssertionError(f"{self.nodeid} carries a skip mark and never runs")
+
+    def reportinfo(self):
+        return self.path, 0, self.name
+
+
+class Module(pytest.Module):
+    """A test module whose whole-module skip is one skipped test, not a collection skip.
+
+    Markers then select it, and ``KINTSUGI_TEST_NO_SKIP`` fails it, as they do any test.
+    """
+
+    def before_import(self):
+        """Skip here when the module cannot be imported; the default imports it."""
+
+    def collect(self):
+        try:
+            self.before_import()
+            return list(super().collect())
+        except pytest.skip.Exception as skipped:
+            self.obj = types.ModuleType(self.name)  # nothing imports the file a second time
+            unavailable = Unavailable.from_parent(self, name="import")
+            unavailable.add_marker(pytest.mark.skip(reason=skipped.msg or ""))
+            return [unavailable]
+
+
 def require(report):
     """Under ``KINTSUGI_TEST_NO_SKIP``, turn a skip for a missing prerequisite into a failure."""
     if os.environ.get(NO_SKIP, "").strip().lower() not in {"1", "true", "yes"}:
@@ -215,22 +254,35 @@ def require(report):
         report.longrepr = f"{reason}\n{NO_SKIP} is set: provide {', '.join(names)} or deselect it"
 
 
+def require_groups(items):
+    """Under ``KINTSUGI_TEST_REQUIRE``, stop a run that selected no test of a named marker."""
+    names = [name.strip() for name in os.environ.get(REQUIRE, "").split(",") if name.strip()]
+    if unknown := [name for name in names if name not in MARKERS]:
+        raise pytest.UsageError(f"{REQUIRE} names no prerequisite marker: {', '.join(unknown)}")
+    selected = {mark.name for item in items for mark in item.iter_markers()}
+    if lost := [name for name in names if name not in selected]:
+        raise pytest.UsageError(f"{REQUIRE}: no selected test carries {', '.join(lost)}")
+
+
 def generator_available() -> bool:
-    """Whether rocisa is built, not merely present as sources."""
-    try:
-        from rocisa import rocIsa  # noqa: F401
-    except ImportError:
-        return False
-    return True
+    """Whether a built rocisa is installed.
+
+    False without rocisa, and for the sources that a checkout holds beside TensileLite, which
+    import as an empty namespace package. A built rocisa that fails to import is not absent:
+    the import that needs it reports the failure.
+    """
+    spec = importlib.util.find_spec("rocisa")
+    return spec is not None and spec.origin is not None
 
 
-def hide_unbuilt_rocisa():
-    """Report a rocisa that was never built as absent.
+def hide_unbuilt_rocisa(config):
+    """Report rocisa's sources as an absent rocisa until the run ends.
 
-    A checkout holds rocisa's sources beside TensileLite, so without a build the name imports
-    as an empty namespace package and the generator fails on first use. Tests ask whether
-    rocisa is missing, not whether it is empty.
+    Without a build the generator fails on first use, on an import error that is not a missing
+    module. Tests ask whether rocisa is missing, not whether it is empty.
     """
     spec = importlib.util.find_spec("rocisa")
     if spec is not None and spec.origin is None:
-        sys.modules["rocisa"] = None
+        patch = pytest.MonkeyPatch()
+        patch.setitem(sys.modules, "rocisa", None)
+        config.add_cleanup(patch.undo)

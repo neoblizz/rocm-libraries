@@ -5,6 +5,8 @@
 
 import importlib
 import json
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -240,37 +242,50 @@ def only(monkeypatch, tmp_path):
         del sys.modules[name]
 
 
-def test_rocisa_sources_without_a_build_are_reported_absent(only):
+def test_rocisa_sources_are_an_absent_rocisa_until_the_run_ends(only):
+    cleanups = []
+    config = SimpleNamespace(add_cleanup=cleanups.append)
     (only / "rocisa").mkdir()
     assert importlib.import_module("rocisa").__spec__.origin is None  # an empty namespace
     del sys.modules["rocisa"]
     assert not prerequisites.generator_available()
-    prerequisites.hide_unbuilt_rocisa()
+    prerequisites.hide_unbuilt_rocisa(config)
     with pytest.raises(ModuleNotFoundError) as error:
         importlib.import_module("rocisa")
     assert error.value.name == "rocisa"
-    prerequisites.hide_unbuilt_rocisa()  # and again, once hidden
+    prerequisites.hide_unbuilt_rocisa(config)  # once hidden there is nothing more to hide
+    assert len(cleanups) == 1
+    cleanups.pop()()
+    assert "rocisa" not in sys.modules
+    assert importlib.import_module("rocisa").__spec__.origin is None
 
 
-def test_a_built_or_missing_rocisa_is_left_alone(only):
-    prerequisites.hide_unbuilt_rocisa()
-    assert "rocisa" not in sys.modules and not prerequisites.generator_available()
+def test_a_missing_rocisa_is_left_alone(only):
+    cleanups = []
+    prerequisites.hide_unbuilt_rocisa(SimpleNamespace(add_cleanup=cleanups.append))
+    assert not cleanups and "rocisa" not in sys.modules
+    assert not prerequisites.generator_available()
+
+
+@pytest.mark.parametrize("text", ["rocIsa = object\n", 'raise ImportError("incompatible")\n'])
+def test_a_built_rocisa_is_present_even_when_it_fails_to_import(only, text):
+    cleanups = []
     (only / "rocisa").mkdir()
-    (only / "rocisa" / "__init__.py").write_text("rocIsa = object\n")
+    (only / "rocisa" / "__init__.py").write_text(text)
     importlib.invalidate_caches()
-    prerequisites.hide_unbuilt_rocisa()
+    prerequisites.hide_unbuilt_rocisa(SimpleNamespace(add_cleanup=cleanups.append))
+    assert not cleanups and "rocisa" not in sys.modules
     assert prerequisites.generator_available()
+    conftest.requires_generator()  # no skip: the import that needs rocisa reports the failure
 
 
 def test_without_the_generator_its_modules_and_fixtures_skip(monkeypatch):
     monkeypatch.setattr(prerequisites, "generator_available", lambda: False)
     with pytest.raises(pytest.skip.Exception, match="requires the TensileLite rocisa module"):
         conftest.requires_generator()
-    monkeypatch.setattr(prerequisites, "generator_available", lambda: True)
-    conftest.requires_generator()
 
 
-def test_the_generator_free_modules_import_without_rocisa():
+def test_the_generator_modules_are_those_that_do_not_import_without_rocisa():
     script = (
         "import importlib, json, sys\n"
         "sys.modules['rocisa'] = None\n"
@@ -278,12 +293,11 @@ def test_the_generator_free_modules_import_without_rocisa():
         "for name in json.loads(sys.argv[1]):\n"
         "    try:\n"
         "        importlib.import_module('tensilelite.Kintsugi.tests.' + name)\n"
-        "    except ImportError as error:\n"
-        "        failed.append(f'{name}: {error}')\n"
+        "    except ImportError:\n"
+        "        failed.append(name)\n"
         "print(json.dumps(failed))\n"
     )
-    names = sorted(conftest.GENERATOR_FREE)
-    assert all((Path(__file__).parent / f"{name}.py").is_file() for name in names)
+    names = sorted(path.stem for path in Path(__file__).parent.glob("test_*.py"))
     done = subprocess.run(
         [sys.executable, "-B", "-c", script, json.dumps(names)],
         cwd=PACKAGE_ROOT,
@@ -292,4 +306,92 @@ def test_the_generator_free_modules_import_without_rocisa():
         timeout=120,
     )
     assert done.returncode == 0, done.stderr
-    assert json.loads(done.stdout.splitlines()[-1]) == []
+    assert json.loads(done.stdout.splitlines()[-1]) == sorted(conftest.GENERATOR)
+
+
+# Real runs of this directory ----------------------------------------------------------------
+
+GENERATOR_MODULE = "tensilelite/Kintsugi/tests/test_legality.py"
+PLAIN_TEST = (
+    "tensilelite/Kintsugi/tests/test_prerequisites.py"
+    "::test_each_marker_is_declared_once_beside_the_configured_ones"
+)
+COUNT = re.compile(r"(\d+) (passed|skipped|deselected|failed|errors?)")
+
+
+def run_pytest(plugins, *arguments, cwd=PACKAGE_ROOT, **variables):
+    """Run pytest from ``cwd`` in a fresh process; return its exit code, counts and text.
+
+    ``plugins`` is a directory put first on the import path: a module there can stand in for
+    rocisa, or be loaded with ``-p``.
+    """
+    environment = {
+        name: value
+        for name, value in os.environ.items()
+        if name not in ("PYTEST_ADDOPTS", prerequisites.NO_SKIP, prerequisites.REQUIRE)
+    }
+    path = [str(plugins), environment.get("PYTHONPATH", "")]
+    environment.update(variables, PYTHONPATH=os.pathsep.join(filter(None, path)))
+    done = subprocess.run(
+        [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", *arguments],
+        cwd=cwd,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    text = done.stdout + done.stderr
+    summary = text.strip().splitlines()[-1] if text.strip() else ""
+    counts = {word.rstrip("s"): int(number) for number, word in COUNT.findall(summary)}
+    return done.returncode, counts, text
+
+
+@pytest.fixture
+def no_rocisa(tmp_path):
+    """A plugin directory whose ``-p no_rocisa`` makes rocisa absent in the run."""
+    (tmp_path / "no_rocisa.py").write_text("import sys\nsys.modules['rocisa'] = None\n")
+    return tmp_path
+
+
+def test_without_rocisa_a_generator_module_is_one_test_that_markers_select(no_rocisa):
+    targets = ("-p", "no_rocisa", GENERATOR_MODULE, PLAIN_TEST)
+    code, counts, text = run_pytest(no_rocisa, "-rs", *targets)
+    assert (code, counts) == (0, {"passed": 1, "skipped": 1}), text
+    assert "test_legality.py: requires the TensileLite rocisa module" in text
+
+    code, counts, text = run_pytest(no_rocisa, "-m", "not generator", *targets)
+    assert (code, counts) == (0, {"passed": 1, "deselected": 1}), text
+
+
+def test_no_skip_fails_a_run_that_selects_a_generator_module_without_rocisa(no_rocisa):
+    targets = ("-p", "no_rocisa", GENERATOR_MODULE, PLAIN_TEST)
+    code, counts, text = run_pytest(no_rocisa, *targets, **{prerequisites.NO_SKIP: "1"})
+    assert code == 1 and counts == {"passed": 1, "error": 1}, text
+    assert f"{prerequisites.NO_SKIP} is set: provide generator" in text
+
+    selected = ("-m", "not generator", *targets)
+    code, counts, text = run_pytest(no_rocisa, *selected, **{prerequisites.NO_SKIP: "1"})
+    assert (code, counts) == (0, {"passed": 1, "deselected": 1}), text
+
+
+def test_a_required_marker_must_survive_the_selection(no_rocisa):
+    targets = ("-p", "no_rocisa", GENERATOR_MODULE, PLAIN_TEST)
+    required = {prerequisites.REQUIRE: "generator"}
+    code, counts, text = run_pytest(no_rocisa, *targets, **required)
+    assert (code, counts) == (0, {"passed": 1, "skipped": 1}), text
+
+    code, _, text = run_pytest(no_rocisa, "-m", "not generator", *targets, **required)
+    assert code == pytest.ExitCode.USAGE_ERROR, text
+    assert f"{prerequisites.REQUIRE}: no selected test carries generator" in text
+
+    code, _, text = run_pytest(no_rocisa, *targets, **{prerequisites.REQUIRE: "generators"})
+    assert code == pytest.ExitCode.USAGE_ERROR, text
+    assert "names no prerequisite marker: generators" in text
+
+
+def test_a_rocisa_that_fails_to_import_is_an_error_not_a_skip(tmp_path):
+    (tmp_path / "rocisa").mkdir()
+    (tmp_path / "rocisa" / "__init__.py").write_text('raise ImportError("incompatible binary")\n')
+    code, counts, text = run_pytest(tmp_path, "-rs", GENERATOR_MODULE, PLAIN_TEST)
+    assert code == pytest.ExitCode.INTERRUPTED and counts == {"error": 1}, text
+    assert "incompatible binary" in text and "SKIPPED" not in text

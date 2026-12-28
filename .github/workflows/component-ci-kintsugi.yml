@@ -9,7 +9,9 @@ name: "Component CI: Kintsugi"
 # rocisa), origami (origami-score), browser, shipped_logic (the logic tree of the
 # checkout) and gpu. A job deselects what it does not provide and sets
 # KINTSUGI_TEST_NO_SKIP, which fails a selected test that skips for a missing
-# prerequisite, so a job cannot pass by skipping.
+# prerequisite, and KINTSUGI_TEST_REQUIRE, which stops a run whose selection holds
+# no test of a named marker. A job then cannot pass by skipping, or by losing the
+# tests it exists to run.
 #
 # No job builds origami-score or starts a browser yet, so the tests marked origami
 # or browser run nowhere in CI. The TensileLite half (tensilelite/Kintsugi/tests)
@@ -55,6 +57,7 @@ jobs:
       - name: Run the tests that need only Python
         env:
           KINTSUGI_TEST_NO_SKIP: "1"
+          KINTSUGI_TEST_REQUIRE: shipped_logic
         run: |
           source "$VENV_DIR/bin/activate"
           utilities/kintsugi/scripts/run-tests.sh utility -- \
@@ -105,6 +108,7 @@ jobs:
       - name: Run the tests that need no scorer, browser or GPU
         env:
           KINTSUGI_TEST_NO_SKIP: "1"
+          KINTSUGI_TEST_REQUIRE: generator,shipped_logic
           LD_LIBRARY_PATH: ${{ env.ROCM_PATH }}/lib:${{ env.LD_LIBRARY_PATH }}
         run: |
           source "$VENV_DIR/bin/activate"

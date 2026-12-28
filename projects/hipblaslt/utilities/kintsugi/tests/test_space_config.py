@@ -20,6 +20,7 @@ from ..schema import decode
 from ..space import reader
 from ..space_html import json_data, page_payload, render_space
 from . import conftest
+from .advisor_cases import needs_generator
 from .space_cases import (
     CONFIG,
     FIXTURE,
@@ -241,7 +242,11 @@ def test_export_joins_logic_files_and_a_config(capsys, tmp_path, configs):
             ("light", "--config", CONFIG, "--arch", "gfx942", "--permutation", 0, "--slot", 0),
             "a config selects --permutation",
         ),
-        (("region", "--config", CONFIG, "--arch", "gfx942", "--group", 9), "no 9"),
+        pytest.param(
+            ("region", "--config", CONFIG, "--arch", "gfx942", "--group", 9),
+            "no 9",
+            marks=needs_generator,  # only the generator can say that there is no group 9
+        ),
         (
             ("region", "--config", CONFIG, "--output", CONFIG, "--arch", "gfx942"),
             "cannot overwrite",

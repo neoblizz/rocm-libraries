@@ -4,8 +4,8 @@
 """Fixtures of the planner and parameter-space tests, and what each test needs to run.
 
 This file imports nothing of the generator, so the directory collects without rocisa: a test
-module that imports the generator is then one skip, and a fixture that needs it skips its
-test. ``prerequisites`` derives the ``generator`` and ``shipped_logic`` markers from those
+module that imports the generator is then one skipped test, and a fixture that needs it skips
+its test. ``prerequisites`` derives the ``generator`` and ``shipped_logic`` markers from those
 skips.
 """
 
@@ -20,9 +20,21 @@ from .. import automatic
 from . import prerequisites
 
 HERE = Path(__file__).parent
-# Test modules that import no generator code: the schema, the parameter table, the split
-# calculator and the marker derivation are standard library only.
-GENERATOR_FREE = {"test_auto_gsu", "test_parameters", "test_prerequisites", "test_space_schema"}
+# Test modules that import generator code at module level. Each is one skipped test without
+# rocisa, and its tests carry ``generator``. A module that is not named here runs without it.
+GENERATOR = {
+    "test_legality",
+    "test_planner",
+    "test_space_activate",
+    "test_space_catalog",
+    "test_space_cli",
+    "test_space_config",
+    "test_space_evidence",
+    "test_space_gates",
+    "test_space_oracle",
+    "test_space_query",
+    "test_structure",
+}
 # Cases that need less than the other cases of their test.
 SPARED = {
     "test_space_query.py::test_the_indexed_support_equals_the_reference_scan[fixture]": {
@@ -32,23 +44,23 @@ SPARED = {
 
 
 def requires_generator():
-    """Skip the test or module that asks, unless rocisa is built."""
+    """Skip the test or module that asks, unless a built rocisa is installed."""
     if not prerequisites.generator_available():
         pytest.skip("requires the TensileLite rocisa module")
 
 
-class GeneratorModule(pytest.Module):
-    """A test module that imports the generator: one skip without it, not an import error."""
+class GeneratorModule(prerequisites.Module):
+    """A test module that imports the generator."""
 
-    def collect(self):
+    def before_import(self):
         requires_generator()
-        return super().collect()
 
 
 def pytest_pycollect_makemodule(module_path, parent):
-    if module_path.parent == HERE and module_path.stem not in GENERATOR_FREE:
-        return GeneratorModule.from_parent(parent, path=module_path)
-    return None
+    if module_path.parent != HERE:
+        return None
+    kind = GeneratorModule if module_path.stem in GENERATOR else prerequisites.Module
+    return kind.from_parent(parent, path=module_path)
 
 
 def pytest_configure(config):
@@ -60,6 +72,10 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if isinstance(item.getparent(pytest.Module), GeneratorModule):
             item.add_marker("generator")
+
+
+def pytest_collection_finish(session):
+    prerequisites.require_groups(session.items)
 
 
 @pytest.hookimpl(hookwrapper=True)

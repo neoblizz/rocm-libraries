@@ -8,7 +8,8 @@ sizes, and the browser of page tests.
 rocisa, ``origami-score``, a browser or the shipped logic tree. They are derived from those
 skips (see ``prerequisites`` in the TensileLite half's tests), so ``-m "not generator"``
 selects what runs without the generator. ``KINTSUGI_TEST_NO_SKIP=1`` fails a selected test
-that skips for one of them.
+that skips for one of them, and ``KINTSUGI_TEST_REQUIRE`` names the markers a selection must
+still hold.
 
 Every test runs with a recorded operand budget (``operand_budget``).
 
@@ -31,27 +32,17 @@ from tensilelite.Kintsugi.tests import prerequisites
 
 VARIABLE = "KINTSUGI_CHROMIUM"
 AUTOMATIC = "1"
-# Tests that use a prerequisite without a skip of their own: its marker, then the start and
-# the end of "file::test". They take the marker, and skip without the prerequisite, here.
+# Tests that use a prerequisite without a skip of their own: its marker and "file::test".
+# They take the marker, and skip without the prerequisite, here.
 UNGATED = (
-    ("generator", "test_advisor.py::test_finds_the_exact_problem_type_and_its_pool", ""),
-    ("generator", "test_space_config.py::test_unclear_requests_are_usage_errors[", "-no 9]"),
+    ("generator", "test_advisor.py::test_finds_the_exact_problem_type_and_its_pool"),
     (
         "generator",
         "test_space_evidence.py"
         "::test_influence_edges_cover_the_launch_couplings_of_the_runtime_graph",
-        "",
     ),
-    (
-        "generator",
-        "test_zeroshot.py::test_mac_thread_tiles_must_be_multiples_of_the_vector_width",
-        "",
-    ),
-    (
-        "origami",
-        "test_always_on.py::test_mcp_build_passes_server_and_call_settings_to_the_driver",
-        "",
-    ),
+    ("generator", "test_zeroshot.py::test_mac_thread_tiles_must_be_multiples_of_the_vector_width"),
+    ("origami", "test_always_on.py::test_mcp_build_passes_server_and_call_settings_to_the_driver"),
 )
 
 
@@ -67,7 +58,13 @@ def absent() -> dict:
 
 def pytest_configure(config):
     prerequisites.register(config)
-    prerequisites.hide_unbuilt_rocisa()
+    prerequisites.hide_unbuilt_rocisa(config)
+
+
+def pytest_pycollect_makemodule(module_path, parent):
+    if module_path.parent != Path(__file__).parent:
+        return None
+    return prerequisites.Module.from_parent(parent, path=module_path)
 
 
 def pytest_collection_modifyitems(items):
@@ -77,12 +74,16 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if item.path.parent != here:
             continue
-        name = f"{item.path.name}::{item.name}"
-        for marker, start, end in UNGATED:
-            if name.startswith(start) and name.endswith(end):
+        name = f"{item.path.name}::{getattr(item, 'originalname', None) or item.name}"
+        for marker, test in UNGATED:
+            if name == test:
                 item.add_marker(marker)
                 if marker in reasons:
                     item.add_marker(pytest.mark.skip(reason=reasons[marker]))
+
+
+def pytest_collection_finish(session):
+    prerequisites.require_groups(session.items)
 
 
 @pytest.hookimpl(hookwrapper=True)
