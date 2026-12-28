@@ -247,9 +247,9 @@ python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> --methodology 
 
 - `challenge` draws the challenge set of this freeze, once, into `<out_dir>/evaluation/challenge/`,
   and prints its manifest. The seed is a hash of the architecture and of the digest of the frozen
-  library list, and the fresh draws leave out the synthesis splits and each library's recorded hole
-  feedback. It refuses caps that would leave a library without a case; run again, it checks the
-  stored set and never redraws it.
+  library list, and the fresh draws leave out every size a search of the job gave its scorer. It
+  refuses a library whose synthesis sizes are not in the freeze and caps that would leave a library
+  without a fresh case; run again, it checks the stored set and never redraws it.
 - `evaluation plan` derives the timing cases from `coverage.covered` (conjugate layouts included)
   and the frozen kernels, with the commands of the methodology you supply (`methodology.json`, a
   `kintsugi.eval-methodology/1` document): Kintsugi has no bench flags of its own. The methodology

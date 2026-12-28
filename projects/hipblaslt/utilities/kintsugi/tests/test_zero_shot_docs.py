@@ -223,10 +223,10 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(evaluation, "predict_baseline", fakes.baseline_replay)
     with fakes.session(tmp_path):  # the server's session ends before any step below runs
         _, _, out = _traced_job(tmp_path, monkeypatch, labels=(LABEL,))
-    # The fake gate lacks two fields the coverage command prints.
-    gate = coverage.report
+    # The fake gate lacks the fields the coverage command prints besides the verdict.
+    gate, printed_only = coverage.report, {"candidates": 0, "notes": [], "incomplete": []}
     monkeypatch.setattr(
-        coverage, "report", lambda *args, **kw: {"candidates": 0, "notes": [], **gate(*args, **kw)}
+        coverage, "report", lambda *args, **kw: {**printed_only, **gate(*args, **kw)}
     )
     dataset = tmp_path / "denied" / "suite.csv"
     dataset.parent.mkdir()

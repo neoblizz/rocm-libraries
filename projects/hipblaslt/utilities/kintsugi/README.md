@@ -527,7 +527,7 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_rank_kernels` | Ranks the pool for sizes with an analytical backend; writes no logic file |
 | `kintsugi_optimize_gemm` | Runs mode `gpu` or `analytical` as a job |
 | `kintsugi_build_library` | Runs mode `library` as a job |
-| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage; `variants` adds the scaled, MX and converted variants |
+| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage; `variants` adds the forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient and more) |
 | `kintsugi_freeze_check` | Recomputes every hash of a zero-shot job's freeze |
 | `kintsugi_challenge_sizes` | Draws the sealed challenge set of a frozen job from its freeze hash |
 | `kintsugi_evaluation_plan` | Publishes the GPU evaluation plan of a frozen job from a supplied methodology, once, and returns its `plan_sha256` |
@@ -576,7 +576,9 @@ On a library-free server (`--library-free`) a library build is zero-shot: Kintsu
 tree and no built library, and synthesizes the kernels from TensileLite's generator and Origami.
 The data types are enumerated, not chosen: every entry of TensileLite's typed-GEMM table is probed
 on the target in every layout, each (type, layout) gets a verdict (`served`, `gap`,
-`inconclusive`, `excluded` or `error`), and every served one is built. The build gates itself
+`inconclusive`, `excluded` or `error`), and every served one is built. With `variants`, a build
+also makes the forms it is asked for: what a request can carry on top of a type, such as scaled
+or converted inputs. The build gates itself
 against that matrix, computes a verdict (`complete`, `incomplete` or `failed`, which the job state
 follows) and freezes what it published. The tools after the build (`kintsugi_freeze_check`,
 `kintsugi_challenge_sizes`, `kintsugi_evaluation_plan`, `kintsugi_record_evaluation` and
@@ -709,7 +711,7 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 
 | Schema | Contents |
 | --- | --- |
-| `kintsugi.type-coverage/2` | Coverage summary by type and layout, plus the job gate when requested |
+| `kintsugi.type-coverage/3` | Coverage summary by type and layout, the forms counted per class, plus the job gate when requested |
 | `kintsugi.coverage-cache/2` | Cached matrix or variant rows with their key and digest (`--coverage-cache`) |
 | `kintsugi.zero-shot/1` | One library's search and size counts, with kernels, certificate and logic path when available |
 | `kintsugi.zero-shot-job/3` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1` and `kintsugi.zero-shot-job/2` |

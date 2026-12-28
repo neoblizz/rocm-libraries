@@ -427,8 +427,9 @@ baselines.
    attached patterns, and a re-run of the omitted-settings regression, remain (GPU).
 10. **Statistics:** done (final test sample, dense/local holes, missing scores).
 11. **Coverage housekeeping:** matrix cache, `variants` option and the bench list from `coverage.covered`
-    are done. Filtering conversion variants to API-reachable combinations is deferred (needs an API
-    audit).
+    are done. Conversion forms are now generated from the API's own compute-input rules
+    (`axes.api_storage`, pinned to `tensile_host.cpp` by a test), one operand and both; swizzled forms
+    are filtered by `validateMatmulSwizzleArgs`. Forms are built on request ([design §3.1][d-3.1]).
 12. **Stale text:** done.
 
 ---

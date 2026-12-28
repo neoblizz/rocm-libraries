@@ -28,11 +28,9 @@ from copy import deepcopy
 from pathlib import Path
 from subprocess import SubprocessError
 
-import rocisa
 import yaml
 from yaml import YAMLError
 
-from ...BenchmarkProblems import _build_and_validate_solution
 from ...BenchmarkStructs import BenchmarkProcess
 from ...Common.Architectures import SUPPORTED_GFX, gfxToIsa, supportedSteppings
 from ...Common.GlobalParameters import (
@@ -40,21 +38,19 @@ from ...Common.GlobalParameters import (
     defaultInternalSupportParams,
     defaultSolution,
     globalParameters,
-    restoreDefaultGlobalParameters,
 )
 from ...Common.Types import makeDebugConfig
 from ...Common.TypeValidationErrors import ConfigTypeError
-from ...Common.ValidParameters import validParameters
 from ...LibraryIO import StrictTypeLoader
-from ...SolutionStructs import Utilities
 from ...SolutionStructs.Problem import _defaultProblemType
-from ...SolutionStructs.Solution import _stinkyTuneAnnounced
+from ..generator import LOCK, build_solution, generator_state, rejections
 from ..legality import bypass_reason
-from ..logic_loader import _toolchain
+from ..logic_loader import toolchain
 from .activate import FILE_DEFAULT, GENERATOR_DEFAULT, STORED, _plain, _sort_key, _Table
 from .catalog import CONTAINERS, FieldIndex, build_catalog, capability_facts, generator_fingerprint
 from .schema import (
     CONFIG,
+    RAISED,
     REQUEST_STATES,
     SCHEMA,
     SpaceError,
@@ -73,8 +69,6 @@ PROFILE = CONFIG
 SCOPE = "isolated"
 INVALID = "TensileLite marked the solution invalid"
 MI_REFUSED = "validateMIParameters refused the matrix instruction"
-SILENT = "a check refused without a message"
-RAISED = "TensileLite raised "
 UNAVAILABLE = "The capability probe is unavailable, so nothing was derived: "
 # The extensions a benchmark run reads a config with (``LibraryIO.read``).
 SUFFIXES = (".yaml", ".json")
@@ -143,30 +137,8 @@ def _problem(config: object, problem: int, group: int) -> tuple[dict, dict]:
 
 # The generator's process state ---------------------------------------------------------
 #
-# The generator keeps its parameters, its ISA table and some notices in process globals.
-# One activation runs at a time and puts every one of them back, so neither a caller nor a
-# concurrent activation sees another's state.
-
-_ACTIVATION = threading.RLock()
-
-
-@contextlib.contextmanager
-def _generator_state():
-    """Run with the generator's global parameters reset, and put the caller's back after."""
-    held = deepcopy(dict(globalParameters))
-    listed = validParameters["ISA"]
-    isa = rocisa.rocIsa.getInstance().getData()
-    announced = set(_stinkyTuneAnnounced)
-    try:
-        restoreDefaultGlobalParameters()
-        yield
-    finally:
-        globalParameters.clear()
-        globalParameters.update(held)
-        validParameters["ISA"] = listed
-        rocisa.rocIsa.getInstance().setData(isa)
-        _stinkyTuneAnnounced.clear()
-        _stinkyTuneAnnounced.update(announced)
+# One activation runs at a time, under ``LOCK``, inside a ``generator_state`` session that
+# puts the generator's globals back. An activation also keeps its printing to itself.
 
 
 class _ThreadOutput(io.TextIOBase):
@@ -198,46 +170,14 @@ def _quiet():
 
 
 @contextlib.contextmanager
-def _rejections():
-    """Collect the message of every rejection this thread's derivation makes.
-
-    The patched ``reject`` still returns its own verdict, so the derivation is unchanged;
-    only the reasons are kept, as the generator's own words for a refusal. A rejection
-    made by another thread is passed through and not collected.
-    """
-    real = Utilities.reject
-    reasons: list[str] = []
-    owner = threading.get_ident()
-
-    def record(state, printSolutionRejectionReason=True, *args):
-        rejected = real(state, printSolutionRejectionReason, *args)
-        if rejected and threading.get_ident() == owner:
-            reason = " ".join(map(str, args))
-            if not reason and isinstance(printSolutionRejectionReason, str):
-                reason = printSolutionRejectionReason  # a reason passed as the print flag
-            reasons.append(reason or SILENT)
-        return rejected
-
-    root = real.__module__.partition(".")[0] + "."
-    patched = [
-        module
-        for name, module in list(sys.modules.items())
-        if name.startswith(root) and getattr(module, "reject", None) is real
-    ]
-    for module in patched:
-        module.reject = record
-    try:
-        yield reasons
-    finally:
-        for module in patched:
-            module.reject = real
-
-
-@contextlib.contextmanager
 def _isolated():
     """One activation at a time, with the generator's state and printing kept to it."""
-    with _ACTIVATION, _generator_state(), _quiet():
+    with LOCK, generator_state(), _quiet():
         yield
+
+
+# utilities/kintsugi imports these two names from here until it takes them from ..generator.
+_generator_state, _rejections = generator_state, rejections
 
 
 # Permutations -------------------------------------------------------------------------
@@ -343,11 +283,9 @@ def _derive(request: dict, assembler, debug, capabilities) -> tuple[str, object,
     a requested value's type and names it.
     """
     outcome: dict = {}
-    with _rejections() as reasons:
+    with rejections() as reasons:
         try:
-            solution = _build_and_validate_solution(
-                request, assembler, debug, capabilities, silent=True, outcome=outcome
-            )
+            solution = build_solution(request, assembler, debug, capabilities, outcome)
         except ConfigTypeError as error:
             return "refused", None, f"TensileLite refuses the type of a requested value: {error}"
     if "error" in outcome:
@@ -419,7 +357,7 @@ def _probe(arch: str) -> tuple[object, dict, str | None]:
     if arch not in SUPPORTED_GFX and arch not in supportedSteppings():
         raise ValueError(f"TensileLite does not support ArchitectureName {arch!r}")
     try:
-        assembler, capabilities = _toolchain(arch)
+        assembler, capabilities = toolchain(arch)
     except ValueError as error:
         return None, {}, str(error)
     return assembler, capabilities, None

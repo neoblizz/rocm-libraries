@@ -35,6 +35,7 @@ import json
 import shlex
 from collections.abc import Iterable, Mapping
 
+from tensilelite.Kintsugi.schema import ROW_SCHEME, SOLUTION_SCHEME
 from tensilelite.Kintsugi.space import evidence as records
 from tensilelite.Kintsugi.space.schema import (
     require,
@@ -55,8 +56,6 @@ from ..schema import SchemaError, edit_id, encode, is_hex, sha256
 from ..structure import candidate_id
 from . import origami
 
-ROW_SCHEME = "logic-row-v1"
-SOLUTION_SCHEME = "logic-solution-v1"
 SCHEMES = (ROW_SCHEME, SOLUTION_SCHEME)
 REPORT = "kintsugi-report"
 STRUCTURE = "kintsugi-structure"
