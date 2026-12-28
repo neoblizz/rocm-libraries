@@ -250,6 +250,8 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
         name = " ".join([module.rpartition(".")[2], *re.findall(r"^[a-z]+\b", written)])
         if name in ("evaluation record", "promotion"):
             assert "--plan-sha256 <plan_sha256>" in written, written
+        if name == "promotion":
+            assert "--ingest-sha256 <ingest_sha256>" in written, written
         if "<results dir>" in written and "<results dir>" not in values:
             # Step 10, the GPU run: one result row per planned step, as arrays in three files.
             values["<results dir>"] = _write(out, _rows(out, values["<plan_sha256>"]), files=3)
@@ -273,6 +275,10 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
             # The plan is published once: the same command again, before any result, is refused.
             assert entry(module)(shlex.split(arguments)) == 1
             assert "a plan exists for this freeze" in capsys.readouterr().err
+        if name == "evaluation record":
+            values["<ingest_sha256>"] = re.search(
+                r"ingest_sha256 ([0-9a-f]{64})$", printed.out, re.M
+            )[1]
         ran.append(name)
     assert ran == [
         "coverage",

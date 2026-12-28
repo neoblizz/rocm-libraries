@@ -588,8 +588,8 @@ runs outside the server. Each refuses when its precondition fails, and none test
 output: a configuration TensileLite accepts is taken as valid. Always-on settings (`always_on` of
 `kintsugi_build_library`, or the server's `--always-on JSON`) pin solution parameters on every
 candidate or attach shipped epilogue patterns after selection.
-Every library record and the job carry stage timings (`kintsugi.stages/1`, described under
-[stage records](KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze)).
+The builds of one server share a CPU budget (`--cpu-budget`). Every library record and the job
+carry stage timings (`kintsugi.stages/1`, described under [stage records](KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze)).
 
 Three documents hold the details:
 
@@ -780,6 +780,7 @@ Repeating `--report` keeps each report and graph apart in one JSON array.
 | `--always-on JSON` | `mcp` | Always-on settings of every zero-shot build of the session (needs `--library-free`), such as `{"in_process": {"StreamK": 3}, "post_selection": "shipped"}` |
 | `--library-free` | `mcp` | Never read a logic tree or built library: library builds synthesize kernels zero-shot from TensileLite's generator and Origami, under an audit hook that refuses and records such reads (default: `KINTSUGI_LIBRARY_FREE`) |
 | `--require-masks`, `--no-require-masks` | `mcp` | Refuse to start unless `HIP_`, `ROCR_` and `CUDA_VISIBLE_DEVICES` are all `-1` (default: on with `--library-free`) |
+| `--cpu-budget N` | `mcp` | The most CPUs the zero-shot builds of the server use together, one per library being synthesized (default: `KINTSUGI_CPU_BUDGET`, else every CPU the process may use, within its Slurm allocation and its memory) |
 | `--coverage-cache DIR` | `mcp` | Keep the zero-shot problem-type matrix on disk, keyed by architecture, toolchain, generator, sources and scorer (default: `KINTSUGI_COVERAGE_CACHE`, else none) |
 | `--evaluation-root DIR` | `mcp` | A directory, besides the work directory, the evaluation tools may read results and datasets from; repeatable (default: `KINTSUGI_EVALUATION_ROOT`) |
 | `--evaluation-methodology FILE`, `--evaluation-overrides FILE` | `mcp` | The server's own evaluation methodology instead of the shipped default, and entries to change in it (JSON; defaults: `KINTSUGI_EVALUATION_METHODOLOGY`, `KINTSUGI_EVALUATION_OVERRIDES`); a tool call can override further |
@@ -827,8 +828,9 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.eval-plan/3` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/2` document that it records with its source and overridden values, with an optional `kintsugi.promotion-bar/1` |
 | `kintsugi.eval-conditions/2` | The `conditions` part of an evaluation plan: the source files read with their digests, the bench client's packed layout, each condition's definition and, per published library, its planned and excluded conditions with the reason and counts |
 | `kintsugi.request-assumptions/1` | The `request_assumptions` part of a job record and of an evaluation plan: what the size model takes a request to be (storage, beta, C equal to D, alpha, workspace), each with the request fields and runtime predicates it stands for |
-| `kintsugi.eval-ingest/1` | One stored set of result rows recorded under a plan |
-| `kintsugi.eval-results/3` | Per-ingest row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest, and the methodology the plan was made with |
+| `kintsugi.eval-receipt/1` | `evaluation/receipt.json`: the freeze digest and the sha256 of the plan that was issued, written before the plan |
+| `kintsugi.eval-ingest/2` | One stored set of result rows recorded under a plan, with its number, the sha256 of the ingest before it and the rows that were not read |
+| `kintsugi.eval-results/3` | Per-ingest sha256, status, row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest, whose number and sha256 it names, and the methodology the plan was made with |
 | `kintsugi.external-audit/2` | The review of an `strace` of the server, bound to the job's freeze |
 | `kintsugi.promotion-check/2` | The advisory promotion check: each gate as `pass`, `fail` or `unavailable` |
 
@@ -854,6 +856,8 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_LOGIC_ROOT` | The MCP server's logic tree when `--logic-root` is not given (default: this checkout's) |
 | `KINTSUGI_BENCH` | The MCP server's `hipblaslt-bench` when `--bench` is not given (default: on `PATH`) |
 | `KINTSUGI_LIBRARY_FREE` | Any value but empty or `0` starts the MCP server library-free (`--library-free`) |
+| `KINTSUGI_CPU_BUDGET` | The most CPUs zero-shot builds use together (`--cpu-budget`; also caps the worker count of the zero-shot driver CLI) |
+| `KINTSUGI_WORKER_MEMORY_MB` | Memory budgeted per zero-shot worker process when the CPU budget is capped by memory (default 512) |
 | `KINTSUGI_COVERAGE_CACHE` | Directory of the on-disk zero-shot coverage matrix (`--coverage-cache`) |
 | `KINTSUGI_EVALUATION_ROOT` | Directories (`:`-separated) the MCP evaluation tools may read results and datasets from (`--evaluation-root`) |
 | `KINTSUGI_EVALUATION_METHODOLOGY` | A JSON file with the MCP server's own evaluation methodology, instead of the shipped default (`--evaluation-methodology`) |

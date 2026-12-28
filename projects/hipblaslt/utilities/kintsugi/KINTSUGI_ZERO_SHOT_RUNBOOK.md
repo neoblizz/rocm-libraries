@@ -186,9 +186,12 @@ Then:
 - Re-gate offline: `python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH --job <out_dir>/zero-shot-job.json --variants --output report.json`.
   Exit 1 is incomplete coverage, exit 2 no verdict.
 - Review the external trace once the server has exited:
-  `python3 -m kintsugi.advisor.zeroshot.attest TRACE --job <out_dir> --initial-cwd <server cwd>`.
+  `python3 -m kintsugi.advisor.zeroshot.attest TRACE --job <out_dir>`.
   It refuses a job whose session was not traced and a trace that does not show this job's server,
-  job record and workers; an unreadable line or unresolvable path is `inconclusive`. The worker audits
+  job record and every worker, failed ones included; an unreadable line or unresolvable path is
+  `inconclusive`. Relative paths are resolved from the directory the server started in, which the
+  job records (`provenance.cwd`). It keeps a gzip copy of the trace in `<out_dir>/evaluation/`,
+  which the promotion check reviews again. The worker audits
   are checked by the build (a bad one withdraws every library) and again by the freeze; the server
   audit `library-free-audit.json` closes with the session, and each job records its violation count.
 - A failed gate is frozen with its incomplete verdict, or the job is rebuilt.
@@ -312,7 +315,8 @@ replay ranks with the scorer of step 2):
 
 ```
 python3 -P -m kintsugi.advisor.zeroshot.evaluation record <out_dir> <results dir> --plan-sha256 <plan_sha256>
-python3 -P -m kintsugi.advisor.zeroshot.promotion <out_dir> --plan-sha256 <plan_sha256>
+python3 -P -m kintsugi.advisor.zeroshot.promotion <out_dir> --plan-sha256 <plan_sha256> \
+    --ingest-sha256 <ingest_sha256>
 ```
 
 - `record` checks the rows against the plan (one result per planned step, the executed options,
@@ -320,12 +324,16 @@ python3 -P -m kintsugi.advisor.zeroshot.promotion <out_dir> --plan-sha256 <plan_
   and stores the rows as an ingest under `<out_dir>/evaluation/ingests/`. It writes
   `evaluation/results.json` and prints `complete`, or `incomplete` with its reasons (exit 0 only
   when complete). A later `record` adds an ingest; the latest ingest is the one evaluated.
+- `record` also prints the ingest it stored and its `ingest_sha256`: keep that digest with the
+  plan's receipt. A row with a number out of range or a field of a wrong type is named as malformed
+  and is not stored, and a results file that repeats a JSON field is refused.
 - Kintsugi has no CPU replay of the baseline library's dispatch yet. Until it has one, the
   `baseline_parity` check is unavailable: `record` prints `incomplete` with that reason, and the
   promotion check lists the gate as unavailable, which is not a pass.
 - `promotion` is advisory and re-derives everything: the freeze, the verdict, the coverage gate,
-  the trace review of step 6, the plan, the results, the parity replay and the bar. It prints
-  each gate as pass, fail or unavailable (exit 0 only when eligible) and changes nothing.
+  the trace review of step 6, the plan, the results, the parity replay and the bar. The two digests
+  hold it to the plan that was published and the ingest that was recorded. It prints each gate as
+  pass, fail or unavailable (exit 0 only when eligible) and changes nothing.
 - Neither command reads a pass or fail verdict of a kernel: a configuration TensileLite accepts is
   taken as valid, and a kernel that computes a wrong result is a TensileLite codegen or validation
   bug, to be fixed there.

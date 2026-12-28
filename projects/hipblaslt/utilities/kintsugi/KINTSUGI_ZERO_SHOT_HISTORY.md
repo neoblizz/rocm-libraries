@@ -40,8 +40,12 @@ computes a wrong result is a TensileLite codegen or validation bug, to be fixed 
 
 - **Problem types are enumerated mechanically** from TensileLite's typed-GEMM table. Each job is gated
   fail-closed against that matrix. Run 8 still used a hand-written list ([design §3.1][d-3.1]).
-- **The kernel space is not walked as a graph.** Mutation uses hand-coded gene neighbourhoods, and
-  TensileLite's generator decides legality ([design §3.3][d-3.3]).
+- **Genes come from the parameter-space catalog; the kernel space is not walked as a graph.**
+  `genes.py` gives every kernel parameter of the catalog one role (gene, pinned, excluded). Gene domains
+  are the catalog's registries and mutation uses the catalog's probe policies. TensileLite decides
+  legality: its derivation, its kernel writer and its library loader for every candidate, and the
+  assembler for each feature value ([design §3.3][d-3.3]). Moves over the graph of existing kernels were not built: a
+  zero-shot search has no existing kernel to start from.
 - **Selection is two-stage** for MI. Saturate gives a worst-case floor, then facility location with
   DRO-style reweighting refines it. Both the floor and the reweighting are heuristics; neither minimax
   nor CVaR is solved directly. There is no global kernel cap ([design §§3.7–3.8][d-3.7]).
@@ -146,7 +150,8 @@ procedure plans no correctness test ([runbook, step 9][r-step9]).
    `78e246df…`. C5 had been found by run 7's evaluation of this set. All 144 measured hole cases are run 7
    holes; 123 of them also appear in run 8's recorded final hole lists (112 MI, 8 fp32, 3 fp64), which keep
    at most eight per library. Run 8 is therefore a **paired follow-up after a generator fix**, not an
-   independent blind test. The **future protocol** is a fresh challenge set drawn from each new freeze.
+   independent blind test. The **future protocol** is a challenge set drawn for each job from its own
+   frozen libraries (step 9 of [the runbook][runbook]).
 2. **Two trees** are built from the same source, differing only in the served types' gfx1201 logic.
    The script that replaces the logic files must walk every CU and chip-ID variant directory of the arch.
    - The mixed 8-bit enums 17/18 must map to per-operand 15/16. Run 3 missed this, and those types
@@ -482,7 +487,7 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
 [d-1.4]: KINTSUGI_ZERO_SHOT.md#14-what-accepted-does-and-does-not-mean
 [d-3.1]: KINTSUGI_ZERO_SHOT.md#31-architecture-problem-type-enumeration-and-the-coverage-gate-coveragepy
 [d-3.10]: KINTSUGI_ZERO_SHOT.md#310-the-round-loop-and-the-certificate-verdict-synthsynthesize
-[d-3.3]: KINTSUGI_ZERO_SHOT.md#33-legal-kernel-space-and-seeding-synthpy
+[d-3.3]: KINTSUGI_ZERO_SHOT.md#33-legal-kernel-space-and-seeding-genespy-synthpy
 [d-3.4]: KINTSUGI_ZERO_SHOT.md#34-shape-sampling-shapespy-synthesismake_sizes
 [d-3.5]: KINTSUGI_ZERO_SHOT.md#35-scoring-origami-roofline-and-runtime-dispatch
 [d-3.7]: KINTSUGI_ZERO_SHOT.md#37-selection-efficiency-saturate-facility-location-selectpy-synthesischoose

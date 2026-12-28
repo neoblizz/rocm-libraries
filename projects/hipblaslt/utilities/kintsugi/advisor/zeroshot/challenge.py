@@ -3,9 +3,9 @@
 
 """A sealed challenge set for the post-hoc evaluation of a frozen zero-shot job.
 
-The sizes are drawn only after the freeze verifies, from a seed that is the hash of the freeze
-(``kintsugi.challenge/2 | arch | list digest``), so they cannot be known while synthesizing and
-a new freeze always gets a new set. Per frozen (type, layout) there are two samples, kept
+Kintsugi draws after freeze verification. The architecture and the library list determine the
+seed (``kintsugi.challenge/2 | arch | list digest``). Identical inputs and draw settings
+reproduce the sizes. Per frozen (type, layout) there are two samples, kept
 apart. ``fresh`` draws come from the library's recorded sampling domain inside the caps
 (log-uniform Sobol and the boundary strata of ``shapes``), without any size a search of the
 job gave its scorer. ``residual-hole`` diagnostics are the holes the library's last round left
@@ -283,11 +283,12 @@ def _publish(out, manifest, sizes):
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def draw(job_dir, **parameters):
+def draw(job_dir, freeze_digest=None, **parameters):
     """Publish (or verify and return) the job's challenge set: ``{status, manifest, sizes}``.
 
-    Raises ChallengeError if the freeze does not verify, a library's synthesis sizes are not
-    on record, the caps leave a pair without a fresh case, or an existing set is not the one
+    Raises ChallengeError if the freeze does not verify or is not the one issued under
+    ``freeze_digest`` (when the caller kept it), a library's synthesis sizes are not on
+    record, the caps leave a pair without a fresh case, or an existing set is not the one
     this freeze draws with these parameters.
     """
     parameters = _parameters(parameters)
@@ -295,6 +296,10 @@ def draw(job_dir, **parameters):
     check = freeze_module.verify(root)
     if check["status"] != "verified":
         raise ChallengeError(f"the job's freeze is {check['status']}: {check.get('detail', '')}")
+    if freeze_digest not in (None, check["digest"]):
+        raise ChallengeError(
+            "the job directory holds another freeze, not the one issued under this freeze_digest"
+        )
     out = root / DIRECTORY
     stored = _stored(out)
     if stored is not None:

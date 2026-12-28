@@ -22,6 +22,7 @@ from ..jobs import Cancelled
 from ..models import request_assumptions
 from . import always_on as always_on_module
 from . import attest as attest_module
+from . import budget as budget_module
 from . import coverage
 from . import freeze as freeze_module
 from . import guard as guard_module
@@ -201,9 +202,19 @@ def _worker(arch, label, layout, out_dir, deny, options):
     if pool is not None:
         helpers_module.fold(record["library_free_audit"], pool.close())
     record["log"] = log
-    (directory / f"record_{layout}.json").write_text(
-        json.dumps(record, indent=1, default=str) + "\n"
-    )
+    record_path = directory / f"record_{layout}.json"
+    data = (json.dumps(record, indent=1, default=str) + "\n").encode()
+    record_path.write_bytes(data)
+    # For the parent only, not in the file: the sha256 of each file as this process wrote it.
+    files = {record_path: hashlib.sha256(data).hexdigest(), audit_path: guard.log_sha256}
+    if record.get("logic_file"):
+        files[Path(record["logic_file"])] = (record.get("validation") or {}).get("sha256")
+    for helper in record["library_free_audit"].get("helpers") or []:
+        if helper.get("audit"):  # each helper sends the sha256 of the audit it wrote
+            files[Path(helper["audit"]["file"])] = helper["audit"].get("sha256")
+    record["written"] = {
+        path.relative_to(out_dir).as_posix(): sha256 for path, sha256 in files.items()
+    }
     return record
 
 
@@ -212,12 +223,18 @@ def _summary(record):
     settings = record.get("always_on") or {}
     post = settings.get("post") or {}
     refusals = record.get("refusals") or {}  # set only when every seed was refused
+    genes = record.get("genes") or {}
     return {
         "type": record.get("type"),
         "layout": record.get("layout"),
         "outcome": record.get("outcome"),
         "kernels": record.get("kernel_count", 0),
         "mode": (record.get("seeding") or {}).get("mode"),
+        # genes searched and, per feature gene, the values of the selected kernels
+        "genes": {
+            "searched": sorted(k for k, g in (genes.get("genes") or {}).items() if g["searched"]),
+            "selected": (genes.get("usage") or {}).get("selected"),
+        },
         "origami_scoreable": (
             (record.get("seeding") or {}).get("mode") == "mi" if record.get("seeding") else None
         ),
@@ -364,6 +381,17 @@ def _withdraw_unreported(out_dir, quarantine, records):
             path.rename(quarantine / "__".join(relative.parts))
 
 
+def _expected_cost(served):
+    """The order key that starts the libraries expected to take longest first: those of
+    matrix-instruction kernels, which a (type, layout) the scorer models gets."""
+    modelled = {
+        (row["type"], layout): bool(found.get("origami_scoreable"))
+        for row in served
+        for layout, found in row["layouts"].items()
+    }
+    return lambda task: modelled.get(tuple(task[:2]), False)
+
+
 def build_all(
     arch,
     out_dir,
@@ -373,6 +401,7 @@ def build_all(
     helpers=0,
     cancelled=None,
     progress=print,
+    budget=None,
     options=None,
     types=None,
     always_on=None,
@@ -384,6 +413,11 @@ def build_all(
     variants=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
+
+    A library starts when ``budget`` (a ``budget.Budget``, shared by the builds of one process;
+    made from ``workers`` if omitted) has a free CPU slot, the longest first, in a worker
+    process of its own. ``workers`` is the most this build runs at once. Neither changes a
+    library's record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
@@ -412,6 +446,7 @@ def build_all(
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     search = search_configuration(options)
+    budget = budget or budget_module.Budget(workers)  # ValueError before discovery starts
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
@@ -441,7 +476,7 @@ def build_all(
         probed = coverage.variant_rows(arch, progress, workers or (os.cpu_count() or 2) // 3)
         form_tasks, served_by = coverage.plan_forms(probed, selection, in_scope)
         tasks += form_tasks
-    workers = workers or max(1, min(len(tasks), (os.cpu_count() or 2) // 3))
+    workers = budget.workers(len(tasks), workers)
     progress(
         f"zero-shot: {len(served)} problem types, {len(tasks)} (type, layout) libraries "
         f"on {workers} worker processes: " + ", ".join(v["type"] for v in served)
@@ -450,15 +485,19 @@ def build_all(
     records = []
     context = multiprocessing.get_context("spawn")
     stop = context.Event()
-    start = {"initializer": _start_worker, "initargs": (stop,)}
+    start = {
+        "initializer": _start_worker,
+        "initargs": (stop, budget_module.start_worker, budget.pool_options()["initargs"]),
+    }
     # What each worker is given; the job's recorded options hold the search settings only.
     dispatch = dict(options, helpers=helpers) if helpers else options
 
     def run(batch):
-        executor = ProcessPoolExecutor(max_workers=workers, mp_context=context, **start)
-        with executor as pool, _relay(cancelled, stop):
+        with budget.gate(
+            lambda: ProcessPoolExecutor(max_workers=1, mp_context=context, **start), workers
+        ) as pool, _relay(cancelled, stop):
             futures = {}
-            for label, layout in batch:
+            for label, layout in budget_module.longest_first(batch, _expected_cost(served)):
                 mine = dispatch
                 if coverage.base(label) != label:
                     mine = dict(dispatch, form=coverage.task_form(probed, label, layout))
@@ -512,6 +551,8 @@ def build_all(
         if row["origami_scoreable"] is not None:
             entry["origami_scoreable"] = row["origami_scoreable"]
     audits = [r.get("library_free_audit") or {} for r in records]
+    # Straight from the workers, never read back from the job directory.
+    written = {name: sha256 for r in records for name, sha256 in (r.get("written") or {}).items()}
     audited = len(audits) == len(tasks) and all(
         a.get("library_free") is True
         and Path(a.get("file", "")).is_file()
@@ -583,6 +624,9 @@ def build_all(
             "audit_dir": str(out_dir / "audit"),
             "session": (attestation or (lambda: attest_module.session(None)))(),
         },
+        # {path in the job: sha256} of every record, audit and published logic file, as its
+        # worker reported writing it; the freeze seals these bytes and no others.
+        "written": written,
         "options": options,
         "always_on": {
             **settings.as_dict(),
@@ -601,6 +645,7 @@ def build_all(
         "provenance": provenance,
         "request_assumptions": request_assumptions(),
         "workers": workers,
+        "cpu_budget": budget.record,
         "elapsed_s": round(time.monotonic() - started, 2),
     }
     if request is not None:
@@ -612,12 +657,14 @@ def build_all(
     # The stages before this record; the result returned adds writing it, freeze and verify.
     result["timing"] = _timing(stages, arch)
     record = out_dir / "zero-shot-job.json"
-    record.write_text(json.dumps(result, indent=1, default=str) + "\n")
+    data = (json.dumps(result, indent=1, default=str) + "\n").encode()
+    record.write_bytes(data)
     stages.lap("freeze")
     if any(row["logic_file"] for row in rows):
-        # The last step, so it cannot be skipped: the freeze hashes the record written above.
+        # The last step, so it cannot be skipped: the freeze seals the sha256 of these bytes.
         try:
-            result["freeze"] = freeze_module.freeze(out_dir, result)
+            sealed = hashlib.sha256(data).hexdigest()
+            result["freeze"] = freeze_module.freeze(out_dir, result, sealed)
         except freeze_module.FreezeError as error:
             result["freeze"] = {"status": "refused", "reason": str(error)}
             record.write_text(json.dumps(result, indent=1, default=str) + "\n")
@@ -666,6 +713,7 @@ def main(argv=None):
         + ", ".join(always_on_module.PATTERNS),
     )
     args = parser.parse_args(argv)
+    budget_module.limit_threads()  # this process and every worker and tool it starts
     out = Path(args.out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")

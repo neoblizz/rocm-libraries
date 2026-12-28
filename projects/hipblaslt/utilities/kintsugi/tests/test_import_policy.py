@@ -49,9 +49,11 @@ INTERNAL_MODULES = {
 PRIVATE_NAMES = {
     "kintsugi": {
         "tensilelite.BenchmarkProblems._build_and_validate_solution",
+        "tensilelite.Common.Parallel._cgroupMemoryLimit",
         "tensilelite.Kintsugi.logic_loader._toolchain",
         "tensilelite.Kintsugi.space.config._generator_state",
         "tensilelite.Kintsugi.space.config._rejections",
+        "tensilelite.Kintsugi.structure._neighbors",
         "tensilelite.SolutionStructs.Problem._HPATypes",
         "tensilelite.SolutionStructs.Problem._defaultProblemType",
         "tensilelite.SolutionStructs.Problem._validGEMMTypes",
