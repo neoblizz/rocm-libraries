@@ -128,9 +128,11 @@ def check(job_dir, plan_sha256=None):
         gates["coverage"] = _gate(
             "pass" if gate.get("passes") is True else "fail", "; ".join(gate.get("reasons") or [])
         )
+        # ``load`` reviews the kept trace again; a record it refuses contradicts the evidence.
         audit = attest.load(root, frozen["digest"])
+        states = {"clean": "pass", "violations": "fail", "refused": "fail"}
         gates["attestation"] = _gate(
-            {"clean": "pass", "violations": "fail"}.get(audit.get("status"), "unavailable"),
+            states.get(audit.get("status"), "unavailable"),
             audit.get("reason") or audit.get("status", ""),
         )
         plan, found = _plan_gates(root, frozen)

@@ -281,11 +281,12 @@ def _fd_path(text):
 
 
 def _result(text):
-    """``(value, fd path)`` of a call's result (value None for ``?``); None if it has none."""
+    """``(value, fd path)`` of a call's result (value None for ``?``); None if it has none, or
+    if the fd path strace -y prints after it is cut off: the opened target would go unchecked."""
     found = None
     for found in _RESULT.finditer(text):
         pass
-    if found is None:
+    if found is None or (found.group(2) is None and text.startswith("<", found.end())):
         return None
     value = found.group(1)
     if value == "?":
@@ -384,8 +385,9 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
 
     Quoted paths are decoded (octal and ``-xx`` hex escapes). ``unparsed`` lists what could not
     be read: text that is no syscall line, a resumed call without its start, a call without a
-    result, a path call that never resumed (its path is still checked), a path strace cut short
-    or with an unknown escape, a path argument that is not a string. ``status`` is
+    result (none, or one whose fd path is cut off before its ``>``), a path call that never
+    resumed (its path is still checked), a path strace cut short, a path or fd path with an
+    unknown escape, a path argument that is not a string. ``status`` is
     ``violations``, else ``inconclusive`` when anything is unresolved or unparsed or no call was
     read at all, else ``clean``.
 
@@ -478,6 +480,8 @@ def audit_trace(trace_lines, guard=None, initial_cwd=None, watch=()):
             continue
         opened = call in _OPENS and value is not None and value >= 0
         target = _fd_path(fd_path) if opened else None
+        if opened and fd_path and _unescape(fd_path) is None:
+            unparsed.append({"line": raw[:400], "why": f"{call}: unknown escape in the fd path"})
         if os.path.isabs(path):
             resolved = os.path.normpath(path)
         elif base is not None:
