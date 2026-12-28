@@ -351,7 +351,7 @@ def library(out, label, layout, rounds, count):
     uids = [str(kernel.pop("solution_uid")) for kernel in record["kernels"]]
     # every kernel's UID is on its solution, in the record's order, before the UIDs are masked
     assert len(set(uids)) == len(uids) and re.findall(r"SolutionUID: (\S+)", text) == uids
-    for volatile in ("elapsed_s", "logic_file"):
+    for volatile in ("elapsed_s", "logic_file", "timing"):
         record.pop(volatile)
     record["validation"].pop("sha256")  # covers the solution UIDs
     record["build_check"].pop("tail")  # the checker's progress bar prints a rate
