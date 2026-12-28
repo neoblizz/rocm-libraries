@@ -9,7 +9,6 @@ import os
 
 import pytest
 from tensilelite.Kintsugi.space import evidence as records
-from tensilelite.Kintsugi.space.copies import consumed_records
 from tensilelite.Kintsugi.space.schema import pack_integers, row_index, row_key
 
 from ..space import imports, origami
@@ -53,6 +52,8 @@ def widened(document, report):
 def pages(tmp_path_factory):
     """Three pages: evidence that binds, the oracle's own queries, and a three-row file."""
     requires_generator()
+    from tensilelite.Kintsugi.space.copies import consumed_records
+
     directory = tmp_path_factory.mktemp("evidence-page")
     document = activated(FIXTURE, directory)
     report = json.loads(EXAMPLE.read_bytes())
