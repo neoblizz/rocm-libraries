@@ -315,6 +315,8 @@ def build_all(
     """
     started = time.monotonic()
     settings = always_on_module.parse(always_on)
+    if type(helpers) is not int or helpers < 0:
+        raise ValueError("helpers must be a non-negative integer")
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     search = search_configuration(options)

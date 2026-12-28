@@ -116,6 +116,18 @@ def test_the_owner_keeps_first_genome_wins_and_per_occurrence_refusals():
     assert plain[4]["x=9: a multiple of 3"] == 3
 
 
+def test_large_calls_and_results_keep_their_order():
+    pool = helpers.HelperPool(2)
+    try:
+        pool.install("echo", cases.echo, 1)
+        values = [str(number) * 40000 for number in range(12)]  # each above AHEAD_BYTES
+        found = pool.map("echo", values)
+    finally:
+        pool.close()
+    assert len(values[0]) > helpers.AHEAD_BYTES
+    assert [value for value, _ in found] == values and len({pid for _, pid in found}) == 2
+
+
 # --- failures --------------------------------------------------------------------------------
 
 
@@ -324,6 +336,10 @@ def test_build_all_gives_every_library_its_helpers(tmp_path, monkeypatch):
 
     monkeypatch.setattr(fakes.Pool, "worker", worker)
     guarded = {"attestation": lambda: {"status": "guarded", "violations": 0}}
+    for bad in (-1, 1.5, "2"):
+        with pytest.raises(ValueError, match="helpers must be"):
+            driver.build_all(ARCH, tmp_path / "bad", helpers=bad)
+    assert not (tmp_path / "bad").exists()
     default = driver.build_all(ARCH, tmp_path / "default", **guarded)
     assert not any("helpers" in options for options in seen) and "helpers" not in default["options"]
     del seen[:]
