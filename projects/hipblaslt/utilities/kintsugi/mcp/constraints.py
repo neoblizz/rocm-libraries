@@ -1,16 +1,19 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Resolve a zero-shot request against the labels and domains the driver can build."""
+"""Resolve a zero-shot request against the libraries the driver can build."""
+
+import re
 
 from ..advisor import models, problem_words, spec
 from ..advisor.zeroshot import always_on, coverage, driver, oracle, shapes
 
-# A ProblemType field is a constraint on a generated label. A probe or an optional
-# post-selection attachment alone cannot satisfy it.
+# The ProblemType field a request field states. A probe or an optional post-selection
+# attachment alone cannot satisfy one.
 PROBLEM_FIELDS = {
     **problem_words.SPEC_FLAGS,
     **problem_words.PROBLEM_FLAGS,
+    **problem_words.LAYOUT_FLAGS,
     **problem_words.MX_PARAMS,
     "scale_ab_mode": "UseScaleAB",
     "bias_source": "BiasSrc",
@@ -30,6 +33,10 @@ UNUSED = {
     ),
 }
 NO_FORMS = "the driver builds no variant. A coverage probe does not generate a library"
+EVERY_LAYOUT = (
+    "the driver builds every served layout of a type, and a variant beside the base "
+    "libraries of its type"
+)
 
 
 def _defaults():
@@ -44,26 +51,18 @@ def _sentence(text):
     return text[:1].upper() + text[1:]
 
 
-def _fixed_batch():
-    """The count a sampler without a batch axis gives every shape, if it draws only one."""
-    try:
-        counts = {shape["batch"] for shape in shapes.sobol(8, 0)}
-    except (AttributeError, KeyError, TypeError, ValueError):
-        return None
-    return counts.pop() if len(counts) == 1 else None
-
-
 def _batch_reason(arch, label, batch):
     domain = getattr(shapes, "domain", None)
     try:
         box = domain(arch, label)["box"] if domain else getattr(shapes, "BOX", {})
         if "batch" not in box:
-            fixed = _fixed_batch()
-            if fixed is None:
-                return "the shape sampler has no batch axis"
-            if batch != fixed:
-                return f"the shape sampler has no batch axis and draws batch {fixed} only"
-            return None
+            # Without a batch axis every sampled size is one GEMM: the layout's default count.
+            if batch == spec.DEFAULT_BATCH:
+                return None
+            return (
+                "the shape sampler has no batch axis: every size is a single GEMM "
+                f"(batch count {spec.DEFAULT_BATCH})"
+            )
         low, high = box["batch"]
         if not low <= batch <= high:
             return f"the sampled batch range is {low} through {high}"
@@ -72,67 +71,90 @@ def _batch_reason(arch, label, batch):
     return None
 
 
-def _label_fields(row):
-    if "fields" in row:
-        return row["fields"]
+def _scheduled(label, layout):
+    """The ProblemType fields the driver gives the library of a label and layout, before the
+    optional epilogue. A label TensileLite's table does not hold gives no evidence."""
     try:
-        return coverage.fields(row["type"])
+        return oracle.problem_type(label, layout, epilogue=False)
     except (KeyError, ValueError, ImportError):
         return {}
 
 
-def _match_type(row, fields, resolved, problem):
-    # A converted label has storage types distinct from its typed-GEMM (MAC) key.
-    key = row.get("key")
-    if key:
-        a, b, d, compute = key[:4]
-        base = dict(DataType=a, DataTypeB=b, DestDataType=d, ComputeDataType=compute)
-        if key[4:] == ["X"]:
-            base["F32XdlMathOp"] = "x"
-        fields = {**base, **fields}
-    actual = models.Types.of(fields)
-    return (
-        (resolved.a is None or (actual.a, actual.b) == (resolved.a, resolved.b))
-        and (problem.d is None or actual.d == resolved.d)
-        and (problem.compute is None or actual.compute == resolved.compute)
-    )
+def _fnuz(arch, wanted):
+    """Whether an 8-bit float named without an encoding is FNUZ on ``arch``, as HIP's headers
+    define it. Asked only for a request that names one."""
+    if not {wanted.a, wanted.b, wanted.d} & {"F8", "B8"}:
+        return False
+    return coverage.fp8_encodings(arch) == {"FNUZ"}
 
 
-def _match_layout(layout, problem):
-    return all(
-        flag is None or op == ("T" if flag else "N")
-        for flag, op in zip((problem.trans_a, problem.trans_b), layout)
-    )
-
-
-def _match_problem(fields, filters):
+def _typed(fields, wanted, stated):
+    """Whether a problem type has the storage, output and compute types a request states."""
     if not fields:
         return False
-    defaults = _defaults()
-    if defaults is None:
-        # A negative requirement needs evidence about omitted fields too.
-        if False in filters.values():
+    actual = models.Types.of(fields)
+    return (
+        (wanted.a is None or (actual.a, actual.b) == (wanted.a, wanted.b))
+        and (stated.d is None or actual.d == wanted.d)
+        and (stated.compute is None or actual.compute == wanted.compute)
+    )
+
+
+def _squeezed(text):
+    return re.sub(r"[\s_-]", "", text).casefold()
+
+
+def _same(requested, actual):
+    """Whether a value as a request writes it is the value a problem type holds."""
+    if not isinstance(requested, str):
+        return requested == actual
+    if isinstance(actual, int):
+        return requested.isdecimal() and int(requested) == actual
+    if isinstance(actual, (list, tuple)):
+        return [int(number) for number in re.findall(r"\d+", requested)] == list(actual)
+    if not isinstance(actual, str):
+        return False
+    if _squeezed(requested) == _squeezed(actual):
+        return True
+    try:
+        return spec.type_char(requested) == actual
+    except ValueError:
+        return False
+
+
+def _value(name, fields, defaults):
+    key = PROBLEM_FIELDS.get(name, name)
+    return fields.get(key, (defaults or {}).get(key))
+
+
+def _holds(name, requested, fields, defaults):
+    """Whether a problem type, read over TensileLite's ``defaults``, meets one stated field.
+
+    True or false names a switch. For a field that is not a switch, true means any value
+    other than the default and false means the default. Any other value must be equal.
+    """
+    if not fields:
+        return False
+    if name in ("mx", "swizzle"):
+        keys = [{"mx": "MXBlock", "swizzle": "SwizzleTensor"}[name] + side for side in "AB"]
+        if defaults is None and not set(keys) & fields.keys():
             return False
-        defaults = {}
-    for name, requested in filters.items():
-        key = PROBLEM_FIELDS.get(name, name)
-        declared = {**defaults, **fields} if requested is False else fields
-        if name == "mx":
-            value = any(declared.get(f"MXBlock{side}") for side in "AB")
-        elif name == "swizzle":
-            value = any(declared.get(f"SwizzleTensor{side}") for side in "AB")
-        else:
-            value = declared.get(key)
-        if name == key and requested is True and value == defaults.get(key):
-            # A bare ProblemType key asks for more than TensileLite's default.
-            return False
-        if name in ("bias_source", "activation_type") and isinstance(value, str):
-            value = value.lower()
-        if isinstance(requested, bool):
-            value = bool(value)
-        if requested != value:
-            return False
-    return True
+        return any(_value(key, fields, defaults) for key in keys) is requested
+    key = PROBLEM_FIELDS.get(name, name)
+    if key not in fields and key not in (defaults or {}):
+        return False  # a field the problem type omits needs the defaults as evidence
+    default = (defaults or {}).get(key, "" if isinstance(fields.get(key), str) else 0)
+    actual = fields.get(key, default)
+    if isinstance(actual, bool):
+        wanted = requested if isinstance(requested, bool) else None
+        if isinstance(requested, str):
+            wanted = spec.BOOLEANS.get(requested.lower())
+        return actual is wanted
+    if requested is False:
+        return actual == default
+    if requested is True:
+        return bool(actual) and actual != default
+    return _same(requested, actual)
 
 
 def _problem_reason(filters, settings):
@@ -146,8 +168,20 @@ def _problem_reason(filters, settings):
     return None
 
 
+def _leaves(value):
+    """The status records of one class or form in ``buildable(...)["not_buildable"]``."""
+    if isinstance(value, dict) and "reason" in value:
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _leaves(item)
+
+
 class Selection:
-    """Consume the stated fields once for both parse and build. Unhandled fields are questions."""
+    """The libraries a zero-shot request selects, and a question for each field it cannot use.
+
+    Parse and build both consume the stated fields here, once.
+    """
 
     def __init__(self, request, stated, settings):
         self.request = request
@@ -160,22 +194,22 @@ class Selection:
         for key in ("description", "arch", "mode", "no_gpu", "all_types", "always_on"):
             pending.pop(key, None)
         self.filters = pending.copy()
+        pending.pop("transpose", None)  # stated again as trans_a and trans_b
+        self._pin(pending)
         # Named variants add libraries to the selected types. They do not filter the types.
         self.named = None
         if "variants" in pending:
             normalize = getattr(coverage, "form_selection", None)
             if normalize and getattr(coverage, "FORMS_BUILT", False):
-                self.named = normalize(pending.pop("variants"))
+                named = pending.pop("variants")
+                self.named = normalize(
+                    [named] if isinstance(named, str) and named != "all" else named
+                )
             else:
                 self.questions.append(f"Build without variants? {_sentence(NO_FORMS)}.")
                 del pending["variants"]
         self.architecture = request.all_types and not pending
         self.types = {name: pending.pop(name) for name in spec.TYPE_FIELDS if name in pending}
-        self.layout = {
-            name: pending.pop(name)
-            for name in ("transpose", "trans_a", "trans_b")
-            if name in pending
-        }
         self.batch = pending.pop("batch", None)
         self.problem = {
             name: pending.pop(name)
@@ -183,7 +217,9 @@ class Selection:
             if name in pending and name not in problem_words.TYPE_KEYS
         }
         for name in sorted(pending):
-            reason = UNUSED.get(name, "the driver has no selector for this field")
+            field = problem_words.BENCH_FIELDS.get(name, name)
+            reason = UNUSED.get(field) or problem_words.unused(name)
+            reason = reason or "the driver has no selector for this field"
             self.questions.append(f"Build without {name}? In zero-shot mode {reason}.")
         if self.batch is not None and not getattr(shapes, "domain", None):
             reason = _batch_reason(request.arch, None, self.batch)
@@ -196,6 +232,22 @@ class Selection:
         if reason:
             self.questions.append(f"Build without {', '.join(self.problem)}? {reason}.")
 
+    def _pin(self, pending):
+        """Move the kernel parameters a description pins into the always-on settings."""
+        names = {name.lower(): name for name in always_on.IN_PROCESS}
+        pins = {}
+        for written in [name for name in pending if name.lower() in names]:
+            word = str(pending.pop(written))
+            pins[names[written.lower()]] = int(word) if word.isdecimal() else word
+        if not pins:
+            return
+        try:
+            self.settings = always_on.merge(self.settings, {"in_process": pins})
+        except always_on.AlwaysOnError as error:
+            self.questions.append(f"Build without {', '.join(pins)}? {_sentence(str(error))}.")
+        else:
+            self.stated["always_on"] = self.settings.as_dict()
+
     def _catalog(self, served):
         """The forms the driver builds for these labels, or None without a generation path."""
         buildable = getattr(coverage, "buildable", None)
@@ -203,30 +255,115 @@ class Selection:
             return None
         return buildable(self.request.arch, types=sorted(row["type"] for row in served))
 
-    def _matching_forms(self, served, fields):
-        """Form names by base label. A probe without a generation path is insufficient."""
-        if all(value is False for value in self.problem.values()):
-            return {}
-        catalog = self._catalog(served)
-        if catalog is None:
-            return {}
-        by_label = {row["type"]: row for row in served}
-        resolved = self.request.spec.resolved(self.request.arch)
-        matches = {}
-        for group in catalog["classes"].values():
+    def _refusals(self, catalog):
+        """What the probes say about the forms that set a stated field and have no kernel."""
+        keys = {PROBLEM_FIELDS.get(name, name) for name in self.problem}
+        found = []
+        for forms in (catalog or {}).get("not_buildable", {}).values():
+            for name, statuses in forms.items():
+                if keys & {word.split("=")[0] for word in name.split("+")}:
+                    why = "; ".join(sorted({str(v["reason"]) for v in _leaves(statuses)}))
+                    found.append(f"{name} ({why})" if why else name)
+        return found
+
+    def _matching(self, served, excluded):
+        """Narrow the rows to those whose libraries hold the stated types and fields.
+
+        Returns ``(served, excluded, forms, reason)``. ``forms`` maps a base label to the
+        forms that hold them. ``reason`` says why the request cannot be built as stated.
+        """
+        request = self.request
+        wanted = request.spec.resolved(request.arch, _fnuz(request.arch, request.spec))
+        defaults = _defaults()
+        seen = []
+
+        def meets(fields, names=None):
+            seen.append(fields)
+            return (names is not None or _typed(fields, wanted, request.spec)) and all(
+                _holds(name, value, fields, defaults)
+                for name, value in self.problem.items()
+                if names is None or name in names
+            )
+
+        kept, forms, partial, base = [], {}, [], {}
+        for row in served:
+            label = row["type"]
+            base[label] = {
+                layout: _scheduled(label, layout)
+                for layout, verdict in row["layouts"].items()
+                if verdict["status"] == "served"
+            }
+            hits = [layout for layout, fields in base[label].items() if meets(fields)]
+            if hits and len(hits) == len(base[label]):
+                kept.append(label)
+            elif hits:
+                rest = [layout for layout in base[label] if layout not in hits]
+                partial.append(f"{label} would include {', '.join(rest)}")
+        catalog = None
+        if any(value is not False for value in self.problem.values()):
+            try:
+                catalog = self._catalog(served)
+            except (KeyError, ValueError, RuntimeError, ImportError) as error:
+                return [], [], {}, f"the build cannot list its variants ({error})"
+        near = []
+        for group in (catalog or {"classes": {}})["classes"].values():
             for name, form in group["forms"].items():
-                # A single form must satisfy all fields together.
-                if not _match_problem(form["fields"], self.problem):
-                    continue
-                for label, layouts in form["types"].items():
-                    if label not in by_label or not layouts:
+                for label, scoped in form["types"].items():
+                    if label not in base or not scoped:
                         continue
-                    if not all(_match_layout(layout, self.request.spec) for layout in layouts):
-                        continue
-                    actual = {**fields[label], **form["fields"]}
-                    if _match_type(by_label[label], actual, resolved, self.request.spec):
-                        matches.setdefault(label, set()).add(name)
-        return matches
+                    built = {
+                        layout: {
+                            **(base[label].get(layout) or _scheduled(label, layout)),
+                            **form["fields"],
+                        }
+                        for layout in scoped
+                    }
+                    hits = [layout for layout, fields in built.items() if meets(fields)]
+                    # The base libraries hold a field the layout sets, or the job contradicts it.
+                    varying = {
+                        key
+                        for key in self.problem
+                        if len({repr(_value(key, f, defaults)) for f in base[label].values()}) > 1
+                    }
+                    rest = [layout for layout in built if layout not in hits]
+                    rest += [
+                        f"{label} {layout}"
+                        for layout, fields in base[label].items()
+                        if not meets(fields, varying)
+                    ]
+                    if hits and not rest:
+                        forms.setdefault(label, set()).add(name)
+                    elif hits:
+                        near.append(f"{label}+{name} would include {', '.join(rest)}")
+        if partial:
+            return [], [], {}, f"{EVERY_LAYOUT}. {'; '.join(partial[:3])}"
+        chosen = [row for row in served if row["type"] in kept or row["type"] in forms]
+        if self.types:
+            excluded = [
+                row
+                for row in excluded
+                if _typed(
+                    _scheduled(row["type"], next(iter(row["layouts"]), "NN")), wanted, request.spec
+                )
+            ]
+        if chosen or not self.problem:
+            return chosen, excluded, forms, None
+        if near:
+            return [], [], {}, f"{EVERY_LAYOUT}. {'; '.join(near[:3])}"
+        refusals = self._refusals(catalog)
+        reason = None if refusals else _problem_reason(self.problem, self.settings)
+        missing = [
+            f"{name}={value}"
+            for name, value in self.problem.items()
+            if not any(_holds(name, value, fields, defaults) for fields in seen)
+        ]
+        if refusals:
+            reason = f"no matching variant is built. The probes refuse {'; '.join(refusals[:3])}"
+        elif not reason and missing:
+            reason = f"no library the driver builds has {', '.join(missing)}"
+            if catalog is None:
+                reason += f". {_sentence(NO_FORMS)}"
+        return [], [], {}, reason or "no library the driver builds has these fields together"
 
     def _named_reason(self, served):
         """Why a named class or form adds no library to the selected types (None: each does)."""
@@ -250,30 +387,9 @@ class Selection:
         served, excluded = driver.served_types(request.arch)
         forms = {}
         if self.types or self.problem:
-            fields = {r["type"]: _label_fields(r) for r in (*served, *excluded)}
-        if self.types:
-            resolved = request.spec.resolved(request.arch)
-
-            def matches_type(row):
-                return _match_type(row, fields[row["type"]], resolved, request.spec)
-
-            served = list(filter(matches_type, served))
-            excluded = list(filter(matches_type, excluded))
-        if self.problem:
-            try:
-                forms = self._matching_forms(served, fields)
-            except (KeyError, ValueError, RuntimeError, ImportError) as error:
-                return self._excluded(f"the build cannot list its variants ({error})")
-            served = [
-                r
-                for r in served
-                if r["type"] in forms or _match_problem(fields[r["type"]], self.problem)
-            ]
-            if not served:
-                return self._excluded(
-                    _problem_reason(self.problem, self.settings)
-                    or "no matching variant is built. A coverage probe does not generate a library"
-                )
+            served, excluded, forms, reason = self._matching(served, excluded)
+            if reason:
+                return self._excluded(reason)
         if self.batch is not None:
             kept = []
             for row in served:
@@ -282,24 +398,6 @@ class Selection:
                     excluded.append(dict(row, status="excluded", reason=reason))
                 else:
                     kept.append(row)
-            served = kept
-        if self.layout:
-            kept = []
-            for row in served:
-                matches = [
-                    _match_layout(layout, request.spec)
-                    for layout, verdict in row["layouts"].items()
-                    if verdict["status"] == "served"
-                ]
-                if any(matches):
-                    if not all(matches):
-                        return self._excluded(
-                            "the driver builds every served layout of a type. "
-                            f"{row['type']} would include other layouts"
-                        )
-                    kept.append(row)
-            if not kept:
-                return self._excluded("no matching layout is served by the requested types")
             served = kept
         if not served and not excluded:
             return self._excluded("no matching row of TensileLite's typed-GEMM table")
@@ -325,12 +423,3 @@ class Selection:
 
     def labels(self, served):
         return None if self.architecture else sorted(row["type"] for row in served)
-
-
-def _leaves(value):
-    """The status records of one class or form in ``buildable(...)["not_buildable"]``."""
-    if isinstance(value, dict) and "reason" in value:
-        yield value
-    elif isinstance(value, dict):
-        for item in value.values():
-            yield from _leaves(item)

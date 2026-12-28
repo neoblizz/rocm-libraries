@@ -181,6 +181,7 @@ def test_a_stated_field_the_build_ignores_is_a_question(tmp_path, monkeypatch, a
 
 def test_a_layout_is_required_and_no_defaults_are_echoed(tmp_path, monkeypatch):
     fakes.install(monkeypatch, labels=("a", "b"))
+    monkeypatch.setattr(coverage, "fields", lambda label: {})  # not in the typed-GEMM table
     coverage.matrix(ARCH)[0]["layouts"] = {"NN": {"status": "served"}}
     coverage.matrix(ARCH)[1]["layouts"]["NN"]["status"] = "excluded"
     server = Server(tmp_path, library_free=True)

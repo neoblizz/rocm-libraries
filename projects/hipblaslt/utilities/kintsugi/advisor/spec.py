@@ -10,6 +10,7 @@ an agent can ask the person instead of guessing.
 
 import re
 from dataclasses import asdict, dataclass, field, fields
+from typing import get_args
 
 from . import problem_words
 
@@ -121,15 +122,22 @@ _TYPE_WORDS = [
     ("mxbf6", "B6"),
     ("bf6", "B6"),
     ("fp6", "F6"),
+    ("f6", "F6"),
     ("mxfp4", "F4"),
     ("fp4", "F4"),
+    ("f4", "F4"),
     ("int4", "I4"),
     ("i4", "I4"),
     ("f32_c", "C"),
     ("f64_c", "Z"),
 ]
-_TYPE_PATTERN = "|".join(re.escape(word) for word, _ in _TYPE_WORDS)
 _TYPE_BY_WORD = dict(_TYPE_WORDS)
+# One type word with the suffixes of hipBLASLt's type names ("f8_fnuz_r"), longest word first.
+_TYPE_PATTERN = (
+    "(?:"
+    + "|".join(sorted(map(re.escape, _TYPE_BY_WORD), key=len, reverse=True))
+    + r")(?:_fnuz)?(?:_r)?"
+)
 # "all data types", "every supported type", "each precision": one library per type.
 _ALL_TYPES = re.compile(
     r"(?<![a-z0-9])(?:all|every|each)[\s_-]+(?:of\s+)?(?:the\s+|its\s+|their\s+)?"
@@ -190,18 +198,19 @@ class GemmSpec:
     activation_type: str | None = None  # relu, gelu, ... for a GPU run
     bias_source: str | None = None  # a, b or d for a GPU run
 
-    def resolved(self, arch=None):
+    def resolved(self, arch=None, fnuz=None):
         """A copy with the types a person leaves implicit filled in.
 
-        A and B default to each other, 8-bit floats become FNUZ on gfx94x, D defaults to A (FP32
-        for TF32; left unset below 2 bytes), and the accumulator to FP64, INT32 or FP32.
+        A and B default to each other, D defaults to A (FP32 for TF32; left unset below 2
+        bytes), and the accumulator to FP64, INT32 or FP32. 8-bit floats named without an
+        encoding become FNUZ when ``fnuz`` is true (default: on gfx94x).
         """
         spec = GemmSpec(**asdict(self))
         if spec.a is None and spec.b is not None:
             spec.a = spec.b
         if spec.b is None:
             spec.b = spec.a
-        if arch in FNUZ_ARCHS:
+        if arch in FNUZ_ARCHS if fnuz is None else fnuz:
             spec.a, spec.b, spec.d = (_fnuz(value) for value in (spec.a, spec.b, spec.d))
         if spec.d is None and spec.a is not None:
             if spec.a == "X":
@@ -284,8 +293,9 @@ REQUEST_FIELDS = {f.name for f in fields(Request)} - {
 
 # hipBLASLt sizes are 32-bit in most APIs; larger values are refused rather than truncated.
 MAX_DIMENSION = (1 << 31) - 1
-# HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT is int32_t (hipblaslt.h).
+# HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT is int32_t and defaults to 1 (hipblaslt.h).
 MAX_BATCH = (1 << 31) - 1
+DEFAULT_BATCH = 1
 MAX_PROBLEMS = 256
 
 
@@ -325,18 +335,24 @@ def problems_from(items):
 
 
 def type_char(word):
-    """A type character from a word ("bf16") or a character ("B")."""
+    """A type character from a word ("bf16", "f8_fnuz_r", "h") or a character ("B")."""
     if word is None:
         return None
     text = str(word).strip()
     if text in TYPE_CODES:
         return text
-    lowered = text.lower().removesuffix("_r")
-    if lowered in _TYPE_BY_WORD:
-        return _TYPE_BY_WORD[lowered]
-    if lowered.endswith("_fnuz") and lowered[:-5] in _TYPE_BY_WORD:
-        return _fnuz(_TYPE_BY_WORD[lowered[:-5]])
-    raise ValueError(f"unknown data type {word!r}")
+    name = text.lower().removesuffix("_r")
+    fnuz = name.endswith("_fnuz")
+    name = name.removesuffix("_fnuz")
+    char = _TYPE_BY_WORD.get(name) or (name.upper() if name.upper() in TYPE_CODES else None)
+    if char is None or (fnuz and _fnuz(char) == char):
+        raise ValueError(f"unknown data type {word!r}")
+    return _fnuz(char) if fnuz else char
+
+
+def _names_mx(word):
+    """Whether a type word asks for MX block scaling ("mxfp8")."""
+    return str(word).strip().lower().startswith("mx")
 
 
 def _number(text):
@@ -493,7 +509,6 @@ _LETTER_ROLES = (("a", "a"), ("b", "b"), ("d", "d|c"))
 
 def _type_roles(low, questions=None):
     """Types bound to roles, each type mention used once; and the unbound mentions in order."""
-    low = re.sub(r"\bhipblaslt_\w+", " ", low)
     # E4M3 may name the scale format instead of an FP8 operand.
     low = re.sub(
         r"(?:mx[ _-]*scale[ _-]*type[ _-]*[ab]?|(?:datatype)?mxs[ab])\s*[=:]?\s*e4m3\b",
@@ -506,8 +521,8 @@ def _type_roles(low, questions=None):
             r"\bhalf(?=\s+an?\s+(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)\b)", " ", low
         )
     mentions = [
-        (found.start(1), found.end(1), _TYPE_BY_WORD[found.group(1)])
-        for found in re.finditer(rf"(?<![a-z0-9])({_TYPE_PATTERN})(?![a-z0-9])", low)
+        (found.start(1), found.end(1), type_char(found.group(1)))
+        for found in re.finditer(rf"(?<![a-z0-9_])({_TYPE_PATTERN})(?![a-z0-9_])", low)
     ]
     used, roles = set(), {}
 
@@ -527,14 +542,14 @@ def _type_roles(low, questions=None):
 
     for role, words in _WORD_ROLES:  # "int8 inputs", "fp32 accumulate"
         for found in re.finditer(
-            rf"(?<![a-z0-9])({_TYPE_PATTERN})\s+(?:for\s+(?:the\s+)?)?(?:{words})"
+            rf"(?<![a-z0-9_])({_TYPE_PATTERN})\s+(?:for\s+(?:the\s+)?)?(?:{words})"
             r"(?![a-z0-9_]|\s*[:=])",
             low,
         ):
             bind(role, found.start(1))
     for role, words in (*_WORD_ROLES, *_LETTER_ROLES):  # "output fp32", "A: bf16"
         for found in re.finditer(
-            rf"(?<![a-z0-9])(?:{words}){_FILLER}({_TYPE_PATTERN})(?![a-z0-9])", low
+            rf"(?<![a-z0-9])(?:{words}){_FILLER}({_TYPE_PATTERN})(?![a-z0-9_])", low
         ):
             bind(role, found.start(1))
     free = [char for index, (_, _, char) in enumerate(mentions) if index not in used]
@@ -544,6 +559,264 @@ def _type_roles(low, questions=None):
 def parse_text(text):
     """Read a request in English, then list what it assumed and what it still needs."""
     return finish(_read(text, Request()))
+
+
+# Words that give a true or false value. "1" is left out: a bench option uses it for a mode.
+BOOLEANS = {
+    **dict.fromkeys(("true", "yes", "on", "enabled"), True),
+    **dict.fromkeys(("false", "no", "off", "disabled", "none", "0"), False),
+}
+
+
+def _boolean(word):
+    return BOOLEANS[word.lower()]
+
+
+def _whole(word):
+    if not word.isdecimal():
+        raise ValueError(f"{word!r} is not a whole number")
+    return int(word)
+
+
+def _transposed(word):
+    return {"n": False, "t": True}.get(word.lower(), BOOLEANS.get(word.lower()))
+
+
+def _reader(kind):
+    """The reader of one word for a dataclass field of this type, or None for a list."""
+    types = set(get_args(kind)) or {kind}
+    return next(
+        (read for base, read in _BY_TYPE.items() if base in types),
+        None,
+    )
+
+
+_BY_TYPE = {bool: _boolean, int: _whole, float: float, str: str.lower}
+# How one word of a description becomes the value of each request field.
+_READERS = {
+    **{
+        f.name: _reader(f.type)
+        for f in fields(Request)
+        if f.name in REQUEST_FIELDS and _reader(f.type)
+    },
+    **{key: _reader(f.type) for f in fields(GemmSpec) for key in [f.name] if key in SPEC_FIELDS},
+    **dict.fromkeys(TYPE_FIELDS, type_char),
+    **dict.fromkeys((*problem_words.PROBLEM_FLAGS, "mx"), _boolean),
+    **{
+        name: problem_words.scale_code if "scale_type" in name else _whole
+        for name in problem_words.MX_PARAMS
+    },
+    **dict.fromkeys(problem_words.LAYOUT_FLAGS, _transposed),
+}
+_KEYS = {key.lower(): key for key in problem_words.WORDS}
+_OPTIONS = {
+    name.lower(): name for name in (*problem_words.BENCH_FIELDS, *problem_words.BENCH_UNUSED)
+}
+# Bench options a sentence would not hold by accident: written with "_" or an inner capital.
+_DISTINCT = re.compile(
+    r"(?<![\w-])("
+    + "|".join(
+        sorted(
+            (re.escape(n) for n in _OPTIONS.values() if "_" in n or n[1:] != n[1:].lower()),
+            key=len,
+            reverse=True,
+        )
+    )
+    + r")(?![\w-])"
+)
+_ASSIGNED = re.compile(r"(?<![\w-])(?:--)?([A-Za-z_][\w-]*)\s*([=:])\s*([^\s,;]+)")
+_DASHED = re.compile(r"(?<!\S)--([A-Za-z][\w-]*)")
+_API_NAME = re.compile(r"(?<![\w-])hipblaslt_\w+", re.IGNORECASE)
+
+
+def _target(name):
+    """What a written name selects: a request field, a ProblemType key or a bench option."""
+    low = name.lower()
+    if low in _READERS or low == "transpose":
+        return low
+    if low in _KEYS:
+        return problem_words.TYPE_KEYS.get(_KEYS[low], _KEYS[low])
+    option = _OPTIONS.get(low)
+    return problem_words.BENCH_FIELDS.get(option, option)
+
+
+def _alias_before(low, end):
+    """The ProblemType key whose spelling ends at ``end``, and where that spelling starts."""
+    found = [
+        (match.start(), key)
+        for key, pattern in problem_words.WORDS.items()
+        for match in re.finditer(rf"(?<![a-z0-9])(?:{pattern})(?![a-z0-9])", low)
+        if match.end() == end
+    ]
+    return min(found, default=(None, None))
+
+
+def _literal(target, word):
+    """``[(field, value)]`` for one word given to a request field; ValueError if it has none."""
+    if target == "transpose":
+        if word.lower() not in ("nn", "nt", "tn", "tt"):
+            raise ValueError("transpose must be NN, NT, TN or TT")
+        return [(name, op == "t") for name, op in zip(("trans_a", "trans_b"), word.lower())]
+    try:
+        value = _READERS[target](word)
+    except KeyError:
+        raise ValueError(f"{word!r} is not a value of {target}") from None
+    choices = _CHOICES.get(target)
+    if value is None or (choices and value not in choices):
+        raise ValueError(f"{word!r} is not a value of {target}")
+    if target == "batch":
+        problem(1, 1, 1, value)
+    if target in TYPE_FIELDS and _names_mx(word):
+        return [(target, value), ("mx", True)]
+    return [(target, value)]
+
+
+def _selectors(text, request, zero_shot, properties):
+    """Read the selectors of a description and return the text without them.
+
+    A selector is a ``name=value`` pair, a ``--name`` flag, a hipblaslt-bench option or a
+    ``HIPBLASLT_`` enumerator. A zero-shot request applies each one (``stated``: the values
+    given per field or ProblemType key). Other requests only record the names they cannot use.
+    """
+    stated, spans = {}, []
+    extra = request.problem_fields
+    low = text.lower()
+
+    def state(target, value):
+        stated.setdefault(target, []).append(value)
+
+    def unread(name, word, target):
+        request.questions.append(
+            f"Could not read {name}={word} in the description. Give {target} as a "
+            "structured field?"
+        )
+
+    def free(span):
+        return all(span[1] <= taken[0] or span[0] >= taken[1] for taken in spans)
+
+    def following(end):
+        """The word after a bare option, and where it ends."""
+        found = re.compile(r"\s+([^\s,;=:]+)").match(text, end)
+        return (found[1].rstrip(".)"), found.end()) if found else (None, end)
+
+    def keyed(key, value):
+        flag = problem_words.KEY_FLAGS.get(key)
+        state(flag if flag and isinstance(value, bool) else key, value)
+
+    def bare(name, span):
+        target = _target(name)
+        word, end = following(span[1])
+        if target is None:
+            extra["--" + name] = True
+        elif target in problem_words.BENCH_UNUSED or target == "problems":
+            extra[_OPTIONS[name.lower()]] = True
+        elif not zero_shot:
+            return
+        elif target in problem_words.WORDS:
+            try:  # "--aux_type f16_r": a type that follows is the value
+                keyed(target, type_char(word) if word else True)
+                span = (span[0], end if word else span[1])
+            except ValueError:
+                keyed(target, True)
+        elif _READERS[target] is _boolean:
+            state(target, True)
+        elif _READERS[target] is _transposed:
+            value = {"n": False, "t": True}.get((word or "").lower())
+            state(target, True if value is None else value)
+            span = (span[0], span[1] if value is None else end)
+        elif name.lower() == target:
+            return  # a field named in a sentence: the English reader takes it
+        else:
+            try:
+                for field_name, value in _literal(target, word or ""):
+                    state(field_name, value)
+                span = (span[0], end)
+            except ValueError:
+                return
+        spans.append(span)
+
+    for found in _API_NAME.finditer(text):
+        meaning = problem_words.api(found[0])
+        if zero_shot and isinstance(meaning, dict):
+            for target, value in meaning.items():
+                if target in problem_words.WORDS:
+                    keyed(target, value)
+                else:
+                    state(target, value)
+        else:
+            extra[found[0].upper()] = True
+        spans.append(found.span())
+    for found in _ASSIGNED.finditer(text) if zero_shot else ():
+        name, sign, word = found[1], found[2], found[3].rstrip(".)\"'")
+        span, target = found.span(), _target(name)
+        if not free(span):
+            continue
+        if target is None:
+            begin, target = _alias_before(low, found.end(1))
+            if target is not None:
+                span = (begin, span[1])
+                target = problem_words.TYPE_KEYS.get(target, target)
+        if target is None:
+            if sign == ":" or len(name) == 1:
+                continue  # a sentence, or a size letter the English reader takes
+            if name.lower() in properties:
+                unread(name, word, "it")
+            else:
+                extra[name] = word
+        elif target in problem_words.BENCH_UNUSED or target == "problems":
+            extra[_OPTIONS.get(name.lower(), name)] = word
+        elif target in problem_words.WORDS:
+            keyed(target, BOOLEANS.get(word.lower(), word))
+        else:
+            try:
+                for field_name, value in _literal(target, word):
+                    state(field_name, value)
+            except (ValueError, OverflowError):
+                unread(name, word, target)
+        spans.append(span)
+    for found in _DASHED.finditer(text):
+        if free(found.span()):
+            bare(found[1], found.span())
+    for found in _DISTINCT.finditer(text):
+        if free(found.span()):
+            bare(found[1], found.span())
+    for begin, end in spans:
+        text = text[:begin] + " " * (end - begin) + text[end:]
+    return text, stated
+
+
+_UNSET = object()
+
+
+def _apply(stated, request):
+    """Set what the selectors state; a field given two values becomes a question."""
+    spec, extra = request.spec, request.problem_fields
+    for target, values in stated.items():
+        if target in SPEC_FIELDS:
+            current = getattr(spec, SPEC_FIELDS[target])
+            current = _UNSET if current is None else current
+        elif target in REQUEST_FIELDS:
+            current = getattr(request, target)
+            current = _UNSET if current == getattr(Request(), target) else current
+        else:
+            current = extra.get(target, _UNSET)
+        distinct = {*values, *(() if current is _UNSET else (current,))}
+        if target in problem_words.WORDS and len(distinct) > 1:
+            distinct.discard(True)  # a named value says more than the bare key
+        if len(distinct) > 1:
+            listed = ", ".join(sorted(map(str, distinct)))
+            request.questions.append(
+                f"The description gives {target} more than once ({listed}). Which value?"
+            )
+            continue
+        value = distinct.pop()
+        if target in SPEC_FIELDS:
+            setattr(spec, SPEC_FIELDS[target], value)
+        elif target in REQUEST_FIELDS:
+            setattr(request, target, value)
+            request.stated.append(target)
+        else:
+            extra[target] = value
 
 
 def _read_problem_fields(low, request, roles, questions):
@@ -557,6 +830,12 @@ def _read_problem_fields(low, request, roles, questions):
         value = _flag(low, words[key], name, questions)
         if value is not None:
             extra[name] = value
+    for name, key in problem_words.LAYOUT_FLAGS.items():  # "transA", "TransposeB"
+        value = _flag(low, words[key], name, questions)
+        if value is not None and getattr(spec, name) is None:
+            setattr(spec, name, value)
+        elif value is not None and getattr(spec, name) != value and questions is not None:
+            questions.append(f"The description gives two values for {name}. Which layout?")
     if spec.scale_ab:
         mode = re.search(r"\b(scalar|vector)\s+(?:a/b|scal)|scal\w*\s*[=:]\s*(scalar|vector)", low)
         if mode:
@@ -569,58 +848,66 @@ def _read_problem_fields(low, request, roles, questions):
             extra["swizzle"] = swizzle
     mx = _flag(low, problem_words.MX, "mx", questions)
     extra.update(problem_words.mx_fields(low, mx))
+    for key, values in problem_words.VALUES.items():
+        chosen = set()
+        for literal, pattern in values.items():
+            value = _flag(low, pattern, key, questions)
+            if value is not None and literal.lower() in BOOLEANS:
+                # A negated true-or-false word states the other value ("no pointer array").
+                chosen.add(_boolean(literal) is value)
+            elif value is not None:
+                chosen.add(literal if value else False)
+        if len(chosen) > 1 and not all(isinstance(value, bool) for value in chosen):
+            chosen.discard(False)  # "GemmA2A, not A2AGemm" names one value
+        if len(chosen) > 1 and questions is not None:
+            questions.append(f"The description gives several values for {key}. Which one?")
+        if chosen:
+            extra[key] = sorted(chosen, key=str)[0]
     types = {"a": "DataTypeA", "b": "DataTypeB", "d": "DestDataType", "compute": "ComputeDataType"}
     parsed = {
         *problem_words.SPEC_FLAGS.values(),
         *problem_words.PROBLEM_FLAGS.values(),
+        *problem_words.LAYOUT_FLAGS.values(),
         *(key for name, key in problem_words.MX_PARAMS.items() if name in extra),
         *(key for name, key in types.items() if name in roles),
-        *(
-            f"Transpose{side}"
-            for side in "AB"
-            if getattr(spec, f"trans_{side.lower()}") is not None
-        ),
     }
     for key, pattern in words.items():
-        if key not in parsed:
-            value = _flag(low, pattern, key, questions)
-            if value is not None:
-                extra[key] = value
-    # A literal API or bench selector is never a generic GEMM.
-    for name, pattern in problem_words.BENCH_WORDS.items():
-        if re.search(rf"\b(?:{pattern})\b", low):
-            extra[name] = True
-    for token in re.findall(r"\bhipblaslt_\w+|--[a-z]\w*", low):
-        extra[token] = True
+        if key in parsed:
+            continue
+        value = _flag(low, pattern, key, questions)
+        if value is None:
+            continue
+        if extra.get(key, value) is not value and value is False and questions is not None:
+            questions.append(f"The description both requests and disables {key}. Which setting?")
+        if key not in extra or value is False:
+            extra[key] = value
 
 
-def _read(text, request, *, zero_shot=False):
+def _read(text, request, *, zero_shot=False, properties=()):
     """Fill ``request`` with what the text states, and nothing else."""
     request.text = text
-    # The bench option "scaleD" would otherwise become the English word "scaled".
-    normalized = re.sub(r"\b[Ss]caleD\b", "scale_d", text)
-    low = " " + normalized.lower().replace("\n", " ") + " "
+    plain, stated = _selectors(text, request, zero_shot, properties)
+    low = " " + plain.lower().replace("\n", " ") + " "
     spec = request.spec
     notes = request.assumptions
     conflicts = request.questions if zero_shot else None
 
-    for pattern, arch in DEVICE_ARCHS:
-        if re.search(rf"(?<![a-z0-9]){pattern}(?![0-9])", low):
-            request.arch = arch
-            break
+    named = [
+        arch
+        for pattern, arch in DEVICE_ARCHS
+        if re.search(rf"(?<![a-z0-9]){pattern}(?![0-9])", low)
+    ]
     arches = re.findall(r"(?<![a-z0-9])(gfx[0-9]{2,4}[a-z]?(?:-strict)?)(?![a-z0-9-])", low)
-    if arches:
-        if zero_shot and len(set(arches)) > 1:
-            request.questions.append("The description names multiple targets. Which arch?")
-        request.arch = arches[0]
+    if zero_shot and len({*named, *arches, *stated.get("arch", ())}) > 1:
+        request.questions.append("The description names multiple targets. Which arch?")
+    if named or arches:
+        request.arch = (arches or named)[0]
     match = re.search(rf"{_NUM}\s*(?:cus|compute\s+units)(?![a-z])", low)
     if match:
         request.compute_units = _number(match.group(1))
         request.stated.append("compute_units")
 
-    if re.search(r"\ball_types\s*[=:]\s*false\b", low):
-        request.stated.append("all_types")
-    elif _ALL_TYPES.search(low):
+    if _ALL_TYPES.search(low):
         request.all_types = True
     roles, free = _type_roles(low, conflicts)
     spec.a = roles.get("a") or spec.a
@@ -629,7 +916,7 @@ def _read(text, request, *, zero_shot=False):
     spec.compute = roles.get("compute") or spec.compute
     if spec.a is None and roles.get("inputs"):
         spec.a = roles["inputs"]
-    if spec.a is None and free:
+    if spec.a is None and free and "a_type" not in stated:
         spec.a = free[0]
         notes.append(f"input type {TYPE_NAMES.get(free[0], free[0])}: the first type named")
     if zero_shot and set(free) - {spec.a}:
@@ -658,15 +945,25 @@ def _read(text, request, *, zero_shot=False):
             setattr(spec, name, True)
 
     _read_problem_fields(low, request, roles, conflicts)
+    kinds = set(re.findall(r"(?<![a-z])d?(relu|gelu|swish|silu|clamp)(?![a-z])", low))
+    other = set(re.findall(r"(?<![a-z])(sigmoid|tanh)(?![a-z])", low)) if zero_shot else set()
     if spec.activation is not False and spec.activation_type is None:
-        kinds = set(re.findall(r"(?<![a-z])(relu|gelu|swish|silu|clamp)(?![a-z])", low))
-        if len(kinds) == 1:
+        if len(kinds) == 1 and not other:
             spec.activation_type = {"silu": "swish"}.get(*kinds, *kinds)
+        elif len(kinds | other) > 1 and zero_shot:
+            request.questions.append(
+                "The description names several activations. Which activation_type?"
+            )
+        elif other:
+            # hipBLASLt has no problem type for it; the literal matches no library.
+            request.problem_fields["ActivationType"] = other.pop()
     source = re.search(
-        r"bias[ _-]*(?:source|src|from|on)\s*(?:=|:|is)?\s*(?:matrix\s+)?([abd])(?![a-z])", low
+        r"bias[ _-]*(?:source|src|from|on)\s*(?:=|:|is)?\s*(?:matrix\s+)?([abd])(?![a-z])"
+        r"|(?<![a-z])bgrad([ab])(?![a-z])",
+        low,
     )
     if source:
-        spec.bias_source = source.group(1)
+        spec.bias_source = source.group(1) or source.group(2)
         request.problem_fields.pop("BiasSrc", None)
 
     sizes = []
@@ -681,11 +978,16 @@ def _read(text, request, *, zero_shot=False):
         if found:
             named[name] = _number(found.group(1))
     batches = re.findall(
-        rf"(?<![a-z])batch(?:es|[\s_-]*(?:count|size))?\s*(?:=|:|of|is)?\s*(-?){_NUM}", low
+        rf"(?<![a-z])batch(?:es|[\s_-]*(?:count|size))?\s*(?:=|:|of|is)?\s*(-?){_NUM}([a-z0-9_]*)",
+        low,
     )
-    batches += re.findall(rf"(?<![a-z0-9])(-?){_NUM}\s+batches\b", low)
+    batches += [(*found, "") for found in re.findall(rf"(?<![a-z0-9])(-?){_NUM}\s+batches\b", low)]
+    if zero_shot and any(rest for _, _, rest in batches):
+        request.questions.append(
+            "Could not read the batch count in the description. Give batch as a structured field?"
+        )
     try:
-        counts = [_number(sign + number) for sign, number in batches]
+        counts = [_number(sign + number) for sign, number, _ in batches]
     except (ValueError, OverflowError):
         raise ValueError(f"batch must be an integer from 1 to {MAX_BATCH}") from None
     if zero_shot and len(set(counts)) > 1:
@@ -726,12 +1028,13 @@ def _read(text, request, *, zero_shot=False):
         r"analytical(?:ly)?|predict(?:ed|ion)?\s+only|model\s+only", low
     ):
         request.mode = "analytical"
-    elif gpu_yes or re.search(r"\bmode\s*[=:]\s*gpu\b", low):
+    elif gpu_yes:
         request.mode = "gpu"
     if no_gpu:
         notes.append("no GPU: only CPU backends")
 
     _read_backend(low, request)
+    _apply(stated, request)
     if request.mode == "gpu" and request.backend == "auto":
         request.backend = "gpu"
     return request
@@ -941,10 +1244,21 @@ def finish(request):
 BASES = ("pool", "roofline")
 ACTIVATIONS = ("relu", "gelu", "swish", "clamp")
 MAX_BUDGET_S = 7 * 24 * 3600.0
+_CHOICES = {
+    "mode": MODES,
+    "backend": BACKENDS,
+    "basis": BASES,
+    "activation_type": ACTIVATIONS,
+    "bias_source": ("a", "b", "d"),
+}
 
 
-def from_arguments(arguments, *, zero_shot=False):
-    """Structured fields override the description. Zero-shot asks about conflicts."""
+def from_arguments(arguments, *, zero_shot=False, properties=()):
+    """Structured fields override the description. Zero-shot asks about conflicts.
+
+    ``properties``: the names a tool accepts as structured fields. A zero-shot description
+    that gives one as ``name=value`` without a reader for it gets a question.
+    """
     arguments = dict(arguments or {})
     text = arguments.pop("description", None)
     request = Request()
@@ -956,7 +1270,7 @@ def from_arguments(arguments, *, zero_shot=False):
             if arguments.setdefault(name, op == "t") != (op == "t") and zero_shot:
                 request.questions.append(f"transpose conflicts with {name}. Which layout?")
     if text is not None:
-        _read(text, request, zero_shot=zero_shot)
+        _read(text, request, zero_shot=zero_shot, properties=properties)
     if zero_shot:
         request.mark_stated()
         prose = request.constraints()
@@ -964,7 +1278,7 @@ def from_arguments(arguments, *, zero_shot=False):
         if arguments.get(key) is not None:
             value = arguments[key]
             if key in TYPE_FIELDS:
-                if re.match(r"mx[bf]p?\d", str(value), re.I):
+                if _names_mx(value):
                     request.problem_fields["mx"] = True
                 try:
                     value = type_char(value)

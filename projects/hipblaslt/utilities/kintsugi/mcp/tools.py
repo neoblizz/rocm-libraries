@@ -61,8 +61,10 @@ kintsugi_type_coverage enumerates every GEMM problem type of the target from Ten
 table (inputs, output, compute, TF32 math; every layout) with a verdict for each: served, gap,
 inconclusive, excluded or error, with the reason. All types means every served label matching
 the stated fields. A stated problem class (scaling, grouped GEMM, AmaxD, swizzle, MX or any
-ProblemType key) or a named variant needs a library the driver builds for it. A probe alone
-serves none. A batch count needs a sampled batch range that includes it.
+ProblemType key) or a named variant needs a library the driver builds for it, and a stated
+value must equal the value that library has. A probe alone serves none. A batch count needs
+a sampled batch range that includes it. A description may hold name=value pairs,
+hipblaslt-bench options and HIPBLASLT_ names: each is applied or gets a question.
 
 Zero-shot sequence (library-free servers). Each step is done or checked by the server; a step
 whose precondition fails is refused, never skipped:
@@ -694,19 +696,13 @@ class Handlers:
                 f"{', '.join(given)} applies to zero-shot synthesis: start the server with "
                 "--library-free"
             )
-        request = from_arguments(fields, zero_shot=self._library_free())
+        request = from_arguments(
+            fields,
+            zero_shot=self._library_free(),
+            properties={"mode", *REQUEST_PROPERTIES, *LIBRARY_PROPERTIES, *WAIT},
+        )
         if "variants" in arguments and request.mode != "library":
             raise InvalidArguments("variants needs a library request on a library-free server")
-        if self._library_free() and request.text:
-            for name in (*REQUEST_PROPERTIES, *LIBRARY_PROPERTIES):
-                if name not in request.stated and re.search(
-                    rf"\b{name}\s*[=:]", request.text, re.IGNORECASE
-                ):
-                    if name == "transpose" and {"trans_a", "trans_b"} <= set(request.stated):
-                        continue
-                    request.questions.append(
-                        f"Could not read {name} in the description. Give it as a structured field?"
-                    )
         if request.problem_fields and not self._library_free():
             request.questions.append(
                 f"{NO_SELECTOR}{', '.join(request.problem_fields)}. Omit these fields?"
@@ -768,8 +764,9 @@ class Handlers:
                 )
         return selection, served, not_served
 
-    def _zero_shot_notes(self, result, settings):
+    def _zero_shot_notes(self, result, selection):
         """Replace the notes that describe a pool, a target or a budget, which zero-shot has not."""
+        settings = selection.settings
         drop = (
             "data types:",
             "time budget:",
@@ -792,6 +789,11 @@ class Handlers:
             "kernel count: set per (type, layout) by a regret certificate against the best "
             "synthesized kernel at each size; no kernel budget and no time budget",
             "The driver builds every served layout of each selected type.",
+            *(
+                ["The selected variants are built beside the base libraries of their types."]
+                if selection.variants
+                else []
+            ),
             self._epilogue_note(settings),
             "performance goal: the selection minimizes the worst and tail regret over log-space "
             "sizes, boundary strata and adversarially searched holes, so a size not known in "
@@ -1002,7 +1004,7 @@ class Handlers:
                 }
                 if "forms" in gate:
                     result["coverage"]["forms"] = gate["forms"]
-            self._zero_shot_notes(result, selection.settings)
+            self._zero_shot_notes(result, selection)
             result["effective_request"] = _effective_request(selection, served)
             if selection.questions:
                 result.update(ready=False, questions=selection.questions)
@@ -1235,7 +1237,7 @@ class Handlers:
             )
             result["zero_shot_native"] = native
             result["assumptions"] = request.assumptions
-            self._zero_shot_notes(result, selection.settings)
+            self._zero_shot_notes(result, selection)
             return result
 
         return self._job("library", arguments, work, listener)
