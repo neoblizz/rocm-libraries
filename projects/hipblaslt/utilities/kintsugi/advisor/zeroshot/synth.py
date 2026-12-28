@@ -44,7 +44,7 @@ import numpy as np
 from .. import library as advisor_library
 from .. import models
 from . import always_on as always_on_module
-from . import coverage
+from . import axes, coverage
 from . import launch as launch_module
 from . import oracle as oracle_module
 from . import select as selection
@@ -300,6 +300,7 @@ class Synthesis:
     # Admitted (kernel, training size) pairs the host can also launch. None: all of them.
     can = None
     _last_launchable = None
+    form = None  # the form a variant label names; a base label has none
 
     def __init__(
         self,
@@ -318,6 +319,17 @@ class Synthesis:
         self.observed = {} if observed is None else observed
         self.arch, self.label, self.layout = arch, label, layout
         self.pins = dict(pins or {})  # always-on parameters set on every candidate
+        # A label that names a form (axes) carries its fields; its kernels need its pins.
+        self.form = axes.form_of(label, layout) if axes.is_variant(label) else None
+        if self.form is not None:
+            if self.form.unreachable:
+                raise ValueError(f"{label} {layout}: {self.form.unreachable}")
+            clash = {k: self.pins[k] for k, v in self.form.pins.items() if self.pins.get(k, v) != v}
+            if clash:
+                raise ValueError(
+                    f"{label} needs {self.form.pins}, and the always-on pins set {clash}"
+                )
+            self.pins.update(self.form.pins)
         self.seed = seed
         self.rng = random.Random(seed)
         self.progress = progress
@@ -1298,6 +1310,16 @@ def _synthesize(
         "notes": synth.notes,
         "always_on": settings.as_dict(),
     }
+    # Every selected kernel must carry the always-on parameters and the form's own.
+    pins = dict(settings.in_process)
+    if synth.form is not None:
+        pins.update(synth.form.pins)
+        record["form"] = {
+            "name": synth.form.name,
+            "class": synth.form.cls,
+            "fields": synth.form.fields,
+            "pins": synth.form.pins,
+        }
     record["seeding"] = synth.choose_mode()
     synth.make_sizes()
     record["sizes"] = {
@@ -1544,7 +1566,7 @@ def _synthesize(
     record["refine_stop"] = (choice["refine"][-1] if choice["refine"] else {}).get("stop")
     record["refusals_top"] = dict(sorted(synth.refusals.items(), key=lambda item: -item[1])[:8])
     selected = [synth.kernels[k] for k in rows]
-    always_on_module.check_pins([c.state for c in selected], settings.in_process)
+    always_on_module.check_pins([c.state for c in selected], pins)
     oracle = certificates = None
     if settings.post_selection:
         say(f"attaching {', '.join(settings.post_selection)}")
@@ -1553,7 +1575,7 @@ def _synthesize(
         )
         record["always_on"]["post"] = attached
         if certificates is not None:
-            always_on_module.check_pins([c.state for c in certificates], settings.in_process)
+            always_on_module.check_pins([c.state for c in certificates], pins)
             record["problem_type"] = oracle.problem_name
             record["epilogue"] = bool(attached["attached"])
     if settings.in_process:

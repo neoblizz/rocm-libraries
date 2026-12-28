@@ -34,7 +34,14 @@ def fake(tmp_path, monkeypatch):
     def variants(arch, rows):
         calls["variants"] += 1
         return [
-            {"type": r["type"], "variant": "v", "layout": "NN", "status": "refused", "reason": "r"}
+            {
+                "type": r["type"],
+                "variant": "v",
+                "class": "c",
+                "layouts": {"NN": "refused"},
+                "reasons": {"NN": "r"},
+                "status": "refused",
+            }
             for r in rows
         ]
 
@@ -234,20 +241,36 @@ def test_variant_rows_are_cached_separately(fake, monkeypatch):
     assert calls["variants"] == 1 and calls["probe"] == 4
 
 
+def test_variant_rows_are_cached_for_the_owners_that_listed_them(fake, monkeypatch):
+    from kintsugi.advisor.zeroshot import axes
+
+    calls, _, cache = fake
+    first = coverage.variant_rows(ARCH)
+    monkeypatch.setattr(axes, "OWNERS", {"mx": lambda label, layout: []})
+    assert coverage.variant_rows(ARCH) == first
+    assert calls["variants"] == 2 and len(files(cache, "variants")) == 2
+    monkeypatch.setattr(axes, "OWNERS", {})
+    assert coverage.variant_rows(ARCH) == first and calls["variants"] == 2  # the first file
+
+
 def _unknown_type(record):
     record["rows"][0]["type"] = "c->c/c"
 
 
 def _missing_field(record):
-    del record["rows"][0]["reason"]
+    del record["rows"][0]["class"]
+
+
+def _missing_reason(record):
+    record["rows"][0]["reasons"]["NN"] = ""
 
 
 def _unknown_variant_status(record):
-    record["rows"][0]["status"] = "served"
+    record["rows"][0]["layouts"]["NN"] = "served"
 
 
 def _unknown_layout(record):
-    record["rows"][0]["layout"] = "TT"
+    record["rows"][0].update(layouts={"TT": "refused"}, reasons={"TT": "r"})
 
 
 def _listed_twice(record):
@@ -263,6 +286,7 @@ def _matrix_payload(record):
     [
         _unknown_type,
         _missing_field,
+        _missing_reason,
         _unknown_variant_status,
         _unknown_layout,
         _listed_twice,

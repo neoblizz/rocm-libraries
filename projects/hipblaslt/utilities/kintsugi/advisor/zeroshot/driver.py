@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import json
 import multiprocessing
 import os
@@ -141,10 +142,15 @@ def _worker(arch, label, layout, out_dir, deny, options):
     exits count in the library's ``library_free_audit``.
     """
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
-    from . import synth
+    from . import axes, synth
 
     if _stopped():
         return {"type": label, "layout": layout, "outcome": "failed", "error": "cancelled"}
+    options = dict(options)
+    form = options.pop("form", None)
+    if form:
+        # Resolved by the parent: this process has neither the probe rows nor the owners.
+        axes.adopt(label, layout, axes.Form(**form))
     directory = Path(out_dir) / slug(label)
     directory.mkdir(parents=True, exist_ok=True)
     audit_path = Path(out_dir) / "audit" / f"{slug(label)}_{layout}.json"
@@ -322,6 +328,7 @@ def build_all(
     probe=None,
     attestation=None,
     request=None,
+    variants=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
@@ -335,12 +342,16 @@ def build_all(
     unchanged. ``session``: ``provenance.base`` taken before a guard started (collected here if
     omitted); ``probe``: the scorer probe of ``arch``; ``attestation``: returns the session's
     library-free record at job end (``attest.session``); ``request``: the effective request,
-    recorded in the job with the scope's types before the freeze seals it.
+    recorded in the job with the scope's types before the freeze seals it. ``variants``: the
+    forms to build beside the base types (``coverage.form_selection``: ``"all"`` or class and
+    form names; ``coverage.buildable`` lists them). Each named form with a kernel gets a
+    library unless another library of the job admits it.
     """
     started = time.monotonic()
     settings = always_on_module.parse(always_on)
     if type(helpers) is not int or helpers < 0:
         raise ValueError("helpers must be a non-negative integer")
+    selection = coverage.form_selection(variants)  # ValueError before anything is written
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     search = search_configuration(options)
@@ -352,6 +363,8 @@ def build_all(
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
     if not scope["types"]:
         raise ValueError(f"nothing to build on {arch}: no served type in scope")
+    if selection:
+        scope["variants"] = selection
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     provenance = provenance_module.collect(
         arch, session=session, probe=probe, settings=settings, deny_roots=deny, search=search
@@ -364,6 +377,12 @@ def build_all(
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     ]
+    probed, served_by, in_scope = [], {}, set(scope["types"])
+    if selection:
+        # Planned from the probes, before synthesis: one library per form no other one admits.
+        probed = coverage.variant_rows(arch, progress, workers or (os.cpu_count() or 2) // 3)
+        form_tasks, served_by = coverage.plan_forms(probed, selection, in_scope)
+        tasks += form_tasks
     workers = workers or max(1, min(len(tasks), (os.cpu_count() or 2) // 3))
     progress(
         f"zero-shot: {len(served)} problem types, {len(tasks)} (type, layout) libraries "
@@ -375,32 +394,47 @@ def build_all(
     start = {"initializer": _start_worker, "initargs": (stop,)}
     # What each worker is given; the job's recorded options hold the search settings only.
     dispatch = dict(options, helpers=helpers) if helpers else options
-    executor = ProcessPoolExecutor(max_workers=workers, mp_context=context, **start)
-    with executor as pool, _relay(cancelled, stop):
-        futures = {
-            pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), dispatch): (
-                label,
-                layout,
-            )
-            for label, layout in tasks
-        }
-        for done, future in enumerate(as_completed(futures), 1):
-            label, layout = futures[future]
-            try:
-                record = future.result()
-            except Exception as error:  # a worker died
-                record = {
-                    "type": label,
-                    "layout": layout,
-                    "outcome": "failed",
-                    "error": f"worker: {type(error).__name__}: {error}",
-                }
-            records.append(record)
-            row = _summary(record)
-            progress(
-                f"[{done}/{len(tasks)}] {label} {layout}: {row['outcome']}, {row['kernels']} kernels, "
-                f"held-out worst regret {row['heldout_worst_regret']}, holes {row['residual_holes']}"
-            )
+
+    def run(batch):
+        executor = ProcessPoolExecutor(max_workers=workers, mp_context=context, **start)
+        with executor as pool, _relay(cancelled, stop):
+            futures = {}
+            for label, layout in batch:
+                mine = dispatch
+                if coverage.base(label) != label:
+                    mine = dict(dispatch, form=coverage.task_form(probed, label, layout))
+                future = pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), mine)
+                futures[future] = (label, layout)
+            for done, future in enumerate(as_completed(futures), 1):
+                label, layout = futures[future]
+                try:
+                    record = future.result()
+                except Exception as error:  # a worker died
+                    record = {
+                        "type": label,
+                        "layout": layout,
+                        "outcome": "failed",
+                        "error": f"worker: {type(error).__name__}: {error}",
+                    }
+                records.append(record)
+                row = _summary(record)
+                progress(
+                    f"[{done}/{len(batch)}] {label} {layout}: {row['outcome']}, "
+                    f"{row['kernels']} kernels, held-out worst regret "
+                    f"{row['heldout_worst_regret']}, holes {row['residual_holes']}"
+                )
+
+    run(tasks)
+    if selection:
+        # Synthesis may have dropped the epilogue a form was left to: plan again against the
+        # headers of the accepted libraries and build what none of them admits.
+        built = coverage.accepted_headers(records)
+        again, served_by = coverage.plan_forms(probed, selection, in_scope, built)
+        late = [task for task in again if task not in tasks]
+        if late:
+            progress(f"zero-shot: {len(late)} form libraries no accepted library admits")
+            tasks += late
+            run(late)
     order = {task: index for index, task in enumerate(tasks)}
     rows = sorted(
         (_summary(r) for r in records), key=lambda r: order.get((r["type"], r["layout"]), 1 << 30)
@@ -446,9 +480,21 @@ def build_all(
         rows,
         types=None if scope["all_types"] else scope["types"],
         out_dir=out_dir,
-        variant_list=coverage.variant_rows(arch, progress),
+        variant_list=coverage.variant_rows(arch, progress, workers),
         always_on=settings.as_dict(),
+        forms=selection,
     )
+    if "forms" in gate:
+        gate["forms"]["served_by"] = [
+            {"type": label, "layout": layout, "library": server}
+            for (label, layout), server in served_by.items()
+        ]
+    forms = gate.get("variants") or {}
+    if forms.get("rows"):
+        text = json.dumps(forms.pop("rows"), indent=1) + "\n"
+        (out_dir / freeze_module.FORMS).write_text(text)
+        forms["rows_file"] = freeze_module.FORMS
+        forms["rows_sha256"] = hashlib.sha256(text.encode()).hexdigest()
     outcome = (
         "accepted"
         if rows and all(r["outcome"] == "accepted" for r in rows) and gate["passes"]
@@ -522,6 +568,14 @@ def main(argv=None):
     parser.add_argument("--arch", required=True)
     parser.add_argument("--out", required=True, help="a new directory for the job")
     parser.add_argument("--type", action="append", dest="types", help="label (repeatable)")
+    parser.add_argument(
+        "--variant",
+        action="append",
+        dest="variants",
+        metavar="CLASS|FORM|all",
+        help="also build these forms (repeatable): a class such as scale or amax, a form "
+        "such as UseScaleAB=Scalar, or all",
+    )
     parser.add_argument("--workers", type=int)
     parser.add_argument(
         "--helpers",
@@ -556,6 +610,10 @@ def main(argv=None):
         settings = always_on_module.from_cli(args.pin, args.attach)
     except always_on_module.AlwaysOnError as error:
         parser.error(str(error))
+    try:
+        coverage.form_selection(args.variants)
+    except ValueError as error:
+        parser.error(str(error))
     out = out.resolve()
     deny = [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
     # before any guard starts
@@ -575,6 +633,7 @@ def main(argv=None):
             always_on=settings,
             session=session,
             attestation=lambda: attest_module.session(guard, audit),
+            variants=args.variants,
         )
     status = result["verdict"]["status"]
     print(f"{status.upper()}: {len(result['libraries'])} libraries in {result['out_dir']}")
