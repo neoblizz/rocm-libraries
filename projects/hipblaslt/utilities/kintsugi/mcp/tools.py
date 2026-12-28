@@ -44,7 +44,7 @@ such as StreamK=3 are set on every candidate before legality and Origami ranking
 that refuses one fails; post_selection epilogue patterns ('shipped' = all) are attached to the
 selected kernels where shipped logic carries them for the type and TensileLite accepts every
 selected kernel with them; the rest are reported as refused, never forced. Asking for a scaled
-variant (scale_ab) requires a generated label. The post_selection patterns
+variant (scale_ab) requires a generated library. The post_selection patterns
 UseScaleAB/UseScaleCD attach scaling support to the base type's library where the
 target's shipped logic has it. BiasDataTypeList needs UseBias. Example: kintsugi_build_library
 {"description": "fp8 on gfx1201", "always_on": {"in_process": {"StreamK": 3},
@@ -60,7 +60,9 @@ Zero-shot coverage: the data types of a zero-shot library are not chosen by the 
 kintsugi_type_coverage enumerates every GEMM problem type of the target from TensileLite's typed-GEMM
 table (inputs, output, compute, TF32 math; every layout) with a verdict for each: served, gap,
 inconclusive, excluded or error, with the reason. All types means every served label matching
-the stated fields. A probe alone cannot serve a variant. A batch needs a sampled batch axis.
+the stated fields. A stated problem class (scaling, grouped GEMM, AmaxD, swizzle or MX) or a
+named variant needs a library the driver builds for it. A probe alone serves none. A batch
+count needs a sampled batch range that includes it.
 
 Zero-shot sequence (library-free servers). Each step is done or checked by the server; a step
 whose precondition fails is refused, never skipped:
@@ -269,6 +271,14 @@ LIBRARY_PROPERTIES = {
         "the size's roofline",
     },
     "always_on": _always_on_schema(),
+    "variants": {
+        "description": "Zero-shot variants to build alongside the base types. Use 'all' or "
+        "a list of class or form names such as 'amax' and 'UseScaleAB=Scalar'.",
+        "anyOf": [
+            {"type": "string", "enum": ["all"]},
+            {"type": "array", "items": {"type": "string", "minLength": 1}},
+        ],
+    },
 }
 
 
@@ -356,8 +366,8 @@ TOOLS = [
         "synthesize it), inconclusive (the probe could not decide), error or excluded (with the "
         "reason). With job_id, gate that zero-shot job: every served (type, layout) needs an "
         "accepted library. 'passes' is false on any gap, inconclusive verdict, probe error or "
-        "uncovered library. With variants, also the scaled, MX and converted-input variants "
-        "(informational: zero-shot libraries never serve them). Give arch, job_id or both. "
+        "uncovered library. With variants, include the problem-type probes. A job always "
+        "checks the variants in its scope. Give arch, job_id or both. "
         "Reads no logic file.",
         "inputSchema": {
             "type": "object",
@@ -670,10 +680,12 @@ class Handlers:
             if key != "hardware" and arguments.get(key) is not None
         }
         for key in ("mode", *LIBRARY_PROPERTIES):
-            if key != "always_on" and arguments.get(key) is not None:
+            if key not in ("always_on", "variants") and arguments.get(key) is not None:
                 fields[key] = arguments[key]
         fields.update({key: value for key, value in forced.items() if value is not None})
         request = from_arguments(fields, zero_shot=self._library_free())
+        if "variants" in arguments and not (self._library_free() and request.mode == "library"):
+            raise InvalidArguments("variants needs a library request on a library-free server")
         if self._library_free() and request.text:
             for name in (*REQUEST_PROPERTIES, *LIBRARY_PROPERTIES):
                 if name not in request.stated and re.search(
@@ -718,15 +730,14 @@ class Handlers:
             )
         except always_on.AlwaysOnError as error:
             raise InvalidArguments(str(error)) from None
-        stated = {
-            name: arguments[name]
-            for name in (*REQUEST_PROPERTIES, *LIBRARY_PROPERTIES)
-            if name in arguments
-        }
+        stated = {name: value for name, value in arguments.items() if name not in WAIT}
         stated.update(request.constraints())
         if settings or "always_on" in arguments:
             stated["always_on"] = settings.as_dict()
-        selection = Selection(request, stated, settings)
+        try:
+            selection = Selection(request, stated, settings)
+        except ValueError as error:
+            raise InvalidArguments(f"Invalid variants. {error}") from None
         served, not_served = [], []
         if not selection.questions:
             try:
@@ -960,7 +971,11 @@ class Handlers:
                 "Origami's profile of the target",
             }
             if served:
-                gate = coverage.report(request.arch, types=selection.labels(served))
+                gate = coverage.report(
+                    request.arch,
+                    types=selection.labels(served),
+                    **_variant_gate(request.arch, selection.variants),
+                )
                 result["coverage"] = {
                     key: gate[key]
                     for key in (
@@ -975,6 +990,8 @@ class Handlers:
                         "reasons",
                     )
                 }
+                if "forms" in gate:
+                    result["coverage"]["forms"] = gate["forms"]
             self._zero_shot_notes(result, selection.settings)
             result["effective_request"] = _effective_request(selection, served)
             if selection.questions:
@@ -1197,6 +1214,7 @@ class Handlers:
                 session=getattr(self.server, "provenance", None),
                 probe=native,
                 attestation=getattr(self.server, "session_attestation", None),
+                **({"variants": selection.variants} if selection.variants else {}),
             )
             result["zero_shot_native"] = native
             result["assumptions"] = request.assumptions
@@ -1209,7 +1227,7 @@ class Handlers:
         from ..advisor.zeroshot import coverage
 
         arch = arguments.get("arch")
-        libraries = types = out_dir = None
+        libraries = types = out_dir = forms = None
         notes = []
         if not arch and not arguments.get("job_id"):
             raise InvalidArguments("give arch, job_id or both")
@@ -1226,6 +1244,8 @@ class Handlers:
                     raise InvalidArguments(f"job {arguments['job_id']} is for {result.get('arch')}")
                 arch = result.get("arch")
                 libraries, types, out_dir, notes = coverage.load_job(result)
+                if hasattr(coverage, "job_forms"):
+                    forms = coverage.job_forms(result)
             return coverage.report(
                 arch,
                 libraries=libraries,
@@ -1233,7 +1253,7 @@ class Handlers:
                 out_dir=out_dir,
                 notes=notes,
                 always_on=result.get("always_on") if arguments.get("job_id") else None,
-                variant_list=coverage.variant_rows(arch) if arguments.get("variants") else None,
+                **_variant_gate(arch, forms, arguments.get("variants")),
             )
         except coverage.CoverageError as error:
             raise InvalidArguments(str(error)) from None
@@ -1328,6 +1348,16 @@ class Handlers:
         return job.describe()
 
 
+def _variant_gate(arch, forms, include_probes=False):
+    """The coverage report needs the probe rows whenever a job requires specific forms."""
+    from ..advisor.zeroshot import coverage
+
+    options = {"variant_list": coverage.variant_rows(arch)} if forms or include_probes else {}
+    if forms:
+        options["forms"] = forms
+    return options
+
+
 def _effective_request(selection, served):
     """What a zero-shot build will use, without pool, target or time budget defaults."""
     from ..advisor.zeroshot import driver
@@ -1338,6 +1368,7 @@ def _effective_request(selection, served):
         "arch": selection.request.arch,
         "scope": "all types" if selection.architecture else "stated types",
         "types": sorted(row["type"] for row in served),
+        **({"variants": selection.variants} if selection.variants else {}),
         "constraints": selection.stated,
         "layouts": "all served",
         "certificate_targets": constants["targets"],

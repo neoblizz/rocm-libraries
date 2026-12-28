@@ -197,10 +197,10 @@ def build_all(
     options=None,
     types=None,
     always_on=None,
+    effective_request=None,
     session=None,
     probe=None,
     attestation=None,
-    effective_request=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 

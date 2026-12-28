@@ -26,6 +26,11 @@ UNUSED = {
     "hardware": "the build uses the target's device profile",
     "problems": "the sampler chooses its own M, N, K and batch sizes",
 }
+NO_FORMS = "the driver builds no variant. A coverage probe does not generate a library"
+
+
+def _sentence(text):
+    return text[:1].upper() + text[1:]
 
 
 def _batch_reason(arch, label, batch):
@@ -42,15 +47,13 @@ def _batch_reason(arch, label, batch):
     return None
 
 
-def _label_fields(row, variants):
-    label = row["type"]
-    fields = row.get("fields")
-    if fields is None:
-        try:
-            fields = coverage.fields(label)
-        except (KeyError, ValueError, ImportError):
-            fields = {}
-    return {**fields, **variants.get(label, {})}
+def _label_fields(row):
+    if "fields" in row:
+        return row["fields"]
+    try:
+        return coverage.fields(row["type"])
+    except (KeyError, ValueError, ImportError):
+        return {}
 
 
 def _match_type(row, fields, resolved, problem):
@@ -123,12 +126,23 @@ class Selection:
         self.request = request
         self.stated = stated
         self.settings = settings
+        self.variants = None
+        self.questions = []
         pending = dict(stated)
         # The MCP has already parsed the description and chosen the CPU library path.
         for key in ("description", "arch", "mode", "no_gpu", "all_types", "always_on"):
             pending.pop(key, None)
-        self.architecture = request.all_types and not pending
         self.filters = pending.copy()
+        # Named variants add libraries to the selected types. They do not filter the types.
+        self.named = None
+        if "variants" in pending:
+            normalize = getattr(coverage, "form_selection", None)
+            if normalize and getattr(coverage, "FORMS_BUILT", False):
+                self.named = normalize(pending.pop("variants"))
+            else:
+                self.questions.append(f"Build without variants? {_sentence(NO_FORMS)}.")
+                del pending["variants"]
+        self.architecture = request.all_types and not pending
         self.types = {name: pending.pop(name) for name in spec.TYPE_FIELDS if name in pending}
         self.layout = {
             name: pending.pop(name)
@@ -141,14 +155,13 @@ class Selection:
             for name in (*PROBLEM_FIELDS, "mx", "swizzle")
             if name in pending
         }
-        self.questions = []
         for name in sorted(pending):
             reason = UNUSED.get(name, "the driver has no selector for this field")
             self.questions.append(f"Build without {name}? In zero-shot mode {reason}.")
         if self.batch is not None and not getattr(shapes, "domain", None):
             reason = _batch_reason(request.arch, None, self.batch)
             if reason:
-                self.questions.append(f"Build without batch={self.batch}? {reason.capitalize()}.")
+                self.questions.append(f"Build without batch={self.batch}? {_sentence(reason)}.")
         reason = _problem_reason(
             {k: v for k, v in self.problem.items() if v is False or settings.post_selection},
             settings,
@@ -156,14 +169,61 @@ class Selection:
         if reason:
             self.questions.append(f"Build without {', '.join(self.problem)}? {reason}.")
 
+    def _catalog(self, served):
+        """The forms the driver builds for these labels, or None without a generation path."""
+        buildable = getattr(coverage, "buildable", None)
+        if not buildable or not getattr(coverage, "FORMS_BUILT", False) or not served:
+            return None
+        return buildable(self.request.arch, types=sorted(row["type"] for row in served))
+
+    def _matching_forms(self, served, fields):
+        """Form names by base label. A probe without a generation path is insufficient."""
+        if all(value is False for value in self.problem.values()):
+            return {}
+        catalog = self._catalog(served)
+        if catalog is None:
+            return {}
+        by_label = {row["type"]: row for row in served}
+        resolved = self.request.spec.resolved(self.request.arch)
+        matches = {}
+        for group in catalog["classes"].values():
+            for name, form in group["forms"].items():
+                # A single form must satisfy all fields together.
+                if not _match_problem(form["fields"], self.problem):
+                    continue
+                for label, layouts in form["types"].items():
+                    if label not in by_label or not layouts:
+                        continue
+                    if not all(_match_layout(layout, self.request.spec) for layout in layouts):
+                        continue
+                    actual = {**fields[label], **form["fields"]}
+                    if _match_type(by_label[label], actual, resolved, self.request.spec):
+                        matches.setdefault(label, set()).add(name)
+        return matches
+
+    def _named_reason(self, served):
+        """Why a named class or form adds no library to the selected types (None: each does)."""
+        catalog = self._catalog(served)
+        if catalog is None:
+            return NO_FORMS
+        classes = catalog["classes"]
+        forms = {name: cls for cls, group in classes.items() for name in group["forms"]}
+        if self.named["all"]:
+            return None if forms else "no variant has a kernel for the selected types"
+        for name in (*self.named["classes"], *self.named["forms"]):
+            if name not in classes and name not in forms:
+                found = catalog.get("not_buildable", {})
+                found = found.get(name) or next((g[name] for g in found.values() if name in g), {})
+                why = "; ".join(sorted({str(v["reason"]) for v in _leaves(found)}))
+                return f"{name} has no kernel for the selected types" + (f" ({why})" if why else "")
+        return None
+
     def resolve(self):
         request = self.request
         served, excluded = driver.served_types(request.arch)
+        forms = {}
         if self.types or self.problem:
-            # A successful variant_rows probe alone does not put a label in served_types.
-            describe = getattr(coverage, "buildable_variants", None)
-            variants = describe(request.arch) if describe else {}
-            fields = {r["type"]: _label_fields(r, variants) for r in (*served, *excluded)}
+            fields = {r["type"]: _label_fields(r) for r in (*served, *excluded)}
         if self.types:
             resolved = request.spec.resolved(request.arch)
 
@@ -173,7 +233,15 @@ class Selection:
             served = list(filter(matches_type, served))
             excluded = list(filter(matches_type, excluded))
         if self.problem:
-            served = [r for r in served if _match_problem(fields[r["type"]], self.problem)]
+            try:
+                forms = self._matching_forms(served, fields)
+            except (KeyError, ValueError, RuntimeError, ImportError) as error:
+                return self._excluded(f"the build cannot list its variants ({error})")
+            served = [
+                r
+                for r in served
+                if r["type"] in forms or _match_problem(fields[r["type"]], self.problem)
+            ]
             if not served:
                 return self._excluded(
                     _problem_reason(self.problem, self.settings)
@@ -208,6 +276,21 @@ class Selection:
             served = kept
         if not served and not excluded:
             return self._excluded("no matching row of TensileLite's typed-GEMM table")
+        names = {name for row in served for name in forms.get(row["type"], ())}
+        everything = False
+        if self.named and served:
+            try:
+                reason = self._named_reason(served)
+            except (KeyError, ValueError, RuntimeError, ImportError) as error:
+                reason = f"the build cannot list its variants ({error})"
+            if reason:
+                return self._excluded(reason)
+            names.update(self.named["classes"], self.named["forms"])
+            everything = self.named["all"]
+        if names or everything:
+            # The driver's own normal form, as it records it in the scope.
+            normalize = getattr(coverage, "form_selection", lambda value: value)
+            self.variants = normalize("all" if everything else sorted(names))
         return served, excluded
 
     def _excluded(self, reason):
@@ -215,3 +298,12 @@ class Selection:
 
     def labels(self, served):
         return None if self.architecture else sorted(row["type"] for row in served)
+
+
+def _leaves(value):
+    """The status records of one class or form in ``buildable(...)["not_buildable"]``."""
+    if isinstance(value, dict) and "reason" in value:
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _leaves(item)

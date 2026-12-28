@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from kintsugi.advisor import problem_words, spec
-from kintsugi.advisor.zeroshot import coverage, shapes
+from kintsugi.advisor.zeroshot import coverage, driver, shapes
 from kintsugi.mcp import tools
 from kintsugi.mcp.server import Server
 
@@ -52,6 +52,19 @@ KEYS = {
 }
 
 
+def sampler(monkeypatch, box):
+    """Answer the request's query for a label. A worker asking by types keeps its own domain."""
+    current = getattr(shapes, "domain", None)
+
+    def domain(arch, label, **options):
+        if not isinstance(label, str):
+            return current(arch, label, **options)
+        assert arch == ARCH
+        return {"box": box(label)}
+
+    monkeypatch.setattr(shapes, "domain", domain, raising=False)
+
+
 @pytest.fixture
 def server(tmp_path, monkeypatch):
     fakes.install(monkeypatch, labels=KEYS)
@@ -59,9 +72,8 @@ def server(tmp_path, monkeypatch):
         row["key"] = KEYS[row["type"]]
         row["fields"] = {"DataType": row["key"][0]}
     # Simulate a sampler without a batch axis and a driver serving only plain labels.
-    monkeypatch.setattr(shapes, "domain", None, raising=False)
-    monkeypatch.setattr(shapes, "BOX", {"m": (1, 64)}, raising=False)
-    monkeypatch.setattr(coverage, "buildable_variants", None, raising=False)
+    sampler(monkeypatch, lambda label: {"m": [1, 64]})
+    monkeypatch.setattr(coverage, "FORMS_BUILT", False, raising=False)
     return Server(tmp_path, library_free=True)
 
 
@@ -161,6 +173,7 @@ def _example(name, rule):
         "always_on": {"in_process": {"StreamK": 3}, "post_selection": []},
         "batch": 32,
         "compute_type": "fp32",
+        "variants": ["amax"],
     }
     if name in examples:
         return examples[name]
@@ -280,20 +293,22 @@ def test_extra_bench_selectors_come_from_the_argument_table(server):
 
 
 def test_batch_membership_is_checked_per_label(server, monkeypatch):
-    def domain(arch, label):
-        assert arch == ARCH
-        return {"box": {"batch": [1, 32 if label == MIXED else 16]}}
-
-    monkeypatch.setattr(shapes, "domain", domain)
+    sampler(monkeypatch, lambda label: {"batch": [1, 32 if label == MIXED else 16]})
     result = built(server, [MIXED], description="all types batch 32")
     assert result["scope"]["constraints"]["batch"] == 32
     assert not result["scope"]["all_types"]
 
 
 def test_batch_outside_the_advertised_range_is_refused(server, monkeypatch):
-    monkeypatch.setattr(shapes, "domain", lambda *_: {"box": {"batch": [1, 8]}})
+    sampler(monkeypatch, lambda label: {"batch": [1, 8]})
     questions = refused(server, "batch", a_type="fp16", batch=32)
     assert "1 through 8" in questions[0]
+
+
+def test_a_sampler_that_describes_no_domain_has_no_batch_axis(server, monkeypatch):
+    monkeypatch.delattr(shapes, "domain")
+    questions = refused(server, "batch", a_type="fp16", batch=32)
+    assert "no batch axis" in questions[0]
 
 
 def test_no_gpu_and_mode_are_recorded_without_library_defaults(server):
@@ -370,19 +385,156 @@ def test_cpu_only_intent_allows_a_library(server):
     assert result["scope"]["constraints"]["no_gpu"] is True
 
 
-def test_variant_must_be_a_generated_label_not_just_a_legal_probe(server, monkeypatch):
+def test_variant_must_have_a_generation_path_not_just_a_legal_probe(server, monkeypatch):
     probe = {"type": MIXED, "variant": "scaleAB=Scalar", "status": "scoped"}
     monkeypatch.setitem(coverage._VARIANTS, ARCH, [probe])
     refused(server, "scale_ab", all_types=True, scale_ab=True)
-    generated = MIXED + "+scaled"
-    row = dict(fakes.row(generated), key=KEYS[MIXED])
-    coverage.matrix(ARCH).append(row)
+
+
+@pytest.fixture
+def forms(server, monkeypatch):
+    catalog = {
+        "UseScaleAB=Scalar": {"fields": {"UseScaleAB": "Scalar"}, "types": {MIXED: ["NT"]}},
+        "UseScaleAB=Vector": {"fields": {"UseScaleAB": "Vector"}, "types": {FP16: ["NN"]}},
+        "UseScaleCD": {"fields": {"UseScaleCD": True}, "types": {FP16: ["NN"]}},
+        "OutputAmaxD": {"fields": {"OutputAmaxD": True}, "types": {BF16: ["TN"]}},
+        "GroupedGemm": {"fields": {"GroupedGemm": True}, "types": {FP16: ["NN", "TN"]}},
+    }
+
+    def buildable(arch, types):
+        assert arch == ARCH and set(types) <= KEYS.keys()
+        kept = {}
+        for name, form in catalog.items():
+            scoped = {label: layouts for label, layouts in form["types"].items() if label in types}
+            if scoped:
+                kept[name] = dict(form, types=scoped)
+        missing = {
+            name: {"gap": {"reason": "no kernel assembles it", "pairs": 4}}
+            for name in catalog.keys() - kept.keys()
+        }
+        return {
+            "classes": {"example": {"forms": kept}} if kept else {},
+            "not_buildable": {"example": missing} if missing else {},
+        }
+
+    def form_selection(names):
+        if names is None or isinstance(names, dict):
+            return names
+        if names == "all":
+            return {"all": True, "classes": [], "forms": []}
+        unknown = set(names) - catalog.keys() - {"example"}
+        if unknown:
+            raise ValueError(f"{min(unknown)!r} is neither a form class nor a form")
+        chosen = set(names)
+        return {
+            "all": False,
+            "classes": sorted(chosen - catalog.keys()),
+            "forms": sorted(chosen & catalog.keys()),
+        }
+
+    calls = []
+    base = driver.build_all
+
+    def build(arch, directory, *, variants, **kwargs):
+        calls.append((kwargs["types"], variants))
+        return base(arch, directory, **kwargs)
+
+    monkeypatch.setattr(coverage, "FORMS_BUILT", True)
+    monkeypatch.setattr(coverage, "buildable", buildable, raising=False)
+    monkeypatch.setattr(coverage, "form_selection", form_selection, raising=False)
     monkeypatch.setattr(
-        coverage, "buildable_variants", lambda arch: {generated: {"UseScaleAB": "Scalar"}}
+        coverage, "job_forms", lambda job: job["scope"].get("variants"), raising=False
     )
-    result = built(server, [generated], all_types=True, scale_ab=True, d_type="bf16")
-    assert result["scope"]["constraints"]["scale_ab"] is True
+    monkeypatch.setattr(driver, "build_all", build)
+    return calls
+
+
+@pytest.mark.parametrize(
+    "arguments,labels,expected",
+    [
+        (
+            {"description": "all types with A/B scaling"},
+            [FP16, MIXED],
+            ["UseScaleAB=Scalar", "UseScaleAB=Vector"],
+        ),
+        ({"all_types": True, "scale_ab": True, "d_type": "bf16"}, [MIXED], ["UseScaleAB=Scalar"]),
+        ({"description": "fp16 with scale_cd"}, [FP16], ["UseScaleCD"]),
+        ({"description": "fp16 grouped GEMM"}, [FP16], ["GroupedGemm"]),
+        ({"all_types": True, "amax_d": True}, [BF16], ["OutputAmaxD"]),
+    ],
+)
+def test_named_forms_reach_the_driver_for_only_matching_types(
+    server, forms, arguments, labels, expected
+):
+    result = built(server, labels, **arguments)
+    selection = {"all": False, "classes": [], "forms": expected}
+    assert forms == [(sorted(labels), selection)]
+    assert result["effective_request"]["variants"] == selection
     assert result["coverage"]["scope"] == "subset"
+
+
+def test_unrelated_forms_cannot_be_combined_to_answer_one_request(server, forms):
+    refused(server, "scale_cd", all_types=True, scale_ab=True, scale_cd=True)
+    assert not forms
+
+
+def test_named_variants_are_added_to_the_selected_types(server, forms):
+    labels = [FP16, "f16->f16/f16"]
+    selection = {"all": False, "classes": ["example"], "forms": ["GroupedGemm"]}
+    result = built(server, labels, a_type="fp16", variants=["example", "GroupedGemm"])
+    assert forms == [(sorted(labels), selection)]
+    assert result["effective_request"]["variants"] == selection
+    assert result["scope"]["constraints"]["variants"] == ["example", "GroupedGemm"]
+
+
+def test_all_variants_keep_an_unrestricted_request_at_architecture_scope(server, forms):
+    result = built(server, KEYS, all_types=True, variants="all")
+    selection = {"all": True, "classes": [], "forms": []}
+    assert forms == [(None, selection)]
+    assert result["scope"]["all_types"] and result["effective_request"]["variants"] == selection
+
+
+def test_a_named_variant_needs_a_kernel_for_a_selected_type(server, forms):
+    questions = refused(server, "variants", a_type="bf16", variants=["GroupedGemm"])
+    assert "no kernel assembles it" in questions[0]
+    assert not forms
+
+
+def test_an_unknown_variant_name_is_invalid(server, forms):
+    arguments = {"description": "fp16 library", "arch": ARCH, "variants": ["no"]}
+    for tool in ("kintsugi_parse_request", "kintsugi_build_library"):
+        with pytest.raises(tools.InvalidArguments, match="Invalid variants.*'no'"):
+            server.handlers.call(tool, arguments)
+    assert not forms and not server.jobs.jobs
+
+
+def test_coverage_replays_the_jobs_required_forms_without_an_extra_option(
+    server, forms, monkeypatch
+):
+    name = "GroupedGemm"
+    selection = {"all": False, "classes": [], "forms": [name]}
+    rows = [{"type": FP16, "variant": name, "layouts": {"NN": "scoped"}}]
+    monkeypatch.setitem(coverage._VARIANTS, ARCH, rows)
+    report = coverage.report
+
+    def gate(*args, forms=None, variant_list=None, **kwargs):
+        result = report(*args, **kwargs)
+        if forms:
+            assert variant_list == rows
+            result["forms"] = {"requested": forms}
+        return result
+
+    monkeypatch.setattr(coverage, "report", gate)
+    parsed, job = submit(server, description="fp16 grouped GEMM")
+    assert parsed["coverage"]["forms"]["requested"] == selection
+    # A driver supporting named forms writes their normalized selection into the scope.
+    result = job["result"]
+    recorded = dict(result, scope=dict(result["scope"], variants=selection))
+    monkeypatch.setattr(
+        server.jobs.get(job["job_id"]), "describe", lambda: dict(job, result=recorded)
+    )
+    checked = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    assert checked["forms"]["requested"] == selection
 
 
 @pytest.mark.parametrize(
