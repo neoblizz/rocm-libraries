@@ -1919,19 +1919,21 @@ def matrix(arch, only=None, progress=None, workers=None):
 # --- the artifact gate -----------------------------------------------------------------------
 
 
-def artifact_fields(case):
-    """The ProblemType header fields an artifact of ``case`` must carry."""
-    from tensilelite.Common.DataType import DataType
+def forms(label, layout):
+    """The forms the generic form probe (``coverage.variants``) is handed for a label: none.
 
-    fields = {}
-    for side, scale, store in zip("AB", case[2:4], case[4:6]):
-        row = modes().get(scale) or {"block": 0}
-        fields[f"MXBlock{side}"] = row["block"]
-        fields[f"MXBlockFree{side}"] = 1
-        if scale:
-            fields[f"DataTypeMXS{side}"] = DataType(row["scale"]).value
-        fields[f"SwizzleTensor{side}"] = store != COLUMN
-    return fields
+    The MX cases get their staged verdicts here and are built and gated as ``mx_libraries``,
+    so the generic probe neither repeats them nor lists its one fixed-kernel MX row.
+    """
+    return []
+
+
+def form_label(case):
+    """The label that names a case as a form of its type (``axes.join``): the type with the
+    case's MX and swizzle fields."""
+    from . import axes
+
+    return axes.join(case.label, problem(case))
 
 
 def solutions_problem(path, case):
@@ -1961,19 +1963,13 @@ def solutions_problem(path, case):
 def artifact_problem(arch, case, path, out_dir, attached=None, requested=()):
     """None if ``path`` is a logic file in ``out_dir`` of ``case`` on ``arch``, else why not.
 
-    Checks the base type's header, the case's MX header fields and every solution's scale
-    layout. ``attached`` and ``requested``: the always-on scaling of the library, accepted as
-    ``coverage.artifact_problem`` accepts it on a base library.
+    TensileLite must read the header as the case's problem type, key by key
+    (``coverage.artifact_problem`` of ``form_label``), and every solution must read a scale
+    layout the case's scale modes can use. ``attached`` and ``requested``: the always-on
+    fields of the library, accepted as on a base library.
     """
     why = coverage.artifact_problem(
-        arch,
-        case.label,
-        case.layout,
-        path,
-        out_dir,
-        attached,
-        requested,
-        variant=artifact_fields(case),
+        arch, form_label(case), case.layout, path, out_dir, attached, requested
     )
     return why or solutions_problem(path, case)
 

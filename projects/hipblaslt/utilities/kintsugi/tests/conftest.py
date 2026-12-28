@@ -3,7 +3,8 @@
 
 """Shared test setup: the operand budget of zero-shot sizes, and the browser of page tests.
 
-Every test runs with a recorded operand budget (``operand_budget``).
+Every test runs with a recorded operand budget (``operand_budget``) and with no MX case on
+the made-up architecture ``gfxX`` (``synthetic_target_has_no_mx_cases``).
 
 Resolve the browser the optional page tests launch.
 
@@ -34,6 +35,14 @@ def operand_budget(monkeypatch):
     from kintsugi.advisor.zeroshot import shapes
 
     monkeypatch.setenv(shapes.MEMORY_SETTING, str(16 << 30))
+
+
+@pytest.fixture(autouse=True)
+def synthetic_target_has_no_mx_cases(monkeypatch):
+    """gfxX is a made-up architecture: the coverage gate has no MX case of it to probe."""
+    from kintsugi.advisor.zeroshot import coverage
+
+    monkeypatch.setitem(coverage._MX, "gfxX", {})
 
 
 def _playwright_executable() -> str:

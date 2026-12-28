@@ -26,7 +26,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 
 from ..corpus import _GENERATOR_LOCK
-from . import coverage
+from . import axes, coverage
 
 # The epilogue of the hipBLASLt API a library serves out of the box: a bias vector, the fused
 # activations and a per-row alpha vector, with the user-argument (grouped) entry. Each is a
@@ -62,7 +62,10 @@ def problem_type(label, layout, epilogue=True):
         if op == "C":
             fields[f"ComplexConjugate{side}"] = True
     if epilogue:
-        fields.update(EPILOGUE)
+        # A form keeps the part of the epilogue that leaves its equality classes alone.
+        fields.update(
+            EPILOGUE if label == coverage.base(label) else axes.epilogue(fields, EPILOGUE)
+        )
     return fields
 
 
@@ -93,6 +96,7 @@ class Oracle:
         self.derived = 0
         self.codegens = 0
         self._writer = None
+        self._helpers = None
         with self._generator():
             self._setup()
 
@@ -125,11 +129,14 @@ class Oracle:
         self._settings = {}
         self.debug = makeDebugConfig({})
         self.isa = next(iter(self.capabilities))
+        exact = [128, 128, 1, 128]
+        if self.requested_type.get("FusedA2A", "Disabled") != "Disabled":
+            exact = {"sizes": exact, "world": 2}  # a fused A2A problem names its device count
         size = {
             "BenchmarkCommonParameters": [{"KernelLanguage": ["Assembly"]}],
             "ForkParameters": [{"DepthU": [32]}],
             "BenchmarkFinalParameters": [
-                {"ProblemSizes": [{"Exact": [128, 128, 1, 128]}]},
+                {"ProblemSizes": [{"Exact": exact}]},
                 # Client-only arguments a benchmark config must name for these features.
                 {"BiasTypeArgs": ["s"]},
                 {"ActivationArgs": [[{"Enum": "relu"}]]},
@@ -167,12 +174,61 @@ class Oracle:
         """Certificates of ``genomes``, derived in one generator session; cached by content."""
         keys = [genome_key(genome) for genome in genomes]
         missing = [(key, genome) for key, genome in zip(keys, genomes) if key not in self.cache]
-        if missing:
+        if missing and self._helpers is not None:
+            self._derive_shared(missing)
+        elif missing:
             with self._generator():
                 for key, genome in missing:
                     if key not in self.cache:
                         self.cache[key] = self._derive(genome)
         return [self.cache[key] for key in keys]
+
+    def use_helpers(self, pool):
+        """Derive the uncached genomes of each later batch with ``pool`` (``helpers.HelperPool``)
+        beside this process. Certificates, cache and counters are the same as without it, except
+        that a certificate a helper derived carries no ``solution``, so ``assembles`` refuses
+        it: derive what is to be assembled before this call.
+
+        The helpers take this oracle's toolchain and ISA data, so they do not probe the
+        assembler again.
+        """
+        pool.install(
+            "derive",
+            _helper,
+            type(self),
+            self.arch,
+            self.requested_type,
+            (self.assembler, self.capabilities),
+            self._isa_data,
+        )
+        self._helpers = pool
+
+    def _derive_shared(self, missing):
+        """Cache the certificates of ``missing`` (key, genome pairs), each key derived once: by
+        a helper or here. Results are placed by request, so the cache does not depend on which
+        process derived what or in which order they finished."""
+        unique = {}
+        for key, genome in missing:
+            unique.setdefault(key, genome)
+        with self._generator():
+            if len(unique) > 1:
+                found = self._helpers.map("derive", list(unique.values()), local=self._derive)
+            else:  # nothing to share
+                found = [self._derive(genome) for genome in unique.values()]
+        for (key, genome), result in zip(unique.items(), found):
+            if not isinstance(result, Certificate):  # a helper's
+                legal, reasons, state, digest, codegens = result
+                self.derived += 1
+                self.codegens += codegens
+                result = Certificate(genome, legal, reasons, state, None, digest)
+            self.cache[key] = result
+
+    @staticmethod
+    def _load_isa(data):
+        """Give this process the ISA table of the process that probed the assembler."""
+        import rocisa
+
+        rocisa.rocIsa.getInstance().setData(data)
 
     def _derive(self, genome):
         from tensilelite.BenchmarkProblems import _build_and_validate_solution
@@ -259,6 +315,8 @@ class Oracle:
         import rocisa
         from tensilelite.create_library.run import processKernelSource
 
+        if certificate.solution is None:
+            raise ValueError("this certificate has no Solution to assemble (a helper derived it)")
         with self._generator(), tempfile.TemporaryDirectory(prefix="kintsugi-asm-") as scratch:
             isa = rocisa.rocIsa.getInstance()
             data, options = isa.getData(), isa.getOutputOptions()
@@ -334,6 +392,25 @@ class Oracle:
         if not found:
             raise ToolError(f"the assembler gave no diagnostic for a bare {mnemonic}")
         return mnemonic, None if "too few operands" in found[0] else found[0]
+
+
+def _helper(cls, arch, ptype, toolchain, isa_data):
+    """In a helper process: the function that derives one genome for the owner's oracle and
+    returns what synthesis reads of a certificate, ``(legal, reasons, state, digest, codegens)``.
+
+    The oracle is set up from the owner's toolchain and ISA data, and nothing is cached: the
+    owner asks for each genome once.
+    """
+    cls._load_isa(isa_data)
+    oracle = cls(arch, ptype, toolchain=toolchain)
+
+    def derive(genome):
+        before = oracle.codegens
+        with oracle._generator():
+            found = oracle._derive(genome)
+        return found.legal, found.reasons, found.state, found.digest, oracle.codegens - before
+
+    return derive
 
 
 def solution_state(solution):

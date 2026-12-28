@@ -694,25 +694,12 @@ def test_launch_gives_a_bench_command_only_where_the_bench_can_make_the_request(
 def logic_text(
     arch, wanted, uids=("0u0",), solutions=("HostPreSwizzle",), default="Auto", **override
 ):
-    """A logic file as Kintsugi writes it for a case: the header, and one solution per UID
-    that declares the scale layout of ``solutions`` (None: the file's default)."""
-    from tensilelite.Common.DataType import DataType
+    """A logic file as Kintsugi writes it for a case: the header TensileLite derives for the
+    case's problem type, and one solution per UID that declares the scale layout of
+    ``solutions`` (None: the file's default)."""
+    from kintsugi.advisor.zeroshot import axes, oracle
 
-    a, b, d, c = coverage.candidates()[wanted.label]["key"][:4]
-    ptype = dict(
-        MacDataTypeA=DataType(a).value,
-        MacDataTypeB=DataType(b).value,
-        DataTypeA=DataType(a).value,
-        DataTypeB=DataType(b).value,
-        DestDataType=DataType(d).value,
-        ComputeDataType=DataType(c).value,
-        F32XdlMathOp=0,
-        TransposeA=wanted.layout[0] != "N",
-        TransposeB=wanted.layout[1] != "N",
-        UseScaleAB="",
-        UseScaleCD=False,
-        **mx.artifact_fields(wanted),
-    )
+    ptype = axes.state(oracle.problem_type(mx.form_label(wanted), wanted.layout, False))
     ptype.update(override)
     body = "".join(f"  {k}: {json.dumps(v)}\n" for k, v in ptype.items() if v is not None)
     layouts = [solutions[min(i, len(solutions) - 1)] for i in range(len(uids))] if solutions else []
@@ -752,7 +739,7 @@ def test_gate_checks_mx_header_fields_and_every_solution_layout(tmp_path):
     assert "MXBlockA" in gate(MXBlockA=16)
     assert "MXBlockB" in gate(MXBlockB=0)
     assert "DataTypeMXSA" in gate(DataTypeMXSA=DataType("E5M3").value)
-    assert "DataTypeMXSB" in gate(DataTypeMXSB=None)  # an MX operand must name its scale type
+    assert gate(DataTypeMXSB=None) is None  # omitted: TensileLite's default scale type, E8
     assert "MXBlockFreeA" in gate(MXBlockFreeA=128)
     assert "SwizzleTensorA" in gate(SwizzleTensorA=True)
     assert gate(MXBlockFreeA=None, SwizzleTensorA=None) is None  # omitted: TensileLite's defaults

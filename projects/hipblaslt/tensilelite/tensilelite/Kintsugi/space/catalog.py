@@ -550,10 +550,10 @@ def _field(namespace: str, name: str, block: str, facets: list[str], domain: dic
 
 def _capabilities(arch: str) -> tuple[dict, dict | None]:
     """The probed capability facts of an architecture, or why the probe gave none."""
-    from ..logic_loader import _toolchain
+    from ..logic_loader import toolchain
 
     try:
-        _, capabilities = _toolchain(arch)
+        _, capabilities = toolchain(arch)
     except ValueError as error:
         return {}, {"state": "indeterminate", "cause": str(error)}
     return capability_facts(capabilities[gfxToIsa(arch)]), None
