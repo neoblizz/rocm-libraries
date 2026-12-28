@@ -173,6 +173,7 @@ class Probes:
             initializer=_start,
             initargs=(rules, setup, tuple(args)),
         )
+        self.unread = set()  # futures whose audit is not counted yet
 
     def __enter__(self):
         return self
@@ -184,6 +185,10 @@ class Probes:
             self.pool.shutdown(wait=True)
             return False
         self._stop()
+        # What the abandoned probes that did finish checked still belongs in the audit.
+        for future in list(self.unread):
+            if future.done() and not future.cancelled() and future.exception() is None:
+                self._count(future)
         if issubclass(kind, BrokenProcessPool):
             raise coverage.CoverageError(
                 f"a discovery probe process died before answering: {error}"[:400]
@@ -199,18 +204,26 @@ class Probes:
 
     def submit(self, function, *args):
         """Queue ``function(*args)`` as one probe; read its future with ``result``."""
-        return self.pool.submit(_probe, function, args)
+        future = self.pool.submit(_probe, function, args)
+        self.unread.add(future)
+        return future
+
+    def _count(self, future):
+        """``(value, error, violations)`` of a finished probe, its audit counted here."""
+        value, error, audit = future.result()
+        self.unread.discard(future)
+        if self.guard is not None:
+            self.guard.absorb(**audit)
+        return value, error, audit["violations"]
 
     def result(self, future):
         """The value of a probe (its error raised here), once its process's audit is counted.
         CoverageError if the process's guard refused a path: the probe read a kernel library."""
         from . import coverage
 
-        value, error, audit = future.result()
-        if self.guard is not None:
-            self.guard.absorb(**audit)
-        if audit["violations"]:
-            refused = "; ".join(str(v.get("path")) for v in audit["violations"][:2])
+        value, error, violations = self._count(future)
+        if violations:
+            refused = "; ".join(str(v.get("path")) for v in violations[:2])
             raise coverage.CoverageError(
                 f"a discovery probe process tried to read an existing kernel library: {refused}"
             )
@@ -229,9 +242,9 @@ def each(workers, function, calls, setup=None, args=()):
         return [pool.result(future) for future in futures]
 
 
-def matrix_rows(arch, workers, progress=None):
+def matrix_rows(arch, workers, scorer, progress=None):
     """``coverage``'s matrix rows of ``arch`` after its preflight, probed in ``workers``
-    processes.
+    processes. ``scorer`` is the preflight's scorer answer, handed to each of them.
 
     At most ``workers`` probes are out at once. A type's other layouts go out as soon as its
     NN verdict is in, ahead of the NN probes not yet started; a layout-independent verdict
@@ -244,8 +257,7 @@ def matrix_rows(arch, workers, progress=None):
     left = dict.fromkeys(labels, 1)  # probes of the label not yet answered
     ready = collections.deque((label, "NN", None) for label in labels)
     running, finished = {}, 0
-    setup = (arch, coverage._SCORER.get(arch))
-    with Probes(workers, adopt_preflight, setup) as pool:
+    with Probes(workers, adopt_preflight, (arch, scorer)) as pool:
         while ready or running:
             while ready and len(running) < workers:
                 label, layout, nn = ready.popleft()

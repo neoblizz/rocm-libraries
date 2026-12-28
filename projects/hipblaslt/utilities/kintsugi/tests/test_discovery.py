@@ -9,6 +9,7 @@ import contextlib
 import json
 import multiprocessing
 import os
+import runpy
 import threading
 import time
 
@@ -374,6 +375,24 @@ def test_a_worker_count_is_claimed_only_while_probes_run(stubbed, tmp_path, monk
     assert {entry["pid"] for entry in entries(stubbed)} == {os.getpid()} and claims["made"] == 3
 
 
+def test_how_rows_were_come_by_is_kept_with_them(stubbed, tmp_path, monkeypatch):
+    cache_in(tmp_path / "cache", monkeypatch)
+    assert coverage.how("matrix", ARCH) is None
+    rows = coverage.matrix(ARCH, workers=2)
+    cold = coverage.how("matrix", ARCH)
+    assert cold["source"] == "probed" and cold["workers"] == 2 and cold["wall_s"] > 0.5
+    assert coverage.matrix(ARCH) is rows and coverage.how("matrix", ARCH) == cold  # from memory
+    coverage.variant_rows(ARCH)
+    assert coverage.how("variants", ARCH)["workers"] == 1
+    fresh(monkeypatch)
+    assert coverage.how("matrix", ARCH) is None  # these rows are no longer held
+    assert coverage.matrix(ARCH) == rows
+    warm = coverage.how("matrix", ARCH)
+    assert warm["source"] == "cache" and "workers" not in warm and warm["wall_s"] < cold["wall_s"]
+    monkeypatch.setattr(coverage, "_MATRIX", {ARCH: list(rows)})  # rows it did not produce
+    assert coverage.how("matrix", ARCH) is None
+
+
 def test_probe_processes_run_under_the_callers_rules_and_count_in_its_audit(
     stubbed, tmp_path, monkeypatch
 ):
@@ -460,12 +479,26 @@ def test_cancelling_stops_the_probe_processes(stubbed, monkeypatch):
             raise Cancelled("the server stopped this job")
 
     began = time.monotonic()
-    with pytest.raises(Cancelled):
+    with guard.LibraryFree() as active, pytest.raises(Cancelled):
         coverage.matrix(ARCH, progress, workers=3)
     assert time.monotonic() - began < PATIENCE  # the sleepers would take ten minutes
     pids = {entry["pid"] for entry in entries(stubbed)}
     assert len(pids) >= 2 and gone(pids)
     assert multiprocessing.active_children() == [] and coverage._MATRIX == {}
+    # the probe that finished is in the audit; the ones that were stopped never reported
+    finished = {entry["pid"] for entry in entries(stubbed) if entry["label"] == "excluded"}
+    assert set(active.children) == finished
+
+
+@pytest.mark.filterwarnings("ignore:.*found in sys.modules:RuntimeWarning")
+def test_the_coverage_cli_runs_the_importable_module(monkeypatch):
+    """As ``__main__`` the module is a second copy: its preflight answer and its CoverageError
+    would not be the ones discovery and the probe processes use."""
+    calls = []
+    monkeypatch.setattr(coverage, "main", lambda argv=None: calls.append(argv) or 0)
+    with pytest.raises(SystemExit) as stop:
+        runpy.run_module("kintsugi.advisor.zeroshot.coverage", run_name="__main__")
+    assert stop.value.code == 0 and calls == [None]
 
 
 def test_variants_split_by_row_are_the_serial_variants(monkeypatch):

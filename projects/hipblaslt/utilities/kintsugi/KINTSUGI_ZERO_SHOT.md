@@ -255,6 +255,9 @@ hand.
   called only when probes have to run, so a memoized or cached matrix claims nothing. `build_all` and
   the MCP tools probe in the budget's free slots this way (`Budget.slots`; §3.11, Workers), and every
   probe process starts with one math-library thread.
+- `coverage.how(kind, arch)` says how the process came by its matrix or variant rows: probed (with the
+  worker count and the time that first enumeration took) or read from the on-disk cache. A later, warm
+  call costs a lookup, so the cold cost is kept with the rows.
 
 **Variants never served** (`variants`):
 
