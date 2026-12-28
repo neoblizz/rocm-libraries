@@ -167,6 +167,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `launch.py` | The host's launch-grid task predicate in the dispatch replay, under the handle's summation-order policy |
 | `select.py` | `saturate`, `refine`, `minimum_cover`, `online_bound`/`certificate`, `stats`, `meets`, `certificate_verdict` |
 | `driver.py` | Served types, the process pool, guard per worker, audit-gated withdrawal, the coverage gate, the job record |
+| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns |
 | `guard.py` | `LibraryFree` PEP 578 audit hook; `audit_trace` for an external strace log |
 
 Other components:
@@ -1612,8 +1613,34 @@ as much as round 0.
      are counted as `unparsed`. A dataset that cannot be read is refused; one above 64 MiB is
      registered without counts and the plan says so.
 
-**Workers.** `min(tasks, cpu_count // 3)` spawn-context processes, 8 on the build workstation. Each one
-imports fresh and installs its own guard.
+**Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
+Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
+outnumber the slots and a worker that dies fails its own library only.
+
+- **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
+  of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
+  server, `--workers` on the driver CLI, `KINTSUGI_CPU_BUDGET`) and by memory at 512 MB per worker
+  (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds).
+  Memory is the smallest of the machine's, the cgroup's limit (a container, a Slurm step) and Slurm's
+  `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU`. The parent keeps 8 descriptors open per live worker, so
+  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`).
+- **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
+  others (recorded medians: 937 s against 468 s per library), each group in planned order. The job lists
+  them in planned order. Builds running at once in one server share the slots: a free slot goes to the
+  build that holds the fewest, and among equals to the one served least recently.
+- **Threads.** A library-free server and the driver CLI set one thread for OpenMP, OpenBLAS, MKL, BLIS,
+  vecLib and numexpr in their own environment at start, so every worker and tool they start inherits it;
+  a worker sets it again before it imports the generator. `build_all` itself never changes the caller's
+  environment. The minimum-cover solves pass `threads=1` to HiGHS, which otherwise starts a thread for
+  every other CPU of the machine.
+- **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
+  a time per 24 CPUs of the budget. A check waits for its turn as long as it takes and none is skipped;
+  the slot of a worker that died is free at once (a byte-range lock the kernel releases).
+- **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
+  changes a library: the same request gives the same records for any number of slots.
+
+The runs in the table below used the earlier rule, `min(tasks, cpu_count // 3)`: 8 workers on the build
+workstation.
 
 | Run | Libraries | Outer MCP job time | Driver time | Per library |
 |---|---:|---:|---:|---|
@@ -1749,7 +1776,8 @@ procedure plans no correctness test (§6, step 9).
    `78e246df…`. C5 had been found by run 7's evaluation of this set. All 144 measured hole cases are run 7
    holes; 123 of them also appear in run 8's recorded final hole lists (112 MI, 8 fp32, 3 fp64), which keep
    at most eight per library. Run 8 is therefore a **paired follow-up after a generator fix**, not an
-   independent blind test. The **future protocol** is a fresh challenge set drawn from each new freeze.
+   independent blind test. The **future protocol** is a challenge set drawn for each job from its own
+   frozen libraries (step 9 of §6).
 2. **Two trees** are built from the same source, differing only in the served types' gfx1201 logic.
    `replace_logic.py` must walk every CU and chip-ID variant directory of the arch.
    - The mixed 8-bit enums 17/18 must map to per-operand 15/16. Run 3 missed this, and those types
@@ -2248,8 +2276,9 @@ and differ.
 
 **Step 9. Evaluate post hoc** (§5.1 describes the earlier, scripted runs):
 
-- `kintsugi_challenge_sizes` draws a **fresh** challenge set from this freeze, once. It refuses an
-  unverified freeze and caps that would leave a library without a case.
+- `kintsugi_challenge_sizes` draws the challenge set once, after freeze verification. The
+  architecture and the library list determine the seed; identical inputs and draw settings reproduce
+  the sizes. It refuses an unverified freeze and caps that would leave a library without a case.
 - `kintsugi_evaluation_plan` derives the bench list from `coverage.covered` (conjugate layouts
   included) and the frozen kernels. Its commands come from the default methodology (§5.4) unless
   you pass `methodology_overrides` (single entries, such as
@@ -2268,14 +2297,20 @@ and differ.
   the library-load proof and the parity replay, and stores the rows as an ingest; the latest ingest is
   the one evaluated. The plan holds no correctness test and the check reads no pass or fail verdict of
   a kernel: a configuration TensileLite accepts is taken as valid, and a kernel that computes a wrong
-  result is a TensileLite codegen or validation bug, to be fixed there.
+  result is a TensileLite codegen or validation bug, to be fixed there. The reply names the ingest
+  it stored (`ingest`) and its sha256 (`ingest_sha256`): keep the digest with the `plan_sha256`. A
+  row with a number out of range or a field of a wrong type is named as malformed and is not stored,
+  and a results file that repeats a JSON field is refused.
 - To register an external dataset as held out, it must have been under a deny path during synthesis
   (step 4). The server never reads a path it is denied, so register it after the freeze, in a separate
   process: `python3 -m kintsugi.advisor.zeroshot.evaluation plan DIR --dataset FILE` (with
   `--overrides FILE` or `--methodology FILE` to change the methodology).
   Registration records its sha256 and whether every guard refused it; none of its cases is planned or
   checked.
-- `kintsugi_promotion_check` is advisory and re-derives everything.
+- `kintsugi_promotion_check` is advisory and re-derives everything. In the session it holds the job
+  to the freeze its build issued, the first plan receipt and the ingest the session last recorded.
+  From another process, pass what you kept:
+  `python3 -m kintsugi.advisor.zeroshot.promotion DIR --plan-sha256 SHA --ingest-sha256 SHA`.
 
 **Step 10. When editing TensileLite generator sources** (for example `Solution.py`): Kintsugi's evidence
 fixtures and goldens are pinned to the generator fingerprint. Regenerate them in the same change with the
@@ -2373,13 +2408,14 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | **Epilogue/prologue fusions** | **Code** probes the default epilogue before search, per (type, layout), all-or-nothing; no costing. Optional always-on `post_selection` replaces it with a **post-selection step** (8.1) | Fusions as request fields are refused with a pointer to `always_on` |
 | Forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient, …) | **Code**: probes, plan, synthesis and gate; `build_all(variants=)`, driver `--variant`, `kintsugi_build_library {variants}`, `kintsugi_type_coverage {variants: true}` | Probed per layout and counted per class; built when the job names them; `architecture_complete` needs a library for each supported form. The job stores the rows in `coverage-forms.json` and their sha256 in its gate |
 | Freeze (hashes, `FROZEN`, read-only) | **Code**, the build's last step; `kintsugi_freeze_check`, `freeze verify` | Each published file is first reconciled with its worker's record, audit and validated sha256 (§3.11), and every file, record and audit with the sha256 its worker returned to the build, so the freeze cannot seal bytes that were not validated or a kernel list that is not the file's. The gate's form rows (`coverage-forms.json`) are frozen with the records. Read-only modes are not tamper-proof; the hashes are what verify |
-| Challenge set (fresh per freeze) | **MCP** `kintsugi_challenge_sizes` | Seeded by the freeze; published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws are made inside the caps and exclude every size a search of the job gave its scorer, read from the frozen records (splits, probes, adversarial samples, feedback, and the sizes a failed search had scored); residual holes are a separate diagnostic sample. A library without a size history in the freeze, or caps that leave a library without a fresh case, refuse the draw |
+| Challenge set (drawn after freeze verification) | **MCP** `kintsugi_challenge_sizes` | The architecture and the library list determine the seed; identical inputs and draw settings reproduce the sizes. Published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws are made inside the caps and exclude every size a search of the job gave its scorer, read from the frozen records (splits, probes, adversarial samples, feedback, and the sizes a failed search had scored); residual holes are a separate diagnostic sample. A library without a size history in the freeze, or caps that leave a library without a fresh case, refuse the draw |
 | Evaluation plan (timing cases whose two sides differ only in their library directory, UID capture, library-load proof; timing cases under each planned run-time condition; request assumptions) | **MCP** `kintsugi_evaluation_plan`, from the default methodology (§5.4), overrides of it or a replacement | Every bench flag comes from the methodology document, none from code, and the plan records the effective document, its source and every overridden value. The request each rendered command states is derived from it; a condition the methodology does not state, or a base case that is not the client's default request, makes the plan diagnostic (§3.11). No correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, the library and every setting), setting values are type-checked, unknown steps, settings and fields are refused, and rendered commands must tell cases apart. Commands are plain words with plain placeholders; a `hipblaslt-bench` option carries only the setting it means, with values and counts the bench accepts; every rendered command is checked before publication. Flags are validated only against a supplied `--help` capture that lists every option a command emits, with a value only where it says so. A registered step that no plan renders is refused. Published once (exclusive create); `plan_sha256` is the receipt |
 | GPU build and timing | **Operator**, from the plan | Outside the MCP; no GPU result in this pass |
 | Results, UID isolation, parity replay | **MCP** `kintsugi_record_evaluation`, with the receipt | Rows carry the freeze digest and `plan_sha256`; each call is stored as an ingest and the evaluation is re-derived from the plan, the freeze and the stored ingests (`evaluation.review`): the latest ingest is the one evaluated, and earlier ones stay listed. One result per planned step and no unplanned one; the executed options equal the plan's; each zero-shot timing row names a launched UID of that library and each baseline row a UID that is no frozen kernel; a positive time on both sides and a finite ratio; the load proof lists every frozen library. A plan that is not what its inputs produce is refused. Parity covers every planned case with `rank_configs`' own order, under the request its command states; the baseline side has its own parity, unavailable until a replay of the baseline's dispatch exists, which keeps the results incomplete; a missing UID is not an agreement; a replay by another scorer module than the frozen job's, or an unavailable scorer, is unavailable. Inputs are regular files inside the work directory or an `--evaluation-root`, bounded in number and size |
 | Promotion bar and eligibility | **MCP** `kintsugi_promotion_check` (advisory); bar (`kintsugi.promotion-bar/1`) attached to the plan only | Every check is re-derived. Each criterion is evaluated on the paired measurements of the fresh cases; a missing measurement makes it unavailable. The cases under a run-time condition are summarized apart. `baseline_parity` is its own gate. Unvalidated flags, an external audit that is malformed, unbound or not what a new review of its kept trace gives, and a registered dataset whose isolation is unproven block. Changes nothing; `unavailable` is not a pass |
 | External dataset | **MCP/CLI** registration in the plan, after the freeze | Records the sha256 and whether the session guard and every worker guard, as recorded, refused the file (an allowed root inside a denied one counts as readable). Registered only: no case of it is planned. Its rows are read once to count those outside the planned cases and outside the recorded sampling domain (§3.11). The server never reads a path it is denied; such a file is registered with the CLI in a separate process |
 | New-arch scorer profile | **Code**: built from Origami's table and a device record; the probe names what is missing | Recording the device's properties is manual (a GPU-side read of `hipGetDeviceProperties`) |
+| Evaluation records (issued freeze, plan receipt, ingest history, one lock) | **Code** (`records.py`) and the **MCP** session | The evaluation tools serve a job only while its directory holds the freeze digest its build issued. The plan's receipt (`kintsugi.eval-receipt/1`) is retained in `evaluation/receipt.json` before the plan: a plan that is missing or is not the one it names is never replaced or read, and the session keeps the first receipt of a job. A dataset's isolation is derived again from the frozen guards whenever the plan is read. Result files and stored records are read strictly (a repeated JSON field or a non-finite number is refused); a row with a number out of range is named as malformed and not stored; every stored row is validated again on read. Each ingest (`kintsugi.eval-ingest/2`) names the sha256 of the one before it, and the summary (`kintsugi.eval-results/3`) names the ingest it evaluates with its sha256 and lists every ingest with its status, malformed count and parity. Planning, recording and the promotion check take turns under `evaluation/.lock`. The files stay rewritable by their owner: a change shows only to a caller that kept the freeze digest, the `plan_sha256` or the `ingest_sha256` |
 
 ### 8.1 Always-on settings [changed by `8340e7b`]
 
@@ -2484,7 +2520,7 @@ re-run (the omitted path is code-identical).
 ### 9.1 Server
 
 ```
-python3 -P -m kintsugi.mcp --work-dir DIR [--logic-root P] [--bench P] [--wait 50] [--library-free]
+python3 -P -m kintsugi.mcp --work-dir DIR [--logic-root P] [--bench P] [--wait 50] [--library-free] [--cpu-budget N]
                             [--always-on JSON] [--[no-]require-masks] [--coverage-cache DIR]
                             [--evaluation-root DIR]... [--evaluation-methodology FILE]
                             [--evaluation-overrides FILE]
@@ -2500,6 +2536,7 @@ python3 -P -m kintsugi.mcp --work-dir DIR [--logic-root P] [--bench P] [--wait 5
 | `--library-free` | `KINTSUGI_LIBRARY_FREE` (non-empty, not `0`) | off |
 | `--always-on JSON` | — | none; needs `--library-free` (§8.1) |
 | `--require-masks` | — | on with `--library-free`: refuse to start unless `HIP_`, `ROCR_` and `CUDA_VISIBLE_DEVICES` are `-1` |
+| `--cpu-budget N` | `KINTSUGI_CPU_BUDGET` | every CPU the process may use, within its Slurm allocation and memory (§3.11, Workers) |
 | `--coverage-cache DIR` | `KINTSUGI_COVERAGE_CACHE` | no cache |
 | `--evaluation-root DIR` (repeatable) | `KINTSUGI_EVALUATION_ROOT` (`:`-separated) | none: the evaluation tools read results and datasets only inside the work dir |
 | `--evaluation-methodology FILE` | `KINTSUGI_EVALUATION_METHODOLOGY` | the shipped default methodology (§5.4). One JSON object; a library-free server reads it under its deny rules, inside the session audit |
@@ -2591,7 +2628,7 @@ params; `kintsugi_parse_request` requires `description`.
 | `kintsugi_optimize_gemm` | `mode` (gpu/analytical), `devices` (one 1–3 digit string), `edits` (0–10, default 3), `time_budget_s`, `wait_seconds`, `output_dir` | GPU timing or CPU logic YAML (job) | **Refused** |
 | `kintsugi_build_library` | `target_efficiency?` (0, 1], `time_budget_s?` (1–604800), `max_kernels?` (1–10000), `basis` (pool/roofline), `always_on?` (§8.1), `wait_seconds`, `output_dir` | Normal: build from shipped kernels to a target. Backend `gpu` is refused | **Zero-shot**; see the field effects below. The result carries `scope`, `out_dir`, `coverage`, `outcome`, `verdict`, `provenance`, `library_free.session`, `freeze`, `effective_request`, `zero_shot_native`, the job's `always_on` (with `unmet`) and, on failure, `detail` |
 | `kintsugi_type_coverage` | `arch?`, `job_id?` (one at least), `variants?` | `arch`: the probe report. `job_id`: the **gate** for a finished zero-shot job (refuses a running job, an arch mismatch, or a missing scope; accepts an incomplete one). `passes`, `counts`, `gaps`, `inconclusive`, `errors`, `architecture_complete`, `reasons`; `variants` on request | Available |
-| `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
+| `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file, also for a verified freeze that is not the one the build issued; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
 | `kintsugi_challenge_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
 | `kintsugi_evaluation_methodology` | `methodology?`, `methodology_overrides?`, `bench_help?` | The effective methodology (document, sha256, source, overridden values, known steps and settings) without planning; refuses what the plan would refuse | Available |
 | `kintsugi_evaluation_plan` | `job_id`, `methodology?`, `methodology_overrides?`, `bench_help?`, `dataset?`, `acknowledge?`, `gates?` | Publishes `evaluation/plan.json` once and returns `plan_sha256` and the methodology's source and overridden values; refuses an incomplete methodology, an unknown step, setting or field, a template that does not bind its step, invalid setting values, unknown or formatted placeholders, a command the bench would not read as the settings say, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
@@ -2678,7 +2715,8 @@ synchronously, which takes minutes on gfx1201.
   kernel that cannot launch is a TensileLite selection matter to raise there, not one for
   Kintsugi to work around.
 - **Independent samples.** Held-out results influence stopping. The final test runs once after
-  selection. `kintsugi_challenge_sizes` draws a separate set per freeze. Jobs with a library whose
+  selection. `kintsugi_challenge_sizes` draws after freeze verification: the architecture and the library list
+  determine the seed, and identical inputs and draw settings reproduce the sizes. Jobs with a library whose
   synthesis sizes are not on record, including older jobs and a worker that died without a record,
   get no challenge set. Residual holes are diagnostic observations and contribute no independent
   cases.
@@ -2766,11 +2804,14 @@ synchronously, which takes minutes on gfx1201.
 - **Library-free** is enforced by a Python audit hook. Native code is checked only by an external strace
   (reviewed by `attest`, which the operator must run), and there is no sandbox. `chmod a-w` is not
   tamper-proof: the owner can undo it, and the hashes are what verify.
-- **Pre-registration rests on the receipt.** The plan, the ingests and the results live in the job
-  directory, which its owner can rewrite. A plan edited in place is refused because it no longer
-  re-derives, and results recorded under one plan are refused under another. Deleting the plan and
-  every ingest and planning again cannot be detected from the files alone: only the `plan_sha256`
-  kept outside the job directory shows it. The server remembers the receipts it issued for the
+- **Pre-registration rests on the receipt.** The plan, its retained receipt, the ingests and the
+  results live in the job directory, which its owner can rewrite. A plan edited in place is refused
+  because it no longer re-derives or is not the one its retained receipt names, a deleted plan is
+  not issued again while that receipt is there, and results recorded under one plan are refused
+  under another. Deleting the plan, its receipt and every ingest and planning again cannot be
+  detected from the files alone: only the `plan_sha256` kept outside the job directory shows it,
+  and only an `ingest_sha256` kept there shows a rewritten history. The server remembers the freeze
+  digest of each build, the first plan receipt of each job and the ingest it last recorded for the
   session.
 - **The MCP cannot run the GPU steps.** It plans them from the methodology and checks their
   results; `flags_validated` is false without a `--help` capture of the bench that will run (§8,

@@ -26,7 +26,11 @@ an Origami library the runtime launches the admitted kernel Origami ranks fastes
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
+
+from . import budget as budget_module
 
 
 def coverage(E, members):
@@ -73,14 +77,30 @@ def minimum_cover(E, floor, time_limit=60.0):
     count = A.shape[1]
     c = np.ones(count)
     constraint = LinearConstraint(A, lb=np.ones(A.shape[0]), ub=np.inf)
-    lp = milp(c, constraints=[constraint], bounds=Bounds(0, 1), integrality=np.zeros(count))
-    ip = milp(
-        c,
-        constraints=[constraint],
-        bounds=Bounds(0, 1),
-        integrality=np.ones(count),
-        options={"time_limit": time_limit},
-    )
+    # One solver thread, like the math libraries of the process (budget.limit_threads): left
+    # alone, HiGHS starts a thread for every other CPU of the machine.
+    threads = {"threads": budget_module.THREADS}
+    with warnings.catch_warnings():
+        # SciPy passes the option on to HiGHS and warns that it does not know it.
+        warnings.filterwarnings(
+            "ignore",
+            message=r"Unrecognized options detected: \{'threads'\}",
+            category=RuntimeWarning,
+        )
+        lp = milp(
+            c,
+            constraints=[constraint],
+            bounds=Bounds(0, 1),
+            integrality=np.zeros(count),
+            options=dict(threads),
+        )
+        ip = milp(
+            c,
+            constraints=[constraint],
+            bounds=Bounds(0, 1),
+            integrality=np.ones(count),
+            options={"time_limit": time_limit, **threads},
+        )
     result = {
         "floor": floor,
         "sizes": int(A.shape[0]),
