@@ -775,7 +775,10 @@ def test_a_registered_dataset_is_disclosed_by_counts_only(tmp_path, monkeypatch)
     }
     assert found["outside_both"] == 2
     text = (out / "evaluation/plan.json").read_text()
-    assert "SENTINEL" not in text and "224" not in text.split('"dataset"')[1]
+    shown = text.split('"dataset"')[1]
+    for own in (plan["dataset"]["path"], plan["dataset"]["sha256"]):
+        shown = shown.replace(own, "")  # the file's path and digest can hold any digits
+    assert "SENTINEL" not in text and "224" not in shown
     assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
     # the disclosure is part of the plan that was issued: the plan still holds
     check = evaluation.freeze_module.verify(out)
