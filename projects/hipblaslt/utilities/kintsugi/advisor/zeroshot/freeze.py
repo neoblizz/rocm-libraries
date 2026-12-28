@@ -5,20 +5,24 @@
 
 ``freeze`` first reconciles every published library with what its worker validated: the bytes
 on disk have the sha256 the loader accepted, the worker record and its audit exist, and the
-record's kernel list is the file's. It then writes ``libraries.sha256`` (each published logic
-file), ``freeze.json`` (the list digest, the sha256 of the job record, the per-library records
-and audits, the gate's form rows, the published libraries with their solution UIDs,
-provenance, verdict, gate, time)
-and ``FROZEN`` (the sha256 of ``freeze.json``), and makes the frozen files and the library
-directories read-only in place. Read-only modes are a convenience: the owner can undo them, so
-``verify`` recomputes every hash and reports the first mismatch. The job root stays writable
-for ``evaluation/``, which is outside the frozen set.
+record's kernel list is the file's. Every logic file, worker record and audit must also have
+the sha256 its worker returned to the build (the job's ``written``), and the job record the
+sha256 of the bytes the build wrote, so a file edited after it was written is not sealed. Each
+file is read once: what is parsed is what is hashed. It then writes ``libraries.sha256`` (each
+published logic file), ``freeze.json`` (the list digest, the sha256 of the job record, the
+per-library records and audits, the gate's form rows, the published libraries with their
+solution UIDs, provenance, verdict, gate, time) and ``FROZEN`` (the sha256 of ``freeze.json``),
+and makes the frozen files and the library directories read-only in place. Read-only modes are
+a convenience: the owner can undo them, so ``verify`` recomputes every hash and reports the
+first mismatch. The job root stays writable for ``evaluation/``, which is outside the frozen
+set.
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime
+import hashlib
 import json
 import stat
 import sys
@@ -55,10 +59,22 @@ def _logic_files(root):
     return sorted(found)
 
 
-def _records(root):
-    """Per-library records, worker audits and the gate's form rows: ``{relative path: sha256}``."""
+def _digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _record_names(root):
+    """The per-library records, the worker audits and the gate's form rows under ``root``, by
+    the name each has there. ValueError for one reached through a symbolic link: it would
+    stand for another file."""
+    names = []
     paths = [*root.glob("*/record_*.json"), *root.glob("audit/*.json"), *root.glob(FORMS)]
-    return {_relative(p, root): _sha(p) for p in sorted(paths)}
+    for path in sorted(paths):
+        name = path.relative_to(root).as_posix()
+        if path.resolve() != path:
+            raise ValueError(f"{name}: a symbolic link, not a file a worker wrote")
+        names.append(name)
+    return names
 
 
 def is_uid(value):
@@ -68,11 +84,15 @@ def is_uid(value):
 
 def _solution_uids(path):
     """The SolutionUID of every solution a logic file holds, in file order."""
+    return _solutions_in(Path(path).read_bytes())
+
+
+def _solutions_in(data):
+    """The SolutionUID of every solution the bytes of a logic file hold, in file order."""
     import yaml
 
     loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-    with open(path, "rb") as handle:
-        library = yaml.load(handle, Loader=loader)  # nosec B506 - a safe loader either way
+    library = yaml.load(data, Loader=loader)  # nosec B506 - a safe loader either way
     solutions = library.get("Solutions") if isinstance(library, dict) else None
     if not isinstance(solutions, list):
         raise ValueError("no Solutions list")
@@ -81,7 +101,8 @@ def _solution_uids(path):
 
 def _reconcile(root, row):
     """The published library of a job row, checked against the worker's record, its audit and
-    the bytes on disk. FreezeError names the first thing that does not agree."""
+    the bytes on disk, with the sha256 of each. Every file is read once, so the entry describes
+    the bytes those hashes are of. FreezeError names the first thing that does not agree."""
     name = f"{row.get('type')} {row.get('layout')}"
     path = Path(row["logic_file"]).resolve()
     if not path.is_relative_to(root) or not path.is_file():
@@ -89,12 +110,15 @@ def _reconcile(root, row):
     record_path = path.parent / f"record_{row.get('layout')}.json"
     audit_path = root / "audit" / f"{path.parent.name}_{row.get('layout')}.json"
     try:
-        record = json.loads(record_path.read_text())
-        audit = json.loads(audit_path.read_text())
-        in_file = _solution_uids(path)
+        logic_bytes, record_bytes, audit_bytes = (
+            found.read_bytes() for found in (path, record_path, audit_path)
+        )
+        record = json.loads(record_bytes)
+        audit = json.loads(audit_bytes)
+        in_file = _solutions_in(logic_bytes)
     except (OSError, ValueError, TypeError) as error:
         raise FreezeError(f"{name}: unreadable record, audit or logic file: {error}") from None
-    sha = _sha(path)
+    sha = _digest(logic_bytes)
     uids = [kernel.get("solution_uid") for kernel in record.get("kernels") or []]
     checks = (
         (record.get("type") == row.get("type") and record.get("layout") == row.get("layout"))
@@ -123,9 +147,24 @@ def _reconcile(root, row):
         "file": _relative(path, root),
         "sha256": sha,
         "record": _relative(record_path, root),
+        "record_sha256": _digest(record_bytes),
         "audit": _relative(audit_path, root),
+        "audit_sha256": _digest(audit_bytes),
         "solution_uids": uids,
     }
+
+
+def _as_written(written, sealing):
+    """FreezeError unless ``sealing`` (``{relative path: sha256}`` of the logic files, worker
+    records and audits about to be frozen) is exactly what the job's workers reported writing."""
+    written = written if isinstance(written, dict) else {}
+    for name in sorted(written.keys() | sealing.keys()):
+        if name not in written:
+            raise FreezeError(f"{name}: no worker of the job reported writing it")
+        if name not in sealing:
+            raise FreezeError(f"{name}: its worker reported writing it, but it is not in the job")
+        if sealing[name] != written[name]:
+            raise FreezeError(f"{name}: not the bytes its worker wrote")
 
 
 def _writable(path):
@@ -137,13 +176,17 @@ def _read_only(path):
     path.chmod(mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
 
 
-def freeze(out_dir, result):
+def freeze(out_dir, result, job_sha256=None):
     """Freeze the job in ``out_dir``; return ``{status, digest, list_digest, ...}``.
+    ``job_sha256``: the sha256 of the job record as the build serialized it; it is what is
+    sealed, so ``verify`` fails on a record that is not those bytes.
 
-    Raises FreezeError, freezing nothing, if the job is already frozen, has no job record, a
-    published file is outside the job, missing or not what its worker validated and recorded
-    (``_reconcile``), two rows publish one file, a logic file is not a published library, or
-    the gate's form rows are not the file it recorded.
+    Raises FreezeError, freezing nothing, if the job is already frozen, has no job record or
+    not the one the build wrote, a published file is outside the job, missing or not what its
+    worker validated and recorded (``_reconcile``), two rows publish one file, a logic file is
+    not a published library, a logic file, worker record or audit is not what
+    ``result["written"]`` holds (``_as_written``), or the gate's form rows are not the file it
+    recorded.
     """
     root = Path(out_dir).resolve()
     if (root / MARK).exists() or (root / RECORD).exists():
@@ -159,26 +202,39 @@ def freeze(out_dir, result):
     unlisted = sorted(set(_logic_files(root)) - set(published))
     if unlisted:
         raise FreezeError(f"logic files that are not published libraries: {', '.join(unlisted)}")
+    try:
+        records = {name: _sha(root / name) for name in _record_names(root)}
+    except ValueError as error:
+        raise FreezeError(str(error)) from None
+    for item in libraries:  # as hashed from the bytes that were parsed
+        records[item["record"]] = item["record_sha256"]
+        records[item["audit"]] = item["audit_sha256"]
+    gate = result.get("coverage") or {}
+    forms = gate.get("variants") or {}
+    # The build's own file: the hash about to be sealed is the one the gate recorded.
+    if (FORMS in records or forms.get("rows_file")) and (
+        forms.get("rows_file") != FORMS or records.get(FORMS) != forms.get("rows_sha256")
+    ):
+        raise FreezeError(
+            f"{forms.get('rows_file') or FORMS} is not the form rows the gate recorded"
+        )
+    sealing = {name: sha for name, sha in records.items() if name != FORMS}
+    sealing.update({item["file"]: item["sha256"] for item in libraries})
+    _as_written(result.get("written"), sealing)
+    if job_sha256 is None or _sha(root / JOB) != job_sha256:
+        raise FreezeError(f"{JOB} is not the record the build wrote")
     lines = "".join(
         f"{item['sha256']}  {item['file']}\n"
         for item in sorted(libraries, key=lambda item: item["file"])
     )
-    gate = result.get("coverage") or {}
-    forms = gate.get("variants") or {}
-    if forms.get("rows_file") and (
-        forms["rows_file"] != FORMS
-        or not (root / FORMS).is_file()
-        or _sha(root / FORMS) != forms.get("rows_sha256")
-    ):
-        raise FreezeError(f"{forms['rows_file']} is not the form rows the gate recorded")
     (root / LIST).write_text(lines)
     list_digest = _sha(root / LIST)
     document = {
         "schema": SCHEMA,
         "list_digest": list_digest,
         "libraries": len(published),
-        "job_record": {"file": JOB, "sha256": _sha(root / JOB)},
-        "records": _records(root),
+        "job_record": {"file": JOB, "sha256": job_sha256},
+        "records": records,
         "published": libraries,
         "arch": result.get("arch"),
         "scope": result.get("scope"),
@@ -206,26 +262,31 @@ def freeze(out_dir, result):
     }
 
 
-def verify(out_dir):
-    """``{status: verified | not frozen | mismatch, ...}``: every hash recomputed."""
+def verified(out_dir):
+    """``(check, files)``: the result of ``verify`` and, for a verified freeze, the bytes of the
+    job record and of every worker record and audit as they were hashed (``{relative name:
+    bytes}``). A reader that parses these reads what the freeze sealed, not a later file."""
     root = Path(out_dir).resolve()
     if not (root / MARK).is_file():
-        return {"status": "not frozen", "dir": str(root), "detail": f"no {MARK} in {root}"}
+        return {"status": "not frozen", "dir": str(root), "detail": f"no {MARK} in {root}"}, {}
 
     def mismatch(detail):
-        return {"status": "mismatch", "dir": str(root), "detail": detail}
+        return {"status": "mismatch", "dir": str(root), "detail": detail}, {}
 
+    files = {}
     try:
         digest = (root / MARK).read_text().strip()
-        if not (root / RECORD).is_file() or _sha(root / RECORD) != digest:
+        record_bytes = (root / RECORD).read_bytes() if (root / RECORD).is_file() else None
+        if record_bytes is None or _digest(record_bytes) != digest:
             return mismatch(f"{RECORD} does not match {MARK}")
-        document = json.loads((root / RECORD).read_text())
+        document = json.loads(record_bytes)
         if document.get("schema") != SCHEMA:
             return mismatch(f"unknown freeze schema {document.get('schema')!r}")
-        if _sha(root / LIST) != document["list_digest"]:
+        list_bytes = (root / LIST).read_bytes()
+        if _digest(list_bytes) != document["list_digest"]:
             return mismatch(f"{LIST} does not match its recorded digest")
         listed = {}
-        for line in (root / LIST).read_text().splitlines():
+        for line in list_bytes.decode().splitlines():
             sha, name = line.split("  ", 1)
             listed[name] = sha
         for name, sha in sorted(listed.items()):
@@ -238,13 +299,17 @@ def verify(out_dir):
         if added:
             return mismatch(f"{added[0]}: not in the frozen list")
         job = document["job_record"]
-        if _sha(root / job["file"]) != job["sha256"]:
+        files[job["file"]] = (root / job["file"]).read_bytes()
+        if _digest(files[job["file"]]) != job["sha256"]:
             return mismatch(f"{job['file']}: content changed")
-        now = _records(root)
+        names = _record_names(root)
         for name, sha in sorted(document["records"].items()):
-            if now.get(name) != sha:
-                return mismatch(f"{name}: {'missing' if name not in now else 'content changed'}")
-        extra = sorted(set(now) - set(document["records"]))
+            if name not in names:
+                return mismatch(f"{name}: missing")
+            files[name] = (root / name).read_bytes()
+            if _digest(files[name]) != sha:
+                return mismatch(f"{name}: content changed")
+        extra = sorted(set(names) - set(document["records"]))
         if extra:
             return mismatch(f"{extra[0]}: not in the frozen records")
         published = document["published"]
@@ -253,7 +318,7 @@ def verify(out_dir):
     except (OSError, ValueError, KeyError, TypeError) as error:
         return mismatch(f"{type(error).__name__}: {error}")
     writable = [name for name in [*listed, LIST, RECORD, MARK] if _writable(root / name)]
-    return {
+    check = {
         "status": "verified",
         "dir": str(root),
         "digest": digest,
@@ -264,6 +329,12 @@ def verify(out_dir):
         "published": published,
         "read_only": {"checked": "reported only; hashes are what verify", "writable": writable},
     }
+    return check, files
+
+
+def verify(out_dir):
+    """``{status: verified | not frozen | mismatch, ...}``: every hash recomputed."""
+    return verified(out_dir)[0]
 
 
 def main(argv=None):

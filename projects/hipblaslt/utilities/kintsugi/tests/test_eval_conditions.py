@@ -103,7 +103,10 @@ def test_the_plan_times_every_planned_condition(tmp_path, monkeypatch):
     assert planned == document["conditions"]["counts"]["planned"] > 0
     by_case = {}
     for entry in timing:
-        by_case.setdefault(entry["case"], {})[entry["side"]] = entry["options"]
+        # The two sides of a case differ in the library directory of their side only.
+        library = f"--lib libs/{entry['side']} "
+        assert library in entry["options"]
+        by_case.setdefault(entry["case"], {})[entry["side"]] = entry["options"].replace(library, "")
     assert all(set(sides) == {"zero-shot", "baseline"} for sides in by_case.values())
     assert all(sides["zero-shot"] == sides["baseline"] for sides in by_case.values())
     beta = next(e for e in timing if e["condition"] == "beta")
@@ -291,10 +294,8 @@ def test_a_base_command_may_state_the_client_defaults(tmp_path, monkeypatch):
             "setting request_capture: status must be",
         ),
         (
-            {
-                "steps__library_load_proof__command": "fakebench load --lib {library_dir} {condition}"
-            },
-            "placeholders with no value in this step ['condition']",
+            {"steps__library_load_proof__command": "fakebench load --all {condition}"},
+            "placeholders with no value in this step, which runs once for the job ['condition']",
         ),
         (
             {"conditions__beta__arguments": "--beta {lda} --c_equal_d"},

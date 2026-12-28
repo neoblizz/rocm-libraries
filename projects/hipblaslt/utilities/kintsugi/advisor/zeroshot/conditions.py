@@ -369,7 +369,9 @@ def bench_options():
                 default = _literal(entry[default.end() : close])
             out[name.group(1)] = {
                 "line": _line(text, position),
-                "flag": "bool_switch" in bare or not re.search(r"\bvalue(Vec)?\s*<", bare),
+                # The client's parser reads value<bool> as a switch (bool_switch is its alias).
+                "flag": bool(re.search(r"\bbool_switch\b|\bvalue\s*<\s*bool\s*>", bare))
+                or not re.search(r"\bvalue(Vec)?\s*<", bare),
                 "default": default,
                 "help": "".join(re.findall(r'"((?:\\.|[^"\\])*)"', entry)[1:]),
             }
