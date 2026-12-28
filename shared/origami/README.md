@@ -149,7 +149,14 @@ and its launch policy (`uniform_summation_order`, `num_cus`,
 kernel of `origami::rank_configs`' order that the caller admits.
 `selection_refusals` names, per kernel and problem, the reason the host's
 uniform-summation-order filter would drop the kernel, from Origami's launch
-model; a name that starts with `?` needs a value only the host has. Mixed
+model; a name that starts with `?` needs a value only the host has.
+Type ids are TensileLite's (`rocisa/include/enum.hpp`, found under
+`ORIGAMI_TENSILELITE_ROCISA_DIR`), joined to Origami's types by name:
+`data_types()` lists them, the 4- and 6-bit types included, and an id with no
+Origami type is refused by name, in whichever type field it appears.
+`MXBlockA` and `MXBlockB` of the problem type are the problem's MX block
+sizes; `rank_inputs` returns every field a ranking is given. The analytical
+backend ranks sub-byte operands; Formocast refuses them. Mixed
 FP8/BF8 types are split into operand types before scoring. Unknown
 occupancy uses the host's floor of one. For YAML without assembly-derived
 loop clocks, the simulator input uses `gemm::compute_mt_compute_latency`;

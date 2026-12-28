@@ -209,6 +209,48 @@ TEST_CASE("Edit delta: gfx942 TF32 matrix instructions are the ISA's", "[edit_de
   CHECK(hardware.get_mi_latency(16, 16, 8, data_type_t::XFloat32) == 16 / hardware.parallel_mi_cu);
 }
 
+TEST_CASE("Edit delta: 4- and 6-bit operands are scored where Origami lists their instruction",
+          "[edit_delta]") {
+  using arch_t = hardware_t::architecture_t;
+  const auto gfx950 =
+      hardware_t::get_hardware_for_arch(arch_t::gfx950, 256, 163840, 524288, 4194304, 2400000);
+  auto base                          = make_config(64, 64, 128, 16, 16, 128, false, 4, 2, 0, 0, 0);
+  base.tensile().global_split_u      = 1;
+  base.tensile().global_accumulation = 0;
+  base.tensile().wavefront_size      = 64;
+  base.tensile().wave_num            = 4;
+  base.tensile().wave_group_m        = 2;
+  base.tensile().wave_group_n        = 2;
+  base.tensile().depth_u             = 128;
+  auto deeper                        = base;
+  deeper.mt.k = deeper.tensile().depth_u = 256;
+  for (auto [a, b] : {std::pair{data_type_t::Float4, data_type_t::Float8},
+                      std::pair{data_type_t::Float8, data_type_t::Float4},
+                      std::pair{data_type_t::Float6, data_type_t::BFloat6},
+                      std::pair{data_type_t::BFloat6, data_type_t::Float6}}) {
+    CAPTURE(datatype_to_string(a), datatype_to_string(b));
+    auto narrow    = make_problem(4096, 4096, 4096, transpose_t::T, transpose_t::N, 1, 32);
+    narrow.a_dtype = narrow.mi_dtype = a;
+    narrow.b_dtype                   = b;
+    narrow.c_dtype = narrow.d_dtype = data_type_t::Float;
+    const auto scored               = score_kernels(narrow, gfx950, base, deeper);
+    CAPTURE(scored.detail);
+    CHECK(scored.status == status_t::ok);
+    CHECK(scored.base_us > 0);
+    // Formocast sizes operands in whole bytes, so it refuses rather than truncates.
+    const auto simulated = score_kernels(narrow, gfx950, base, deeper, "formocast");
+    CHECK(simulated.status == status_t::unsupported);
+    CHECK(simulated.detail.find("whole-byte types") != std::string::npos);
+    // The same types on an architecture without the instruction are refused as such.
+    const auto refused = score_kernels(narrow, hardware, base, deeper);
+    CHECK(refused.status == status_t::unsupported);
+    CHECK(refused.detail == "unsupported matrix instruction");
+  }
+  auto untyped    = make_problem(4096, 4096, 4096);
+  untyped.b_dtype = data_type_t::None;
+  CHECK(score_kernels(untyped, gfx950, base, deeper).detail == "unsupported data type");
+}
+
 TEST_CASE("Edit delta: never omit the cost of an unmodeled reduction", "[edit_delta]") {
   for (int method : {0, 1, 4}) {
     auto split                          = incumbent();

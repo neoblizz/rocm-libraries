@@ -18,6 +18,7 @@
 #include "origami/simulator/tensilelite/formocast_simulator.hpp"
 #include "origami/streamk.hpp"
 #include "reference_devices.hpp"
+#include "rocisa/include/enum.hpp"
 
 namespace nb = nanobind;
 
@@ -323,31 +324,98 @@ int field(const nb::dict& source, const char* name, int fallback = 0) {
   return source.contains(name) ? nb::cast<int>(source[name]) : fallback;
 }
 
-data_type_t dtype(int id, bool operand_b = false) {
-  switch (id) {
-    case 0: return data_type_t::Float;
-    case 1: return data_type_t::Double;
-    case 4: return data_type_t::Half;
-    case 6: return data_type_t::Int32;
-    case 7: return data_type_t::BFloat16;
-    case 8: return data_type_t::Int8;
-    case 10: return data_type_t::XFloat32;
-    case 11: return data_type_t::Float8_fnuz;
-    case 12: return data_type_t::BFloat8_fnuz;
-    case 13: return operand_b ? data_type_t::BFloat8_fnuz : data_type_t::Float8_fnuz;
-    case 14: return operand_b ? data_type_t::Float8_fnuz : data_type_t::BFloat8_fnuz;
-    case 15: return data_type_t::Float8;
-    case 16: return data_type_t::BFloat8;
-    case 17: return operand_b ? data_type_t::BFloat8 : data_type_t::Float8;
-    case 18: return operand_b ? data_type_t::Float8 : data_type_t::BFloat8;
-    default: return data_type_t::None;
+// TensileLite's type table (rocisa::DataType) joined to Origami's (data_type_t) by name: the
+// two enums name a type alike, and nothing here lists a type or an id by hand.
+data_type_t origami_named(const std::string& name) {
+  for (int index = 0; index < static_cast<int>(data_type_t::Count); ++index)
+    if (datatype_to_string(static_cast<data_type_t>(index)) == name)
+      return static_cast<data_type_t>(index);
+  return data_type_t::None;
+}
+
+struct type_row_t {
+  int id;
+  std::string name;
+  data_type_t direct    = data_type_t::None;  // the Origami type of the same name
+  data_type_t operand_a = data_type_t::None;  // as the type of A, C, D or the instruction
+  data_type_t operand_b = data_type_t::None;  // as the type of B
+};
+
+// A mixed type names operand A's type, then B's ("Float8BFloat8", with a shared "_fnuz").
+bool split_mixed(const std::string& name, data_type_t& first, data_type_t& second) {
+  const std::string suffix = "_fnuz";
+  const bool tagged        = name.size() > suffix.size() &&
+                      name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0;
+  const std::string stem = tagged ? name.substr(0, name.size() - suffix.size()) : name;
+  for (size_t cut = 1; cut < stem.size(); ++cut) {
+    first  = origami_named(stem.substr(0, cut) + (tagged ? suffix : ""));
+    second = origami_named(stem.substr(cut) + (tagged ? suffix : ""));
+    if (first != data_type_t::None && second != data_type_t::None) return true;
   }
+  return false;
+}
+
+const std::vector<type_row_t>& type_table() {
+  static const std::vector<type_row_t> table = [] {
+    std::vector<type_row_t> rows;
+    for (int id = 0; id < static_cast<int>(rocisa::DataType::Count); ++id) {
+      type_row_t row{id, rocisa::toString(static_cast<rocisa::DataType>(id))};
+      row.direct    = origami_named(row.name);
+      row.operand_a = row.operand_b = row.direct;
+      data_type_t first, second;
+      if (split_mixed(row.name, first, second)) {
+        row.operand_a = first;
+        row.operand_b = second;
+      }
+      rows.push_back(row);
+    }
+    return rows;
+  }();
+  return table;
+}
+
+// The Origami type of a TensileLite type id. An id outside TensileLite's table, or a type
+// Origami has no counterpart of (a scale type), is an error that names it.
+data_type_t dtype(int id, bool operand_b = false) {
+  const auto& table = type_table();
+  if (id < 0 || id >= static_cast<int>(table.size())) {
+    const std::string message =
+        "unsupported data type: TensileLite's type table has no id " + std::to_string(id);
+    throw nb::value_error(message.c_str());
+  }
+  const auto found = operand_b ? table[id].operand_b : table[id].operand_a;
+  if (found == data_type_t::None) {
+    const std::string message = "unsupported data type: Origami has no type for TensileLite's " +
+                                table[id].name + " (id " + std::to_string(id) + ")";
+    throw nb::value_error(message.c_str());
+  }
+  return found;
+}
+
+nb::list data_types() {
+  nb::list rows;
+  auto named = [](data_type_t type) {
+    return type == data_type_t::None ? nb::none() : nb::cast(datatype_to_string(type));
+  };
+  for (const auto& row : type_table()) {
+    nb::dict item;
+    item["id"]        = row.id;
+    item["name"]      = row.name;
+    item["bytes"]     = rocisa::dataTypeToBytes(static_cast<rocisa::DataType>(row.id));
+    item["origami"]   = named(row.direct);
+    item["operand_a"] = named(row.operand_a);
+    item["operand_b"] = named(row.operand_b);
+    item["bits"] =
+        row.operand_a == data_type_t::None ? nb::none() : nb::cast(datatype_to_bits(row.operand_a));
+    rows.append(item);
+  }
+  return rows;
 }
 
 // The TensileLite type id the binding reads as an Origami type, or -1.
 int type_id(data_type_t type) {
-  for (int id = 0; id < 64; ++id)
-    if (dtype(id) == type) return id;
+  for (const auto& row : type_table())
+    if (row.operand_a == type) return row.id;
   return -1;
 }
 
@@ -378,7 +446,41 @@ nb::dict instructions(const std::string& arch, nb::handle device) {
   return result;
 }
 
+// Every type field of a problem type holds an id of TensileLite's table, whether or not a
+// ranking reads the field: a mistyped scale or storage type is refused, not ignored.
+void check_type_ids(const nb::dict& type) {
+  const int count = static_cast<int>(type_table().size());
+  for (auto [key, value] : type) {
+    const auto name = nb::cast<std::string>(key);
+    if (name.find("DataType") == std::string::npos && name != "F32XdlMathOp") continue;
+    if (value.is_none()) continue;
+    int id = -1;
+    if (!nb::isinstance<nb::int_>(value) || !nb::try_cast<int>(value, id) || id < 0 ||
+        id >= count) {
+      const std::string message = "unsupported data type: " + name +
+                                  " is not an id of TensileLite's type table (" +
+                                  nb::cast<std::string>(nb::repr(value)) + ")";
+      throw nb::value_error(message.c_str());
+    }
+  }
+}
+
+// An MX block size along K: a non-negative integer. TensileLite's tile form is normalized by
+// its own normalizeMXBlockTile before a problem type reaches the scorer.
+size_t mx_block(const nb::dict& type, const char* name) {
+  if (!type.contains(name) || type[name].is_none()) return 0;
+  int block = -1;
+  if (!nb::isinstance<nb::int_>(type[name]) || !nb::try_cast<int>(type[name], block) || block < 0) {
+    const std::string message = std::string("invalid ") + name +
+                                ": expected a block size along K, not " +
+                                nb::cast<std::string>(nb::repr(type[name]));
+    throw nb::value_error(message.c_str());
+  }
+  return static_cast<size_t>(block);
+}
+
 problem_t make_problem(const nb::dict& shape, const nb::dict& type) {
+  check_type_ids(type);
   problem_t problem;
   problem.size = {
       nb::cast<size_t>(shape["m"]), nb::cast<size_t>(shape["n"]), nb::cast<size_t>(shape["k"])};
@@ -390,7 +492,10 @@ problem_t make_problem(const nb::dict& shape, const nb::dict& type) {
   problem.a_dtype     = dtype(field(type, "DataTypeA", mac));
   problem.b_dtype     = dtype(field(type, "DataTypeB", field(type, "MacDataTypeB", input)), true);
   problem.c_dtype = problem.d_dtype = dtype(field(type, "DestDataType", input));
-  problem.mi_dtype                  = dtype(field(type, "F32XdlMathOp") == 10 ? 10 : mac);
+  const int tf32                    = type_id(data_type_t::XFloat32);
+  problem.mi_dtype                  = dtype(field(type, "F32XdlMathOp") == tf32 ? tf32 : mac);
+  problem.a_mx_block_size           = mx_block(type, "MXBlockA");
+  problem.b_mx_block_size           = mx_block(type, "MXBlockB");
   return problem;
 }
 
@@ -977,6 +1082,102 @@ nb::list selection_refusals(nb::handle profile,
   return out;
 }
 
+// What the ranking of one kernel at one size is given: every field of the problem and of the
+// config, by Origami's own names. A test compares them with the fields the runtime fills
+// (TensileLite's PredictionLibrary.hpp and UtilsOrigami.hpp), one by one.
+nb::dict rank_inputs(nb::handle target,
+                     const nb::dict& type,
+                     const nb::dict& solution,
+                     const nb::dict& shape) {
+  const auto resolved = resolve(target);
+  const auto p        = make_rank_problem(shape, type, resolved);
+  const auto c        = make_runtime_config(solution);
+  auto triple         = [](const dim3_t& value) {
+    nb::list out;
+    out.append(value.m);
+    out.append(value.n);
+    out.append(value.k);
+    return out;
+  };
+  auto layout = [](transpose_t value) { return value == transpose_t::T ? "T" : "N"; };
+  // An unbounded workspace is the runtime's "no limit": reported as None.
+  auto bytes = [](size_t value) {
+    return value == std::numeric_limits<size_t>::max() ? nb::none() : nb::cast(value);
+  };
+  nb::dict problem;
+  problem["size"]                    = triple(p.size);
+  problem["batch"]                   = p.batch;
+  problem["num_cus"]                 = p.num_cus;
+  problem["contention_unknown"]      = p.contention_unknown;
+  problem["a_transpose"]             = layout(p.a_transpose);
+  problem["b_transpose"]             = layout(p.b_transpose);
+  problem["a_dtype"]                 = datatype_to_string(p.a_dtype);
+  problem["b_dtype"]                 = datatype_to_string(p.b_dtype);
+  problem["c_dtype"]                 = datatype_to_string(p.c_dtype);
+  problem["d_dtype"]                 = datatype_to_string(p.d_dtype);
+  problem["mi_dtype"]                = datatype_to_string(p.mi_dtype);
+  problem["a_mx_block_size"]         = p.a_mx_block_size;
+  problem["b_mx_block_size"]         = p.b_mx_block_size;
+  problem["uniform_summation_order"] = p.uniform_summation_order;
+  const auto& t                      = c.tensile();
+  nb::dict backend;
+  backend["local_split_u"]                 = t.local_split_u;
+  backend["direct_to_vgpr_a"]              = t.direct_to_vgpr_a;
+  backend["direct_to_vgpr_b"]              = t.direct_to_vgpr_b;
+  backend["direct_to_lds_a"]               = t.direct_to_lds_a;
+  backend["direct_to_lds_b"]               = t.direct_to_lds_b;
+  backend["wavefront_size"]                = t.wavefront_size;
+  backend["wave_group_m"]                  = t.wave_group_m;
+  backend["wave_group_n"]                  = t.wave_group_n;
+  backend["prefetch_global_read"]          = t.prefetch_global_read;
+  backend["buffer_load"]                   = t.buffer_load;
+  backend["buffer_store"]                  = t.buffer_store;
+  backend["workgroup_mapping_xcc"]         = t.workgroup_mapping_xcc;
+  backend["workgroup_mapping_xcc_group"]   = t.workgroup_mapping_xcc_group;
+  backend["one_lds_buffer"]                = t.one_lds_buffer;
+  backend["source_swap"]                   = t.source_swap;
+  backend["unroll_major_lds_a"]            = t.unroll_major_lds_a;
+  backend["unroll_major_lds_b"]            = t.unroll_major_lds_b;
+  backend["lds_transpose_read_a"]          = t.lds_transpose_read_a;
+  backend["lds_transpose_read_b"]          = t.lds_transpose_read_b;
+  backend["tdm_inst"]                      = t.tdm_inst;
+  backend["prefetch_gl2"]                  = t.prefetch_gl2;
+  backend["prefetch_local_read"]           = t.prefetch_local_read;
+  backend["half_plr"]                      = t.half_plr;
+  backend["multicast"]                     = t.multicast;
+  backend["adaptive_gemm"]                 = t.adaptive_gemm;
+  backend["temporal_hint_a"]               = t.temporal_hint_a;
+  backend["temporal_hint_b"]               = t.temporal_hint_b;
+  backend["temporal_hint_d"]               = t.temporal_hint_d;
+  backend["tdm_fuse"]                      = t.tdm_fuse;
+  backend["stream_k_per_tile_extra_iters"] = t.stream_k_per_tile_extra_iters;
+  nb::dict config;
+  config["mt"]                        = triple(c.mt);
+  config["mi"]                        = triple(c.mi);
+  config["hand_optimized_main_loop"]  = c.hand_optimized_main_loop;
+  config["subtile"]                   = c.subtile;
+  config["occupancy"]                 = c.occupancy;
+  config["workgroup_mapping"]         = c.workgroup_mapping;
+  config["cache_hints_a"]             = c.cache_hints_a;
+  config["cache_hints_b"]             = c.cache_hints_b;
+  config["cache_hints_d"]             = c.cache_hints_d;
+  config["workspace_size"]            = bytes(c.workspace_size);
+  config["workspace_size_per_elem_c"] = bytes(c.workspace_size_per_elem_c);
+  config["stream_k"]                  = c.stream_k;
+  config["index"]                     = c.index;
+  config["grvw_a"]                    = c.grvw_a;
+  config["grvw_b"]                    = c.grvw_b;
+  config["gwvw_d"]                    = c.gwvw_d;
+  config["vector_width_a"]            = c.vector_width_a;
+  config["vector_width_b"]            = c.vector_width_b;
+  config["cluster_dim"]               = triple(c.cluster_dim);
+  config["backend"]                   = backend;
+  nb::dict output;
+  output["problem"] = problem;
+  output["config"]  = config;
+  return output;
+}
+
 }  // namespace
 
 NB_MODULE(_origami_edit_delta, module) {
@@ -998,6 +1199,7 @@ NB_MODULE(_origami_edit_delta, module) {
   });
   module.def("reference_devices", &reference_devices);
   module.def("profile", &rank_profile, "arch"_a, "device"_a = nb::none(), "policy"_a = nb::none());
+  module.def("data_types", &data_types);
   module.def("rank_latency", &rank_latency);
   module.def("rank_order", &rank_order);
   module.def("rank_picks", &rank_picks);
@@ -1007,7 +1209,8 @@ NB_MODULE(_origami_edit_delta, module) {
     for (const char* token : selection_tokens) tokens.append(token);
     return tokens;
   });
-  module.attr("RANK_PARITY") = 4;
+  module.def("rank_inputs", &rank_inputs);
+  module.attr("RANK_PARITY") = 5;
   module.def("score",
              &score_edit,
              "name"_a,
