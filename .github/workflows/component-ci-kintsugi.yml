@@ -83,8 +83,9 @@ jobs:
         with:
           amdgpu_family: gfx94X-dcgpu
 
-      # rocisa is built from this checkout into a fresh environment, with the
-      # compiler settings of the pip-install-test action that the rocISA lane uses.
+      # TensileLite's requirements as its tox environments install them, plus SciPy
+      # for the zero-shot tests. rocisa is built from this checkout with the compiler
+      # settings of the pip-install-test action that the rocISA lane uses.
       - name: Install rocisa and the test dependencies
         env:
           CXX: ${{ env.ROCM_PATH }}/lib/llvm/bin/amdclang++
@@ -96,7 +97,7 @@ jobs:
           VENV_DIR=$(mktemp -d)
           python3 -m venv "$VENV_DIR"
           source "$VENV_DIR/bin/activate"
-          pip install -r tensilelite/requirements.txt pytest scipy
+          pip install -r tensilelite/requirements.txt -r tensilelite/requirements-test.txt scipy
           pip install tensilelite/rocisa
           echo "VENV_DIR=$VENV_DIR" >> "$GITHUB_ENV"
 
