@@ -226,9 +226,9 @@ def each(workers, function, calls, setup=None, args=()):
         return [pool.result(future) for future in futures]
 
 
-def matrix_rows(arch, workers, progress=None):
+def matrix_rows(arch, workers, scorer, progress=None):
     """``coverage``'s matrix rows of ``arch`` after its preflight, probed in ``workers``
-    processes.
+    processes. ``scorer`` is the preflight's scorer answer, handed to each of them.
 
     At most ``workers`` probes are out at once. A type's other layouts go out as soon as its
     NN verdict is in, ahead of the NN probes not yet started; a layout-independent verdict
@@ -241,8 +241,7 @@ def matrix_rows(arch, workers, progress=None):
     left = dict.fromkeys(labels, 1)  # probes of the label not yet answered
     ready = collections.deque((label, "NN", None) for label in labels)
     running, finished = {}, 0
-    setup = (arch, coverage._SCORER.get(arch))
-    with Probes(workers, adopt_preflight, setup) as pool:
+    with Probes(workers, adopt_preflight, (arch, scorer)) as pool:
         while ready or running:
             while ready and len(running) < workers:
                 label, layout, nn = ready.popleft()

@@ -910,7 +910,7 @@ def _compute_matrix(arch, progress, workers=1):
     if workers and workers > 1:
         from . import discovery
 
-        return discovery.matrix_rows(arch, workers, progress)
+        return discovery.matrix_rows(arch, workers, _SCORER.get(arch), progress)
     rows = []
     for label in candidates():
         if progress:
@@ -1360,4 +1360,8 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Run the importable module, not this copy of it: discovery and its probe processes use
+    # that one, and its preflight answer and error types must be the ones they see.
+    from kintsugi.advisor.zeroshot import coverage as importable
+
+    sys.exit(importable.main())

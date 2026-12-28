@@ -9,6 +9,7 @@ import contextlib
 import json
 import multiprocessing
 import os
+import runpy
 import threading
 import time
 
@@ -484,6 +485,17 @@ def test_cancelling_stops_the_probe_processes(stubbed, monkeypatch):
     pids = {entry["pid"] for entry in entries(stubbed)}
     assert len(pids) >= 2 and gone(pids)
     assert multiprocessing.active_children() == [] and coverage._MATRIX == {}
+
+
+@pytest.mark.filterwarnings("ignore:.*found in sys.modules:RuntimeWarning")
+def test_the_coverage_cli_runs_the_importable_module(monkeypatch):
+    """As ``__main__`` the module is a second copy: its preflight answer and its CoverageError
+    would not be the ones discovery and the probe processes use."""
+    calls = []
+    monkeypatch.setattr(coverage, "main", lambda argv=None: calls.append(argv) or 0)
+    with pytest.raises(SystemExit) as stop:
+        runpy.run_module("kintsugi.advisor.zeroshot.coverage", run_name="__main__")
+    assert stop.value.code == 0 and calls == [None]
 
 
 def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
