@@ -21,13 +21,14 @@ ARCH = "gfx1201"
     "label, layout, mode", [("f16->f16/f32", "NN", "mi"), ("f32->f32/f32", "NN", "mac")]
 )
 def test_certificates_do_not_depend_on_order_session_or_process(label, layout, mode):
-    from kintsugi.advisor.zeroshot.oracle import ToolError
+    from kintsugi.advisor.zeroshot.oracle import Oracle, ToolError
 
     problem = cases.problem(label, layout)
     try:
-        shape = cases.instruction(ARCH, label, layout) if mode == "mi" else None
+        Oracle(ARCH, problem)  # the toolchain probe every oracle of either mode starts with
     except ToolError as error:
         pytest.skip(f"no ROCm toolchain for {ARCH}: {error}")
+    shape = cases.instruction(ARCH, label, layout) if mode == "mi" else None
     assert mode == "mac" or shape is not None
     params = cases.candidates(shape, 12)
     reference = cases.derive(ARCH, problem, params)

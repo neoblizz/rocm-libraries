@@ -1,34 +1,32 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Real spawned processes and a stub generator, to test that results do not depend on how many
-processes produced them.
+"""A zero-shot job in real spawned processes with a stub generator, and the comparison of two
+such jobs.
 
-- ``StubOracle``: ``oracle.Oracle`` with TensileLite replaced by fixed rules on the parameters.
-  It keeps ``Oracle.derive_many``, so code behind that call runs as it would in synthesis.
-- ``synthesize``: a small synthesis with the signature of ``synth.synthesize`` that derives
-  through ``StubOracle.derive_many`` in batches with duplicate requests, refusals before and
-  during code generation, and candidates that tie on the certificate digest and on the score.
-- ``worker``: the driver's worker with that synthesis, for a spawned pool process.
-- ``install``: ``driver.build_all`` with a real spawn-context pool, the stub worker, and the
-  matrix, gate and provenance of ``zeroshot_fakes``.
-- ``comparable``: what must be identical between two runs of one request (the plan's list),
-  after checking that every record's solution UIDs are the ones its logic file holds.
+Use ``install`` then ``build``; compare runs with ``comparable``. The stub runs in spawned
+processes, so tests steer it through the environment, which they inherit:
 
-Failures are injected per library through ``FAILURES_ENV`` (``"label layout=die"`` ends the
-process, ``=raise`` raises), which spawned processes inherit. Every function is importable by a
-spawned process.
+- ``FAILURES_ENV``: ``"label layout=how"`` items joined by ``;``. ``raise`` and ``die`` fail
+  the library's worker before it publishes, ``die-published`` ends it right after it
+  published, ``derive-raise`` and ``derive-die`` fail one derivation of the library.
+- ``HELPERS_ENV``: the number of processes that derive beside each library's worker. With
+  helpers, a failing derivation fails in a helper process, not in the worker.
+
+Everything here must stay importable by a spawned process.
 """
 
 import contextlib
 import hashlib
 import json
+import multiprocessing
 import os
 import random
 import re
 import time
 import types
 from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 from kintsugi.advisor import library as advisor_library
@@ -42,12 +40,17 @@ from . import zeroshot_fakes
 ARCH = "gfx1201"
 REAL_WORKER = driver._worker
 FAILURES_ENV = "KINTSUGI_TEST_STUB_FAILURES"
+HELPERS_ENV = "KINTSUGI_TEST_STUB_HELPERS"
 REFUSE_ALL = "refused"  # a label whose every candidate the stub refuses
-DIE, RAISE = 97, 98  # values of ``a`` that end the deriving process, or raise
+DIE, RAISE = 97, 98  # values of ``a`` that end the deriving process, or raise in it
 DELAY_S = 0.002
 # The first library waits for the last one, so that with enough workers it finishes after it.
 WAITS = {("a", "NN"): ("b", "TT")}
 WAIT_S = 3.0
+
+
+class HelperDied(RuntimeError):
+    """A process deriving for a library ended without an answer."""
 
 
 class StubOracle(oracle_module.Oracle):
@@ -86,6 +89,59 @@ class StubOracle(oracle_module.Oracle):
         state = {"a": a, "b": b}
         digest = hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
         return oracle_module.Certificate(genome, True, [], state, None, digest)
+
+
+_IN_HELPER = {}
+
+
+def _helper_derive(arch, ptype, genome):
+    """One derivation in a helper process, by the stub oracle that process keeps."""
+    key = (arch, oracle_module.genome_key(ptype))
+    if key not in _IN_HELPER:
+        _IN_HELPER[key] = StubOracle(arch, ptype)
+    return _IN_HELPER[key]._derive(genome)
+
+
+class HelperStubOracle(StubOracle):
+    """A StubOracle that derives in ``helpers`` spawned processes (``start``; 0: in this one).
+
+    The owner keeps the cache and the counters: each distinct uncached candidate of a batch is
+    sent once, and the answers are placed by position, never by completion order. A helper
+    that raises fails the batch with its exception, as in process; one that dies fails it with
+    HelperDied. The stub opens no file, so its helpers run without a guard.
+    """
+
+    pool = None
+
+    def start(self, helpers):
+        if helpers:
+            context = multiprocessing.get_context("spawn")
+            self.pool = ProcessPoolExecutor(max_workers=helpers, mp_context=context)
+        return self
+
+    def stop(self):
+        if self.pool is not None:
+            self.pool.shutdown(wait=True, cancel_futures=True)
+
+    def derive_many(self, genomes):
+        if self.pool is None:
+            return super().derive_many(genomes)
+        keys = [oracle_module.genome_key(genome) for genome in genomes]
+        missing = {}
+        for key, genome in zip(keys, genomes):
+            if key not in self.cache:
+                missing.setdefault(key, genome)
+        sent = [
+            self.pool.submit(_helper_derive, self.arch, self.requested_type, genome)
+            for genome in missing.values()
+        ]
+        for key, future in zip(missing, sent):
+            try:
+                self.cache[key] = future.result()
+            except BrokenProcessPool:
+                raise HelperDied("a process deriving for this library died") from None
+            self.derived += 1
+        return [self.cache[key] for key in keys]
 
 
 def score(state):
@@ -130,7 +186,7 @@ def derivation_record(oracle, batches):
 
 
 def failures():
-    """``{(label, layout): "die" | "raise"}`` from ``FAILURES_ENV``."""
+    """``{(label, layout): how}`` from ``FAILURES_ENV``."""
     found = {}
     for item in filter(None, os.environ.get(FAILURES_ENV, "").split(";")):
         task, how = item.rsplit("=", 1)
@@ -157,6 +213,19 @@ def synthesize(
     """A stub library with ``synth.synthesize``'s signature and record fields."""
     stages = stages or stages_module.Stages()
     stages.lap("setup")
+    oracle = HelperStubOracle(arch, {"label": label, "layout": layout})
+    oracle.start(int(os.environ.get(HELPERS_ENV, "0")))
+    try:
+        return _synthesize(
+            oracle, arch, label, layout, out_dir, targets, seed, generations, offspring, stages
+        )
+    finally:
+        oracle.stop()
+
+
+def _synthesize(
+    oracle, arch, label, layout, out_dir, targets, seed, generations, offspring, stages
+):
     started = time.monotonic()
     rng = random.Random(f"{seed}/{label}/{layout}")
     # Libraries take different times, so that a pool finishes them out of submission order.
@@ -167,7 +236,6 @@ def synthesize(
         deadline = time.monotonic() + WAIT_S
         while not awaited.exists() and time.monotonic() < deadline:
             time.sleep(0.02)
-    oracle = StubOracle(arch, {"label": label, "layout": layout})
     stages.counting(lambda: {"derivations": oracle.derived})
     kernels, index, refusals = [], {}, {}
 
@@ -212,15 +280,17 @@ def synthesize(
         record["timing"] = stages.record()
         return record
     stages.lap("search")
-    for _ in range(min(generations, 3)):
+    poison = {"derive-die": DIE, "derive-raise": RAISE}.get(how)
+    for generation in range(min(generations, 3)):
         elites = sorted(range(len(kernels)), key=lambda k: (-score(kernels[k][0].state), k))[:4]
         parents = [kernels[k][1] for k in elites]
-        add(
-            [
-                dict(rng.choice(parents), b=rng.randint(1, 30), pad=rng.randint(0, 1))
-                for _ in range(min(offspring, 12))
-            ]
-        )
+        children = [
+            dict(rng.choice(parents), b=rng.randint(1, 30), pad=rng.randint(0, 1))
+            for _ in range(min(offspring, 12))
+        ]
+        if poison is not None and generation == 1:
+            children[5] = dict(children[5], a=poison)
+        add(children)
     chosen = sorted(range(len(kernels)), key=lambda k: (-score(kernels[k][0].state), k))[:4]
     stages.lap("write")
     uids = [f"stub-{os.urandom(6).hex()}" for _ in chosen]  # fresh, as a real writer's are
@@ -231,6 +301,8 @@ def synthesize(
     )
     target = Path(out_dir) / f"{arch}_{oracle.problem_name}.yaml"
     sha = advisor_library.publish(target, text.encode())
+    if how == "die-published":
+        os._exit(70)
     Path(marker.format(label, layout)).write_text("")
     record.update(
         outcome="accepted",
@@ -286,12 +358,63 @@ def build(directory, workers, completions=None):
 
 # --- comparison ----------------------------------------------------------------------------
 
-VOLATILE = {"elapsed_s", "timing", "frozen_at", "pid", "distinct_paths"}
 UID = re.compile(r"SolutionUID: '[^']*'")
+# What may differ between two runs of one request, by where it is: times, process details, and
+# solution UIDs with the hashes computed over bytes that hold them. "*" is any key or index.
+VOLATILE = (
+    ("*", "elapsed_s"),
+    ("*", "timing"),
+    ("*", "library_free_audit", "pid"),
+    ("*", "library_free_audit", "distinct_paths"),
+    ("*", "kernels", "*", "solution_uid"),
+    ("*", "validation", "sha256"),  # of the logic file, which holds the UIDs
+    ("result", "workers"),
+    ("result", "freeze", "digest"),
+    ("result", "freeze", "list_digest"),
+    ("zero-shot-job.json", "workers"),
+    ("freeze.json", "frozen_at"),
+    ("freeze.json", "list_digest"),
+    ("freeze.json", "job_record", "sha256"),  # the job record holds times
+    ("freeze.json", "records", "*"),  # of records and audits: UIDs, times, pids
+    ("freeze.json", "published", "*", "sha256"),
+    ("freeze.json", "published", "*", "solution_uids"),
+)
 
 
-def _uids_bound(root):
-    """Every published record's solution UIDs are distinct and exactly its logic file's."""
+def _volatile(path):
+    for pattern in VOLATILE:
+        head, tail = pattern[0], pattern[1:]
+        if head == "*":
+            if len(path) > len(tail) and _matches(path[-len(tail) :], tail):
+                return True
+        elif len(path) == len(pattern) and _matches(path, pattern):
+            return True
+    return False
+
+
+def _matches(path, pattern):
+    return all(want in ("*", have) for have, want in zip(path, pattern))
+
+
+def _masked(value, root, path):
+    if _volatile(path):
+        return "<volatile>"
+    if isinstance(value, dict):
+        return {key: _masked(item, root, (*path, key)) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_masked(item, root, (*path, index)) for index, item in enumerate(value)]
+    if isinstance(value, str):
+        if len(path) > 1 and path[-2] == "log":  # "  12.3s message": the message only
+            return value.split("s ", 1)[-1]
+        return value.replace(root, "<out>")
+    return value
+
+
+def _bound_uids(root):
+    """Check, before anything is masked, that the job's solution UIDs are distinct across all
+    its libraries, that each record lists exactly its logic file's, and that the freeze binds
+    each published file to the same list."""
+    seen = {}
     for path in sorted(root.glob("*/record_*.json")):
         record = json.loads(path.read_text())
         if not record.get("logic_file"):
@@ -301,40 +424,31 @@ def _uids_bound(root):
         if not logic.is_file():  # withdrawn by the driver after a missing or failed audit
             logic = root / "withdrawn-audit" / logic.name
         in_file = [m.split("'")[1] for m in UID.findall(logic.read_text())]
-        assert len(set(listed)) == len(listed) and listed == in_file, path
-
-
-def _masked(value, root, key=None):
-    if key in ("solution_uid", "solution_uids", "sha256", "digest", "list_digest"):
-        return "<volatile>"
-    if isinstance(value, dict):
-        return {k: _masked(v, root, k) for k, v in value.items() if k not in VOLATILE}
-    if isinstance(value, list):
-        if key == "log":  # "  12.3s message": the message only
-            return [str(line).split("s ", 1)[-1] for line in value]
-        return [_masked(item, root) for item in value]
-    if isinstance(value, str):
-        return value.replace(root, "<out>")
-    return value
+        assert listed == in_file, f"{path}: the record's UIDs are not its logic file's"
+        for uid in listed:
+            assert uid not in seen, f"solution UID {uid} is in {seen[uid]} and {path}"
+            seen[uid] = path
+    if (root / "freeze.json").is_file():
+        frozen = json.loads((root / "freeze.json").read_text())
+        for item in frozen["published"]:
+            record = json.loads((root / item["record"]).read_text())
+            listed = [kernel["solution_uid"] for kernel in record["kernels"]]
+            assert item["solution_uids"] == listed, f"{item['file']}: freeze UIDs differ"
 
 
 def comparable(result):
-    """The job's result, records, freeze and logic files as they must agree between runs:
-    times, solution UIDs and the hashes that cover them masked, paths relative to the job."""
+    """The job's result, records, freeze and files as they must agree between two runs of one
+    request: only ``VOLATILE`` is masked, and paths are relative to the job. AssertionError if
+    the job's solution UIDs are not distinct and bound to their files (``_bound_uids``)."""
     root = Path(result["out_dir"])
-    _uids_bound(root)
-    found = {"result": _masked(dict(result, workers=None), str(root))}
+    _bound_uids(root)
+    found = {"result": _masked(result, str(root), ("result",))}
     for path in sorted(root.rglob("*")):
         name = path.relative_to(root).as_posix()
-        if path.is_dir() or name.startswith("audit/"):
+        if path.is_dir() or name.startswith(("audit/", ".stub-finished-")):
             continue
         if path.suffix == ".json":
-            content = json.loads(path.read_text())
-            if name == "zero-shot-job.json":
-                content["workers"] = None
-            if name == "freeze.json":
-                content["records"] = sorted(content["records"])
-            found[name] = _masked(content, str(root))
+            found[name] = _masked(json.loads(path.read_text()), str(root), (name,))
         elif path.suffix in (".yaml", ".yml"):
             found[name] = UID.sub("SolutionUID: <volatile>", path.read_text())
         elif name not in ("FROZEN", "libraries.sha256"):  # hashes over the UIDs
