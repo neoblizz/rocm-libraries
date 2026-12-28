@@ -388,6 +388,8 @@ def test_mcp_never_substitutes_a_type_the_person_stated(tmp_path, monkeypatch):
     for item in rows:
         item["origami_scoreable"] = True
     monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows, "gfx942": rows})
+    # A scaled or MX request reads the form list: no form of these types has a kernel.
+    monkeypatch.setattr(coverage, "_VARIANTS", {"gfx1201": [], "gfx942": []})
     server = Server(tmp_path, library_free=True)
     stated = _parse(server, arch="gfx1201", a_type="int8", d_type="bf16", compute_type="fp32")
     assert not stated["ready"] and stated["data_types"]["served"] == []

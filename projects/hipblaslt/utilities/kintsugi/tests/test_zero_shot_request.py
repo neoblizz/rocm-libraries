@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from kintsugi.advisor import spec
-from kintsugi.advisor.zeroshot import coverage, freeze
+from kintsugi.advisor.zeroshot import coverage, freeze, shapes
 from kintsugi.mcp.server import Server
 from kintsugi.mcp.tools import prompt
 
@@ -16,7 +16,16 @@ from . import zeroshot_fakes as fakes
 
 ARCH = "gfx1201"
 FP32, BF16 = "f32->f32/f32", "bf16->bf16/f32"
-TABLE = {FP32: {"key": ["S", "S", "S", "S"]}, BF16: {"key": ["B", "B", "B", "S"]}}
+TABLE = {
+    FP32: {
+        "key": ["S", "S", "S", "S"],
+        "fields": dict(DataType="S", DestDataType="S", ComputeDataType="S"),
+    },
+    BF16: {
+        "key": ["B", "B", "B", "S"],
+        "fields": dict(DataType="B", DestDataType="B", ComputeDataType="S"),
+    },
+}
 ONE = f"an fp32 Origami library for {ARCH}"
 EVERY = f"an Origami library of every data type for {ARCH}"
 NORMAL_MODE_FIELDS = (
@@ -33,6 +42,15 @@ def _server(tmp_path, monkeypatch, **options):
     """A library-free server on the fake pool; ``server.starts`` lists the jobs it started."""
     fakes.install(monkeypatch, labels=(FP32, BF16))
     monkeypatch.setattr(coverage, "candidates", lambda: TABLE)
+    domain = shapes.domain
+
+    def sampled(arch, label, **options):
+        # A request asks by label: batch counts 1 to 16 are sampled. A worker asks by types.
+        if isinstance(label, str):
+            return {"box": {"batch": [1, 16]}}
+        return domain(arch, label, **options)
+
+    monkeypatch.setattr(shapes, "domain", sampled)
     server = Server(tmp_path, library_free=True, **options)
     server.starts = []
     start = server.jobs.start
@@ -56,19 +74,16 @@ def _build(server, **arguments):
 @pytest.mark.parametrize(
     "arguments, words",
     [
-        ({"description": ONE + " for 2 hours"}, "a duration"),
-        ({"description": ONE + " for half an hour"}, "a duration"),
-        ({"description": ONE + " that takes half an hour"}, "a time budget"),
-        ({"description": ONE + " with a cap of 8 kernels"}, "a kernel count"),
-        ({"description": ONE + " as an 8-kernel library"}, "a kernel count"),
-        ({"description": ONE + " with a kernel limit of 12"}, "a kernel count"),
-        ({"description": ONE + " with batch count 8"}, "batch count 8"),
-        ({"description": ONE + " for N = 1"}, "a size constraint"),
-        ({"description": EVERY, "scale_ab": True}, "A/B scaling"),
+        ({"description": ONE + " for 2 hours"}, "duration"),
+        ({"description": ONE + " for half an hour"}, "duration"),
+        ({"description": ONE + " that takes half an hour"}, "time_budget_s"),
+        ({"description": ONE + " with a cap of 8 kernels"}, "kernel_count"),
+        ({"description": ONE + " as an 8-kernel library"}, "kernel_count"),
+        ({"description": ONE + " with a kernel limit of 12"}, "kernel_count"),
+        ({"description": ONE + " with batch count 32"}, "batch=32"),
+        ({"description": ONE + " for N = 1"}, "dimensions"),
+        ({"description": EVERY, "scale_ab": True}, "scale_ab"),
         ({"description": EVERY + " with MXFP8 block scaling"}, "all data types"),
-        ({"description": EVERY, "d_type": "bf16"}, "the output type"),
-        ({"description": EVERY, "compute_type": "fp32"}, "the compute type"),
-        ({"description": EVERY + ", accumulating in fp32"}, "the compute type"),
     ],
 )
 def test_a_constraint_the_build_would_drop_is_a_question(tmp_path, monkeypatch, arguments, words):
@@ -81,7 +96,9 @@ def test_a_constraint_the_build_would_drop_is_a_question(tmp_path, monkeypatch, 
     assert server.starts == []
 
 
-@pytest.mark.parametrize("description", [ONE, ONE + " with batch count 1", EVERY])
+@pytest.mark.parametrize(
+    "description", [ONE, ONE + " with batch count 1", ONE + " with batch count 8", EVERY]
+)
 def test_a_request_without_such_a_constraint_starts_one_job(tmp_path, monkeypatch, description):
     server = _server(tmp_path, monkeypatch)
     parsed = _parse(server, description=description)
@@ -90,6 +107,27 @@ def test_a_request_without_such_a_constraint_starts_one_job(tmp_path, monkeypatc
     assert len(server.starts) == 1 and job["result"]["source"] == "zero-shot"
     expected = [FP32] if description != EVERY else [BF16, FP32]
     assert job["result"]["effective_request"]["types"] == expected
+
+
+@pytest.mark.parametrize(
+    "arguments, expected",
+    [
+        ({"description": EVERY, "d_type": "bf16"}, [BF16]),
+        ({"description": EVERY, "compute_type": "fp32"}, [BF16, FP32]),
+        ({"description": EVERY + ", accumulating in fp32"}, [BF16, FP32]),
+        ({"description": EVERY, "d_type": "fp32", "compute_type": "fp32"}, [FP32]),
+    ],
+)
+def test_all_types_with_an_output_or_compute_type_builds_the_types_that_have_it(
+    tmp_path, monkeypatch, arguments, expected
+):
+    server = _server(tmp_path, monkeypatch)
+    parsed = _parse(server, **arguments)
+    assert parsed["ready"] and parsed["data_types"]["served"] == expected[::-1][: len(expected)]
+    job = _build(server, **arguments)
+    assert len(server.starts) == 1
+    assert job["result"]["effective_request"]["types"] == expected
+    assert job["result"]["scope"]["all_types"] is False  # gated as a subset
 
 
 def test_the_wording_rules_of_normal_mode_are_unchanged():
@@ -145,7 +183,7 @@ def test_an_unfinished_request_echoes_no_normal_mode_defaults(tmp_path, monkeypa
     parsed = _parse(server, description=words)
     assert not parsed["ready"] and parsed["source"] == "zero-shot"
     assert any("architecture" in q for q in parsed["questions"])
-    assert any("an efficiency target" in q for q in parsed["questions"])
+    assert any("target_efficiency" in q for q in parsed["questions"])
     assert not set(NORMAL_MODE_FIELDS) & set(parsed)
     assert not any("600 seconds" in note for note in parsed["assumptions"])
     built = _build(server, description=words)
@@ -176,11 +214,11 @@ def test_the_epilogue_note_states_the_merged_settings(tmp_path, monkeypatch):
 
 def test_the_effective_request_is_sealed_in_the_frozen_record(tmp_path, monkeypatch):
     server = _server(tmp_path, monkeypatch)
-    job = _build(server, description=ONE + ", NT layout")
+    job = _build(server, description=ONE)
     out = Path(job["result"]["out_dir"])
     sealed = fakes.load(out / "zero-shot-job.json")["effective_request"]
     assert sealed == job["result"]["effective_request"]
-    assert sealed["types"] == [FP32] and sealed["ignored"][0]["field"] == "layout NT"
+    assert sealed["types"] == [FP32] and sealed["constraints"]["a_type"] == "S"
     # the record is inside the frozen set: what the wrapper shows cannot drift from it
     check = freeze.verify(out)
     assert check["status"] == "verified" and check["digest"] == job["result"]["freeze"]["digest"]
