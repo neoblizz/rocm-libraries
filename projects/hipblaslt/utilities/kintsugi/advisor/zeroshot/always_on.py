@@ -26,7 +26,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 SCHEMA = "kintsugi.always-on/1"
-IN_PROCESS = {"StreamK": (0, 3, 4, 5)}  # TensileLite's ValidParameters["StreamK"]
+# TensileLite's registry values of the pinnable gene parameters (genes.PINNABLE); a boolean
+# parameter is pinned with 0 or 1.
+IN_PROCESS = {"StreamK": (0, 3, 4, 5), "UseDualFMAC": (0, 1)}
 # Pattern name -> the ProblemType fields it sets, in attachment order.
 PATTERNS = {
     "Activation": ("Activation", "ActivationType"),
@@ -58,6 +60,14 @@ TILE_FIELDS = (
     "VectorWidthB",
     "PrefetchGlobalRead",
     "1LDSBuffer",
+    "WorkAssignment",
+    "LocalSplitU",
+    "DirectToLds",
+    "DirectToVgprA",
+    "DirectToVgprB",
+    "SourceSwap",
+    "UseSubtileImpl",
+    "UseDualFMAC",
 )
 SHIPPED_FILE = Path(__file__).with_name("shipped_patterns.json")
 

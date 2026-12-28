@@ -186,6 +186,7 @@ def test_bands_merge_neighbours_with_one_kernel():
     assert _merge([[0, 2, 5], [2, 4, 5], [4, 9, 1]]) == [[0, 4, 5], [4, 9, 1]]
 
 
+@needs_generator  # genes come from the generator's catalog
 def test_seeds_and_moves_reach_narrow_reads_and_large_vector_tiles():
     import random
 
@@ -347,6 +348,14 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path):
         <= record["facility_location"]["upper_bound_same_size"] + 1e-12
     )
     assert len(list(out.glob("gfx1201_*.yaml"))) == 1
+    # the job records which genes and domains were searched, and what the search produced
+    table = record["genes"]
+    assert table["genes"]["sk"]["domain"] == [0, 3, 4, 5] and table["genes"]["sk"]["searched"]
+    assert table["genes"]["dtl"]["searched"] is False and table["genes"]["dtl"]["probe"]
+    assert set(table["usage"]["legal"]["sk"]) >= {"0", "3", "4", "5"}
+    assert sum(table["usage"]["selected"]["sk"].values()) == record["kernel_count"]
+    assert table["blind"]["classes"] <= table["blind"]["kernels"]
+    assert record["feature_seeds"]["legal"] > 0
 
 
 def _summary(worst, p95, regime="balanced/compute/saturated"):

@@ -1,0 +1,1105 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""The kernel genes of a zero-shot search, derived from TensileLite's parameter-space catalog.
+
+The catalog (``tensilelite.Kintsugi.space.catalog.build_catalog``) lists every solution parameter
+the generator registers, with its typed domain, its default and how its neighbours are probed.
+``classify`` gives each one exactly one role:
+
+- ``gene``: searched. The domain is the catalog's, narrowed only by the rule the gene names
+  (``SELECT``). Which values a target takes is TensileLite's call: its validation accepts or
+  refuses each candidate, and the assembler accepts or refuses the kernel (``Space.probe``).
+- ``pinned``: one value, with the reason.
+- ``excluded``: not a kernel choice of a zero-shot search, with the reason.
+
+A catalog parameter without a role raises ``Unclassified``, so a parameter TensileLite adds has
+to be classified before a search runs.
+
+``Space`` is the gene set of one kernel family (``mi``: matrix-instruction kernels, ``mac``:
+vector kernels) on one target: domains, moves, seeds and the record of what was searched.
+"""
+
+from __future__ import annotations
+
+import functools
+from dataclasses import dataclass
+
+SCHEMA = "kintsugi.zero-shot-genes/1"
+# Catalog namespaces that hold kernel parameters: the registry and the keys the matrix
+# instruction converts to.
+NAMESPACES = ("solution", "mi")
+MODES = ("mi", "mac")
+DEFAULT = "<generator default>"
+
+
+class Unclassified(ValueError):
+    """A catalog parameter has no role, or a table names a parameter the catalog lacks."""
+
+
+# --- the catalog -----------------------------------------------------------------------------
+
+
+@functools.lru_cache(maxsize=None)
+def catalog(arch=None):
+    """The parameter-space catalog of ``arch`` (the base registry without one); no toolchain."""
+    from tensilelite.Kintsugi.space.catalog import build_catalog, supported_architectures
+
+    return build_catalog(arch or supported_architectures()[0], capabilities={})
+
+
+@functools.lru_cache(maxsize=None)
+def parameters(arch=None):
+    """``{name: field}`` of every kernel parameter of the catalog."""
+    return {
+        field["name"]: field
+        for field in catalog(arch)["fields"]
+        if field["namespace"] in NAMESPACES and field["block"] == "input"
+    }
+
+
+def registry(name, arch=None):
+    """The values the catalog lists for a parameter (plain Python), or None if it lists none."""
+    from tensilelite.Kintsugi.space.schema import untyped
+
+    encoded = parameters(arch)[name]["domain"].get("values")
+    return None if encoded is None else [untyped(value) for value in encoded]
+
+
+def default_of(name, arch=None):
+    from tensilelite.Kintsugi.space.schema import untyped
+
+    return untyped(parameters(arch)[name].get("default"))
+
+
+# --- genes -----------------------------------------------------------------------------------
+
+# How a gene's domain follows from the catalog.
+SELECT = {
+    "registry": "every value the registry lists",
+    "explicit": "the registry's values without its automatic ones (negative), which resolve to "
+    "one of the others",
+    "automatic or explicit": "0 leaves the parameter to the generator (its automatic value); "
+    "else the registry's explicit values",
+    "sides": "the side lengths of the registry's tiles",
+    "third": "the third entries of the registry's work groups (LocalSplitU)",
+    "threads": "thread grids whose work group the registry lists; reached by the catalog's "
+    "wave-group moves",
+    "waves": "wave grids whose thread count the WorkGroup registry lists at the smallest "
+    "wavefront; reached by the catalog's wave-group moves",
+    "positive": "positive integers: the catalog lists no registry for the matrix-instruction "
+    "layout, so the generator and the kernel writer bound the tile per kernel",
+    "shapes": "the matrix-instruction shapes of TensileLite's tables for the data types that the "
+    "generator derives, the assembler accepts and Origami's hardware profile knows",
+    "tiles": "macro tiles per side below which the kernel is not admitted (a size predicate "
+    "Kintsugi writes; the catalog's domain is open)",
+}
+# How mutation moves a gene. ``tile``, ``group`` and ``scale`` are the catalog's own probe
+# policies (wave_tile, wave_group, scale of structural_parameters.json).
+STEPS = ("any", "adjacent", "scale", "tile", "group")
+# The catalog's probe policy of a parameter and the step it corresponds to.
+PROBE_STEP = {
+    "registry": "any",
+    "adjacent": "adjacent",
+    "scale": "scale",
+    "wave_tile": "tile",
+    "wave_group": "group",
+}
+
+
+@dataclass(frozen=True)
+class Gene:
+    """One searched choice of a kernel family."""
+
+    key: str  # genome key
+    modes: tuple  # kernel families that can carry it
+    parameters: tuple  # catalog parameters it sets; the first one carries the domain
+    select: str  # SELECT rule
+    step: str  # STEPS policy
+    default: object = None  # value of a genome that does not name the gene
+    reads: str = ""  # derived field that shows the value in effect ("" = no single field)
+    feature: bool = False  # probed per target and seeded on legal parents
+    prefer: object = None  # preferred where the cost model cannot tell the values apart
+    why: str = ""
+
+
+GENES = (
+    Gene(
+        "mi",
+        ("mi",),
+        (
+            "MatrixInstruction",
+            "MatrixInstM",
+            "MatrixInstN",
+            "MatrixInstK",
+            "MatrixInstB",
+            "MatrixInstBM",
+            "MatrixInstBN",
+            "MIBlock",
+        ),
+        "shapes",
+        "any",
+        reads="MatrixInstruction",
+        feature=True,
+        why="the instruction shape; the block factor is 1, as for every shape Origami's "
+        "hardware profiles list",
+    ),
+    Gene(
+        "wt0", ("mi",), ("MatrixInstruction", "MIWaveTile"), "positive", "tile", 1, "MIWaveTile.0"
+    ),
+    Gene(
+        "wt1", ("mi",), ("MatrixInstruction", "MIWaveTile"), "positive", "tile", 1, "MIWaveTile.1"
+    ),
+    Gene("wg", ("mi",), ("MatrixInstruction", "MIWaveGroup"), "waves", "group", (1, 1)),
+    Gene("tt0", ("mac",), ("ThreadTile",), "sides", "tile", 4, "ThreadTile.0"),
+    Gene("tt1", ("mac",), ("ThreadTile",), "sides", "tile", 4, "ThreadTile.1"),
+    Gene("wg", ("mac",), ("WorkGroup",), "threads", "group", (16, 16)),
+    Gene("lsu", MODES, ("WorkGroup",), "third", "adjacent", 1, "LocalSplitU", feature=True),
+    Gene("du", MODES, ("DepthU",), "explicit", "scale", 32, "DepthU"),
+    Gene("pgr", MODES, ("PrefetchGlobalRead",), "registry", "adjacent", 1, "PrefetchGlobalRead"),
+    Gene("lds1", ("mi",), ("1LDSBuffer",), "explicit", "any", 0, "1LDSBuffer"),
+    Gene(
+        "sk",
+        MODES,
+        ("StreamK", "TileProcessingStrategy", "WorkAssignment"),
+        "registry",
+        "any",
+        0,
+        "StreamK",
+        feature=True,
+        why="0 is a data-parallel kernel with the runtime's automatic split; 3, 4 and 5 are "
+        "Stream-K with a static grid, a dynamic work queue and the hybrid of both",
+    ),
+    Gene(
+        "grvw",
+        ("mi",),
+        ("GlobalReadVectorWidthA", "GlobalReadVectorWidthB", "AssertAnySizeLessThan"),
+        "automatic or explicit",
+        "adjacent",
+        0,
+        why="a narrow read serves a leading free size below the vector width and carries "
+        "AssertAnySizeLessThan, because Origami's latency does not see the read width",
+    ),
+    Gene(
+        "grvw",
+        ("mac",),
+        ("GlobalReadVectorWidthA", "GlobalReadVectorWidthB"),
+        "explicit",
+        "adjacent",
+        1,
+        "GlobalReadVectorWidthA",
+    ),
+    Gene(
+        "vw", ("mac",), ("VectorWidthA", "VectorWidthB"), "explicit", "adjacent", 1, "VectorWidthA"
+    ),
+    Gene(
+        "gate",
+        ("mac",),
+        ("AssertSizeGreaterThan",),
+        "tiles",
+        "adjacent",
+        0,
+        why="Origami rejects every vector kernel, so the runtime launches the admitted kernel "
+        "of highest tile intensity; a gate keeps a large tile off sizes it would leave idle",
+    ),
+    Gene("dtl", MODES, ("DirectToLds",), "registry", "any", 0, "DirectToLds", feature=True),
+    Gene("dtva", MODES, ("DirectToVgprA",), "registry", "any", False, "DirectToVgprA", True),
+    Gene("dtvb", MODES, ("DirectToVgprB",), "registry", "any", False, "DirectToVgprB", True),
+    Gene("swap", MODES, ("SourceSwap",), "registry", "any", False, "SourceSwap", feature=True),
+    Gene("subtile", MODES, ("UseSubtileImpl",), "registry", "any", False, "UseSubtileImpl", True),
+    Gene(
+        "dual",
+        MODES,
+        ("UseDualFMAC",),
+        "registry",
+        "any",
+        False,
+        "UseDualFMAC",
+        feature=True,
+        prefer=True,
+        why="no cost model reads it. TensileLite's registry documents the dual-issue form as "
+        "twice the FMA issue rate (Common/ValidParameters.py, UseDualFMAC), so it is requested "
+        "wherever the generator keeps it",
+    ),
+)
+# Size gates of a vector kernel, in macro tiles per side.
+GATES = (0, 1, 2, 4)
+# Seed lattices: where a search starts. The domain, not the lattice, bounds what mutation reaches.
+SEED_OCTAVES = {
+    "mi": {"wt": (1, 8), "du": (16, 256)},
+    "mac": {"tt": (2, 16), "du": (8, 32)},
+}
+SEED_WAVE_SIDE, SEED_WAVES = 4, 8  # seed wave groups: sides up to 4, at most 8 waves
+# Seed work groups of a vector kernel: whole wave32 waves, square and skewed, 128-512 threads.
+MAC_SEED_GROUPS = (
+    (16, 16),
+    (32, 8),
+    (8, 32),
+    (16, 8),
+    (8, 16),
+    (32, 4),
+    (64, 4),
+    (32, 16),
+    (16, 32),
+    (64, 2),
+)
+# Legal parents each value of a feature gene is seeded on.
+FEATURE_SEEDS = 32
+# How candidates the cost model cannot tell apart are ranked.
+BLIND_RULE = (
+    "Kernels whose model inputs agree on every training size (latency, admission, utility, "
+    "macro tile and occupancy) form one class. A class is represented by the member with the "
+    "fewest feature genes away from their preferred value (the generator's default unless the "
+    "gene names another with its source), then by the earlier derivation; only "
+    "representatives enter the archive, the frontier and the selection."
+)
+
+
+def gene(mode, key):
+    for item in GENES:
+        if item.key == key and mode in item.modes:
+            return item
+    raise KeyError(f"{mode} kernels have no gene {key!r}")
+
+
+def genes_of(mode):
+    return {item.key: item for item in GENES if mode in item.modes}
+
+
+# --- pinned and excluded parameters ------------------------------------------------------------
+
+EXCLUDED = {
+    "ISA": "the target: set from the architecture, not chosen",
+    "CustomKernel": "names a hand-written kernel file; a zero-shot search reads no kernel "
+    "sources and synthesizes every kernel",
+    "AssertAIGreaterThanEqual": "written by the selection, not searched: the arithmetic-"
+    "intensity band of a vector library's kernel (Synthesis.choose_bands)",
+    "AssertAILessThanEqual": "written by the selection, not searched: the arithmetic-intensity "
+    "band of a vector library's kernel (Synthesis.choose_bands)",
+    "MacroTile": "a consistency check of the tile the tile genes produce (the generator "
+    "rejects a mismatch); never an input",
+}
+# Why whole families stay at one value. ``model`` families hold parameters Origami's cost model
+# reads; each such parameter is listed in MODEL_PINNED with its own reason.
+_FAMILIES = {
+    "predicate": "a size or stride predicate narrows the requests a kernel serves. A zero-shot "
+    "library serves every packed size, so none is set beyond the gates the genes write",
+    "cache": "a cache-control modifier of loads and stores. The umbrella parameters "
+    "(NonTemporal, TemporalHint, NonVolatile) stay automatic, which leaves each tensor's "
+    "modifier at the generator's default",
+    "loop": "how the loop body is laid out and scheduled. Origami costs a loop from its tile, "
+    "depth and read path, not from the instruction order, so the generator's default layout "
+    "is kept",
+    "lds": "the LDS layout. The automatic values size it from the tile; the explicit layout "
+    "parameters keep the generator's default",
+    "store": "the store and epilogue code path: the generator's default",
+    "address": "addressing and register conventions of the kernel: the generator's default",
+    "dispatch": "how workgroups are mapped onto the device. The runtime decides the grid per "
+    "request; the stored mapping keeps the generator's default",
+    "streamk": "a refinement of a Stream-K kernel (atomics, work stealing, fix-up order, "
+    "XCC mapping). The Stream-K mode is the gene; its refinements keep the generator's default",
+    "mx": "MX operands and scales: owned by the MX stage of the coverage gate, not a choice of "
+    "a plain GEMM kernel",
+    "sparse": "structured-sparse inputs are an excluded problem axis; the kernel side stays off",
+    "a2a": "fused all-to-all GEMM is an excluded problem axis; the kernel side stays off",
+    "tdm": "the tensor data mover and the GL2 prefetch exist on gfx1250 only, which has no "
+    "Origami profile to rank their kernels with; off",
+}
+_PINNED_FAMILIES = {
+    "predicate": (
+        "AssertSummationElementMultiple",
+        "AssertFree0ElementMultiple",
+        "AssertFree1ElementMultiple",
+        "AssertSizeEqual",
+        "AssertSizeLessThan",
+        "AssertStrideAEqual",
+        "AssertStrideBEqual",
+        "AssertStrideCEqual",
+        "AssertStrideDEqual",
+        "AssertAlphaValue",
+        "AssertStrideAMultiple",
+        "AssertStrideBMultiple",
+        "AssertTensorBytesLessThan",
+    ),
+    "cache": (
+        "NonTemporalE",
+        "NonTemporalD",
+        "NonTemporalC",
+        "NonTemporalA",
+        "NonTemporalB",
+        "NonTemporalWS",
+        "TemporalHintE",
+        "TemporalHintGate",
+        "TemporalHintD",
+        "TemporalHintC",
+        "TemporalHintA",
+        "TemporalHintB",
+        "TemporalHintWS",
+        "NonVolatileE",
+        "NonVolatileGate",
+        "NonVolatileD",
+        "NonVolatileC",
+        "NonVolatileA",
+        "NonVolatileB",
+        "NonVolatileWS",
+    ),
+    "loop": (
+        "UnrollLoopSwapGlobalReadOrder",
+        "SwapGlobalReadOrder",
+        "PrefetchGlobalReadA",
+        "PrefetchGlobalReadB",
+        "PrefetchLocalRead",
+        "ClusterLocalRead",
+        "SuppressNoLoadLoop",
+        "SwInstructionPrefetch",
+        "ExpandPointerSwap",
+        "ScheduleGlobalRead",
+        "ScheduleLocalWrite",
+        "GlobalReadPerMfma",
+        "InterleaveAlpha",
+        "OptNoLoadLoop",
+        "InnerUnroll",
+        "WaveSplitK",
+        "ExtraLatencyForLR",
+        "TailloopInNll",
+        "PostLoopStoreInNll",
+        "UsePLRPack",
+        "StinkyTofuParameters",
+        "StinkyTofuRegisterAllocation",
+    ),
+    "lds": ("LDSSegmentInterleave", "LDSSegmentBRotate", "LDSTrStoreShuffle", "LDSTrInst"),
+    "store": (
+        "BufferStore",
+        "CompactLoopStore",
+        "StoreCachelineAlign",
+        "MagicDivAlg",
+        "StoreRemapVectorWidth",
+        "StorePriorityOpt",
+        "NumElementsPerBatchStore",
+        "StoreSyncOpt",
+        "GroupLoadStore",
+        "ActivationFuncCall",
+        "ActivationAlt",
+        "ConvertAfterDS",
+        "AdaptiveGemm",
+        "AdaptiveGemmGSUA",
+        "AdaptiveGemmNTAB",
+    ),
+    "address": (
+        "WaveSeparateGlobalReadA",
+        "WaveSeparateGlobalReadB",
+        "BufferLoad",
+        "UseInstOffsetForGRO",
+        "Use64bShadowLimit",
+        "MIArchVgpr",
+        "NumLoadsCoalescedA",
+        "NumLoadsCoalescedB",
+        "PreloadKernArgs",
+        "ForceDisableShadowInit",
+    ),
+    "dispatch": (
+        "GlobalSplitUAlgorithm",
+        "StaggerU",
+        "StaggerUStride",
+        "StaggerUMapping",
+        "GlobalSplitUCoalesced",
+        "GlobalSplitUWorkGroupMappingRoundRobin",
+        "WorkGroupMapping",
+        "WorkGroupMappingXCC",
+        "SpaceFillingAlgo",
+        "SFCWGM",
+        "MaxOccupancy",
+        "ClusterDim",
+    ),
+    "streamk": (
+        "PrefetchAcrossPersistent",
+        "ReuseAcrossPersistent",
+        "StreamKForceDPOnly",
+        "StreamKAtomic",
+        "WorkQueueStealing",
+        "StreamKWorkStealing",
+        "PersistentXCCMapping",
+        "StreamKXCCMapping",
+        "StreamKFixupTreeReduction",
+    ),
+    "mx": (
+        "MXScaleVgprInterleaveExtraVgpr",
+        "DirectToVgprMXSA",
+        "DirectToVgprMXSB",
+        "Use64bShadowLimitMX",
+        "AssertMXScalesPreSwizzled",
+        "NonTemporalMXSA",
+        "NonTemporalMXSB",
+        "TemporalHintMXSA",
+        "TemporalHintMXSB",
+        "NonVolatileMXSA",
+        "NonVolatileMXSB",
+        "MXScaleFormat",
+        "MXLoadInst",
+    ),
+    "sparse": (
+        "DirectToVgprSparseMetadata",
+        "DirectToLdsMetadata",
+        "NonTemporalMetadata",
+        "TemporalHintMetadata",
+        "NonVolatileMetadata",
+        "Sparse",
+    ),
+    "a2a": ("A2ASubRounds", "A2APeerGroups"),
+    "tdm": (
+        "PrefetchGL2",
+        "PrefetchGL2Inc64Bit",
+        "PrefetchGL2SAddr",
+        "TDMPlusLdsBuf",
+        "TDMInst",
+        "TDMSplit",
+        "TDMLoadWaveSync",
+        "TDMStoreInst",
+        "TDMFuse",
+        "HalfPLR",
+        "TDMIterateMode",
+    ),
+}
+# Pins whose value is not the catalog default, with their own reason.
+PINNED = {
+    "GlobalSplitU": (
+        -1,
+        "the runtime's automatic split, which sizes the split to each request's grid. The "
+        "runtime ranking does not read a stored split and the vector roofline scores the "
+        "automatic split as the best fixed one, so no fixed split ranks higher. A Stream-K "
+        "kernel omits it and the generator stores 0",
+    ),
+    "ScheduleIterAlg": (
+        {"mi": DEFAULT, "mac": 1},
+        "the generator's default for matrix-instruction kernels. A vector kernel takes 1: the "
+        "generator refuses the default there (schedules 2 and 3 need a matrix instruction)",
+    ),
+}
+# Parameters Origami's cost model reads that are pinned: each with its own reason.
+MODEL_PINNED = {
+    "PrefetchLocalRead": "the generator's default; the read-ahead that matters to the cost is "
+    "PrefetchGlobalRead, which is a gene",
+    "PrefetchGL2": "gfx1250 only (global_prefetch_b8); no Origami profile ranks that target",
+    "GlobalSplitU": PINNED["GlobalSplitU"][1],
+    "GlobalSplitUCoalesced": "orders the workgroups of a fixed split; the split is automatic",
+    "GlobalSplitUWorkGroupMappingRoundRobin": "orders the workgroups of a fixed split; the "
+    "split is automatic",
+    "BufferLoad": "buffer loads are required by the prefetching read path the genes use (the "
+    "generator refuses BufferLoad off with PrefetchGlobalRead 2)",
+    "BufferStore": "buffer stores are required by the split workspace (the generator refuses "
+    "BufferStore off with a split)",
+    "WorkGroupMapping": "a launch parameter (catalog facet launch): hipBLASLt can override it "
+    "per request, so the stored value is the generator's default",
+    "WorkGroupMappingXCC": "the generator's default of 1; the automatic value needs "
+    "persistent execution",
+    "WorkGroupMappingXCCGroup": "automatic: the device's compute-unit count",
+    "WavefrontSize": "automatic: the target's wavefront",
+    "StoreVectorWidth": "automatic: the vector width, the widest store the tile allows",
+    "NumLoadsCoalescedA": "the generator's default of one load along the coalesced dimension",
+    "NumLoadsCoalescedB": "the generator's default of one load along the coalesced dimension",
+    "NonTemporalA": _FAMILIES["cache"],
+    "NonTemporalB": _FAMILIES["cache"],
+    "NonTemporalD": _FAMILIES["cache"],
+    "TemporalHintA": _FAMILIES["cache"],
+    "TemporalHintB": _FAMILIES["cache"],
+    "TemporalHintD": _FAMILIES["cache"],
+    "UseCustomMainLoopSchedule": "automatic: on where TensileLite has a custom schedule for "
+    "the kernel, else off",
+    "AdaptiveGemm": "the generator's default store blocks",
+    "TDMInst": _FAMILIES["tdm"],
+    "TDMFuse": _FAMILIES["tdm"],
+    "HalfPLR": "needs the tensor data mover (the generator refuses it without TDMInst); "
+    + _FAMILIES["tdm"],
+    "ClusterDim": "the generator's default of one workgroup per cluster",
+    "StreamKAtomic": "the generator's default: partial tiles go through the workspace and one "
+    "fix-up, not through atomics",
+    "StreamKForceDPOnly": "a legacy alias that turns Stream-K 3 into a data-parallel persistent "
+    "kernel; the Stream-K gene names the mode itself",
+    "VectorWidthA": "automatic for matrix-instruction kernels (the generator derives it from "
+    "the wave tile); a gene of vector kernels",
+    "VectorWidthB": "automatic for matrix-instruction kernels (the generator derives it from "
+    "the wave tile); a gene of vector kernels",
+}
+# Solution fields the cost model reads that are not catalog inputs: what determines each.
+MODEL_DERIVED = {
+    "MacroTile0": ("MatrixInstruction", "ThreadTile", "WorkGroup"),
+    "MacroTile1": ("MatrixInstruction", "ThreadTile", "WorkGroup"),
+    "NumThreads": ("MatrixInstruction", "WorkGroup"),
+    "LocalSplitU": ("WorkGroup",),
+    "MIWaveGroup": ("MatrixInstruction",),
+    "CUOccupancy": ("MatrixInstruction", "ThreadTile", "WorkGroup", "DepthU", "1LDSBuffer"),
+    "DirectToLdsA": ("DirectToLds",),
+    "DirectToLdsB": ("DirectToLds",),
+    "UnrollMajorLDSA": ("TransposeLDS",),
+    "UnrollMajorLDSB": ("TransposeLDS",),
+    "enableLDSTrA": ("LDSTrInst",),
+    "enableLDSTrB": ("LDSTrInst",),
+    "Multicast": ("TDMInst", "ClusterDim"),
+    "MathClocksUnrolledLoop": ("MatrixInstruction", "DepthU"),
+    "_HasTemporalHint": ("TemporalHint",),
+    "_GlobalAccumulation": ("GlobalSplitU", "GlobalSplitUAlgorithm", "StreamK"),
+    "_WorkspaceSizePerElemC": ("GlobalSplitU", "GlobalSplitUAlgorithm", "StreamK"),
+    "_PerTileExtraIters": ("StreamK",),
+    "_PersistentLoop": ("StreamK",),
+}
+# Bookkeeping the scorer reads from a stored solution: not kernel parameters.
+MODEL_RECORD = ("SolutionIndex", "CUCount", "InternalSupportParams")
+
+
+def _automatic(field):
+    """A parameter whose default is the registry's automatic value."""
+    return "automatic" in field["facets"] and field.get("default") == -1
+
+
+@functools.lru_cache(maxsize=None)
+def classify(arch=None):
+    """``{name: {"role", ...}}`` for every kernel parameter of the catalog.
+
+    Raises ``Unclassified`` for a catalog parameter no table or rule covers, and for a table
+    entry the catalog does not have.
+    """
+    fields = parameters(arch)
+    by_parameter = {}
+    for item in GENES:
+        for name in item.parameters:
+            by_parameter.setdefault(name, []).append(item)
+    family_of = {name: family for family, names in _PINNED_FAMILIES.items() for name in names}
+    named = set(by_parameter) | set(EXCLUDED) | set(PINNED) | set(MODEL_PINNED) | set(family_of)
+    stale = sorted(named - set(fields))
+    if stale:
+        raise Unclassified(f"the catalog has no parameter {stale}")
+    roles, missing = {}, []
+    for name, field in fields.items():
+        values = field["domain"].get("values")
+        if name in by_parameter:
+            found = by_parameter[name]
+            role = {
+                "role": "gene",
+                "genes": sorted({item.key for item in found}),
+                "modes": sorted({mode for item in found for mode in item.modes}),
+            }
+            if name in MODEL_PINNED:  # a gene of one family, pinned in the other
+                role["otherwise"] = MODEL_PINNED[name]
+        elif name in EXCLUDED:
+            role = {"role": "excluded", "reason": EXCLUDED[name]}
+        elif field["namespace"] == "mi":
+            role = {
+                "role": "excluded",
+                "reason": "not an input: the generator writes it from MatrixInstruction and the "
+                "problem type (matrixInstructionToMIParameters)",
+            }
+        elif "diagnostic" in field["facets"]:
+            role = {"role": "excluded", "reason": "a debugging switch (catalog facet diagnostic)"}
+        elif "bypass" in field["facets"]:
+            role = {
+                "role": "excluded",
+                "reason": "disables the generator's validation (catalog facet bypass)",
+            }
+        elif name in PINNED:
+            role = {"role": "pinned", "value": PINNED[name][0], "reason": PINNED[name][1]}
+        elif name in family_of:
+            role = {
+                "role": "pinned",
+                "value": DEFAULT,
+                "reason": MODEL_PINNED.get(name) or _FAMILIES[family_of[name]],
+                "family": family_of[name],
+            }
+        elif values is not None and len(values) == 1:
+            role = {
+                "role": "pinned",
+                "value": DEFAULT,
+                "reason": "the registry lists one value",
+            }
+        elif _automatic(field):
+            role = {
+                "role": "pinned",
+                "value": DEFAULT,
+                "reason": MODEL_PINNED.get(name)
+                or "automatic (-1): the generator resolves it from the kernel's other parameters",
+            }
+        else:
+            missing.append(name)
+            continue
+        roles[name] = role
+    if missing:
+        raise Unclassified(
+            f"catalog parameters without a role (gene, pinned or excluded): {sorted(missing)}"
+        )
+    return roles
+
+
+def model_coverage(fields, arch=None):
+    """How each solution field the cost model reads is covered: ``{field: role}``.
+
+    ``fields`` are the names the scorer reads from a solution. A catalog parameter must be a
+    gene or pinned; a derived field must be determined by parameters that are; bookkeeping is
+    named in ``MODEL_RECORD``. Anything else raises ``Unclassified``.
+    """
+    roles, out, bad = classify(arch), {}, []
+    for name in sorted(fields):
+        if name in MODEL_RECORD:
+            out[name] = {"role": "record"}
+        elif name in MODEL_DERIVED:
+            sources = MODEL_DERIVED[name]
+            if all(roles.get(source, {}).get("role") in ("gene", "pinned") for source in sources):
+                out[name] = {"role": "derived", "from": list(sources)}
+            else:
+                bad.append(name)
+        elif roles.get(name, {}).get("role") in ("gene", "pinned"):
+            out[name] = roles[name]
+        else:
+            bad.append(name)
+    if bad:
+        raise Unclassified(f"the cost model reads fields that are neither a gene nor pinned: {bad}")
+    return out
+
+
+# --- genome <-> parameters -----------------------------------------------------------------------
+
+# Feature genes that set one registry parameter to the gene's value.
+PLAIN = ("dtl", "dtva", "dtvb", "swap", "subtile", "dual")
+# Parameters an always-on pin may set, and the gene each freezes.
+PINNABLE = {"StreamK": "sk", "UseDualFMAC": "dual"}
+
+
+def stream_k(genome):
+    """The StreamK value of a genome; 1 is Stream-K 3 in records made before the modes."""
+    value = genome.get("sk", 0)
+    return 3 if value == 1 else value
+
+
+def feature_params(genome, mode):
+    """The parameters the feature genes of ``genome`` set beyond the family's own."""
+    params = {}
+    for key in PLAIN:
+        item = gene(mode, key)
+        value = genome.get(key, item.default)
+        if value != item.default:
+            params[item.parameters[0]] = value
+    return params
+
+
+def pinned_genome(genome, pins):
+    """``genome`` with the genes of the pinned parameters set to the pinned values."""
+    for name, key in PINNABLE.items():
+        if name in pins:
+            value = pins[name]
+            genome = dict(genome, **{key: bool(value) if key in PLAIN else value})
+    return genome
+
+
+def typed_pins(pins):
+    """``pins`` with the type the registry gives each parameter (a JSON pin is an integer)."""
+    out = dict(pins)
+    for name in pins:
+        values = registry(name) if name in PINNABLE else None
+        if values and all(type(value) is bool for value in values):
+            out[name] = bool(pins[name])
+    return out
+
+
+def frozen(pins):
+    return tuple(sorted(key for name, key in PINNABLE.items() if name in pins))
+
+
+# --- the gene space of one family on one target ------------------------------------------------
+
+
+def _power_of_two(value):
+    return value >= 1 and value & (value - 1) == 0
+
+
+def _octaves(values, low, high):
+    return tuple(v for v in values if low <= v <= high and _power_of_two(v))
+
+
+class Space:
+    """The genes of one kernel family on one target: domains, moves, seeds and the record.
+
+    Without ``arch`` the domains are the base registry's. ``shapes`` are the usable matrix
+    instructions (the first is the default), ``wavefront`` the target's wavefront size.
+    """
+
+    def __init__(self, mode, arch=None, *, shapes=(), wavefront=None):
+        if mode not in MODES:
+            raise ValueError(f"unknown kernel family {mode!r}")
+        self.mode, self.arch = mode, arch
+        self.genes = genes_of(mode)
+        self.shapes = [list(shape) for shape in shapes]
+        groups = registry("WorkGroup", arch)
+        self.threads = sorted({a * b * c for a, b, c in groups})
+        self.grids = {(a, b) for a, b, c in groups if c == 1}
+        fronts = [v for v in registry("WavefrontSize", arch) if v > 0]
+        self.wavefront = wavefront or min(fronts)
+        self.domains = {key: self._domain(item) for key, item in self.genes.items()}
+        self.census = {}  # gene -> value text -> what the target said
+        self.inactive = {}  # gene -> why it is not searched here
+        self.seed_values = {}  # gene -> the value seeds carry instead of the default
+        if len(self.shapes) < 2 and "mi" in self.genes:
+            self.inactive["mi"] = "one usable instruction shape"
+
+    # --- domains ---------------------------------------------------------------------------
+
+    def _domain(self, item):
+        """The values of an enumerated gene, or None for one reached only by moves."""
+        if item.select == "shapes":
+            return tuple(tuple(shape) for shape in self.shapes)
+        if item.select == "tiles":
+            return GATES
+        if item.select in ("positive", "waves", "threads"):
+            return None
+        values = registry(item.parameters[0], self.arch)
+        if item.select == "registry":
+            return tuple(values)
+        if item.select == "sides":
+            return tuple(sorted({pair[0] for pair in values}))
+        if item.select == "third":
+            return tuple(sorted({group[2] for group in values}))
+        explicit = tuple(sorted(v for v in values if not (type(v) is int and v < 0)))
+        return (0, *explicit) if item.select == "automatic or explicit" else explicit
+
+    def admits(self, item, value):
+        """Whether ``value`` is in the gene's domain."""
+        domain = self.domains[item.key]
+        if domain is not None:
+            return (tuple(value) if item.select == "shapes" else value) in domain
+        if item.select == "positive":
+            return type(value) is int and value >= 1
+        first, second = value
+        if min(first, second) < 1:
+            return False
+        if item.select == "waves":
+            return first * second * self.wavefront in self.threads
+        return (first, second) in self.grids
+
+    def active(self):
+        """Genes mutation may move, in a fixed order."""
+        return sorted(key for key in self.genes if key not in self.inactive)
+
+    # --- reading and writing a genome ----------------------------------------------------------
+
+    def get(self, genome, item):
+        if item.key == "wg":
+            return (genome["wg0"], genome["wg1"])
+        if item.key == "mi":
+            return tuple(genome.get("mi") or self.shapes[0]) if self.shapes else None
+        if item.key == "sk":
+            return stream_k(genome)
+        return genome.get(item.key, item.default)
+
+    def put(self, genome, item, value):
+        if item.key == "wg":
+            genome["wg0"], genome["wg1"] = value
+        elif item.key == "mi":
+            genome["mi"] = list(value)
+        else:
+            genome[item.key] = value
+
+    def read(self, item, state):
+        """The value of a gene in effect in a derived ``state`` (None if no field shows it)."""
+        if not item.reads:
+            return None
+        if item.key == "sk":
+            from .scoring import runtime_fields
+
+            return runtime_fields(state)["StreamK"]
+        name, _, index = item.reads.partition(".")
+        value = state.get(name)
+        if item.key == "mi":
+            return tuple(value or ())
+        return value[int(index)] if index and value else value
+
+    # --- moves ---------------------------------------------------------------------------------
+
+    def moves(self, item, genome):
+        """The neighbouring values of a gene in ``genome``, in a fixed order."""
+        here = self.get(genome, item)
+        domain = self.domains[item.key]
+        if item.step == "any":
+            return [value for value in domain if value != here]
+        if item.step == "adjacent":
+            if here not in domain:
+                return list(domain[:1])
+            at = domain.index(here)
+            return [domain[i] for i in (at - 1, at + 1) if 0 <= i < len(domain)]
+        from tensilelite.Kintsugi.structure import _neighbors, structural_parameter
+
+        if item.step == "scale":
+            found = _neighbors(structural_parameter("DepthU"), here, self.arch)
+            return [value for value in found if value in domain]
+        if item.step == "group":
+            found = _neighbors(structural_parameter("MIWaveGroup"), list(here), self.arch)
+            return [tuple(value) for value in found if self.admits(item, tuple(value))]
+        # tile: the catalog's wave-tile move along this gene's axis
+        axis = int(item.key[-1])
+        other = self.genes[item.key[:-1] + str(1 - axis)]
+        pair = [here, self.get(genome, other)] if axis == 0 else [self.get(genome, other), here]
+        found = _neighbors(structural_parameter("MIWaveTile"), pair, self.arch)
+        values = [value[axis] for value in found if value[1 - axis] == pair[1 - axis]]
+        return [value for value in values if self.admits(item, value)]
+
+    def mutate(self, genome, rng, frozen=()):
+        """One or two genes moved to a neighbouring value (the catalog's move for each)."""
+        child = dict(genome)
+        keys = [key for key in self.active() if key not in frozen]
+        for _ in range(rng.choice((1, 1, 2))):
+            if not keys:
+                break
+            item = self.genes[rng.choice(keys)]
+            found = self.moves(item, child)
+            if found:
+                self.put(child, item, rng.choice(found))
+        return child
+
+    def departures(self, genome):
+        """How many feature genes of ``genome`` are away from their preferred value."""
+        count = 0
+        for key, item in self.genes.items():
+            if item.feature and key != "mi":
+                preferred = self.seed_values.get(key, item.default)
+                count += self.get(genome, item) != preferred
+        return count
+
+    # --- seeds ---------------------------------------------------------------------------------
+
+    def _featured(self, genome):
+        for key, value in self.seed_values.items():
+            genome[key] = value
+        return genome
+
+    def seeds(self):
+        """The first-principles seed grid, in a fixed order."""
+        lattice, out = SEED_OCTAVES[self.mode], []
+        if self.mode == "mi":
+            tiles = [t for t in range(lattice["wt"][0], lattice["wt"][1] + 1) if _power_of_two(t)]
+            depths = _octaves(self.domains["du"], *lattice["du"])
+            groups = sorted(
+                (
+                    (a, b)
+                    for a in range(1, SEED_WAVE_SIDE + 1)
+                    for b in range(1, SEED_WAVE_SIDE + 1)
+                    if _power_of_two(a) and _power_of_two(b) and a * b <= SEED_WAVES
+                ),
+                key=lambda g: (max(g), g[0] * g[1], g[0]),
+            )
+            for wt0 in tiles:
+                for wt1 in tiles:
+                    for wg0, wg1 in groups:
+                        for du in depths:
+                            out.append(
+                                dict(
+                                    wt0=wt0,
+                                    wt1=wt1,
+                                    wg0=wg0,
+                                    wg1=wg1,
+                                    du=du,
+                                    pgr=2,
+                                    lds1=0,
+                                    sk=0,
+                                    grvw=0,
+                                )
+                            )
+            # Narrow global reads (the generator's default width is the widest legal one), so
+            # that a leading free size of 1 has a kernel.
+            narrow = [v for v in self.domains["grvw"] if v > 0][:2]
+            for wt0 in tiles[:2]:
+                for wt1 in tiles[:2]:
+                    for wg0, wg1 in groups:
+                        for du in depths[:3]:
+                            for grvw in narrow:
+                                out.append(
+                                    dict(
+                                        wt0=wt0,
+                                        wt1=wt1,
+                                        wg0=wg0,
+                                        wg1=wg1,
+                                        du=du,
+                                        pgr=2,
+                                        lds1=0,
+                                        sk=0,
+                                        grvw=grvw,
+                                    )
+                                )
+        else:
+            tiles = _octaves(self.domains["tt0"], *lattice["tt"])
+            depths = _octaves(self.domains["du"], *lattice["du"])
+            widths = [v for v in self.domains["grvw"] if _power_of_two(v)]
+            widths = [widths[0], widths[2]]  # one element and the 16-byte read of fp32
+            for tt0 in tiles:
+                for tt1 in tiles:
+                    for wg0, wg1 in MAC_SEED_GROUPS:
+                        for du in depths:
+                            for grvw in widths:
+                                # Large thread tiles also with size gates.
+                                gates = GATES if min(tt0, tt1) >= 8 else GATES[:1]
+                                for gate in gates:
+                                    out.append(
+                                        dict(
+                                            tt0=tt0,
+                                            tt1=tt1,
+                                            wg0=wg0,
+                                            wg1=wg1,
+                                            lsu=1,
+                                            du=du,
+                                            grvw=grvw,
+                                            vw=grvw if grvw > 1 else 1,
+                                            pgr=1,
+                                            gate=gate,
+                                        )
+                                    )
+        return [self._featured(genome) for genome in out] if self.seed_values else out
+
+    def feature_values(self, item):
+        """The non-default values of a feature gene to seed: what the target took in ``probe``."""
+        if item.key in self.inactive:
+            return []
+        domain = self.domains[item.key]
+        start = self.seed_values.get(item.key, item.default)
+        if item.key == "mi":
+            return list(domain[1:])
+        if item.step == "adjacent":
+            return [value for value in self.moves(item, {item.key: start}) if value != start]
+        return [value for value in domain if value != start]
+
+    def feature_seeds(self, parents, per_value=None):
+        """Each value of each feature gene on ``per_value`` legal parents (``FEATURE_SEEDS``
+        without one), spread evenly."""
+        parents, per_value = list(parents), per_value or FEATURE_SEEDS
+        if not parents:
+            return []
+        stride = max(1, len(parents) // per_value)
+        picks = parents[::stride][:per_value]
+        out = []
+        for key in self.active():
+            item = self.genes[key]
+            if not item.feature:
+                continue
+            for value in self.feature_values(item):
+                for parent in picks:
+                    child = dict(parent)
+                    self.put(child, item, value)
+                    if key == "mi":  # as many instructions per iteration as the parent has
+                        depth = self.shapes[0][2]
+                        child["du"] = max(1, parent["du"] * value[2] // depth)
+                    out.append(child)
+        return out
+
+    # --- what the target takes -------------------------------------------------------------------
+
+    def probe(self, references, derive, assembles=None):
+        """Narrow each feature gene to the values the target takes, by asking TensileLite.
+
+        Each value is requested on the ``references`` genomes. ``derive(genomes)`` returns
+        their certificates. A value is kept when the generator derives a kernel that carries
+        it and, with ``assembles``, the assembler accepts that kernel; a value the generator
+        refuses or drops everywhere is recorded with its reason and not searched.
+        """
+        for key in sorted(self.genes):
+            item = self.genes[key]
+            if not item.feature or item.step != "any" or key == "mi":
+                continue  # the caller probes the instruction shapes: they need the scorer
+            kept, report = [item.default], {}
+            for value in self.domains[key]:
+                if value in kept:
+                    continue
+                trial = []
+                for reference in references:
+                    genome = dict(reference)
+                    self.put(genome, item, value)
+                    trial.append(genome)
+                certificates = derive(trial)
+                carried = [c for c in certificates if c.legal and self.read(item, c.state) == value]
+                entry = {"tried": len(certificates), "carried": len(carried)}
+                if carried:
+                    why = assembles(carried[0]) if assembles else None
+                    if why is None:
+                        entry["status"] = "legal"
+                        kept.append(value)
+                    else:
+                        entry.update(status="not assembled", reason=str(why)[:200])
+                elif any(c.legal for c in certificates):
+                    entry.update(
+                        status="dropped",
+                        reason="the generator derives the kernel without the value",
+                    )
+                else:
+                    reasons = [str(c.reasons[0])[:160] for c in certificates if c.reasons]
+                    entry.update(
+                        status="refused",
+                        reason=max(set(reasons), key=reasons.count) if reasons else "refused",
+                    )
+                report[str(value)] = entry
+            self.census[key] = report
+            self.domains[key] = tuple(kept)
+            if len(kept) < 2:
+                self.inactive[key] = "the target takes no other value"
+            elif item.prefer is not None and item.prefer in kept:
+                self.seed_values[key] = item.prefer
+        return self.census
+
+    # --- the record ----------------------------------------------------------------------------
+
+    def record(self):
+        """What a job records of the search space: every gene, its source and its domain."""
+        table = {}
+        for key, item in self.genes.items():
+            domain = self.domains[key]
+            entry = {
+                "parameters": list(item.parameters),
+                "source": SELECT[item.select],
+                "moves": item.step,
+                "searched": key not in self.inactive,
+            }
+            if domain is None:
+                entry["domain"] = "open"
+            elif len(domain) > 64:
+                entry["domain"] = {"values": len(domain), "low": domain[0], "high": domain[-1]}
+            else:
+                entry["domain"] = [list(v) if isinstance(v, tuple) else v for v in domain]
+            if key in self.inactive:
+                entry["why_not"] = self.inactive[key]
+            if key in self.census:
+                entry["probe"] = self.census[key]
+            if item.prefer is not None:
+                entry["preferred"] = item.prefer
+            if key in self.seed_values:
+                entry["seeded_at"] = self.seed_values[key]
+            if item.why:
+                entry["why"] = item.why
+            table[key] = entry
+        roles = classify(self.arch)
+        return {
+            "schema": SCHEMA,
+            "mode": self.mode,
+            "catalog": catalog(self.arch)["id"],
+            "generator": catalog(self.arch)["generator"],
+            "genes": table,
+            "pinned": sum(1 for role in roles.values() if role["role"] == "pinned"),
+            "excluded": sum(1 for role in roles.values() if role["role"] == "excluded"),
+            "blind_rule": BLIND_RULE,
+        }
+
+    def usage(self, genomes):
+        """``{gene: {value: count}}`` over ``genomes`` for the feature genes."""
+        out = {}
+        for key, item in self.genes.items():
+            if not item.feature:
+                continue
+            counts = {}
+            for genome in genomes:
+                value = self.get(genome, item)
+                text = str(list(value) if isinstance(value, tuple) else value)
+                counts[text] = counts.get(text, 0) + 1
+            out[key] = dict(sorted(counts.items()))
+        return out
+
+
+@functools.lru_cache(maxsize=None)
+def base_space(mode):
+    """The gene space of a family over the base registry (no target, nothing probed)."""
+    return Space(mode)
+
+
+def tables():
+    """``{family: {gene: values}}`` of the base registry; None for a gene reached by moves."""
+    return {mode: dict(base_space(mode).domains) for mode in MODES}

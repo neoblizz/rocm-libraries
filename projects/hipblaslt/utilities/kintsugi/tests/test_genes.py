@@ -1,0 +1,497 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""Kernel genes of a zero-shot search: every catalog parameter has a role, gene domains and moves
+come from the catalog, the cost model's fields are covered, and the features a target takes are
+produced, recorded and ranked by a stated rule."""
+
+import inspect
+import random
+import re
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from .advisor_cases import needs_generator
+from .test_zeroshot import needs_scorer
+
+pytestmark = needs_generator
+BINDING = Path(__file__).resolve().parents[5] / "shared/origami/edit_delta/bindings.cpp"
+
+
+@pytest.fixture(scope="module")
+def genes():
+    from kintsugi.advisor.zeroshot import genes as module
+
+    return module
+
+
+def _architectures():
+    from tensilelite.Kintsugi.space.catalog import supported_architectures
+
+    return supported_architectures()
+
+
+# --- classification ----------------------------------------------------------------------------
+
+
+def test_every_catalog_parameter_has_exactly_one_role(genes):
+    for arch in (None, "gfx942", "gfx950", "gfx1201", "gfx1250"):
+        roles = genes.classify(arch)
+        assert set(roles) == set(genes.parameters(arch))
+        for name, role in roles.items():
+            assert role["role"] in ("gene", "pinned", "excluded"), name
+            if role["role"] == "gene":
+                assert role["genes"] and role["modes"], name
+            else:
+                assert len(role["reason"]) > 20, name
+    counts = {kind: sum(r["role"] == kind for r in roles.values()) for kind in ("gene", "pinned")}
+    assert counts["gene"] >= 25 and counts["pinned"] >= 150
+
+
+def test_the_registry_is_the_same_for_every_architecture_but_its_lds_solver(genes):
+    # One classification serves every architecture: the names never differ.
+    base = set(genes.parameters(None))
+    for arch in _architectures():
+        assert set(genes.parameters(arch)) == base, arch
+
+
+def test_a_parameter_the_catalog_gains_must_be_classified(genes, monkeypatch):
+    fields = dict(genes.parameters(None))
+    fields["BrandNewKnob"] = {
+        "name": "BrandNewKnob",
+        "namespace": "solution",
+        "facets": ["registered"],
+        "domain": {"kind": "enum", "values": [0, 1]},
+        "default": 0,
+    }
+    monkeypatch.setattr(genes, "parameters", lambda arch=None: fields)
+    with pytest.raises(genes.Unclassified, match="BrandNewKnob"):
+        genes.classify.__wrapped__(None)
+
+
+def test_a_table_entry_the_catalog_lost_is_an_error(genes, monkeypatch):
+    fields = {k: v for k, v in genes.parameters(None).items() if k != "SourceSwap"}
+    monkeypatch.setattr(genes, "parameters", lambda arch=None: fields)
+    with pytest.raises(genes.Unclassified, match="SourceSwap"):
+        genes.classify.__wrapped__(None)
+
+
+def test_the_features_of_shipped_libraries_are_genes_and_the_split_is_pinned(genes):
+    roles = genes.classify()
+    for name in (
+        "MatrixInstruction",
+        "StreamK",
+        "UseSubtileImpl",
+        "DirectToLds",
+        "WorkGroup",  # LocalSplitU is its third entry
+        "MIWaveTile",
+        "DirectToVgprA",
+        "DirectToVgprB",
+        "SourceSwap",
+        "UseDualFMAC",
+    ):
+        assert roles[name]["role"] == "gene", name
+    split = roles["GlobalSplitU"]
+    assert (
+        split["role"] == "pinned" and split["value"] == -1 and "automatic split" in split["reason"]
+    )
+
+
+def test_pinned_values_and_gene_domains_are_registry_values(genes):
+    for name, (value, _) in genes.PINNED.items():
+        values = value.values() if isinstance(value, dict) else [value]
+        for item in values:
+            assert item == genes.DEFAULT or item in genes.registry(name), name
+    for mode in genes.MODES:
+        space = genes.Space(mode)
+        for key, item in space.genes.items():
+            domain = space.domains[key]
+            if domain is None or item.select in ("shapes", "tiles"):
+                continue
+            known = genes.registry(item.parameters[0])
+            if item.select == "sides":
+                known = {pair[0] for pair in known}
+            elif item.select == "third":
+                known = {group[2] for group in known}
+            assert set(domain) - {0} <= set(known), (mode, key)
+            # nothing but the automatic values is left out
+            left = [v for v in set(known) - set(domain) if not (type(v) is int and v < 0)]
+            assert not left or item.select == "automatic or explicit" and left == [], (mode, key)
+    for grid in genes.MAC_SEED_GROUPS:
+        assert [*grid, 1] in genes.registry("WorkGroup")
+
+
+def test_moves_are_the_catalogs_probe_policies(genes):
+    fields = genes.parameters()
+    for item in genes.GENES:
+        policy = fields[item.parameters[-1 if item.key in ("wt0", "wt1", "wg") else 0]].get("probe")
+        if item.key == "mi" or policy is None:
+            continue
+        assert genes.PROBE_STEP[policy] == item.step, item.key
+    space = genes.Space("mi")
+    genome = space.seeds()[0] | {"wt0": 4, "wt1": 6, "wg0": 2, "wg1": 2, "du": 64}
+    assert space.moves(space.genes["wt0"], genome) == [2, 3, 5, 8]
+    assert space.moves(space.genes["wt1"], genome) == [3, 5, 7, 12]
+    assert space.moves(space.genes["du"], genome) == [32, 48, 96, 128]
+    assert (1, 2) in space.moves(space.genes["wg"], genome)
+    assert space.moves(space.genes["sk"], genome) == [3, 4, 5]
+    # wave tiles have no table to end at: the generator bounds them per kernel
+    assert space.moves(space.genes["wt0"], genome | {"wt0": 33}) == [32, 34, 66]
+
+
+# --- cost-model coverage -------------------------------------------------------------------------
+
+
+def _function(source, name):
+    start = source.index(f" {name}(const nb::dict& solution")
+    depth, at = 0, source.index("{", start)
+    for end in range(at, len(source)):
+        depth += {"{": 1, "}": -1}.get(source[end], 0)
+        if depth == 0:
+            return source[at:end]
+    raise AssertionError(name)
+
+
+def _model_fields():
+    """Every solution field the scorer binding and ``scoring.runtime_fields`` read."""
+    from kintsugi.advisor.zeroshot import scoring
+    from tensilelite import ExecutionPolicy
+
+    source = BINDING.read_text()
+    found = set()
+    for name in ("make_config", "make_runtime_config", "check_compute_units"):
+        body = _function(source, name)
+        literals = set(re.findall(r'"(\w+)"', body))
+        other = set(re.findall(r'(?:field\(type, |type\[|shape\[)"(\w+)"', body))
+        found |= literals - other
+    replay = inspect.getsource(scoring.runtime_fields)
+    found |= set(re.findall(r'fields(?:\.get\(|\[)"(\w+)"', replay))
+    policy = inspect.getsource(ExecutionPolicy)
+    found |= set(re.findall(r'state\.get\("(\w+)"', policy))
+    found |= set(re.findall(r'"(\w+)" (?:not )?in state', policy))
+    return found
+
+
+@pytest.mark.skipif(not BINDING.is_file(), reason="the scorer binding source is not checked out")
+def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
+    fields = _model_fields()
+    assert {"MacroTile0", "UseSubtileImpl", "LocalSplitU", "TileProcessingStrategy"} <= fields
+    covered = genes.model_coverage(fields)
+    assert set(covered) == fields
+    # a derived field is a field the catalog derives, and its sources are classified inputs
+    names = {field["name"]: field["namespace"] for field in genes.catalog()["fields"]}
+    for name, role in covered.items():
+        if role["role"] == "derived":
+            assert names.get(name, "derived") in ("derived", "artifact", "mi"), name
+            assert all(source in genes.parameters() for source in role["from"]), name
+        elif role["role"] == "pinned":
+            assert name in genes.MODEL_PINNED, f"{name} is read by the model: give its own reason"
+    with pytest.raises(genes.Unclassified, match="FieldTheModelStartedReading"):
+        genes.model_coverage(fields | {"FieldTheModelStartedReading"})
+
+
+def test_requests_set_only_gene_parameters_and_stated_pins(genes):
+    from kintsugi.advisor.zeroshot import synth
+
+    allowed = {name for item in genes.GENES for name in item.parameters} | set(genes.PINNED)
+    rng = random.Random(7)
+    for mode in genes.MODES:
+        space = genes.Space(mode, shapes=[[16, 16, 16, 1], [32, 32, 8, 1]])
+        genomes = space.seeds()[::37]
+        genomes += [space.mutate(rng.choice(genomes), rng) for _ in range(300)]
+        for genome in genomes:
+            params = (
+                synth.mi_params(genome, [16, 16, 16, 1])
+                if mode == "mi"
+                else synth.mac_params(genome)
+            )
+            assert set(params) <= allowed, set(params) - allowed
+            if mode == "mac":
+                assert params["ScheduleIterAlg"] == genes.PINNED["ScheduleIterAlg"][0]["mac"]
+            if not genes.stream_k(genome):
+                assert params["GlobalSplitU"] == genes.PINNED["GlobalSplitU"][0]
+
+
+# --- seeds, mutation, pins -----------------------------------------------------------------------
+
+
+def test_seed_grids_are_stable_and_inside_the_domains(genes):
+    from kintsugi.advisor.zeroshot import synth
+
+    mi, mac = synth.seed_genomes("mi"), synth.seed_genomes("mac")
+    assert (len(mi), len(mac)) == (832, 1680)
+    assert mi[0] == dict(wt0=1, wt1=1, wg0=1, wg1=1, du=16, pgr=2, lds1=0, sk=0, grvw=0)
+    assert [(g["wg0"], g["wg1"]) for g in mi[:40:5]] == [
+        (1, 1),
+        (1, 2),
+        (2, 1),
+        (2, 2),
+        (1, 4),
+        (4, 1),
+        (2, 4),
+        (4, 2),
+    ]
+    # the first vector seeds are the probes of the coverage gate: their order is part of it
+    assert {(g["tt0"], g["tt1"]) for g in mac[:24]} == {(2, 2)}
+    assert [(g["wg0"], g["wg1"]) for g in mac[:24:6]] == list(genes.MAC_SEED_GROUPS[:4])
+    for mode, seeds in (("mi", mi), ("mac", mac)):
+        space = genes.Space(mode)
+        for genome in seeds:
+            for key, item in space.genes.items():
+                if key != "mi":
+                    assert space.admits(item, space.get(genome, item)), (mode, key, genome)
+    assert set(synth.GENES) == set(genes.MODES) and synth.GENES["mi"]["sk"] == (0, 3, 4, 5)
+
+
+def test_mutation_is_deterministic_moves_every_gene_and_keeps_frozen_ones(genes):
+    space = genes.Space("mi", shapes=[[16, 16, 16, 1], [32, 32, 8, 1]])
+    parent = space.seeds()[100]
+
+    def children(seed, frozen=()):
+        rng = random.Random(seed)
+        return [space.mutate(parent, rng, frozen) for _ in range(600)]
+
+    assert children(5) == children(5) and children(5) != children(6)
+    moved = {key for child in children(5) for key in child if child[key] != parent.get(key)}
+    assert moved >= {"mi", "wt0", "wt1", "wg0", "du", "pgr", "lds1", "sk", "grvw", "lsu"}
+    assert moved >= {"dtl", "dtva", "dtvb", "swap", "subtile", "dual"}
+    frozen = children(5, frozen=("sk", "dual"))
+    assert all("dual" not in child and child["sk"] == parent["sk"] for child in frozen)
+    for child in children(9):
+        for key, item in space.genes.items():
+            assert space.admits(item, space.get(child, item)), (key, child)
+
+
+def test_pins_freeze_their_gene_and_reach_every_request(genes):
+    from kintsugi.advisor.zeroshot import always_on
+    from kintsugi.advisor.zeroshot.synth import Synthesis, seed_genomes
+
+    # every pinnable parameter is a gene's, with the registry's values
+    assert set(always_on.IN_PROCESS) == set(genes.PINNABLE)
+    for name, values in always_on.IN_PROCESS.items():
+        assert [type(v)(x) for v, x in zip(genes.registry(name), values)] == genes.registry(name)
+    assert genes.frozen({"UseDualFMAC": 0, "StreamK": 5}) == ("dual", "sk")
+    genome = dict(seed_genomes("mac")[0], tt0=4, tt1=4)
+    for pinned, expected in ((1, True), (0, False)):
+        fake = SimpleNamespace(pins={"UseDualFMAC": pinned})
+        (params,) = Synthesis.params(fake, [dict(genome, dual=not expected)], None)
+        assert params["UseDualFMAC"] is expected
+    (params,) = Synthesis.params(SimpleNamespace(pins={"StreamK": 5}), [genome], None)
+    assert params["StreamK"] == 5 and "GlobalSplitU" not in params
+    assert genes.pinned_genome({"sk": 0}, {"StreamK": 4}) == {"sk": 4}
+    assert genes.stream_k({"sk": 1}) == 3  # a record made before the Stream-K modes were genes
+
+
+# --- what the target takes -------------------------------------------------------------------------
+
+
+def _certificate(legal, state=None, reasons=()):
+    return SimpleNamespace(legal=legal, state=state or {}, reasons=list(reasons))
+
+
+def test_probe_keeps_what_the_generator_and_the_assembler_take(genes):
+    space = genes.Space("mac")
+    references = space.seeds()[:3]
+
+    def derive(genomes):
+        out = []
+        for genome in genomes:
+            if genome.get("dtl"):
+                out.append(_certificate(False, reasons=["DirectToLds not supported on this ISA"]))
+                continue
+            state = {
+                "UseDualFMAC": bool(genome.get("dual")),
+                "SourceSwap": bool(genome.get("swap")),
+                "UseSubtileImpl": False,  # the generator drops the request
+                "DirectToVgprA": bool(genome.get("dtva")),
+                "DirectToVgprB": bool(genome.get("dtvb")),
+                "TileProcessingStrategy": "StreamK" if genome.get("sk") else "None",
+                "WorkAssignment": {4: "DynamicWorkQueue", 5: "Hybrid"}.get(
+                    genome.get("sk"), "StaticGrid"
+                ),
+            }
+            out.append(_certificate(True, state))
+        return out
+
+    def assembles(certificate):
+        return "invalid instruction" if certificate.state["SourceSwap"] else None
+
+    census = space.probe(references, derive, assembles)
+    assert space.domains["sk"] == (0, 3, 4, 5) and space.domains["dual"] == (False, True)
+    assert census["dtl"]["1"]["status"] == "refused" and "ISA" in census["dtl"]["1"]["reason"]
+    assert census["subtile"]["True"]["status"] == "dropped"
+    assert census["swap"]["True"] == {
+        "tried": 3,
+        "carried": 3,
+        "status": "not assembled",
+        "reason": "invalid instruction",
+    }
+    assert {"dtl", "subtile", "swap"} <= set(space.inactive)
+    assert "dtl" not in space.active() and "dual" in space.active()
+    # the preferred value is what seeds carry; every other value is seeded on legal parents
+    assert space.seed_values == {"dual": True} and all(g["dual"] for g in space.seeds()[:50])
+    featured = space.feature_seeds(space.seeds()[:64], per_value=4)
+    by_gene = {}
+    for genome in featured:
+        for key in ("sk", "dtva", "dtvb", "lsu", "dual"):
+            if genome.get(key, space.genes[key].default) != space.seeds()[0].get(
+                key, space.genes[key].default
+            ):
+                by_gene.setdefault(key, set()).add(genome[key])
+    assert by_gene == {"sk": {3, 4, 5}, "dtva": {True}, "dtvb": {True}, "lsu": {2}, "dual": {False}}
+    record = space.record()
+    assert record["schema"] == genes.SCHEMA and record["genes"]["dtl"]["searched"] is False
+    assert (
+        record["genes"]["dual"]["seeded_at"] is True and record["genes"]["wg"]["domain"] == "open"
+    )
+    assert record["genes"]["du"]["domain"] == {"values": 1023, "low": 2, "high": 1024}
+    assert record["pinned"] + record["excluded"] + 30 == len(genes.parameters())
+
+
+def test_the_blind_rule_counts_departures_from_the_preferred_values(genes):
+    space = genes.Space("mac")
+    base = space.seeds()[0]
+    assert space.departures(base) == 0 and space.departures(base | {"sk": 4, "dtva": True}) == 2
+    space.seed_values["dual"] = True  # the target takes the dual-issue form
+    assert space.departures(base | {"dual": True}) == 0 and space.departures(base) == 1
+
+
+# --- with the generator and the scorer -------------------------------------------------------------
+
+
+def _opened(arch, label, layout="NN", pins=None):
+    from kintsugi.advisor.zeroshot import synth
+
+    search = synth.Synthesis(arch, label, layout, progress=lambda _m: None, pins=pins)
+    search.choose_mode()
+    search.make_sizes()
+    return search, search.open_space()
+
+
+@needs_scorer
+def test_gfx1201_fp16_takes_stream_k_modes_direct_to_vgpr_and_source_swap():
+    from kintsugi.advisor.zeroshot.scoring import runtime_fields
+
+    search, record = _opened("gfx1201", "f16->f16/f32")
+    table = record["genes"]
+    assert table["sk"]["domain"] == [0, 3, 4, 5] and table["swap"]["domain"] == [False, True]
+    assert table["dtva"]["searched"] and table["dtvb"]["searched"]
+    # refusals and silent drops are TensileLite's, recorded in its words
+    assert all(v["status"] == "refused" for v in table["dtl"]["probe"].values())
+    assert "not supported on ISA" in table["dtl"]["probe"]["1"]["reason"]
+    assert table["subtile"]["probe"]["True"]["status"] == "dropped"
+    assert table["dual"]["searched"] is False and table["mi"]["why_not"].startswith("one usable")
+    spread = search.space.seeds()[::34]
+    parents = [genome for genome, c in zip(spread, search._derive(spread)) if c.legal]
+    rows = search.add(search.space.feature_seeds(parents, per_value=len(parents)))
+    states = [search.kernels[row].state for row in rows]
+    assert {runtime_fields(state)["StreamK"] for state in states} >= {3, 4, 5}
+    assert any(state["WorkAssignment"] == "Hybrid" for state in states)
+    assert any(state["DirectToVgprA"] for state in states)
+    assert any(state["DirectToVgprB"] for state in states)
+    assert any(state["SourceSwap"] for state in states)
+    assert any(state["LocalSplitU"] == 2 for state in states)
+    # Stream-K 3, 4 and 5 of one tile are one class for the model: one of them stands for it
+    blind = search.blind()
+    assert blind["classes_differing_in"].get("sk", 0) >= 1
+    assert blind["classes"] < blind["kernels"]
+    for row in range(len(search.kernels)):
+        chosen = search.kernels[search.representative(row)].genome_compact
+        assert search.space.departures(chosen) <= search.space.departures(
+            search.kernels[row].genome_compact
+        )
+
+
+@needs_scorer
+def test_gfx1201_fp32_vector_kernels_take_dual_issue_and_prefer_it():
+    search, record = _opened("gfx1201", "f32->f32/f32")
+    assert search.mode == "mac"
+    table = record["genes"]
+    assert table["dual"]["domain"] == [False, True] and table["dual"]["seeded_at"] is True
+    assert table["sk"]["domain"] == [0, 3, 4, 5]
+    base = dict(search.space.seeds()[0], tt0=4, tt1=4, wg0=16, wg1=16, du=16, grvw=4, vw=4)
+    assert base["dual"] is True
+    rows = search.add([base, dict(base, dual=False), dict(base, tt0=3, tt1=3, vw=1, grvw=1)])
+    on, off, odd = (search.kernels[row] for row in rows)
+    assert on.state["UseDualFMAC"] is True and off.state["UseDualFMAC"] is False
+    assert odd.state["UseDualFMAC"] is False  # the generator's own rule for an odd tile
+    # no model input differs, so the pair is one class and the dual-issue kernel stands for it
+    assert search.representative(rows[1]) == rows[0]
+    assert search.blind()["classes_differing_in"] == {"dual": 1}
+
+
+@needs_scorer
+def test_a_dual_issue_pin_is_never_dropped():
+    search, record = _opened("gfx1201", "f32->f32/f32", pins={"UseDualFMAC": 0})
+    assert record["genes"]["dual"]["searched"] is False
+    assert search.add(search.space.seeds()[:6]) and not any(
+        kernel.state["UseDualFMAC"] for kernel in search.kernels
+    )
+    on, _ = _opened("gfx1201", "f32->f32/f32", pins={"UseDualFMAC": 1})
+    base = dict(on.space.seeds()[0], wg0=16, wg1=16, du=16)
+    rows = on.add([dict(base, tt0=4, tt1=4, grvw=4, vw=4), dict(base, tt0=3, tt1=3, grvw=1, vw=1)])
+    assert len(rows) == 1 and on.kernels[rows[0]].state["UseDualFMAC"] is True
+    assert on.refusals["the generator dropped the pinned UseDualFMAC"] == 1
+
+
+def _has_profile(arch):
+    from kintsugi.advisor.zeroshot import scoring
+
+    return scoring.probe_native(arch=arch)["available"]
+
+
+@needs_scorer
+def test_gfx950_fp16_takes_several_shapes_direct_to_lds_and_wide_wave_tiles():
+    if not _has_profile("gfx950"):
+        pytest.skip("the scorer has no gfx950 profile")
+    search, record = _opened("gfx950", "f16->f16/f32")
+    table = record["genes"]
+    assert len(table["mi"]["domain"]) >= 2 and table["mi"]["searched"]
+    assert table["dtl"]["domain"] == [0, 1, 2, 3]
+    wide = dict(search.space.seeds()[0], wt0=1, wt1=12, wg0=1, wg1=1, du=32)
+    assert 12 in search.space.moves(search.space.genes["wt1"], dict(wide, wt1=11))
+    other = table["mi"]["domain"][1]
+    rows = search.add([wide, dict(wide, wt1=2, mi=other), dict(wide, wt1=2, dtl=1)])
+    states = [search.kernels[row].state for row in rows]
+    assert len(rows) == 3
+    assert states[0]["MIWaveTile"] == [1, 12]
+    assert states[1]["MatrixInstruction"] == other
+    # the generator may settle a request for both operands on one of them
+    assert states[2]["DirectToLds"] in (1, 2, 3)
+    assert states[2]["DirectToLdsA"] or states[2]["DirectToLdsB"]
+    shaped = search.space.feature_seeds([wide | {"wt1": 2}], per_value=1)
+    assert {tuple(g["mi"]) for g in shaped if "mi" in g} == {
+        tuple(s) for s in table["mi"]["domain"][1:]
+    }
+
+
+@needs_scorer
+def test_a_search_is_the_same_for_the_same_seed(monkeypatch, genes):
+    from kintsugi.advisor.zeroshot import synth
+
+    # a small seed lattice keeps two searches short
+    small = {"mi": {"wt": (1, 2), "du": (32, 32)}, "mac": genes.SEED_OCTAVES["mac"]}
+    monkeypatch.setattr(genes, "SEED_OCTAVES", small)
+    monkeypatch.setattr(genes, "FEATURE_SEEDS", 4)
+
+    def run(seed):
+        search = synth.Synthesis(
+            "gfx1201", "f16->f16/f32", "NN", seed=seed, progress=lambda _m: None
+        )
+        search.choose_mode()
+        search.make_sizes()
+        record = search.open_space()
+        search.add(search.space.seeds())
+        search.add(search.space.feature_seeds([c.genome_compact for c in search.kernels]))
+        archive, _ = search.map_elites(3, 16)
+        frontier = search.frontier(archive)
+        kernels = [(c.genome_compact, c.digest) for c in search.kernels]
+        return record, kernels, frontier, search.choose(frontier)["rows"], search.blind()
+
+    first, again = run(11), run(11)
+    assert first == again
+    record, kernels, frontier, rows, blind = first
+    assert set(rows) <= set(frontier) and blind["classes"] < blind["kernels"] == len(kernels)
+    assert {genome.get("sk") for genome, _ in kernels} >= {0, 3, 4, 5}
