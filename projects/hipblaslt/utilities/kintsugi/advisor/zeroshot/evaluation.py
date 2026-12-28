@@ -798,17 +798,19 @@ def predict(arch, logic_file, shapes):
     the first kernel of ``origami::rank_configs``' own order whose predicates admit the size."""
     import yaml
 
-    from . import oracle, scoring
+    from . import launch, oracle, scoring
 
     library = yaml.load(Path(logic_file).read_bytes(), Loader=yaml.CSafeLoader)
     problem = library["ProblemType"]
     solutions = [oracle.stored_solution(library, i) for i in range(len(library["Solutions"]))]
     scorer = scoring.RuntimeScorer(arch, problem)
     admitted = scoring.admits(solutions, shapes, problem)
+    # What the host selects: under uniform summation order it passes over a launch it refuses.
+    selectable, _ = launch.apply(admitted, solutions, shapes, launch.record(arch, scorer))
     picks = []
     for column, shape in enumerate(shapes):
         order = scorer.native_order(solutions, shape)
-        pick = next((index for index in order if admitted[index, column]), None)
+        pick = next((index for index in order if selectable[index, column]), None)
         picks.append(None if pick is None else solutions[pick]["SolutionUID"])
     return picks
 
