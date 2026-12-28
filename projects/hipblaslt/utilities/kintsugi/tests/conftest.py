@@ -1,7 +1,13 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Resolve the browser the optional page tests launch.
+"""Mark each test with what it needs beyond Python, and resolve the optional browser.
+
+``generator``, ``origami``, ``browser`` and ``shipped_logic`` mark the tests that skip without
+rocisa, ``origami-score``, a browser or the shipped logic tree. They are derived from those
+skips (see ``prerequisites`` in the TensileLite half's tests), so ``-m "not generator"``
+selects what runs without the generator. ``KINTSUGI_TEST_NO_SKIP=1`` fails a selected test
+that skips for one of them.
 
 ``KINTSUGI_CHROMIUM`` names a Chromium executable, or is exactly ``1`` to ask for the
 browser Playwright installed: its Chromium if present, else its headless shell. The
@@ -15,9 +21,47 @@ import os
 from pathlib import Path
 
 import pytest
+from tensilelite.Kintsugi.tests import prerequisites
 
 VARIABLE = "KINTSUGI_CHROMIUM"
 AUTOMATIC = "1"
+# Tests that run the generator without a skip of their own, as the start and the end of
+# "file::test". They take the marker, and skip without rocisa, here.
+UNGATED = (
+    ("test_always_on.py::test_mcp_build_passes_server_and_call_settings_to_the_driver", ""),
+    ("test_space_config.py::test_unclear_requests_are_usage_errors[", "-no 9]"),
+    (
+        "test_space_evidence.py"
+        "::test_influence_edges_cover_the_launch_couplings_of_the_runtime_graph",
+        "",
+    ),
+    ("test_zeroshot.py::test_mac_thread_tiles_must_be_multiples_of_the_vector_width", ""),
+)
+
+
+def pytest_configure(config):
+    prerequisites.register(config)
+    prerequisites.hide_unbuilt_rocisa()
+
+
+def pytest_collection_modifyitems(items):
+    here = Path(__file__).parent
+    prerequisites.mark(items, here)
+    available = prerequisites.generator_available()
+    for item in items:
+        name = f"{item.path.name}::{item.name}"
+        if item.path.parent == here and any(
+            name.startswith(start) and name.endswith(end) for start, end in UNGATED
+        ):
+            item.add_marker("generator")
+            if not available:
+                item.add_marker(pytest.mark.skip(reason="requires the TensileLite rocisa module"))
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport():
+    outcome = yield
+    prerequisites.require(outcome.get_result())
 
 
 def _playwright_executable() -> str:

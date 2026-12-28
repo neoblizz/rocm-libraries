@@ -629,8 +629,10 @@ def test_without_playwright_the_browser_tests_skip(monkeypatch):
         conftest.installed()
 
 
-def test_configuring_pytest_changes_no_environment():
-    assert not hasattr(conftest, "pytest_configure")
+def test_configuring_pytest_changes_no_environment(pytestconfig):
+    before = dict(os.environ)
+    conftest.pytest_configure(pytestconfig)
+    assert os.environ == before
     assert Path(conftest.__file__).name == "conftest.py"
 
 
