@@ -22,10 +22,12 @@ from ..space.schema import (
     REQUEST_STATES,
     SpaceError,
     SupportIndex,
+    bindings_digest,
     classify,
     content_hash,
+    delta_triples,
     identity,
-    result_witness,
+    slot_bindings,
     support,
     untyped,
     validate,
@@ -43,6 +45,13 @@ LDS = "Kernel Uses 148992 > 65536 bytes of LDS"
 @pytest.fixture(scope="module")
 def oracle():
     return Oracle.open(FIXTURES / "gfx942.yaml", 0)
+
+
+def result_witness(section, slot: int, delta) -> str:
+    """The identifier of a query result: the base slot's bindings with ``delta`` applied."""
+    found = slot_bindings(section, slot)
+    found.update(delta_triples(delta))
+    return bindings_digest(section["context"]["id"], found)
 
 
 # How a star's latency is judged: every cold sample is kept, and their median must be

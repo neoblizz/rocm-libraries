@@ -1,7 +1,8 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Mark each test with what it needs beyond Python, and resolve the optional browser.
+"""Shared test setup: what each test needs beyond Python, the operand budget of zero-shot
+sizes, and the browser of page tests.
 
 ``generator``, ``origami``, ``browser`` and ``shipped_logic`` mark the tests that skip without
 rocisa, ``origami-score``, a browser or the shipped logic tree. They are derived from those
@@ -9,11 +10,15 @@ skips (see ``prerequisites`` in the TensileLite half's tests), so ``-m "not gene
 selects what runs without the generator. ``KINTSUGI_TEST_NO_SKIP=1`` fails a selected test
 that skips for one of them.
 
+Every test runs with a recorded operand budget (``operand_budget``).
+
+Resolve the browser the optional page tests launch.
+
 ``KINTSUGI_CHROMIUM`` names a Chromium executable, or is exactly ``1`` to ask for the
 browser Playwright installed: its Chromium if present, else its headless shell. The
 browser tests stay skipped while the variable is unset. A named executable that does not
 exist is an error, never replaced by another browser. Nothing is resolved, and the
-environment is never changed, until a browser test asks for the executable.
+browser variable is never changed, until a browser test asks for the executable.
 """
 
 import functools
@@ -84,6 +89,18 @@ def pytest_collection_modifyitems(items):
 def pytest_runtest_makereport():
     outcome = yield
     prerequisites.require(outcome.get_result())
+
+
+@pytest.fixture(autouse=True)
+def operand_budget(monkeypatch):
+    """Record a 16 GiB operand budget for the test.
+
+    Zero-shot synthesis assumes no device memory (``shapes.domain``), and the scorer the tests
+    run with reports none, so a test that synthesizes needs the recorded setting.
+    """
+    from kintsugi.advisor.zeroshot import shapes
+
+    monkeypatch.setenv(shapes.MEMORY_SETTING, str(16 << 30))
 
 
 def _playwright_executable() -> str:
