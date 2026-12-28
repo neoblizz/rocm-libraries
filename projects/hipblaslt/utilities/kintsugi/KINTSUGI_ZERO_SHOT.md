@@ -110,7 +110,8 @@ MCP request ─► kintsugi_parse_request ─► kintsugi_build_library (server 
                                                │  job state = verdict, and the freeze verifies
                                                │  under the issued digest (succeeded only if complete)
       kintsugi_freeze_check → kintsugi_challenge_sizes (seeded by the freeze)
-        → kintsugi_evaluation_plan (from a supplied methodology; returns plan_sha256, the receipt)
+        → kintsugi_evaluation_plan (the default methodology, overrides of it or a replacement;
+                                    returns plan_sha256, the receipt)
       [outside the MCP] GPU build → timing from the plan (UID capture, load proof); strace review (attest)
         → kintsugi_record_evaluation (rows stored as an ingest; CPU parity replay)
         → kintsugi_promotion_check (advisory; everything re-derived)
@@ -1267,6 +1268,43 @@ baselines.
 - Rank extremes only after balanced repeats: a 10.8× "maximum" was one slow develop run.
 - Attempt every row rather than excluding by modelled memory: 64 of 264 "too large" rows ran.
 
+### 5.4 The default evaluation methodology
+
+The method of §5.3 is now the default of `kintsugi_evaluation_plan`
+(`advisor/zeroshot/default_methodology.json`, schema `kintsugi.eval-methodology/2`). It is one
+document for every architecture, and it can be overridden entry by entry or replaced; the README's
+"Evaluation methodology" section lists every setting and how to change it.
+
+| Setting | Default | Evidence |
+|---|---|---|
+| Initialization | `trig_float` | Owner instruction; the perf problem sets (`clients/scripts/performance/problems/`) and geko. Not in the product run records |
+| Rotating buffers (data cache) | `--rotating 512` | **Documented:** `TESTING.md`, the perf problem sets, geko, every product row examined |
+| Instruction-cache flush | off (no `--flush`) | **Inferred.** No product record states it; off is the bench's default and what the perf problem sets leave, on is the tuning default. §5.3 measured both: 0.896 against 0.903 |
+| Warm-up | `--cold_iters` = `--iters` | **Documented:** the perf problem sets and the product runs of the architecture the dashboard reports. One newer run on another architecture holds a fifth; §5.3 measured both |
+| Timed iterations | per case, `⌈100 ms / (max(T_compute, T_memory) + 6 µs)⌉` | Rule documented by the product dashboard; the two constants are **inferred** (§5.3) |
+| Timer | host (no `--use_gpu_timer`) | **Inferred:** the bench's default |
+| Solution selection, scalars | `--algo_method heuristic --requested_solution 1`, alpha 1, beta 0 | Every product row; the bench's defaults |
+| Aggregation | geomean of baseline time over zero-shot time, fresh cases | The dashboard's relative performance; §5.1 item 6 |
+
+What differs from the earlier runs, and why:
+
+- **Fixed counts, not `--adaptive`.** §5.1 timed five adaptive repetitions; the product recipe fixes
+  the count per problem, and no product lane uses the adaptive mode (`TESTING.md`). The default
+  follows the product recipe, as §5.3 did. One plan entry is one measurement.
+- **Device limits.** §5.3 sized the counts with limits measured on its own device (table in §3.5).
+  The default takes the nominal limits Kintsugi already holds for the job's architecture
+  (`advisor/models.py`) and records them in the plan (`methodology.derived.device`), so the same
+  document serves every architecture. The counts therefore differ from §5.3's by the ratio of the
+  clocks. A `device` in the rule, or a fixed count, overrides them; an architecture without nominal
+  limits needs one of the two.
+- **Type flags.** The bench's names of a problem's types come from a table in the document
+  (`type_names`), checked against the bench's parser by a test. A type without a name there (a
+  half-precision compute type, the 4- and 6-bit types) is refused, not guessed.
+- **No verification step.** The default holds timing and the library-load proof only (§8).
+- **Not captured.** Run order (both sides back to back on one device, alternating which runs
+  first), environment hygiene (no `TENSILE_*` selector variables) and unpinned clocks are how
+  §5.3 ran, but no setting holds them: the plan cannot observe them.
+
 ---
 
 ## 6. Reproducing the process for a new architecture
@@ -1356,7 +1394,9 @@ export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data
 → {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"kintsugi_type_coverage","arguments":{"job_id":"<JOB>"}}}
 → {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"kintsugi_freeze_check","arguments":{"job_id":"<JOB>"}}}
 → {"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"kintsugi_challenge_sizes","arguments":{"job_id":"<JOB>"}}}
-→ {"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"kintsugi_evaluation_plan","arguments":{"job_id":"<JOB>","methodology":{...},"bench_help":"<capture>","gates":{...}}}}
+→ {"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"kintsugi_evaluation_methodology","arguments":{"bench_help":"<capture>"}}}
+   read the methodology the plan will use (§5.4); check any methodology_overrides here first
+→ {"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"kintsugi_evaluation_plan","arguments":{"job_id":"<JOB>","bench_help":"<capture>","gates":{...}}}}
    save plan_sha256 outside the job directory: it is the receipt of what was pre-registered
    before shutdown: job lookup is session-local
 ```
@@ -1414,9 +1454,13 @@ rate no worse than shipped, and so on) are historical and differ.
 - `kintsugi_challenge_sizes` draws a **fresh** challenge set from this freeze, once. It refuses an
   unverified freeze and caps that would leave a library without a case.
 - `kintsugi_evaluation_plan` derives the bench list from `coverage.covered` (conjugate layouts
-  included) and the frozen kernels, from the methodology you supply: Kintsugi has no bench flags of its
-  own. The methodology maps each problem to the bench's type and transpose flags; every template must
-  bind what its step is about. Library paths in the commands are relative to the job directory.
+  included) and the frozen kernels. Its commands come from the default methodology (§5.4) unless
+  you pass `methodology_overrides` (single entries, such as
+  `{"settings": {"icache_flush": {"value": true}}}`) or a complete `methodology`; the plan records
+  which. The methodology maps each problem to the bench's type and transpose flags; every template
+  must bind what its step is about. Pass a `--help` capture of the bench that will run as
+  `bench_help`, or the promotion check's `flags` gate stays unavailable. Library paths in the
+  commands are relative to the job directory.
 - Run the plan outside the server. Replace only the matching logic files, in every CU and chip-ID
   directory of the arch; record the loaded digests (the library-load proof) and the launched UIDs.
   Every result row carries `freeze_digest` and `plan_sha256`.
@@ -1427,7 +1471,8 @@ rate no worse than shipped, and so on) are historical and differ.
   result is a TensileLite codegen or validation bug, to be fixed there.
 - To register an external dataset as held out, it must have been under a deny path during synthesis
   (step 4). The server never reads a path it is denied, so register it after the freeze, in a separate
-  process: `python3 -m kintsugi.advisor.zeroshot.evaluation plan DIR --methodology FILE --dataset FILE`.
+  process: `python3 -m kintsugi.advisor.zeroshot.evaluation plan DIR --dataset FILE` (with
+  `--overrides FILE` or `--methodology FILE` to change the methodology).
   Registration records its sha256 and whether every guard refused it; none of its cases is planned or
   checked.
 - `kintsugi_promotion_check` is advisory and re-derives everything.
@@ -1527,7 +1572,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | Variants (scaled, MX, converted) | Build gate, CLI `--variants`, `kintsugi_type_coverage {variants: true}` | Informational only |
 | Freeze (hashes, `FROZEN`, read-only) | **Code**, the build's last step; `kintsugi_freeze_check`, `freeze verify` | Each published file is first reconciled with its worker's record, audit and validated sha256 (§3.11), so the freeze cannot seal bytes that were not validated or a kernel list that is not the file's. Read-only modes are not tamper-proof; the hashes are what verify |
 | Challenge set (fresh per freeze) | **MCP** `kintsugi_challenge_sizes` | Seeded by the freeze; published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws exclude the synthesis splits (the builder synthesis uses) and each library's recorded hole feedback; residual holes are a separate diagnostic sample. Caps that leave a library without a fresh case refuse the draw. Adversarial search samples are not recorded, so only the sizes they fed back are excluded |
-| Evaluation plan (timing cases with identical options on both sides, UID capture, library-load proof) | **MCP** `kintsugi_evaluation_plan` from a supplied methodology | No bench flag is built in, and no correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, initialization, library and every execution setting), setting values are type-checked, and rendered commands must tell cases apart. Flags are validated only against a supplied `--help` capture that holds every flag. Published once (exclusive create); `plan_sha256` is the receipt |
+| Evaluation plan (timing cases with identical options on both sides, UID capture, library-load proof) | **MCP** `kintsugi_evaluation_plan`, from the default methodology (§5.4), overrides of it or a replacement | Every bench flag comes from the methodology document, none from code, and the plan records the effective document, its source and every overridden value. No correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, the library and every setting), setting values are type-checked, unknown steps, settings and fields are refused, and rendered commands must tell cases apart. Flags are validated only against a supplied `--help` capture that holds every flag. Published once (exclusive create); `plan_sha256` is the receipt |
 | GPU build and timing | **Operator**, from the plan | Outside the MCP; no GPU result in this pass |
 | Results, UID isolation, parity replay | **MCP** `kintsugi_record_evaluation`, with the receipt | Rows carry the freeze digest and `plan_sha256`; each call is stored as an ingest and the evaluation is re-derived from the plan, the freeze and the stored ingests (`evaluation.review`): the latest ingest is the one evaluated, and earlier ones stay listed. One result per planned step and no unplanned one; the executed options equal the plan's; each zero-shot timing row names a launched UID of that library; a positive time on both sides; the load proof lists every frozen library. A plan that is not what its inputs produce is refused. Parity covers every planned case with `rank_configs`' own order; a missing UID is not an agreement; a replay by another scorer module than the frozen job's, or an unavailable scorer, is unavailable. Inputs are regular files inside the work directory or an `--evaluation-root`, bounded in number and size |
 | Promotion bar and eligibility | **MCP** `kintsugi_promotion_check` (advisory); bar (`kintsugi.promotion-bar/1`) attached to the plan only | Every check is re-derived. Each criterion is evaluated on the paired measurements of the fresh cases; a missing measurement makes it unavailable. Unvalidated flags, a malformed or unbound external audit, and a registered dataset whose isolation is unproven block. Changes nothing; `unavailable` is not a pass |
@@ -1612,8 +1657,8 @@ re-run (the omitted path is code-identical).
 7. **`kintsugi_challenge_sizes`:** done. Recording the adversarial samples so that they can be excluded
    too is left to the shape-domain work.
 8. **Post-hoc evaluation:** plan, receipt, stored ingests and re-derived results done, CPU only. The
-   GPU run itself stays outside. A default methodology shipped with the MCP is separate, later work;
-   until then every plan needs a supplied one.
+   GPU run itself stays outside. The default methodology, its overrides and its record in the plan
+   and the results are done (§5.4).
 9. **Always-on settings** (8.1): implemented in `8340e7b`. A GPU build and verify with a pin and attached
    patterns, and a re-run of the omitted-settings regression, remain (GPU).
 10. **Statistics:** done (final test sample, dense/local holes, missing scores).
@@ -1631,7 +1676,8 @@ re-run (the omitted path is code-identical).
 ```
 python3 -P -m kintsugi.mcp --work-dir DIR [--logic-root P] [--bench P] [--wait 50] [--library-free]
                             [--always-on JSON] [--[no-]require-masks] [--coverage-cache DIR]
-                            [--evaluation-root DIR]...
+                            [--evaluation-root DIR]... [--evaluation-methodology FILE]
+                            [--evaluation-overrides FILE]
 ```
 
 **Options:**
@@ -1646,8 +1692,12 @@ python3 -P -m kintsugi.mcp --work-dir DIR [--logic-root P] [--bench P] [--wait 5
 | `--require-masks` | — | on with `--library-free`: refuse to start unless `HIP_`, `ROCR_` and `CUDA_VISIBLE_DEVICES` are `-1` |
 | `--coverage-cache DIR` | `KINTSUGI_COVERAGE_CACHE` | no cache |
 | `--evaluation-root DIR` (repeatable) | `KINTSUGI_EVALUATION_ROOT` (`:`-separated) | none: the evaluation tools read results and datasets only inside the work dir |
+| `--evaluation-methodology FILE` | `KINTSUGI_EVALUATION_METHODOLOGY` | the shipped default methodology (§5.4) |
+| `--evaluation-overrides FILE` | `KINTSUGI_EVALUATION_OVERRIDES` | none: entries to change in the server's methodology |
 
-- Tool calls cannot change these.
+- Tool calls cannot change these. The two methodology files set what a plan starts from; a call can
+  still override entries or pass its own methodology, and the plan records each layer. A file the
+  plan would refuse stops the server at start.
 - `KINTSUGI_SCORER` names the scorer executable (default `origami-score`); the native module is the
   first sorted `_origami_edit_delta*.so` beside it.
 - `KINTSUGI_DENY_PATHS` adds guard denials.
@@ -1694,7 +1744,8 @@ gate and the freeze instead of a target and a budget.
 **Instructions** (sent at `initialize`). The workflow is capabilities, parse_request (asking the questions
 it returns, never inventing an arch, type or mode), build and poll `kintsugi_job`. For zero-shot they give
 the enforced sequence: build (gated, verdict, auto freeze) → `kintsugi_freeze_check` →
-`kintsugi_challenge_sizes` → `kintsugi_evaluation_plan` (keep its `plan_sha256`) → GPU run outside the
+`kintsugi_challenge_sizes` → `kintsugi_evaluation_plan` (the default methodology or stated changes to
+it, never an invented flag; keep its `plan_sha256`) → GPU run outside the
 server → `kintsugi_record_evaluation` → `kintsugi_promotion_check`, and ask for the verdict line verbatim
 and for a failed or unavailable gate to be reported as blocking. They describe
 `always_on` with an example call, and separate the scaled variant (`scale_ab`, never served) from
@@ -1703,7 +1754,7 @@ reported as forecasts, with their backend named.
 
 ### 9.2 Tools
 
-Thirteen tools. `kintsugi_parse_request`, `kintsugi_find_logic`, `kintsugi_rank_kernels`,
+Fourteen tools. `kintsugi_parse_request`, `kintsugi_find_logic`, `kintsugi_rank_kernels`,
 `kintsugi_optimize_gemm` and `kintsugi_build_library` take the shared **request properties**
 (`kintsugi_capabilities` takes only an optional `arch`). Unknown properties are rejected as invalid
 params; `kintsugi_parse_request` requires `description`.
@@ -1730,7 +1781,8 @@ params; `kintsugi_parse_request` requires `description`.
 | `kintsugi_type_coverage` | `arch?`, `job_id?` (one at least), `variants?` | `arch`: the probe report. `job_id`: the **gate** for a finished zero-shot job (refuses a running job, an arch mismatch, or a missing scope; accepts an incomplete one). `passes`, `counts`, `gaps`, `inconclusive`, `errors`, `architecture_complete`, `reasons`; `variants` on request | Available |
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
 | `kintsugi_challenge_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
-| `kintsugi_evaluation_plan` | `job_id`, `methodology`, `bench_help?`, `dataset?`, `acknowledge?`, `gates?` | Publishes `evaluation/plan.json` once and returns `plan_sha256`; refuses an incomplete methodology, a template that does not bind its step, invalid setting values, unknown placeholders, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
+| `kintsugi_evaluation_methodology` | `methodology?`, `methodology_overrides?`, `bench_help?` | The effective methodology (document, sha256, source, overridden values, known steps and settings) without planning; refuses what the plan would refuse | Available |
+| `kintsugi_evaluation_plan` | `job_id`, `methodology?`, `methodology_overrides?`, `bench_help?`, `dataset?`, `acknowledge?`, `gates?` | Publishes `evaluation/plan.json` once and returns `plan_sha256` and the methodology's source and overridden values; refuses an incomplete methodology, an unknown step, setting or field, a template that does not bind its step, invalid setting values, unknown placeholders, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
 | `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/ingests/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `complete` or `incomplete` with named reasons, the list of ingests, the parity replay and the bar's criteria | Available; `results_dir` inside the work dir or an `--evaluation-root` |
 | `kintsugi_promotion_check` | `job_id`, `plan_sha256?` | `eligible`, `blocking` and every gate (freeze, verdict, coverage, attestation, plan, flags, results, parity, bar, runtime profile, dataset if registered) as pass/fail/unavailable; advisory | Available |
 | `kintsugi_job` | `job_id`, `wait_seconds?` | State, the last 8 progress messages and, when finished, the result | Available |
@@ -1826,10 +1878,14 @@ synchronously, which takes minutes on gfx1201.
   every ingest and planning again cannot be detected from the files alone: only the `plan_sha256`
   kept outside the job directory shows it. The server remembers the receipts it issued for the
   session.
-- **The MCP cannot run the GPU steps.** It plans them from a supplied methodology and checks their
-  results; it has no product bench flags of its own, and `flags_validated` is false without a `--help`
-  capture (§8, §9.2). The result rows are the runner's report: the checks compare the options
-  each row states with the plan's, and cannot observe the bench itself.
+- **The MCP cannot run the GPU steps.** It plans them from the methodology and checks their
+  results; `flags_validated` is false without a `--help` capture of the bench that will run (§8,
+  §9.2). The result rows are the runner's report: the checks compare the options each row states
+  with the plan's, and cannot observe the bench itself.
+- **The default methodology is a reconstruction** (§5.4). The product launch command is not
+  published; the instruction-cache flush, the timer and the two constants of the iteration rule are
+  inferred, and the plan labels them so. It was rendered and checked on the CPU only: no GPU run has
+  used it yet.
 - **The promotion bar** has three criteria over paired times of the fresh cases. Other policy inputs
   (regression counts, per-type pass rates against shipped) are not evaluated by the check.
 - **Correctness of generated code is not checked on CPU.** No per-kernel GPU sweep has been run as a gate;
