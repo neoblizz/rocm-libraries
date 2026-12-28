@@ -622,9 +622,13 @@ precondition fails:
   overrides).
 - **Freeze.** The build's last step first checks every published file against its worker's
   record and audit: the bytes on disk have the sha256 the loader accepted, and the record's
-  kernels are the file's solutions. It then writes `libraries.sha256`, `freeze.json` and
-  `FROZEN` and makes the files read-only in place; a mismatch, or a logic file that is not a
-  published library, refuses the freeze and fails the job. `kintsugi_freeze_check` and
+  kernels are the file's solutions. Each worker returns the sha256 of its record, its audit and
+  its published file to the build (`written` in the job record), and the freeze seals a file
+  only with those bytes, so an edit made after the worker finished refuses the freeze. Each
+  file is read once, so what is parsed is what is hashed, and the job record is sealed with
+  the sha256 of the bytes the build wrote. It then writes `libraries.sha256`, `freeze.json`
+  and `FROZEN` and makes the files read-only in place; a mismatch, or a logic file that is not
+  a published library, refuses the freeze and fails the job. `kintsugi_freeze_check` and
   `python3 -m kintsugi.advisor.zeroshot.freeze verify DIR` recompute every hash; read-only
   modes are not relied on.
 - **Timing.** Every library record and the job carry `timing` (`kintsugi.stages/1`): per
@@ -668,9 +672,14 @@ precondition fails:
 - **External trace.** `attest` reviews an `strace -f -y -e trace=%file,%process,chdir,fchdir
   -o TRACE` of the server against the job's deny roots. It refuses a job whose session was not
   traced and a trace that does not show this job: the recorded server process, a process
-  writing the job record, and each library's worker (a descendant of the server) writing its
-  record and exiting. An unreadable line or an unresolvable path makes the review
-  `inconclusive`, never clean.
+  writing the job record, and every worker (a descendant of the server), of a published or a
+  failed library, writing its record and exiting. An unreadable line, an unresolvable path or
+  a descriptor path that is cut off makes the review `inconclusive`, never clean. Relative
+  paths are resolved from the directory the server started in, which the job records; a job
+  that records none leaves them unresolved. `attest` keeps a gzip copy of the trace beside its
+  record (`evaluation/external-audit.trace.gz`); the promotion check reviews that copy against
+  the frozen job again and accepts the record only if the review gives the same record, so it
+  takes as long as the first review.
 
 #### Evaluation methodology
 
