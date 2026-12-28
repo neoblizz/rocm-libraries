@@ -19,6 +19,8 @@ from pathlib import Path
 
 import pytest
 
+from ..advisor.zeroshot import provenance
+
 PACKAGE = Path(__file__).resolve().parents[1]
 UTILITIES = PACKAGE.parent
 HIPBLASLT = UTILITIES.parent
@@ -271,6 +273,19 @@ def test_scripts_stay_out_of_the_installed_package():
     rules = re.findall(r"rocm_install\((.*?)\)", text, re.DOTALL)
     (package,) = [rule for rule in rules if '/utilities/kintsugi"' in rule]
     assert "scripts" in re.findall(r'PATTERN "([^"]+)" EXCLUDE', package)
+
+
+def test_scripts_are_not_part_of_a_builds_source_identity(tmp_path):
+    """A build records a digest of the package's sources; the operator scripts are not in it."""
+    listed = {path.relative_to(PACKAGE).as_posix() for path in provenance.source_files()}
+    assert "mcp/server.py" in listed and CLIENT.is_file()
+    assert not [name for name in listed if name.startswith("scripts/")]
+    for name in ("module.py", "scripts/client.py", "advisor/zeroshot/shipped_patterns.json"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("{}")
+    before = provenance.sources(tmp_path)
+    (tmp_path / "scripts" / "client.py").write_text("changed = True")
+    assert provenance.sources(tmp_path) == before and before["files"] == 2
 
 
 # The client ------------------------------------------------------------------------------
