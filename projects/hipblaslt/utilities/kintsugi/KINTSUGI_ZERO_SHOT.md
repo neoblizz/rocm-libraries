@@ -973,6 +973,37 @@ one from a Python caller. A Python caller may set the seed, generations and offs
 the values the workers ran with (`provenance.search`), and a worker whose own record differs makes the
 job incomplete.
 
+**Scope: request assumptions.** Every statistic above is computed by the size model for a request that
+names only its sizes. `models.REQUEST_ASSUMPTIONS` states, as data, what the model then takes the request
+to be, and which runtime predicates read each property:
+
+| Assumption | Assumed | Predicates that read it |
+|---|---|---|
+| `storage` | packed column-major: each leading dimension is the stored row count, each batch stride the matrix size | buffer load and store extents, the stride assertions |
+| `beta` | 0: C is not read | `BetaZero`, the arithmetic-intensity bands, `BufferLoadOffsetLimitCheck_Beta` |
+| `c_equals_d` | true when beta is nonzero; with beta 0 C is not read | `CEqualsD` |
+| `alpha` | a host scalar | `UseScaleAlphaVec` |
+| `workspace_bytes` | the runtime's 128 MiB split-workspace cap; an automatic split is taken as admitted | `WorkspaceCheck` |
+
+- The job record (`request_assumptions`) and the evaluation plan carry the list, so a certificate's scope
+  is explicit. `models.outside_assumptions(request)` names the assumptions a request does not meet; any
+  tool can use it to refuse or flag such a request.
+- A certificate says nothing about a request outside them. A nonzero beta lowers the runtime's
+  arithmetic intensity (beta·C joins the flops, C is read as well as written), so a size near a MAC band
+  boundary can go to the neighbouring kernel; a padded leading dimension enters the 32-bit extent
+  predicates.
+- A problem that carries a request field (`models.REQUEST_FIELDS`: `beta`, `alpha`, `lda`…`ldd`,
+  `stride_a`…`stride_d`, `c_equals_d`, `alpha_source`, `workspace_bytes`) is evaluated as stated, which
+  is what the dispatch replay of an evaluated case uses (§3.11). Synthesis never passes one.
+  - A stated leading dimension or stride is kept as stated, zero included; an absent one is packed.
+    Every stride assertion a kernel can carry (`models.STRIDE_ASSERTIONS`, pinned to
+    `Contractions.ASSERT_DIM_MAP_PREDICATES`) reads the stated strides.
+  - With a stated workspace, the split workspace is counted as the runtime counts it (whole tiles
+    times the split, `requiredWorkspaceSizeGsu`), and an automatic split (`GlobalSplitU` −1) is
+    resolved with TensileLite's own calculator at the CU count the scorer ranks with. A Stream-K
+    kernel never needs more than it is given. Where the model cannot decide (a custom kernel, an
+    unresolved split) it gives no verdict (`ReplayUnavailable`) instead of admitting the kernel.
+
 **Rounds are not monotone.** Adding holes shifts both weights and frontier. In run 6 bf16 NN, the held-out
 worst went 0.148 → 0.260 → 0.184 → 0.148 → 0.112, while p95 crept from 0.030 to 0.040 and the kernel
 count went from 119 to 140. The adversarial worst improved (0.277 → 0.192). The extra rounds cost roughly
@@ -996,8 +1027,8 @@ as much as round 0.
    verdict and writes `zero-shot-job.json`, schema `kintsugi.zero-shot-job/3`. The record holds the
    scope, `out_dir`, per-task outcomes, audit counts, violations, `all_library_free`, the session record
    (`library_free.session`), coverage, `provenance` (with `cwd`, the directory the session started
-   in) and `verdict`, and `written`: the sha256 of each worker record, audit and published logic file
-   as its worker returned it to the build.
+   in), `request_assumptions` (§3.10) and `verdict`, and `written`: the sha256 of each worker record,
+   audit and published logic file as its worker returned it to the build.
 5. **Freeze — code, the build's last step** (`freeze.py`). Every job that wrote a file is frozen.
    - **Reconcile first.** For each published row the freeze reads the worker's record and audit and the
      file itself: the bytes on disk must have the sha256 the worker validated and published, the
@@ -1021,6 +1052,119 @@ as much as round 0.
      relocated job is evaluated from where it is.
    - The verdict sealed in `freeze.json` is computed before the freeze. The job is published with
      `final_verdict`, which also needs the freeze to verify under the digest the build issued.
+
+6. **After the freeze: run-time conditions in the plan and the record** (`conditions.py`,
+   `evaluation.py`, `promotion.py`; the plan, record and promotion check themselves are in §8 and
+   §9.2). CPU only. These steps time requests and check Kintsugi's own records; none tests a
+   kernel's output.
+   - **Run-time conditions** (`conditions.py`). A condition is what a request states beyond its problem
+     type and sizes. Per frozen library the catalog is derived, not listed. The values the library
+     enables are enumerated first, from its `ProblemType` header: every activation of its whitelist
+     (the generator's table), every bias data type it lists, its alpha-vector bits, its scaling and
+     its batch layout. They are joined to the runtime and to the client:
+
+     | Source | What is read |
+     |---|---|
+     | `ContractionProblemPredicates.hpp` | Every predicate, at any nesting, by its matching braces; the request property each reads, by the accessor it calls |
+     | `ScaleAlphaVec.hpp` | The modes a problem may request |
+     | `Contractions.py` | The stride assertions a kernel can carry |
+     | `client.cpp` | Every entry of every option group, with its default and whether it takes a value |
+     | `testing_matmul.hpp` | The activations the client's epilogue switch forwards |
+     | `hipblaslt_arguments.cpp` | The layout the client raises leading dimensions and strides to |
+
+     Two facts come from the hipBLASLt host (`tensile_host.cpp`): the mode it requests for an alpha
+     vector, and the activation it requests for each epilogue. A library-free session is denied that
+     directory, so the catalog carries them as copies, and a test pins the copies to the file.
+
+     Every (library, condition) pair is `planned`, or `excluded` with a reason and its evidence:
+
+     | Condition | Planned when | Excluded, for example |
+     |---|---|---|
+     | `beta` (nonzero, in place); `c_differs_from_d` (nonzero beta, C apart) | `UseBeta` | a header with `UseBeta` false |
+     | `c_equals_d` (same memory, beta zero) | always | |
+     | `bias_<type>`, one per listed bias data type | `UseBias` and the client's `--bias_type` can name it | no epilogue (`UseBias 0`); a type the client has no name for |
+     | `activation_<value>`, one per whitelist value | a client name is forwarded to it | no epilogue; `sigmoid` (accepted by name, never forwarded); values with no client name |
+     | `padded_leading_dimensions` | always | (kernels with stride assertions are counted) |
+     | `padded_batch_strides` | a strided-batch library | a header with `StridedBatched` false |
+     | `general_batched` | `StridedBatched` is false | the default header (true) |
+     | `alpha_host_scalar` | always | |
+     | `alpha_vector` | `UseScaleAlphaVec` has vector bit 1 | mode 0 |
+     | `alpha_device_scalar` | `UseScaleAlphaVec` has the scalar bit (modes 5–7) | the default epilogue (mode 1) |
+     | `alpha_vector_mode_2` | never: the host requests only modes 0, 1 and 4 | every library |
+     | `scale_ab_scalar`, `scale_ab_vector`, `scale_cd` | the header enables that scaling | base libraries |
+     | `workspace` | a kernel uses a split workspace | a library with none |
+
+     A frozen library outside the coverage gate's covered set is in the catalog too, with every
+     condition excluded for that reason. `conditions.unclassified()` stays empty: every runtime
+     predicate reads a catalogued request property or is listed as a size, problem-type or dispatch
+     predicate, and every client option states or qualifies a condition or is listed. Tests add a
+     predicate at several indentations, an option in a second option group, an activation, a bias
+     type and an alpha bit, and each gets a verdict or is reported. The batch count is not a
+     condition: it is an axis of the sampled and challenge sizes (§3.10), so the fresh cases time
+     it and the predicates that read it are listed as size predicates.
+   - **The request a command states.** No flag is checked by name. `conditions.request_of` reads the
+     rendered command with the client's own table: the options it states, the client's defaults for
+     the rest, and the layout the client raises it to (a leading dimension to the stored row count;
+     a stride to the matrix size unless `--any_stride`). The result is the request the client issues:
+     beta, alpha and its source, C and D, bias with type and source, activation, batch count and
+     layout, the four leading dimensions and strides, scaling and workspace. An option stated twice,
+     abbreviated or without a value is a problem.
+     - A base timing case must issue the library's base request: the client's default request (beta
+       0, alpha 1, C apart from D, no bias or activation, packed) at the case's batch, with the
+       batch layout the header makes mandatory.
+     - A condition case must be the condition and nothing else: the fields the condition changes
+       must have changed as it requires (`--beta 0` is not `beta`), the batch must be the case's,
+       every other field must equal the base request, and the header must admit the request.
+     - The dispatch replay reads the same derived request, so the command and the replay cannot
+       disagree.
+   - **In the plan.** For each planned condition the plan adds timing cases on both sides (sample
+     `condition`), on the first `condition_sizes` fresh challenge sizes of the library that fit, with
+     the timing step's UID capture: the record then shows which kernel serves such a request and how
+     fast. A condition on a batch (`padded_batch_strides`, `general_batched`) fits the sizes whose
+     batch is above 1, so every condition case has a fresh case of the same shape to compare with.
+     The timing command itself must state each case's batch (`{batch}`): a command that leaves a
+     batched case at the client's batch of 1 makes the plan diagnostic. Every flag comes from the
+     methodology:
+
+     | Methodology item | Content |
+     |---|---|
+     | `conditions.<name>` | `{arguments, parameters?, source, status}`; all activations share `activation`, all bias types `bias` |
+     | `{condition}` in the timing command | where the rendered arguments go |
+     | Placeholders in `arguments` | `{lda}`…`{ldd}`, `{stride_a}`…`{stride_d}`, `{activation}`, `{bias_type}`, `{bias_source}`, `{workspace_bytes}`, computed per case |
+     | `parameters` | `padding` (elements), `workspace_bytes` |
+     | `settings.condition_sizes` | sizes per (library, condition) |
+     | `settings.request_capture` (optional) | how a result reports the request the client issued; then every timing result must carry it |
+
+     A missing entry, a timing command without `{condition}`, no `condition_sizes`, or a rendered
+     command that does not state the condition leaves the condition without cases and makes the plan
+     `diagnostic`; so does a base case that is not the base request. Each reason is in
+     `diagnostic_reasons`. Kintsugi has no default for any of them. Each condition case records what
+     its command states beyond the base request and the assumptions it is outside of (§3.10). The
+     catalog and the cases are part of what `check_plan` re-derives, so a plan without its condition
+     cases is not the plan that was issued.
+   - **In the record.** A timing row needs a launched `solution_uid` on both sides: a kernel of the
+     entry's own frozen library on the zero-shot side, and no frozen kernel on the baseline side. A
+     ratio of two finite times that is not finite is no measurement. A captured request, where
+     given, must equal the planned one.
+     - **Parity** replays each zero-shot case under the request its command states. A case the
+       replay cannot decide makes parity `unavailable`, never agreed.
+     - **Baseline parity** (`baseline_parity`) needs a replay of the baseline library's dispatch.
+       Kintsugi has none: a baseline's library families (Equality, GridBased, Origami) and their
+       precedence are not modelled. Until one is supplied (`evaluation.predict_baseline`) it is
+       `unavailable`, the results are `incomplete` for that reason and no job is eligible.
+     - **The bar** stays over the fresh cases. The cases under each condition are summarized apart
+       (`bar.conditions`), like the residual holes, and enter no criterion.
+   - **Dataset disclosure.** A dataset registered with the plan (CSV, TSV or a JSON list of rows) is
+     read once for counts: rows outside the planned cases and rows outside the sampling domain the
+     library records state (`sizes`, §3.10), each by the reason `shapes.outside_reason` gives for a
+     packed problem: an axis interval, the stride limit, the memory budget or a cap. A planned case
+     is any distinct shape (M, N, K and batch) of a planned timing entry.
+     Rows are matched on the type (a label column, or the client's type columns against the frozen
+     headers), the layout, and M, N, K and batch, as far as the dataset has them; rows whose type is
+     not identified are counted. A library whose record states no domain is named, its rows are
+     counted as `domain_unknown`, and the plan is `diagnostic`. No row is stored; rows without integer sizes
+     are counted as `unparsed`. A dataset that cannot be read is refused; one above 64 MiB is
+     registered without counts and the plan says so.
 
 **Workers.** `min(tasks, cpu_count // 3)` spawn-context processes, 8 on the build workstation. Each one
 imports fresh and installs its own guard.
@@ -1385,7 +1529,9 @@ capability fields and `coverage.covered` below instead.
 **Step 0. Prerequisites, pinned and recorded.**
 
 - ROCm compiler and assembler for the target (`--offload-arch` must accept it).
-- A rocisa build, a Python with NumPy, SciPy (HiGHS for `milp`), PyYAML, and nanobind for the scorer.
+- A rocisa build, a Python 3.11 or later (for `-P`) with NumPy, SciPy 1.9 or later (HiGHS for `milp`)
+  and PyYAML (the `zeroshot` extra of `pyproject.toml`), and nanobind for the scorer.
+- A Git checkout of the sources: the job records its commit, and without one the verdict is `incomplete`.
 - `PYTHONPATH` covering `projects/hipblaslt/utilities`, `projects/hipblaslt/tensilelite` and the rocisa
   build directory, run from `projects/hipblaslt/utilities` with `python3 -P`.
 - Record the compiler version, the Python dependency versions, the source commit, and the sha256 of the
@@ -1444,6 +1590,10 @@ export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data
   `-o`; `-y` prints descriptor paths, which resolve relative opens and expose links. The filter the
   earlier runs used (`-f -qq -e trace=%file`) cannot be attested.
 - Evaluation data must be under a deny path here for its isolation to be provable later (step 9).
+- `kintsugi/scripts/mcp-server.sh --trace TRACE --hide-device NODE --work-dir FRESH_DIR/work` is this
+  command, from any directory: it sets the masks and `PYTHONPATH` (the rocisa build from
+  `KINTSUGI_ROCISA`), starts the server library-free under that `strace`, and covers each NODE that
+  exists. `KINTSUGI_SCORER` and `KINTSUGI_DENY_PATHS` stay the operator's.
 
 **Step 5. Drive it over stdio** (newline-delimited JSON-RPC; the run 8 client did exactly this):
 
@@ -1478,6 +1628,26 @@ export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data
 - Before the mechanization pass (runs 6 to 8) the state `succeeded` did not mean success, and the
   client had to read the outcome, scope, coverage, audits and certificates itself. The run 8 client
   also predates the job gate and did not call `kintsugi_type_coverage`.
+- `kintsugi/scripts/mcp_client.py` makes these calls (capabilities without `arch`, so for every
+  architecture) and keeps the transcript and each answer in DIR, which must hold no earlier session:
+
+  ```
+  kintsugi/scripts/mcp_client.py --out DIR --request-file REQUEST.txt \
+      --then kintsugi_type_coverage --then kintsugi_freeze_check --then kintsugi_challenge_sizes \
+      --then kintsugi_evaluation_plan=@PLAN_ARGUMENTS.json \
+      -- kintsugi/scripts/mcp-server.sh --trace DIR/trace --hide-device NODE --work-dir DIR/work
+  ```
+
+  Before it builds, it checks that the server offers each tool, that each planned call fits the schema
+  the tool advertises (argument names, required arguments, number bounds), that
+  `modes.library.available` is true, and that the parse is `ready` with mode `library`. The other
+  checks above stay manual, on `capabilities.json` and `parsed-request.json`: `library_free`,
+  `zero_shot_native` for the architecture and its `runtime_profile`, `source`, `data_types`,
+  `coverage.passes` and `effective_request`. It stops at a question (`needs_input`, or a parse that is
+  not `ready`), prints the verdict line and exits 0 only when the job state is `succeeded` and every
+  `--then` tool answered. A `--then` tool gets this session's job ID, which its arguments cannot
+  replace, and the JSON object after `=` (`@FILE` reads it from a file); a second call of the same
+  tool is saved as `<tool>-2.json`.
 
 **Step 6. Check the files.** Four records exist and are different things:
 
@@ -1638,11 +1808,11 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | Variants (scaled, MX, converted) | Build gate, CLI `--variants`, `kintsugi_type_coverage {variants: true}` | Informational only |
 | Freeze (hashes, `FROZEN`, read-only) | **Code**, the build's last step; `kintsugi_freeze_check`, `freeze verify` | Each published file is first reconciled with its worker's record, audit and validated sha256 (§3.11), and every file, record and audit with the sha256 its worker returned to the build, so the freeze cannot seal bytes that were not validated or a kernel list that is not the file's. Read-only modes are not tamper-proof; the hashes are what verify |
 | Challenge set (fresh per freeze) | **MCP** `kintsugi_challenge_sizes` | Seeded by the freeze; published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws are made inside the caps and exclude every size a search of the job gave its scorer, read from the frozen records (splits, probes, adversarial samples, feedback, and the sizes a failed search had scored); residual holes are a separate diagnostic sample. A library without a size history in the freeze, or caps that leave a library without a fresh case, refuse the draw |
-| Evaluation plan (timing cases with identical options on both sides, UID capture, library-load proof) | **MCP** `kintsugi_evaluation_plan` from a supplied methodology | No bench flag is built in, and no correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, initialization, library and every execution setting), setting values are type-checked, and rendered commands must tell cases apart. Flags are validated only against a supplied `--help` capture that holds every flag. Published once (exclusive create); `plan_sha256` is the receipt |
+| Evaluation plan (timing cases with identical options on both sides, UID capture, library-load proof; timing cases under each planned run-time condition; request assumptions) | **MCP** `kintsugi_evaluation_plan` from a supplied methodology | The request each rendered command states is derived from it; a condition the methodology does not state, or a base case that is not the client's default request, makes the plan diagnostic (§3.11). No bench flag is built in, and no correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, initialization, library and every execution setting), setting values are type-checked, and rendered commands must tell cases apart. Flags are validated only against a supplied `--help` capture that holds every flag. Published once (exclusive create); `plan_sha256` is the receipt |
 | GPU build and timing | **Operator**, from the plan | Outside the MCP; no GPU result in this pass |
-| Results, UID isolation, parity replay | **MCP** `kintsugi_record_evaluation`, with the receipt | Rows carry the freeze digest and `plan_sha256`; each call is stored as an ingest and the evaluation is re-derived from the plan, the freeze and the stored ingests (`evaluation.review`): the latest ingest is the one evaluated, and earlier ones stay listed. One result per planned step and no unplanned one; the executed options equal the plan's; each zero-shot timing row names a launched UID of that library; a positive time on both sides; the load proof lists every frozen library. A plan that is not what its inputs produce is refused. Parity covers every planned case with `rank_configs`' own order; a missing UID is not an agreement; a replay by another scorer module than the frozen job's, or an unavailable scorer, is unavailable. Inputs are regular files inside the work directory or an `--evaluation-root`, bounded in number and size |
-| Promotion bar and eligibility | **MCP** `kintsugi_promotion_check` (advisory); bar (`kintsugi.promotion-bar/1`) attached to the plan only | Every check is re-derived. Each criterion is evaluated on the paired measurements of the fresh cases; a missing measurement makes it unavailable. Unvalidated flags, an external audit that is malformed, unbound or not what a new review of its kept trace gives, and a registered dataset whose isolation is unproven block. Changes nothing; `unavailable` is not a pass |
-| External dataset | **MCP/CLI** registration in the plan, after the freeze | Records the sha256 and whether the session guard and every worker guard, as recorded, refused the file (an allowed root inside a denied one counts as readable). Registered only: no case of it is planned or checked. The server never reads a path it is denied; such a file is registered with the CLI in a separate process |
+| Results, UID isolation, parity replay | **MCP** `kintsugi_record_evaluation`, with the receipt | Rows carry the freeze digest and `plan_sha256`; each call is stored as an ingest and the evaluation is re-derived from the plan, the freeze and the stored ingests (`evaluation.review`): the latest ingest is the one evaluated, and earlier ones stay listed. One result per planned step and no unplanned one; the executed options equal the plan's; each zero-shot timing row names a launched UID of that library and each baseline row a UID that is no frozen kernel; a positive time on both sides and a finite ratio; the load proof lists every frozen library. A plan that is not what its inputs produce is refused. Parity covers every planned case with `rank_configs`' own order, under the request its command states; the baseline side has its own parity, unavailable until a replay of the baseline's dispatch exists, which keeps the results incomplete; a missing UID is not an agreement; a replay by another scorer module than the frozen job's, or an unavailable scorer, is unavailable. Inputs are regular files inside the work directory or an `--evaluation-root`, bounded in number and size |
+| Promotion bar and eligibility | **MCP** `kintsugi_promotion_check` (advisory); bar (`kintsugi.promotion-bar/1`) attached to the plan only | Every check is re-derived. Each criterion is evaluated on the paired measurements of the fresh cases; a missing measurement makes it unavailable. The cases under a run-time condition are summarized apart. `baseline_parity` is its own gate. Unvalidated flags, an external audit that is malformed, unbound or not what a new review of its kept trace gives, and a registered dataset whose isolation is unproven block. Changes nothing; `unavailable` is not a pass |
+| External dataset | **MCP/CLI** registration in the plan, after the freeze | Records the sha256 and whether the session guard and every worker guard, as recorded, refused the file (an allowed root inside a denied one counts as readable). Registered only: no case of it is planned. Its rows are read once to count those outside the planned cases and outside the recorded sampling domain (§3.11). The server never reads a path it is denied; such a file is registered with the CLI in a separate process |
 | New-arch scorer profile | Reported as gaps by coverage; `runtime_profile: unknown` | Writing the profile is manual |
 
 ### 8.1 Always-on settings [changed by `8340e7b`]
@@ -1843,9 +2013,9 @@ params; `kintsugi_parse_request` requires `description`.
 | `kintsugi_type_coverage` | `arch?`, `job_id?` (one at least), `variants?` | `arch`: the probe report. `job_id`: the **gate** for a finished zero-shot job (refuses a running job, an arch mismatch, or a missing scope; accepts an incomplete one). `passes`, `counts`, `gaps`, `inconclusive`, `errors`, `architecture_complete`, `reasons`; `variants` on request | Available |
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
 | `kintsugi_challenge_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
-| `kintsugi_evaluation_plan` | `job_id`, `methodology`, `bench_help?`, `dataset?`, `acknowledge?`, `gates?` | Publishes `evaluation/plan.json` once and returns `plan_sha256`; refuses an incomplete methodology, a template that does not bind its step, invalid setting values, unknown placeholders, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
-| `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/ingests/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `complete` or `incomplete` with named reasons, the list of ingests, the parity replay and the bar's criteria | Available; `results_dir` inside the work dir or an `--evaluation-root` |
-| `kintsugi_promotion_check` | `job_id`, `plan_sha256?` | `eligible`, `blocking` and every gate (freeze, verdict, coverage, attestation, plan, flags, results, parity, bar, runtime profile, dataset if registered) as pass/fail/unavailable; advisory | Available |
+| `kintsugi_evaluation_plan` | `job_id`, `methodology`, `bench_help?`, `dataset?`, `acknowledge?`, `gates?` | Publishes `evaluation/plan.json` once and returns `plan_sha256`; refuses an incomplete methodology, a template that does not bind its step, invalid setting values, unknown placeholders, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`). Also `diagnostic`, with `diagnostic_reasons`, when the methodology does not state a planned condition or a registered dataset cannot be fully disclosed; returns the condition counts and the assumption names | Available; a `dataset` the session is denied is refused without reading it |
+| `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/ingests/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `complete` or `incomplete` with named reasons, the list of ingests, the parity replay, the baseline parity and the bar's criteria | Available; `results_dir` inside the work dir or an `--evaluation-root` |
+| `kintsugi_promotion_check` | `job_id`, `plan_sha256?` | `eligible`, `blocking` and every gate (freeze, verdict, coverage, attestation, plan, flags, results, parity, baseline parity, bar, runtime profile, dataset if registered) as pass/fail/unavailable; advisory | Available |
 | `kintsugi_job` | `job_id`, `wait_seconds?` | State, the last 8 progress messages and, when finished, the result | Available |
 
 `output_dir` must be a relative path under the work dir that is new or empty. In normal mode the logic
@@ -1957,6 +2127,30 @@ synchronously, which takes minutes on gfx1201.
   results; it has no product bench flags of its own, and `flags_validated` is false without a `--help`
   capture (§8, §9.2). The result rows are the runner's report: the checks compare the options
   each row states with the plan's, and cannot observe the bench itself.
+- **Run-time conditions are planned, not yet run.** Every recorded launch so far used alpha 1,
+  beta 0, no bias or activation and packed leading dimensions. The plan now carries timing cases under
+  each condition a library admits (§3.11), but no GPU run has executed them, and without the
+  methodology's `conditions` entries the plan is diagnostic.
+  - The request of a case is derived from its command and the client's source. What the client then
+    issues on a GPU is unverified; a `request_capture` setting makes each result report it.
+  - Conditions are exercised one at a time. Combinations are not planned: for example a bias together
+    with an alpha vector, which `BiasSrcWhiteList` reads jointly.
+  - The stock zero-shot libraries enable neither a device-scalar alpha nor operand scaling, so those
+    conditions are excluded for them. Covering those paths needs libraries whose headers enable them.
+  - A library whose header requires a general batch needs its own timing command: one methodology
+    command cannot serve it and strided libraries, so the plan is diagnostic for it.
+  - The dispatch replay models the predicates of §3.10. It does not model `TensorBytesLessThan`,
+    `BufferAddressingLimitCheck` or `GL2PrefetchSAddrOffsetLimitCheck`, which also read strides. A
+    disagreement shows as a parity mismatch on that case.
+- **The baseline's dispatch is not replayed.** Baseline timing rows must carry a UID that is no frozen
+  kernel, but whether it is the kernel the baseline library dispatches is not checked: there is no CPU
+  model of a baseline's library families. `baseline_parity` is unavailable, so results stay incomplete
+  and the promotion check cannot pass yet.
+- **Certificates hold inside the request assumptions only** (§3.10): packed storage, beta 0, C equal to
+  D when beta is nonzero, a host-scalar alpha and the default workspace. The MCP does not yet refuse a
+  request outside them; `models.outside_assumptions` is the check to call.
+- **A registered dataset is disclosed, not evaluated.** The plan's cases are the challenge sizes; the
+  disclosure counts the dataset's rows outside those cases and outside the recorded sampling domain.
 - **The promotion bar** has three criteria over paired times of the fresh cases. Other policy inputs,
   such as regression counts, are not evaluated by the check.
 - **Kintsugi does not test the correctness of generated code.** A configuration TensileLite accepts is

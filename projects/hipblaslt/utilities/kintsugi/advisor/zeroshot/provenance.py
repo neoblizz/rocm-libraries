@@ -41,11 +41,15 @@ def sha256_file(path):
 
 
 def source_files(package=PACKAGE):
-    """The package's Python sources (tests excluded) and the shipped pattern table, sorted."""
+    """The package's Python sources and the shipped pattern table, sorted.
+
+    Tests and the operator scripts are left out: no build imports them.
+    """
     files = [
         path
         for path in package.rglob("*.py")
-        if "tests" not in path.relative_to(package).parts and "__pycache__" not in path.parts
+        if not {"tests", "scripts"} & set(path.relative_to(package).parts)
+        and "__pycache__" not in path.parts
     ]
     files.append(package / "advisor" / "zeroshot" / "shipped_patterns.json")
     return sorted(files)
