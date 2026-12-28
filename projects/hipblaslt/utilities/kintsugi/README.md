@@ -545,6 +545,19 @@ toolchain failed; a failing assembler stops the enumeration instead of excluding
 (`UseScaleAB`/`UseScaleCD`), MX-block and converted-input variants are probed and listed per
 variant; zero-shot libraries never serve them, so none counts as covered.
 
+The kernel genes of a zero-shot search come from TensileLite's parameter-space catalog
+(`advisor/zeroshot/genes.py`): every kernel parameter is a gene, pinned to one value with the
+reason, or excluded with the reason, and a parameter without a role fails. Gene domains are the
+catalog's registries and moves are its probe policies. Each feature value (Stream-K modes,
+`DirectToLds`, `DirectToVgprA/B`, `SourceSwap`, `UseSubtileImpl`, `TransposeLDS`, dual-issue FP32,
+further matrix-instruction shapes) is requested on the target: what TensileLite derives, generates,
+loads as a library and the assembler accepts is searched; what it refuses or drops is recorded in
+its own words. Each library's record lists the genes, their domains, which values the legal and
+the selected kernels use, and where the cost model could not tell kernels apart.
+`python3 -m kintsugi.advisor.zeroshot.genes` (see its help) prints the roles and, for an architecture
+and a data type, the genes that target takes and what it says about every other value of each pinned
+parameter.
+
 A build records its scope (`scope.json`, and `scope` in `zero-shot-job.json`, schema 3) before
 it synthesizes, and gates itself against the matrix (`coverage` in its result): a gap, an
 inconclusive or error verdict, or a served (type, layout) in scope without an accepted library
@@ -623,7 +636,7 @@ precondition fails:
 Always-on settings (`always_on` of `kintsugi_build_library`, the server's `--always-on JSON` for
 every build of a session, `build_all(always_on=...)`, or the pin and attach options of
 `python3 -m kintsugi.advisor.zeroshot.driver`, see its help) come in two classes. `in_process` pins solution
-parameters (`{"StreamK": 3}`) on every candidate before TensileLite derives it, so legality,
+parameters (`{"StreamK": 3}`, `{"UseDualFMAC": 0}`) on every candidate before TensileLite derives it, so legality,
 MAP-Elites and Origami's ranking see them; every selected kernel is checked to carry the pin as
 the runtime reads it, and a type that refuses the pin fails. `post_selection` (`"shipped"` or a
 list of `Activation`, `UseBias`, `BiasDataTypeList`, `UseScaleAlphaVec`, `UseScaleAB`,
