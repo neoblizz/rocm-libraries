@@ -15,6 +15,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
+from ..models import request_assumptions
 from . import always_on as always_on_module
 from . import attest as attest_module
 from . import coverage
@@ -111,6 +112,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 "layout": layout,
                 "outcome": "failed",
                 "error": f"{type(error).__name__}: {error}"[:2000],
+                **getattr(error, "partial_record", {}),
             }
     record["library_free_audit"] = {
         "file": str(audit_path),
@@ -404,6 +406,7 @@ def build_all(
             ],
         },
         "provenance": provenance,
+        "request_assumptions": request_assumptions(),
         "workers": workers,
         "elapsed_s": round(time.monotonic() - started, 2),
     }

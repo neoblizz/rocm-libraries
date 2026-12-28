@@ -445,7 +445,10 @@ it with a client:
 ```
 
 `-P` (Python 3.11 or later; drop it on 3.10) keeps a file in the client's working directory
-from shadowing a module. The logic tree (`--logic-root`) and the benchmark (`--bench`) belong
+from shadowing a module. In an environment where Kintsugi and TensileLite are
+[installed](#install), `"command": "hipblaslt-kintsugi"` with
+`"args": ["mcp", "--work-dir", "<work directory>"]` serves the same tools and needs neither
+`-P` nor `PYTHONPATH`. The logic tree (`--logic-root`) and the benchmark (`--bench`) belong
 to whoever starts the server; a tool call cannot change them.
 
 | Mode | Needs | What happens | Writes |
@@ -544,6 +547,28 @@ completed advisor result are `kintsugi.advisor/1` documents that name their `bac
 `evidence` (`analytical` or `measured`).
 The prompts `optimize-gemm` and `build-library` start the two conversations. When the client
 closes stdin, requests in flight get a short grace period, then running jobs are cancelled.
+
+### Scripts for a library-free build
+
+Two scripts run a zero-shot build from a source checkout; the benchmarks package does not
+install them, and each lists its options with `--help`.
+
+- `scripts/mcp-server.sh` starts `python3 -m kintsugi.mcp --library-free` in the environment
+  of `scripts/test-env.sh` (this checkout on `PYTHONPATH`, no GPU shown to the runtimes,
+  `rocisa` from `KINTSUGI_ROCISA`) and hands it the server options that follow, such as
+  `--work-dir`. On request it runs the server under the `strace` command whose trace `attest`
+  reviews, and covers GPU device nodes for the server and its workers. The server reads
+  `KINTSUGI_SCORER` and `KINTSUGI_DENY_PATHS` as it always does.
+- `scripts/mcp_client.py` starts a server command, asks `kintsugi_capabilities` what it can do
+  and sends one request, without the white space around it and with no structured override,
+  to `kintsugi_parse_request` and `kintsugi_build_library`. It builds only when library mode is
+  available and the parsed request is ready and is a library request; every other check of
+  the answers is the caller's. It polls `kintsugi_job` until the job ends, then calls the tools
+  it was given for that job, such as `kintsugi_freeze_check`. It keeps every message of the
+  session and each answer as a file, in a directory that holds no earlier session, stops at a
+  question, and exits 0 only when the job succeeded and every later tool answered.
+
+[KINTSUGI_ZERO_SHOT_RUNBOOK.md](KINTSUGI_ZERO_SHOT_RUNBOOK.md) (steps 4 and 5) shows both in a run.
 
 ### Zero-shot libraries
 
@@ -674,9 +699,32 @@ evidence binds only to the kernels of logic files.
 | `kintsugi.space-parity/1` | Per stratum and library type: reloads checked, disagreements, shortfalls and the gate |
 | `kintsugi.space-export/1` | The summary `space export` prints: page size, the 20 MB cap and the files on the page |
 | `kintsugi.advisor/1` | An MCP ranking or completed advisor result: context, pool, backend, evidence, choice or coverage, written file and its validation, and assumptions |
+| `kintsugi.structure-edits/1` | One edit per legal candidate of a `kintsugi.structure/1` plan and exact row; the scorer adapter sends it as `optgraph.edits/1` |
+| `kintsugi.space-page/1` | The catalogs and spaces embedded in a `space export` page |
 
 Kintsugi checks the logic and plan digests, the report checksum and the queue. These checks
 detect corruption, not forgery: use only trusted files.
+
+Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHOT.md)):
+
+| Schema | Contents |
+| --- | --- |
+| `kintsugi.type-coverage/2` | Coverage summary by type and layout, plus the job gate when requested |
+| `kintsugi.coverage-cache/2` | Cached matrix or variant rows with their key and digest (`--coverage-cache`) |
+| `kintsugi.zero-shot/1` | One library's search and size counts, with kernels, certificate and logic path when available |
+| `kintsugi.zero-shot-job/3` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1` and `kintsugi.zero-shot-job/2` |
+| `kintsugi.zero-shot-provenance/1` | What built a job: sources, TensileLite, scorer, toolchain, search constants and always-on settings |
+| `kintsugi.always-on/1` | `shipped_patterns.json`: a survey of the epilogue patterns shipped logic carries per architecture and data types |
+| `kintsugi.library-free-audit/1` | Paths checked by Python's audit hook in a library-free session, including attempts it denied (`library-free-audit.json`) |
+| `kintsugi.zero-shot-freeze/1` | `freeze.json`: digests of the published libraries, the job record and each library's record and audit |
+| `kintsugi.challenge-manifest/3` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/2`, the architecture and the freeze's list digest |
+| `kintsugi.eval-plan/2` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/1` document, with an optional `kintsugi.promotion-bar/1` |
+| `kintsugi.eval-conditions/2` | The `conditions` part of an evaluation plan: the source files read with their digests, the bench client's packed layout, each condition's definition and, per published library, its planned and excluded conditions with the reason and counts |
+| `kintsugi.request-assumptions/1` | The `request_assumptions` part of a job record and of an evaluation plan: what the size model takes a request to be (storage, beta, C equal to D, alpha, workspace), each with the request fields and runtime predicates it stands for |
+| `kintsugi.eval-ingest/1` | One stored set of result rows recorded under a plan |
+| `kintsugi.eval-results/2` | Per-ingest row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest |
+| `kintsugi.external-audit/2` | The review of an `strace` of the server, bound to the job's freeze |
+| `kintsugi.promotion-check/2` | The advisory promotion check: each gate as `pass`, `fail` or `unavailable` |
 
 ### Exit codes
 
@@ -696,6 +744,7 @@ Exit codes describe the stage, not individual edits.
 | Variable | Effect |
 | --- | --- |
 | `KINTSUGI_SCORER` | The `origami-score` executable (default: `origami-score` on `PATH`) |
+| `KINTSUGI_OPERAND_BUDGET_BYTES` | Device memory, in bytes, that the operands of a zero-shot size may use. Required while the scorer reports no device memory |
 | `KINTSUGI_LOGIC_ROOT` | The MCP server's logic tree when `--logic-root` is not given (default: this checkout's) |
 | `KINTSUGI_BENCH` | The MCP server's `hipblaslt-bench` when `--bench` is not given (default: on `PATH`) |
 | `KINTSUGI_LIBRARY_FREE` | Any value but empty or `0` starts the MCP server library-free (`--library-free`) |
@@ -725,10 +774,38 @@ Exit codes describe the stage, not individual edits.
 - Only the C++ extension's single-GEMM `algoGetHeuristic` path applies an overlay. Explicit
   tuning takes priority. The C API, grouped GEMM and `hipblaslt-bench` never apply one.
 
+### Install
+
+`pyproject.toml` describes this directory as the Python distribution `hipblaslt-kintsugi`
+(import name `kintsugi`). An editable install takes the place of the quick start's
+`PYTHONPATH` and adds the `hipblaslt-kintsugi` command:
+
+```sh
+python3 -m pip install -e projects/hipblaslt/utilities/kintsugi   # or kintsugi[zeroshot], kintsugi[test]
+python3 -m pip install -e projects/hipblaslt/tensilelite
+```
+
+TensileLite and `rocisa` are on no package index, so the distribution does not declare them:
+install TensileLite from the same checkout, as above, and `rocisa` with `invoke rocisa`
+([TensileLite's guide](../../tensilelite/README.md)), or keep both on `PYTHONPATH`.
+The CMake install does not read `pyproject.toml`; the benchmarks package is unchanged.
+
+| For | Python, at least | Python packages | Source tree |
+| --- | --- | --- | --- |
+| The commands of the [quick start](#quick-start); MCP modes `analytical` and `library` | 3.10 | PyYAML to read a logic file; TensileLite's requirements to run the generator | The MCP server reads the checkout's logic tree unless `--logic-root` names another |
+| A zero-shot library build (`--library-free`) and the evaluation tools | 3.10 | The `zeroshot` extra: NumPy, and SciPy 1.9 or later | A Git checkout of this package, as a source tree or an editable install. The job records its commit; from a copy without Git (the benchmarks package, a wheel) the verdict stays `incomplete` |
+| MCP mode `gpu` | 3.11 | As the first row | Edits are measured in a second interpreter started with `-P` |
+| `python3 -P -m kintsugi.mcp` | 3.11 | | `hipblaslt-kintsugi mcp` needs no `-P` |
+| The tests | 3.10; 3.11 for those that start that second interpreter | The `test` extra; `browser` adds Playwright for the page tests | Those tests run only with the generator and `origami-score`, so a run with every prerequisite needs 3.11 |
+
 ### Tests
 
-Run the CPU tests from `projects/hipblaslt/utilities`, with `../tensilelite` on `PYTHONPATH`:
-`python3 -m pytest -q kintsugi/tests`. `kintsugi/scripts/run-tests.sh` runs them and the
+Run the CPU tests from `projects/hipblaslt/utilities`, with `../tensilelite` on `PYTHONPATH` or
+both packages [installed](#install): `python3 -m pytest -q kintsugi/tests`. pytest's root is
+this directory, so the node ID of a test, as pytest's deselect option takes it, starts with
+`tests/`. Start `python3 -m` from `utilities`, not from here: this directory holds a
+`queue.py`, which would be imported in place of the standard module.
+`kintsugi/scripts/run-tests.sh` runs them and the
 [TensileLite half](../../tensilelite/tensilelite/Kintsugi/README.md) in the environment of
 `kintsugi/scripts/test-env.sh` (both trees on `PYTHONPATH`, no GPU shown to the runtimes) and
 prints, per suite, the result, each failure and why tests were skipped.
@@ -736,7 +813,9 @@ prints, per suite, the result, each failure and why tests were skipped.
 The generator tests need TensileLite's Python requirements, an importable `rocisa` and the ROCm
 compiler; the zero-shot tests also NumPy and SciPy. Tests that need `rocisa`, `origami-score`, a
 browser or the shipped logic tree skip without it. The TensileLite half does not collect
-without `rocisa`.
+without `rocisa`. With the generator and `origami-score` present, the tests that start the
+second interpreter of MCP mode `gpu` run, and they fail before Python 3.11, which is the
+first to accept `-P`.
 
 ## See also
 

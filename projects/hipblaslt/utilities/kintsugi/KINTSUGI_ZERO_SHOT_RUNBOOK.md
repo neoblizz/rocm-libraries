@@ -35,7 +35,9 @@ capability fields and `coverage.covered` below instead.
 ## Step 0. Prerequisites, pinned and recorded
 
 - ROCm compiler and assembler for the target (`--offload-arch` must accept it).
-- A rocisa build, a Python with NumPy, SciPy (HiGHS for `milp`), PyYAML, and nanobind for the scorer.
+- A rocisa build, a Python 3.11 or later (for `-P`) with NumPy, SciPy 1.9 or later (HiGHS for `milp`)
+  and PyYAML (the `zeroshot` extra of `pyproject.toml`), and nanobind for the scorer.
+- A Git checkout of the sources: the job records its commit, and without one the verdict is `incomplete`.
 - `PYTHONPATH` covering `projects/hipblaslt/utilities`, `projects/hipblaslt/tensilelite` and the rocisa
   build directory, run from `projects/hipblaslt/utilities` with `python3 -P`.
 - Record the compiler version, the Python dependency versions, the source commit, and the sha256 of the
@@ -93,6 +95,7 @@ cd projects/hipblaslt/utilities
 export PYTHONPATH=$PWD:$PWD/../tensilelite:<rocisa build dir>
 export HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 CUDA_VISIBLE_DEVICES=-1
 export KINTSUGI_SCORER=<path>/origami-score
+export KINTSUGI_OPERAND_BUDGET_BYTES=<bytes of device memory the operands may use>
 export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data>
 <hide the device node> strace -f -y -e trace=%file,%process,chdir,fchdir -o TRACE \
     python3 -P -m kintsugi.mcp --work-dir FRESH_DIR/work --library-free --wait 50
@@ -105,6 +108,10 @@ export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data
   `-o`; `-y` prints descriptor paths, which resolve relative opens and expose links. The filter the
   earlier runs used (`-f -qq -e trace=%file`) cannot be attested.
 - Evaluation data must be under a deny path here for its isolation to be provable later (step 9).
+- `kintsugi/scripts/mcp-server.sh --trace TRACE --hide-device NODE --work-dir FRESH_DIR/work` is this
+  command, from any directory: it sets the masks and `PYTHONPATH` (the rocisa build from
+  `KINTSUGI_ROCISA`), starts the server library-free under that `strace`, and covers each NODE that
+  exists. `KINTSUGI_SCORER` and `KINTSUGI_DENY_PATHS` stay the operator's.
 
 ---
 
@@ -141,6 +148,25 @@ The exchange is newline-delimited JSON-RPC:
 - The job state follows the verdict ([design §1.4][d-1.4]): `succeeded` only for a complete, frozen job. The first
   text block of the reply is `COMPLETE`, `INCOMPLETE: reasons` or `FAILED: reasons`; report it verbatim.
   A full-architecture claim still needs `scope.all_types=true` and `coverage.scope="architecture"`.
+- `kintsugi/scripts/mcp_client.py` makes these calls (capabilities without `arch`, so for every
+  architecture) and keeps the transcript and each answer in DIR, which must hold no earlier session:
+
+  ```
+  kintsugi/scripts/mcp_client.py --out DIR --request-file REQUEST.txt \
+      --then kintsugi_type_coverage --then kintsugi_freeze_check \
+      -- kintsugi/scripts/mcp-server.sh --trace DIR/trace --hide-device NODE --work-dir DIR/work
+  ```
+
+  Before it builds, it checks that the server offers each tool, that each planned call fits the schema
+  the tool advertises (argument names, required arguments, number bounds), that
+  `modes.library.available` is true, and that the parse is `ready` with mode `library`. The other
+  checks above stay manual, on `capabilities.json` and `parsed-request.json`: `library_free`,
+  `zero_shot_native` for the architecture and its `runtime_profile`, `source`, `data_types`,
+  `coverage.passes` and `effective_request`. It stops at a question (`needs_input`, or a parse that is
+  not `ready`), prints the verdict line and exits 0 only when the job state is `succeeded` and every
+  `--then` tool answered. A `--then` tool gets this session's job ID, which its arguments cannot
+  replace, and the JSON object after `=` (`@FILE` reads it from a file); a second call of the same
+  tool is saved as `<tool>-2.json`.
 
 ---
 
@@ -287,6 +313,9 @@ python3 -P -m kintsugi.advisor.zeroshot.promotion <out_dir> --plan-sha256 <plan_
   and stores the rows as an ingest under `<out_dir>/evaluation/ingests/`. It writes
   `evaluation/results.json` and prints `complete`, or `incomplete` with its reasons (exit 0 only
   when complete). A later `record` adds an ingest; the latest ingest is the one evaluated.
+- Kintsugi has no CPU replay of the baseline library's dispatch yet. Until it has one, the
+  `baseline_parity` check is unavailable: `record` prints `incomplete` with that reason, and the
+  promotion check lists the gate as unavailable, which is not a pass.
 - `promotion` is advisory and re-derives everything: the freeze, the verdict, the coverage gate,
   the trace review of step 6, the plan, the results, the parity replay and the bar. It prints
   each gate as pass, fail or unavailable (exit 0 only when eligible) and changes nothing.

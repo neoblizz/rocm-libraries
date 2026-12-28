@@ -340,7 +340,7 @@ def test_space_builds_and_lights_with_no_report_planner_scorer_or_bench(
 
     monkeypatch.setattr(planner, "plan_candidates", forbidden("planner"))
     monkeypatch.setattr(oracle, "plan_structure", forbidden("planner"))
-    monkeypatch.setattr(oracle._Incumbent, "evaluate", forbidden("oracle"))
+    monkeypatch.setattr(oracle.Incumbent, "evaluate", forbidden("oracle"))
     monkeypatch.setattr(structure, "plan", forbidden("planner"))
     monkeypatch.setattr(structure, "score", forbidden("scorer"))
     monkeypatch.setattr(scoring.OrigamiScorer, "__init__", forbidden("scorer"))

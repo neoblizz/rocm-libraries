@@ -189,6 +189,8 @@ def test_the_runbook_uses_only_options_its_commands_define(capsys):
         options = set(OPTION.findall(usage(module, arguments, capsys)))
         assert set(OPTION.findall(arguments)) <= options, (module, arguments)
         defined |= options
+    for script in set(re.findall(r"kintsugi/scripts/([\w.-]+)", runbook())):
+        defined |= set(OPTION.findall((PACKAGE / "scripts" / script).read_text(encoding="utf-8")))
     assert set(OPTION.findall(runbook())) <= defined | EXTERNAL
 
 
@@ -198,7 +200,10 @@ def test_the_session_ends_at_the_freeze_check():
     called = re.findall(r'"name":"(kintsugi_[a-z_]+)"', exchange)
     assert set(called) <= {tool["name"] for tool in TOOLS}
     assert "kintsugi_build_library" in called and called[-1] == "kintsugi_freeze_check"
-    assert not AFTER_SESSION & set(called)
+    step = runbook("Step 5.")
+    assert not AFTER_SESSION & set(
+        re.findall(r"kintsugi_[a-z_]+", step[: step.index("\n## Step 6.")])
+    )
 
 
 def test_the_runbook_states_the_limits_of_a_results_directory():
@@ -213,6 +218,9 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
     shows and a dataset the session was denied, the record and the promotion check."""
     monkeypatch.setattr(evaluation, "scorer_identity", lambda: fakes.SCORER_MODULE)
     monkeypatch.setattr(evaluation, "predict", _replay())
+    # Production has no replay of the baseline's dispatch yet (step 11 says so); the fake one
+    # lets the record reach ``complete``.
+    monkeypatch.setattr(evaluation, "predict_baseline", fakes.baseline_replay)
     with fakes.session(tmp_path):  # the server's session ends before any step below runs
         _, _, out = _traced_job(tmp_path, monkeypatch, labels=(LABEL,))
     # The fake gate lacks two fields the coverage command prints.
