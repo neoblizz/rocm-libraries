@@ -977,6 +977,8 @@ class Synthesis:
         position = {k: i for i, k in enumerate(frontier)}
         local = [position[k] for k in chosen_rows]
         lat, adm, util = self.lat[frontier], self.adm[frontier], self.util[frontier]
+        if self.bands:
+            adm[local] &= self.band_mask(list(chosen_rows), self.train)
         picks = runtime_pick(
             lat,
             adm,
