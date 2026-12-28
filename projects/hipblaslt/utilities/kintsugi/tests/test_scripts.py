@@ -267,12 +267,65 @@ def test_scripts_explain_themselves_and_name_no_site(tmp_path):
         assert not re.search(r"gfx\d|/home/", script.read_text(encoding="utf-8"))
 
 
-def test_scripts_stay_out_of_the_installed_package():
+def active(text):
+    """CMake source without its line comments."""
+    lines = []
+    for line in text.splitlines():
+        quoted = False
+        for index, character in enumerate(line):
+            if character == '"':
+                quoted = not quoted
+            elif character == "#" and not quoted:
+                line = line[:index]
+                break
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def package_rule(text):
+    """The install rule of ``utilities/kintsugi`` in hipBLASLt's CMake source."""
+    rules = re.findall(r"rocm_install\((.*?)\)", text, re.DOTALL)
+    (rule,) = [rule for rule in rules if '/utilities/kintsugi"' in rule]
+    return rule
+
+
+def test_the_install_rule_excludes_the_scripts():
     """The scripts need a source checkout, so the benchmarks package leaves them out."""
     text = (HIPBLASLT / "CMakeLists.txt").read_text(encoding="utf-8")
-    rules = re.findall(r"rocm_install\((.*?)\)", text, re.DOTALL)
-    (package,) = [rule for rule in rules if '/utilities/kintsugi"' in rule]
-    assert "scripts" in re.findall(r'PATTERN "([^"]+)" EXCLUDE', package)
+    assert "scripts" in re.findall(r'PATTERN "([^"]+)" EXCLUDE', package_rule(active(text)))
+    disabled = text.replace('PATTERN "scripts" EXCLUDE', '# PATTERN "scripts" EXCLUDE')
+    assert disabled != text
+    assert "scripts" not in re.findall(r'PATTERN "([^"]+)" EXCLUDE', package_rule(active(disabled)))
+
+
+# Runs the package's install rule as CMake reads it; rocm_install passes its arguments to install.
+STAGE = """
+function(rocm_install)
+    cmake_parse_arguments(PARSE_ARGV 0 RULE "" "DESTINATION;COMPONENT" "DIRECTORY")
+    file(INSTALL ${{RULE_DIRECTORY}} DESTINATION "${{PREFIX}}/${{RULE_DESTINATION}}"
+         ${{RULE_UNPARSED_ARGUMENTS}})
+endfunction()
+set(CMAKE_CURRENT_SOURCE_DIR "{source}")
+set(CMAKE_INSTALL_DATADIR share)
+rocm_install({rule})
+"""
+
+
+def test_cmake_installs_the_package_without_the_scripts(tmp_path):
+    cmake = shutil.which("cmake")
+    if cmake is None:
+        pytest.skip("requires cmake")
+    text = (HIPBLASLT / "CMakeLists.txt").read_text(encoding="utf-8")
+    script = tmp_path / "stage.cmake"
+    script.write_text(STAGE.format(source=HIPBLASLT.as_posix(), rule=package_rule(text)))
+    process = subprocess.run(
+        [cmake, f"-DPREFIX={tmp_path.as_posix()}", "-P", script], capture_output=True, timeout=300
+    )
+    assert process.returncode == 0, process.stderr
+    installed = tmp_path / "share" / "hipblaslt" / "kintsugi"
+    assert (installed / "mcp" / "server.py").is_file()
+    assert not (installed / "scripts").exists() and not (installed / "tests").exists()
+    assert not [path for path in installed.rglob("*") if path.name in (LAUNCHER.name, CLIENT.name)]
 
 
 def test_scripts_are_not_part_of_a_builds_source_identity(tmp_path):
