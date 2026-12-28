@@ -10,9 +10,20 @@ import os
 from concurrent.futures import Future
 from pathlib import Path
 
-from kintsugi.advisor.zeroshot import coverage, driver, guard, provenance, scoring
+from kintsugi.advisor.zeroshot import coverage, driver, guard, oracle, provenance, scoring
 
 LAYOUTS = coverage.LAYOUTS
+# The header a zero-shot library carries with the default epilogue, and one without it.
+HEADER = dict(
+    oracle.EPILOGUE,
+    UseBeta=True,
+    Batched=True,
+    ActivationComputeDataType=0,
+    DestDataType=4,
+    BiasDataTypeList=[0, 4],
+    BiasSrc="D",
+)
+PLAIN_HEADER = dict(UseBeta=True, Batched=True, UseBias=0, Activation=False, UseScaleAlphaVec=0)
 # Typed keys (A, B, D, compute) of the labels the tests use; any other label is fp32.
 KEYS = {"f8->b8/f32": ["F8", "F8", "B8", "S"]}
 
@@ -67,13 +78,54 @@ class Pool:
         return future
 
 
-HOLE = {"m": 77, "n": 79, "k": 83, "regret": 0.2}
-FEEDBACK = {"m": 101, "n": 103, "k": 107, "regret": 0.3}
+HOLE = {"m": 77, "n": 79, "k": 83, "batch": 1, "regret": 0.2}
+FEEDBACK = {"m": 101, "n": 103, "k": 107, "batch": 1, "regret": 0.3}
+DEVICE = {"N_CU": 80, "totalGlobalMem": 16 << 30}
+
+
+def shape_record(arch):
+    """The size history a synthesis worker records: its domain, splits, probes and rounds."""
+    from kintsugi.advisor import models
+    from kintsugi.advisor.zeroshot import shapes
+
+    domain = shapes.domain(arch, models.Types("H", "H", "H", "S"), profile=DEVICE)
+    splits = {
+        name: [[11, 13, 17, batch]]
+        for batch, name in enumerate(("train", "heldout", "validation", "final_test"), 1)
+    }
+    return {
+        "sizes": {
+            **domain,
+            "axes": list(shapes.AXES),
+            "splits": splits,
+            **{name: len(rows) for name, rows in splits.items()},
+            "probes": [[11, 13, 17, 12]],
+            "feedback": 2,
+        },
+        "certificate": {"passes": True, "domain": domain},
+        "rounds": [
+            {
+                "adversarial_searched": 1,
+                "adversarial_sizes": [[11, 13, 17, 5]],
+                "feedback_sizes": [dict(m=11, n=13, k=17, batch=5)],
+            },
+            # The last round both fed a hole back and left one: only the second is residual.
+            {
+                "adversarial_searched": 2,
+                "adversarial_sizes": [list(shapes.key(HOLE)), list(shapes.key(FEEDBACK))],
+                "feedback_sizes": [dict(FEEDBACK)],
+                "worst_holes": [dict(HOLE), dict(FEEDBACK)],
+                "uncovered_holes": [],
+            },
+        ],
+    }
 
 
 def worker(overrides=None, pids=None):
     """A worker that writes a small logic file, its record and a clean audit, as a synthesis
-    worker does; ``overrides`` per (type, layout) edit the record, ``pids`` the audit's pid."""
+    worker does; ``overrides`` per (type, layout) edit the record, ``pids`` the audit's pid.
+    ``header`` and ``solutions`` in an override replace the file's ProblemType and give its
+    two kernels fields beyond their UID."""
     overrides, pids = overrides or {}, pids or {}
 
     def run(arch, label, layout, out_dir, deny, options):
@@ -90,8 +142,14 @@ def worker(overrides=None, pids=None):
         logic = Path(out_dir) / driver.slug(label) / f"{arch}_{layout}.yaml"
         logic.parent.mkdir(parents=True, exist_ok=True)
         uids = [uid(label, layout, i) for i in range(2)]
-        text = f"ArchitectureName: {arch}\nSolutions:\n"
-        text += "".join(f"- {{SolutionUID: {found!r}}}\n" for found in uids)
+        changes = dict(overrides.get((label, layout), {}))
+        header = json.dumps(changes.pop("header", HEADER))
+        fields = changes.pop("solutions", [{}, {}])
+        text = f"ArchitectureName: {arch}\nProblemType: {header}\nSolutions:\n"
+        text += "".join(
+            f"- {json.dumps(dict(extra, SolutionUID=found))}\n"
+            for found, extra in zip(uids, fields)
+        )
         logic.write_text(text)
         constants = driver.search_constants()
         record = {
@@ -104,7 +162,7 @@ def worker(overrides=None, pids=None):
                 "status": "accepted",
                 "sha256": hashlib.sha256(text.encode()).hexdigest(),
             },
-            "certificate": {"passes": True},
+            **shape_record(arch),
             "library_free_audit": {
                 "file": str(audit),
                 "library_free": True,
@@ -115,9 +173,10 @@ def worker(overrides=None, pids=None):
             "search": {name: options.get(name, value) for name, value in constants.items()},
         }
         record["kernels"] = [{"solution_uid": found} for found in uids]
-        # The last round both fed a hole back and left one: only the second is residual.
-        record["rounds"] = [{"worst_holes": [HOLE, FEEDBACK], "feedback_sizes": [FEEDBACK]}]
-        record.update(overrides.get((label, layout), {}))
+        for name, value in changes.items():
+            # A certificate override keeps the recorded domain unless it names one.
+            merge = name == "certificate" and isinstance(value, dict)
+            record[name] = {**record[name], **value} if merge else value
         if record.get("logic_file") is None:
             logic.unlink()
         (logic.parent / f"record_{layout}.json").write_text(json.dumps(record))
@@ -202,3 +261,48 @@ def probe(available, profile=None):
 
 def load(path):
     return json.loads(Path(path).read_text())
+
+
+def condition_settings(**changes):
+    """A fixture methodology's ``(conditions, condition_sizes)``: one entry per condition a
+    library can be planned under. ``changes``: ``name=None`` drops an entry, a dict edits it."""
+
+    def entry(arguments, **parameters):
+        found = {"arguments": arguments, "source": "fixture methodology", "status": "documented"}
+        return dict(found, parameters=parameters) if parameters else found
+
+    strides = " ".join(f"--stride_{o} {{stride_{o}}}" for o in "abcd")
+    conditions = {
+        "beta": entry("--beta 0.5 --c_equal_d"),
+        "c_differs_from_d": entry("--beta 0.5"),
+        "c_equals_d": entry("--c_equal_d"),
+        "bias": entry("--bias_vector --bias_type {bias_type}"),
+        "activation": entry("--activation_type {activation}"),
+        "padded_leading_dimensions": entry(
+            "--lda {lda} --ldb {ldb} --ldc {ldc} --ldd {ldd}", padding=3
+        ),
+        "padded_batch_strides": entry(strides, padding=5),
+        "general_batched": entry("--batch_mode 1"),
+        "alpha_host_scalar": entry("--alpha 2.0"),
+        "alpha_device_scalar": entry("--device_scalar_alpha"),
+        "alpha_vector": entry("--scaleAlpha_vector"),
+        "scale_ab_scalar": entry("--scaleA 1 --scaleB 1"),
+        "scale_ab_vector": entry("--scaleA 2 --scaleB 2"),
+        "scale_cd": entry("--scaleC 1 --scaleD 1"),
+        "workspace": entry("--workspace {workspace_bytes}", workspace_bytes=1 << 20),
+    }
+    for name, change in changes.items():
+        if change is None:
+            del conditions[name]
+        else:
+            conditions[name] = dict(conditions[name], **change)
+    sizes = {"value": 2, "source": "fixture methodology", "status": "documented"}
+    return conditions, sizes
+
+
+BASELINE_UID = "baseline-kernel"
+
+
+def baseline_replay(arch, pair, shapes):
+    """A replay of the baseline library's dispatch that agrees with ``BASELINE_UID`` rows."""
+    return [BASELINE_UID for _ in shapes]

@@ -553,11 +553,10 @@ def test_python_callers_cannot_change_the_targets_and_the_record_holds_what_ran(
     assert result["provenance"]["search"]["seed"] == 123
     assert all(row["search"]["seed"] == 123 for row in result["libraries"])
     assert result["provenance"]["certificate_targets"]["worst"] == 0.05
-    # The challenge set excludes the splits of the seed that ran, not of the default one.
+    # The challenge set excludes the sizes the workers recorded, whatever seed drew them.
     drawn = challenge.draw(tmp_path / "seeded", draws=8, per_stratum=1)
-    assert not {challenge.shape_module.key(s) for s in challenge.synthesis_sizes(123)} & {
-        challenge.shape_module.key(s) for s in drawn["sizes"]
-    }
+    fresh = {challenge.shape_module.key(s) for s in drawn["sizes"] if s["sample"] == "fresh"}
+    assert fresh and not fresh & _recorded_sizes(tmp_path / "seeded")
     # A worker that ran other settings than the record's makes the job incomplete.
     fakes.install(monkeypatch, overrides={("a", "NN"): {"search": {"seed": 1}}})
     job = build(fakes.server(tmp_path))
@@ -637,6 +636,14 @@ def test_a_library_free_server_needs_every_device_mask(monkeypatch):
 # --- 7. challenge sizes ----------------------------------------------------------------------
 
 
+def _recorded_sizes(out):
+    """Every size the job's worker records say a search gave its scorer."""
+    from kintsugi.advisor.zeroshot import challenge, shapes
+
+    records = [json.loads(path.read_text()) for path in Path(out).glob("*/record_*.json")]
+    return {shapes.key(s) for record in records for s in challenge.synthesis_sizes(record)}
+
+
 def _challenge(server, job, **arguments):
     arguments = dict({"draws": 8, "per_stratum": 1}, **arguments)
     return server.handlers.call("kintsugi_challenge_sizes", dict(job_id=job["job_id"], **arguments))
@@ -656,41 +663,43 @@ def test_challenge_sizes_are_sealed_by_the_freeze(tmp_path, monkeypatch):
     again = _challenge(server, job)
     assert again["status"] == "existing" and again["manifest"] == manifest
     sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
-    synthesis = {
-        shapes.key(s) for s in challenge.synthesis_sizes(driver.search_constants()["seed"])
-    }
-    assert not synthesis & {shapes.key(s) for s in sizes}
+    fresh = [s for s in sizes if s["sample"] == "fresh"]
+    assert not _recorded_sizes(out) & {shapes.key(s) for s in fresh}
+    assert sum(sum(pair.values()) for pair in manifest["pairs"].values()) == len(sizes)
+    assert manifest["sizes"] == len(sizes) and any(s["batch"] > 1 for s in fresh)
     with pytest.raises(InvalidArguments, match="never redrawn"):
         _challenge(server, job, max_mnk=10)
 
 
-def test_the_exclusion_uses_the_builder_synthesis_uses_and_the_recorded_feedback(
-    tmp_path, monkeypatch
-):
-    from kintsugi.advisor.zeroshot import challenge, shapes, synth
+def test_the_exclusion_uses_the_recorded_splits_and_feedback(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import shapes, synth
 
+    record = fakes.shape_record(ARCH)
     seed = driver.search_constants()["seed"]
-    splits = synth.split_sizes(seed)
+    splits = synth.split_sizes(seed, record["certificate"]["domain"])
     keys = [{shapes.key(s) for s in split} for split in splits.values()]
     assert sum(map(len, keys)) == len(set().union(*keys))  # the splits are disjoint
-    assert {shapes.key(s) for s in challenge.synthesis_sizes(seed)} == set().union(*keys)
     server, job, out = _frozen_job(tmp_path, monkeypatch)
     manifest = _challenge(server, job)["manifest"]
     sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
-    hole, fed = (shapes.key(dict(s, batch=1)) for s in (fakes.HOLE, fakes.FEEDBACK))
+    recorded = _recorded_sizes(out)
+    assert {tuple(size) for rows in record["sizes"]["splits"].values() for size in rows} < recorded
+    hole, fed = (shapes.key(s) for s in (fakes.HOLE, fakes.FEEDBACK))
     samples = {}
     for size in sizes:
         samples.setdefault(shapes.key(size), set()).add(size["sample"])
     # The hole the last round fed back is training data: neither a draw nor a residual hole.
-    assert fed not in samples and samples[hole] == {"residual-hole"}
+    assert fed in recorded and fed not in samples and samples[hole] == {"residual-hole"}
+    assert not recorded & {key for key, found in samples.items() if "fresh" in found}
     assert manifest["samples"] == {"fresh": len(sizes) - 4, "residual-hole": 4}
     assert all(pair["fresh"] > 0 for pair in manifest["pairs"].values())
 
 
 def test_caps_that_empty_a_library_refuse_the_draw_and_zero_strata_is_kept(tmp_path, monkeypatch):
     server, job, out = _frozen_job(tmp_path, monkeypatch)
+    # The draws are made inside the caps, so only caps that hold no GEMM empty a library.
     with pytest.raises(InvalidArguments, match="no fresh case for a NN"):
-        _challenge(server, job, max_mnk=8)
+        _challenge(server, job, max_elements=2)
     assert not (out / "evaluation/challenge").exists()  # nothing was sealed
     drawn = _challenge(server, job, per_stratum=0)
     assert drawn["manifest"]["parameters"]["per_stratum"] == 0
@@ -892,9 +901,18 @@ def test_a_stored_audit_is_validated_when_it_is_loaded(tmp_path, monkeypatch):
 
 LABEL = "f8->b8/f32"
 BAR = {"schema": "kintsugi.promotion-bar/1", "criteria": {"min_speedup": 1.0}}
+CONDITION_FLAGS = sorted(
+    {
+        token
+        for entry in fakes.condition_settings()[0].values()
+        for token in entry["arguments"].split()
+        if token.startswith("--")
+    }
+)
 HELP = "usage: fakebench\n" + "".join(
     f"  {flag} X\n"
-    for flag in "--type --layout --lib --size --init --flush --warm --cold --iters".split()
+    for flag in "--type --layout --lib --size --batch_count --init --flush --warm --cold --iters".split()
+    + CONDITION_FLAGS
 )
 
 
@@ -903,14 +921,16 @@ def methodology(**changes):
         return {"value": value, "source": "product methodology, section X", "status": status}
 
     select = "--type {type} --layout {layout} --lib {library_dir}"
-    case = "--size {m}x{n}x{k} --init {initialization}"
+    case = "--size {m}x{n}x{k} --batch_count {batch} --init {initialization}"
     commands = {
         "timing": f"fakebench time {case} {select} --flush {{cache_flush}} "
-        "--warm {warmup_iterations} --cold {cold_iterations} --iters {iteration_rule}",
+        "--warm {warmup_iterations} --cold {cold_iterations} --iters {iteration_rule} {condition}",
         "library_load_proof": "fakebench load --lib {library_dir}",
     }
+    conditions, condition_sizes = fakes.condition_settings()
     document = {
         "schema": "kintsugi.eval-methodology/1",
+        "conditions": conditions,
         "steps": {
             name: {"command": command, "source": "owner note", "status": "owner-instruction"}
             for name, command in commands.items()
@@ -922,6 +942,7 @@ def methodology(**changes):
             "cold_iterations": item(1),
             "iteration_rule": item("adaptive"),
             "uid_capture": item("solution uid field"),
+            "condition_sizes": condition_sizes,
         },
     }
     for path, value in changes.items():
@@ -945,6 +966,7 @@ def _planned(tmp_path, monkeypatch, labels=(LABEL,), **arguments):
 
     monkeypatch.setattr(evaluation, "scorer_identity", lambda: fakes.SCORER_MODULE)
     monkeypatch.setattr(evaluation, "predict", _replay())
+    monkeypatch.setattr(evaluation, "predict_baseline", fakes.baseline_replay)
     server, job, out = _frozen_job(tmp_path, monkeypatch, labels=labels)
     _challenge(server, job)
     return server, job, out, _plan_call(server, job, **arguments)
@@ -970,7 +992,7 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     assert all(len(options) == 1 for options in sides.values())
     assert len({next(iter(options)) for options in sides.values()}) == len(sides)
     assert {entry["layout"] for entry in timing} == set(fakes.LAYOUTS)
-    assert {entry["sample"] for entry in timing} == {"fresh", "residual-hole"}
+    assert {entry["sample"] for entry in timing} == {"fresh", "residual-hole", "condition"}
     assert document["freeze_digest"] == job["result"]["freeze"]["digest"]
     assert plan["plan_sha256"] == _sha(out / "evaluation/plan.json")
     with pytest.raises(InvalidArguments, match="never replaced"):
@@ -1170,6 +1192,7 @@ def _rows(out, receipt):
     for entry in steps["timing"]:
         row = {"id": entry["id"], "options": entry["options"]}
         row["time_us"] = 10.0 if entry["side"] == "zero-shot" else 12.0
+        row["solution_uid"] = fakes.BASELINE_UID
         if entry["side"] == "zero-shot":
             row["solution_uid"] = fakes.uid(entry["type"], entry["layout"], 0)
         rows.append(row)
@@ -1598,7 +1621,8 @@ def test_promotion_without_anything_is_not_eligible(tmp_path, monkeypatch):
     assert set(result["gates"]) == {"freeze", *promotion.AFTER_FREEZE}
     _, job, out = _frozen_job(tmp_path, monkeypatch)
     result = promotion.check(out)
-    waiting = ("attestation", "plan", "flags", "results", "parity", "bar", "runtime_profile")
+    waiting = ("attestation", "plan", "flags", "results", "parity", "baseline_parity", "bar")
+    waiting += ("runtime_profile",)
     assert result["blocking"] == list(waiting)
     assert all(result["gates"][name]["status"] == "unavailable" for name in waiting)
 

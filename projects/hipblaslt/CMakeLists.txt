@@ -830,10 +830,12 @@ if(HIPBLASLT_ENABLE_CLIENT)
         DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt"
         COMPONENT benchmarks
         FILES_MATCHING PATTERN "*.py" PATTERN "mock_timings.json" PATTERN "shipped_patterns.json"
+        PATTERN "runtime_policy.json"
         PATTERN "graph.js" PATTERN "graph.css"
         PATTERN "space.js" PATTERN "space.css"
         PATTERN "tests" EXCLUDE
         PATTERN "__pycache__" EXCLUDE
+        PATTERN "scripts" EXCLUDE
     )
     # The table loader and UID codec let every stage except candidates run without
     # the generator. Omit package initializers so a full TensileLite takes precedence.

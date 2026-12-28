@@ -30,10 +30,10 @@ from ..structure import (
     MI_FAMILY,
     NEIGHBORS,
     SCHEMA,
+    Incumbent,
+    Library,
     StructuralParameter,
-    _Incumbent,
-    _Library,
-    _neighbors,
+    neighbors,
     stored_solutions,
     structural_table,
 )
@@ -98,14 +98,14 @@ def test_table_rejects_what_it_cannot_plan(tmp_path, change, message):
 
 def test_neighbors_come_from_the_registry_one_step_away():
     values = structural_parameters()
-    assert _neighbors(values["PrefetchGlobalRead"], 2) == [1, 3]
-    assert _neighbors(values["PrefetchLocalRead"], 0) == [1]
-    assert _neighbors(values["DepthU"], 64) == [32, 48, 96, 128]
-    assert _neighbors(values["DirectToLds"], 0) == [1, 2, 3]
-    assert _neighbors(values["SourceSwap"], True) == [False]
-    assert _neighbors(values["WorkGroupMappingXCC"], 1) == [-1, 2]
-    assert _neighbors(values["WorkGroupMappingXCCGroup"], -1) == []
-    assert _neighbors(values["MIWaveTile"], [4, 3]) == [
+    assert neighbors(values["PrefetchGlobalRead"], 2) == [1, 3]
+    assert neighbors(values["PrefetchLocalRead"], 0) == [1]
+    assert neighbors(values["DepthU"], 64) == [32, 48, 96, 128]
+    assert neighbors(values["DirectToLds"], 0) == [1, 2, 3]
+    assert neighbors(values["SourceSwap"], True) == [False]
+    assert neighbors(values["WorkGroupMappingXCC"], 1) == [-1, 2]
+    assert neighbors(values["WorkGroupMappingXCCGroup"], -1) == []
+    assert neighbors(values["MIWaveTile"], [4, 3]) == [
         [2, 3],
         [3, 3],
         [5, 3],
@@ -114,8 +114,8 @@ def test_neighbors_come_from_the_registry_one_step_away():
         [4, 4],
         [4, 6],
     ]
-    assert _neighbors(values["MIWaveGroup"], [4, 1]) == [[2, 1], [8, 1], [4, 2], [1, 4], [2, 2]]
-    assert _neighbors(values["MIWaveGroup"], [1, 1]) == [[2, 1], [1, 2]]
+    assert neighbors(values["MIWaveGroup"], [4, 1]) == [[2, 1], [8, 1], [4, 2], [1, 4], [2, 2]]
+    assert neighbors(values["MIWaveGroup"], [1, 1]) == [[2, 1], [1, 2]]
 
 
 def test_plan_describes_each_exact_row_kernel(plan, logic_file):
@@ -223,8 +223,8 @@ def test_refused_edit_is_legal_once_companions_are_derived_again(plan, incumbent
     assert parameter(plan, 0, "LdsPadB")["stored"] == 16
     geometry = sorted(MI_FAMILY)
     entries, defaults, _ = stored_solutions(logic_file)
-    library = _Library(logic_file, incumbents)
-    incumbent = _Incumbent(library, incumbents[0], 0, entries[0], defaults)
+    library = Library(logic_file, incumbents)
+    incumbent = Incumbent(library, incumbents[0], 0, entries[0], defaults)
     assert incumbent.companions == solution["companions"]
     kept = incumbent._companions([*geometry, "VectorWidthA"])
     assert "VectorWidthA" not in kept and kept.items() <= solution["companions"].items()
@@ -408,9 +408,9 @@ def test_patch_is_loaded_with_the_derived_fields_it_stores(logic_file, logic_dat
     entries[0]["MacroTile0"] = logic_data["Solutions"][0]["MacroTile0"] = 256
     monkeypatch.setattr(structure, "stored_solutions", lambda path: (entries, defaults, layout))
     loads = []
-    load = _Library.load
+    load = Library.load
     monkeypatch.setattr(
-        _Library, "load", lambda self, entry: loads.append(entry) or load(self, entry)
+        Library, "load", lambda self, entry: loads.append(entry) or load(self, entry)
     )
 
     verdict = evaluate_edit(logic_file, 0, {"MIWaveGroup": [2, 1]})
@@ -420,9 +420,9 @@ def test_patch_is_loaded_with_the_derived_fields_it_stores(logic_file, logic_dat
     assert (asked["MIWaveGroup"], asked["MacroTile0"]) == ([2, 1], 256)
     assert (stored["MIWaveGroup"], stored["MacroTile0"]) == ([2, 1], 128)
 
-    same = _Incumbent._same
+    same = Incumbent._same
     monkeypatch.setattr(
-        _Incumbent,
+        Incumbent,
         "_same",
         lambda self, first, second, written=(): not written and same(self, first, second),
     )
@@ -439,14 +439,14 @@ def test_patch_is_loaded_with_the_derived_fields_it_stores(logic_file, logic_dat
 
 
 def test_solution_that_loads_differently_alone_is_not_analysed(logic_file, monkeypatch):
-    load = _Library.load
+    load = Library.load
 
     def other(self, entry):
         solution = load(self, entry)
         solution._state["DepthU"] += 1
         return solution
 
-    monkeypatch.setattr(_Library, "load", other)
+    monkeypatch.setattr(Library, "load", other)
     for solution in plan_structure(logic_file)["solutions"]:
         assert solution["reason"] == (
             "The solution loads differently on its own than in its logic file"

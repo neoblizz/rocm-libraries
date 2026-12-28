@@ -15,19 +15,34 @@ identical options, a UID capture and the library-load proof. An incomplete freez
 a ``diagnostic`` plan, and only when its verdict reasons are acknowledged verbatim. A promotion
 bar (``kintsugi.promotion-bar/1``) can be attached to the plan, never afterwards.
 
+The plan also times each frozen library under every run-time condition it admits and the
+client can state (``conditions``): a nonzero beta, a bias, an activation, padded leading
+dimensions, a general batch and so on. The arguments of a condition come from the methodology's
+``conditions`` entries. The request a rendered command makes the client issue is derived from
+that command and must be the condition and nothing else; a base case must issue the library's
+base request. A condition the methodology does not state that way makes the plan
+``diagnostic`` with the reason. The plan records the request assumptions of the size model
+and, for a registered dataset, how many of its rows lie outside the planned cases and outside
+the recorded sampling domain (counts only).
+
 The plan is published once, and its sha256 is the pre-registration receipt: ``record`` needs
 it, and so does every result row. Each ``record`` call stores its rows as an ingest; the
 evaluation is always re-derived from the plan, the freeze and the stored ingests (``review``):
 the latest ingest is the one evaluated, and every earlier one stays stored and listed. Result
 rows are JSON objects ``{id, freeze_digest, plan_sha256, ...}`` with, per step: timing
-``options``, ``time_us`` and, on the zero-shot side, ``solution_uid``; the load proof
-``loaded_sha256``. ``parity`` replays the runtime's Origami dispatch on the CPU for every timed
-case. Library paths in commands are relative to the job directory.
+``options``, ``time_us`` and ``solution_uid`` on both sides (a baseline UID must not be a
+frozen kernel); the load proof ``loaded_sha256``. ``parity`` replays the runtime's Origami
+dispatch on the CPU for every timed zero-shot case, under the request its command states.
+The baseline side has its own parity (``baseline_parity``); Kintsugi has no replay of a
+baseline library's dispatch, so it is unavailable until one is supplied. Library paths in
+commands are relative to the job directory.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
+import functools
 import hashlib
 import json
 import math
@@ -53,6 +68,10 @@ STEPS = ("timing", "library_load_proof")
 # Settings a timing run executes with: each must appear in the timing template.
 EXECUTION = ("cache_flush", "warmup_iterations", "cold_iterations", "iteration_rule")
 SETTINGS = ("initialization", *EXECUTION, "uid_capture")
+# Optional settings: challenge sizes per (library, condition), and how a result reports the
+# request the client issued.
+CONDITION_SIZES, REQUEST_CAPTURE = "condition_sizes", "request_capture"
+CONDITION = "condition"  # the sample of a timing case under a run-time condition
 SIDES = ("zero-shot", "baseline")
 TYPE_FIELDS = ({"type"},)
 LAYOUT_FIELDS = ({"layout"}, {"trans_a", "trans_b"})
@@ -69,6 +88,7 @@ PLACEHOLDERS = {
     "library_dir",
     "side",
     "output",
+    "condition",
     *EXECUTION,
 }
 # What a step's template must reference, and what has no value in that step.
@@ -89,6 +109,7 @@ UNAVAILABLE = {
         "trans_a",
         "trans_b",
         "side",
+        "condition",
     },
 }
 CRITERIA = {
@@ -102,6 +123,7 @@ LOAD_PROOF = "library-load-proof"
 MAX_RESULT_FILES = 512
 MAX_RESULT_BYTES = 64 << 20
 MAX_DATASET_BYTES = 1 << 34
+MAX_DISCLOSED_BYTES = 64 << 20  # a dataset larger than this is registered, not read for counts
 MAX_REASONS = 2000
 _ROW_FIELDS = {
     "id": str,
@@ -111,6 +133,7 @@ _ROW_FIELDS = {
     "options": str,
     "time_us": (int, float),
     "loaded_sha256": list,
+    "request": dict,
 }
 
 
@@ -153,6 +176,8 @@ _VALUES = {
     "cold_iterations": (_count, "a non-negative integer"),
     "iteration_rule": (lambda v: _text(v) or _count(v, 1), "text or a positive integer"),
     "uid_capture": (lambda v: _text(v) or v is True, "true or a description of the capture"),
+    CONDITION_SIZES: (lambda v: _count(v, 1), "a positive integer"),
+    REQUEST_CAPTURE: (lambda v: _text(v) or v is True, "true or a description of the capture"),
 }
 
 
@@ -203,11 +228,12 @@ def check_methodology(document, help_text=None):
         if unbound:
             problems.append(f"step {name}: the command does not bind {', '.join(unbound)}")
         flags[name] = _flags(command)
-    for name in SETTINGS:
+    for name in (*SETTINGS, *(n for n in (CONDITION_SIZES, REQUEST_CAPTURE) if n in settings)):
         if declared("setting", name, settings.get(name), "value"):
             valid, wanted = _VALUES[name]
             if not valid(settings[name]["value"]):
                 problems.append(f"setting {name}: value must be {wanted}")
+    flags["conditions"] = _check_conditions(document, declared, problems)
     if problems:
         raise EvaluationError("methodology refused: " + "; ".join(problems))
     if help_text is None or not help_text.strip():
@@ -230,6 +256,38 @@ def check_methodology(document, help_text=None):
             },
         )
     return steps, settings, {"validated": True, "detail": "every flag is in the capture"}
+
+
+def _check_conditions(document, declared, problems):
+    """The flags of a methodology's optional ``conditions`` entries, each checked like a step.
+
+    An entry is ``{arguments, source, status}`` with optional ``parameters``; the arguments
+    are placed at the ``{condition}`` placeholder of the timing command.
+    """
+    from . import conditions as conditions_module
+
+    flags, entries = set(), document.get("conditions") or {}
+    if not isinstance(entries, dict):
+        problems.append("conditions: must map a condition to its entry")
+        return []
+    try:
+        known = {c.setting or c.name for c in conditions_module.conditions()}
+    except conditions_module.CatalogError:
+        known = set(entries)  # no catalog: the plan says so, the names cannot be checked
+    for name, item in entries.items():
+        if name not in known:
+            problems.append(f"condition {name}: not a condition of the catalog")
+        if not declared("condition", name, item, "arguments"):
+            continue
+        if not isinstance(item["arguments"], str):
+            problems.append(f"condition {name}: the arguments must be text")
+            continue
+        used = _fields(item["arguments"])
+        unknown = used - PLACEHOLDERS - conditions_module.PLACEHOLDERS
+        if unknown or "condition" in used:
+            problems.append(f"condition {name}: unknown placeholders {sorted(unknown)}")
+        flags.update(_flags(item["arguments"]))
+    return sorted(flags)
 
 
 def check_bar(document):
@@ -281,7 +339,8 @@ def register_dataset(path, root, job):
         "registered": "after the freeze",
         "isolation": "proven" if proven else "unproven",
         "detail": detail,
-        "use": "registered only: no case of it is planned, checked or part of any result",
+        "use": "registered only: no case of it is planned or part of any result; its rows are "
+        "read once for counts",
     }
 
 
@@ -304,6 +363,7 @@ def _values(label, layout, *, size=None, init="", side="zero-shot", library="", 
         "library_dir": str(library),
         "side": side,
         "output": "{output}",
+        "condition": "",
         **fixed,
     }
 
@@ -380,9 +440,24 @@ def _build(root, check, job, methodology, *, help_text, acknowledge, gates, data
     empty = [f"{pair[0]} {pair[1]}" for pair in covered if not cases.get(pair)]
     if empty:
         raise EvaluationError(f"the challenge set has no fresh case for covered {empty}")
+    exercised = _condition_cases(root, job, published, covered, drawn, steps, methodology, timing)
+    for entry in exercised["timing"]:
+        other = selected.setdefault(entry["options"], entry["case"])
+        if other != entry["case"]:
+            raise EvaluationError(
+                f"the timing command does not tell {other} from {entry['case']}: it must select "
+                "each one"
+            )
+    timing += exercised["timing"]
+    if dataset is not None and "disclosure" not in dataset:
+        dataset = dict(dataset, disclosure=_disclosure(dataset, root, published, timing))
+    unmet = exercised["gaps"] + ((dataset or {}).get("disclosure") or {}).get("gaps", [])
+    if unmet:
+        label = "diagnostic"
     return {
         "schema": PLAN_SCHEMA,
         "label": label,
+        "diagnostic_reasons": unmet,
         "freeze_digest": check["digest"],
         "list_digest": check["list_digest"],
         "arch": check.get("arch"),
@@ -397,6 +472,9 @@ def _build(root, check, job, methodology, *, help_text, acknowledge, gates, data
         "working_directory": "the job directory: library paths in the commands are relative to it",
         "covered": [list(pair) for pair in covered],
         "uid_capture": settings["uid_capture"]["value"],
+        REQUEST_CAPTURE: (settings.get(REQUEST_CAPTURE) or {}).get("value"),
+        "conditions": exercised["catalog"],
+        "request_assumptions": _assumptions(job),
         "steps": {
             "timing": timing,
             "library_load_proof": {
@@ -409,6 +487,401 @@ def _build(root, check, job, methodology, *, help_text, acknowledge, gates, data
         },
         "dataset": dataset,
         "gates": {"sha256": _canonical(gates), "document": gates} if gates is not None else None,
+    }
+
+
+# --- run-time conditions ---------------------------------------------------------------------
+
+
+@functools.lru_cache(maxsize=256)
+def _parsed(path):
+    import yaml
+
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    return yaml.load(Path(path).read_bytes(), Loader=loader)  # nosec B506 - a safe loader
+
+
+def _library(path):
+    """``(header, kernels)`` of a frozen library file: its ProblemType and its stored
+    solutions over the file's defaults."""
+    library = _parsed(str(path))
+    header = library.get("ProblemType") if isinstance(library, dict) else None
+    if not isinstance(header, dict):
+        raise EvaluationError(f"{Path(path).name}: the frozen library has no ProblemType header")
+    default = library.get("DefaultSolution")
+    default = default if isinstance(default, dict) else {}
+    return header, [
+        {**default, **kernel}
+        for kernel in library.get("Solutions") or []
+        if isinstance(kernel, dict)
+    ]
+
+
+def _assumptions(job):
+    """The request assumptions the job recorded; those of the model now, flagged, if it did not."""
+    from .. import models
+
+    recorded = job.get("request_assumptions")
+    return dict(recorded or models.request_assumptions(), recorded_in_job=recorded is not None)
+
+
+def _condition_sizes(pool, condition, count):
+    """The first ``count`` fresh challenge sizes of a library that fit the condition, in draw
+    order. A condition on a batch fits the sizes whose batch is above 1: the batch count is
+    an axis of the challenge set, so no size is made up for it."""
+    fits = [size for size in pool if size.get("batch", 1) > 1 or not condition.batched()]
+    return fits[:count]
+
+
+def _condition_cases(root, job, published, covered, drawn, steps, methodology, base):
+    """Timing cases under every planned condition of every frozen library, and the check of
+    its base timing cases: ``{catalog, timing, gaps}``.
+
+    Every frozen library is in the catalog; one outside the covered set gets its conditions
+    excluded with that reason. The request a rendered command makes the client issue is
+    derived from the command (``conditions.check_case``): a base case must issue the
+    library's base request, a condition case the condition and nothing else. A condition the
+    methodology does not state that way keeps its ``planned`` status, gets no case and is
+    named in ``gaps``, which makes the plan diagnostic.
+    """
+    from . import conditions as conditions_module
+
+    try:
+        return _planned_conditions(root, job, published, covered, drawn, steps, methodology, base)
+    except (conditions_module.CatalogError, OSError, ValueError) as error:
+        catalog = {
+            "schema": conditions_module.SCHEMA,
+            "status": "unavailable",
+            "reason": str(error),
+        }
+        return {
+            "catalog": catalog,
+            "timing": [],
+            "gaps": [f"conditions: the catalog is unavailable: {error}"],
+        }
+
+
+def _planned_conditions(root, job, published, covered, drawn, steps, methodology, base):
+    """``_condition_cases`` with the catalog's sources at hand; CatalogError without them."""
+    from .. import models
+    from . import conditions as conditions_module
+
+    rows = {(row.get("type"), row.get("layout")): row for row in job.get("libraries") or []}
+    libraries = {}
+    try:
+        for pair, item in sorted(published.items()):
+            row = rows.get(pair) or {}
+            reason = (
+                None
+                if pair in covered
+                else "the library is frozen but outside the coverage gate's covered set "
+                f"(outcome {row.get('outcome')}, loader {row.get('validation')})"
+            )
+            libraries[pair] = (*_library(root / item["file"]), reason)
+    except EvaluationError as error:  # a frozen library without a readable header
+        raise conditions_module.CatalogError(str(error)) from None
+    catalog = conditions_module.catalog([(*pair, *found) for pair, found in libraries.items()])
+    entries = methodology.get("conditions") or {}
+    settings = methodology.get("settings") or {}
+    count = (settings.get(CONDITION_SIZES) or {}).get("value")
+    init = settings["initialization"]["value"]
+    fixed = {name: settings[name]["value"] for name in EXECUTION}
+    template = steps["timing"]["command"]
+    timing, gaps = [], []
+
+    def gap(text):
+        if text not in gaps:
+            gaps.append(text)
+
+    def render(key, entry, pair, size, placed):
+        options = set()
+        for side in SIDES:
+            values = _values(
+                *pair, size=size, init=init, side=side, library="{library_dir}", **fixed
+            )
+            try:
+                values["condition"] = _render(entry["arguments"], {**values, **placed})
+            except KeyError as error:
+                raise EvaluationError(
+                    f"condition {key}: placeholder {error} has no value for this condition"
+                ) from None
+            options.add(_render(template, values))
+        if len(options) != 1:
+            raise EvaluationError("the timing template differs between sides")
+        return options.pop()
+
+    for row in catalog["libraries"]:
+        if not row["covered"]:
+            continue
+        pair = (row["type"], row["layout"])
+        header = libraries[pair][0]
+        transposed = {f"Transpose{side}": op != "N" for side, op in zip("AB", pair[1])}
+        for entry in base:
+            if (entry["type"], entry["layout"]) == pair and entry["side"] == SIDES[0]:
+                _, problems = conditions_module.check_case(
+                    None, entry["options"], _case_fields(entry)[2], pair[1], header
+                )
+                for problem in problems:
+                    gap(f"base cases: {pair[0]} {pair[1]}: {problem}")
+        known = {condition.name: condition for condition in conditions_module.conditions(header)}
+        pool = [
+            size
+            for size in drawn["sizes"]
+            if (size["type"], size["layout"]) == pair
+            and size.get("sample", challenge_module.FRESH) == challenge_module.FRESH
+        ]
+        for item in row["conditions"]:
+            if item["status"] != "planned":
+                continue
+            condition = known[item["condition"]]
+            key = condition.setting or condition.name
+            why = conditions_module.methodology_gaps(condition, entries.get(key), template)
+            if not why and not _count(count, 1):
+                why = [f"no setting {CONDITION_SIZES}"]
+            cases = []
+            if not why:
+                parameters = entries[key].get("parameters") or {}
+                sizes = _condition_sizes(pool, condition, count)
+                if not sizes:
+                    why = [f"no challenge size of {pair[0]} {pair[1]} fits it"]
+                for size in sizes:
+                    placed = conditions_module.case_values(condition, size, pair[1], parameters)
+                    size = dict(size, batch=size.get("batch", 1))
+                    options = render(key, entries[key], pair, size, placed)
+                    request, why = conditions_module.check_case(
+                        condition, options, size, pair[1], header
+                    )
+                    if why:
+                        break
+                    cases.append((size, options, request))
+            item["cases"] = 0
+            if why:
+                item["unstated"] = why
+                for reason in why:
+                    gap(f"methodology: {condition.name}: {reason}")
+                continue
+            for size, options, request in cases:
+                name = (
+                    f"{pair[0]}:{pair[1]}:{size['m']}x{size['n']}x{size['k']}x{size['batch']}"
+                    f"@{condition.name}"
+                )
+                start = conditions_module.library_base(header, size, pair[1])
+                stated = {field: value for field, value in request.items() if value != start[field]}
+                outside = models.outside_assumptions(
+                    {**size, **conditions_module.replay_fields(request)}, transposed
+                )
+                timing += [
+                    {
+                        "id": f"timing:{name}:{side}",
+                        "case": name,
+                        "type": pair[0],
+                        "layout": pair[1],
+                        "sample": CONDITION,
+                        "side": side,
+                        "initialization": init,
+                        "options": options,
+                        "condition": condition.name,
+                        "request": stated,
+                        "outside_assumptions": outside,
+                    }
+                    for side in SIDES
+                ]
+                item["cases"] += 1
+    return {"catalog": catalog, "timing": timing, "gaps": gaps}
+
+
+def _case_fields(entry):
+    """``(type, layout, size)`` of a timing entry, from its case name."""
+    label, layout, shape = entry["case"].split("@")[0].rsplit(":", 2)
+    m, n, k, batch = (int(value) for value in shape.split("x"))
+    return label, layout, {"m": m, "n": n, "k": k, "batch": batch}
+
+
+def _request(root, published, entry):
+    """The request a timing entry makes the client issue, from its rendered command:
+    ``(size, request)``."""
+    from . import conditions as conditions_module
+
+    label, layout, size = _case_fields(entry)
+    header = _library(root / published[(label, layout)]["file"])[0]
+    return size, conditions_module.request_of(entry["options"], size, layout, header)[0]
+
+
+# --- dataset disclosure ----------------------------------------------------------------------
+
+DATASET_FIELDS = {
+    "m": ("m", "sizem"),
+    "n": ("n", "sizen"),
+    "k": ("k", "sizek"),
+    "batch": ("batch", "batch_count"),
+    "layout": ("layout", "transpose"),
+    "trans_a": ("transa", "trans_a"),
+    "trans_b": ("transb", "trans_b"),
+    "type": ("type", "label"),
+}
+DATASET_TYPES = ("a_type", "b_type", "d_type", "compute_type")  # the client's type options
+HEADER_TYPES = ("DataTypeA", "DataTypeB", "DestDataType", "ComputeDataType")
+
+
+def _rows(path):
+    """``(format, rows)`` of a dataset: a JSON list of objects or delimited text with a header."""
+    text = Path(path).read_text()
+    if text.lstrip()[:1] in ("[", "{"):
+        data = json.loads(text)
+        rows = data.get("rows") if isinstance(data, dict) else data
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise ValueError("the JSON is not a list of row objects")
+        return "json", [{str(k).strip().lower(): v for k, v in row.items()} for row in rows]
+    lines = text.splitlines()
+    tabbed = bool(lines) and "\t" in lines[0]
+    reader = csv.DictReader(lines, delimiter="\t" if tabbed else ",")
+    rows = [{str(k or "").strip().lower(): v for k, v in row.items()} for row in reader]
+    return ("tsv" if tabbed else "csv"), rows
+
+
+def _client_types(root, published):
+    """``{(a, b, d, compute) client type names: labels}`` of the frozen libraries' headers."""
+    try:
+        from tensilelite.Common.DataType import DataType
+
+        from ...launch import BENCH_TYPES
+
+        found = {}
+        for pair, item in published.items():
+            header = _library(root / item["file"])[0]
+            names = tuple(BENCH_TYPES.get(DataType(header[key]).toChar()) for key in HEADER_TYPES)
+            if all(names):
+                found.setdefault(names, set()).add(pair[0])
+        return found
+    except Exception:  # noqa: BLE001 - without the generator a row's type is not identified
+        return {}
+
+
+def _domains(root, pairs):
+    """``{pair: domain}``: the sampling domain each frozen library's record states (its
+    ``sizes``, as ``shapes.domain`` wrote them), for the libraries whose record holds one."""
+    from . import shapes
+    from .driver import slug
+
+    domains = {}
+    for label, layout in pairs:
+        try:
+            record = json.loads((root / slug(label) / f"record_{layout}.json").read_text())
+            domain = record["sizes"]
+            shapes.outside_reason(dict.fromkeys(shapes.AXES, 1), domain)
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        domains[(label, layout)] = domain
+    return domains
+
+
+def _disclosure(dataset, root, published, timing):
+    """How many rows of a registered dataset lie outside the planned cases and outside the
+    sampling domain the library records state, by reason. Counts only: no row is kept. A
+    dataset whose rows cannot be read is refused; one above ``MAX_DISCLOSED_BYTES`` is
+    registered without counts, which the plan says; rows without integer sizes are counted as
+    ``unparsed``.
+
+    A planned case is a distinct shape (M, N, K and batch) of a planned timing entry. A row
+    is outside a domain for the reason ``shapes.outside_reason`` gives, as a packed problem.
+    A row whose library records no domain is counted under that and the library is named in
+    ``gaps``.
+    """
+    from . import shapes
+
+    if dataset["bytes"] > MAX_DISCLOSED_BYTES:
+        reason = f"the dataset is larger than {MAX_DISCLOSED_BYTES} bytes: its rows are not read"
+        return {"status": "undisclosed", "reason": reason, "gaps": [f"dataset: {reason}"]}
+    pairs = sorted(published)
+    try:
+        kind, rows = _rows(dataset["path"])
+    except (OSError, ValueError, csv.Error) as error:
+        raise EvaluationError(f"dataset: rows unreadable: {type(error).__name__}") from None
+    planned = set()
+    for entry in timing:
+        size = _case_fields(entry)[2]
+        planned.add(
+            (entry["type"], entry["layout"], size["m"], size["n"], size["k"], size["batch"])
+        )
+    domains, by_client = _domains(root, pairs), _client_types(root, published)
+    labels = {label for label, _ in pairs}
+    columns = set().union(*(row.keys() for row in rows)) if rows else set()
+
+    def column(name):
+        return next((alias for alias in DATASET_FIELDS[name] if alias in columns), None)
+
+    typed = bool(column("type")) or (bool(by_client) and set(DATASET_TYPES) <= columns)
+    split = ("trans_a", "trans_b") if column("trans_a") and column("trans_b") else ()
+    outside_plan, outside_domain = {}, {}
+    counts = {"unparsed": 0, "plan": 0, "domain": 0, "both": 0, "untyped": 0, "unknown": 0}
+    for row in rows:
+        try:
+            case = {axis: int(row[column(axis)]) for axis in "mnk"}
+            case["batch"] = int(row[column("batch")]) if column("batch") else 1
+        except (KeyError, TypeError, ValueError):
+            counts["unparsed"] += 1
+            continue
+        layout = None
+        if column("layout"):
+            layout = str(row[column("layout")]).strip().upper()
+        elif split:
+            layout = "".join(
+                str(row.get(column(side)) or "?").strip()[:1].upper() for side in split
+            )
+        if not typed:
+            candidates = labels
+            counts["untyped"] += 1
+        elif column("type") and row[column("type")] in labels:
+            candidates = {row[column("type")]}
+        else:
+            candidates = by_client.get(tuple(str(row.get(name)) for name in DATASET_TYPES), set())
+        served = [pair for pair in pairs if pair[0] in candidates and layout in (None, pair[1])]
+        size = (case["m"], case["n"], case["k"], case["batch"])
+        if not served:
+            reason = "no frozen library for its type and layout"
+        elif not any((*pair, *size) in planned for pair in served):
+            reason = "size not among the planned cases"
+        else:
+            reason = None
+        if reason:
+            counts["plan"] += 1
+            outside_plan[reason] = outside_plan.get(reason, 0) + 1
+        # against the domains of the libraries that would serve the row; every recorded
+        # domain if none would. A row is outside only if it is outside each of them.
+        scope = [domains[pair] for pair in served or pairs if pair in domains]
+        found = [shapes.outside_reason(case, domain) for domain in scope]
+        why = found[0] if found and all(found) else None
+        if served and not why and any(pair not in domains for pair in served):
+            counts["unknown"] += 1
+        if why:
+            counts["domain"] += 1
+            outside_domain[why] = outside_domain.get(why, 0) + 1
+        counts["both"] += bool(reason and why)
+    recorded = {
+        json.dumps({"box": d["box"], "memory_budget_bytes": d["memory"]["budget_bytes"]})
+        for d in domains.values()
+    }
+    without = sorted(f"{label} {layout}" for label, layout in set(pairs) - set(domains))
+    return {
+        "status": "disclosed",
+        "format": kind,
+        "rows": len(rows),
+        "unparsed": counts["unparsed"],
+        "matched_on": (["type"] if typed else [])
+        + (["layout"] if column("layout") or split else [])
+        + ["m", "n", "k", "batch"],
+        "type_not_identified": counts["untyped"],
+        "planned_shapes": len(planned),
+        "outside_plan": {"rows": counts["plan"], "reasons": outside_plan},
+        "outside_domain": {
+            "rows": counts["domain"],
+            "reasons": outside_domain,
+            "domains": [json.loads(domain) for domain in sorted(recorded)],
+            "domain_unknown": {"rows": counts["unknown"], "libraries": without},
+        },
+        "outside_both": counts["both"],
+        "note": "counts only: no row of the dataset is stored in the plan",
+        "gaps": [f"dataset: no sampling domain recorded for {name}" for name in without],
     }
 
 
@@ -581,9 +1054,11 @@ def _ingests(root, check, plan_sha256):
     return found
 
 
-def _evaluate(planned, check, rows):
+def _evaluate(root, planned, check, rows):
     """``{reasons, by_id}`` of one ingest against the plan: every gap in the evidence, and the
-    record of each planned step that has exactly one."""
+    record of each planned step that has exactly one. A launched UID is needed on both sides:
+    a kernel of the entry's own frozen library on the zero-shot side, and no frozen kernel on
+    the baseline side."""
     steps = planned["steps"]
     proof = steps["library_load_proof"]
     expected = [entry["id"] for entry in steps["timing"]] + [proof["id"]]
@@ -601,7 +1076,9 @@ def _evaluate(planned, check, rows):
             reasons.append(f"duplicate result: {identifier} ({len(got)} records)")
         else:
             by_id[identifier] = got[0]
-    frozen = {(i["type"], i["layout"]): set(i["solution_uids"]) for i in check["published"]}
+    published = {(i["type"], i["layout"]): i for i in check["published"]}
+    frozen = {pair: set(item["solution_uids"]) for pair, item in published.items()}
+    every = set().union(*frozen.values()) if frozen else set()
     for entry in steps["timing"]:
         row = by_id.get(entry["id"])
         if row is None:
@@ -610,11 +1087,13 @@ def _evaluate(planned, check, rows):
             reasons.append(f"option mismatch: {entry['id']}")
         if _time(row) is None:
             reasons.append(f"no measurement: {entry['id']}")
-        if entry["side"] != SIDES[0]:
-            continue
+        reasons += _captured(root, published, entry, row, planned.get(REQUEST_CAPTURE))
         uid = row.get("solution_uid")
         if not freeze_module.is_uid(uid):
             reasons.append(f"no launched uid: {entry['id']}")
+        elif entry["side"] != SIDES[0]:
+            if uid in every:
+                reasons.append(f"baseline launched the frozen kernel {uid}: {entry['id']}")
         elif uid not in frozen.get((entry["type"], entry["layout"]), ()):
             reasons.append(f"foreign uid {uid}: {entry['id']}")
     row = by_id.get(proof["id"])
@@ -622,6 +1101,27 @@ def _evaluate(planned, check, rows):
     if row is not None and not listed <= set(row.get("loaded_sha256") or []):
         reasons.append("library-load proof: not every frozen library was loaded")
     return {"reasons": reasons, "by_id": by_id}
+
+
+def _captured(root, published, entry, row, required):
+    """Reasons a timing result's captured request is absent or is not the planned request.
+
+    A row may carry ``request``: fields of the request the client reported. Each given field
+    must equal the planned one; with a ``request_capture`` setting it must be given.
+    """
+    reported = row.get("request")
+    if reported is None:
+        return [f"no captured request: {entry['id']}"] if required else []
+    try:
+        planned = _request(root, published, entry)[1]
+    except Exception as error:  # noqa: BLE001 - no catalog: the request cannot be compared
+        return [f"request not compared: {entry['id']}: {type(error).__name__}"]
+    return [
+        f"request mismatch: {entry['id']}: {str(field)[:40]} launched {str(value)[:40]}, planned "
+        f"{planned.get(field, 'no such field')}"
+        for field, value in sorted(reported.items(), key=lambda item: str(item[0]))
+        if field not in planned or planned[field] != value
+    ]
 
 
 def _time(row):
@@ -641,7 +1141,8 @@ def _speedups(planned, by_id, sample):
         for found in sides.values()
         if found.get(SIDES[0]) and found.get(SIDES[1])
     ]
-    return len(sides), ratios
+    # two finite times can still divide to zero or infinity: that is no measurement
+    return len(sides), [ratio for ratio in ratios if math.isfinite(ratio) and ratio > 0]
 
 
 def _summary(cases, ratios):
@@ -656,14 +1157,34 @@ def _summary(cases, ratios):
     }
 
 
+def _condition_summaries(planned, by_id):
+    """``{condition: summary}`` of the cases timed under each run-time condition."""
+    sides = {}
+    for entry in planned["steps"]["timing"]:
+        if entry.get("condition"):
+            cases = sides.setdefault(entry["condition"], {})
+            cases.setdefault(entry["case"], {})[entry["side"]] = _time(by_id.get(entry["id"]))
+    out = {}
+    for name, cases in sorted(sides.items()):
+        ratios = [
+            found[SIDES[1]] / found[SIDES[0]]
+            for found in cases.values()
+            if found.get(SIDES[0]) and found.get(SIDES[1])
+        ]
+        out[name] = _summary(len(cases), [r for r in ratios if math.isfinite(r) and r > 0])
+    return out
+
+
 def evaluate_bar(planned, by_id):
     """Each criterion of the plan's bar against the paired measurements of the fresh cases:
     ``pass``, ``fail``, or ``unavailable`` while a fresh case lacks a measurement on a side.
-    Residual-hole cases are summarized apart and never enter a criterion."""
+    Residual-hole cases and the cases under a run-time condition are summarized apart and
+    never enter a criterion."""
     measured = _summary(*_speedups(planned, by_id, challenge_module.FRESH))
     result = {
         "fresh": measured,
         "residual_holes": _summary(*_speedups(planned, by_id, challenge_module.HOLE)),
+        "conditions": _condition_summaries(planned, by_id),
         "criteria": None,
         "passes": None,
     }
@@ -702,7 +1223,7 @@ def review(job_dir, *, plan_sha256=None, replay=None, identity=None):
     if not ingests:
         raise EvaluationError("no recorded results (kintsugi_record_evaluation)")
     job = json.loads((root / freeze_module.JOB).read_text())
-    evaluated = [_evaluate(planned, check, ingest["rows"]) for ingest in ingests]
+    evaluated = [_evaluate(root, planned, check, ingest["rows"]) for ingest in ingests]
     latest = evaluated[-1]
     reasons = list(latest["reasons"])
     if ingests[-1].get("malformed"):
@@ -712,6 +1233,9 @@ def review(job_dir, *, plan_sha256=None, replay=None, identity=None):
     )
     if parity_result["status"] != "ok":
         reasons.append(f"parity: {parity_result['status']}")
+    baseline = baseline_parity(check, job, planned, latest["by_id"])
+    if baseline["status"] != "ok":
+        reasons.append(f"baseline parity: {baseline['status']}")
     return {
         "schema": RESULTS_SCHEMA,
         "evaluation_only": True,
@@ -732,6 +1256,7 @@ def review(job_dir, *, plan_sha256=None, replay=None, identity=None):
         ],
         "results": len(ingests[-1]["rows"]),
         "parity": parity_result,
+        "baseline_parity": baseline,
         "bar": evaluate_bar(planned, latest["by_id"]),
     }
 
@@ -793,46 +1318,87 @@ def scorer_identity():
     return provenance.sha256_file(path)
 
 
+# A CPU replay of the baseline library's dispatch, ``(arch, (type, layout), shapes) -> UIDs``.
+# None: Kintsugi has no model of a baseline's library families and their precedence.
+predict_baseline = None
+
+
 def predict(arch, logic_file, shapes):
     """UIDs the runtime's Origami dispatch picks from a frozen library at ``shapes`` (CPU):
-    the first kernel of ``origami::rank_configs``' own order whose predicates admit the size."""
+    the first kernel of ``origami::rank_configs``' own order whose predicates admit the size.
+
+    A shape that states request fields (``models.REQUEST_FIELDS``) is admitted as stated; the
+    ranking reads the sizes only. A shape whose admission the size model cannot decide
+    (``models.ReplayUnavailable``) gets ``{"unavailable": reason}`` instead of a UID.
+    """
+    import numpy
     import yaml
 
-    from . import oracle, scoring
+    from .. import models
+    from . import launch, oracle, scoring
 
     library = yaml.load(Path(logic_file).read_bytes(), Loader=yaml.CSafeLoader)
     problem = library["ProblemType"]
     solutions = [oracle.stored_solution(library, i) for i in range(len(library["Solutions"]))]
     scorer = scoring.RuntimeScorer(arch, problem)
-    admitted = scoring.admits(solutions, shapes, problem)
+    sizes = [{axis: shape[axis] for axis in ("m", "n", "k", "batch")} for shape in shapes]
+    # an automatic split is resolved at the CU count the scorer ranks with
+    stated = [dict(shape, compute_units=scorer.compute_units) for shape in shapes]
+    undecided = {}
+    try:
+        admitted = scoring.admits(solutions, stated, problem)
+    except models.ReplayUnavailable:
+        columns = []
+        for index, shape in enumerate(stated):
+            try:
+                columns.append(scoring.admits(solutions, [shape], problem))
+            except models.ReplayUnavailable as error:
+                undecided[index] = str(error)
+                columns.append(numpy.zeros((len(solutions), 1), dtype=bool))
+        admitted = numpy.concatenate(columns, axis=1)
+    # What the host selects: under uniform summation order it passes over a launch it refuses.
+    selectable, _ = launch.apply(admitted, solutions, sizes, launch.record(arch, scorer))
     picks = []
-    for column, shape in enumerate(shapes):
-        order = scorer.native_order(solutions, shape)
-        pick = next((index for index in order if admitted[index, column]), None)
+    for column, size in enumerate(sizes):
+        if column in undecided:
+            picks.append({"unavailable": undecided[column]})
+            continue
+        order = scorer.native_order(solutions, size)
+        pick = next((index for index in order if selectable[index, column]), None)
         picks.append(None if pick is None else solutions[pick]["SolutionUID"])
     return picks
 
 
 def parity(root, check, job, planned, by_id, *, replay=None, identity=None):
     """Agreement of the launched UID with the CPU replay over every planned zero-shot timing
-    case; fail closed. A case without a launched UID is not an agreement; a replay by another
-    scorer module than the frozen job's, or one that returns too few predictions, is
-    ``unavailable``."""
+    case; fail closed. The replay's pick at a case's size, under the request its command makes
+    the client issue, is the planned kernel. A case without a launched UID is not an
+    agreement; a replay by another scorer module than the frozen job's, one that returns too
+    few predictions or one that cannot decide a case is ``unavailable``."""
+    from . import conditions as conditions_module
+
     replay, identity = replay or predict, identity or scorer_identity
-    files = {(item["type"], item["layout"]): root / item["file"] for item in check["published"]}
+    published = {(item["type"], item["layout"]): item for item in check["published"]}
+    files = {pair: root / item["file"] for pair, item in published.items()}
     cases, total = {}, 0
-    for entry in planned["steps"]["timing"]:
-        if entry["side"] != SIDES[0]:
-            continue
-        total += 1
-        m, n, k, batch = (int(v) for v in entry["case"].split(":")[2].split("x"))
-        uid = (by_id.get(entry["id"]) or {}).get("solution_uid")
-        cases.setdefault((entry["type"], entry["layout"]), []).append(
-            ({"m": m, "n": n, "k": k, "batch": batch}, uid if freeze_module.is_uid(uid) else None)
-        )
+    try:
+        for entry in planned["steps"]["timing"]:
+            if entry["side"] != SIDES[0]:
+                continue
+            total += 1
+            size, request = _request(root, published, entry)
+            uid = (by_id.get(entry["id"]) or {}).get("solution_uid")
+            cases.setdefault((entry["type"], entry["layout"]), []).append(
+                (
+                    {**size, **conditions_module.replay_fields(request)},
+                    uid if freeze_module.is_uid(uid) else None,
+                )
+            )
+    except Exception as error:  # noqa: BLE001 - no catalog, no planned request: not a pass
+        return {"status": "unavailable", "reason": f"{type(error).__name__}: {error}"[:400]}
     if not total:
         return {"status": "unavailable", "reason": "no planned zero-shot timing case"}
-    agree, unlaunched, mismatches = 0, 0, []
+    agree, unlaunched, mismatches, undecided = 0, 0, [], []
     try:
         module = identity()
         frozen = ((job.get("provenance") or {}).get("scorer") or {}).get("module_sha256")
@@ -849,7 +1415,11 @@ def parity(root, check, job, planned, by_id, *, replay=None, identity=None):
                     "reason": f"the replay returned {len(predicted)} of {len(items)} predictions",
                 }
             for (shape, launched), guess in zip(items, predicted):
-                if launched is None:
+                if isinstance(guess, dict):
+                    undecided.append(
+                        {"pair": list(pair), **shape, "reason": guess.get("unavailable")}
+                    )
+                elif launched is None:
                     unlaunched += 1
                 elif guess == launched:
                     agree += 1
@@ -859,13 +1429,73 @@ def parity(root, check, job, planned, by_id, *, replay=None, identity=None):
                     )
     except Exception as error:  # noqa: BLE001 - an unavailable scorer is a failed check
         return {"status": "unavailable", "reason": f"{type(error).__name__}: {error}"[:400]}
-    return {
+    found = {
         "status": "ok" if agree == total else "mismatch",
         "agree": agree,
         "cases": total,
         "unlaunched": unlaunched,
         "mismatches": mismatches[:200],
         "scorer_module_sha256": module,
+    }
+    if undecided and not mismatches and not unlaunched:
+        found["status"] = "unavailable"
+    if undecided:
+        found.update(
+            reason=f"{len(undecided)} cases have no replay: {undecided[0]['reason']}"[:400],
+            undecided=undecided[:50],
+        )
+    return found
+
+
+def baseline_parity(check, job, planned, by_id, *, replay=None):
+    """Agreement of the UID each baseline timing case launched with a replay of the baseline
+    library's dispatch; fail closed. ``replay`` is ``(arch, (type, layout), shapes) -> UIDs``
+    (default ``predict_baseline``). Kintsugi models no baseline's library families and their
+    precedence, so without a replay this is ``unavailable``, which is not a pass."""
+    replay = replay or predict_baseline
+    cases = {}
+    for entry in planned["steps"]["timing"]:
+        if entry["side"] == SIDES[1]:
+            uid = (by_id.get(entry["id"]) or {}).get("solution_uid")
+            cases.setdefault((entry["type"], entry["layout"]), []).append(
+                (_case_fields(entry)[2], uid if freeze_module.is_uid(uid) else None)
+            )
+    total = sum(len(items) for items in cases.values())
+    if not total:
+        return {"status": "unavailable", "reason": "no planned baseline timing case"}
+    if replay is None:
+        return {
+            "status": "unavailable",
+            "reason": "no CPU replay of the baseline library's dispatch: its library families "
+            "and their precedence are not modelled",
+            "cases": total,
+        }
+    agree, unlaunched, mismatches = 0, 0, []
+    try:
+        for pair, items in sorted(cases.items()):
+            predicted = list(replay(job["arch"], pair, [shape for shape, _ in items]))
+            if len(predicted) != len(items):
+                return {
+                    "status": "unavailable",
+                    "reason": f"the replay returned {len(predicted)} of {len(items)} predictions",
+                }
+            for (shape, launched), guess in zip(items, predicted):
+                if launched is None:
+                    unlaunched += 1
+                elif guess == launched:
+                    agree += 1
+                else:
+                    mismatches.append(
+                        {"pair": list(pair), **shape, "launched": launched, "predicted": guess}
+                    )
+    except Exception as error:  # noqa: BLE001 - a replay that fails is a failed check
+        return {"status": "unavailable", "reason": f"{type(error).__name__}: {error}"[:400]}
+    return {
+        "status": "ok" if agree == total else "mismatch",
+        "agree": agree,
+        "cases": total,
+        "unlaunched": unlaunched,
+        "mismatches": mismatches[:200],
     }
 
 
@@ -898,6 +1528,8 @@ def main(argv=None):
                 gates=json.loads(Path(args.gates).read_text()) if args.gates else None,
             )
             print(f"{document['label']} plan: {len(document['steps']['timing'])} timing entries")
+            for reason in document["diagnostic_reasons"]:
+                print(f"diagnostic: {reason}")
             print(f"plan_sha256 {document['plan_sha256']}")
             return 0
         document = record(args.dir, args.results, plan_sha256=args.plan_sha256)

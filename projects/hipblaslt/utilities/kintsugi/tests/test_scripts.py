@@ -1,0 +1,949 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""Run the operator scripts without a GPU: the library-free launcher and the MCP client.
+
+The launcher's commands are checked through stand-ins for ``python3``, ``strace``, ``unshare``
+and ``mount``, and with the real tools where they work. The client talks to a scripted server,
+and through the launcher to the real one.
+"""
+
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from ..advisor.zeroshot import provenance
+
+PACKAGE = Path(__file__).resolve().parents[1]
+UTILITIES = PACKAGE.parent
+HIPBLASLT = UTILITIES.parent
+LAUNCHER = PACKAGE / "scripts" / "mcp-server.sh"
+CLIENT = PACKAGE / "scripts" / "mcp_client.py"
+MASKS = ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES")
+SERVER = ["-m", "kintsugi.mcp", "--library-free"]
+TRACE = ["-f", "-y", "-e", "trace=%file,%process,chdir,fchdir", "-o"]
+
+
+def executable(path, text):
+    path.write_text(text, encoding="utf-8")
+    path.chmod(path.stat().st_mode | stat.S_IXUSR)
+    return path
+
+
+# The launcher ----------------------------------------------------------------------------
+
+# Records the call and the variables the launcher sets; `then` is what the stand-in does next.
+STAND_IN = """#!{python}
+import json, os, sys
+with open({log!r}, "a") as log:
+    env = {{name: os.environ.get(name) for name in {kept!r}}}
+    call = {{"tool": {name!r}, "argv": sys.argv[1:], "cwd": os.getcwd(), "env": env}}
+    log.write(json.dumps(call) + "\\n")
+{then}
+"""
+KEPT = (*MASKS, "PYTHONPATH", "OMP_NUM_THREADS")
+PROBE = 'sys.exit({status} if sys.argv[1:3] == ["-P", "-c"] else 0)'
+AFTER_OUTPUT = 'rest = sys.argv[sys.argv.index("-o") + 2 :]\nos.execvp(rest[0], rest)'
+AFTER_FLAGS = "os.execvp(sys.argv[2], sys.argv[2:])"
+
+
+def stand_ins(tmp_path, python=PROBE.format(status=0)):
+    """A directory of stand-ins to put first on ``PATH``, and the log of their calls."""
+    directory, log = tmp_path / "bin", tmp_path / "calls.jsonl"
+    directory.mkdir()
+    for name, then in (
+        ("python3", python),
+        ("strace", AFTER_OUTPUT),
+        ("unshare", AFTER_FLAGS),
+        ("mount", ""),
+    ):
+        text = STAND_IN.format(python=sys.executable, log=str(log), kept=KEPT, name=name, then=then)
+        executable(directory / name, text)
+    return directory, log
+
+
+def launch(tmp_path, directory, *arguments, **variables):
+    """Run the launcher with the stand-ins first on ``PATH``.
+
+    The variables the launcher reads or sets come from ``variables`` alone, not from the
+    environment of the test run.
+    """
+    own = (*KEPT, "KINTSUGI_ROCISA")
+    environment = {name: value for name, value in os.environ.items() if name not in own}
+    environment.update(PATH=f"{directory}{os.pathsep}{environment['PATH']}", **variables)
+    return subprocess.run(
+        [LAUNCHER, *arguments], cwd=tmp_path, env=environment, capture_output=True, timeout=120
+    )
+
+
+def calls(log, tool):
+    """The recorded calls of one stand-in, without the launcher's probe of ``-P``."""
+    recorded = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+    return [call for call in recorded if call["tool"] == tool and call["argv"][:2] != ["-P", "-c"]]
+
+
+def test_launcher_starts_a_library_free_server_on_the_cpu(tmp_path):
+    directory, log = stand_ins(tmp_path)
+    rocisa = tmp_path / "rocisa-build"
+    rocisa.mkdir()
+    process = launch(
+        tmp_path,
+        directory,
+        "--work-dir",
+        "work",
+        "--wait",
+        "5",
+        HIP_VISIBLE_DEVICES="0",
+        KINTSUGI_ROCISA="rocisa-build",
+        PYTHONPATH="/caller",
+    )
+    assert process.returncode == 0, process.stderr
+    (server,) = calls(log, "python3")
+    assert server["argv"] == ["-P", *SERVER, "--work-dir", "work", "--wait", "5"]
+    assert server["cwd"] == str(tmp_path)  # relative options resolve where the caller is
+    environment = server["env"]
+    assert [environment[name] for name in MASKS] == ["-1", "-1", "-1"]
+    assert environment["PYTHONPATH"].split(os.pathsep) == [
+        str(UTILITIES),
+        str(HIPBLASLT / "tensilelite"),
+        str(rocisa),
+        "/caller",
+    ]
+    assert environment["OMP_NUM_THREADS"] == "1"
+    assert not calls(log, "strace") and not calls(log, "unshare")
+
+
+def test_launcher_keeps_the_callers_thread_count_and_an_older_python(tmp_path):
+    directory, log = stand_ins(tmp_path, python=PROBE.format(status=2))  # no -P before 3.11
+    process = launch(tmp_path, directory, "--", "--help", OMP_NUM_THREADS="4")
+    assert process.returncode == 0, process.stderr
+    (server,) = calls(log, "python3")
+    assert server["argv"] == [*SERVER, "--help"]  # after --, the server's own --help
+    assert server["env"]["OMP_NUM_THREADS"] == "4"
+
+
+def test_launcher_hides_devices_then_traces_the_server(tmp_path):
+    directory, log = stand_ins(tmp_path)
+    node, nodes = tmp_path / "node", tmp_path / "nodes"
+    node.write_text("device")
+    nodes.mkdir()
+    process = launch(
+        tmp_path,
+        directory,
+        "--hide-device",
+        str(node),
+        "--hide-device=nodes",
+        "--hide-device",
+        str(tmp_path / "absent"),
+        "--trace",
+        "trace.log",
+        "--work-dir",
+        "work",
+    )
+    assert process.returncode == 0, process.stderr
+    (namespace,) = calls(log, "unshare")
+    assert namespace["argv"][:3] == ["-rm", "bash", "-c"]
+    # A node is covered by /dev/null, a directory by an empty one, an absent path by nothing.
+    assert [call["argv"] for call in calls(log, "mount")] == [
+        ["--bind", "/dev/null", str(node)],
+        ["-t", "tmpfs", "-o", "ro", "tmpfs", "./nodes"],
+    ]
+    (tracer,) = calls(log, "strace")
+    # The options attest's trace review needs (advisor/zeroshot/attest.py).
+    assert tracer["argv"] == [*TRACE, "./trace.log", "python3", "-P", *SERVER, "--work-dir", "work"]
+    (server,) = calls(log, "python3")
+    assert server["argv"] == ["-P", *SERVER, "--work-dir", "work"]
+    order = [json.loads(line)["tool"] for line in log.read_text().splitlines()]
+    assert order == ["python3", "unshare", "mount", "mount", "strace", "python3"]
+
+
+REPORT = """
+if sys.argv[1:3] != ["-P", "-c"]:
+    seen = {{"node": open({node!r}).read(), "nodes": os.listdir({nodes!r})}}
+    json.dump(seen, open({report!r}, "w"))
+"""
+
+
+def test_hidden_devices_are_empty_for_the_server_only(tmp_path):
+    try:
+        probe = subprocess.run(["unshare", "-rm", "true"], capture_output=True, timeout=60)
+    except OSError:
+        probe = None
+    if probe is None or probe.returncode:
+        pytest.skip("requires unprivileged user and mount namespaces (unshare -rm)")
+    node, nodes, report = tmp_path / "node", tmp_path / "nodes", tmp_path / "seen.json"
+    node.write_text("device")
+    nodes.mkdir()
+    (nodes / "card0").write_text("device")
+    directory, _ = stand_ins(
+        tmp_path, python=REPORT.format(node=str(node), nodes=str(nodes), report=str(report))
+    )
+    for name in ("unshare", "mount"):  # the real ones
+        (directory / name).unlink()
+    process = launch(tmp_path, directory, "--hide-device", str(node), "--hide-device", str(nodes))
+    assert process.returncode == 0, process.stderr
+    assert json.loads(report.read_text()) == {"node": "", "nodes": []}
+    assert node.read_text() == "device" and os.listdir(nodes) == ["card0"]
+
+
+@pytest.mark.parametrize("name", ["|cat > marker", "!cat > marker", "-o", "trace"])
+def test_a_trace_name_reaches_the_tracer_as_a_path(tmp_path, name):
+    """strace pipes its output to a command when the ``-o`` value starts with ``|`` or ``!``."""
+    directory, log = stand_ins(tmp_path)
+    assert launch(tmp_path, directory, "--trace", name).returncode == 0
+    assert calls(log, "strace")[0]["argv"][:6] == [*TRACE, f"./{name}"]
+    absolute = str(tmp_path / name)
+    assert launch(tmp_path, directory, f"--trace={absolute}").returncode == 0
+    assert calls(log, "strace")[1]["argv"][:6] == [*TRACE, absolute]
+
+
+def test_the_real_tracer_writes_a_file_and_runs_no_command(tmp_path):
+    directory, _ = stand_ins(tmp_path)
+    (directory / "strace").unlink()  # the real one, around the stand-in for python3
+    probe = [shutil.which("strace") or "strace", "-f", "-o", os.devnull, sys.executable, "-c", ""]
+    try:
+        traced = subprocess.run(probe, capture_output=True, timeout=60).returncode == 0
+    except OSError:
+        traced = False
+    if not traced:
+        pytest.skip("requires an strace that may trace a child process")
+    process = launch(tmp_path, directory, "--trace", "|cat > marker", "--", "--help")
+    assert process.returncode == 0, process.stderr
+    assert not (tmp_path / "marker").exists()
+    assert "execve(" in (tmp_path / "|cat > marker").read_text()
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--trace"],
+        ["--hide-device"],
+        ["--trace=", "--work-dir", "work"],
+        ["--trace", "", "--work-dir", "work"],
+        ["--hide-device", "", "--work-dir", "work"],
+    ],
+)
+def test_launcher_refuses_an_option_without_its_value(tmp_path, arguments):
+    directory, log = stand_ins(tmp_path)
+    process = launch(tmp_path, directory, *arguments)
+    assert process.returncode == 2 and b"needs a value" in process.stderr
+    assert not log.exists()
+
+
+def test_launcher_options_end_at_the_first_server_option(tmp_path):
+    directory, log = stand_ins(tmp_path)
+    arguments = ["--work-dir", "work", "--trace", "--help"]
+    assert launch(tmp_path, directory, *arguments).returncode == 0
+    assert calls(log, "python3")[0]["argv"] == ["-P", *SERVER, *arguments]
+    assert not calls(log, "strace")
+
+
+def test_scripts_explain_themselves_and_name_no_site(tmp_path):
+    assert os.access(LAUNCHER, os.X_OK) and os.access(CLIENT, os.X_OK)
+    directory, log = stand_ins(tmp_path)
+    process = launch(tmp_path, directory, "--help")
+    assert process.returncode == 0 and not log.exists()
+    usage = process.stdout.decode()
+    assert usage.startswith("Usage: mcp-server.sh")
+    for word in ("--trace", "--hide-device", "KINTSUGI_ROCISA", "KINTSUGI_SCORER"):
+        assert word in usage
+    process = subprocess.run(
+        [sys.executable, "-B", CLIENT, "--help"], capture_output=True, text=True, timeout=120
+    )
+    assert process.returncode == 0
+    for word in ("--out", "--request-file", "--parse-only", "--poll", "--then", "SERVER COMMAND"):
+        assert word in process.stdout
+    guide = (PACKAGE / "README.md").read_text(encoding="utf-8")
+    for script in (LAUNCHER, CLIENT):
+        assert f"scripts/{script.name}" in guide
+        # No architecture or home directory: a site's values come in as parameters.
+        assert not re.search(r"gfx\d|/home/", script.read_text(encoding="utf-8"))
+
+
+def active(text):
+    """CMake source without its line comments."""
+    lines = []
+    for line in text.splitlines():
+        quoted = False
+        for index, character in enumerate(line):
+            if character == '"':
+                quoted = not quoted
+            elif character == "#" and not quoted:
+                line = line[:index]
+                break
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def package_rule(text):
+    """The install rule of ``utilities/kintsugi`` in hipBLASLt's CMake source."""
+    rules = re.findall(r"rocm_install\((.*?)\)", text, re.DOTALL)
+    (rule,) = [rule for rule in rules if '/utilities/kintsugi"' in rule]
+    return rule
+
+
+def test_the_install_rule_excludes_the_scripts():
+    """The scripts need a source checkout, so the benchmarks package leaves them out."""
+    text = (HIPBLASLT / "CMakeLists.txt").read_text(encoding="utf-8")
+    assert "scripts" in re.findall(r'PATTERN "([^"]+)" EXCLUDE', package_rule(active(text)))
+    disabled = text.replace('PATTERN "scripts" EXCLUDE', '# PATTERN "scripts" EXCLUDE')
+    assert disabled != text
+    assert "scripts" not in re.findall(r'PATTERN "([^"]+)" EXCLUDE', package_rule(active(disabled)))
+
+
+# Runs the package's install rule as CMake reads it; rocm_install passes its arguments to install.
+STAGE = """
+function(rocm_install)
+    cmake_parse_arguments(PARSE_ARGV 0 RULE "" "DESTINATION;COMPONENT" "DIRECTORY")
+    file(INSTALL ${{RULE_DIRECTORY}} DESTINATION "${{PREFIX}}/${{RULE_DESTINATION}}"
+         ${{RULE_UNPARSED_ARGUMENTS}})
+endfunction()
+set(CMAKE_CURRENT_SOURCE_DIR "{source}")
+set(CMAKE_INSTALL_DATADIR share)
+rocm_install({rule})
+"""
+
+
+def test_cmake_installs_the_package_without_the_scripts(tmp_path):
+    cmake = shutil.which("cmake")
+    if cmake is None:
+        pytest.skip("requires cmake")
+    text = (HIPBLASLT / "CMakeLists.txt").read_text(encoding="utf-8")
+    script = tmp_path / "stage.cmake"
+    script.write_text(STAGE.format(source=HIPBLASLT.as_posix(), rule=package_rule(text)))
+    process = subprocess.run(
+        [cmake, f"-DPREFIX={tmp_path.as_posix()}", "-P", script], capture_output=True, timeout=300
+    )
+    assert process.returncode == 0, process.stderr
+    installed = tmp_path / "share" / "hipblaslt" / "kintsugi"
+    assert (installed / "mcp" / "server.py").is_file()
+    assert not (installed / "scripts").exists() and not (installed / "tests").exists()
+    assert not [path for path in installed.rglob("*") if path.name in (LAUNCHER.name, CLIENT.name)]
+
+
+def test_scripts_are_not_part_of_a_builds_source_identity(tmp_path):
+    """A build records a digest of the package's sources; the operator scripts are not in it."""
+    listed = {path.relative_to(PACKAGE).as_posix() for path in provenance.source_files()}
+    assert "mcp/server.py" in listed and CLIENT.is_file()
+    assert not [name for name in listed if name.startswith("scripts/")]
+    for name in ("module.py", "scripts/client.py", "advisor/zeroshot/shipped_patterns.json"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("{}")
+    before = provenance.sources(tmp_path)
+    (tmp_path / "scripts" / "client.py").write_text("changed = True")
+    assert provenance.sources(tmp_path) == before and before["files"] == 2
+
+
+# The client ------------------------------------------------------------------------------
+
+# Answers each tool call from a script: per tool a list of answers, the last one repeating.
+SCRIPTED_SERVER = """
+import json, sys
+
+script = json.load(open(sys.argv[1]))
+
+
+def send(message):
+    sys.stdout.write(json.dumps(message) + "\\n")
+    sys.stdout.flush()
+
+
+for line in sys.stdin:
+    message = json.loads(line)
+    method, identifier = message["method"], message.get("id")
+    if identifier is None:
+        continue
+    if method == "initialize":
+        result = {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}},
+                  "serverInfo": {"name": "stand-in", "version": "0"}}
+    elif method == "tools/list":
+        result = {"tools": [{"name": name, "inputSchema": schema}
+                            for name, schema in script["tools"].items()]}
+    else:
+        params = message["params"]
+        answers = script["answers"][params["name"]]
+        answer = answers.pop(0) if len(answers) > 1 else answers[0]
+        if "exit" in answer:
+            sys.exit(answer["exit"])
+        if "line" in answer:
+            print(answer["line"], flush=True)
+            continue
+        if "reply" in answer:  # a response as given; "id": "same" echoes the request's ID
+            reply = dict(answer["reply"])
+            if reply.get("id") == "same":
+                reply["id"] = identifier
+            send(reply)
+            continue
+        token = params.get("_meta", {}).get("progressToken")
+        if token is not None:
+            send({"jsonrpc": "2.0", "method": "notifications/progress",
+                  "params": {"progressToken": token, "progress": 1, "message": "started"}})
+        document = answer["document"]
+        content = [{"type": "text", "text": json.dumps(document)}]
+        if "verdict" in answer:
+            content.insert(0, {"type": "text", "text": answer["verdict"]})
+        result = {"content": content, "isError": answer.get("failed", False),
+                  "structuredContent": document}
+    send({"jsonrpc": "2.0", "id": identifier, "result": result})
+"""
+
+
+def schema(*required, **properties):
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(required),
+        "additionalProperties": False,
+    }
+
+
+REQUEST = "an Origami library for every data type, for any size"
+JOB = {"job_id": "library-1", "kind": "library"}
+TEXT = {"type": "string"}
+WAIT = {"type": "number", "minimum": 0, "maximum": 600}  # the bounds the real server advertises
+TOOLS = {
+    "kintsugi_capabilities": schema(arch=TEXT),
+    "kintsugi_parse_request": schema("description", description=TEXT),
+    "kintsugi_build_library": schema("description", description=TEXT, wait_seconds=WAIT),
+    "kintsugi_job": schema("job_id", job_id=TEXT, wait_seconds=WAIT),
+    "kintsugi_freeze_check": schema("job_id", job_id=TEXT),
+    "kintsugi_challenge_sizes": schema("job_id", job_id=TEXT, draws={"type": "integer"}),
+    "kintsugi_evaluation_plan": schema("job_id", "methodology", job_id=TEXT, methodology={}),
+}
+COMPLETE = {"document": {**JOB, "state": "succeeded"}, "verdict": "COMPLETE"}
+READY = {"ready": True, "mode": "library", "next_tool": "kintsugi_build_library", "questions": []}
+ANSWERS = {
+    "kintsugi_capabilities": [
+        {"document": {"library_free": True, "modes": {"library": {"available": True}}}}
+    ],
+    "kintsugi_parse_request": [{"document": READY}],
+    "kintsugi_build_library": [{"document": {**JOB, "state": "running"}}],
+    "kintsugi_job": [
+        {"document": {**JOB, "state": "running", "progress": [{"t": 1.0, "message": "[1/2]"}]}},
+        COMPLETE,
+    ],
+    "kintsugi_freeze_check": [{"document": {"verified": True}}],
+    "kintsugi_challenge_sizes": [{"document": {**JOB, "cases": 16}}],
+    "kintsugi_evaluation_plan": [{"document": {"plan_sha256": "0" * 64}}],
+}
+START = [
+    ("kintsugi_capabilities", {}),
+    ("kintsugi_parse_request", {"description": REQUEST}),
+    ("kintsugi_build_library", {"description": REQUEST, "wait_seconds": 30}),
+]
+POLL = ("kintsugi_job", {"job_id": "library-1", "wait_seconds": 600})
+CHECK = ("kintsugi_freeze_check", {"job_id": "library-1"})
+
+
+class Run:
+    """One run of the client: its process, what it wrote and the tool calls it made."""
+
+    def __init__(self, tmp_path, *arguments, server=None, tools=TOOLS, **answers):
+        script = tmp_path / "script.json"
+        script.write_text(json.dumps({"tools": tools, "answers": {**ANSWERS, **answers}}))
+        scripted = tmp_path / "server.py"
+        scripted.write_text(SCRIPTED_SERVER, encoding="utf-8")
+        self.out = tmp_path / "out"
+        if "--request-file" not in arguments:
+            arguments = ("--request", REQUEST, *arguments)
+        # The limit is the test: a client that waits for an answer that cannot come fails here.
+        self.process = subprocess.run(
+            [sys.executable, "-B", CLIENT, "--out", self.out, *arguments, "--"]
+            + (server or [sys.executable, "-B", str(scripted), str(script)]),
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        self.status, self.stdout, self.stderr = (
+            self.process.returncode,
+            self.process.stdout,
+            self.process.stderr,
+        )
+
+    def transcript(self):
+        text = (self.out / "mcp-transcript.jsonl").read_text(encoding="utf-8")
+        return [json.loads(line) for line in text.splitlines()]
+
+    def calls(self):
+        sent = [m["msg"] for m in self.transcript() if m["dir"] == "client->server"]
+        return [
+            (m["params"]["name"], m["params"]["arguments"])
+            for m in sent
+            if m["method"] == "tools/call"
+        ]
+
+    def saved(self, name):
+        return json.loads((self.out / name).read_text(encoding="utf-8"))
+
+    def records(self):
+        return {path.name: path.read_bytes() for path in self.out.iterdir()}
+
+
+def test_client_builds_polls_and_calls_the_later_tools(tmp_path):
+    run = Run(
+        tmp_path,
+        "--poll",
+        "7",
+        "--then",
+        "kintsugi_freeze_check",
+        "--then",
+        'kintsugi_challenge_sizes={"draws": 16}',
+        "--then",
+        "kintsugi_capabilities",
+    )
+    assert run.status == 0, run.stderr
+    poll = ("kintsugi_job", {"job_id": "library-1", "wait_seconds": 7})
+    assert run.calls() == [
+        *START,
+        poll,
+        poll,
+        CHECK,
+        ("kintsugi_challenge_sizes", {"job_id": "library-1", "draws": 16}),
+        ("kintsugi_capabilities", {}),  # takes no job_id, so none is added
+    ]
+    assert run.saved("capabilities.json")["library_free"] is True
+    assert run.saved("parsed-request.json")["ready"] is True
+    assert run.saved("build-result.json") == COMPLETE["document"]
+    assert run.saved("kintsugi_freeze_check.json") == {"verified": True}
+    assert run.saved("kintsugi_challenge_sizes.json") == {**JOB, "cases": 16}
+    for line in ("progress: started", "job: library-1 running", "result: COMPLETE"):
+        assert line in run.stdout
+    transcript = run.transcript()
+    assert {m["dir"] for m in transcript} == {"client->server", "server->client", "meta"}
+    assert transcript[-1]["msg"] == {"server_exit": 0}
+    build = next(
+        m["msg"]["params"]
+        for m in transcript
+        if m["msg"].get("params", {}).get("name") == "kintsugi_build_library"
+    )
+    assert build["_meta"] == {"progressToken": "build"}
+    sent = [m["msg"] for m in transcript if m["dir"] == "client->server"]
+    assert [m["method"] for m in sent[:3]] == [
+        "initialize",
+        "notifications/initialized",
+        "tools/list",
+    ]
+
+
+@pytest.mark.parametrize(
+    "last, line",
+    [
+        (
+            {"document": {**JOB, "state": "incomplete"}, "verdict": "INCOMPLETE: gate: fp16 NN"},
+            "result: INCOMPLETE: gate: fp16 NN",
+        ),
+        (
+            {"document": {**JOB, "state": "failed"}, "verdict": "FAILED: no file", "failed": True},
+            "result: FAILED: no file",
+        ),
+        ({"document": {**JOB, "state": "succeeded"}}, "result: succeeded"),
+    ],
+)
+def test_client_reports_how_the_job_ended(tmp_path, last, line):
+    run = Run(tmp_path, "--then", "kintsugi_freeze_check", kintsugi_job=[last])
+    assert run.status == (0 if last["document"]["state"] == "succeeded" else 1)
+    assert line in run.stdout.splitlines()  # the server's verdict, verbatim
+    assert run.saved("build-result.json") == last["document"]
+    assert run.calls() == [*START, POLL, CHECK]  # the server decides what an unfinished job gets
+
+
+def test_a_job_that_ends_within_the_build_call_is_not_polled(tmp_path):
+    run = Run(tmp_path, kintsugi_build_library=[COMPLETE])
+    assert run.status == 0 and run.calls() == START
+    assert run.saved("build-result.json") == COMPLETE["document"]
+
+
+@pytest.mark.parametrize(
+    "tool, document, question, calls",
+    [
+        (
+            "kintsugi_parse_request",
+            {**READY, "ready": False, "questions": ["Which architecture?", "Which type?"]},
+            "Which architecture?",
+            START[:2],
+        ),
+        (
+            "kintsugi_parse_request",
+            {**READY, "ready": False},
+            "the request is not ready",
+            START[:2],
+        ),
+        # Ready only when the server says so.
+        (
+            "kintsugi_parse_request",
+            {"mode": "library", "next_tool": "kintsugi_build_library"},
+            "the request is not ready",
+            START[:2],
+        ),
+        (
+            "kintsugi_build_library",
+            {"needs_input": ["Which architecture?"]},
+            "Which architecture?",
+            START,
+        ),
+    ],
+)
+def test_client_stops_at_a_question(tmp_path, tool, document, question, calls):
+    run = Run(tmp_path, "--then", "kintsugi_freeze_check", **{tool: [{"document": document}]})
+    assert run.status == 1 and run.calls() == calls
+    assert f"{tool}: the server asks:\n  - {question}" in run.stdout
+    assert not (run.out / "kintsugi_freeze_check.json").exists()
+
+
+@pytest.mark.parametrize("arguments", [[], ["--parse-only"]])
+@pytest.mark.parametrize(
+    "answers, said, calls",
+    [
+        (
+            {
+                "kintsugi_parse_request": [
+                    {
+                        "document": {
+                            "ready": True,
+                            "mode": "analytical",
+                            "next_tool": "kintsugi_optimize_gemm",
+                        }
+                    }
+                ]
+            },
+            "mode analytical, next tool kintsugi_optimize_gemm: this client builds libraries only",
+            START[:2],
+        ),
+        (
+            {"kintsugi_parse_request": [{"document": {**READY, "next_tool": None}}]},
+            "mode library, next tool None: this client builds libraries only",
+            START[:2],
+        ),
+        (
+            {
+                "kintsugi_capabilities": [
+                    {"document": {"modes": {"library": {"available": False, "needs": "a scorer"}}}}
+                ]
+            },
+            'library mode is not available: {"available": false, "needs": "a scorer"}',
+            START[:1],
+        ),
+        (
+            {"kintsugi_capabilities": [{"document": {"modes": {}}}]},
+            "library mode is not available: null",
+            START[:1],
+        ),
+    ],
+)
+def test_client_builds_only_a_ready_library_request(tmp_path, arguments, answers, said, calls):
+    run = Run(tmp_path, *arguments, **answers)
+    assert run.status == 1 and said in run.stdout
+    assert run.calls() == calls
+
+
+def test_client_reads_the_request_from_a_file_and_can_stop_after_parsing(tmp_path):
+    (tmp_path / "request.txt").write_text(f"\n{REQUEST}\n")
+    run = Run(tmp_path, "--request-file", "request.txt", "--parse-only")
+    assert run.status == 0, run.stderr
+    assert run.calls() == START[:2]  # the request without the white space around it
+    assert not (run.out / "build-result.json").exists()
+
+
+OTHER = {**JOB, "job_id": "library-2", "state": "succeeded"}
+
+
+@pytest.mark.parametrize(
+    "answers, status, stdout, stderr",
+    [
+        # A JSON-RPC error, with the request's ID and without one.
+        (
+            {
+                "kintsugi_freeze_check": [
+                    {"reply": {"id": "same", "error": {"code": -32602, "message": "bad property"}}}
+                ]
+            },
+            0,
+            "result: COMPLETE",
+            'tools/call: {"code": -32602, "message": "bad property"}',
+        ),
+        (
+            {
+                "kintsugi_parse_request": [
+                    {"reply": {"id": None, "error": {"code": -32600, "message": "too large"}}}
+                ]
+            },
+            0,
+            "capabilities:",
+            'tools/call: {"code": -32600, "message": "too large"}',
+        ),
+        # A response that answers nothing the client asked.
+        (
+            {"kintsugi_job": [{"reply": {"id": 99, "result": {"content": []}}}]},
+            0,
+            "job: library-1 running",
+            "tools/call: not an answer to request 6",
+        ),
+        ({"kintsugi_job": [{"reply": {"id": "same"}}]}, 0, "", "not an answer to request 6"),
+        ({"kintsugi_job": [{"reply": {"id": "same", "result": []}}]}, 0, "", "not an answer to"),
+        (
+            {"kintsugi_job": [{"reply": {"id": "same", "result": {"content": "text"}}}]},
+            0,
+            "",
+            "kintsugi_job: the result's content is not a list of blocks",
+        ),
+        # A tool's own error.
+        (
+            {"kintsugi_freeze_check": [{"document": {"error": "no freeze"}, "failed": True}]},
+            0,
+            'kintsugi_freeze_check failed: {"error": "no freeze"}',
+            "",
+        ),
+        (
+            {"kintsugi_job": [{"document": {"error": "unknown job"}, "failed": True}]},
+            0,
+            "",
+            'kintsugi_job returned no job: {"error": "unknown job"}',
+        ),
+        (
+            {"kintsugi_capabilities": [{"document": {"error": "probe"}, "failed": True}]},
+            0,
+            "",
+            "kintsugi_capabilities failed",
+        ),
+        # No server, or a line that is no message.
+        ({"kintsugi_job": [{"exit": 3}]}, 3, "job: library-1 running", "no reply to tools/call"),
+        ({"kintsugi_job": [{"line": "a diagnostic"}]}, 0, "", "not a message: 'a diagnostic"),
+        # An answer about another job, or an error flag on a job that did not fail.
+        (
+            {"kintsugi_job": [{"document": OTHER, "failed": True}]},
+            0,
+            "",
+            "kintsugi_job answered for job library-2, not library-1",
+        ),
+        ({"kintsugi_job": [{"document": OTHER}]}, 0, "", "answered for job library-2"),
+        (
+            {"kintsugi_job": [{"document": {**JOB, "state": "succeeded"}, "failed": True}]},
+            0,
+            "",
+            "kintsugi_job failed",
+        ),
+        ({"kintsugi_job": [{"document": {**JOB, "state": None}}]}, 0, "", "kintsugi_job failed"),
+        (
+            {"kintsugi_freeze_check": [{"document": {"job_id": "library-2", "verified": True}}]},
+            0,
+            "result: COMPLETE",
+            "kintsugi_freeze_check answered for job library-2, not library-1",
+        ),
+    ],
+)
+def test_client_fails_on_each_kind_of_error(tmp_path, answers, status, stdout, stderr):
+    run = Run(tmp_path, "--then", "kintsugi_freeze_check", **answers)
+    assert run.status == 1
+    assert stdout in run.stdout and stderr in run.stderr
+    if "kintsugi_freeze_check" in answers and "document" in answers["kintsugi_freeze_check"][0]:
+        saved = answers["kintsugi_freeze_check"][0]["document"]
+        assert run.saved("kintsugi_freeze_check.json") == saved
+    if "kintsugi_job" in answers:  # no result is recorded for a job the answers do not describe
+        assert not (run.out / "build-result.json").exists()
+    assert run.transcript()[-1]["msg"] == {"server_exit": status}
+
+
+@pytest.mark.parametrize(
+    "arguments, tools, said",
+    [
+        (["--then", "kintsugi_promote"], TOOLS, "no tool named kintsugi_promote"),
+        (
+            [],
+            {name: schema for name, schema in TOOLS.items() if name != "kintsugi_job"},
+            "no tool named kintsugi_job",
+        ),
+        (["--poll", "601"], TOOLS, "kintsugi_job takes wait_seconds from 0 to 600, not 601"),
+        (
+            ["--then", 'kintsugi_challenge_sizes={"drawz": 4}'],
+            TOOLS,
+            "kintsugi_challenge_sizes takes no drawz",
+        ),
+        (
+            ["--then", "kintsugi_evaluation_plan"],
+            TOOLS,
+            "kintsugi_evaluation_plan needs methodology",
+        ),
+        (
+            [],
+            {**TOOLS, "kintsugi_build_library": schema("description", description=TEXT)},
+            "kintsugi_build_library takes no wait_seconds",
+        ),
+    ],
+)
+def test_client_finds_a_call_the_server_would_refuse_before_it_builds(
+    tmp_path, arguments, tools, said
+):
+    run = Run(tmp_path, *arguments, tools=tools)
+    assert run.status == 1 and said in run.stderr
+    assert run.calls() == []
+
+
+def test_client_reports_a_server_that_cannot_start(tmp_path):
+    run = Run(tmp_path, server=[str(tmp_path / "absent-server")])
+    assert run.status == 1 and "cannot start the server" in run.stderr
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--out", "out", "--request", REQUEST],
+        ["--out", "out", "--request", REQUEST, "--"],
+        ["--out", "out", "--request", " ", "--", "server"],
+        ["--out", "out", "--request", REQUEST, "--request-file", "request.txt", "--", "server"],
+        ["--out", "out", "--request-file", "absent.txt", "--", "server"],
+        ["--out", "out", "--request", REQUEST, "--then", "kintsugi_job=[1]", "--", "server"],
+        ["--out", "out", "--request", REQUEST, "--then", "kintsugi_job=@absent", "--", "server"],
+        ["--out", "out", "--request", REQUEST, "--then", "../kintsugi_job", "--", "server"],
+        ["--out", "out", "--request", REQUEST, "--then=tool", "--then=tool", "--then=tool-2"]
+        + ["--", "server"],
+        ["--out", "out", "--request", REQUEST, "--then", "capabilities", "--", "server"],
+        # The job is the one this session built.
+        ["--out", "out", "--request", REQUEST, "--then", 'tool={"job_id": "library-0"}']
+        + ["--", "server"],
+        ["--out", "out", "--request", REQUEST, "--then", "tool=@with-job.json", "--", "server"],
+        ["--out", "out", "--request", REQUEST, "--parse-only", "--then", "tool", "--", "server"],
+        # A wait the server refuses would end a session whose job is running.
+        *(
+            ["--out", "out", "--request", REQUEST, f"--poll={poll}", "--", "server"]
+            for poll in ("nan", "inf", "-inf", "-1", "0", "soon")
+        ),
+        ["--request", REQUEST, "--", "server"],
+    ],
+)
+def test_client_usage_errors_start_nothing(tmp_path, arguments):
+    (tmp_path / "with-job.json").write_text('{"draws": 4, "job_id": "library-0"}')
+    process = subprocess.run(
+        [sys.executable, "-B", CLIENT, *arguments], cwd=tmp_path, capture_output=True, timeout=120
+    )
+    assert process.returncode == 2 and b"usage:" in process.stderr
+    assert not (tmp_path / "out").exists()
+
+
+def test_client_refuses_an_output_directory_it_cannot_make(tmp_path):
+    (tmp_path / "out").write_text("a file")
+    run = Run(tmp_path)
+    assert run.status == 2 and "--out:" in run.stderr
+    assert (tmp_path / "out").read_text() == "a file"
+
+
+def test_one_directory_records_one_session(tmp_path):
+    first = Run(tmp_path, "--then", "kintsugi_freeze_check")
+    assert first.status == 0, first.stderr
+    records = first.records()
+    waiting = {"kintsugi_parse_request": [{"document": {**READY, "ready": False}}]}
+    again = Run(tmp_path, "--then", "kintsugi_freeze_check", **waiting)
+    assert again.status == 2 and "holds an earlier session (mcp-transcript.jsonl" in again.stderr
+    assert again.records() == records
+    # One leftover answer is enough: it would sit beside the new session as if it were its own.
+    for name in records:
+        if name != "kintsugi_freeze_check.json":
+            (first.out / name).unlink()
+    again = Run(tmp_path, "--then", "kintsugi_freeze_check")
+    assert again.status == 2 and "(kintsugi_freeze_check.json)" in again.stderr
+    assert sorted(again.records()) == ["kintsugi_freeze_check.json"]
+    # Files that are not records, such as the request, may be there already.
+    (first.out / "kintsugi_freeze_check.json").rename(first.out / "request.txt")
+    assert Run(tmp_path, "--then", "kintsugi_freeze_check").status == 0
+
+
+def test_each_call_of_a_later_tool_keeps_its_answer(tmp_path):
+    sizes = [{"document": {"cases": 4}}, {"document": {"cases": 8}}, {"document": {"cases": 16}}]
+    run = Run(
+        tmp_path,
+        "--then",
+        'kintsugi_challenge_sizes={"draws": 4}',
+        "--then",
+        "kintsugi_freeze_check",
+        "--then",
+        'kintsugi_challenge_sizes={"draws": 8}',
+        "--then",
+        "kintsugi_challenge_sizes",
+        kintsugi_challenge_sizes=sizes,
+    )
+    assert run.status == 0, run.stderr
+    assert run.saved("kintsugi_challenge_sizes.json") == {"cases": 4}
+    assert run.saved("kintsugi_challenge_sizes-2.json") == {"cases": 8}
+    assert run.saved("kintsugi_challenge_sizes-3.json") == {"cases": 16}
+    assert "kintsugi_challenge_sizes: saved kintsugi_challenge_sizes-2.json" in run.stdout
+
+
+def test_later_tool_arguments_can_come_from_a_file(tmp_path):
+    (tmp_path / "sizes.json").write_text('{"draws": 4}')
+    run = Run(tmp_path, "--then", "kintsugi_challenge_sizes=@sizes.json")
+    assert run.status == 0, run.stderr
+    assert run.calls()[-1] == ("kintsugi_challenge_sizes", {"job_id": "library-1", "draws": 4})
+
+
+# Both, with the real server --------------------------------------------------------------
+
+
+def real(tmp_path, *arguments):
+    """Run the client through the launcher against the real server, on the CPU."""
+    pytest.importorskip("numpy", reason="a library-free server needs NumPy")
+    directory = tmp_path / "bin"
+    directory.mkdir()
+    executable(directory / "python3", f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+    environment = {name: value for name, value in os.environ.items() if name not in MASKS}
+    environment["PATH"] = f"{directory}{os.pathsep}{environment['PATH']}"
+    return subprocess.run(
+        [sys.executable, "-B", CLIENT, "--out", "out", *arguments]
+        + ["--", LAUNCHER, "--work-dir", "out/work"],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+
+
+def library_mode(tmp_path):
+    """Whether the real server could build a library: it needs the generator and the scorer."""
+    capabilities = json.loads((tmp_path / "out" / "capabilities.json").read_text())
+    assert capabilities["library_free"] is True
+    assert capabilities["modes"]["analytical"]["available"] is False
+    return capabilities["modes"]["library"]["available"]
+
+
+def test_client_drives_the_real_server_through_the_launcher(tmp_path):
+    """A request that names no architecture gets the server's questions."""
+    process = real(tmp_path, "--request", "Build an Origami library")
+    assert process.returncode == 1, process.stderr
+    assert "server exit: 0" in process.stdout
+    parsed = tmp_path / "out" / "parsed-request.json"
+    if library_mode(tmp_path):
+        assert "kintsugi_parse_request: the server asks:" in process.stdout
+        document = json.loads(parsed.read_text())
+        assert document["ready"] is False and document["questions"]
+    else:  # the client stops before it sends a request the server cannot build
+        assert "kintsugi_capabilities: library mode is not available" in process.stdout
+        assert not parsed.exists()
+    # The guarded session closed its audit in the work directory the launcher was given.
+    assert (tmp_path / "out" / "work" / "library-free-audit.json").is_file()
+
+
+def test_a_request_for_another_mode_is_not_ready_to_build(tmp_path):
+    process = real(tmp_path, "--parse-only", "--request", "fp16 NN gfx942 64x64x64 cpu only")
+    assert process.returncode == 1, process.stderr
+    if not library_mode(tmp_path):
+        pytest.skip("requires library mode on the real server: the generator and origami-score")
+    assert "mode analytical, next tool kintsugi_optimize_gemm" in process.stdout
+    parsed = json.loads((tmp_path / "out" / "parsed-request.json").read_text())
+    assert parsed["ready"] is True  # ready, but for a tool this client does not call
+
+
+def test_client_ends_when_the_real_server_refuses_a_request_it_cannot_read(tmp_path):
+    (tmp_path / "request.txt").write_text("x" * (1 << 22))  # more than the server reads per line
+    process = real(tmp_path, "--parse-only", "--request-file", "request.txt")
+    assert process.returncode == 1
+    if not library_mode(tmp_path):
+        pytest.skip("requires library mode on the real server: the generator and origami-score")
+    assert "request too large" in process.stderr
+    assert "server exit: 0" not in process.stdout  # the session ended on the error

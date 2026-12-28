@@ -128,6 +128,7 @@ ARCH_NEUTRAL = (
     "discovery",
     "driver",
     "guard",
+    "helpers",
     "oracle",
     "select",
     "shapes",
