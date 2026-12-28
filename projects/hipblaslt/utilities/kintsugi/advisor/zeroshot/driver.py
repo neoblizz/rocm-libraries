@@ -267,8 +267,9 @@ def build_all(
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
     A library starts when ``budget`` (a ``budget.Budget``, shared by the builds of one process;
-    made from ``workers`` if omitted) has a free CPU slot, the longest first. ``workers`` is the
-    most this build runs at once. Neither changes a library's record.
+    made from ``workers`` if omitted) has a free CPU slot, the longest first, in a worker
+    process of its own. ``workers`` is the most this build runs at once. Neither changes a
+    library's record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``options``: see
@@ -311,9 +312,10 @@ def build_all(
     )
     records = []
     context = multiprocessing.get_context("spawn")
-    with ProcessPoolExecutor(
-        max_workers=workers, mp_context=context, **budget.pool_options()
-    ) as processes, budget.gate(processes, workers) as pool:
+    with budget.gate(
+        lambda: ProcessPoolExecutor(max_workers=1, mp_context=context, **budget.pool_options()),
+        workers,
+    ) as pool:
         futures = {
             pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), options): (
                 label,
@@ -473,6 +475,7 @@ def main(argv=None):
         + ", ".join(always_on_module.PATTERNS),
     )
     args = parser.parse_args(argv)
+    budget_module.limit_threads()  # this process and every worker and tool it starts
     out = Path(args.out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")

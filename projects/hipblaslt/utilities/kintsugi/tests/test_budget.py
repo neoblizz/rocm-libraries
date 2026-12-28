@@ -1,38 +1,46 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The CPU budget of zero-shot builds: what bounds it, how builds share it, and that a job's
-records are the same for any number of slots. CPU fakes and stub workers; no generator."""
+"""The CPU budget of zero-shot builds: what bounds it, how builds share it, what its workers
+may use, and that the driver's records are the same for any number of slots. CPU fakes and stub
+workers; ``test_budget_synthesis`` compares real libraries."""
 
+import contextlib
+import functools
 import json
+import multiprocessing
 import os
 import subprocess
+import sys
 import threading
 import time
-from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor, as_completed, wait
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 import pytest
 from kintsugi.advisor.zeroshot import budget as budget_module
 from kintsugi.advisor.zeroshot import coverage, driver, oracle
-from kintsugi.mcp.server import arguments as server_arguments
+from kintsugi.mcp import server as server_module
 
 from . import zeroshot_fakes as fakes
 
 ARCH = "gfx1201"
 WAIT = 60  # seconds a test waits for a thread or an event before it fails
 GUARDED = {"status": "guarded", "violations": 0}
-# Fields of a job that may differ between two runs of one request.
-VOLATILE = {"workers", "cpu_budget", "elapsed_s", "pid", "created", "digest", "list_digest"}
+LIMITED = dict.fromkeys(budget_module.THREAD_VARIABLES, "1")
+DIES = "BUDGET_TEST_DIES"  # "type/layout" of the library whose stub worker dies
+needs_proc = pytest.mark.skipif(not Path("/proc/self/task").exists(), reason="needs /proc")
 
 
 @pytest.fixture
 def machine(monkeypatch):
-    """A machine with 8 usable CPUs, plenty of memory and no operator or Slurm setting."""
+    """A machine with 8 usable CPUs, plenty of memory and descriptors and no operator or Slurm
+    setting."""
     monkeypatch.setattr(budget_module, "_available", lambda: 8)
     monkeypatch.setattr(budget_module, "_memory_mb", lambda environ: 1 << 20)
-    for name in (budget_module.LIMIT_VARIABLE, budget_module.WORKER_MEMORY_VARIABLE):
+    monkeypatch.setattr(budget_module, "_files", lambda: None)
+    for name in (budget_module.LIMIT_VARIABLE, budget_module.WORKER_MEMORY_VARIABLE, DIES):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.delenv("SLURM_JOB_ID", raising=False)
 
@@ -40,17 +48,23 @@ def machine(monkeypatch):
 # --- detection ---------------------------------------------------------------------------
 
 
-def detect(monkeypatch, environ=None, limit=None, available=8, memory_mb=1 << 20):
+def detect(monkeypatch, environ=None, limit=None, available=8, memory_mb=1 << 20, files=None):
     monkeypatch.setattr(budget_module, "_available", lambda: available)
-    if memory_mb is not None:
-        monkeypatch.setattr(budget_module, "_memory_mb", lambda environ: memory_mb)
+    monkeypatch.setattr(budget_module, "_memory_mb", lambda environ: memory_mb)
+    monkeypatch.setattr(budget_module, "_files", lambda: files)
     return budget_module.detect(limit, environ=environ or {})
 
 
 def test_the_default_budget_is_every_cpu_the_process_may_use(monkeypatch):
     found = detect(monkeypatch)
     assert (found["cpus"], found["bound_by"]) == (8, "available")
-    assert found["limits"] == {"available": 8, "slurm": None, "operator": None, "memory": 2048}
+    assert found["limits"] == {
+        "available": 8,
+        "slurm": None,
+        "operator": None,
+        "memory": 2048,
+        "files": None,
+    }
     assert found["worker_memory_mb"] == budget_module.WORKER_MEMORY_MB
     assert found["threads_per_worker"] == 1
 
@@ -98,18 +112,57 @@ def test_memory_caps_the_budget_at_the_documented_figure_or_the_operators(monkey
         detect(monkeypatch, {variable: "lots"})
 
 
-def test_slurm_memory_is_read_inside_a_job(monkeypatch):
+def test_memory_is_the_smallest_of_the_machine_the_cgroup_and_slurm(monkeypatch):
     monkeypatch.setattr(
         budget_module.os, "sysconf", lambda name: {"SC_PAGE_SIZE": 4096}.get(name, 1 << 22)
     )
     physical = (1 << 22) * 4096 // 2**20
     job = {"SLURM_JOB_ID": "7"}
+    monkeypatch.setattr(budget_module, "_cgroup_memory_mb", lambda: None)
     assert budget_module._memory_mb({}) == physical
     assert budget_module._memory_mb({"SLURM_MEM_PER_NODE": "2048"}) == physical
     assert budget_module._memory_mb(dict(job, SLURM_MEM_PER_NODE="2048")) == 2048
     per_cpu = dict(job, SLURM_MEM_PER_CPU="512", SLURM_CPUS_ON_NODE="6")
     assert budget_module._memory_mb(per_cpu) == 3072
     assert budget_module._memory_mb(dict(job, SLURM_MEM_PER_NODE="0")) == physical  # no limit
+    monkeypatch.setattr(budget_module, "_cgroup_memory_mb", lambda: 1024)
+    assert budget_module._memory_mb({}) == 1024
+    assert budget_module._memory_mb(dict(job, SLURM_MEM_PER_NODE="2048")) == 1024
+    assert budget_module._memory_mb(dict(job, SLURM_MEM_PER_NODE="512")) == 512
+
+
+def test_a_container_memory_limit_caps_the_budget(monkeypatch, tmp_path):
+    """A 1 GiB cgroup limit, read by TensileLite's own reader, leaves room for two workers."""
+    parallel = pytest.importorskip("tensilelite.Common.Parallel")
+    (tmp_path / "self").write_text("0::/job/step\n")
+    (tmp_path / "root" / "job" / "step").mkdir(parents=True)
+    (tmp_path / "root" / "memory.max").write_text("max\n")
+    (tmp_path / "root" / "job" / "memory.max").write_text(f"{1 << 30}\n")
+    (tmp_path / "root" / "job" / "step" / "memory.max").write_text("max\n")
+    reader = functools.partial(
+        parallel._cgroupMemoryLimit, root=str(tmp_path / "root"), selfCgroup=str(tmp_path / "self")
+    )
+    monkeypatch.setattr(parallel, "_cgroupMemoryLimit", reader)
+    assert parallel.cgroupMemoryLimit() == 1 << 30
+    assert budget_module._cgroup_memory_mb() == 1024
+    monkeypatch.setattr(budget_module, "_available", lambda: 24)
+    monkeypatch.setattr(budget_module, "_files", lambda: None)
+    monkeypatch.setattr(budget_module.os, "sysconf", lambda name: 1 << 16)  # far more than 1 GiB
+    found = budget_module.detect(environ={})
+    assert (found["cpus"], found["bound_by"], found["limits"]["memory"]) == (2, "memory", 2)
+
+
+def test_the_descriptor_limit_caps_the_budget(monkeypatch):
+    resource, files = pytest.importorskip("resource"), budget_module._files
+    monkeypatch.setattr(resource, "getrlimit", lambda _which: (1024, 4096))
+    allowed = (1024 - budget_module.RESERVED_FILES) // budget_module.WORKER_FILES
+    assert files() == allowed == 112
+    found = detect(monkeypatch, available=256, files=allowed)
+    assert (found["cpus"], found["bound_by"]) == (112, "files")
+    monkeypatch.setattr(resource, "getrlimit", lambda _which: (resource.RLIM_INFINITY,) * 2)
+    assert files() is None
+    monkeypatch.setattr(resource, "getrlimit", lambda _which: (64, 64))
+    assert files() == 1
 
 
 def test_the_real_machine_has_at_least_one_cpu():
@@ -118,8 +171,8 @@ def test_the_real_machine_has_at_least_one_cpu():
 
 
 def test_a_budget_checks_its_settings_at_once_and_detects_at_first_use(monkeypatch, machine):
-    detected, detect = [], budget_module.detect
-    monkeypatch.setattr(budget_module, "detect", lambda *a: detected.append(a) or detect(*a))
+    detected, real = [], budget_module.detect
+    monkeypatch.setattr(budget_module, "detect", lambda *a: detected.append(a) or real(*a))
     with pytest.raises(ValueError, match="worker limit"):
         budget_module.Budget(-2)
     monkeypatch.setenv(budget_module.LIMIT_VARIABLE, "some")
@@ -160,16 +213,13 @@ def test_longest_first_keeps_the_order_of_equal_costs():
     assert tasks[0] == ("a", 1)  # the plan is not reordered in place
 
 
-def test_thread_limits_hold_inside_the_block_and_the_environment_returns(monkeypatch):
-    monkeypatch.setenv("OMP_NUM_THREADS", "7")
-    monkeypatch.delenv("OPENBLAS_NUM_THREADS", raising=False)
-    with budget_module.thread_limits():
-        assert {os.environ[name] for name in budget_module.THREAD_VARIABLES} == {"1"}
-        with budget_module.thread_limits():  # a build inside a build
-            assert os.environ["OMP_NUM_THREADS"] == "1"
-        assert os.environ["OPENBLAS_NUM_THREADS"] == "1"
-    assert os.environ["OMP_NUM_THREADS"] == "7"
-    assert "OPENBLAS_NUM_THREADS" not in os.environ
+def test_limit_threads_sets_every_variable_for_this_process_and_its_children(monkeypatch):
+    for name in budget_module.THREAD_VARIABLES:
+        monkeypatch.setenv(name, "7")
+    budget_module.limit_threads()
+    assert {name: os.environ[name] for name in budget_module.THREAD_VARIABLES} == LIMITED
+    child = subprocess.run(["printenv", "OMP_NUM_THREADS"], capture_output=True, text=True)
+    assert child.stdout.strip() == "1"
 
 
 # --- the gate ----------------------------------------------------------------------------
@@ -250,11 +300,26 @@ def test_a_free_slot_goes_to_the_build_that_holds_the_fewest(machine):
             # first holds one slot and second none: second's call starts before first's next.
             assert calls.wait_started(3)[2] == "second0"
             calls.release("second0")
-            # Both hold... first one, second none again.
             assert calls.wait_started(4)[3] == "second1"
             calls.release(*(f"first{index}" for index in range(1, 4)), "second1")
             assert [future.result(WAIT) for future in ahead + behind]
     assert calls.peak == 2
+
+
+def test_builds_take_turns_on_one_slot(machine):
+    """Both builds hold nothing when the only slot comes free: the one served longer ago goes."""
+    calls, shared = Calls(), budget_module.Budget(1)
+    with ThreadPoolExecutor(4) as threads:
+        with shared.gate(threads) as first, shared.gate(threads) as second:
+            futures = [first.submit(calls.run, name) for name in "abcd"]
+            calls.wait_started(1)
+            futures += [second.submit(calls.run, name) for name in ("second0", "second1")]
+            order = ["a", "second0", "b", "second1", "c", "d"]
+            for count, name in enumerate(order, 1):
+                assert calls.wait_started(count)[-1] == name
+                calls.release(name)
+            assert sorted(future.result(WAIT) for future in futures) == sorted(order)
+    assert calls.peak == 1
 
 
 def test_a_gate_limit_leaves_slots_to_other_builds(machine):
@@ -307,7 +372,7 @@ def test_a_pool_that_refuses_a_call_fails_that_call_only(machine):
         assert free == 1
 
 
-def test_leaving_a_gate_cancels_what_has_not_started(machine):
+def test_leaving_a_gate_cancels_what_has_not_started_and_tells_who_waits(machine):
     calls, shared = Calls(), budget_module.Budget(1)
     with ThreadPoolExecutor(2) as threads:
         with pytest.raises(RuntimeError, match="stop"):
@@ -317,6 +382,9 @@ def test_leaving_a_gate_cancels_what_has_not_started(machine):
                 calls.wait_started(1)
                 raise RuntimeError("stop")
         assert all(future.cancelled() for future in waiting)
+        # A consumer that waits on the cancelled calls is told at once, not left waiting.
+        assert wait(waiting, timeout=5).not_done == set()
+        assert set(as_completed(waiting, timeout=5)) == set(waiting)
         calls.release("running", "x", "y")
         assert running.result(WAIT) == "running"
     assert calls.started == ["running"]
@@ -351,23 +419,90 @@ def test_slots_feed_a_plain_worker_count(machine):
         assert [future.result(WAIT) for future in futures] == list("abcd")
 
 
-def test_a_synchronous_pool_does_not_recurse(machine):
-    """A pool that runs each call inside ``submit`` (the job tests' fake) starts the next call
-    from a loop, not from the previous call's callback."""
+class Inline:
+    """An executor that runs each call inside ``submit``, as the job tests' fake pool does."""
 
-    class Inline:
-        def submit(self, function, *args):
-            future = Future()
-            future.set_result(function(*args))
-            return future
+    def __enter__(self):
+        return self
 
-    shared, count = budget_module.Budget(2), 3000
-    with shared.gate(Inline()) as pool:
-        futures = [pool.submit(int, index) for index in range(count)]
+    def __exit__(self, *_):
+        return False
+
+    def submit(self, function, *args):
+        future = Future()
+        future.set_result(function(*args))
+        return future
+
+
+@pytest.mark.parametrize("pool", [Inline(), Inline], ids=["one executor", "one per call"])
+def test_a_synchronous_pool_does_not_recurse(machine, pool):
+    """Each call starts from the budget's loop, not from the previous call's callback."""
+    shared, count = budget_module.Budget(2), 1500
+    with shared.gate(pool) as gate:
+        futures = [gate.submit(int, index) for index in range(count)]
         assert [future.result(WAIT) for future in futures] == list(range(count))
 
 
+def test_a_gate_that_makes_executors_closes_each_before_its_slot_is_free(machine):
+    """One executor per call: never more open than the budget has slots, none left open."""
+    lock, counts = threading.Lock(), {"open": 0, "most": 0, "made": 0}
+
+    class Own(ThreadPoolExecutor):
+        def __init__(self):
+            super().__init__(1)
+            with lock:
+                counts["made"] += 1
+                counts["open"] += 1
+                counts["most"] = max(counts["most"], counts["open"])
+
+        def __exit__(self, *details):
+            closed = super().__exit__(*details)
+            with lock:
+                counts["open"] -= 1
+            return closed
+
+    shared = budget_module.Budget(3)
+    with shared.gate(Own) as pool:
+        futures = [pool.submit(time.sleep, 0.01) for _ in range(12)]
+        assert [future.result(WAIT) for future in futures] == [None] * 12
+    assert counts == {"open": 0, "most": 3, "made": 12}
+    with shared.slots() as free:
+        assert free == 3
+
+
+def test_leaving_a_gate_that_makes_executors_waits_for_the_running_calls(machine):
+    calls, shared = Calls(), budget_module.Budget(1)
+    closed = []
+
+    class Own(ThreadPoolExecutor):
+        def __exit__(self, *details):
+            super().__exit__(*details)
+            closed.append(True)
+
+    def leave():
+        with shared.gate(lambda: Own(1)) as pool:
+            pool.submit(calls.run, "running")
+            calls.wait_started(1)
+
+    thread = threading.Thread(target=leave)
+    thread.start()
+    calls.wait_started(1)
+    thread.join(0.2)
+    assert thread.is_alive() and not closed  # the block does not end under a running call
+    calls.release("running")
+    thread.join(WAIT)
+    assert not thread.is_alive() and closed == [True]
+
+
 # --- worker processes --------------------------------------------------------------------
+
+
+def _pool(shared, workers=1):
+    return ProcessPoolExecutor(
+        max_workers=workers,
+        mp_context=multiprocessing.get_context("spawn"),
+        **shared.pool_options(),
+    )
 
 
 def _environment():
@@ -377,6 +512,20 @@ def _environment():
     started = {name.decode(): value.decode() for name, _, value in pairs if name in names}
     running = {name: os.environ.get(name) for name in budget_module.THREAD_VARIABLES}
     return started, running, budget_module._WORKER["build_checks"] is not None
+
+
+def _solve():
+    """The threads of this process before and after a minimum-cover solve, and its record."""
+    import warnings
+
+    import numpy as np
+    from kintsugi.advisor.zeroshot import select
+
+    before = len(os.listdir("/proc/self/task"))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        found = select.minimum_cover(np.eye(10), 0.5)
+    return before, len(os.listdir("/proc/self/task")), found
 
 
 def _check(directory, count, hold):
@@ -392,6 +541,18 @@ def _check(directory, count, hold):
         return started, time.monotonic()
 
 
+def _check_and_die(directory):
+    """Take the build-check slot, wait until another worker is waiting for it, and die."""
+    directory = Path(directory)
+    with budget_module.build_check_slot():
+        (directory / "held").touch()
+        deadline = time.monotonic() + WAIT
+        while not list(directory.glob("ready-*")) and time.monotonic() < deadline:
+            time.sleep(0.01)
+        time.sleep(0.3)  # the other worker is blocked on the slot by now
+        os._exit(70)
+
+
 def _exit_or_return(dies, value):
     if dies:
         os._exit(70)
@@ -399,32 +560,119 @@ def _exit_or_return(dies, value):
     return value
 
 
-def _pool(shared, workers):
-    import multiprocessing
-
-    return ProcessPoolExecutor(
-        max_workers=workers,
-        mp_context=multiprocessing.get_context("spawn"),
-        **shared.pool_options(),
-    )
+def _present(directory, pattern):
+    deadline = time.monotonic() + WAIT
+    while not list(Path(directory).glob(pattern)):
+        assert time.monotonic() < deadline, f"{pattern} never appeared"
+        time.sleep(0.01)
 
 
-@pytest.mark.skipif(not Path("/proc/self/environ").exists(), reason="needs /proc")
-def test_workers_start_with_one_thread_per_math_library(machine, monkeypatch):
+@needs_proc
+def test_a_worker_inherits_the_limits_of_a_process_that_set_them(machine, monkeypatch):
+    """The server and the driver CLI limit their own environment at start: a worker spawned
+    after that has one thread per math library from its first instruction."""
+    for name in budget_module.THREAD_VARIABLES:
+        monkeypatch.setenv(name, "1")
+    shared = budget_module.Budget(2)
+    with shared.gate(lambda: _pool(shared)) as pool:
+        started, running, throttled = pool.submit(_environment).result(WAIT)
+    assert started == LIMITED == running and throttled
+
+
+@needs_proc
+def test_spawning_workers_never_changes_this_process_environment(machine, monkeypatch):
+    """A caller that did not limit itself keeps its settings, at every moment: a subprocess an
+    unrelated thread starts while workers are spawned sees them. The workers limit themselves."""
     monkeypatch.setenv("OMP_NUM_THREADS", "7")
     monkeypatch.delenv("OPENBLAS_NUM_THREADS", raising=False)
-    shared = budget_module.Budget(2)
-    with _pool(shared, 2) as processes, shared.gate(processes) as pool:
-        started, running, throttled = pool.submit(_environment).result(WAIT)
-    limited = dict.fromkeys(budget_module.THREAD_VARIABLES, "1")
-    assert started == limited  # inherited when the process was spawned: before any import
-    assert running == limited and throttled
+    seen, done = [], threading.Event()
+
+    def unrelated():
+        while not done.is_set():
+            child = subprocess.run(["printenv", "OMP_NUM_THREADS"], capture_output=True, text=True)
+            seen.append(child.stdout.strip())
+
+    thread = threading.Thread(target=unrelated)
+    thread.start()
+    try:
+        shared = budget_module.Budget(2)
+        with shared.gate(lambda: _pool(shared)) as pool:
+            futures = [pool.submit(_environment) for _ in range(6)]
+            found = [future.result(WAIT) for future in futures]
+    finally:
+        done.set()
+        thread.join(WAIT)
+    assert seen and set(seen) == {"7"}
     assert os.environ["OMP_NUM_THREADS"] == "7" and "OPENBLAS_NUM_THREADS" not in os.environ
+    for started, running, throttled in found:
+        assert started.get("OMP_NUM_THREADS") == "7"  # inherited as it is
+        assert running == LIMITED and throttled  # limited by the worker's initializer
+
+
+@needs_proc
+def test_the_solver_stays_on_one_thread_in_a_worker(machine, monkeypatch):
+    """HiGHS starts a thread for every other CPU unless told otherwise; a worker has one CPU."""
+    pytest.importorskip("scipy")
+    monkeypatch.delenv("OMP_NUM_THREADS", raising=False)
+    shared = budget_module.Budget(1)
+    with shared.gate(lambda: _pool(shared)) as pool:
+        before, after, found = pool.submit(_solve).result(WAIT)
+    assert (before, after) == (1, 1)
+    assert found == {
+        "floor": 0.5,
+        "sizes": 10,
+        "unreachable_sizes": 0,
+        "lp_lower_bound": 10.0,
+        "lp_lower_bound_kernels": 10,
+        "integer_kernels": 10,
+        "integer_status": "optimal",
+        "integer_bound": 10.0,
+        "integer_gap": 0.0,
+    }
+
+
+ENTRY = """
+import os, sys
+from kintsugi.advisor.zeroshot import driver
+from kintsugi.mcp import server
+
+def report(*_, **__):
+    print("threads", os.environ.get("OPENBLAS_NUM_THREADS"), file=sys.stderr)
+    raise SystemExit(7)
+
+driver.build_all = report
+server.Server.serve = report
+sys.exit({call})
+"""
+
+
+@pytest.mark.parametrize(
+    "call, threads",
+    [
+        ("driver.main(['--arch', 'gfxX', '--out', 'cli'])", "1"),
+        ("server.main(['--work-dir', 'free', '--library-free', '--no-require-masks'])", "1"),
+        ("server.main(['--work-dir', 'plain'])", "None"),  # reads the logic tree: left alone
+    ],
+)
+def test_the_entry_points_limit_their_own_threads(tmp_path, call, threads):
+    """The driver CLI and a library-free server set the limits once, at start, for themselves
+    and every worker and tool they start."""
+    environ = {k: v for k, v in os.environ.items() if k not in budget_module.THREAD_VARIABLES}
+    done = subprocess.run(
+        [sys.executable, "-c", ENTRY.format(call=call)],
+        cwd=tmp_path,
+        env=environ,
+        capture_output=True,
+        text=True,
+        timeout=WAIT,
+    )
+    assert done.returncode == 7, done.stderr[-2000:]
+    assert f"threads {threads}" in done.stderr
 
 
 def test_a_worker_that_dies_fails_its_pools_calls_and_frees_every_slot(machine):
-    """The pool tells the gate about the death from a callback it runs under its own lock;
-    the calls still waiting must then be refused, not left waiting."""
+    """One executor for every call: it tells the gate about the death from a callback it runs
+    under its own lock; the calls still waiting must then be refused, not left waiting."""
     shared = budget_module.Budget(2)
     with _pool(shared, 2) as processes, shared.gate(processes) as pool:
         futures = [pool.submit(_exit_or_return, index == 1, index) for index in range(8)]
@@ -434,6 +682,19 @@ def test_a_worker_that_dies_fails_its_pools_calls_and_frees_every_slot(machine):
     assert isinstance(outcomes[1], BrokenProcessPool)
     for index, (future, outcome) in enumerate(zip(futures, outcomes)):
         assert isinstance(outcome, BrokenProcessPool) or future.result() == index
+    with shared.slots() as free:
+        assert free == 2
+
+
+def test_a_worker_that_dies_fails_only_its_own_call(machine):
+    """One executor per call, as a build runs its libraries: the others are not touched."""
+    shared = budget_module.Budget(2)
+    with shared.gate(lambda: _pool(shared)) as pool:
+        futures = [pool.submit(_exit_or_return, index in (1, 4), index) for index in range(8)]
+        outcomes = [future.exception(WAIT) for future in futures]
+    assert [index for index, outcome in enumerate(outcomes) if outcome is not None] == [1, 4]
+    assert all(isinstance(outcomes[index], BrokenProcessPool) for index in (1, 4))
+    assert [future.result() for future in futures if not future.exception()] == [0, 2, 3, 5, 6, 7]
     with shared.slots() as free:
         assert free == 2
 
@@ -454,7 +715,7 @@ def test_build_checks_wait_their_turn_and_all_run(
     monkeypatch.setattr(budget_module, "BUILD_CHECK_CPUS", cpus_per_check)
     shared = budget_module.Budget(4)
     assert shared.record["build_checks"] == most
-    with _pool(shared, 4) as processes, shared.gate(processes) as pool:
+    with shared.gate(lambda: _pool(shared)) as pool:
         futures = [pool.submit(_check, str(tmp_path), 4, 0.3) for _ in range(4)]
         intervals = [future.result(WAIT) for future in futures]
     assert len(intervals) == 4  # none skipped
@@ -463,32 +724,61 @@ def test_build_checks_wait_their_turn_and_all_run(
     assert overlap == 1 if most == 1 else 1 < overlap <= most
 
 
-def test_a_build_check_runs_at_once_outside_a_budget_and_after_a_lost_slot(monkeypatch):
+def test_a_slow_build_check_keeps_the_others_waiting(machine, tmp_path):
+    """However long the holder takes, nobody enters beside it."""
+    shared = budget_module.Budget(4)
+    with shared.gate(lambda: _pool(shared)) as pool:
+        slow = pool.submit(_check, str(tmp_path), 1, 2.0)
+        _present(tmp_path, "ready-*")
+        quick = [pool.submit(_check, str(tmp_path), 1, 0.01) for _ in range(3)]
+        intervals = [future.result(WAIT) for future in [slow, *quick]]
+    assert _most_at_once(intervals) == 1
+    assert all(start >= intervals[0][1] for start, _ in intervals[1:])
+
+
+def test_a_worker_that_dies_in_a_build_check_frees_the_slot(machine, tmp_path):
+    """The slot of a dead holder goes to the worker that was waiting for it, and stays usable."""
+    shared = budget_module.Budget(2)
+    assert shared.record["build_checks"] == 1
+    with shared.gate(lambda: _pool(shared)) as pool:
+        holder = pool.submit(_check_and_die, str(tmp_path))
+        _present(tmp_path, "held")
+        waiting = pool.submit(_check, str(tmp_path), 1, 0.01)
+        assert isinstance(holder.exception(WAIT), BrokenProcessPool)
+        started, ended = waiting.result(WAIT)
+        later = pool.submit(_check, str(tmp_path), 1, 0.01).result(WAIT)
+    assert started <= ended <= later[0]
+
+
+def test_a_build_check_runs_at_once_in_a_process_no_budget_started():
     assert budget_module._WORKER["build_checks"] is None
     with budget_module.build_check_slot():
         pass
-    lost = threading.BoundedSemaphore(1)
-    lost.acquire()  # a worker that was killed while it held the slot
-    monkeypatch.setitem(budget_module._WORKER, "build_checks", lost)
-    monkeypatch.setattr(budget_module, "BUILD_CHECK_WAIT_S", 0.05)
-    ran = []
-    with budget_module.build_check_slot():
-        ran.append(True)
-    assert ran and not lost.acquire(blocking=False)  # ran, and released nothing it did not hold
 
 
 def test_the_logic_check_holds_a_build_check_slot_while_it_runs(monkeypatch, tmp_path):
-    slot = threading.BoundedSemaphore(1)
-    monkeypatch.setitem(budget_module._WORKER, "build_checks", slot)
+    class Slots:
+        held = False
+
+        @contextlib.contextmanager
+        def slot(self):
+            self.held = True
+            try:
+                yield
+            finally:
+                self.held = False
+
+    slots = Slots()
+    monkeypatch.setitem(budget_module._WORKER, "build_checks", slots)
 
     def run(command, **_):
-        assert not slot.acquire(blocking=False), "the check ran without its slot"
+        assert slots.held, "the check ran without its slot"
         return subprocess.CompletedProcess(command, 0, "Keep 2 solutions\nReject 0 solutions\n", "")
 
     monkeypatch.setattr(subprocess, "run", run)
     found = oracle.logic_check(tmp_path / "x.yaml", ARCH)
     assert (found["status"], found["keep"], found["reject"]) == ("accepted", 2, 0)
-    assert slot.acquire(blocking=False)  # released
+    assert not slots.held
 
 
 # --- jobs --------------------------------------------------------------------------------
@@ -538,28 +828,38 @@ def build(directory, **options):
         )
 
 
-def comparable(value, root):
-    """A job or a record without the fields that may differ between runs of one request."""
-    if isinstance(value, dict):
-        return {k: comparable(v, root) for k, v in value.items() if k not in VOLATILE}
-    if isinstance(value, list):
-        return [comparable(item, root) for item in value]
-    return value.replace(str(root), "ROOT") if isinstance(value, str) else value
+def comparable(result, root):
+    """A job without what two runs of one request may differ in: the worker count, the budget,
+    the elapsed time, and the freeze digest, which covers the job record that holds them."""
+    job = json.loads(json.dumps(result, default=str).replace(str(root), "ROOT"))
+    for name in ("workers", "cpu_budget", "elapsed_s"):
+        del job[name]
+    if "freeze" in job:
+        del job["freeze"]["digest"]
+    return job
 
 
-def files(directory):
-    """Every file a job wrote except its freeze, by relative path, comparable."""
+def files(directory, processes=False):
+    """Every file a job wrote, by relative path, comparable: the job record as ``comparable``
+    gives it and, for workers in ``processes`` of their own, records and audits without the
+    process id. The freeze's own two files hash the job record and are left out."""
     found = {}
     for path in sorted((directory / "job").rglob("*")):
         name = str(path.relative_to(directory))
-        if not path.is_file() or path.name in ("freeze.json", "FROZEN", "SHA256SUMS"):
+        if not path.is_file() or path.name in ("freeze.json", "FROZEN"):
             continue
-        text = path.read_text()
-        found[name] = (
-            comparable(json.loads(text), directory)
-            if path.suffix == ".json"
-            else text.replace(str(directory), "ROOT")
-        )
+        text = path.read_text().replace(str(directory), "ROOT")
+        if path.name == "zero-shot-job.json":
+            found[name] = comparable(json.loads(text), "ROOT")
+        elif path.suffix == ".json":
+            content = json.loads(text)
+            if processes and path.parent.name == "audit":
+                del content["pid"]
+            elif processes and path.name.startswith("record_"):
+                del content["library_free_audit"]["pid"]
+            found[name] = content
+        else:
+            found[name] = text
     return found
 
 
@@ -611,11 +911,10 @@ def test_a_job_records_its_budget(tmp_path, monkeypatch, machine):
         "slurm": None,
         "operator": 3,
         "memory": 2048,
+        "files": None,
     }
-    assert (
-        result["cpu_budget"]["threads_per_worker"] == 1
-        and result["cpu_budget"]["build_checks"] == 1
-    )
+    assert result["cpu_budget"]["threads_per_worker"] == 1
+    assert result["cpu_budget"]["build_checks"] == 1
     saved = json.loads((tmp_path / "job" / "zero-shot-job.json").read_text())
     assert saved["cpu_budget"] == result["cpu_budget"]
 
@@ -627,9 +926,8 @@ def test_builds_of_one_process_share_one_budget(tmp_path, monkeypatch, machine):
     work = fakes.worker()
 
     def run(arch, label, layout, out_dir, *rest):
-        return calls.run(
-            (Path(out_dir).parent.name, label, layout), work(arch, label, layout, out_dir, *rest)
-        )
+        record = work(arch, label, layout, out_dir, *rest)
+        return calls.run((Path(out_dir).parent.name, label, layout), record)
 
     class Threads(ThreadPoolExecutor):
         def __init__(self, max_workers=None, **_):
@@ -676,50 +974,114 @@ def test_builds_of_one_process_share_one_budget(tmp_path, monkeypatch, machine):
 
 def stub_worker(arch, label, layout, out_dir, deny, options):
     """A library worker for real worker processes: the fake's record, and a note of the
-    thread variables it was started with."""
+    thread variables it runs with. The worker of the library ``DIES`` names dies."""
+    if os.environ.get(DIES) == f"{label}/{layout}":
+        os._exit(70)
     record = fakes.worker()(arch, label, layout, out_dir, deny, options)
-    started, running, throttled = _environment()
-    note = {"pid": os.getpid(), "started": started, "running": running, "throttled": throttled}
+    time.sleep(0.05)
+    _, running, throttled = _environment()
+    note = {"pid": os.getpid(), "running": running, "throttled": throttled}
     (Path(out_dir).parent / f"worker-{label}-{layout}.json").write_text(json.dumps(note))
     return record
 
 
-@pytest.mark.skipif(not Path("/proc/self/environ").exists(), reason="needs /proc")
+@needs_proc
 def test_a_job_on_real_worker_processes_is_the_same_for_one_and_three(
     tmp_path, monkeypatch, machine
 ):
     install(monkeypatch, ProcessPoolExecutor, labels=("a", "b"))
     monkeypatch.setattr(driver, "_worker", stub_worker)
-    limited = dict.fromkeys(budget_module.THREAD_VARIABLES, "1")
     jobs = {}
     for name, workers in (("one", 1), ("three", 3)):
         (tmp_path / name).mkdir()
         result = build(tmp_path / name, workers=workers)
         assert result["verdict"]["status"] == "complete", result["verdict"]
-        notes = [
-            json.loads(path.read_text()) for path in sorted((tmp_path / name).glob("worker-*.json"))
-        ]
-        assert len(notes) == 8 and 1 <= len({note["pid"] for note in notes}) <= workers
-        assert os.getpid() not in {note["pid"] for note in notes}
-        assert all(note["started"] == limited == note["running"] for note in notes)
-        assert all(note["throttled"] for note in notes)
-        jobs[name] = (comparable(result, tmp_path / name), files(tmp_path / name))
+        notes = [json.loads(path.read_text()) for path in (tmp_path / name).glob("worker-*.json")]
+        # Every library has a worker process of its own, none of them this one.
+        assert len({note["pid"] for note in notes} - {os.getpid()}) == len(notes) == 8
+        assert all(note["running"] == LIMITED and note["throttled"] for note in notes)
+        jobs[name] = (comparable(result, tmp_path / name), files(tmp_path / name, processes=True))
     assert jobs["three"] == jobs["one"]
+
+
+@needs_proc
+def test_a_worker_that_dies_fails_its_own_library_for_any_worker_count(
+    tmp_path, monkeypatch, machine
+):
+    """The dead worker's library is the one failure, at one worker and at four: the job, which
+    withdraws every library for the missing audit, is the same."""
+    install(monkeypatch, ProcessPoolExecutor, labels=("a", "b"))
+    monkeypatch.setattr(driver, "_worker", stub_worker)
+    monkeypatch.setenv(DIES, "a/NT")
+    jobs = {}
+    for name, workers in (("one", 1), ("four", 4)):
+        (tmp_path / name).mkdir()
+        result = build(tmp_path / name, workers=workers)
+        errors = [(row["type"], row["layout"], row["error"]) for row in result["libraries"]]
+        failed = [found for found in errors if found[2]]
+        assert [found[:2] for found in failed] == [("a", "NT")], errors
+        assert failed[0][2].startswith("worker: BrokenProcessPool")
+        assert len(list((tmp_path / name).glob("worker-*.json"))) == 7  # the others all ran
+        jobs[name] = comparable(result, tmp_path / name)
+    assert jobs["four"] == jobs["one"]
+
+
+@needs_proc
+def test_live_worker_processes_never_outnumber_the_slots_of_overlapping_builds(
+    tmp_path, monkeypatch, machine
+):
+    """Two builds at once on two slots: a worker's memory is its slot's until it has exited."""
+    install(monkeypatch, ProcessPoolExecutor, labels=("a", "b"))
+    monkeypatch.setattr(driver, "_worker", stub_worker)
+    shared, results, most, done = budget_module.Budget(2), {}, [0], threading.Event()
+    assert not multiprocessing.active_children()
+
+    def sample():
+        while not done.is_set():
+            most[0] = max(most[0], len(multiprocessing.active_children()))
+            time.sleep(0.002)
+
+    def job(name):
+        (tmp_path / name).mkdir()
+        results[name] = driver.build_all(
+            ARCH,
+            tmp_path / name / "job",
+            budget=shared,
+            progress=lambda _m: None,
+            attestation=lambda: GUARDED,
+        )
+
+    sampler = threading.Thread(target=sample)
+    sampler.start()
+    try:
+        with fakes.session(tmp_path):
+            jobs = [threading.Thread(target=job, args=(name,)) for name in ("first", "second")]
+            for thread in jobs:
+                thread.start()
+            for thread in jobs:
+                thread.join(2 * WAIT)
+    finally:
+        done.set()
+        sampler.join(WAIT)
+    assert most[0] == 2
+    assert not multiprocessing.active_children()
+    for name in ("first", "second"):
+        assert results[name]["verdict"]["status"] == "complete", results[name]["verdict"]
 
 
 # --- the server --------------------------------------------------------------------------
 
 
 def test_the_server_option_is_the_operators(monkeypatch, capsys, machine):
-    assert server_arguments([]).cpu_budget is None
-    assert server_arguments(["--cpu-budget", "6"]).cpu_budget == 6
+    assert server_module.arguments([]).cpu_budget is None
+    assert server_module.arguments(["--cpu-budget", "6"]).cpu_budget == 6
     for bad in ("0", "-3", "many"):
         with pytest.raises(SystemExit):
-            server_arguments(["--cpu-budget", bad])
+            server_module.arguments(["--cpu-budget", bad])
     assert "--cpu-budget" in capsys.readouterr().err
     monkeypatch.setenv(budget_module.WORKER_MEMORY_VARIABLE, "0")
     with pytest.raises(SystemExit):
-        server_arguments([])
+        server_module.arguments([])
     assert budget_module.WORKER_MEMORY_VARIABLE in capsys.readouterr().err
 
 
@@ -751,6 +1113,5 @@ def test_every_build_of_a_server_draws_on_its_budget(tmp_path, monkeypatch, mach
     assert seen == [server.budget, server.budget] and server.budget.cpus == 2
     for job in jobs:
         assert job["state"] == "succeeded", job
-        assert (
-            job["result"]["cpu_budget"]["limits"]["operator"] == 2 and job["result"]["workers"] == 2
-        )
+        assert job["result"]["cpu_budget"]["limits"]["operator"] == 2
+        assert job["result"]["workers"] == 2

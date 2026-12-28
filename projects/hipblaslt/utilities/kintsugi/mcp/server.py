@@ -457,6 +457,11 @@ def arguments(argv):
 
 def main(argv=None):
     options = arguments(sys.argv[1:] if argv is None else argv)
+    if options.library_free:
+        from ..advisor.zeroshot import budget
+
+        # A synthesis server: its workers and the tools it starts inherit one thread each.
+        budget.limit_threads()
     # The protocol owns file descriptor 1. Point it, and Python's stdout, at stderr so that a
     # diagnostic printed by the generator or a native module cannot corrupt a message.
     protocol = os.fdopen(os.dup(sys.stdout.fileno()), "wb", buffering=0)

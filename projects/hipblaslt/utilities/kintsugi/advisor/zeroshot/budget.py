@@ -3,20 +3,27 @@
 
 """One CPU budget for everything a zero-shot process runs at once.
 
-A slot is one CPU. A library's worker process holds one slot while it synthesizes; a build
-starts a library only when a slot is free, so several builds in one server share the CPUs
-instead of each sizing a pool of its own. The budget changes when work runs, never what it
-computes: a library's record does not depend on the number of slots.
+A slot is one CPU and one live worker process. A library's worker holds a slot from before it
+is spawned until after it has exited; a build starts a library only when a slot is free, so
+several builds in one server share the CPUs and the memory instead of each sizing a pool of
+its own. The budget changes when work runs, never what it computes: a library's record does
+not depend on the number of slots.
 """
 
 from __future__ import annotations
 
 import collections
 import contextlib
-import multiprocessing
 import os
+import tempfile
 import threading
 from concurrent.futures import CancelledError, Future
+
+try:
+    import fcntl
+    import resource
+except ImportError:  # not POSIX: no build-check turns and no descriptor limit
+    fcntl = resource = None
 
 # Operator settings, read at detection: the most CPUs to use, and the memory of one worker.
 LIMIT_VARIABLE = "KINTSUGI_CPU_BUDGET"
@@ -25,9 +32,12 @@ WORKER_MEMORY_VARIABLE = "KINTSUGI_WORKER_MEMORY_MB"
 WORKER_MEMORY_MB = 512
 # CPUs one TensileLite build check occupies: it starts a thread per supported ISA.
 BUILD_CHECK_CPUS = 24
-# Seconds a build check waits for its turn before it runs anyway: a slot held by a worker
-# that was killed never comes back.
-BUILD_CHECK_WAIT_S = 600
+# Descriptors the parent holds per live worker process (its executor's pipes), and those it
+# keeps for everything else.
+WORKER_FILES = 8
+RESERVED_FILES = 128
+# Threads a worker gives each math library and the solver: a slot is one CPU.
+THREADS = 1
 THREAD_VARIABLES = (
     "OMP_NUM_THREADS",
     "OPENBLAS_NUM_THREADS",
@@ -37,7 +47,6 @@ THREAD_VARIABLES = (
     "NUMEXPR_NUM_THREADS",
 )
 
-_ENVIRONMENT = threading.RLock()
 _WORKER = {"build_checks": None}
 
 
@@ -77,21 +86,42 @@ def _slurm(environ, *names):
     return None
 
 
+def _cgroup_memory_mb():
+    """The memory limit of this process's cgroup in MB, as TensileLite reads it; None without
+    a limit or without the generator."""
+    try:
+        from tensilelite.Common.Parallel import cgroupMemoryLimit
+    except ImportError:
+        return None
+    limit = cgroupMemoryLimit()
+    return None if limit is None else limit // 2**20
+
+
 def _memory_mb(environ):
-    """Memory this process may use, in MB: the machine's, or less if Slurm allocated less."""
+    """Memory this process may use, in MB: the smallest of the machine's, its cgroup's limit
+    and what Slurm allocated."""
     found = []
     try:
         found.append(os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") // 2**20)
     except (AttributeError, OSError, ValueError):
         pass
+    found.append(_cgroup_memory_mb())
     per_node = _slurm(environ, "SLURM_MEM_PER_NODE")
     per_cpu = _slurm(environ, "SLURM_MEM_PER_CPU")
     cpus = _slurm(environ, "SLURM_CPUS_PER_TASK", "SLURM_CPUS_ON_NODE")
-    if per_node:
-        found.append(per_node)
-    elif per_cpu and cpus:
-        found.append(per_cpu * cpus)
+    found.append(per_node or (per_cpu * cpus if per_cpu and cpus else None))
+    found = [value for value in found if value is not None]
     return min(found) if found else None
+
+
+def _files():
+    """Worker processes the parent can hold open descriptors for, None without a limit."""
+    if resource is None:
+        return None
+    soft = resource.getrlimit(resource.RLIMIT_NOFILE)[0]
+    if soft == resource.RLIM_INFINITY:
+        return None
+    return max(1, (soft - RESERVED_FILES) // WORKER_FILES)
 
 
 def settings(limit=None, *, environ=None):
@@ -118,8 +148,9 @@ def detect(limit=None, *, environ=None):
     """The CPU budget of this process and what bounds it.
 
     ``cpus`` is the smallest of: the CPUs the process may use; the CPUs Slurm allocated to its
-    task, else to the job on this node; the operator's limit; and the workers that fit in
-    memory (see ``settings`` for both). ``bound_by`` names the first of those that sets it.
+    task, else to the job on this node; the operator's limit; the workers that fit in memory
+    (see ``settings`` for both); and the workers the descriptor limit allows. ``bound_by``
+    names the first of those that sets it.
     """
     environ = os.environ if environ is None else environ
     operator, worker_mb = settings(limit, environ=environ)
@@ -129,6 +160,7 @@ def detect(limit=None, *, environ=None):
         "slurm": _slurm(environ, "SLURM_CPUS_PER_TASK", "SLURM_CPUS_ON_NODE"),
         "operator": operator,
         "memory": None if memory is None else max(1, memory // worker_mb),
+        "files": _files(),
     }
     bound_by = min((name for name in limits if limits[name] is not None), key=limits.get)
     return {
@@ -136,7 +168,7 @@ def detect(limit=None, *, environ=None):
         "bound_by": bound_by,
         "limits": limits,
         "worker_memory_mb": worker_mb,
-        "threads_per_worker": 1,
+        "threads_per_worker": THREADS,
     }
 
 
@@ -163,26 +195,53 @@ def longest_first(tasks, cost):
 
 
 def limit_threads():
-    """Give this process's math libraries one thread each. Call it before they are imported."""
+    """Give the math libraries of this process, and of every process it starts, ``THREADS``
+    threads each. Call it before they are imported: the server and the driver CLI do at
+    start, a worker in its initializer."""
     for name in THREAD_VARIABLES:
-        os.environ[name] = "1"
+        os.environ[name] = str(THREADS)
 
 
-@contextlib.contextmanager
-def thread_limits():
-    """Start child processes with one math-library thread each: they inherit ``limit_threads``
-    from this block, and the caller's environment is restored after it."""
-    with _ENVIRONMENT:
-        saved = {name: os.environ.get(name) for name in THREAD_VARIABLES}
-        limit_threads()
+class _BuildChecks:
+    """The build-check slots of a budget: byte ranges of one unnamed file.
+
+    A worker locks a byte for the length of its check. The kernel makes the others wait and
+    frees the byte when its holder exits, however it exits. The file has no name, so no guard
+    rule can deny it; a worker inherits the descriptor when it is spawned.
+    """
+
+    def __init__(self, slots, inherited=None):
+        self.slots = slots
+        if inherited is not None:
+            self._file = os.fdopen(inherited.detach(), "r+b", buffering=0)
+        elif hasattr(os, "memfd_create"):
+            self._file = os.fdopen(os.memfd_create("kintsugi-build-checks"), "r+b", buffering=0)
+        else:
+            self._file = tempfile.TemporaryFile(buffering=0)
+
+    def __reduce__(self):
+        from multiprocessing import reduction
+
+        return _BuildChecks, (self.slots, reduction.DupFd(self._file.fileno()))
+
+    @contextlib.contextmanager
+    def slot(self):
+        """Hold a slot: the first free one, else wait for one."""
+        descriptor, held = self._file.fileno(), None
+        for index in range(self.slots):
+            try:
+                fcntl.lockf(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB, 1, index)
+            except OSError:
+                continue
+            held = index
+            break
+        if held is None:
+            held = os.getpid() % self.slots
+            fcntl.lockf(descriptor, fcntl.LOCK_EX, 1, held)
         try:
             yield
         finally:
-            for name, value in saved.items():
-                if value is None:
-                    os.environ.pop(name, None)
-                else:
-                    os.environ[name] = value
+            fcntl.lockf(descriptor, fcntl.LOCK_UN, 1, held)
 
 
 def start_worker(build_checks=None):
@@ -193,18 +252,14 @@ def start_worker(build_checks=None):
 
 @contextlib.contextmanager
 def build_check_slot():
-    """Hold one of the budget's build-check slots around a TensileLite build check.
-
-    The check always runs: at once in a process no budget started, and after
-    ``BUILD_CHECK_WAIT_S`` if no slot came free.
-    """
+    """Hold one of the budget's build-check slots around a TensileLite build check, waiting
+    for it as long as it takes. In a process no budget started the check runs at once."""
     slots = _WORKER["build_checks"]
-    held = slots is not None and slots.acquire(timeout=BUILD_CHECK_WAIT_S)
-    try:
+    if slots is None:
         yield
-    finally:
-        if held:
-            slots.release()
+        return
+    with slots.slot():
+        yield
 
 
 class _Claim:
@@ -213,6 +268,7 @@ class _Claim:
     def __init__(self, limit=None):
         self.limit = limit
         self.held = 0
+        self.served = 0  # the budget's grant count when this claim last got slots
         self.waiting = collections.deque()  # (slots, start, future)
 
 
@@ -221,7 +277,7 @@ class Budget:
 
     ``limit`` is the operator's (``settings``, which raises ValueError here for a bad one);
     the CPUs and the memory are detected at the first use. A free slot goes to the waiting
-    build that holds the fewest; among equals, to the one that asked first.
+    build that holds the fewest; among equals, to the one served least recently.
     """
 
     def __init__(self, limit=None):
@@ -231,7 +287,8 @@ class Budget:
         self._record = None
         self._build_checks = None
         self._used = 0
-        self._claims = []  # claims with a waiting request, in arrival order
+        self._grants = 0
+        self._claims = []  # claims with a waiting request
         self._changed = threading.Condition(self._lock)
         self._starter = None  # the thread that starts requests, while any waits
 
@@ -250,7 +307,7 @@ class Budget:
         return self.record["cpus"]
 
     def workers(self, count, limit=None):
-        """Size of a pool for ``count`` tasks of one slot each, ``limit`` at most."""
+        """The most of ``count`` one-slot tasks that run at once, ``limit`` at most."""
         return max(1, min(count, self.cpus, limit or count))
 
     def pool_options(self):
@@ -258,13 +315,12 @@ class Budget:
         worker limits its threads and takes the budget's build-check slots."""
         allowed = self.record["build_checks"]
         with self._lock:
-            if self._build_checks is None:
-                context = multiprocessing.get_context("spawn")
-                self._build_checks = context.BoundedSemaphore(allowed)
+            if self._build_checks is None and fcntl is not None:
+                self._build_checks = _BuildChecks(allowed)
             return {"initializer": start_worker, "initargs": (self._build_checks,)}
 
     def gate(self, pool, limit=None):
-        """``pool`` behind this budget (``Gate``); ``limit`` is the most slots it may hold."""
+        """Calls behind this budget (``Gate``); ``limit`` is the most slots they may hold."""
         return Gate(self, pool, limit)
 
     @contextlib.contextmanager
@@ -318,6 +374,11 @@ class Budget:
         self._grant()
         return dropped
 
+    def _idle(self, claim):
+        """Wait until ``claim`` holds no slot."""
+        with self._lock:
+            self._changed.wait_for(lambda: claim.held == 0)
+
     def _ready(self):
         """Under the lock: the waiting claims whose own limit allows their next request."""
         return [
@@ -334,26 +395,28 @@ class Budget:
         ready = self._ready()
         if not ready:
             return None
-        claim = min(ready, key=lambda found: found.held)
+        claim = min(ready, key=lambda found: (found.held, found.served))
         slots, start, _ = claim.waiting[0]
         if self._used + slots > self._record["cpus"]:
             return None
         claim.waiting.popleft()
         if not claim.waiting:
             self._claims.remove(claim)
+        self._grants += 1
+        claim.served = self._grants
         claim.held += slots
         self._used += slots
         return start
 
     def _grant(self):
-        """Have the starter thread look at the requests again."""
+        """Have the starter thread, and whoever waits for a claim, look again."""
         with self._lock:
             if self._claims and self._starter is None:
                 self._starter = threading.Thread(
                     target=self._start_requests, name="kintsugi-budget", daemon=True
                 )
                 self._starter.start()
-            self._changed.notify()
+            self._changed.notify_all()
 
     def _start_requests(self):
         """Start each request when it fits, until none waits.
@@ -374,16 +437,23 @@ class Budget:
 
 
 class Gate:
-    """A pool whose calls start when the budget has slots for them.
+    """Calls that start when the budget has slots for them.
 
-    ``submit`` takes the place of the pool's: it returns a future at once, starts the call on
-    the pool when its slots are free and frees them when the call ends. Leaving the block
-    cancels the calls that have not started; running ones keep their slots until they end.
+    ``pool`` is an executor, or a function that makes one. With a function every call gets
+    an executor, and so a worker process, of its own, closed before the call's slots are
+    free: live workers never outnumber the slots, each returns its memory when its call
+    ends, and one that dies fails its own call only.
+
+    ``submit`` takes the place of an executor's: it returns a future at once, starts the call
+    when its slots are free and frees them when the call has ended. Leaving the block cancels
+    the calls that have not started and, if the gate makes the executors, waits for the
+    running ones.
     """
 
     def __init__(self, budget, pool, limit=None):
         self._budget = budget
         self._pool = pool
+        self._own = callable(pool)
         self._claim = _Claim(limit)
 
     def __enter__(self):
@@ -392,38 +462,56 @@ class Gate:
     def __exit__(self, *_):
         for future in self._budget._withdraw(self._claim):
             future.cancel()
+            future.set_running_or_notify_cancel()  # tells wait() and as_completed()
+        if self._own:
+            self._budget._idle(self._claim)
         return False
 
     def submit(self, function, *args, slots=1):
-        """Run ``function(*args)`` on the pool while holding ``slots`` slots."""
+        """Run ``function(*args)`` while holding ``slots`` slots."""
         budget, claim, future = self._budget, self._claim, Future()
         slots = budget._fit(claim, slots)
 
-        def finish(done):
+        def report(pool, done):
             try:
-                try:
-                    error = done.exception()
-                except CancelledError as cancelled:
-                    error = cancelled
-                if error is None:
-                    future.set_result(done.result())
-                else:
-                    future.set_exception(error)
+                if self._own:
+                    pool.__exit__(None, None, None)  # the worker has exited after this
             finally:
-                budget._release(claim, slots)
+                try:
+                    try:
+                        error = done.exception()
+                    except CancelledError as cancelled:
+                        error = cancelled
+                    if error is None:
+                        future.set_result(done.result())
+                    else:
+                        future.set_exception(error)
+                finally:
+                    budget._release(claim, slots)
+
+        def finish(pool, done):
+            if self._own:  # an executor cannot be closed from its own callback
+                threading.Thread(target=report, args=(pool, done), daemon=True).start()
+            else:
+                report(pool, done)
 
         def start():
             if not future.set_running_or_notify_cancel():
                 budget._release(claim, slots)
                 return
+            pool = None
             try:
-                with thread_limits():
-                    inner = self._pool.submit(function, *args)
+                pool = self._pool().__enter__() if self._own else self._pool
+                inner = pool.submit(function, *args)
             except BaseException as error:  # a broken or closed pool: the caller reads it
-                future.set_exception(error)
-                budget._release(claim, slots)
+                try:
+                    if self._own and pool is not None:
+                        pool.__exit__(None, None, None)
+                finally:
+                    future.set_exception(error)
+                    budget._release(claim, slots)
                 return
-            inner.add_done_callback(finish)
+            inner.add_done_callback(lambda done: finish(pool, done))
 
         budget._request(claim, slots, start, future)
         return future
