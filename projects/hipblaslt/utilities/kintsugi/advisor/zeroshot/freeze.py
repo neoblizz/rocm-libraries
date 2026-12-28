@@ -79,12 +79,15 @@ def _solution_uids(path):
 def _reconcile(root, row):
     """The published library of a job row, checked against the worker's record, its audit and
     the bytes on disk. FreezeError names the first thing that does not agree."""
-    name = f"{row.get('type')} {row.get('layout')}"
+    from . import mx
+
+    name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
     path = Path(row["logic_file"]).resolve()
     if not path.is_relative_to(root) or not path.is_file():
         raise FreezeError(f"published file {row['logic_file']} is missing or outside {root}")
-    record_path = path.parent / f"record_{row.get('layout')}.json"
-    audit_path = root / "audit" / f"{path.parent.name}_{row.get('layout')}.json"
+    tag = mx.tag(row.get("layout"), row.get("mx"))
+    record_path = path.parent / f"record_{tag}.json"
+    audit_path = root / "audit" / f"{path.parent.name}_{tag}.json"
     try:
         record = json.loads(record_path.read_text())
         audit = json.loads(audit_path.read_text())
@@ -94,7 +97,11 @@ def _reconcile(root, row):
     sha = _sha(path)
     uids = [kernel.get("solution_uid") for kernel in record.get("kernels") or []]
     checks = (
-        (record.get("type") == row.get("type") and record.get("layout") == row.get("layout"))
+        (
+            record.get("type") == row.get("type")
+            and record.get("layout") == row.get("layout")
+            and (not row.get("mx") or (record.get("mx") or {}).get("case") == row.get("mx"))
+        )
         or "the worker record is of another library",
         Path(str(record.get("logic_file"))).resolve() == path
         or "the worker record names another logic file",
@@ -115,6 +122,7 @@ def _reconcile(root, row):
     return {
         "type": row["type"],
         "layout": row["layout"],
+        **({"mx": row["mx"]} if row.get("mx") else {}),
         "file": _relative(path, root),
         "sha256": sha,
         "record": _relative(record_path, root),
@@ -144,18 +152,19 @@ def freeze(out_dir, result):
         raise FreezeError(f"{root} is already frozen")
     if not (root / JOB).is_file():
         raise FreezeError(f"{root} has no {JOB}")
-    libraries = [
-        _reconcile(root, row) for row in result.get("libraries") or [] if row.get("logic_file")
-    ]
-    published = {item["file"]: root / item["file"] for item in libraries}
-    if len(published) != len(libraries):
+    libraries, mx_libraries = (
+        [_reconcile(root, row) for row in result.get(name) or [] if row.get("logic_file")]
+        for name in ("libraries", "mx_libraries")
+    )
+    every = libraries + mx_libraries
+    published = {item["file"]: root / item["file"] for item in every}
+    if len(published) != len(every):
         raise FreezeError("two libraries of the job publish the same logic file")
     unlisted = sorted(set(_logic_files(root)) - set(published))
     if unlisted:
         raise FreezeError(f"logic files that are not published libraries: {', '.join(unlisted)}")
     lines = "".join(
-        f"{item['sha256']}  {item['file']}\n"
-        for item in sorted(libraries, key=lambda item: item["file"])
+        f"{item['sha256']}  {item['file']}\n" for item in sorted(every, key=lambda item: item["file"])
     )
     (root / LIST).write_text(lines)
     list_digest = _sha(root / LIST)
@@ -167,6 +176,8 @@ def freeze(out_dir, result):
         "job_record": {"file": JOB, "sha256": _sha(root / JOB)},
         "records": _records(root),
         "published": libraries,
+        # MX libraries apart: the evaluation tools read ``published`` by (type, layout).
+        "mx_published": mx_libraries,
         "arch": result.get("arch"),
         "scope": result.get("scope"),
         "provenance": result.get("provenance"),
@@ -234,8 +245,8 @@ def verify(out_dir):
         extra = sorted(set(now) - set(document["records"]))
         if extra:
             return mismatch(f"{extra[0]}: not in the frozen records")
-        published = document["published"]
-        if {item["file"]: item["sha256"] for item in published} != listed:
+        published, mx_published = document["published"], document.get("mx_published") or []
+        if {item["file"]: item["sha256"] for item in published + mx_published} != listed:
             return mismatch("the published libraries are not the frozen list")
     except (OSError, ValueError, KeyError, TypeError) as error:
         return mismatch(f"{type(error).__name__}: {error}")
@@ -249,6 +260,7 @@ def verify(out_dir):
         "arch": document.get("arch"),
         "verdict": document.get("verdict"),
         "published": published,
+        "mx_published": mx_published,
         "read_only": {"checked": "reported only; hashes are what verify", "writable": writable},
     }
 

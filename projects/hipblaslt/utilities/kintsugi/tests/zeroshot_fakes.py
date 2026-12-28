@@ -137,6 +137,7 @@ def install(
     """Patch the matrix, the pool and the gate for ``driver.build_all``."""
     monkeypatch.setattr(coverage, "_MATRIX", {arch: [row(label) for label in labels]})
     monkeypatch.setattr(coverage, "_VARIANTS", {arch: []})
+    monkeypatch.setattr(coverage, "_MX", {arch: {}})
     monkeypatch.setattr(driver, "ProcessPoolExecutor", Pool)
     Pool.worker = worker(overrides, pids)
 

@@ -533,6 +533,7 @@ def test_a_job_passes_settings_to_workers_and_reports_unmet_patterns(tmp_path, m
 
     label = "f8->b8/f32"
     monkeypatch.setattr(coverage, "_MATRIX", {"gfxX": [row(label, "served")]})
+    monkeypatch.setattr(coverage, "_MX", {"gfxX": {}})
     monkeypatch.setattr(coverage, "_VARIANTS", {"gfxX": []})
     fields = {"UseScaleAB": "Scalar", "UseScaleCD": True}
     seen = []
@@ -666,6 +667,7 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch):
 
     label = "f16->f16/f32"
     monkeypatch.setattr(coverage, "_MATRIX", {"gfxX": [row(label, "served")]})
+    monkeypatch.setattr(coverage, "_MX", {"gfxX": {}})
     monkeypatch.setattr(coverage, "_VARIANTS", {"gfxX": []})
     reason = "TensileLite refused every seed genome with the always-on pins StreamK=3"
 

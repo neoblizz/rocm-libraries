@@ -545,6 +545,15 @@ def parse_id(text):
     return case
 
 
+def tag(layout, case=None):
+    """The file tag of a library's record and audit: its layout, and for an MX library the
+    scale modes and storage of its case id (``case``) too."""
+    if not case:
+        return layout
+    tail = re.sub(r"[^a-z0-9]+", "_", case.split(" ", 2)[2].lower()).strip("_")
+    return f"{layout}_{tail}"
+
+
 def plain(case):
     """A request without a block scale and in column order: the base problem type."""
     return case[2:] == (None, None, COLUMN, COLUMN)

@@ -10,10 +10,11 @@ for gfx950 and gfx1250, and origami-score. CPU only.
 
 import json
 import re
+from concurrent.futures import Future
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import coverage, driver, mx
+from kintsugi.advisor.zeroshot import coverage, driver, freeze, mx, provenance, scoring
 
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
@@ -493,3 +494,85 @@ def test_report_and_gate_include_the_mx_cases(tmp_path):
         "gfx950", rows, libraries + [wrong], types=[F8], out_dir=root, mx_rows=found
     )
     assert not gate["passes"] and "MXScaleFormat" in gate["mx"]["uncovered"][0]["problem"]
+
+
+@needs_generator
+def test_a_job_builds_lists_gates_and_freezes_its_mx_libraries(tmp_path, monkeypatch):
+    served = case(F8, "TN", PRE, PRE)
+    found = {F8: ([mx_row(served)], {})}
+    rows = [dict(fakes.row(F8), key=coverage.candidates()[F8]["key"])]
+    monkeypatch.setattr(coverage, "_MATRIX", {"gfx950": rows})
+    monkeypatch.setattr(coverage, "_VARIANTS", {"gfx950": []})
+    monkeypatch.setattr(coverage, "_MX", {"gfx950": found})
+    monkeypatch.setattr(scoring, "probe_native", fakes.probe(True))
+    monkeypatch.setattr(provenance, "collect", lambda arch, **_: fakes.complete_provenance(arch))
+    seen = []
+
+    def worker(arch, label, layout, out_dir, deny, options):
+        plan = options.get("mx")
+        seen.append((layout, plan))
+        tag = driver._tag(layout, plan)
+        audit = Path(out_dir) / "audit" / f"{driver.slug(label)}_{tag}.json"
+        audit.parent.mkdir(parents=True, exist_ok=True)
+        audit.write_text("{}")
+        from .test_coverage import write_logic
+
+        logic = (
+            write_mx(out_dir, arch, mx.parse_id(plan["case"]))
+            if plan
+            else write_logic(out_dir, arch, label, layout)
+        )
+        record = {
+            "type": label,
+            "layout": layout,
+            "outcome": "accepted",
+            "logic_file": logic,
+            "validation": {"status": "accepted"},
+            "certificate": {"passes": True},
+            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+        }
+        if plan:
+            record.update(mx={"case": plan["case"]}, mx_library=not plan["base"])
+        return record
+
+    class Pool:
+        def __init__(self, **_):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def submit(self, function, *args):
+            future = Future()
+            future.set_result(worker(*args))
+            return future
+
+    monkeypatch.setattr(driver, "ProcessPoolExecutor", Pool)
+    result = driver.build_all("gfx950", tmp_path / "job", types=[F8], progress=lambda _m: None)
+    plans = [plan for _, plan in seen if plan]
+    assert len(seen) == 5 and len(plans) == 1 and plans[0]["pins"] == {"UseSubtileImpl": True}
+    assert [row["mx"] for row in result["mx_libraries"]] == [mx.case_id(served)]
+    assert all(row["mx"] is None for row in result["libraries"]) and len(result["libraries"]) == 4
+    assert result["coverage"]["mx"]["covered"] == [mx.case_id(served)]
+    assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+    assert result["freeze"]["status"] == "frozen" and result["freeze"]["libraries"] == 5
+    listed = (Path(result["out_dir"]) / freeze.LIST).read_text()
+    assert Path(result["mx_libraries"][0]["logic_file"]).name in listed
+    # The record gates again from disk, MX libraries included.
+    record = json.loads((Path(result["out_dir"]) / "zero-shot-job.json").read_text())
+    libraries, scope, out_dir, _ = coverage.load_job(record, Path(result["out_dir"]))
+    assert len(libraries) == 5 and scope == {F8}
+    again = coverage.report("gfx950", rows, libraries, types=scope, out_dir=out_dir, mx_rows=found)
+    assert again["passes"] and again["mx"]["covered"] == [mx.case_id(served)]
+    # Without its MX library the same job is incomplete.
+    seen.clear()
+    monkeypatch.setattr(coverage, "_MX", {"gfx950": {F8: ([], {})}})
+    plain = driver.build_all("gfx950", tmp_path / "plain", types=[F8], progress=lambda _m: None)
+    assert plain["mx_libraries"] == [] and plain["verdict"]["status"] == "complete"
+    gate = coverage.report(
+        "gfx950", rows, plain["libraries"], types=[F8], out_dir=plain["out_dir"], mx_rows=found
+    )
+    assert not gate["passes"] and gate["reasons"] == [f"uncovered: MX {mx.case_id(served)}"]
