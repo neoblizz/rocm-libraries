@@ -256,6 +256,10 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
         arguments = written
         for placeholder, value in values.items():
             arguments = arguments.replace(placeholder, value)
+        if name == "evaluation plan":
+            # The runbook plans with the default methodology, which is for hipblaslt-bench. The
+            # fake job has a fake bench: its methodology replaces the default, as step 9 says.
+            arguments += f" --methodology {values['methodology.json']}"
         assert not re.search(r"<[^>]*>", arguments), arguments
         status = entry(module)(shlex.split(arguments))
         printed = capsys.readouterr()
@@ -274,6 +278,7 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
         "coverage",
         "attest",
         "freeze verify",
+        "evaluation methodology",
         "challenge",
         "evaluation plan",
         "evaluation record",

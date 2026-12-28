@@ -236,29 +236,32 @@ here only show the form:
 
 ## Step 9. Draw the challenge set and publish the plan
 
-Both commands run after the server has exited, in the environment of step 4, and refuse a job whose
-freeze does not verify:
+The commands run after the server has exited, in the environment of step 4. The last two refuse a
+job whose freeze does not verify:
 
 ```
+python3 -P -m kintsugi.advisor.zeroshot.evaluation methodology
 python3 -P -m kintsugi.advisor.zeroshot.challenge <out_dir>
-python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> --methodology methodology.json \
+python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> \
     --bench-help bench-help.txt --gates bar.json --dataset <dataset>
 ```
 
+- `evaluation methodology` prints the methodology a plan will use and where each entry comes from.
+  Without an option that is the default methodology ([design §7][d-7]). `--overrides` with a file changes
+  single entries of it (such as `{"settings": {"icache_flush": {"value": true}}}`) and
+  `--methodology` with a file replaces it; give `evaluation plan` the same option, and the plan
+  records which one it used.
 - `challenge` draws the challenge set of this freeze, once, into `<out_dir>/evaluation/challenge/`,
   and prints its manifest. The seed is a hash of the architecture and of the digest of the frozen
   library list, and the fresh draws leave out every size a search of the job gave its scorer. It
   refuses a library whose synthesis sizes are not in the freeze and caps that would leave a library
   without a fresh case; run again, it checks the stored set and never redraws it.
 - `evaluation plan` derives the timing cases from `coverage.covered` (conjugate layouts included)
-  and the frozen kernels, with the commands of the methodology you supply (`methodology.json`, a
-  `kintsugi.eval-methodology/1` document): Kintsugi has no bench flags of its own. The methodology
-  maps each problem to the bench's type and transpose flags, and every template must bind what its
-  step is about. Library paths in the commands are relative to the job directory.
-- The methodology gives a command template for each step (`timing`, `library_load_proof`) and a
-  value for each setting (`initialization`, `cache_flush`, `warmup_iterations`, `cold_iterations`,
-  `iteration_rule`, `uid_capture`), each with its `source` and a `status` of `documented`,
-  `owner-instruction` or `inferred`.
+  and the frozen kernels, with the commands of the methodology. The methodology maps each problem
+  to the bench's type and transpose flags, and every template must bind what its step is about.
+  Library paths in the commands are relative to the job directory: each side's command names that
+  side's directory (the `library_dirs` setting), so override the two paths before planning if the
+  defaults do not suit the run.
 - `bench-help.txt` is the `--help` output of the bench that will run. With it, every flag of the
   methodology is checked against that bench. Without it the plan records `flags_validated: false`,
   and the promotion check's `flags` gate stays unavailable.
@@ -268,13 +271,16 @@ python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> --methodology 
   whether the session guard and every worker guard refused it; none of its cases is planned or
   checked. A server cannot register it, because it never reads a path it is denied.
 - **The plan is published once.** `<out_dir>/evaluation/plan.json` is never replaced and a second
-  `plan` command is refused, so the methodology, the help capture, the bar and the dataset all go
-  into this one command.
+  `plan` command is refused, so the methodology options, the help capture, the bar and the dataset
+  all go into this one command.
 - The command prints `plan_sha256` and its value. Save it outside the job directory: it is the
   receipt of what was pre-registered, and steps 10 and 11 need it.
-- An incomplete freeze (step 7 prints its verdict) gets only a `diagnostic` plan, and only when
-  `--acknowledge` gives the JSON list of the verdict's reasons, verbatim. Nothing in such a job is
-  promotable.
+- The command prints a `diagnostic:` line for each reason the plan is only diagnostic. An
+  incomplete freeze (step 7 prints its verdict) is one, and is planned only when `--acknowledge`
+  gives the JSON list of the verdict's reasons, verbatim. A run-time condition the libraries
+  admit and the methodology does not state is another: the default methodology states none yet,
+  so a plan made from it alone is diagnostic until an override or a replacement states them (the
+  README's "Evaluation methodology" section). Nothing in a diagnostic plan is promotable.
 
 ---
 
@@ -284,16 +290,17 @@ Kintsugi runs no GPU job. The plan lists what to run: `steps.timing` (one entry 
 and `steps.library_load_proof`.
 
 - Build the two sides from the same source. For the zero-shot side replace only the logic files
-  of the frozen libraries, in every CU and chip-ID directory of the arch.
-- Run each entry's `options` as the plan gives them, from the job directory, with the side's
-  library directory in place of `{library_dir}`. Capture the UID of the kernel each zero-shot case
-  launched (the plan's `uid_capture`), and run the load-proof command to record the sha256 of the
-  libraries that were loaded.
+  of the frozen libraries, in every CU and chip-ID directory of the arch. Stage each side's built
+  library at the directory the plan names for it.
+- Run each entry's `options` as the plan gives them, from the job directory. Capture the UID of
+  the kernel each case launched, on both sides (the plan's `uid_capture`), and collect what the
+  plan's `library_load_proof.evidence` asks of each side to record the sha256 of the libraries
+  that were loaded.
 - Write the results as `.json` files in one directory, each holding an array of rows: at most 512
   files and 64 MiB in total are read, so batch the rows (one file per row exceeds the limit on a
-  full plan). Every row carries the entry's `id`, the `freeze_digest` and the `plan_sha256`. A timing row adds the
-  entry's `options` unchanged, `time_us` and, on the zero-shot side, `solution_uid`. The load-proof
-  row adds `loaded_sha256`, the list of digests.
+  full plan). Every row carries the entry's `id`, the `freeze_digest` and the `plan_sha256`. A
+  timing row adds the entry's `options` unchanged, `time_us` and `solution_uid`. The load-proof row
+  adds `loaded_sha256`, the list of digests.
 - The plan holds no correctness test, and no row carries a pass or fail verdict of a kernel.
 
 ---
@@ -334,3 +341,4 @@ space CLI (`python -m tensilelite.Kintsugi.space …`) and `KINTSUGI_UPDATE_GOLD
 [d-1.1]: KINTSUGI_ZERO_SHOT.md#11-goal
 [d-1.4]: KINTSUGI_ZERO_SHOT.md#14-what-accepted-does-and-does-not-mean
 [d-3.11]: KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze
+[d-7]: KINTSUGI_ZERO_SHOT.md#7-the-default-evaluation-methodology

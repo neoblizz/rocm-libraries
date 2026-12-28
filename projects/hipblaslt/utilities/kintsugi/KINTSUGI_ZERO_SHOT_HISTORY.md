@@ -105,7 +105,7 @@ also predates the job gate and did not call `kintsugi_type_coverage`.
 | M4 | Hole loop dropped focused elites, double counted, stopped at a limit | Fixed: joint dedupe, elites merged, two-flat-rounds stop, "resource cutoff" label |
 | M5 | fp32 TT band search described wrongly; 24-band bound | Disclosed: fp32 TT **did** use 2 bands ([design §3.7][d-3.7]); the 24-band local cap remains |
 | M6 | Changed comparison set hid an int8 regression | Fixed: joined comparisons only |
-| M7 | Prescribed scorer could not run the feature | Fixed: `RANK_PARITY` and `rank_order` required. (The capability field meant to report this is not exposed; [design §7.2][d-7.2]) |
+| M7 | Prescribed scorer could not run the feature | Fixed: `RANK_PARITY` and `rank_order` required. (The capability field meant to report this is not exposed; [design §8.2][d-8.2]) |
 | M8 | Node-local staging during the GPU build | Disclosed; digests logged; owner sign-off needed |
 | M9 | GPU tests covered a hole sample and 9/36 libraries | Fixed for runs 7 and 8: all 36 pairs |
 | N1, N2, N4 | Greedy/CVaR wording, MILP dual bound, analysis completeness | Fixed |
@@ -123,7 +123,7 @@ scopes. All are resolved in `0600323`.
 Every GPU step runs **after** the freeze. The libraries are copied, never edited, and no result returns to
 the run that produced it. For the runs reported in this section (through run 8 and the product-set evaluation) none of this was
 in the MCP or the committed package; it was scripts plus a runbook. The planning and checking steps are
-now tools ([design §6][d-6], [design §7.2][d-7.2]); [the runbook][runbook] gives the current procedure. The GPU runs themselves stay outside the MCP.
+now tools ([design §6][d-6], [design §8.2][d-8.2]); [the runbook][runbook] gives the current procedure. The GPU runs themselves stay outside the MCP.
 Those runs also ran the bench's strict verify, and this section reports what they found. The current
 procedure plans no correctness test ([runbook, step 9][r-step9]).
 
@@ -421,8 +421,8 @@ baselines.
 7. **`kintsugi_challenge_sizes`:** done. Recording the adversarial samples so that they can be excluded
    too is left to the shape-domain work.
 8. **Post-hoc evaluation:** plan, receipt, stored ingests and re-derived results done, CPU only. The
-   GPU run itself stays outside. A default methodology shipped with the MCP is separate, later work;
-   until then every plan needs a supplied one.
+   GPU run itself stays outside. The default methodology, its overrides and its record in the plan
+   and the results are done ([design §7][d-7]).
 9. **Always-on settings** ([design §6.1][d-6.1]): implemented in `8340e7b`. A GPU build and timing run with a pin and
    attached patterns, and a re-run of the omitted-settings regression, remain (GPU).
 10. **Statistics:** done (final test sample, dense/local holes, missing scores).
@@ -491,7 +491,8 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
 [d-4.3]: KINTSUGI_ZERO_SHOT.md#43-what-holds-and-what-does-not
 [d-6]: KINTSUGI_ZERO_SHOT.md#6-enforced-by-codemcp-versus-prompt-or-runbook
 [d-6.1]: KINTSUGI_ZERO_SHOT.md#61-always-on-settings
-[d-7.2]: KINTSUGI_ZERO_SHOT.md#72-tools
+[d-7]: KINTSUGI_ZERO_SHOT.md#7-the-default-evaluation-methodology
+[d-8.2]: KINTSUGI_ZERO_SHOT.md#82-tools
 [r-step8]: KINTSUGI_ZERO_SHOT_RUNBOOK.md#step-8-write-the-promotion-bar-before-any-gpu-job
 [r-step9]: KINTSUGI_ZERO_SHOT_RUNBOOK.md#step-9-draw-the-challenge-set-and-publish-the-plan
 [runbook]: KINTSUGI_ZERO_SHOT_RUNBOOK.md

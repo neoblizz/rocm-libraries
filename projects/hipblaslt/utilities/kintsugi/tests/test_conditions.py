@@ -195,7 +195,9 @@ def test_the_client_options_carry_their_defaults_and_kinds():
         options["batch_count"]["default"] == 1 and options["activation_type"]["default"] == "none"
     )
     assert options["c_equal_d"] == dict(options["c_equal_d"], flag=True, default=False)
-    assert options["any_stride"]["flag"] is False and options["any_stride"]["default"] is False
+    # A value<bool> option is a switch too: the client's parser sets it without an argument.
+    assert options["any_stride"]["flag"] is True and options["any_stride"]["default"] is False
+    assert options["flush"]["flag"] is True and options["print_kernel_info"]["flag"] is True
     assert options["lda"]["default"] is None and options["workspace"]["default"] is None
     assert conditions._codes("batch_mode") == {0: "strided", 1: "general"}
     assert conditions._codes("scaleA")[1] == "scalar" and conditions._codes("scaleA")[2] == "vector"
