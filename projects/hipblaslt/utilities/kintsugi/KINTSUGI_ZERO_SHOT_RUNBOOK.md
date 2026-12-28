@@ -49,14 +49,15 @@ capability fields and `coverage.covered` below instead.
 
 ## Step 1. Per-arch code, committed before the run
 
-- An entry for the arch in the internal `runtime_profile()` and `make_runtime_config()` helpers of
-  `shared/origami/edit_delta/bindings.cpp` (device properties: CUs, LDS, L2, clocks). Without it the arch
-  gets Origami's nominal profile (gfx942, gfx950) or is unsupported, and has **no runtime parity**. The
-  capability probe passes either way, so this has to be checked by hand.
-- Origami's arch constants and matrix-instruction latency table.
-- `HARDWARE` and `ORIGAMI_HARDWARE` entries in `advisor/models.py`.
-- `test_python_runtime_order_matches_origami_rank_configs` and the occupancy-tie test run for every
-  entry of `ORIGAMI_HARDWARE`, so the new arch is covered once it is listed there.
+- Origami's arch constants and matrix-instruction latency table. No architecture is listed in the
+  binding or in Python: the profile follows from Origami and a device record.
+- A device record of the target, kind `properties`, with the fields HIP reports on it ([design §3.5][d-3.5]). Pass it
+  with `KINTSUGI_DEVICE_PROPERTIES`, or add it to `shared/origami/edit_delta/devices.json` and rebuild.
+  With a nominal record, or none, there is **no runtime parity**: `runtime_profile.status` reads
+  `nominal` or `unknown`, and the promotion check then needs a passing parity replay.
+- If the handle's summation-order default changes for the arch, the record's `uniformSummationOrder`
+  (a test holds the reference records to the handle's rule).
+- Nothing per arch in the tests: the parity and profile tests walk the architectures the scorer names.
 - Arch-specific items to check: wave64; MFMA shapes per type; FNUZ fp8 on gfx942; XCD count and
   `WorkGroupMappingXCC`; LDS rate (`LDS_BYTES_PER_CLOCK`); fp32/fp64 becoming MI and Origami-scoreable;
   chip-ID predicates (gfx950); the logic directory layout.
@@ -68,7 +69,7 @@ capability fields and `coverage.covered` below instead.
 Configure `shared/origami` with CMake and
 `-DORIGAMI_BUILD_EDIT_DELTA_CLI=ON`. Point `KINTSUGI_SCORER` at the `origami-score` executable;
 `native_module` loads the first sorted `_origami_edit_delta*.so` beside it and refuses one older than
-`RANK_PARITY = 2`.
+`RANK_PARITY = 4`.
 
 ---
 
@@ -125,7 +126,8 @@ The exchange is newline-delimited JSON-RPC:
 → {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"kintsugi_capabilities","arguments":{"arch":"ARCH"}}}
    check: library_free == true, modes.library.available == true,
           modes.library.zero_shot_native["ARCH"].available == true (its runtime_profile.status
-          is "reported" or "unknown"; unknown needs a passing parity replay before promotion)
+          is "reported", "nominal" or "unknown"; all but "reported" need a passing parity replay
+          before promotion)
 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kintsugi_parse_request","arguments":{"description":"<the request, with ARCH>"}}}
    check: ready == true, source == "zero-shot", data_types, coverage.passes, effective_request
 → {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"kintsugi_build_library","arguments":{"description":"<the same text>","wait_seconds":30},"_meta":{"progressToken":"build"}}}
@@ -194,6 +196,7 @@ Then:
   which the promotion check reviews again. The worker audits
   are checked by the build (a bad one withdraws every library) and again by the freeze; the server
   audit `library-free-audit.json` closes with the session, and each job records its violation count.
+  That audit and that count include the processes a discovery probed in.
 - A failed gate is frozen with its incomplete verdict, or the job is rebuilt.
 
 ---
@@ -349,4 +352,5 @@ space CLI (`python -m tensilelite.Kintsugi.space …`) and `KINTSUGI_UPDATE_GOLD
 [d-1.1]: KINTSUGI_ZERO_SHOT.md#11-goal
 [d-1.4]: KINTSUGI_ZERO_SHOT.md#14-what-accepted-does-and-does-not-mean
 [d-3.11]: KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze
+[d-3.5]: KINTSUGI_ZERO_SHOT.md#35-scoring-origami-roofline-and-runtime-dispatch
 [d-7]: KINTSUGI_ZERO_SHOT.md#7-the-default-evaluation-methodology

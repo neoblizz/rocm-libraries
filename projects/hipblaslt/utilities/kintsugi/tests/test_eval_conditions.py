@@ -601,8 +601,23 @@ def test_predict_admits_a_stated_request_and_marks_what_it_cannot_decide(tmp_pat
     class Scorer:
         compute_units = 96
 
-        def __init__(self, arch, problem):
-            pass
+        def __init__(self, arch, problem, snapshot=None):
+            self.problem = problem
+
+        def admits(self, solutions, shapes):
+            """The size and request predicates, as the scorer's filter applies them."""
+            import numpy
+
+            kinds = models.Types.of(self.problem)
+            return numpy.array(
+                [
+                    [
+                        models.not_applicable(s, shape, kinds, self.problem) is None
+                        for shape in shapes
+                    ]
+                    for s in solutions
+                ]
+            )
 
         def native_order(self, solutions, size):
             ranked.append(size)

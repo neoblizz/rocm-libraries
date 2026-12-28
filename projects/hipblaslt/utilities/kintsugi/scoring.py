@@ -179,7 +179,8 @@ def _validate_response(result, plan):
 
     hardware = result["provenance"]["hardware"]
     if hardware.get("supported") is False:
-        return f"The scorer has no hardware model for {plan['arch']}"
+        why = hardware.get("detail")
+        return f"The scorer has no hardware model for {plan['arch']}" + (f": {why}" if why else "")
     expected = plan["compute_units"]
     modeled = hardware.get("N_CU")
     if expected is not None and (type(modeled) is not int or modeled <= 0 or modeled != expected):

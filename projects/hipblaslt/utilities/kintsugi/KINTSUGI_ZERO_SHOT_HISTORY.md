@@ -170,8 +170,8 @@ procedure plans no correctness test ([runbook, step 9][r-step9]).
    no-solution are reported separately.
 6. **Aggregates.** Each (type, layout, M, N, K) case has equal weight; per type and pooled, the geomean
    `exp(mean(log ratio))`. Cross-run comparisons are **only joined** on identical cases (finding M6).
-7. **Dispatch parity:** replay `runtime_pick` on the CPU and compare with the launched UIDs ([design §3.5][d-3.5]).
-   The current check replays `rank_configs`' own order instead ([design §6][d-6]).
+7. **Dispatch parity:** replay the runtime's pick (`rank_configs`' own order, [design §6][d-6]) on the CPU and compare
+   with the launched UIDs ([design §3.5][d-3.5]).
 
 **Hardware.** Run 8 ran on historical gfx1201 nodes. The first-repetition device names across the 36
 pairs were 3 R9700, 3 RX 9070 XT and 30 generic "AMD Radeon Graphics"; the run did not restrict itself to
@@ -414,9 +414,9 @@ baselines.
    `eligible_for_promotion` is not set by synthesis; `kintsugi_promotion_check` answers it.
 2. **Reject what the build ignores, echo the effective request:** done (N3), including durations, caps
    and batch counts in any wording, and the effective request sealed in the frozen record.
-3. **Scorer check:** done in Python (`zero_shot_native`, `runtime_profile`). A native
-   `runtime_profile_source` binding needs a scorer rebuild: deferred, so every profile reads `unknown`
-   and the promotion check needs a passing parity replay instead.
+3. **Scorer check:** done (`zero_shot_native`, `runtime_profile`). The native `runtime_profile_source`
+   reports the record, its kind and the Origami factory; only a `properties` record reads `reported`,
+   so a nominal profile still needs a passing parity replay in the promotion check.
 4. **Freeze record and check:** done (automatic freeze, `kintsugi_freeze_check`). An incomplete job is
    frozen with its verdict; the evaluation plan then needs its reasons acknowledged.
 5. **Certificate targets as fixed defaults in the record:** done (`provenance.certificate_targets`).

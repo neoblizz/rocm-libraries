@@ -46,6 +46,8 @@ def edit(parameter, direction, **changes):
 
 
 class ScoreContract(unittest.TestCase):
+    module = None
+
     def setUp(self):
         self.document = {
             "schema": "optgraph.edits/1",
@@ -163,6 +165,166 @@ class ScoreContract(unittest.TestCase):
         self.assertGreater(profile["formocast"]["math_frequency"], 0)
         self.document["source"]["tensilelite_git"] = "not-a-commit"
         self.invoke(expected=2)
+
+    def native(self):
+        """The scorer's native module, from beside the executable."""
+        import importlib.machinery
+        import importlib.util
+
+        if ScoreContract.module is not None:
+            return ScoreContract.module
+        (path,) = sorted(Path(self.scorer).resolve().parent.glob("_origami_edit_delta*.so"))
+        loader = importlib.machinery.ExtensionFileLoader("_origami_edit_delta", str(path))
+        spec = importlib.util.spec_from_file_location(
+            "_origami_edit_delta", str(path), loader=loader
+        )
+        module = importlib.util.module_from_spec(spec)
+        loader.exec_module(module)
+        ScoreContract.module = module  # the module registers its types once per process
+        return module
+
+    def test_profiles_come_from_device_records(self):
+        native = self.native()
+        names = list(native.architectures())
+        header = (Path(__file__).resolve().parents[1] / "include/origami/hardware.hpp").read_text()
+        body = header[header.index("enum class architecture_t") :]
+        listed = [n.strip() for n in body[body.index("{") + 1 : body.index("}")].split(",")]
+        self.assertEqual(names, [n for n in listed if n and n != "Count"])
+        records = json.loads(
+            (Path(__file__).resolve().parents[1] / "edit_delta/devices.json").read_text()
+        )
+        self.assertEqual([dict(r) for r in native.reference_devices()], records["devices"])
+        shape = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
+        for arch in names:
+            # HIP-style properties build a profile for every architecture Origami names.
+            device = {
+                "kind": "properties",
+                "arch": arch,
+                "multiProcessorCount": 48,
+                "sharedMemPerBlock": 65536,
+                "regsPerBlock": 131072,
+                "l2CacheSize": 4194304,
+                "clockRate": 2400000,
+                "memoryClockRate": 1600000,
+                "numXccs": None,
+                "pciChipId": None,
+                "uniformSummationOrder": 0,
+            }
+            profile = native.profile(arch, device)
+            self.assertIn(profile.hardware["N_CU"], (48, 96), arch)
+            self.assertFalse(profile.uniform_summation_order)  # the record's handle default
+            self.assertEqual((profile.num_cus, profile.stream_k_scheduling_mode), (0, 0))
+            self.assertFalse(profile.contention_unknown)
+            profile = native.profile(arch, device, {"uniform_summation_order": True})
+            self.assertTrue(profile.uniform_summation_order)
+            source = native.runtime_profile_source(arch, device)
+            self.assertTrue(source["exact"] and not source["reference"], arch)
+            table = native.instructions(arch, device)
+            self.assertTrue(table, arch)
+            name, entry = next((n, e) for n, e in table.items() if e["id"] is not None)
+            m, n, k, _ = entry["instructions"][0]
+            # A kernel as the host's loader holds its size mapping.
+            kernel = {
+                "macroTile": [m, n, 1],
+                "depthU": k * max(1, 32 // k),
+                "matrixInstruction": [m, n, k, 1],
+                "workGroup": [profile.hardware["wavefront_size"], 1, 1],
+                "customMainLoopScheduling": 0,
+                "CUOccupancy": 1,
+                "workGroupMapping": 1,
+                "workGroupMappingXCC": 1,
+                "workGroupMappingXCCGroup": -1,
+                "nonTemporalA": 0,
+                "nonTemporalB": 0,
+                "NonTemporalD": 0,
+                "workspaceSizePerElemC": 0,
+                "globalAccumulation": 0,
+                "globalSplitU": 1,
+                "grvwA": 1,
+                "grvwB": 1,
+                "gwvwD": 1,
+                "VectorWidthA": 1,
+                "VectorWidthB": 1,
+                "LocalSplitU": 1,
+                "DirectToVgprA": False,
+                "DirectToVgprB": False,
+                "DirectToLdsA": False,
+                "DirectToLdsB": False,
+                "WaveGroup": [1, 1],
+                "PrefetchGlobalRead": 2,
+            }
+            kind = dict.fromkeys(("DataType", "DestDataType", "ComputeDataType"), entry["id"])
+            ranked = native.rank_latency(profile, kind, kernel, shape)
+            self.assertEqual((ranked["status"], ranked["mi_known"]), ("ok", True), (arch, name))
+            pair = [kernel, dict(kernel, depthU=4 * k), dict(kernel, BufferLoad=False)]
+            order = [index for index, _ in native.rank_order(profile, kind, pair, shape)]
+            self.assertEqual(sorted(order), [0, 1, 2])
+            # The pick is the first kernel of Origami's order that the caller admits.
+            for admitted in ([True, True, True], [False, True, True], [False, False, False]):
+                expected = next((i for i in order if admitted[i]), -1)
+                picks = native.rank_picks(profile, kind, pair, [shape], [[a] for a in admitted])
+                self.assertEqual(list(picks), [expected], arch)
+            # Under uniform summation order a kernel that splits K without ordering it is out.
+            split = dict(kernel, globalAccumulation=1, globalSplitU=4)
+            refused = native.selection_refusals(profile, kind, [kernel, split], [shape])
+            self.assertEqual([list(row) for row in refused], [[None], ["GlobalAccumulation"]])
+            self.assertIn("GlobalAccumulation", native.selection_tokens())
+            unread = native.rank_latency(profile, kind, {"MacroTile0": m}, shape)
+            self.assertNotEqual(unread["status"], "ok")
+            self.assertIn("macroTile", unread["detail"])
+            # An architecture without a reference record says so, by name.
+            if not any(r["arch"] == arch for r in records["devices"]):
+                with self.assertRaisesRegex(ValueError, f"no device record for {arch}"):
+                    native.hardware_profile(arch)
+                with self.assertRaisesRegex(ValueError, f"no device record for {arch}"):
+                    native.profile(arch)
+        with self.assertRaisesRegex(ValueError, "names no architecture gfxX"):
+            native.profile("gfxX")
+        device["arch"] = names[0]
+        for change, why in (
+            ({"multiProcessorCount": None}, "has no multiProcessorCount"),
+            ({"multiProcessorCount": -1}, "multiProcessorCount is -1"),
+            ({"memoryClockRate": 0}, "memoryClockRate is 0"),
+            ({"numXccs": -1}, "numXccs is -1"),
+            ({"uniformSummationOrder": 2}, "uniformSummationOrder is 2"),
+            ({"kind": "nominal", "compute_units": 0}, "compute_units is 0"),
+            ({"kind": "tuned"}, "unknown device record kind tuned"),
+            ({"arch": "other"}, "is of other"),
+            ({"kind": None}, "has no kind"),
+        ):
+            broken = {
+                k: v
+                for k, v in (device | change).items()
+                if v is not None or k in ("numXccs", "pciChipId")
+            }
+            with self.assertRaisesRegex(ValueError, why):
+                native.profile(names[0], broken)
+        for key in ("numXccs", "pciChipId"):
+            with self.assertRaisesRegex(ValueError, f"does not state {key}"):
+                native.profile(names[0], {k: v for k, v in device.items() if k != key})
+        for policy in ({"stagger": 1}, {"num_cus": -1}, {"stream_k_scheduling_mode": 3}):
+            with self.assertRaisesRegex(ValueError, "invalid ranking policy"):
+                native.profile(names[0], device, policy)
+
+    def test_an_architecture_without_a_record_is_reported_with_its_reason(self):
+        native = self.native()
+        named = {record["arch"] for record in native.reference_devices()}
+        arch = next(name for name in native.architectures() if name not in named)
+        logic = yaml.safe_load((FIXTURES / "edit_delta.yaml").read_bytes())
+        logic["ArchitectureName"] = arch
+        self.document["arch"] = arch
+        source = self.document["source"]
+        data = encoded(logic)
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / source["logic_file"]).write_bytes(data)
+            source["logic_sha256"] = hashlib.sha256(data).hexdigest()
+            result = json.loads(self.invoke(root=root))
+        hardware = result["provenance"]["hardware"]
+        self.assertEqual((hardware["arch"], hardware["supported"]), (arch, False))
+        self.assertIn(f"no device record for {arch}", hardware["detail"])
+        for row in result["scores"]:
+            self.assertEqual(row["status"], "unsupported")
+            self.assertIn("unsupported hardware profile", row["detail"])
 
     def test_refusals_are_per_edit(self):
         for invalid in (

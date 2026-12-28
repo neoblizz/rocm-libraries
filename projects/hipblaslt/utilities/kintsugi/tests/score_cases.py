@@ -56,6 +56,14 @@ class StubScorer:
                     out[row, column] = (tile + 1) * 0.37 + shape["m"] / (shape["k"] + tile)
         return out, reasons
 
+    def picks(self, solutions, shapes, admitted, members=None):
+        """A stand-in for the runtime's pick: the admitted member of the largest tile."""
+        members = range(len(solutions)) if members is None else list(members)
+        order = sorted(members, key=lambda row: (-solutions[row]["Tile"], row))
+        return np.array(
+            [next((row for row in order if admitted[row][x]), -1) for x in range(len(shapes))]
+        )
+
 
 class ElsewhereScorer(StubScorer):
     """A scorer that a helper process loads from another module file than its library does."""
@@ -76,6 +84,7 @@ class StubSynthesis(synth.Synthesis):
         self.types = self.device = self.roofline = None
         self.launch = {"kernel_sizes": {"refused": 0, "launch_refused": 0}}
         self.scorer = scorer(self.arch, self.logic_type)
+        self.scorer.undecided = {}
         self.refusals = {"refused before scoring": 2}
         self.observed = {}
         self.helpers = pool
@@ -92,7 +101,7 @@ class StubSynthesis(synth.Synthesis):
         ideal = np.array([s["ideal_us"] for s in shapes])
         utility = np.where(launchable & np.isfinite(latency), ideal[None, :] / latency, 0.0)
         assert admitted.shape == shape
-        return (latency, admitted, utility, launchable), (reasons, launched)
+        return (latency, admitted, utility, launchable), (reasons, launched, {})
 
 
 class KeepingSynthesis(StubSynthesis):

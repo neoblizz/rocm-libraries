@@ -107,7 +107,9 @@ revision and the requested backends. `origami_source_hash` is the native
 latency-model source stamp, also computed in CLI builds without OLC.
 `scorer_source_hash` separately covers the edit API, adapter and binding.
 `hardware` records the offline profile, including CU count, clock in GHz
-and byte capacities, and the simulator's own constants under `formocast`.
+and byte capacities, the device record it was built from under `device`, and
+the simulator's own constants under `formocast` (null for an architecture
+Formocast does not simulate).
 No local paths, execution timestamps or device discovery enter these fields.
 
 The edit document is not a kernel recipe. `source.logic_file` must point
@@ -129,7 +131,25 @@ name and exact row. The scorer reports this in `detail` rather than
 claiming to verify a generated kernel name. It reads dictionary or list
 logic for dense grid GEMMs, using only stored launch fields and file
 defaults. Sparse, grouped and fused all-to-all problems are unsupported.
-Offline profiles cover gfx942, gfx950 and gfx1201. Mixed
+An offline profile is Origami's hardware table for the architecture, built by
+`hardware_t::get_hardware_for_properties` from a device record of kind
+`properties` (the `hipDeviceProp_t` fields the runtime reads, with `numXccs`
+and `pciChipId` stated as a number or `null`) or by
+`hardware_t::get_hardware_for_arch` from one of kind `nominal`. Either kind
+states `uniformSummationOrder`, the default a hipBLASLt handle has on that
+device. A record with a missing, non-positive or out-of-range value is
+refused with the field named. The module takes a record for any architecture
+Origami names (`architectures()`, `profile(arch, device, policy)`); the
+reference records of `edit_delta/devices.json` serve a caller that names only
+the architecture, and an architecture without one is reported with that
+reason. `rank_latency`, `rank_order` and `rank_picks` rank kernels given as
+the host's loader holds them (the serialized size-mapping names) on a profile
+and its launch policy (`uniform_summation_order`, `num_cus`,
+`stream_k_scheduling_mode`); `rank_picks` returns, per problem, the first
+kernel of `origami::rank_configs`' order that the caller admits.
+`selection_refusals` names, per kernel and problem, the reason the host's
+uniform-summation-order filter would drop the kernel, from Origami's launch
+model; a name that starts with `?` needs a value only the host has. Mixed
 FP8/BF8 types are split into operand types before scoring. Unknown
 occupancy uses the host's floor of one. For YAML without assembly-derived
 loop clocks, the simulator input uses `gemm::compute_mt_compute_latency`;

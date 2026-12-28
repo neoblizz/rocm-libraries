@@ -264,15 +264,18 @@ def test_capabilities_probe_every_modelled_arch_without_a_default(tmp_path, monk
     from kintsugi.advisor.zeroshot import scoring
 
     seen = []
+    named = ["gfx942", "gfxA", "gfxB"]  # what the scorer says Origami names
 
     def probe(executable=None, *, arch):
         seen.append(arch)
         return fakes.probe(arch != "gfx942")(executable, arch=arch)
 
     monkeypatch.setattr(scoring, "probe_native", probe)
+    monkeypatch.setattr(scoring, "architectures", lambda executable=None: list(named))
     server = Server(tmp_path, library_free=True)
     every = server.handlers.call("kintsugi_capabilities", {})["modes"]["library"]
-    assert sorted(every["zero_shot_native"]) == sorted(models.ORIGAMI_HARDWARE) == sorted(seen)
+    assert sorted(every["zero_shot_native"]) == sorted(named) == sorted(seen)
+    assert not hasattr(models, "ORIGAMI_HARDWARE")  # no list of architectures in Python
     seen.clear()
     one = server.handlers.call("kintsugi_capabilities", {"arch": "gfx942"})["modes"]["library"]
     assert seen == ["gfx942"] and not one["available"]

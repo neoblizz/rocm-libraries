@@ -54,6 +54,27 @@ def _identifier(message):
     return value if isinstance(value, str) or type(value) is int else None
 
 
+def _is_poll(message):
+    """Whether a tools/call polls a job without waiting. Such a call is answered by the reader,
+    not by a worker, so a job's status stays available while every worker is busy (a long
+    call, or callers waiting for one discovery)."""
+    params = message.get("params")
+    if not isinstance(params, dict) or params.get("name") != "kintsugi_job":
+        return False
+    arguments = params.get("arguments")
+    return not (isinstance(arguments, dict) and arguments.get("wait_seconds"))
+
+
+def _blocks(message):
+    """Whether a message is a tools/call that may take long: any but a poll that does not wait."""
+    return (
+        isinstance(message, dict)
+        and message.get("method") == "tools/call"
+        and "id" in message
+        and not _is_poll(message)
+    )
+
+
 class Server:
     """One client session: protocol state, the tool handlers and their jobs."""
 
@@ -158,9 +179,12 @@ class Server:
         except (ValueError, SchemaError, UnicodeError, RecursionError):
             return [_error(None, PARSE_ERROR, "Parse error")]
         if isinstance(message, list):
+            if self.version in BATCH_VERSIONS and any(_blocks(item) for item in message):
+                # One reply for the batch, as inline, but the reader goes on meanwhile.
+                return [lambda: [self.send(reply) for reply in self._batch(message)]]
             return self._batch(message)
         if isinstance(message, dict) and message.get("method") == "tools/call" and "id" in message:
-            if self._ready(message) is None:
+            if self._ready(message) is None and not _is_poll(message):
                 return [lambda: self._reply(message)]
         reply = self.handle(message)
         return [] if reply is None else [reply]

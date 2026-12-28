@@ -468,8 +468,10 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 - **Backends.** `roofline` is the advisor's own first-order model (tile and wave quantization,
   loop iterations against matrix peak and an assumed L2 bandwidth, and the HBM bound) for gfx942,
   gfx950, gfx90a, gfx1100 and gfx1201; it ranks and is unvalidated. `origami-analytical` and
-  `formocast` run Origami through `origami-score`, which models gfx942 (304 CUs), gfx950 (256)
-  and gfx1201 (64); the roofline shortlists 16 kernels per size for them to score, and neither
+  `formocast` run Origami through `origami-score`, which builds a profile for any architecture
+  Origami names from a device record and has reference records for some (`models.origami_hardware`
+  lists them with their CU counts and whether Formocast has constants for them; `formocast` is
+  offered only where it has); the roofline shortlists 16 kernels per size for them to score, and neither
   scores Stream-K kernels. `auto`, the default, is `origami-analytical` when `origami-score` is
   installed and models the device (architecture and CU count), else `roofline`. A named Origami
   backend that cannot run for the device is an error that says why, never a fallback. `gpu`
@@ -541,7 +543,9 @@ Each tool's inputs, and what it returns or refuses on a library-free server, are
 
 A job-starting tool and `kintsugi_job` return a job record: its ID, state, progress and, once the
 job has finished, its `result`. A job-starting tool waits up to `wait_seconds` (default: the
-server's `--wait`, 50) for that; `kintsugi_job` waits 0 seconds unless asked. Arguments are
+server's `--wait`, 50) for that; `kintsugi_job` waits 0 seconds unless asked, and such a poll is
+answered even while every call thread is busy (callers waiting for one discovery, say) or a batch
+holds a long call. Arguments are
 checked against each tool's schema before anything runs. Files go under the work directory, one
 directory per job, unless `output_dir` names a new or empty directory inside it. A ranking and a
 completed advisor result are `kintsugi.advisor/1` documents that name their `backend` and their
@@ -852,6 +856,7 @@ Exit codes describe the stage, not individual edits.
 | Variable | Effect |
 | --- | --- |
 | `KINTSUGI_SCORER` | The `origami-score` executable (default: `origami-score` on `PATH`) |
+| `KINTSUGI_DEVICE_PROPERTIES` | A JSON file of device records for the zero-shot scorer (exactly one for the target architecture), in place of the scorer's reference record |
 | `KINTSUGI_OPERAND_BUDGET_BYTES` | Device memory, in bytes, that the operands of a zero-shot size may use. Required while the scorer reports no device memory |
 | `KINTSUGI_LOGIC_ROOT` | The MCP server's logic tree when `--logic-root` is not given (default: this checkout's) |
 | `KINTSUGI_BENCH` | The MCP server's `hipblaslt-bench` when `--bench` is not given (default: on `PATH`) |

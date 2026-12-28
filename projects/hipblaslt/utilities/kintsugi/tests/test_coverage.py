@@ -110,6 +110,7 @@ ARCH_NEUTRAL = (
     "always_on",
     "budget",
     "coverage",
+    "discovery",
     "driver",
     "genes",
     "guard",
@@ -515,13 +516,16 @@ def test_gfx950_mx_variants_are_legal_and_scoped():
 
 @needs_generator
 @needs_scorer
-def test_gfx942_matrix_takes_fnuz_fp8_and_reports_its_gaps():
+def test_gfx942_matrix_takes_fnuz_fp8_and_serves_tf32():
     verdicts = _verdicts("gfx942")
     for label in ("f8n->bf16/f32", "f8nxb8n->f16/f32", "i8->i32/i32", "f32->f32/f32"):
         assert verdicts[label]["status"] == "served", verdicts[label]
     assert verdicts["f32->f32/f32"]["seeding"]["mode"] == "mi"  # MFMA, not gfx1201's MAC
     assert "FNUZ, not OCP" in verdicts["f8->bf16/f32"]["reason"]
-    # XF32 MFMA assembles but Origami does not model it: legal and unserved fails the gate
-    assert verdicts["f32->f32/xf32"]["status"] == "gap"
+    # TF32 is served by the XF32 MFMA Origami's table lists (32x32x4 or 16x16x8), which the
+    # assembler accepts; a shape the table does not list is never taken.
+    tf32 = verdicts["f32->f32/xf32"]
+    assert tf32["status"] == "served" and tf32["origami_scoreable"], tf32
+    assert tf32["seeding"]["matrix_instruction"][:3] in ([32, 32, 4], [16, 16, 8])
     report = coverage.report("gfx942")
-    assert not report["passes"] and "gap: f32->f32/xf32" in " ".join(report["reasons"])
+    assert report["passes"] and not report["gaps"], report["reasons"]
