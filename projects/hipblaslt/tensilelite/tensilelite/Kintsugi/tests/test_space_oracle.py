@@ -28,7 +28,7 @@ from ..space.schema import (
     value_key,
     witness_rows,
 )
-from ..structure import _Incumbent, _Library, stored_solutions
+from ..structure import Incumbent, Library, stored_solutions
 from .space_cases import FIXTURES, HHS, SHIPPED_SAMPLES, golden, shipped
 
 ARCHITECTURES = ("gfx942", "gfx950", "gfx1201")
@@ -42,11 +42,11 @@ STALE = (
 HANDWRITTEN = "Handwritten kernels bypass assignDerivedParameters"
 
 
-def incumbent_of(path: Path, slot: int = 0) -> _Incumbent:
+def incumbent_of(path: Path, slot: int = 0) -> Incumbent:
     logic, _, _ = _load_with_metadata(path)
     entries, defaults, _ = stored_solutions(path)
-    library = _Library(path, logic.solutions)
-    return _Incumbent(library, logic.solutions[slot], slot, entries[slot], defaults)
+    library = Library(path, logic.solutions)
+    return Incumbent(library, logic.solutions[slot], slot, entries[slot], defaults)
 
 
 def ask(incumbent, edits: dict) -> dict:
@@ -405,12 +405,12 @@ def test_a_request_of_the_wrong_type_is_never_certified(incumbent, edit):
 
 
 def test_a_pin_is_kept_only_with_typed_equality():
-    from ..structure import _same
+    from ..structure import same
 
-    assert _same(1, 1) and _same([2, 8], (2, 8)) and _same({"a": [1]}, {"a": [1]})
-    assert not _same(True, 1) and not _same(1, 1.0) and not _same(0, False)
-    assert not _same([1, 2], [True, 2]) and not _same([[1]], [[True]])
-    assert not _same({"a": 1}, {"a": True}) and not _same([1], [1, 1])
+    assert same(1, 1) and same([2, 8], (2, 8)) and same({"a": [1]}, {"a": [1]})
+    assert not same(True, 1) and not same(1, 1.0) and not same(0, False)
+    assert not same([1, 2], [True, 2]) and not same([[1]], [[True]])
+    assert not same({"a": 1}, {"a": True}) and not same([1], [1, 1])
 
 
 def test_a_slice_pins_every_axis_and_keeps_fixed_apart_from_released(incumbent):
@@ -497,11 +497,11 @@ def test_probes_use_the_registry_of_the_kernels_architecture():
     pads = sorted(value for probed, value in probes if probed == "LdsPadA")
     assert state["LdsPadA"] == 16 and pads == [-1, 14, 18, 1024]
     # The planner's value check and neighbours read the same registry.
-    from ..structure import _neighbors, check_value, structural_parameters
+    from ..structure import check_value, neighbors, structural_parameters
 
     check_value("LdsPadA", 1024, "gfx1250")
     with pytest.raises(ValueError, match="not a registered"):
         check_value("LdsPadA", 1024, "gfx942")
     pad = structural_parameters()["LdsPadA"]
-    assert set(_neighbors(pad, 16, "gfx1250")) == {14, 18}
-    assert set(_neighbors(pad, 16, "gfx942")) != {14, 18}
+    assert set(neighbors(pad, 16, "gfx1250")) == {14, 18}
+    assert set(neighbors(pad, 16, "gfx942")) != {14, 18}
