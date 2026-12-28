@@ -120,8 +120,14 @@ def worker(overrides=None, pids=None):
         record.update(overrides.get((label, layout), {}))
         if record.get("logic_file") is None:
             logic.unlink()
-        (logic.parent / f"record_{layout}.json").write_text(json.dumps(record))
-        return record
+        record_path = logic.parent / f"record_{layout}.json"
+        record_path.write_text(json.dumps(record))
+        # As a real worker returns it: the sha256 of each file it wrote, for the parent only.
+        files = [audit, record_path, *([logic] if record.get("logic_file") else [])]
+        written = {
+            path.relative_to(out_dir).as_posix(): provenance.sha256_file(path) for path in files
+        }
+        return dict(record, written=written)
 
     return run
 

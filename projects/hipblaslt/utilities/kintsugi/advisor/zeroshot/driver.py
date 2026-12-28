@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import multiprocessing
 import os
@@ -120,9 +121,16 @@ def _worker(arch, label, layout, out_dir, deny, options):
         "pid": os.getpid(),
     }
     record["log"] = log
-    (directory / f"record_{layout}.json").write_text(
-        json.dumps(record, indent=1, default=str) + "\n"
-    )
+    record_path = directory / f"record_{layout}.json"
+    data = (json.dumps(record, indent=1, default=str) + "\n").encode()
+    record_path.write_bytes(data)
+    # For the parent only, not in the file: the sha256 of each file as this process wrote it.
+    files = {record_path: hashlib.sha256(data).hexdigest(), audit_path: guard.log_sha256}
+    if record.get("logic_file"):
+        files[Path(record["logic_file"])] = (record.get("validation") or {}).get("sha256")
+    record["written"] = {
+        path.relative_to(out_dir).as_posix(): sha256 for path, sha256 in files.items()
+    }
     return record
 
 
@@ -335,6 +343,8 @@ def build_all(
         if row["origami_scoreable"] is not None:
             entry["origami_scoreable"] = row["origami_scoreable"]
     audits = [r.get("library_free_audit") or {} for r in records]
+    # Straight from the workers, never read back from the job directory.
+    written = {name: sha256 for r in records for name, sha256 in (r.get("written") or {}).items()}
     audited = len(audits) == len(tasks) and all(
         a.get("library_free") is True and Path(a.get("file", "")).is_file() for a in audits
     )
@@ -388,6 +398,9 @@ def build_all(
             "audit_dir": str(out_dir / "audit"),
             "session": (attestation or (lambda: attest_module.session(None)))(),
         },
+        # {path in the job: sha256} of every record, audit and published logic file, as its
+        # worker reported writing it; the freeze seals these bytes and no others.
+        "written": written,
         "options": options,
         "always_on": {
             **settings.as_dict(),

@@ -5,7 +5,9 @@
 
 ``freeze`` first reconciles every published library with what its worker validated: the bytes
 on disk have the sha256 the loader accepted, the worker record and its audit exist, and the
-record's kernel list is the file's. It then writes ``libraries.sha256`` (each published logic
+record's kernel list is the file's. Every logic file, worker record and audit must also have
+the sha256 its worker returned to the build (the job's ``written``), so a file edited after its
+worker finished is not sealed. It then writes ``libraries.sha256`` (each published logic
 file), ``freeze.json`` (the list digest, the sha256 of the job record, the per-library records
 and audits, the published libraries with their solution UIDs, provenance, verdict, gate, time)
 and ``FROZEN`` (the sha256 of ``freeze.json``), and makes the frozen files and the library
@@ -123,6 +125,19 @@ def _reconcile(root, row):
     }
 
 
+def _as_written(written, sealing):
+    """FreezeError unless ``sealing`` (``{relative path: sha256}`` of the logic files, worker
+    records and audits about to be frozen) is exactly what the job's workers reported writing."""
+    written = written if isinstance(written, dict) else {}
+    for name in sorted(written.keys() | sealing.keys()):
+        if name not in written:
+            raise FreezeError(f"{name}: no worker of the job reported writing it")
+        if name not in sealing:
+            raise FreezeError(f"{name}: its worker reported writing it, but it is not in the job")
+        if sealing[name] != written[name]:
+            raise FreezeError(f"{name}: not the bytes its worker wrote")
+
+
 def _writable(path):
     return bool(path.stat().st_mode & (stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
 
@@ -137,7 +152,8 @@ def freeze(out_dir, result):
 
     Raises FreezeError, freezing nothing, if the job is already frozen, has no job record, a
     published file is outside the job, missing or not what its worker validated and recorded
-    (``_reconcile``), two rows publish one file, or a logic file is not a published library.
+    (``_reconcile``), two rows publish one file, a logic file is not a published library, or a
+    logic file, worker record or audit is not what ``result["written"]`` holds (``_as_written``).
     """
     root = Path(out_dir).resolve()
     if (root / MARK).exists() or (root / RECORD).exists():
@@ -153,6 +169,9 @@ def freeze(out_dir, result):
     unlisted = sorted(set(_logic_files(root)) - set(published))
     if unlisted:
         raise FreezeError(f"logic files that are not published libraries: {', '.join(unlisted)}")
+    records = _records(root)
+    sealing = {**records, **{item["file"]: item["sha256"] for item in libraries}}
+    _as_written(result.get("written"), sealing)
     lines = "".join(
         f"{item['sha256']}  {item['file']}\n"
         for item in sorted(libraries, key=lambda item: item["file"])
@@ -165,7 +184,7 @@ def freeze(out_dir, result):
         "list_digest": list_digest,
         "libraries": len(published),
         "job_record": {"file": JOB, "sha256": _sha(root / JOB)},
-        "records": _records(root),
+        "records": records,
         "published": libraries,
         "arch": result.get("arch"),
         "scope": result.get("scope"),

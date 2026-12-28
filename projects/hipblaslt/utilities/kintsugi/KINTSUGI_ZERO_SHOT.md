@@ -899,14 +899,18 @@ as much as round 0.
    `withdrawn-audit/` and marks each one withdrawn. Then it runs the coverage gate (§3.1), computes the
    verdict and writes `zero-shot-job.json`, schema `kintsugi.zero-shot-job/3`. The record holds the
    scope, `out_dir`, per-task outcomes, audit counts, violations, `all_library_free`, the session record
-   (`library_free.session`), coverage, `provenance` and `verdict`.
+   (`library_free.session`), coverage, `provenance` and `verdict`, and `written`: the sha256 of each
+   worker record, audit and published logic file as its worker returned it to the build.
 5. **Freeze — code, the build's last step** (`freeze.py`). Every job that wrote a file is frozen.
    - **Reconcile first.** For each published row the freeze reads the worker's record and audit and the
      file itself: the bytes on disk must have the sha256 the worker validated and published, the
      record must name that file and library, its kernel list must be non-empty with distinct solution
      UIDs, the kernel counts of the row and the record must agree, the file's solutions must be exactly
-     those UIDs, and the worker audit must be clean. Any mismatch refuses the freeze, as does a logic
-     file that is not a published library; the job then fails.
+     those UIDs, and the worker audit must be clean. Every logic file, worker record and audit about
+     to be sealed must also have the sha256 its worker returned (`written`): a file edited, added or
+     removed after its worker finished is not sealed, even when the record's hash was edited with it.
+     Any mismatch refuses the freeze, as does a logic file that is not a published library; the job
+     then fails.
    - **Then seal:** `libraries.sha256` (each published logic file), `freeze.json` (list digest, sha256
      of the job record, the per-library records and audits, the published libraries with their solution
      UIDs, provenance with commit, scorer hash, targets and seed, verdict, gate, UTC time) and `FROZEN`
@@ -1530,7 +1534,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | Coverage gate | **Code** + **MCP tool** | Header-level check only (§3.1); attached scaling passes only if requested and backed by the target's evidence (8.1). A failing gate makes the job incomplete |
 | **Epilogue/prologue fusions** | **Code** probes the default epilogue before search, per (type, layout), all-or-nothing; no costing. Optional always-on `post_selection` replaces it with a **post-selection step** (8.1) | Fusions as request fields are refused with a pointer to `always_on` |
 | Variants (scaled, MX, converted) | Build gate, CLI `--variants`, `kintsugi_type_coverage {variants: true}` | Informational only |
-| Freeze (hashes, `FROZEN`, read-only) | **Code**, the build's last step; `kintsugi_freeze_check`, `freeze verify` | Each published file is first reconciled with its worker's record, audit and validated sha256 (§3.11), so the freeze cannot seal bytes that were not validated or a kernel list that is not the file's. Read-only modes are not tamper-proof; the hashes are what verify |
+| Freeze (hashes, `FROZEN`, read-only) | **Code**, the build's last step; `kintsugi_freeze_check`, `freeze verify` | Each published file is first reconciled with its worker's record, audit and validated sha256 (§3.11), and every file, record and audit with the sha256 its worker returned to the build, so the freeze cannot seal bytes that were not validated or a kernel list that is not the file's. Read-only modes are not tamper-proof; the hashes are what verify |
 | Challenge set (fresh per freeze) | **MCP** `kintsugi_challenge_sizes` | Seeded by the freeze; published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws exclude the synthesis splits (the builder synthesis uses) and each library's recorded hole feedback; residual holes are a separate diagnostic sample. Caps that leave a library without a fresh case refuse the draw. Adversarial search samples are not recorded, so only the sizes they fed back are excluded |
 | Evaluation plan (timing cases with identical options on both sides, UID capture, library-load proof) | **MCP** `kintsugi_evaluation_plan` from a supplied methodology | No bench flag is built in, and no correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, initialization, library and every execution setting), setting values are type-checked, and rendered commands must tell cases apart. Flags are validated only against a supplied `--help` capture that holds every flag. Published once (exclusive create); `plan_sha256` is the receipt |
 | GPU build and timing | **Operator**, from the plan | Outside the MCP; no GPU result in this pass |

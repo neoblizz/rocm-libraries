@@ -1,7 +1,8 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""A stored external audit is reviewed again when it is loaded; CPU fakes only."""
+"""A stored external audit is reviewed again when it is loaded, and the freeze seals only the
+bytes its workers reported writing; CPU fakes only."""
 
 import gzip
 import hashlib
@@ -11,6 +12,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+from kintsugi.advisor import library as advisor_library
 from kintsugi.advisor.zeroshot import attest, driver, freeze, guard, promotion
 
 from . import zeroshot_fakes as fakes
@@ -229,3 +231,105 @@ def test_attest_does_not_call_a_cut_off_descriptor_path_clean(tmp_path, monkeypa
     digest, out, _ = _attested(tmp_path, monkeypatch, extra=[cut], code=1)
     assert attest.load(out, digest)["status"] == "inconclusive"
     assert _gate(out)["status"] == "unavailable"
+
+
+# --- the freeze ------------------------------------------------------------------------------
+
+
+def _refused(tmp_path, monkeypatch, after, **install):
+    job, out = _build(tmp_path, monkeypatch, after=after, **install)
+    assert job["state"] == "failed" and job["result"]["freeze"]["status"] == "refused"
+    assert not (out / "FROZEN").exists() and not (out / "libraries.sha256").exists()
+    return job["result"]["verdict"]["reasons"][0]
+
+
+def test_the_freeze_seals_what_the_workers_reported_writing(tmp_path, monkeypatch):
+    job, out = _build(tmp_path, monkeypatch)
+    written = job["result"]["written"]
+    assert json.loads((out / "zero-shot-job.json").read_text())["written"] == written
+    document = json.loads((out / "freeze.json").read_text())
+    libraries = dict(
+        reversed(line.split("  ")) for line in (out / "libraries.sha256").read_text().splitlines()
+    )
+    assert written == {**document["records"], **libraries}
+    assert len(libraries) == len(fakes.LAYOUTS) and len(written) == 3 * len(fakes.LAYOUTS)
+
+
+def test_the_freeze_refuses_a_library_and_its_record_edited_together(tmp_path, monkeypatch):
+    def edit(out_dir, label, layout, record):
+        if layout != "NT":
+            return
+        logic = Path(record["logic_file"])
+        logic.write_text(logic.read_text() + "# same header and solutions, other bytes\n")
+        validation = dict(record["validation"], sha256=freeze._sha(logic))
+        stored = {name: value for name, value in record.items() if name != "written"}
+        (logic.parent / "record_NT.json").write_text(
+            json.dumps(dict(stored, validation=validation))
+        )
+
+    reason = _refused(tmp_path, monkeypatch, edit)
+    assert reason == "freeze: a/gfx1201_NT.yaml: not the bytes its worker wrote"
+
+
+@pytest.mark.parametrize("kind", ["audit", "failed-record", "added", "removed"])
+def test_the_freeze_refuses_records_and_audits_that_changed(tmp_path, monkeypatch, kind):
+    def edit(out_dir, label, layout, record):
+        if layout != "TT":
+            return
+        audit = Path(record["library_free_audit"]["file"])
+        failed = out_dir / "a" / "record_TN.json"
+        if kind == "audit":  # still a clean audit, of another process
+            audit.write_text(json.dumps(dict(json.loads(audit.read_text()), pid=1)))
+        elif kind == "failed-record":
+            failed.write_text(json.dumps(dict(json.loads(failed.read_text()), error=None)))
+        elif kind == "added":
+            (out_dir / "a" / "record_XX.json").write_text("{}")
+        else:
+            failed.unlink()
+
+    # The TN library fails: it has a record and an audit, and no file for the freeze to check.
+    failing = {("a", "TN"): {"outcome": "failed", "logic_file": None, "error": "refused"}}
+    reason = _refused(tmp_path, monkeypatch, edit, overrides=failing)
+    expected = {
+        "audit": "audit/a_TT.json: not the bytes its worker wrote",
+        "failed-record": "a/record_TN.json: not the bytes its worker wrote",
+        "added": "a/record_XX.json: no worker of the job reported writing it",
+        "removed": "a/record_TN.json: its worker reported writing it, but it is not in the job",
+    }
+    assert reason == f"freeze: {expected[kind]}"
+
+
+def test_the_freeze_refuses_a_worker_that_reports_no_hashes(tmp_path, monkeypatch):
+    def forget(out_dir, label, layout, record):
+        if layout == "NN":
+            del record["written"]
+
+    reason = _refused(tmp_path, monkeypatch, forget)
+    assert "a/" in reason and "no worker of the job reported writing it" in reason
+
+
+def test_a_worker_returns_the_hash_of_each_file_as_it_wrote_it(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import synth
+
+    def synthesize(arch, label, layout, directory, progress=None, **options):
+        target = Path(directory) / f"{arch}_{layout}.yaml"
+        sha256 = advisor_library.publish(target, b"Solutions: []\n")
+        return {
+            "type": label,
+            "layout": layout,
+            "outcome": "accepted",
+            "logic_file": str(target),
+            "validation": {"status": "accepted", "sha256": sha256},
+        }
+
+    monkeypatch.setattr(synth, "synthesize", synthesize)
+    out = tmp_path / "job"
+    record = driver._worker(ARCH, "f8->b8/f32", "NN", str(out), [], {})
+    names = ["audit/f8_b8_f32_NN.json", "f8_b8_f32/gfx1201_NN.yaml", "f8_b8_f32/record_NN.json"]
+    assert sorted(record["written"]) == names
+    assert record["written"] == {name: freeze._sha(out / name) for name in names}
+    assert "written" not in json.loads((out / names[2]).read_text())
+    # A library that was not published has no logic file to report.
+    monkeypatch.setattr(synth, "synthesize", lambda *_, **__: {"outcome": "failed"})
+    record = driver._worker(ARCH, "a", "TT", str(out), [], {})
+    assert sorted(record["written"]) == ["a/record_TT.json", "audit/a_TT.json"]

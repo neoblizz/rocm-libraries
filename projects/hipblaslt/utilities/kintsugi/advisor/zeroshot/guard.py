@@ -19,6 +19,7 @@ knowing; an outside trace of the whole process (``strace -f -e trace=%file``) co
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -86,6 +87,7 @@ class LibraryFree:
         self.started = None
         self.stopped = None
         self.events = 0
+        self.log_sha256 = None  # of the audit file, once ``write`` has written it
 
     @classmethod
     def recorded(cls, denied_roots, allowed_roots):
@@ -198,10 +200,14 @@ class LibraryFree:
         }
 
     def write(self, path):
+        """Write the audit with every path accessed; return the sha256 of the bytes written."""
         report = self.report()
         report["paths"] = sorted(self.accessed)
+        data = (json.dumps(report, indent=1, sort_keys=True) + "\n").encode()
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")
+        Path(path).write_bytes(data)
+        self.log_sha256 = hashlib.sha256(data).hexdigest()
+        return self.log_sha256
 
 
 def _dispatch(event, args):
