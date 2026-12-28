@@ -368,6 +368,13 @@ python3 -m pytest -q tensilelite/Kintsugi/tests
 `tox -e kintsugi` runs the same suite in its own environment, and `tox -e coverage-unit` counts
 it toward TensileLite's coverage floors.
 
+Without a built `rocisa` the suite still collects. A test module that imports the generator is
+then one skip, and `-m "not generator"` selects the tests that run without it. The tests that
+read a shipped logic file carry `shipped_logic`. The
+[utility's guide](../../../utilities/kintsugi/README.md#tests) describes the markers. Name a
+new test module that imports no generator code in `GENERATOR_FREE` in `tests/conftest.py`;
+any other module counts as a generator test.
+
 ## Limits
 
 - `legal` and `accepted` mean TensileLite derived a valid kernel. Nothing here assembles, runs

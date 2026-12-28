@@ -784,6 +784,7 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_CHROMIUM` | A Chromium executable that enables the optional browser tests |
 | `KINTSUGI_ROCISA` | For `scripts/test-env.sh`: a directory that holds a built `rocisa` package, when it is not installed |
 | `KINTSUGI_TEST_TIMEOUT` | For `scripts/run-tests.sh`: seconds allowed per suite (default 1800) |
+| `KINTSUGI_TEST_NO_SKIP` | `1` fails a test that skips for a missing [test prerequisite](#tests) |
 | `HIPBLASLT_TUNING_MODE`, `HIPBLASLT_TUNING_CACHE_PATH`, `HIPBLASLT_TUNING_OVERLAY` | Read by hipBLASLt to [apply an overlay](#enable-the-overlay) |
 
 ### Limits
@@ -810,10 +811,32 @@ Run the CPU tests from `projects/hipblaslt/utilities`, with `../tensilelite` on 
 `kintsugi/scripts/test-env.sh` (both trees on `PYTHONPATH`, no GPU shown to the runtimes) and
 prints, per suite, the result, each failure and why tests were skipped.
 
-The generator tests need TensileLite's Python requirements, an importable `rocisa` and the ROCm
-compiler; the zero-shot tests also NumPy and SciPy. Tests that need `rocisa`, `origami-score`, a
-browser or the shipped logic tree skip without it. The TensileLite half does not collect
-without `rocisa`.
+The generator tests need TensileLite's Python requirements, a built `rocisa` and the ROCm
+compiler; the zero-shot tests also NumPy and SciPy. A test that needs more than Python skips
+without it and carries a marker, in both suites:
+
+| Marker | The test needs |
+| --- | --- |
+| `generator` | The TensileLite generator: a built `rocisa` |
+| `origami` | `origami-score` |
+| `browser` | Chromium and Playwright, named by `KINTSUGI_CHROMIUM` |
+| `shipped_logic` | The shipped logic tree of a checkout |
+| `gpu` | A GPU. No test needs one yet |
+
+`python3 -m pytest -q kintsugi/tests -m "not generator and not origami and not browser"` runs
+what needs only Python and a checkout. With `KINTSUGI_TEST_NO_SKIP=1` a selected test that
+skips for one of these fails instead, so a run that deselects what it lacks cannot pass by
+skipping. The [Component CI lane](../../../../.github/workflows/component-ci-kintsugi.yml)
+runs the suite that way, once with only Python and once with the generator.
+
+No test lists its markers.
+[`prerequisites.py`](../../tensilelite/tensilelite/Kintsugi/tests/prerequisites.py) gives a
+test the marker of every skip it can reach: on its `skip` and `skipif` marks, at the top of its
+module, or in the source of the test, its fixtures and the functions of the test directory they
+call by name. Two tables in the `conftest.py` files cover what that cannot see: `UNGATED`
+names the tests that use a prerequisite without skipping for it, and `SPARED` the cases of a
+parametrized test that need less than the others. A module that skips as a whole
+(`test_real_logic.py` without `rocisa`) is one skip that no marker deselects.
 
 ## See also
 
