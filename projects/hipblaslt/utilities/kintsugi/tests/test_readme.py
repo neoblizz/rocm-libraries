@@ -67,6 +67,6 @@ def test_guides_name_every_schema():
             if "tests" not in path.relative_to(root).parts:
                 used.update(SCHEMA.findall(path.read_text(encoding="utf-8")))
     named = set()
-    for guide in [*GUIDES, PACKAGE / "KINTSUGI_ZERO_SHOT.md"]:
+    for guide in [*GUIDES, *sorted(PACKAGE.glob("KINTSUGI_ZERO_SHOT*.md"))]:
         named.update(SCHEMA.findall(guide.read_text(encoding="utf-8")))
     assert not sorted(used - named)
