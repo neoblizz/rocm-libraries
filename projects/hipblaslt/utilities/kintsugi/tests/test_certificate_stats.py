@@ -8,10 +8,12 @@ import types
 
 import numpy as np
 import pytest
-from kintsugi.advisor.zeroshot import scoring, select, shapes, synth
+from kintsugi.advisor import models
+from kintsugi.advisor.zeroshot import launch, scoring, select, shapes, synth
 
 TARGETS = {"worst": 0.05, "p95": 0.03}
 CUS = 304  # the fake scorer's CU count: not the 64 the order once assumed
+ORDER_ON = {"uniform_summation_order": True}
 
 
 def _summary(worst, p95, regime="balanced/compute/saturated"):
@@ -29,6 +31,8 @@ def _bare(seed=11):
     """A Synthesis without TensileLite or a scorer: only the state the tested methods read."""
     search = object.__new__(synth.Synthesis)
     search.seed = seed
+    device = {"N_CU": 80, "totalGlobalMem": 16 << 30}
+    search.domain = shapes.domain("test", models.Types("H", "H", "H", "S"), profile=device)
     search.targets = dict(synth.DEFAULT_TARGETS)
     search.bands = {}
     search.train, search.heldout, search.validation, search.final_test = [], [], [], []
@@ -79,6 +83,28 @@ def test_the_runtime_order_takes_no_default_cu_count():
         scoring.runtime_order(*arguments, [2, 1])
     with pytest.raises(TypeError, match="cus"):
         scoring.runtime_pick(np.ones((2, 1)), np.ones((2, 1), bool), *arguments[1:4], [{}], [0])
+
+
+def test_regret_on_gives_no_credit_for_a_selected_kernel_the_host_cannot_launch(monkeypatch):
+    search = _bare()
+    search.kernels = ["k0", "k1"]
+    admitted = np.ones((2, 3), dtype=bool)
+    # Kernel 0 is selected first everywhere. Its launch is refused at sizes 1 and 2, and
+    # kernel 1 could serve size 1 only.
+    launchable = np.array([[True, False, False], [True, True, False]])
+    utility = np.where(launchable, [[1.0] * 3, [0.5] * 3], 0.0)
+    search._utility = lambda certificates, found: (np.ones((2, 3)), admitted, utility)
+    search._last_launchable = launchable  # what the real ``_utility`` leaves for the replay
+    search.order_inputs = lambda frontier: ([None] * 2, [0.0] * 2, [1] * 2)
+    monkeypatch.setattr(synth, "runtime_pick", lambda *args, **kwargs: np.array([0, 0, 0]))
+    regret, servable, got, _ = search.regret_on(
+        [{"m": 1, "n": 1, "k": 1, "batch": 1}] * 3, [0, 1], [0, 1]
+    )
+    assert servable.tolist() == [True, True, False]
+    assert got.tolist() == [1.0, 0.0, 0.0]
+    assert regret[:2].tolist() == [0.0, 1.0] and np.isnan(regret[2])
+    assert search.last_unserved == 1  # size 1: the frontier serves it, the selection does not
+    assert search.last_missing_scores == 0  # size 2 is uncovered, not unscored
 
 
 def _fake_regret(by_stratum, calls, unscored=2, unadmitted=0):
@@ -166,9 +192,9 @@ def test_final_test_is_disjoint_and_has_its_own_seed(monkeypatch):
     seeds = []
     sobol = shapes.sobol
 
-    def spy(count, seed, box=shapes.BOX, stratum="sobol"):
+    def spy(count, seed, domain, stratum="sobol"):
         seeds.append((stratum, seed))
-        return sobol(count, seed, box=box, stratum=stratum)
+        return sobol(count, seed, domain, stratum=stratum)
 
     monkeypatch.setattr(shapes, "sobol", spy)
     search.make_sizes()
@@ -290,6 +316,8 @@ def _synthesize(monkeypatch, tmp_path, final_regret):
             self.refused, self.refusals = 0, {}
             self.last_unserved = self.last_missing_scores = 0
             self.last_unscored = np.zeros(0, dtype=bool)
+            self.domain, self.excluded_strata, self.observed = _bare().domain, {}, {}
+            self.launch = launch.record(arch, types.SimpleNamespace(policy=ORDER_ON))
 
         def choose_mode(self):
             return {"mode": "mac"}
@@ -350,6 +378,7 @@ def _synthesize(monkeypatch, tmp_path, final_regret):
                 "unserved": 0,
                 "missing_scores": 0,
                 "searched": 16,
+                "sizes": [shapes.key(_size(2000 + i, "adversarial")) for i in range(16)],
                 "worst": 0.0,
                 "holes": [],
                 "uncovered": 0,
