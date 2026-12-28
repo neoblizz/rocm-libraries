@@ -5,6 +5,7 @@
 stored ingests and calls that run at the same time; CPU fakes only."""
 
 import json
+import shutil
 import threading
 from pathlib import Path
 
@@ -28,6 +29,8 @@ from .test_mechanized import (
     _rows,
     _sha,
     _write,
+    build,
+    methodology,
 )
 
 LOWER = {"schema": "kintsugi.promotion-bar/1", "criteria": {"min_speedup": 0.5}}
@@ -52,7 +55,55 @@ def _rewrite(path, change):
     path.write_text(json.dumps(document, indent=1) + "\n")
 
 
+# --- the freeze a job issued -----------------------------------------------------------------
+
+
+def test_another_freeze_in_the_job_directory_is_not_served_under_the_job(tmp_path, monkeypatch):
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
+    other = Path(build(server)["result"]["out_dir"])
+    out.rename(out.with_name(f"{out.name}-original"))
+    shutil.copytree(other, out)  # as valid a freeze as the job's own
+    check = server.handlers.call("kintsugi_freeze_check", {"job_id": job["job_id"]})
+    assert check["status"] == "mismatch" and "issued" in check["detail"]
+    with pytest.raises(InvalidArguments, match="not the freeze its build issued"):
+        _challenge(server, job)
+    with pytest.raises(InvalidArguments, match="not the freeze its build issued"):
+        _plan_call(server, job)
+    with pytest.raises(InvalidArguments, match="not the freeze its build issued"):
+        _record(server, job, str(tmp_path), "0" * 64)
+    assert not (out / "evaluation").exists()
+    found = _promotion(server, job)
+    assert found["gates"]["freeze"]["status"] == "fail" and not found["eligible"]
+    assert "issued" in found["gates"]["freeze"]["detail"]
+    assert promotion.check(out)["gates"]["freeze"]["status"] == "pass"  # no digest to hold it to
+
+
 # --- the plan's receipt ----------------------------------------------------------------------
+
+
+def test_a_deleted_plan_is_never_replaced_and_the_first_receipt_stays(tmp_path, monkeypatch):
+    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
+    receipt = plan["plan_sha256"]
+    retained = fakes.load(out / "evaluation/receipt.json")
+    assert retained["plan_sha256"] == receipt
+    assert retained["freeze_digest"] == job["result"]["freeze"]["digest"]
+    (out / "evaluation/plan.json").unlink()
+    with pytest.raises(InvalidArguments, match="never replaced"):
+        _plan_call(server, job, gates=LOWER)
+    with pytest.raises(evaluation.EvaluationError, match="never replaced"):
+        evaluation.plan(out, methodology(), gates=LOWER)
+    assert not (out / "evaluation/plan.json").exists()
+    # Without the retained receipt a separate process can plan again, but not for this session.
+    (out / "evaluation/receipt.json").unlink()
+    with pytest.raises(InvalidArguments, match="never replaced"):
+        _plan_call(server, job, gates=LOWER)
+    replaced = evaluation.plan(out, methodology(), gates=LOWER)["plan_sha256"]
+    assert replaced != receipt and server.issued_plans[job["job_id"]] == receipt
+    with pytest.raises(InvalidArguments, match="not the receipt this session issued"):
+        _record(server, job, _write(out, _rows(out, replaced)), replaced)
+    found = _promotion(server, job)
+    assert found["gates"]["plan"]["status"] == "fail" and not found["eligible"]
+    assert "not the one issued under this plan_sha256" in found["gates"]["plan"]["detail"]
 
 
 def _dataset_plan(tmp_path, monkeypatch):
@@ -266,6 +317,31 @@ def test_the_cli_prints_and_takes_the_ingest_digest(tmp_path, monkeypatch, capsy
     arguments = [str(out), "--plan-sha256", receipt, "--ingest-sha256"]
     assert promotion.main([*arguments, digest]) == 0
     assert promotion.main([*arguments, "0" * 64]) == 1
+
+
+def test_the_session_holds_a_job_to_the_ingests_it_recorded(tmp_path, monkeypatch):
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    receipt = plan["plan_sha256"]
+    recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
+    assert server.recorded_ingests[job["job_id"]] == recorded["ingest_sha256"]
+    assert _promotion(server, job)["eligible"]
+
+    def slower(document):
+        for row in document["rows"]:
+            if row["id"].endswith(":baseline"):
+                row["time_us"] = 120.0
+
+    # The ingest and its summary rewritten together: consistent to anyone who kept nothing.
+    _rewrite(out / "evaluation/ingests/0001.json", slower)
+    summary = out / "evaluation/results.json"
+    summary.write_text(json.dumps(evaluation.review(out), indent=1) + "\n")
+    assert promotion.check(out, receipt)["eligible"]
+    found = _promotion(server, job)
+    assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
+    assert "no stored ingest has this ingest_sha256" in found["gates"]["results"]["detail"]
+    with pytest.raises(InvalidArguments, match="no stored ingest has this ingest_sha256"):
+        _record(server, job, _write(out, _rows(out, receipt), "again"), receipt)
+    assert sorted(p.name for p in (out / "evaluation/ingests").iterdir()) == ["0001.json"]
 
 
 # --- calls at the same time ------------------------------------------------------------------

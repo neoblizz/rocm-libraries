@@ -86,6 +86,7 @@ class Server:
         # Where, besides the work directory, the evaluation tools may read results and datasets.
         self.evaluation_roots = [Path(root) for root in evaluation_roots]
         self.issued_plans = {}  # job id -> sha256 of the evaluation plan this session issued
+        self.recorded_ingests = {}  # job id -> sha256 of the latest ingest this session stored
         self.provenance = None  # provenance.base of a library-free session, taken before its guard
         self.session_guard = None  # the session's LibraryFree guard, once serving
         self.version = None  # negotiated protocol version, once initialized

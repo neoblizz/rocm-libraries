@@ -389,7 +389,8 @@ TOOLS = [
         "title": "Verify a zero-shot job's freeze",
         "description": "Recompute every hash of a finished zero-shot job's freeze (the build "
         "freezes every job that wrote a file, as its last step): 'verified', 'not frozen' or "
-        "'mismatch' with the first file that differs. Read-only modes are reported, not relied on.",
+        "'mismatch' with the first file that differs, also when the directory holds a freeze "
+        "other than the one the build issued. Read-only modes are reported, not relied on.",
         "inputSchema": {
             "type": "object",
             "properties": {"job_id": _JOB_ID},
@@ -1403,21 +1404,51 @@ class Handlers:
             raise InvalidArguments(f"job {job_id} records no output directory")
         return result
 
+    def _frozen_job(self, job_id):
+        """``(result, digest)`` of a finished zero-shot job whose directory holds the freeze its
+        build issued, with that freeze's digest; InvalidArguments for any other directory."""
+        from ..advisor.zeroshot import freeze
+
+        result = self._zero_shot_job(job_id)
+        issued = (result.get("freeze") or {}).get("digest")
+        if not issued:
+            raise InvalidArguments(f"job {job_id} was not frozen")
+        check = freeze.verify(result["out_dir"])
+        if check["status"] != "verified":
+            raise InvalidArguments(
+                f"the job's freeze is {check['status']}: {check.get('detail', '')}"
+            )
+        self._same_freeze(job_id, issued, check["digest"])
+        return result, issued
+
+    def _same_freeze(self, job_id, issued, digest):
+        if digest != issued:
+            raise InvalidArguments(
+                f"the directory of job {job_id} holds another freeze, not the freeze its build "
+                "issued"
+            )
+
     def freeze_check(self, arguments, listener=None):
         from ..advisor.zeroshot import freeze
 
         result = self._zero_shot_job(arguments["job_id"])
-        return dict(freeze.verify(result["out_dir"]), job_id=arguments["job_id"])
+        check = freeze.verify(result["out_dir"])
+        issued = (result.get("freeze") or {}).get("digest")
+        if check["status"] == "verified" and check["digest"] != issued:
+            detail = "a verified freeze, but not the one this job's build issued"
+            check = {"status": "mismatch", "dir": check["dir"], "detail": detail}
+        return dict(check, job_id=arguments["job_id"])
 
     def challenge_sizes(self, arguments, listener=None):
         from ..advisor.zeroshot import challenge
 
-        result = self._zero_shot_job(arguments["job_id"])
+        result, issued = self._frozen_job(arguments["job_id"])
         parameters = {k: arguments[k] for k in challenge.DEFAULTS if k in arguments}
         try:
             drawn = challenge.draw(result["out_dir"], **parameters)
         except challenge.ChallengeError as error:
             raise InvalidArguments(str(error)) from None
+        self._same_freeze(arguments["job_id"], issued, drawn["manifest"].get("freeze_digest"))
         return {
             "job_id": arguments["job_id"],
             "status": drawn["status"],
@@ -1446,6 +1477,24 @@ class Handlers:
             )
         return resolved
 
+    def _retained_plan(self, job_id, out_dir):
+        """InvalidArguments if the plan this session issued to a job is no longer the one its
+        directory retains: a plan that was removed is not issued again."""
+        from ..advisor.zeroshot import records
+
+        issued = self.server.issued_plans.get(job_id)
+        if not issued:
+            return
+        try:
+            retained = (records.receipt(out_dir) or {}).get("plan_sha256")
+        except (OSError, ValueError):
+            retained = None
+        if retained != issued:
+            raise InvalidArguments(
+                f"the receipt of the plan this session issued to {job_id} is missing from its "
+                "directory or names another plan; a plan is never replaced"
+            )
+
     def _issued_plan(self, job_id, plan_sha256=None):
         """The receipt to check a job's plan against: the one this session issued, which the
         caller's must equal; else the caller's."""
@@ -1459,7 +1508,8 @@ class Handlers:
     def evaluation_plan(self, arguments, listener=None):
         from ..advisor.zeroshot import evaluation
 
-        result = self._zero_shot_job(arguments["job_id"])
+        result, issued = self._frozen_job(arguments["job_id"])
+        self._retained_plan(arguments["job_id"], result["out_dir"])
         dataset = arguments.get("dataset")
         try:
             document = evaluation.plan(
@@ -1472,7 +1522,16 @@ class Handlers:
             )
         except evaluation.EvaluationError as error:
             raise InvalidArguments(str(error)) from None
-        self.server.issued_plans[arguments["job_id"]] = document["plan_sha256"]
+        self._same_freeze(arguments["job_id"], issued, document["freeze_digest"])
+        with self.server.state_lock:  # the first receipt of a job stays the session's
+            first = self.server.issued_plans.setdefault(
+                arguments["job_id"], document["plan_sha256"]
+            )
+        if first != document["plan_sha256"]:
+            raise InvalidArguments(
+                f"this session issued another plan to {arguments['job_id']} first; it is never "
+                "replaced"
+            )
         return {
             "job_id": arguments["job_id"],
             "plan": str(Path(result["out_dir"]) / evaluation.DIRECTORY / "plan.json"),
@@ -1494,16 +1553,20 @@ class Handlers:
     def record_evaluation(self, arguments, listener=None):
         from ..advisor.zeroshot import evaluation
 
-        result = self._zero_shot_job(arguments["job_id"])
+        result, issued = self._frozen_job(arguments["job_id"])
         receipt = self._issued_plan(arguments["job_id"], arguments["plan_sha256"])
         try:
             document = evaluation.record(
                 result["out_dir"],
                 self._evaluation_input("results_dir", arguments["results_dir"]),
                 plan_sha256=receipt,
+                ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
             )
         except evaluation.EvaluationError as error:
             raise InvalidArguments(str(error)) from None
+        self._same_freeze(arguments["job_id"], issued, document["freeze_digest"])
+        # Any ingest of the session stands for the history up to it: each names the one before.
+        self.server.recorded_ingests[arguments["job_id"]] = document["ingest_sha256"]
         return dict(document, job_id=arguments["job_id"])
 
     def promotion_check(self, arguments, listener=None):
@@ -1511,7 +1574,14 @@ class Handlers:
 
         result = self._zero_shot_job(arguments["job_id"])
         receipt = self._issued_plan(arguments["job_id"], arguments.get("plan_sha256"))
-        return dict(promotion.check(result["out_dir"], receipt), job_id=arguments["job_id"])
+        found = promotion.check(
+            result["out_dir"],
+            receipt,
+            # A job that was never frozen issued no digest: no freeze in its directory is its own.
+            freeze_digest=(result.get("freeze") or {}).get("digest") or "",
+            ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
+        )
+        return dict(found, job_id=arguments["job_id"])
 
     def job(self, arguments, listener=None):
         job = self.server.jobs.get(arguments["job_id"])
