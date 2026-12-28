@@ -36,6 +36,14 @@ dispatch on the CPU for every timed zero-shot case, under the request its comman
 The baseline side has its own parity (``baseline_parity``); Kintsugi has no replay of a
 baseline library's dispatch, so it is unavailable until one is supplied. Library paths in
 commands are relative to the job directory.
+
+What is stored is held to what was issued (``records``). The plan's receipt is retained beside
+it, and a plan that is missing or differs from it is never replaced or read. A registered
+dataset's isolation is derived again from the frozen guards. Each ingest names the sha256 of
+the one before it, every stored row is validated again when it is read, and the summary
+carries the sha256 of the ingest it evaluates (``ingest_sha256``). ``plan``, ``record`` and
+``review`` take the job's lock, so a call reports its own ingest and no reader sees a summary
+that is being replaced.
 """
 
 from __future__ import annotations
@@ -53,16 +61,17 @@ import string
 import sys
 from pathlib import Path
 
-from ...schema import atomic_write
+from ...schema import SchemaError, atomic_write, decode
 from . import attest
 from . import challenge as challenge_module
 from . import freeze as freeze_module
+from . import records
 
 METHODOLOGY = "kintsugi.eval-methodology/1"
 BAR = "kintsugi.promotion-bar/1"
 PLAN_SCHEMA = "kintsugi.eval-plan/2"
-INGEST_SCHEMA = "kintsugi.eval-ingest/1"
-RESULTS_SCHEMA = "kintsugi.eval-results/2"
+INGEST_SCHEMA = records.INGEST_SCHEMA
+RESULTS_SCHEMA = "kintsugi.eval-results/3"
 STATUSES = ("documented", "owner-instruction", "inferred")
 STEPS = ("timing", "library_load_proof")
 # Settings a timing run executes with: each must appear in the timing template.
@@ -117,14 +126,17 @@ CRITERIA = {
     "min_geomean_speedup": "geometric mean of that ratio over the fresh cases",
     "max_slower_fraction": "fraction of the fresh cases whose ratio is below 1",
 }
-DIRECTORY = Path("evaluation")
-INGESTS = DIRECTORY / "ingests"
+DIRECTORY = records.DIRECTORY
+INGESTS = records.INGESTS
 LOAD_PROOF = "library-load-proof"
 MAX_RESULT_FILES = 512
 MAX_RESULT_BYTES = 64 << 20
 MAX_DATASET_BYTES = 1 << 34
 MAX_DISCLOSED_BYTES = 64 << 20  # a dataset larger than this is registered, not read for counts
 MAX_REASONS = 2000
+MAX_MALFORMED = 200  # malformed rows an ingest describes; it counts them all
+MAX_TIME_US = 1e15  # about 31 years: no measurement, and far inside what a float holds
+MAX_UID = 1 << 64
 _ROW_FIELDS = {
     "id": str,
     "freeze_digest": str,
@@ -898,11 +910,7 @@ def plan(job_dir, methodology, *, help_text=None, dataset=None, acknowledge=None
     ``plan_sha256``: the receipt ``record`` and every result row must carry. EvaluationError if
     refused."""
     root, check = _verified(job_dir)
-    out = root / DIRECTORY
-    if (out / "results.json").exists() or any((root / INGESTS).glob("*.json")):
-        raise EvaluationError("results exist: no plan or promotion bar can be attached now")
-    if (out / "plan.json").exists():
-        raise EvaluationError("a plan exists for this freeze; it is never replaced")
+    _unplanned(root)
     job = json.loads((root / freeze_module.JOB).read_text())
     document = _build(
         root,
@@ -915,25 +923,61 @@ def plan(job_dir, methodology, *, help_text=None, dataset=None, acknowledge=None
         dataset=register_dataset(dataset, root, job) if dataset else None,
     )
     data = (json.dumps(document, indent=1) + "\n").encode()
-    out.mkdir(parents=True, exist_ok=True)
+    with records.locked(root):
+        _unplanned(root)  # again, now that no other call can publish
+        try:
+            digest = records.publish(root, check["digest"], data)
+        except FileExistsError:
+            raise EvaluationError("a plan exists for this freeze; it is never replaced") from None
+    return dict(document, plan_sha256=digest)
+
+
+def _unplanned(root):
+    """EvaluationError unless the job has no results, no plan and no receipt of one."""
+    out = root / DIRECTORY
+    if (out / "results.json").exists() or any((root / INGESTS).glob("*.json")):
+        raise EvaluationError("results exist: no plan or promotion bar can be attached now")
+    if (out / "plan.json").exists():
+        raise EvaluationError("a plan exists for this freeze; it is never replaced")
+    if (out / records.RECEIPT).exists():
+        raise EvaluationError(
+            "a plan was issued for this freeze and is missing; it is never replaced"
+        )
+
+
+def _issued(root):
+    """The retained receipt of the job's plan, or None; EvaluationError if it is unreadable."""
     try:
-        atomic_write(out / "plan.json", data, overwrite=False)
-    except FileExistsError:
-        raise EvaluationError("a plan exists for this freeze; it is never replaced") from None
-    (out / "plan.json").chmod(0o444)
-    return dict(document, plan_sha256=_sha(data))
+        return records.receipt(root)
+    except (OSError, ValueError) as error:
+        raise EvaluationError(f"the plan's receipt is unreadable: {error}") from None
+
+
+def _registered(dataset, root, job):
+    """A stored dataset registration with its isolation derived again from the job's frozen
+    guards, so that a verdict edited in the plan differs from it. EvaluationError if it names
+    no path to judge."""
+    if dataset is None:
+        return None
+    if not isinstance(dataset, dict) or not isinstance(dataset.get("path"), str):
+        raise EvaluationError("the dataset registration names no path")
+    proven, detail = attest.denied_to_synthesis(Path(dataset["path"]), root, job)
+    return dict(dataset, isolation="proven" if proven else "unproven", detail=detail)
 
 
 def check_plan(root, check):
     """``(plan, sha256)`` of the stored plan, only if it is exactly what its own methodology,
-    bar and help capture, the challenge set and the freeze produce. EvaluationError otherwise:
-    a plan edited after it was issued is never read."""
+    bar and help capture, the challenge set, the freeze and the frozen guards produce, and
+    the plan its retained receipt names. EvaluationError otherwise: a plan edited after it was
+    issued is never read."""
     path = root / DIRECTORY / "plan.json"
     if not path.exists():
+        if _issued(root) is not None:
+            raise EvaluationError("the plan issued for this freeze is missing")
         raise EvaluationError("no evaluation plan (kintsugi_evaluation_plan)")
     try:
         data = path.read_bytes()
-        planned = json.loads(data)
+        planned = decode(data)
         if planned["freeze_digest"] != check["digest"]:
             raise EvaluationError("the plan belongs to another freeze")
         job = json.loads((root / freeze_module.JOB).read_text())
@@ -945,7 +989,7 @@ def check_plan(root, check):
             help_text=(planned.get("bench_help") or {}).get("text"),
             acknowledge=planned.get("acknowledged"),
             gates=(planned.get("gates") or {}).get("document"),
-            dataset=planned.get("dataset"),
+            dataset=_registered(planned.get("dataset"), root, job),
         )
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         raise EvaluationError(f"the plan is unreadable: {type(error).__name__}") from None
@@ -959,32 +1003,51 @@ def check_plan(root, check):
             "the plan is not what its methodology, bar, challenge set and freeze produce "
             f"(differs in {', '.join(differing)}): it was changed after it was issued"
         )
-    return planned, _sha(data)
+    issued, digest = _issued(root), _sha(data)
+    if issued is None:
+        raise EvaluationError(
+            f"the plan has no retained receipt ({DIRECTORY / records.RECEIPT}): nothing shows "
+            "it is the plan that was issued"
+        )
+    if (issued["freeze_digest"], issued["plan_sha256"]) != (check["digest"], digest):
+        raise EvaluationError(
+            "the plan is not the one issued for this freeze, which its retained receipt names: "
+            "it was changed after it was issued"
+        )
+    return planned, digest
 
 
 # --- results ---------------------------------------------------------------------------------
 
 
 def _row(item):
-    """A result row reduced to the fields the checks read, or None if one is of a wrong type."""
+    """``(row, problem)``: a result row reduced to the fields the checks read, or None and what
+    makes it malformed: a field of a wrong type or length, or a number out of range."""
     row = {}
     for name, kind in _ROW_FIELDS.items():
         if name not in item:
             continue
         value = item[name]
         if not isinstance(value, kind) or (kind is not bool and type(value) is bool):
-            return None
+            return None, f"{name} is of a wrong type"
         if isinstance(value, str) and len(value) > 1 << 16:
-            return None
+            return None, f"{name} is too long"
         if name == "loaded_sha256" and not all(isinstance(v, str) and len(v) <= 128 for v in value):
-            return None
+            return None, f"{name} is not a list of digests"
+        # An integer of any size is JSON: it is compared here, never converted.
+        if name == "time_us" and not -MAX_TIME_US <= value <= MAX_TIME_US:
+            return None, f"{name} is out of range"
+        if name == "solution_uid" and type(value) is int and not -MAX_UID < value < MAX_UID:
+            return None, f"{name} is out of range"
         row[name] = value
-    return row if "id" in row else None
+    return (row, None) if "id" in row else (None, "id is missing")
 
 
 def _read_results(directory):
     """``(files, rows, malformed)`` of the ``*.json`` files of a results directory, bounded:
-    regular files only, at most ``MAX_RESULT_FILES`` files and ``MAX_RESULT_BYTES`` bytes."""
+    regular files only, at most ``MAX_RESULT_FILES`` files and ``MAX_RESULT_BYTES`` bytes.
+    ``malformed`` says which row of which file was not read and why, without its values. A
+    file that repeats a JSON field or holds a non-finite number is refused."""
     directory = Path(directory)
     try:
         if directory.is_symlink() or not directory.is_dir():
@@ -996,7 +1059,7 @@ def _read_results(directory):
         raise EvaluationError(
             f"the results directory holds {len(names)} .json files; 1 to {MAX_RESULT_FILES} are read"
         )
-    files, rows, malformed, total = [], [], 0, 0
+    files, rows, malformed, total = [], [], [], 0
     for name in names:
         path = directory / name
         try:
@@ -1010,48 +1073,108 @@ def _read_results(directory):
                 data = handle.read(info.st_size + 1)
             if len(data) != info.st_size:
                 raise EvaluationError(f"results file {name} changed while it was read")
-            parsed = json.loads(data)
+            parsed = decode(data)
         except OSError as error:
             raise EvaluationError(
                 f"unreadable results file {name}: {type(error).__name__}"
             ) from None
-        except ValueError:
+        except SchemaError as error:  # names the field, never a value
+            raise EvaluationError(f"results file {name} is refused: {error}") from None
+        except (ValueError, RecursionError):
             raise EvaluationError(f"results file {name} is not JSON") from None
         items = parsed if isinstance(parsed, list) else [parsed]
         if not all(isinstance(item, dict) for item in items):
             raise EvaluationError(f"results file {name} is not a JSON object or a list of them")
-        found = [_row(item) for item in items]
-        malformed += sum(row is None for row in found)
-        rows += [row for row in found if row is not None]
+        for number, item in enumerate(items, 1):
+            row, problem = _row(item)
+            if row is not None:
+                rows.append(row)
+                continue
+            identifier = item.get("id")
+            identifier = identifier[:200] if isinstance(identifier, str) else None
+            malformed.append({"file": name, "row": number, "id": identifier, "problem": problem})
         files.append({"name": name, "sha256": _sha(data), "rows": len(items)})
     return files, rows, malformed
 
 
 def _ingests(root, check, plan_sha256):
-    """Every stored ingest of the job, in order; EvaluationError if one is unreadable, renamed
-    or of another freeze or plan."""
-    found = []
-    for index, path in enumerate(sorted((root / INGESTS).glob("*.json")), 1):
-        try:
-            document = json.loads(path.read_text())
-            valid = (
-                document["schema"] == INGEST_SCHEMA
-                and path.name == f"{index:04d}.json"
-                and isinstance(document["rows"], list)
-            )
-        except (OSError, ValueError, KeyError, TypeError):
-            valid = False
-        if not valid:
-            raise EvaluationError(f"stored ingest {path.name} is unreadable or out of sequence")
+    """Every stored ingest of the job, in order, each with its ``sha256``; EvaluationError if
+    one is unreadable, out of sequence, does not follow the one before it or is of another
+    freeze or plan, or if a row of one is not a row ``record`` stores for this freeze and
+    plan."""
+    try:
+        found = records.ingests(root)
+    except (OSError, ValueError) as error:
+        raise EvaluationError(f"stored ingest {error}") from None
+    for document in found:
+        name = document["name"]
         if document.get("freeze_digest") != check["digest"]:
-            raise EvaluationError(f"stored ingest {path.name} belongs to another freeze")
+            raise EvaluationError(f"stored ingest {name} belongs to another freeze")
         if document.get("plan_sha256") != plan_sha256:
             raise EvaluationError(
-                f"stored ingest {path.name} was recorded under another plan: the plan changed "
+                f"stored ingest {name} was recorded under another plan: the plan changed "
                 "after results were recorded"
             )
-        found.append(document)
+        for number, item in enumerate(document["rows"], 1):
+            problem = _stored_problem(item, check["digest"], plan_sha256)
+            if problem:
+                raise EvaluationError(
+                    f"stored ingest {name}: row {number}: {problem}: it is not a row that was "
+                    "recorded"
+                )
     return found
+
+
+def _stored_problem(item, freeze_digest, plan_sha256):
+    """Why a stored row is not one ``record`` stores for this freeze and plan; None if it is."""
+    if not isinstance(item, dict):
+        return "not an object"
+    row, problem = _row(item)
+    if row is None:
+        return problem
+    if row != item:
+        return "it holds a field no result row holds"
+    if row.get("freeze_digest") != freeze_digest:
+        return "it belongs to another freeze"
+    if row.get("plan_sha256") != plan_sha256:
+        return "it was produced under another plan"
+    return None
+
+
+def _assess(root, check, job, planned, ingest, *, replay, identity, replayed):
+    """``{reasons, by_id, parity, baseline_parity}`` of one stored ingest: every gap of
+    ``_evaluate``, the rows that were not read and the dispatch parity of both sides."""
+    found = _evaluate(root, planned, check, ingest["rows"])
+    reasons = list(found["reasons"])
+    if ingest["malformed"]:
+        reasons.append(f"{ingest['malformed']} malformed result rows were not read")
+        for item in ingest["malformed_rows"]:
+            identifier = f" ({item['id']})" if item["id"] else ""
+            reasons.append(
+                f"malformed result row {item['row']} of {item['file']}{identifier}: "
+                f"{item['problem']}"
+            )
+    parity_result = parity(
+        root,
+        check,
+        job,
+        planned,
+        found["by_id"],
+        replay=replay,
+        identity=identity,
+        replayed=replayed,
+    )
+    if parity_result["status"] != "ok":
+        reasons.append(f"parity: {parity_result['status']}")
+    baseline = baseline_parity(check, job, planned, found["by_id"], replayed=replayed)
+    if baseline["status"] != "ok":
+        reasons.append(f"baseline parity: {baseline['status']}")
+    return {
+        "reasons": reasons,
+        "by_id": found["by_id"],
+        "parity": parity_result,
+        "baseline_parity": baseline,
+    }
 
 
 def _evaluate(root, planned, check, rows):
@@ -1210,32 +1333,38 @@ def evaluate_bar(planned, by_id):
     return result
 
 
-def review(job_dir, *, plan_sha256=None, replay=None, identity=None):
+def review(job_dir, *, plan_sha256=None, ingest_sha256=None, replay=None, identity=None):
     """The evaluation of a frozen job, re-derived from its plan and the stored ingests; what
-    ``record`` writes and the promotion check reads. The latest ingest is the one evaluated;
-    every ingest is listed with its count of gaps. EvaluationError if the freeze, the plan or
-    an ingest does not hold, or ``plan_sha256`` (the receipt) is not the plan's."""
+    ``record`` writes and the promotion check reads. The latest ingest is the one evaluated
+    (``ingest``, ``ingest_sha256``); every ingest is listed with its sha256, its status and
+    its count of gaps. EvaluationError if the freeze, the plan or an ingest does not hold,
+    ``plan_sha256`` (the plan's receipt) is not the plan's, or ``ingest_sha256`` (what an
+    earlier ``record`` returned) is not the sha256 of a stored ingest."""
     root, check = _verified(job_dir)
+    with records.locked(root, shared=True):
+        return _derive(root, check, plan_sha256, ingest_sha256, replay, identity)
+
+
+def _derive(root, check, plan_sha256, ingest_sha256, replay, identity):
+    """``review`` of a verified freeze; the caller holds the lock."""
     planned, digest = check_plan(root, check)
     if plan_sha256 is not None and plan_sha256 != digest:
         raise EvaluationError("the plan is not the one issued under this plan_sha256")
     ingests = _ingests(root, check, digest)
     if not ingests:
         raise EvaluationError("no recorded results (kintsugi_record_evaluation)")
+    _recorded(ingests, ingest_sha256)
     job = json.loads((root / freeze_module.JOB).read_text())
-    evaluated = [_evaluate(root, planned, check, ingest["rows"]) for ingest in ingests]
+    replayed = {}  # the replay depends on the plan alone: one run serves every ingest
+    evaluated = [
+        _assess(
+            root, check, job, planned, ingest, replay=replay, identity=identity, replayed=replayed
+        )
+        for ingest in ingests
+    ]
     latest = evaluated[-1]
-    reasons = list(latest["reasons"])
-    if ingests[-1].get("malformed"):
-        reasons.append(f"{ingests[-1]['malformed']} malformed result rows were not read")
-    parity_result = parity(
-        root, check, job, planned, latest["by_id"], replay=replay, identity=identity
-    )
-    if parity_result["status"] != "ok":
-        reasons.append(f"parity: {parity_result['status']}")
-    baseline = baseline_parity(check, job, planned, latest["by_id"])
-    if baseline["status"] != "ok":
-        reasons.append(f"baseline parity: {baseline['status']}")
+    reasons, parity_result = latest["reasons"], latest["parity"]
+    baseline = latest["baseline_parity"]
     return {
         "schema": RESULTS_SCHEMA,
         "evaluation_only": True,
@@ -1248,12 +1377,18 @@ def review(job_dir, *, plan_sha256=None, replay=None, identity=None):
         "ingests": [
             {
                 "ingest": index,
+                "sha256": ingest["sha256"],
                 "rows": len(ingest["rows"]),
                 "files": ingest["files"],
+                "status": "complete" if not found["reasons"] else "incomplete",
                 "reasons": len(found["reasons"]),
+                "malformed": ingest["malformed"],
+                "parity": found["parity"]["status"],
             }
             for index, (ingest, found) in enumerate(zip(ingests, evaluated), 1)
         ],
+        "ingest": len(ingests),
+        "ingest_sha256": ingests[-1]["sha256"],
         "results": len(ingests[-1]["rows"]),
         "parity": parity_result,
         "baseline_parity": baseline,
@@ -1261,16 +1396,33 @@ def review(job_dir, *, plan_sha256=None, replay=None, identity=None):
     }
 
 
-def record(job_dir, results_dir, *, plan_sha256, replay=None, identity=None):
+def _recorded(ingests, ingest_sha256):
+    """EvaluationError unless ``ingest_sha256`` is None or the sha256 of a stored ingest."""
+    if ingest_sha256 is not None and ingest_sha256 not in {i["sha256"] for i in ingests}:
+        raise EvaluationError(
+            "no stored ingest has this ingest_sha256: an ingest was changed or removed after "
+            "it was recorded"
+        )
+
+
+def record(job_dir, results_dir, *, plan_sha256, ingest_sha256=None, replay=None, identity=None):
     """Store the results of a GPU run as the job's next ingest and write
-    ``evaluation/results.json`` (``review``). ``plan_sha256`` is the receipt ``plan`` returned;
-    every row must carry it and the freeze digest. EvaluationError if refused: nothing is
-    stored."""
+    ``evaluation/results.json`` (``review``): the summary of that ingest, whatever other call
+    runs at the same time. ``plan_sha256`` is the receipt ``plan`` returned; every row must
+    carry it and the freeze digest. ``ingest_sha256``: what an earlier ``record`` returned, if
+    the caller kept it. EvaluationError if refused: nothing is stored."""
     root, check = _verified(job_dir)
+    with records.locked(root):
+        return _store(root, check, results_dir, plan_sha256, ingest_sha256, replay, identity)
+
+
+def _store(root, check, results_dir, plan_sha256, ingest_sha256, replay, identity):
+    """``record`` of a verified freeze; the caller holds the lock."""
     _, digest = check_plan(root, check)
     if plan_sha256 != digest:
         raise EvaluationError("the plan is not the one issued under this plan_sha256")
     earlier = _ingests(root, check, digest)
+    _recorded(earlier, ingest_sha256)
     files, rows, malformed = _read_results(results_dir)
     foreign = sum(row.get("freeze_digest") != check["digest"] for row in rows)
     if foreign:
@@ -1282,23 +1434,20 @@ def record(job_dir, results_dir, *, plan_sha256, replay=None, identity=None):
             "another plan_sha256"
         )
     document = {
-        "schema": INGEST_SCHEMA,
         "freeze_digest": check["digest"],
         "plan_sha256": digest,
         "files": files,
-        "malformed": malformed,
+        "malformed": len(malformed),
+        "malformed_rows": malformed[:MAX_MALFORMED],
         "rows": rows,
     }
-    (root / INGESTS).mkdir(parents=True, exist_ok=True)
-    target = root / INGESTS / f"{len(earlier) + 1:04d}.json"
     try:
-        atomic_write(target, (json.dumps(document, indent=1) + "\n").encode(), overwrite=False)
+        records.append(root, document, earlier)
     except FileExistsError:
         raise EvaluationError(
             "another ingest was recorded at the same time: record again"
         ) from None
-    target.chmod(0o444)
-    result = review(root, plan_sha256=digest, replay=replay, identity=identity)
+    result = _derive(root, check, digest, None, replay, identity)
     atomic_write(
         root / DIRECTORY / "results.json",
         (json.dumps(result, indent=1) + "\n").encode(),
@@ -1369,15 +1518,17 @@ def predict(arch, logic_file, shapes):
     return picks
 
 
-def parity(root, check, job, planned, by_id, *, replay=None, identity=None):
+def parity(root, check, job, planned, by_id, *, replay=None, identity=None, replayed=None):
     """Agreement of the launched UID with the CPU replay over every planned zero-shot timing
     case; fail closed. The replay's pick at a case's size, under the request its command makes
     the client issue, is the planned kernel. A case without a launched UID is not an
     agreement; a replay by another scorer module than the frozen job's, one that returns too
-    few predictions or one that cannot decide a case is ``unavailable``."""
+    few predictions or one that cannot decide a case is ``unavailable``. ``replayed`` keeps
+    the scorer identity and the predictions between calls on one plan."""
     from . import conditions as conditions_module
 
     replay, identity = replay or predict, identity or scorer_identity
+    replayed = {} if replayed is None else replayed
     published = {(item["type"], item["layout"]): item for item in check["published"]}
     files = {pair: root / item["file"] for pair, item in published.items()}
     cases, total = {}, 0
@@ -1400,7 +1551,9 @@ def parity(root, check, job, planned, by_id, *, replay=None, identity=None):
         return {"status": "unavailable", "reason": "no planned zero-shot timing case"}
     agree, unlaunched, mismatches, undecided = 0, 0, [], []
     try:
-        module = identity()
+        if "module" not in replayed:
+            replayed["module"] = identity()
+        module = replayed["module"]
         frozen = ((job.get("provenance") or {}).get("scorer") or {}).get("module_sha256")
         if module != frozen:
             return {
@@ -1408,7 +1561,10 @@ def parity(root, check, job, planned, by_id, *, replay=None, identity=None):
                 "reason": "the replay's scorer module is not the one the frozen job recorded",
             }
         for pair, items in sorted(cases.items()):
-            predicted = list(replay(job["arch"], files[pair], [shape for shape, _ in items]))
+            if pair not in replayed:
+                shapes = [shape for shape, _ in items]
+                replayed[pair] = list(replay(job["arch"], files[pair], shapes))
+            predicted = replayed[pair]
             if len(predicted) != len(items):
                 return {
                     "status": "unavailable",
@@ -1447,12 +1603,14 @@ def parity(root, check, job, planned, by_id, *, replay=None, identity=None):
     return found
 
 
-def baseline_parity(check, job, planned, by_id, *, replay=None):
+def baseline_parity(check, job, planned, by_id, *, replay=None, replayed=None):
     """Agreement of the UID each baseline timing case launched with a replay of the baseline
     library's dispatch; fail closed. ``replay`` is ``(arch, (type, layout), shapes) -> UIDs``
     (default ``predict_baseline``). Kintsugi models no baseline's library families and their
-    precedence, so without a replay this is ``unavailable``, which is not a pass."""
+    precedence, so without a replay this is ``unavailable``, which is not a pass. ``replayed``
+    keeps the predictions between calls on one plan."""
     replay = replay or predict_baseline
+    replayed = {} if replayed is None else replayed
     cases = {}
     for entry in planned["steps"]["timing"]:
         if entry["side"] == SIDES[1]:
@@ -1473,7 +1631,10 @@ def baseline_parity(check, job, planned, by_id, *, replay=None):
     agree, unlaunched, mismatches = 0, 0, []
     try:
         for pair, items in sorted(cases.items()):
-            predicted = list(replay(job["arch"], pair, [shape for shape, _ in items]))
+            if ("baseline", pair) not in replayed:
+                shapes = [shape for shape, _ in items]
+                replayed["baseline", pair] = list(replay(job["arch"], pair, shapes))
+            predicted = replayed["baseline", pair]
             if len(predicted) != len(items):
                 return {
                     "status": "unavailable",
@@ -1537,6 +1698,7 @@ def main(argv=None):
         print(f"evaluation: {error}", file=sys.stderr)
         return 1
     print(f"{document['status']}: " + "; ".join(document["reasons"][:20]))
+    print(f"ingest {document['ingest']} ingest_sha256 {document['ingest_sha256']}")
     return 0 if document["status"] == "complete" else 1
 
 

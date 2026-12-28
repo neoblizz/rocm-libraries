@@ -12,6 +12,10 @@ measurements. A bar that cannot be evaluated, bench flags that were not validate
 registered dataset whose isolation is unproven all block. So do a plan that leaves a run-time
 condition of a library without timing cases, and a baseline side whose dispatch was not
 replayed (``baseline_parity``). The check changes nothing and installs nothing.
+
+A caller that kept what was issued passes it in: the freeze digest of the build, the plan's
+receipt and the sha256 a record call returned. A directory that holds another freeze, another
+plan or a changed history of ingests then fails, however consistent it is in itself.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ from pathlib import Path
 from . import attest, driver
 from . import evaluation as evaluation_module
 from . import freeze as freeze_module
+from . import records
 
 SCHEMA = "kintsugi.promotion-check/2"
 AFTER_FREEZE = (
@@ -65,14 +70,16 @@ def _uncovered(plan):
     ]
 
 
-def _plan_gates(root, frozen):
+def _plan_gates(root, frozen, plan_sha256):
     """``(plan, gates)``: the stored plan if it holds, and the plan and flags gates."""
     try:
-        plan, _ = evaluation_module.check_plan(root, frozen)
+        plan, digest = evaluation_module.check_plan(root, frozen)
     except evaluation_module.EvaluationError as error:
         status = "unavailable" if str(error).startswith("no evaluation plan") else "fail"
         return None, {"plan": _gate(status, error), "flags": _gate("unavailable", "no plan")}
-    if plan.get("label") != "promotion":
+    if plan_sha256 not in (None, digest):
+        found = _gate("fail", "the plan is not the one issued under this plan_sha256")
+    elif plan.get("label") != "promotion":
         why = "; ".join(plan.get("diagnostic_reasons") or [])
         found = _gate("fail", "a diagnostic plan cannot promote" + (": " + why) * bool(why))
     elif _uncovered(plan):
@@ -88,11 +95,13 @@ def _plan_gates(root, frozen):
     return plan, {"plan": found, "flags": flags}
 
 
-def _result_gates(root, plan_sha256):
+def _result_gates(root, plan_sha256, ingest_sha256):
     """The results, parity and bar gates, from a fresh ``evaluation.review``."""
     names = ("results", "parity", "baseline_parity", "bar")
     try:
-        results = evaluation_module.review(root, plan_sha256=plan_sha256)
+        results = evaluation_module.review(
+            root, plan_sha256=plan_sha256, ingest_sha256=ingest_sha256
+        )
     except evaluation_module.EvaluationError as error:
         missing = str(error).startswith(("no recorded results", "no evaluation plan"))
         return {name: _gate("unavailable" if missing else "fail", error) for name in names}
@@ -130,12 +139,16 @@ def _result_gates(root, plan_sha256):
     return gates
 
 
-def check(job_dir, plan_sha256=None):
-    """The advisory check of a frozen job. ``plan_sha256``: the plan's receipt, if the caller
-    holds it; a plan that is not the one issued under it fails."""
+def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
+    """The advisory check of a frozen job. What the caller kept is held against the directory:
+    ``freeze_digest`` (the digest the build issued), ``plan_sha256`` (the plan's receipt) and
+    ``ingest_sha256`` (what a record call returned). A freeze, a plan or a history of ingests
+    that is not the one issued under them fails."""
     root = Path(job_dir).resolve()
     gates = {}
     frozen = freeze_module.verify(root)
+    if frozen["status"] == "verified" and freeze_digest not in (None, frozen["digest"]):
+        frozen = {"status": "mismatch", "detail": "not the freeze the job's build issued"}
     gates["freeze"] = _gate(
         "pass" if frozen["status"] == "verified" else "fail",
         frozen.get("detail") or frozen["status"],
@@ -157,9 +170,11 @@ def check(job_dir, plan_sha256=None):
             {"clean": "pass", "violations": "fail"}.get(audit.get("status"), "unavailable"),
             audit.get("reason") or audit.get("status", ""),
         )
-        plan, found = _plan_gates(root, frozen)
-        gates.update(found)
-        gates.update(_result_gates(root, plan_sha256))
+        # One view of the plan, the ingests and their summary: a call that writes them waits.
+        with records.locked(root, shared=True):
+            plan, found = _plan_gates(root, frozen, plan_sha256)
+            gates.update(found)
+            gates.update(_result_gates(root, plan_sha256, ingest_sha256))
         profile = (((job.get("provenance") or {}).get("scorer") or {}).get("probe") or {}).get(
             "runtime_profile"
         ) or {}
@@ -195,8 +210,9 @@ def main(argv=None):
     )
     parser.add_argument("dir")
     parser.add_argument("--plan-sha256", help="the receipt the plan command printed")
+    parser.add_argument("--ingest-sha256", help="the digest a record command printed")
     args = parser.parse_args(argv)
-    result = check(args.dir, args.plan_sha256)
+    result = check(args.dir, args.plan_sha256, ingest_sha256=args.ingest_sha256)
     print(json.dumps(result, indent=1))
     return 0 if result["eligible"] else 1
 

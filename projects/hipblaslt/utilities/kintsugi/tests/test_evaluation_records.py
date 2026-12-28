@@ -1,0 +1,412 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""The records of a frozen job's evaluation: the freeze and the plan a session issued, the
+stored ingests and calls that run at the same time; CPU fakes only."""
+
+import json
+import threading
+from pathlib import Path
+
+import pytest
+from kintsugi.advisor.zeroshot import evaluation, promotion, records
+from kintsugi.mcp.tools import InvalidArguments
+
+from . import zeroshot_fakes as fakes
+from .test_mechanized import (
+    BAR,
+    HELP,
+    LABEL,
+    _attested,
+    _break,
+    _challenge,
+    _frozen_job,
+    _plan_call,
+    _planned,
+    _record,
+    _replay,
+    _rows,
+    _sha,
+    _write,
+)
+
+LOWER = {"schema": "kintsugi.promotion-bar/1", "criteria": {"min_speedup": 0.5}}
+
+
+@pytest.fixture(autouse=True)
+def session_guard(tmp_path):
+    """Every test runs as a library-free session does: under an active guard."""
+    with fakes.session(tmp_path) as active:
+        yield active
+
+
+def _promotion(server, job):
+    return server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+
+
+def _rewrite(path, change):
+    """Edit a stored JSON record in place, as someone with access to the job directory can."""
+    document = json.loads(path.read_text())
+    change(document)
+    path.chmod(0o644)
+    path.write_text(json.dumps(document, indent=1) + "\n")
+
+
+# --- the plan's receipt ----------------------------------------------------------------------
+
+
+def _dataset_plan(tmp_path, monkeypatch):
+    """A planned job that registers a dataset the session was allowed to read."""
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
+    _challenge(server, job)
+    outside = tmp_path.parent / f"{tmp_path.name}-outside.csv"
+    outside.write_text("x\n")
+    server.evaluation_roots = [tmp_path.parent]
+    plan = _plan_call(server, job, dataset=str(outside), gates=BAR)
+    assert plan["dataset"]["isolation"] == "unproven"
+    return server, job, out, plan
+
+
+def test_a_plan_is_held_to_its_retained_receipt(tmp_path, monkeypatch):
+    server, job, out, plan = _dataset_plan(tmp_path, monkeypatch)
+    path = out / "evaluation/plan.json"
+    original = path.read_text()
+    assert promotion.check(out)["gates"]["plan"]["status"] == "pass"
+    # The dataset's digest is copied when the plan is re-derived: only the receipt shows that
+    # it changed.
+    _rewrite(path, lambda document: document["dataset"].update(sha256="0" * 64))
+    found = promotion.check(out)["gates"]["plan"]
+    assert found["status"] == "fail" and "its retained receipt names" in found["detail"]
+    path.write_text(original)
+    assert promotion.check(out)["gates"]["plan"]["status"] == "pass"
+    (out / "evaluation/receipt.json").unlink()
+    found = promotion.check(out, plan["plan_sha256"])["gates"]["plan"]
+    assert found["status"] == "fail" and "no retained receipt" in found["detail"]
+    (out / "evaluation/receipt.json").write_text('{"schema": "kintsugi.eval-receipt/1"}')
+    found = promotion.check(out, plan["plan_sha256"])["gates"]["plan"]
+    assert found["status"] == "fail" and "receipt is unreadable" in found["detail"]
+
+
+def test_dataset_isolation_is_recomputed_from_the_frozen_guards(tmp_path, monkeypatch):
+    server, job, out, plan = _dataset_plan(tmp_path, monkeypatch)
+    path = out / "evaluation/plan.json"
+
+    def relabel(document):
+        document["dataset"].update(isolation="proven", detail="refused by every guard")
+
+    _rewrite(path, relabel)
+    # With the receipt rewritten to match, the frozen guards still say what they refused.
+    _rewrite(
+        out / "evaluation/receipt.json", lambda document: document.update(plan_sha256=_sha(path))
+    )
+    found = promotion.check(out)
+    assert found["gates"]["plan"]["status"] == "fail" and not found["eligible"]
+    assert "dataset" in found["gates"]["plan"]["detail"]
+    assert found["gates"].get("dataset", {}).get("status") != "pass"
+    # A registration with nothing to judge does not keep the verdict it states.
+    _rewrite(path, lambda document: document["dataset"].update(path=None))
+    found = promotion.check(out)["gates"]["plan"]
+    assert found["status"] == "fail" and "names no path" in found["detail"]
+
+
+# --- result rows -----------------------------------------------------------------------------
+
+
+def test_a_results_file_that_repeats_a_field_is_refused(tmp_path, monkeypatch):
+    server, job, out, plan = _planned(tmp_path, monkeypatch)
+    receipt = plan["plan_sha256"]
+    text = json.dumps(_rows(out, receipt))
+    assert '"time_us": 10.0' in text
+    directory = out.parent / "results-repeated"
+    directory.mkdir()
+    for name, change in (
+        ("repeated", '"time_us": 99999.5, "time_us": 10.0'),  # the last value would win
+        ("infinite", '"time_us": Infinity'),
+    ):
+        (directory / "rows.json").write_text(text.replace('"time_us": 10.0', change, 1))
+        with pytest.raises(InvalidArguments, match="rows.json") as refused:
+            _record(server, job, str(directory), receipt)
+        assert "99999" not in str(refused.value), name
+        assert ("duplicate JSON field" if name == "repeated" else "non-finite") in str(
+            refused.value
+        )
+    assert not (out / "evaluation/ingests").exists()
+
+
+def test_an_out_of_range_number_is_a_malformed_row_and_blocks_no_later_ingest(
+    tmp_path, monkeypatch
+):
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    receipt = plan["plan_sha256"]
+    rows = _rows(out, receipt)
+    rows[0]["time_us"] = 10**400
+    rows[2]["solution_uid"] = 10**400
+    recorded = _record(server, job, _write(out, rows, "huge"), receipt)
+    assert recorded["status"] == "incomplete"
+    reasons = recorded["reasons"]
+    assert "2 malformed result rows were not read" in reasons
+    for row, field in ((rows[0], "time_us"), (rows[2], "solution_uid")):
+        named = [r for r in reasons if r.startswith("malformed result row") and row["id"] in r]
+        assert len(named) == 1 and field in named[0] and "bench-0.json" in named[0], reasons[:8]
+        assert f"missing: {row['id']}" in reasons
+    assert "1" + "0" * 20 not in json.dumps(recorded)  # the value is not kept or echoed
+    again = _record(server, job, _write(out, _rows(out, receipt)), receipt)
+    assert again["status"] == "complete", again["reasons"][:5]
+    assert _promotion(server, job)["eligible"]
+
+
+@pytest.mark.parametrize(
+    "field, words", [("plan_sha256", "another plan"), ("freeze_digest", "another freeze")]
+)
+def test_a_stored_row_of_another_freeze_or_plan_fails_the_review(
+    tmp_path, monkeypatch, field, words
+):
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    receipt = plan["plan_sha256"]
+    assert _record(server, job, _write(out, _rows(out, receipt)), receipt)["status"] == "complete"
+    assert _promotion(server, job)["eligible"]
+    _rewrite(
+        out / "evaluation/ingests/0001.json",
+        lambda document: document["rows"][3].update({field: "0" * 64}),
+    )
+    with pytest.raises(evaluation.EvaluationError, match=f"0001.json: row 4: .*{words}"):
+        evaluation.review(out)
+    found = _promotion(server, job)
+    assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
+    assert words in found["gates"]["results"]["detail"]
+
+
+@pytest.mark.parametrize(
+    "change, words",
+    [
+        (lambda row: row.update(time_us="fast"), "time_us"),
+        (lambda row: row.update(time_us=10**400), "time_us"),
+        (lambda row: row.update(passed=True), "a field no result row holds"),
+        (lambda row: row.pop("id"), "id"),
+    ],
+)
+def test_every_stored_row_is_validated_again_when_it_is_read(tmp_path, monkeypatch, change, words):
+    server, job, out, plan = _planned(tmp_path, monkeypatch)
+    receipt = plan["plan_sha256"]
+    _record(server, job, _write(out, _rows(out, receipt)), receipt)
+    _rewrite(out / "evaluation/ingests/0001.json", lambda document: change(document["rows"][0]))
+    with pytest.raises(evaluation.EvaluationError, match=f"0001.json: row 1: .*{words}"):
+        evaluation.review(out)
+    # A later record call is refused for the same reason: it reports what is stored.
+    with pytest.raises(InvalidArguments, match="0001.json: row 1: "):
+        _record(server, job, _write(out, _rows(out, receipt), "again"), receipt)
+
+
+def test_a_stored_ingest_with_a_repeated_field_is_refused(tmp_path, monkeypatch):
+    server, job, out, plan = _planned(tmp_path, monkeypatch)
+    receipt = plan["plan_sha256"]
+    _record(server, job, _write(out, _rows(out, receipt)), receipt)
+    path = out / "evaluation/ingests/0001.json"
+    text = path.read_text()
+    path.chmod(0o644)
+    path.write_text(text.replace('"time_us": 10.0', '"time_us": 1.0,\n "time_us": 10.0', 1))
+    with pytest.raises(evaluation.EvaluationError, match="0001.json is unreadable"):
+        evaluation.review(out)
+
+
+# --- the ingest digest -----------------------------------------------------------------------
+
+
+def test_an_ingest_changed_after_it_was_recorded_is_not_the_one_recorded(tmp_path, monkeypatch):
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    receipt = plan["plan_sha256"]
+    short = _break(_rows(out, receipt), "no-time")
+    first = _record(server, job, _write(out, short, "short"), receipt)
+    stored = out / "evaluation/ingests"
+    assert first["ingest"] == 1 and first["ingest_sha256"] == _sha(stored / "0001.json")
+    second = _record(server, job, _write(out, _rows(out, receipt)), receipt)
+    assert second["ingest"] == 2 and second["ingest_sha256"] == _sha(stored / "0002.json")
+    assert [item["sha256"] for item in second["ingests"]] == [
+        first["ingest_sha256"],
+        second["ingest_sha256"],
+    ]
+    assert fakes.load(stored / "0002.json")["previous"] == first["ingest_sha256"]
+    assert _promotion(server, job)["eligible"]
+    # A well-formed edit of the latest ingest: a slower baseline.
+    original = (stored / "0002.json").read_text()
+
+    def slower(document):
+        for row in document["rows"]:
+            if row["id"].endswith(":baseline"):
+                row["time_us"] = 120.0
+
+    _rewrite(stored / "0002.json", slower)
+    edited = evaluation.review(out)
+    assert edited["status"] == "complete" and edited["ingest_sha256"] != second["ingest_sha256"]
+    found = promotion.check(out)  # a later session: only the stored summary is left to compare
+    assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
+    assert "results.json is not what" in found["gates"]["results"]["detail"]
+    found = promotion.check(out, receipt, ingest_sha256=second["ingest_sha256"])
+    assert found["gates"]["results"]["status"] == "fail"  # a caller that kept the digest
+    assert "no stored ingest has this ingest_sha256" in found["gates"]["results"]["detail"]
+    with pytest.raises(evaluation.EvaluationError, match="no stored ingest has this"):
+        evaluation.review(out, ingest_sha256=second["ingest_sha256"])
+    (stored / "0002.json").write_text(original)
+    assert promotion.check(out, receipt, ingest_sha256=first["ingest_sha256"])["eligible"]
+    # An earlier ingest: every later one names the digest it followed.
+    _rewrite(stored / "0001.json", lambda document: document["rows"].pop())
+    with pytest.raises(evaluation.EvaluationError, match="0002.json does not follow 0001.json"):
+        evaluation.review(out)
+    assert not promotion.check(out, receipt)["eligible"]
+
+
+def test_the_cli_prints_and_takes_the_ingest_digest(tmp_path, monkeypatch, capsys):
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    receipt = plan["plan_sha256"]
+    results = _write(out, _rows(out, receipt))
+    assert evaluation.main(["record", str(out), results, "--plan-sha256", receipt]) == 0
+    printed = capsys.readouterr().out
+    digest = _sha(out / "evaluation/ingests/0001.json")
+    assert f"ingest 1 ingest_sha256 {digest}" in printed
+    arguments = [str(out), "--plan-sha256", receipt, "--ingest-sha256"]
+    assert promotion.main([*arguments, digest]) == 0
+    assert promotion.main([*arguments, "0" * 64]) == 1
+
+
+# --- calls at the same time ------------------------------------------------------------------
+
+
+def _held_after_storing(monkeypatch, name):
+    """Hold the record call of the thread ``name`` once its ingest is stored, until another
+    call has finished or 2 s pass: ``(stored, overtaken)`` events."""
+    stored, overtaken = threading.Event(), threading.Event()
+    write = records.atomic_write
+
+    def held(path, data, *, overwrite):
+        write(path, data, overwrite=overwrite)
+        if threading.current_thread().name == name and Path(path).parent.name == "ingests":
+            stored.set()
+            overtaken.wait(2)
+
+    monkeypatch.setattr(records, "atomic_write", held)
+    return stored, overtaken
+
+
+def test_a_record_call_reports_its_own_ingest(tmp_path, monkeypatch):
+    server, job, out, plan = _planned(tmp_path, monkeypatch)
+    receipt = plan["plan_sha256"]
+    short = _write(out, _break(_rows(out, receipt), "no-time"), "short")
+    full = _write(out, _rows(out, receipt), "full")
+    stored, overtaken = _held_after_storing(monkeypatch, "first")
+    found = {}
+
+    def call(name, directory):
+        found[name] = _record(server, job, directory, receipt)
+
+    first = threading.Thread(target=call, args=("first", short), name="first")
+    first.start()
+    assert stored.wait(30)
+    call("second", full)  # published only after the first call's summary
+    overtaken.set()
+    first.join()
+    assert found["first"]["status"] == "incomplete" and found["first"]["ingest"] == 1
+    assert len(found["first"]["ingests"]) == 1
+    assert found["second"]["status"] == "complete" and found["second"]["ingest"] == 2
+    summary = fakes.load(out / "evaluation/results.json")
+    assert summary == {k: v for k, v in found["second"].items() if k != "job_id"}
+
+
+def test_a_promotion_check_never_reads_a_summary_that_is_being_replaced(tmp_path, monkeypatch):
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    receipt = plan["plan_sha256"]
+    full = _write(out, _rows(out, receipt), "full")
+    stored, overtaken = _held_after_storing(monkeypatch, "recording")
+    recording = threading.Thread(
+        target=_record, args=(server, job, full, receipt), name="recording"
+    )
+    recording.start()
+    assert stored.wait(30)
+    found = promotion.check(out, receipt)  # the ingest is stored, its summary not yet
+    overtaken.set()
+    recording.join()
+    assert found["eligible"], found["gates"]["results"]
+
+
+def test_the_lock_serves_one_writer_or_many_readers_and_a_reader_creates_nothing(
+    tmp_path, monkeypatch
+):
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
+    with records.locked(out, shared=True):
+        assert not promotion.check(out)["eligible"]
+    assert not (out / "evaluation").exists()  # the check of an unplanned job changes nothing
+    _challenge(server, job)
+    _plan_call(server, job)
+    lock = out / "evaluation" / records.LOCK
+    assert lock.is_file()  # the plan left the lock every later call takes
+    with records.locked(out):
+        with records.locked(out, shared=True), records.locked(out):
+            pass  # the thread that writes may read back, and ask again
+    with records.locked(out, shared=True):
+        with pytest.raises(RuntimeError, match="holds the evaluation lock"):
+            with records.locked(out):
+                pass
+    waited = []
+
+    def reader():
+        with records.locked(out, shared=True):
+            waited.append("read")
+
+    with records.locked(out):
+        thread = threading.Thread(target=reader)
+        thread.start()
+        thread.join(0.3)
+        assert thread.is_alive() and not waited  # a reader waits for the writer
+    thread.join(30)
+    assert waited == ["read"]
+
+
+# --- the history of ingests ------------------------------------------------------------------
+
+
+def test_the_history_counts_malformed_rows_and_parity_mismatches(tmp_path, monkeypatch):
+    server, job, out, plan = _planned(tmp_path, monkeypatch)
+    receipt = plan["plan_sha256"]
+    rows = _rows(out, receipt)
+    extra = [*rows, dict(rows[0], solution_uid=1.5)]  # every planned row, and one that is not read
+    _record(server, job, _write(out, extra, "extra"), receipt)
+    # Every row as planned, launched on a frozen kernel the replay does not pick.
+    other = [
+        (
+            dict(row, solution_uid=fakes.uid(LABEL, row["id"].split(":")[2], 1))
+            if row["id"].endswith(":zero-shot")
+            else row
+        )
+        for row in rows
+    ]
+    second = _record(server, job, _write(out, other, "other"), receipt)
+    assert second["reasons"] == ["parity: mismatch"]
+    third = _record(server, job, _write(out, rows), receipt)
+    assert third["status"] == "complete"
+    history = [(item["ingest"], item["status"], item["reasons"]) for item in third["ingests"]]
+    assert history == [(1, "incomplete", 2), (2, "incomplete", 1), (3, "complete", 0)]
+    assert [item["malformed"] for item in third["ingests"]] == [1, 0, 0]
+    assert [item["parity"] for item in third["ingests"]] == ["ok", "mismatch", "ok"]
+    # The summary is derived: without it the review is the same, and the promotion check, which
+    # compares the two, fails.
+    (out / "evaluation/results.json").unlink()
+    assert evaluation.review(out) == {k: v for k, v in third.items() if k != "job_id"}
+    found = promotion.check(out, receipt)
+    assert found["gates"]["results"]["status"] == "fail"
+    assert "results.json is not what" in found["gates"]["results"]["detail"]
+
+
+def test_replay_is_run_once_for_all_ingests(tmp_path, monkeypatch):
+    server, job, out, plan = _planned(tmp_path, monkeypatch)
+    receipt = plan["plan_sha256"]
+    replay, calls = _replay(), []
+
+    def counted(arch, logic_file, shapes):
+        calls.append(Path(logic_file).name)
+        return replay(arch, logic_file, shapes)
+
+    monkeypatch.setattr(evaluation, "predict", counted)
+    for name in ("one", "two", "three"):
+        _record(server, job, _write(out, _rows(out, receipt), name), receipt)
+    calls.clear()
+    assert len(evaluation.review(out)["ingests"]) == 3
+    assert len(calls) == len(set(calls)) == len(fakes.LAYOUTS)
