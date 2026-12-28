@@ -475,6 +475,19 @@ TEST_CASE("Formocast: FIFO queue operations", "[formocast]") {
         REQUIRE(fifo.size() == 4);
     }
 
+    SECTION("Check local read FIFO - more waves than queue entries") {
+        // 32 waves share the 16-entry queue: the first read of an empty queue must not stall
+        // on an entry that does not exist, and the second waits for the first.
+        std::queue<int> fifo;
+        int first = simulator.getLocalReadQueueFullStallCycles(100, fifo, 8, 32, false, 1.0);
+        REQUIRE(first == 100);
+        REQUIRE(fifo.size() == 1);
+        REQUIRE(fifo.front() == 101);
+        int second = simulator.getLocalReadQueueFullStallCycles(100, fifo, 8, 32, false, 1.0);
+        REQUIRE(second == 101);
+        REQUIRE(fifo.size() == 1);
+    }
+
     SECTION("Check local read completion - queue not full") {
         std::queue<int> fifo;
         fifo.push(50);
