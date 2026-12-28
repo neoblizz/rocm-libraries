@@ -4,13 +4,14 @@
 """Run the operator scripts without a GPU: the library-free launcher and the MCP client.
 
 The launcher's commands are checked through stand-ins for ``python3``, ``strace``, ``unshare``
-and ``mount``. The client talks to a scripted server, and once through the launcher to the
-real one.
+and ``mount``, and with the real tools where they work. The client talks to a scripted server,
+and through the launcher to the real one.
 """
 
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -67,8 +68,13 @@ def stand_ins(tmp_path, python=PROBE.format(status=0)):
 
 
 def launch(tmp_path, directory, *arguments, **variables):
-    """Run the launcher with the stand-ins first on ``PATH`` and no device mask set."""
-    environment = {name: value for name, value in os.environ.items() if name not in MASKS}
+    """Run the launcher with the stand-ins first on ``PATH``.
+
+    The variables the launcher reads or sets come from ``variables`` alone, not from the
+    environment of the test run.
+    """
+    own = (*KEPT, "KINTSUGI_ROCISA")
+    environment = {name: value for name, value in os.environ.items() if name not in own}
     environment.update(PATH=f"{directory}{os.pathsep}{environment['PATH']}", **variables)
     return subprocess.run(
         [LAUNCHER, *arguments], cwd=tmp_path, env=environment, capture_output=True, timeout=120
@@ -131,7 +137,7 @@ def test_launcher_hides_devices_then_traces_the_server(tmp_path):
         directory,
         "--hide-device",
         str(node),
-        f"--hide-device={nodes}",
+        "--hide-device=nodes",
         "--hide-device",
         str(tmp_path / "absent"),
         "--trace",
@@ -145,11 +151,11 @@ def test_launcher_hides_devices_then_traces_the_server(tmp_path):
     # A node is covered by /dev/null, a directory by an empty one, an absent path by nothing.
     assert [call["argv"] for call in calls(log, "mount")] == [
         ["--bind", "/dev/null", str(node)],
-        ["-t", "tmpfs", "-o", "ro", "tmpfs", str(nodes)],
+        ["-t", "tmpfs", "-o", "ro", "tmpfs", "./nodes"],
     ]
     (tracer,) = calls(log, "strace")
     # The options attest's trace review needs (advisor/zeroshot/attest.py).
-    assert tracer["argv"] == [*TRACE, "trace.log", "python3", "-P", *SERVER, "--work-dir", "work"]
+    assert tracer["argv"] == [*TRACE, "./trace.log", "python3", "-P", *SERVER, "--work-dir", "work"]
     (server,) = calls(log, "python3")
     assert server["argv"] == ["-P", *SERVER, "--work-dir", "work"]
     order = [json.loads(line)["tool"] for line in log.read_text().splitlines()]
@@ -185,10 +191,46 @@ def test_hidden_devices_are_empty_for_the_server_only(tmp_path):
     assert node.read_text() == "device" and os.listdir(nodes) == ["card0"]
 
 
-@pytest.mark.parametrize("option", ["--trace", "--hide-device"])
-def test_launcher_refuses_an_option_without_its_value(tmp_path, option):
+@pytest.mark.parametrize("name", ["|cat > marker", "!cat > marker", "-o", "trace"])
+def test_a_trace_name_reaches_the_tracer_as_a_path(tmp_path, name):
+    """strace pipes its output to a command when the ``-o`` value starts with ``|`` or ``!``."""
     directory, log = stand_ins(tmp_path)
-    process = launch(tmp_path, directory, option)
+    assert launch(tmp_path, directory, "--trace", name).returncode == 0
+    assert calls(log, "strace")[0]["argv"][:6] == [*TRACE, f"./{name}"]
+    absolute = str(tmp_path / name)
+    assert launch(tmp_path, directory, f"--trace={absolute}").returncode == 0
+    assert calls(log, "strace")[1]["argv"][:6] == [*TRACE, absolute]
+
+
+def test_the_real_tracer_writes_a_file_and_runs_no_command(tmp_path):
+    directory, _ = stand_ins(tmp_path)
+    (directory / "strace").unlink()  # the real one, around the stand-in for python3
+    probe = [shutil.which("strace") or "strace", "-f", "-o", os.devnull, sys.executable, "-c", ""]
+    try:
+        traced = subprocess.run(probe, capture_output=True, timeout=60).returncode == 0
+    except OSError:
+        traced = False
+    if not traced:
+        pytest.skip("requires an strace that may trace a child process")
+    process = launch(tmp_path, directory, "--trace", "|cat > marker", "--", "--help")
+    assert process.returncode == 0, process.stderr
+    assert not (tmp_path / "marker").exists()
+    assert "execve(" in (tmp_path / "|cat > marker").read_text()
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--trace"],
+        ["--hide-device"],
+        ["--trace=", "--work-dir", "work"],
+        ["--trace", "", "--work-dir", "work"],
+        ["--hide-device", "", "--work-dir", "work"],
+    ],
+)
+def test_launcher_refuses_an_option_without_its_value(tmp_path, arguments):
+    directory, log = stand_ins(tmp_path)
+    process = launch(tmp_path, directory, *arguments)
     assert process.returncode == 2 and b"needs a value" in process.stderr
     assert not log.exists()
 

@@ -34,15 +34,22 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --trace | --hide-device)
             [ $# -ge 2 ] || { echo "mcp-server.sh: $1 needs a value" >&2; exit 2; }
-            if [ "$1" = --trace ]; then trace=$2; else hidden+=("$2"); fi
+            option=$1 value=$2
             shift 2
             ;;
-        --trace=*) trace=${1#*=}; shift ;;
-        --hide-device=*) hidden+=("${1#*=}"); shift ;;
+        --trace=* | --hide-device=*) option=${1%%=*} value=${1#*=}; shift ;;
         -h | --help) usage; exit 0 ;;
         --) shift; break ;;
         *) break ;;
     esac
+    [ -n "$value" ] || { echo "mcp-server.sh: $option needs a value" >&2; exit 2; }
+    # strace runs a -o value that starts with | or ! as a command, and mount reads one that
+    # starts with - as an option. A value that starts with / or ./ is only ever a path.
+    case "$value" in
+        /*) ;;
+        *) value=./$value ;;
+    esac
+    if [ "$option" = --trace ]; then trace=$value; else hidden+=("$value"); fi
 done
 
 source "$(dirname "${BASH_SOURCE[0]}")/test-env.sh" || exit 2
