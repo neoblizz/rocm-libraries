@@ -50,6 +50,7 @@ from .activate import FILE_DEFAULT, GENERATOR_DEFAULT, STORED, _plain, _sort_key
 from .catalog import CONTAINERS, FieldIndex, build_catalog, capability_facts, generator_fingerprint
 from .schema import (
     CONFIG,
+    RAISED,
     REQUEST_STATES,
     SCHEMA,
     SpaceError,
@@ -68,7 +69,6 @@ PROFILE = CONFIG
 SCOPE = "isolated"
 INVALID = "TensileLite marked the solution invalid"
 MI_REFUSED = "validateMIParameters refused the matrix instruction"
-RAISED = "TensileLite raised "
 UNAVAILABLE = "The capability probe is unavailable, so nothing was derived: "
 # The extensions a benchmark run reads a config with (``LibraryIO.read``).
 SUFFIXES = (".yaml", ".json")
