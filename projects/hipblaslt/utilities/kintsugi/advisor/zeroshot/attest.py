@@ -241,7 +241,7 @@ def _review(root, data):
         for name, found in workers.items()
         if name.startswith("audit/") and isinstance(found, dict)
     }
-    records = {name: found for name, found in workers.items() if not name.startswith("audit/")}
+    records = {name: found for name, found in workers.items() if Path(name).match("*/record_*")}
     recorded = (job.get("library_free") or {}).get("session") or {}
     if (recorded.get("tracer") or {}).get("traced") is not True:
         raise AttestError(

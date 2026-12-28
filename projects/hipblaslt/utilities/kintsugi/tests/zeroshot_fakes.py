@@ -191,6 +191,14 @@ def worker(overrides=None, pids=None):
     return run
 
 
+def rewrote(record, *paths):
+    """Bring what a fake worker reports writing in step with ``paths``, which a test's own
+    worker rewrote before returning ``record``."""
+    for path in paths:
+        name = next(name for name in record["written"] if Path(path).as_posix().endswith(name))
+        record["written"][name] = provenance.sha256_file(path)
+
+
 def uid(label, layout, index):
     """A SolutionUID as TensileLite writes one: text."""
     return f"0u{label[0]}{layout}{index}"

@@ -14,12 +14,13 @@ import io
 from statistics import median
 
 from tensilelite.Kintsugi.parameters import tunable_parameters
+from tensilelite.Kintsugi.schema import SOLUTION_SCHEME, STRUCTURE_SCHEMA
 
 from .schema import _validate_source, document, edit_id, encode, fields, require, sha256
 
-SCHEMA = "kintsugi.structure/1"
+SCHEMA = STRUCTURE_SCHEMA
 EDITS = "kintsugi.structure-edits/1"
-ID_SCHEME = "logic-solution-v1"
+ID_SCHEME = SOLUTION_SCHEME
 # A forecast of exactly no change means the model does not read the parameter.
 INSENSITIVE = "The model predicts no change at all: it does not respond to this parameter here."
 

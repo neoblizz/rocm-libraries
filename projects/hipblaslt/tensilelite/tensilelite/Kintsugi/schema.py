@@ -6,6 +6,11 @@
 import hashlib
 import json
 
+# How an edit names what it changes: one exact row of a logic file, or one stored solution.
+ROW_SCHEME = "logic-row-v1"
+SOLUTION_SCHEME = "logic-solution-v1"
+STRUCTURE_SCHEMA = "kintsugi.structure/1"
+
 
 def canonical_json(document: object) -> str:
     """Return sorted, two-space JSON with a final newline, ready for UTF-8 encoding."""

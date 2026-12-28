@@ -10,11 +10,12 @@ the sha256 its worker returned to the build (the job's ``written``), and the job
 sha256 of the bytes the build wrote, so a file edited after it was written is not sealed. Each
 file is read once: what is parsed is what is hashed. It then writes ``libraries.sha256`` (each
 published logic file), ``freeze.json`` (the list digest, the sha256 of the job record, the
-per-library records and audits, the published libraries with their solution UIDs, provenance,
-verdict, gate, time) and ``FROZEN`` (the sha256 of ``freeze.json``), and makes the frozen files
-and the library directories read-only in place. Read-only modes are a convenience: the owner
-can undo them, so ``verify`` recomputes every hash and reports the first mismatch. The job root
-stays writable for ``evaluation/``, which is outside the frozen set.
+per-library records and audits, the gate's form rows, the published libraries with their
+solution UIDs, provenance, verdict, gate, time) and ``FROZEN`` (the sha256 of ``freeze.json``),
+and makes the frozen files and the library directories read-only in place. Read-only modes are
+a convenience: the owner can undo them, so ``verify`` recomputes every hash and reports the
+first mismatch. The job root stays writable for ``evaluation/``, which is outside the frozen
+set.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ SCHEMA = "kintsugi.zero-shot-freeze/1"
 LIST, RECORD, MARK = "libraries.sha256", "freeze.json", "FROZEN"
 JOB = "zero-shot-job.json"
 UNFROZEN = ("evaluation", "withdrawn-audit")  # evaluation outputs; quarantined, unpublished files
+FORMS = "coverage-forms.json"  # the probed form rows the job's gate was computed from
 LOGIC = (".yaml", ".yml")
 
 
@@ -62,10 +64,12 @@ def _digest(data):
 
 
 def _record_names(root):
-    """The per-library records and worker audits under ``root``, by the name each has there.
-    ValueError for one reached through a symbolic link: it would stand for another file."""
+    """The per-library records, the worker audits and the gate's form rows under ``root``, by
+    the name each has there. ValueError for one reached through a symbolic link: it would
+    stand for another file."""
     names = []
-    for path in sorted([*root.glob("*/record_*.json"), *root.glob("audit/*.json")]):
+    paths = [*root.glob("*/record_*.json"), *root.glob("audit/*.json"), *root.glob(FORMS)]
+    for path in sorted(paths):
         name = path.relative_to(root).as_posix()
         if path.resolve() != path:
             raise ValueError(f"{name}: a symbolic link, not a file a worker wrote")
@@ -175,8 +179,9 @@ def freeze(out_dir, result, job_sha256=None):
     Raises FreezeError, freezing nothing, if the job is already frozen, has no job record or
     not the one the build wrote, a published file is outside the job, missing or not what its
     worker validated and recorded (``_reconcile``), two rows publish one file, a logic file is
-    not a published library, or a logic file, worker record or audit is not what
-    ``result["written"]`` holds (``_as_written``).
+    not a published library, a logic file, worker record or audit is not what
+    ``result["written"]`` holds (``_as_written``), or the gate's form rows are not the file it
+    recorded.
     """
     root = Path(out_dir).resolve()
     if (root / MARK).exists() or (root / RECORD).exists():
@@ -199,7 +204,17 @@ def freeze(out_dir, result, job_sha256=None):
     for item in libraries:  # as hashed from the bytes that were parsed
         records[item["record"]] = item["record_sha256"]
         records[item["audit"]] = item["audit_sha256"]
-    sealing = {**records, **{item["file"]: item["sha256"] for item in libraries}}
+    gate = result.get("coverage") or {}
+    forms = gate.get("variants") or {}
+    # The build's own file: the hash about to be sealed is the one the gate recorded.
+    if (FORMS in records or forms.get("rows_file")) and (
+        forms.get("rows_file") != FORMS or records.get(FORMS) != forms.get("rows_sha256")
+    ):
+        raise FreezeError(
+            f"{forms.get('rows_file') or FORMS} is not the form rows the gate recorded"
+        )
+    sealing = {name: sha for name, sha in records.items() if name != FORMS}
+    sealing.update({item["file"]: item["sha256"] for item in libraries})
     _as_written(result.get("written"), sealing)
     if job_sha256 is None or _sha(root / JOB) != job_sha256:
         raise FreezeError(f"{JOB} is not the record the build wrote")
@@ -209,7 +224,6 @@ def freeze(out_dir, result, job_sha256=None):
     )
     (root / LIST).write_text(lines)
     list_digest = _sha(root / LIST)
-    gate = result.get("coverage") or {}
     document = {
         "schema": SCHEMA,
         "list_digest": list_digest,
