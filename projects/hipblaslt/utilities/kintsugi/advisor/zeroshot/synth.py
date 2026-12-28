@@ -1260,7 +1260,7 @@ def kernel_record(certificate):
         "features": {
             name: state[name]
             for name in ("DirectToLds", "DirectToVgprA", "DirectToVgprB", "SourceSwap")
-            + ("UseSubtileImpl", "UseDualFMAC")
+            + ("UseSubtileImpl", "LDSTrInst", "UseDualFMAC")
             if state.get(name)
         },
         "lds_bytes": state.get("LdsNumBytes"),
