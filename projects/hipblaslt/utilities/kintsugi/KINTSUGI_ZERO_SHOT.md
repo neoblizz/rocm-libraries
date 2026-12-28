@@ -157,6 +157,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `shapes.py` | Log-space Sobol and Halton samples, boundary strata, regime labels, dedupe and exclusion |
 | `select.py` | `saturate`, `refine`, `minimum_cover`, `online_bound`/`certificate`, `stats`, `meets`, `certificate_verdict` |
 | `driver.py` | Served types, the process pool, guard per worker, audit-gated withdrawal, the coverage gate, the job record |
+| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns |
 | `guard.py` | `LibraryFree` PEP 578 audit hook; `audit_trace` for an external strace log |
 
 Other components:
@@ -919,8 +920,27 @@ as much as round 0.
    - The verdict sealed in `freeze.json` is computed before the freeze. The job is published with
      `final_verdict`, which also needs the freeze to verify under the digest the build issued.
 
-**Workers.** `min(tasks, cpu_count // 3)` spawn-context processes, 8 on the build workstation. Each one
-imports fresh and installs its own guard.
+**Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
+Each one imports fresh and installs its own guard.
+
+- **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
+  of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
+  server, `--workers` on the driver CLI, `KINTSUGI_CPU_BUDGET`) and by memory at 512 MB per worker
+  (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds).
+  Memory is the machine's, or Slurm's `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU` if smaller; a container
+  memory limit is not read, so set the limit there.
+- **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
+  others (run 8 medians: 937 s against 468 s), each group in planned order. The job lists them in planned
+  order. Builds running at once in one server share the slots: a free slot goes to the build that holds
+  the fewest.
+- **Threads.** Every worker starts with one thread for OpenMP, OpenBLAS, MKL, BLIS, vecLib and numexpr.
+  SciPy's HiGHS has no such setting and still starts its own threads for the minimum-cover solve.
+- **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
+  a time per 24 CPUs of the budget. None is skipped; a check that has waited 600 s runs anyway.
+- **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
+  changes a library: the same request gives the same records for any number of slots.
+
+Runs 6 and 8 below used the earlier rule, `min(tasks, cpu_count // 3)`: 8 workers on the build workstation.
 
 | Run | Libraries | Outer MCP job time | Driver time | Per library |
 |---|---:|---:|---:|---|
@@ -1633,7 +1653,7 @@ re-run (the omitted path is code-identical).
 ### 9.1 Server
 
 ```
-python3 -P -m kintsugi.mcp --work-dir DIR [--logic-root P] [--bench P] [--wait 50] [--library-free]
+python3 -P -m kintsugi.mcp --work-dir DIR [--logic-root P] [--bench P] [--wait 50] [--library-free] [--cpu-budget N]
                             [--always-on JSON] [--[no-]require-masks] [--coverage-cache DIR]
                             [--evaluation-root DIR]...
 ```
@@ -1648,6 +1668,7 @@ python3 -P -m kintsugi.mcp --work-dir DIR [--logic-root P] [--bench P] [--wait 5
 | `--library-free` | `KINTSUGI_LIBRARY_FREE` (non-empty, not `0`) | off |
 | `--always-on JSON` | — | none; needs `--library-free` (§8.1) |
 | `--require-masks` | — | on with `--library-free`: refuse to start unless `HIP_`, `ROCR_` and `CUDA_VISIBLE_DEVICES` are `-1` |
+| `--cpu-budget N` | `KINTSUGI_CPU_BUDGET` | every CPU the process may use, within its Slurm allocation and memory (§3.11, Workers) |
 | `--coverage-cache DIR` | `KINTSUGI_COVERAGE_CACHE` | no cache |
 | `--evaluation-root DIR` (repeatable) | `KINTSUGI_EVALUATION_ROOT` (`:`-separated) | none: the evaluation tools read results and datasets only inside the work dir |
 
