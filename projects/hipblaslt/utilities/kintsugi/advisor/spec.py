@@ -576,8 +576,10 @@ def _read_problem_fields(low, request, roles, questions):
         ),
     }
     for key, pattern in words.items():
-        if key not in parsed and re.search(rf"(?<![a-z0-9])(?:{pattern})(?![a-z0-9])", low):
-            extra[key] = True
+        if key not in parsed:
+            value = _flag(low, pattern, key, questions)
+            if value is not None:
+                extra[key] = value
     # A literal API or bench selector is never a generic GEMM.
     for name, pattern in problem_words.BENCH_WORDS.items():
         if re.search(rf"\b(?:{pattern})\b", low):

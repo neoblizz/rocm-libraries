@@ -91,6 +91,9 @@ ALIASES = {
     "DataTypeMXSB": r"mx[ _-]?scale[ _-]?type[ _-]?b|mxsb",
 }
 
+# Read through a_type, b_type, d_type and compute_type. A bare mention carries no value.
+TYPE_KEYS = ("DataType", "DataTypeA", "DataTypeB", "DestDataType", "ComputeDataType")
+
 # The same flag names are used by the MCP and the prose parser.
 SPEC_FLAGS = {
     "bias": "UseBias",

@@ -25,8 +25,19 @@ UNUSED = {
     "compute_units": "the device profile supplies the CU count",
     "hardware": "the build uses the target's device profile",
     "problems": "the sampler chooses its own M, N, K and batch sizes",
+    **dict.fromkeys(
+        problem_words.TYPE_KEYS, "a type needs a value in a_type, b_type, d_type or compute_type"
+    ),
 }
 NO_FORMS = "the driver builds no variant. A coverage probe does not generate a library"
+
+
+def _defaults():
+    try:
+        from tensilelite.SolutionStructs.Problem import _defaultProblemType
+    except ImportError:
+        return None
+    return _defaultProblemType
 
 
 def _sentence(text):
@@ -83,22 +94,24 @@ def _match_layout(layout, problem):
 def _match_problem(fields, filters):
     if not fields:
         return False
-    defaults = {}
-    if False in filters.values():
+    defaults = _defaults()
+    if defaults is None:
         # A negative requirement needs evidence about omitted fields too.
-        try:
-            from tensilelite.SolutionStructs.Problem import _defaultProblemType
-        except ImportError:
+        if False in filters.values():
             return False
-        defaults = _defaultProblemType
+        defaults = {}
     for name, requested in filters.items():
+        key = PROBLEM_FIELDS.get(name, name)
         declared = {**defaults, **fields} if requested is False else fields
         if name == "mx":
             value = any(declared.get(f"MXBlock{side}") for side in "AB")
         elif name == "swizzle":
             value = any(declared.get(f"SwizzleTensor{side}") for side in "AB")
         else:
-            value = declared.get(PROBLEM_FIELDS[name])
+            value = declared.get(key)
+        if name == key and requested is True and value == defaults.get(key):
+            # A bare ProblemType key asks for more than TensileLite's default.
+            return False
         if name in ("bias_source", "activation_type") and isinstance(value, str):
             value = value.lower()
         if isinstance(requested, bool):
@@ -152,8 +165,8 @@ class Selection:
         self.batch = pending.pop("batch", None)
         self.problem = {
             name: pending.pop(name)
-            for name in (*PROBLEM_FIELDS, "mx", "swizzle")
-            if name in pending
+            for name in (*PROBLEM_FIELDS, "mx", "swizzle", *problem_words.WORDS)
+            if name in pending and name not in problem_words.TYPE_KEYS
         }
         for name in sorted(pending):
             reason = UNUSED.get(name, "the driver has no selector for this field")

@@ -399,6 +399,10 @@ def forms(server, monkeypatch):
         "UseScaleCD": {"fields": {"UseScaleCD": True}, "types": {FP16: ["NN"]}},
         "OutputAmaxD": {"fields": {"OutputAmaxD": True}, "types": {BF16: ["TN"]}},
         "GroupedGemm": {"fields": {"GroupedGemm": True}, "types": {FP16: ["NN", "TN"]}},
+        "OutputPeerD": {
+            "fields": {"OutputPeerD": True, "StridedBatched": True},
+            "types": {FP16: ["NN"]},
+        },
     }
 
     def buildable(arch, types):
@@ -506,6 +510,25 @@ def test_an_unknown_variant_name_is_invalid(server, forms):
         with pytest.raises(tools.InvalidArguments, match="Invalid variants.*'no'"):
             server.handlers.call(tool, arguments)
     assert not forms and not server.jobs.jobs
+
+
+def test_a_problem_type_key_without_a_flag_selects_a_form_that_sets_it(server, forms):
+    result = built(server, [FP16], description="fp16 with peer D")
+    assert forms == [([FP16], {"all": False, "classes": [], "forms": ["OutputPeerD"]})]
+    assert result["scope"]["constraints"]["OutputPeerD"] is True
+
+
+@needs_generator
+def test_a_restated_default_is_no_evidence_of_a_problem_type_key(server, forms):
+    refused(server, "StridedBatched", description="fp16 with pointer array")
+    assert not forms
+
+
+@needs_generator
+def test_a_disabled_problem_type_key_matches_labels_without_it(server):
+    labels = [FP16, "f16->f16/f16"]
+    result = built(server, labels, description="fp16 without gate residual")
+    assert result["scope"]["constraints"]["UseGateResidual"] is False
 
 
 def test_coverage_replays_the_jobs_required_forms_without_an_extra_option(

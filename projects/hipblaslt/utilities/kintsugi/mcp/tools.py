@@ -60,9 +60,9 @@ Zero-shot coverage: the data types of a zero-shot library are not chosen by the 
 kintsugi_type_coverage enumerates every GEMM problem type of the target from TensileLite's typed-GEMM
 table (inputs, output, compute, TF32 math; every layout) with a verdict for each: served, gap,
 inconclusive, excluded or error, with the reason. All types means every served label matching
-the stated fields. A stated problem class (scaling, grouped GEMM, AmaxD, swizzle or MX) or a
-named variant needs a library the driver builds for it. A probe alone serves none. A batch
-count needs a sampled batch range that includes it.
+the stated fields. A stated problem class (scaling, grouped GEMM, AmaxD, swizzle, MX or any
+ProblemType key) or a named variant needs a library the driver builds for it. A probe alone
+serves none. A batch count needs a sampled batch range that includes it.
 
 Zero-shot sequence (library-free servers). Each step is done or checked by the server; a step
 whose precondition fails is refused, never skipped:
