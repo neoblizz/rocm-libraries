@@ -6,10 +6,12 @@
 import json
 
 import pytest
-from kintsugi.advisor.zeroshot import coverage
+from kintsugi.advisor.zeroshot import coverage, provenance
 
 ARCH = "gfxX"
 LABELS = {"a->a/a": {"key": ["A"] * 4}, "b->b/b": {"key": ["B"] * 4}}
+REAL_SOURCE_DIGEST = coverage.source_digest
+REAL_GENERATOR_DIGEST = coverage.generator_digest
 
 
 @pytest.fixture
@@ -31,7 +33,10 @@ def fake(tmp_path, monkeypatch):
 
     def variants(arch, rows):
         calls["variants"] += 1
-        return [{"type": r["type"], "variant": "v", "status": "refused"} for r in rows]
+        return [
+            {"type": r["type"], "variant": "v", "layout": "NN", "status": "refused", "reason": "r"}
+            for r in rows
+        ]
 
     monkeypatch.setattr(coverage, "preflight", lambda arch: None)
     monkeypatch.setattr(coverage, "candidates", lambda: LABELS)
@@ -42,6 +47,8 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(coverage, "asm_caps", lambda arch: caps["value"])
     monkeypatch.setattr(coverage, "fp8_encodings", lambda arch: frozenset({"OCP"}))
     monkeypatch.setattr(coverage, "scorer_digest", lambda arch: caps.get("scorer", "s"))
+    monkeypatch.setattr(coverage, "generator_digest", lambda: caps.get("generator", "g"))
+    monkeypatch.setattr(coverage, "source_digest", lambda: caps.get("source", "k"))
     monkeypatch.setattr(coverage, "_MATRIX", {})
     monkeypatch.setattr(coverage, "_VARIANTS", {})
     monkeypatch.setattr(coverage, "CACHE_DIR", None)
@@ -56,18 +63,29 @@ def files(cache, kind="matrix"):
     return sorted(cache.glob(f"{kind}-*.json")) if cache.exists() else []
 
 
+def rewrite(path, edit, sign=True):
+    """Apply ``edit`` to the cached record; ``sign`` keeps its payload digest in step."""
+    record = json.loads(path.read_text())
+    record = edit(record) or record
+    if sign:
+        record["rows_sha256"] = coverage._payload_digest(record["rows"])
+    path.write_text(json.dumps(record))
+
+
 def test_first_call_writes_and_second_call_hits(fake, monkeypatch):
     calls, _, cache = fake
     first = coverage.matrix(ARCH)
     assert calls["probe"] == 4 and len(files(cache)) == 1
     record = json.loads(files(cache)[0].read_text())
-    assert record["schema"] == coverage.CACHE_SCHEMA
+    assert record["schema"] == coverage.CACHE_SCHEMA and record["kind"] == "matrix"
     assert record["key"] == {
         "arch": ARCH,
         "toolchain": coverage.toolchain_digest(ARCH),
-        "source": coverage.source_digest(),
+        "generator": "g",
+        "source": "k",
         "scorer": "s",
     }
+    assert record["rows_sha256"] == coverage._payload_digest(record["rows"])
     monkeypatch.setattr(coverage, "_MATRIX", {})
     second = coverage.matrix(ARCH)
     assert calls["probe"] == 4
@@ -75,20 +93,14 @@ def test_first_call_writes_and_second_call_hits(fake, monkeypatch):
     assert second[0]["refusals"]["[16, 16, 4]"] == ("isa", "refused")
 
 
-def test_changed_scorer_misses(fake, monkeypatch):
+@pytest.mark.parametrize("part", ["scorer", "generator", "source"])
+def test_a_changed_dependency_misses(fake, monkeypatch, part):
     calls, caps, cache = fake
     coverage.matrix(ARCH)
-    caps["scorer"] = "other"
+    caps[part] = "other"  # the assembler facts stay the same
     monkeypatch.setattr(coverage, "_MATRIX", {})
     coverage.matrix(ARCH)
     assert calls["probe"] == 8 and len(files(cache)) == 2
-
-
-def test_memo_wins_without_touching_disk(fake, monkeypatch):
-    _, _, cache = fake
-    monkeypatch.setattr(coverage, "_MATRIX", {ARCH: ["memo"]})
-    assert coverage.matrix(ARCH) == ["memo"]
-    assert not files(cache)
 
 
 def test_changed_toolchain_misses(fake, monkeypatch):
@@ -100,20 +112,30 @@ def test_changed_toolchain_misses(fake, monkeypatch):
     assert calls["probe"] == 8 and len(files(cache)) == 2
 
 
-def test_changed_source_misses(fake, monkeypatch):
-    calls, _, cache = fake
-    coverage.matrix(ARCH)
-    monkeypatch.setattr(coverage, "source_digest", lambda: "0" * 64)
+@pytest.mark.parametrize("part", ["generator", "source", "scorer"])
+def test_a_dependency_without_a_digest_disables_the_cache(fake, monkeypatch, part):
+    calls, caps, cache = fake
+    monkeypatch.setattr(coverage, f"{part}_digest", lambda *arch: None)
+    first = coverage.matrix(ARCH)
     monkeypatch.setattr(coverage, "_MATRIX", {})
-    coverage.matrix(ARCH)
-    assert calls["probe"] == 8 and len(files(cache)) == 2
+    assert coverage.matrix(ARCH) == first
+    assert calls["probe"] == 8 and not files(cache)
+
+
+def test_memo_wins_without_touching_disk(fake, monkeypatch):
+    _, _, cache = fake
+    monkeypatch.setattr(coverage, "_MATRIX", {ARCH: ["memo"]})
+    assert coverage.matrix(ARCH) == ["memo"]
+    assert not files(cache)
 
 
 @pytest.mark.parametrize(
     "corrupt",
     [
         lambda r: "{not json",
-        lambda r: json.dumps(dict(r, schema="other/1")),
+        lambda r: json.dumps(dict(r, schema="kintsugi.coverage-cache/1")),
+        lambda r: json.dumps({k: v for k, v in r.items() if k != "rows_sha256"}),
+        lambda r: json.dumps(dict(r, kind="variants")),
         lambda r: json.dumps(dict(r, key=dict(r["key"], source="x"))),
         lambda r: json.dumps(dict(r, rows=[1, 2])),
         lambda r: json.dumps(dict(r, rows={"__items__": [[[1], 2]]})),
@@ -130,14 +152,130 @@ def test_bad_file_recomputes_and_overwrites(fake, monkeypatch, corrupt):
     assert json.loads(path.read_text())["schema"] == coverage.CACHE_SCHEMA
 
 
+def _drop_label(record):
+    del record["rows"][1]
+
+
+def _drop_layout(record):
+    del record["rows"][0]["layouts"]["NT"]
+
+
+def _swap_labels(record):
+    record["rows"].reverse()
+
+
+def _unknown_status(record):
+    record["rows"][0]["layouts"]["NT"]["status"] = "fine"
+
+
+def _claim_served(record):
+    record["rows"][0].update(status="served", served=True)
+
+
+def _other_key(record):
+    record["rows"][0]["key"] = ["B"] * 4
+
+
+def _extra_verdict_field(record):
+    record["rows"][0]["layouts"]["NN"]["served"] = True
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        _drop_label,
+        _drop_layout,
+        _swap_labels,
+        _unknown_status,
+        _claim_served,
+        _other_key,
+        _extra_verdict_field,
+    ],
+)
+def test_an_incomplete_or_inconsistent_payload_is_recomputed(fake, monkeypatch, edit):
+    """Key, schema and payload digest intact: only the shape check can refuse it."""
+    calls, _, cache = fake
+    first = coverage.matrix(ARCH)
+    (path,) = files(cache)
+    rewrite(path, edit)
+    monkeypatch.setattr(coverage, "_MATRIX", {})
+    assert coverage.matrix(ARCH) == first
+    assert calls["probe"] == 8 and len(first) == len(LABELS)
+    assert coverage._decode(json.loads(path.read_text())["rows"]) == first
+
+
+def test_a_payload_that_does_not_match_its_digest_misses(fake, monkeypatch):
+    calls, _, cache = fake
+    first = coverage.matrix(ARCH)
+    (path,) = files(cache)
+
+    def reword(record):  # still a well-formed matrix
+        row = record["rows"][0]
+        row["reason"] = "edited"
+        for verdict in row["layouts"].values():
+            verdict["reason"] = "edited"
+
+    rewrite(path, reword, sign=False)
+    monkeypatch.setattr(coverage, "_MATRIX", {})
+    assert coverage.matrix(ARCH) == first and calls["probe"] == 8
+    rewrite(path, reword)  # the same edit with a matching digest is a hit
+    monkeypatch.setattr(coverage, "_MATRIX", {})
+    assert coverage.matrix(ARCH)[0]["reason"] == "edited" and calls["probe"] == 8
+
+
 def test_variant_rows_are_cached_separately(fake, monkeypatch):
     calls, _, cache = fake
     first = coverage.variant_rows(ARCH)
     assert calls["variants"] == 1 and len(files(cache, "variants")) == 1
+    assert json.loads(files(cache, "variants")[0].read_text())["kind"] == "variants"
     monkeypatch.setattr(coverage, "_MATRIX", {})
     monkeypatch.setattr(coverage, "_VARIANTS", {})
     assert coverage.variant_rows(ARCH) == first
     assert calls["variants"] == 1 and calls["probe"] == 4
+
+
+def _unknown_type(record):
+    record["rows"][0]["type"] = "c->c/c"
+
+
+def _missing_field(record):
+    del record["rows"][0]["reason"]
+
+
+def _unknown_variant_status(record):
+    record["rows"][0]["status"] = "served"
+
+
+def _unknown_layout(record):
+    record["rows"][0]["layout"] = "TT"
+
+
+def _listed_twice(record):
+    record["rows"].append(dict(record["rows"][0]))
+
+
+def _matrix_payload(record):
+    record["rows"] = [{"type": label} for label in LABELS]
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        _unknown_type,
+        _missing_field,
+        _unknown_variant_status,
+        _unknown_layout,
+        _listed_twice,
+        _matrix_payload,
+    ],
+)
+def test_malformed_variant_rows_are_recomputed(fake, monkeypatch, edit):
+    calls, _, cache = fake
+    first = coverage.variant_rows(ARCH)
+    (path,) = files(cache, "variants")
+    rewrite(path, edit)
+    monkeypatch.setattr(coverage, "_VARIANTS", {})
+    assert coverage.variant_rows(ARCH) == first and calls["variants"] == 2
 
 
 def test_disabled_cache_writes_nothing(fake, monkeypatch, tmp_path):
@@ -161,3 +299,59 @@ def test_cli_option_sets_the_cache_dir(fake, monkeypatch, tmp_path):
     monkeypatch.setattr(coverage, "report", lambda *a, **k: (_ for _ in ()).throw(OSError("x")))
     assert coverage.main(["--arch", ARCH, "--coverage-cache", str(tmp_path / "cli")]) == 2
     assert coverage._cache_dir() == tmp_path / "cli"
+
+
+# --- the digests themselves ------------------------------------------------------------------
+
+
+def test_the_source_digest_is_the_provenance_one(monkeypatch):
+    digest = REAL_SOURCE_DIGEST.__wrapped__
+    assert digest() == provenance.sources()["sha256"]
+    monkeypatch.setattr(provenance, "sources", lambda: provenance.unavailable("unreadable"))
+    assert digest() is None
+
+
+def test_the_scorer_digest_is_its_module_or_says_why_not(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import scoring
+
+    module = tmp_path / "scorer.so"
+    module.write_bytes(b"scorer")
+    found = {"module": str(module)}
+    monkeypatch.setattr(scoring, "probe_native", lambda executable=None, *, arch: found)
+    assert coverage.scorer_digest(ARCH) == provenance.sha256_file(module)
+    found["module"] = str(tmp_path / "missing.so")
+    assert coverage.scorer_digest(ARCH) is None  # unreadable: no key, no cache
+    found["module"] = None
+    assert coverage.scorer_digest(ARCH) == "unavailable"
+
+
+def test_the_generator_digest_follows_the_generator_and_its_helpers(monkeypatch):
+    catalog = pytest.importorskip("tensilelite.Kintsugi.space.catalog")
+    digest = REAL_GENERATOR_DIGEST.__wrapped__
+    first = digest()
+    assert len(first) == 64 and digest() == first
+    monkeypatch.setattr(catalog, "generator_fingerprint", lambda: "0" * 64)
+    changed = digest()
+    assert changed != first
+    real = coverage._tree_digest
+    monkeypatch.setattr(coverage, "_tree_digest", lambda root, patterns: real(root, ("*.json",)))
+    assert digest() not in (first, changed)
+
+    def unreadable():
+        raise OSError("gone")
+
+    monkeypatch.setattr(catalog, "generator_fingerprint", unreadable)
+    assert digest() is None
+
+
+def test_tree_digest_names_and_hashes_files_outside_tests(tmp_path):
+    (tmp_path / "pkg" / "tests").mkdir(parents=True)
+    (tmp_path / "pkg" / "a.py").write_text("x = 1\n")
+    (tmp_path / "pkg" / "tests" / "t.py").write_text("y = 1\n")
+    first = coverage._tree_digest(tmp_path / "pkg", ("*.py",))
+    (tmp_path / "pkg" / "tests" / "t.py").write_text("y = 2\n")
+    assert coverage._tree_digest(tmp_path / "pkg", ("*.py",)) == first
+    (tmp_path / "pkg" / "a.py").write_text("x = 2\n")
+    edited = coverage._tree_digest(tmp_path / "pkg", ("*.py",))
+    (tmp_path / "pkg" / "a.py").rename(tmp_path / "pkg" / "b.py")
+    assert len({first, edited, coverage._tree_digest(tmp_path / "pkg", ("*.py",))}) == 3
