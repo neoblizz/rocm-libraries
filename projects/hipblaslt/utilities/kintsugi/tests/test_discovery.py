@@ -694,7 +694,8 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
         )
         document = json.loads(json.dumps(result, default=str).replace(str(out), "<out>"))
         frozen = document.pop("freeze")
-        for volatile in ("elapsed_s", "timing"):  # the freeze's own digest covers its timestamp
+        # the freeze's own digest covers its timestamp, the written hashes the records' times
+        for volatile in ("elapsed_s", "timing", "written"):
             document.pop(volatile, None)
         files = {
             path.relative_to(out).as_posix(): path.read_bytes() for path in out.rglob("*.yaml")
