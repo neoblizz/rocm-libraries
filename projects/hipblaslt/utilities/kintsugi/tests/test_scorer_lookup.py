@@ -1,7 +1,7 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""What the two scorer loaders share and what each keeps.
+"""What the two scorer loaders share, what each keeps, and one rule for the runtime profile.
 
 The forecast loader (``space.origami.locate``) and the ranking loader
 (``advisor.zeroshot.scoring.native_module``) find the module beside ``origami-score`` with one
@@ -11,11 +11,14 @@ modules here are stand-ins: no scorer is built or needed.
 
 import ast
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from kintsugi import native
-from kintsugi.advisor.zeroshot import provenance, scoring
+from kintsugi.advisor.zeroshot import promotion, provenance, scoring
 from kintsugi.space import origami
+
+from . import zeroshot_fakes as fakes
 
 SCORER = Path(__file__).resolve().parents[5] / "shared" / "origami" / "edit_delta" / "score.py.in"
 
@@ -136,3 +139,67 @@ def test_the_table_is_the_one_origami_score_converts_with():
         if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "ACCUMULATION"
     ]
     assert [ast.literal_eval(table) for table in tables] == [native.ACCUMULATION]
+
+
+# --- the runtime profile and promotion -------------------------------------------------------
+
+
+class Profiled:
+    """A stand-in scorer module that builds its profile from a device record of ``kind``."""
+
+    def __init__(self, kind):
+        self.kind = kind
+
+    def profile(self, arch, device, policy):
+        return SimpleNamespace(
+            device={"kind": self.kind, "arch": arch, "name": "stand-in"},
+            hardware={"N_CU": 4},
+            uniform_summation_order=False,
+            num_cus=4,
+            stream_k_scheduling_mode=0,
+            contention_unknown=False,
+        )
+
+    def runtime_profile_source(self, arch, device):
+        return {"constructor": "stand-in"}
+
+
+@pytest.fixture
+def profiles(monkeypatch):
+    """A recorded ``runtime_profile`` of each status the scorer side gives, by status."""
+    monkeypatch.delenv(scoring.DEVICE_ENV, raising=False)
+    modules = (Profiled("properties"), Profiled("nominal"), object())
+    found = {}
+    for module in modules:
+        record = scoring.runtime_profile(module, "arch")
+        found[record["status"]] = record
+    assert sorted(found) == ["nominal", "reported", "unknown"]
+    return found
+
+
+def test_only_a_reported_profile_passes_without_the_parity_replay(profiles):
+    alone = promotion.profile_gate(profiles["reported"], False)
+    assert alone["status"] == "pass" and alone["detail"] == profiles["reported"]["source"]
+    others = [profiles["nominal"], profiles["unknown"], {}, {"status": "another"}]
+    for profile in others:
+        assert promotion.profile_gate(profile, False)["status"] == "unavailable"
+        replayed = promotion.profile_gate(profile, True)
+        assert replayed["status"] == "pass" and "parity replay passed" in replayed["detail"]
+    for status in ("nominal", "unknown"):
+        for parity in (False, True):
+            detail = promotion.profile_gate(profiles[status], parity)["detail"]
+            assert detail.startswith(f"{status} profile")
+
+
+def test_the_capabilities_state_the_rule_the_promotion_check_applies(
+    tmp_path, monkeypatch, profiles
+):
+    monkeypatch.setattr(scoring, "architectures", lambda executable=None: ["arch"])
+    monkeypatch.setattr(scoring, "probe_native", fakes.probe(True))
+    with fakes.session(tmp_path):
+        report = fakes.server(tmp_path).handlers.call("kintsugi_capabilities", {})
+    needs = report["modes"]["library"]["needs"]
+    assert "needs a passing parity replay" in needs and "blocks promotion" not in needs
+    for status, profile in profiles.items():
+        held = promotion.profile_gate(profile, False)["status"] != "pass"
+        assert (f"'{status}'" in needs) == held, status

@@ -2210,7 +2210,8 @@ export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data
 → {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"kintsugi_capabilities","arguments":{"arch":"ARCH"}}}
    check: library_free == true, modes.library.available == true,
           modes.library.zero_shot_native["ARCH"].available == true (its runtime_profile is
-          "reported" or "unknown"; unknown needs a passing parity replay before promotion)
+          "reported", "nominal" or "unknown"; all but "reported" need a passing parity replay
+          before promotion)
 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kintsugi_parse_request","arguments":{"description":"<the full §1.1 request, with ARCH>"}}}
    check: ready == true, source == "zero-shot", data_types, coverage.passes, effective_request
 → {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"kintsugi_build_library","arguments":{"description":"<the same text>","wait_seconds":30},"_meta":{"progressToken":"build"}}}

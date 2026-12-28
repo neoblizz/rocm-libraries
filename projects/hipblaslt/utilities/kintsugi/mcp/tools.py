@@ -1065,8 +1065,8 @@ class Handlers:
                     "zero_shot_native": native,
                     "source": "zero-shot",
                     "needs": "TensileLite's generator and origami-score's runtime-parity module "
-                    "for the arch (zero_shot_native); with runtime_profile 'unknown', promotion "
-                    "needs a passing parity replay",
+                    "for the arch (zero_shot_native); with runtime_profile 'nominal' or "
+                    "'unknown', promotion needs a passing parity replay",
                     "writes": "Origami (Prediction) logic YAML, one per data type and layout, "
                     "with a regret certificate and a library-free audit",
                     "always_on": _always_on_capabilities(self.server),
