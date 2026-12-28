@@ -819,7 +819,7 @@ python3 -m pip install -e projects/hipblaslt/tensilelite
 TensileLite and `rocisa` are on no package index, so the distribution does not declare them:
 install TensileLite from the same checkout, as above, and `rocisa` with `invoke rocisa`
 ([TensileLite's guide](../../tensilelite/README.md)), or keep both on `PYTHONPATH`.
-`cmake --install` does not read `pyproject.toml`; the benchmarks package is unchanged.
+The CMake install does not read `pyproject.toml`; the benchmarks package is unchanged.
 
 | For | Python, at least | Python packages | Source tree |
 | --- | --- | --- | --- |
@@ -833,9 +833,10 @@ install TensileLite from the same checkout, as above, and `rocisa` with `invoke 
 
 Run the CPU tests from `projects/hipblaslt/utilities`, with `../tensilelite` on `PYTHONPATH` or
 both packages [installed](#install): `python3 -m pytest -q kintsugi/tests`. pytest's root is
-this directory, so a node ID given to `--deselect` starts with `tests/`. Start `python3 -m`
-from `utilities`, not from here: this directory holds a `queue.py`, which would be imported
-in place of the standard module. `kintsugi/scripts/run-tests.sh` runs them and the
+this directory, so the node ID of a test, as pytest's deselect option takes it, starts with
+`tests/`. Start `python3 -m` from `utilities`, not from here: this directory holds a
+`queue.py`, which would be imported in place of the standard module.
+`kintsugi/scripts/run-tests.sh` runs them and the
 [TensileLite half](../../tensilelite/tensilelite/Kintsugi/README.md) in the environment of
 `kintsugi/scripts/test-env.sh` (both trees on `PYTHONPATH`, no GPU shown to the runtimes) and
 prints, per suite, the result, each failure and why tests were skipped.
