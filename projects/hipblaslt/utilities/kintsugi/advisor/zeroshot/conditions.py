@@ -18,8 +18,8 @@ No list of cases is written by hand. Per library the conditions come from:
   ``ContractionProblemPredicates.hpp`` that reads a request property (``predicate_reads``), the
   alpha-vector modes of ``ScaleAlphaVec.hpp`` with the modes the host sets, and the stride
   assertions of ``Contractions.py``;
-- the benchmark client: its argument table, the activations its epilogue switch forwards and
-  the layout it raises leading dimensions and strides to.
+- the benchmark client: its argument table and parser, the activations its epilogue switch
+  forwards and the layout it raises leading dimensions and strides to.
 
 Every (library, condition) pair is ``planned`` or ``excluded`` with a reason and its evidence
 (``for_library``). ``OTHER_PREDICATES`` and ``OTHER_OPTIONS`` name every runtime predicate and
@@ -49,6 +49,7 @@ SOURCES = {
     "alpha_modes": "tensilelite/include/Tensile/ScaleAlphaVec.hpp",
     "assertions": "tensilelite/tensilelite/Contractions.py",
     "bench": "clients/bench/src/client.cpp",
+    "bench_parser": "clients/bench/include/program_options.hpp",
     "bench_names": "clients/common/include/hipblaslt_datatype2string.hpp",
     "bench_cases": "clients/common/include/testing_matmul.hpp",
     "bench_layout": "clients/common/src/hipblaslt_arguments.cpp",
@@ -346,8 +347,9 @@ def _literal(raw):
 
 @functools.lru_cache(maxsize=None)
 def bench_options():
-    """``{option: {line, flag, default, help}}``: every entry of every option group of the
-    benchmark client. ``flag``: it takes no value. ``default``: its literal default, if any."""
+    """``{option: {line, flag, list, default, help}}``: every entry of every option group of
+    the benchmark client. ``flag``: it takes no value. ``list``: it holds every value it is
+    given. ``default``: its literal default, if any."""
     text, code = _text("bench"), _code("bench")
     out = {}
     for group in re.finditer(r"\badd_options\(\)", code):
@@ -369,9 +371,11 @@ def bench_options():
                 default = _literal(entry[default.end() : close])
             out[name.group(1)] = {
                 "line": _line(text, position),
-                # The client's parser reads value<bool> as a switch (bool_switch is its alias).
+                # The client's parser sets a value<bool> without reading a word, and
+                # bool_switch is that type (client_parser).
                 "flag": bool(re.search(r"\bbool_switch\b|\bvalue\s*<\s*bool\s*>", bare))
                 or not re.search(r"\bvalue(Vec)?\s*<", bare),
+                "list": bool(re.search(r"\bvalueVec\s*<", bare)),
                 "default": default,
                 "help": "".join(re.findall(r'"((?:\\.|[^"\\])*)"', entry)[1:]),
             }
@@ -441,6 +445,43 @@ def client_layout():
     ):
         raise CatalogError(f"{SOURCES['bench_layout']}: the client's layout rule changed")
     return {"strides_kept_with": "any_stride", "rule": [list(item) for item in found]}
+
+
+@functools.lru_cache(maxsize=None)
+def client_parser():
+    """How the client reads its arguments, checked against its parser's source.
+
+    An argument is an option only by its exact name. A ``value<bool>`` option (``bool_switch``
+    is that type) is set without reading a word; any other option with a value reads the next
+    word. An option stated again takes the later value, unless it holds a list
+    (``valueVec``), which then holds both. CatalogError if the parser's rule is another.
+    """
+    code = _code("bench_parser")
+
+    def body(name):
+        found = re.search(rf"\bclass {name}\s*:\s*public value_base\s*\{{", code)
+        return code[found.end() : _closing(code, found.end() - 1, "bench_parser")] if found else ""
+
+    scalar, listed = body("value"), body("valueVec")
+    switch = re.search(
+        r"dynamic_cast<value<bool>\*>\(m_val\.get\(\)\)\)\s*\{\s*ptr->actual_value\(true\);"
+        r"\s*return;",
+        code,
+    )
+    if (
+        not switch
+        or not re.search(r"\busing bool_switch\s*=\s*value<bool>;", code)
+        or "*argv == prefix + tok->str()" not in code
+        or "= std::move(val)" not in scalar
+        or "push_back" in scalar
+        or "push_back(val)" not in listed
+    ):
+        raise CatalogError(f"{SOURCES['bench_parser']}: the client's argument parser changed")
+    return {
+        "option": "an exact name; a value is the next word",
+        "switch": "value<bool> (bool_switch): set without reading a word",
+        "stated_again": {"value": "the later value counts", "valueVec": "both values are held"},
+    }
 
 
 def _type_names():
@@ -513,12 +554,16 @@ def request_options():
 
 
 def stated(command):
-    """``({option: value}, problems)``: the client options a rendered command states.
+    """``({option: value}, problems)``: the client options a rendered command states, read as
+    the client's parser reads them (``client_parser``).
 
-    A flag is True; any other option takes the next token or the text after ``=``. Stating an
-    option twice, without its value or by an abbreviation is a problem.
+    A switch is True; any other option takes the next word. An option stated again takes the
+    later value, so a condition's arguments can restate an option the timing command states.
+    A list option (a leading dimension, a stride) stated again would hold both values, which
+    is a problem; so is an option without its value, joined to it by ``=`` or abbreviated.
     """
     options, reading = bench_options(), request_options()
+    client_parser()
     try:
         tokens = shlex.split(command)
     except ValueError as error:
@@ -529,24 +574,26 @@ def stated(command):
         index += 1
         if not token.startswith("--") or token == "--":
             continue
-        name, equals, value = token[2:].partition("=")
+        name, joined, _ = token[2:].partition("=")
         option = options.get(name)
         if option is None:
             short = sorted(full for full in reading if name and full.startswith(name))
             if short:
                 problems.append(f"--{name} abbreviates --{short[0]}: state the option in full")
             continue
+        if joined:
+            problems.append(f"{token}: the client reads the value of an option as the next word")
+            continue
         if option["flag"]:
             value = True
-        elif not equals:
-            if index < len(tokens) and not tokens[index].startswith("--"):
-                value = tokens[index]
-                index += 1
-            else:
-                problems.append(f"--{name} has no value")
-                continue
-        if name in found:
-            problems.append(f"--{name} is stated twice")
+        elif index < len(tokens) and not tokens[index].startswith("--"):
+            value = tokens[index]
+            index += 1
+        else:
+            problems.append(f"--{name} has no value")
+            continue
+        if name in found and option["list"]:
+            problems.append(f"--{name} is stated twice: the client would hold both values")
         found[name] = value
     return found, problems
 
@@ -1192,6 +1239,7 @@ def clear_cache():
         bench_options,
         bench_activations,
         client_layout,
+        client_parser,
     ):
         getattr(cached, "cache_clear", lambda: None)()
 
@@ -1224,6 +1272,7 @@ def catalog(libraries):
         "schema": SCHEMA,
         "sources": sources(),
         "client_layout": client_layout(),
+        "client_parser": client_parser(),
         "definitions": defined,
         "libraries": rows,
         "counts": counts,
