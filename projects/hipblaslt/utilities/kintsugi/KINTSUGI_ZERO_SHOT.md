@@ -254,9 +254,17 @@ hand.
   count. The default is 1: every probe in the calling process. The count may be a function that returns
   a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it is
   called only when probes have to run, so a memoized or cached matrix claims nothing.
-- `coverage.how(kind, arch)` says how the process came by its matrix or variant rows: probed (with the
-  worker count and the time that first enumeration took) or read from the on-disk cache. A later, warm
-  call costs a lookup, so the cold cost is kept with the rows.
+- Failures leave nothing behind, whatever the count. A probe turns a read the library-free guard
+  refuses into a verdict, so an enumeration during which the guard refused a read ends in
+  `CoverageError` and is neither kept nor cached. A probe process journals each refusal as it happens:
+  it reaches the session's audit even if the process dies or is stopped, and the audit lists every
+  process that started with whether its report is complete. An error or a cancelled job kills each
+  probe process with everything it had started (its process group); the wait for a probe reports
+  every 30 s, which is where a cancelled job stops.
+- `variant_rows(arch, types=...)` probes the variants of a scope's types alone, unless the whole list
+  is already in memory or in the on-disk cache; a scope's rows are kept apart from the whole list and
+  never cached. A build probes its scope's variants before it synthesizes any library, so a failure
+  there leaves no library without a job record.
 
 **Variants never served** (`variants`):
 
