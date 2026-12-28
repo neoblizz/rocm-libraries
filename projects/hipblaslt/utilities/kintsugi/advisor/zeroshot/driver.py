@@ -127,17 +127,6 @@ def _worker(arch, label, layout, out_dir, deny, options):
     return record
 
 
-def _expected_cost(served):
-    """The order key that starts the libraries expected to take longest first: those of
-    matrix-instruction kernels, which a (type, layout) the scorer models gets."""
-    modelled = {
-        (row["type"], layout): bool(found.get("origami_scoreable"))
-        for row in served
-        for layout, found in row["layouts"].items()
-    }
-    return lambda task: modelled.get(tuple(task[:2]), False)
-
-
 def _summary(record):
     certificate = record.get("certificate") or {}
     settings = record.get("always_on") or {}
@@ -247,14 +236,25 @@ def final_verdict(result):
     return found
 
 
+def _expected_cost(served):
+    """The order key that starts the libraries expected to take longest first: those of
+    matrix-instruction kernels, which a (type, layout) the scorer models gets."""
+    modelled = {
+        (row["type"], layout): bool(found.get("origami_scoreable"))
+        for row in served
+        for layout, found in row["layouts"].items()
+    }
+    return lambda task: modelled.get(tuple(task[:2]), False)
+
+
 def build_all(
     arch,
     out_dir,
     *,
     deny=(),
     workers=None,
-    budget=None,
     progress=print,
+    budget=None,
     options=None,
     types=None,
     always_on=None,
@@ -278,11 +278,11 @@ def build_all(
     recorded in the job with the scope's types before the freeze seals it.
     """
     started = time.monotonic()
-    budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
     settings = always_on_module.parse(always_on)
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     search = search_configuration(options)
+    budget = budget or budget_module.Budget(workers)  # ValueError before discovery starts
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
