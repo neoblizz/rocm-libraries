@@ -446,22 +446,28 @@ nb::dict instructions(const std::string& arch, nb::handle device) {
   return result;
 }
 
-// Every type field of a problem type holds an id of TensileLite's table, whether or not a
-// ranking reads the field: a mistyped scale or storage type is refused, not ignored.
+// Every type field of a problem type holds an id of TensileLite's table (a list field, one id
+// per element), whether or not a ranking reads the field: a mistyped scale or storage type is
+// refused, not ignored.
 void check_type_ids(const nb::dict& type) {
   const int count = static_cast<int>(type_table().size());
+  auto check      = [count](const std::string& name, nb::handle value) {
+    int id = -1;
+    if (nb::isinstance<nb::int_>(value) && nb::try_cast<int>(value, id) && id >= 0 && id < count)
+      return;
+    const std::string message = "unsupported data type: " + name +
+                                " is not an id of TensileLite's type table (" +
+                                nb::cast<std::string>(nb::repr(value)) + ")";
+    throw nb::value_error(message.c_str());
+  };
   for (auto [key, value] : type) {
     const auto name = nb::cast<std::string>(key);
     if (name.find("DataType") == std::string::npos && name != "F32XdlMathOp") continue;
     if (value.is_none()) continue;
-    int id = -1;
-    if (!nb::isinstance<nb::int_>(value) || !nb::try_cast<int>(value, id) || id < 0 ||
-        id >= count) {
-      const std::string message = "unsupported data type: " + name +
-                                  " is not an id of TensileLite's type table (" +
-                                  nb::cast<std::string>(nb::repr(value)) + ")";
-      throw nb::value_error(message.c_str());
-    }
+    if (nb::isinstance<nb::list>(value) || nb::isinstance<nb::tuple>(value))
+      for (auto item : value) check(name, item);
+    else
+      check(name, value);
   }
 }
 

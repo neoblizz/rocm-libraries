@@ -637,17 +637,25 @@ class Synthesis:
                 tried.append(f"{instruction}: {str(certificate.reasons[:1])[:160]}")
                 continue
             self.observed[shape_module.key(MODE_PROBE)] = None
-            result = self.scorer.probe(self._stored(certificate), dict(MODE_PROBE))
-            if result["status"] == "ok" and result.get("mi_known"):
-                self.mode, self.instruction = "mi", instruction
-                return {"mode": "mi", "matrix_instruction": instruction, "refused": tried}
-            if result["status"] == "ok":
-                tried.append(
-                    f"{instruction}: TensileLite derives it, but Origami's {self.arch} profile "
-                    "has no such instruction for this type (placeholder latency): not used"
-                )
-            else:
+            stored, shape = self._stored(certificate), dict(MODE_PROBE)
+            result = self.scorer.probe(stored, shape)
+            if result["status"] != "ok":
                 tried.append(f"{instruction}: legal, but Origami: {result['detail']}")
+                continue
+            given = self.scorer.inputs(stored, shape)["problem"]
+            given = {key: given[key] for key in sorted(given) if "dtype" in key or "_mx_" in key}
+            if result.get("mi_known"):
+                self.mode, self.instruction = "mi", instruction
+                return {
+                    "mode": "mi",
+                    "matrix_instruction": instruction,
+                    "refused": tried,
+                    "scorer_inputs": given,
+                }
+            tried.append(
+                f"{instruction}: TensileLite derives it, but Origami's {self.arch} profile has "
+                f"no such instruction for {given['mi_dtype']} (placeholder latency): not used"
+            )
         self.mode = "mac"
         return {"mode": "mac", "matrix_instruction": None, "refused": tried}
 
