@@ -660,11 +660,14 @@ install them, and each lists its options with `--help`.
   `--work-dir`. On request it runs the server under the `strace` command whose trace `attest`
   reviews, and covers GPU device nodes for the server and its workers. The server reads
   `KINTSUGI_SCORER` and `KINTSUGI_DENY_PATHS` as it always does.
-- `scripts/mcp_client.py` starts a server command and sends one request, as written, through
-  `kintsugi_capabilities`, `kintsugi_parse_request` and `kintsugi_build_library`. It polls
-  `kintsugi_job` until the job ends, then calls the tools it was given for that job, such as
-  `kintsugi_freeze_check`. It keeps every message of the session and each answer as a file,
-  stops at a question, and exits 0 only when the job succeeded and every later tool answered.
+- `scripts/mcp_client.py` starts a server command, asks `kintsugi_capabilities` what it can do
+  and sends one request, without the white space around it and with no structured override,
+  to `kintsugi_parse_request` and `kintsugi_build_library`. It builds only when library mode is
+  available and the parsed request is ready and is a library request; every other check of
+  the answers is the caller's. It polls `kintsugi_job` until the job ends, then calls the tools
+  it was given for that job, such as `kintsugi_freeze_check`. It keeps every message of the
+  session and each answer as a file, in a directory that holds no earlier session, stops at a
+  question, and exits 0 only when the job succeeded and every later tool answered.
 
 [KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHOT.md) (section 6, steps 4 and 5) shows both in a run.
 

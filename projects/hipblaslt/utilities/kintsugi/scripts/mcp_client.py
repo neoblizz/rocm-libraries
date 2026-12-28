@@ -6,23 +6,33 @@
 
 Usage: mcp_client.py --out DIR (--request TEXT | --request-file FILE) [options] -- SERVER COMMAND...
 
-The client starts SERVER COMMAND (for example ``mcp-server.sh --work-dir DIR/work``), calls
-``kintsugi_capabilities``, ``kintsugi_parse_request`` and ``kintsugi_build_library``, polls
-``kintsugi_job`` until the job ends, then calls each ``--then`` tool for that job. The request
-goes to the server as written, with no structured override. Nothing of Kintsugi is imported:
-the library is produced only through the server's tools.
+The client starts SERVER COMMAND (for example ``mcp-server.sh --work-dir DIR/work``) and asks
+``kintsugi_capabilities`` what the server can do. It sends the request, without the white space
+around it and with no structured override, to ``kintsugi_parse_request`` and
+``kintsugi_build_library``, polls ``kintsugi_job`` until the job ends, then calls each ``--then``
+tool for that job. Nothing of Kintsugi is imported: the library is produced only through the
+server's tools.
 
-DIR receives ``mcp-transcript.jsonl`` (every message in both directions with its time, appended),
-``capabilities.json``, ``parsed-request.json``, ``build-result.json`` (the last ``kintsugi_job``
-answer) and one ``<tool>.json`` per ``--then`` tool.
+Before it builds, the client checks that the server offers every tool it will call, that each
+planned call fits the schema the tool advertises (argument names, required arguments and number
+bounds; types are left to the server), that library mode is available, and that the parsed
+request is ready and is a library request. Every other check of an answer is the caller's.
+
+DIR receives ``mcp-transcript.jsonl`` (every message in both directions with its time),
+``capabilities.json``, ``parsed-request.json``, ``build-result.json`` (the last answer about the
+job) and one ``<tool>.json`` per ``--then`` tool (``<tool>-2.json`` for a second call of it). One
+directory records one session: DIR must hold none of these files yet.
 
 Exit status: 0 when the job succeeded and every ``--then`` tool answered (with ``--parse-only``,
-when the request is ready to build); 1 when the server asked a question, a tool or the job
-failed, the job ended in another state or the server stopped; 2 for a usage error.
+when the request is ready to build as a library); 1 when the server asked a question, a check
+before the build failed, a tool or the job failed, the job ended in another state or the server
+stopped; 2 for a usage error, which includes a DIR that holds an earlier session.
 """
 
 import argparse
 import json
+import math
+import re
 import subprocess
 import sys
 import threading
@@ -32,12 +42,32 @@ from typing import NamedTuple
 
 PROTOCOL_VERSION = "2025-06-18"
 CLIENT = {"name": "kintsugi-reference-client", "version": "1"}
+CAPABILITIES, PARSE, BUILD, JOB = (
+    "kintsugi_capabilities",
+    "kintsugi_parse_request",
+    "kintsugi_build_library",
+    "kintsugi_job",
+)
+TRANSCRIPT = "mcp-transcript.jsonl"
+RECORDS = {
+    CAPABILITIES: "capabilities.json",
+    PARSE: "parsed-request.json",
+    BUILD: "build-result.json",
+}
 BUILD_WAIT = 30  # seconds the build call waits, so that the job's ID is known early
 EXIT_WAIT = 120  # seconds the server gets to stop once its input is closed
 
 
 class ClientError(Exception):
-    """The session cannot go on: a JSON-RPC error, a line that is no message, or no server."""
+    """The session cannot go on: a JSON-RPC error, a malformed answer, or no server."""
+
+
+class Later(NamedTuple):
+    """A ``--then`` call: the tool, its arguments and the file that receives its answer."""
+
+    tool: str
+    arguments: dict
+    record: str
 
 
 class Answer(NamedTuple):
@@ -54,23 +84,23 @@ class Answer(NamedTuple):
 
     @property
     def questions(self):
-        """What the server asks before it acts, as a list; empty when it asks nothing."""
+        """What the server asks before it acts (``needs_input``), as a list."""
         document = self.document if isinstance(self.document, dict) else {}
-        asked = document.get("needs_input")
-        if asked is None and document.get("ready") is False:
-            asked = document.get("questions") or ["the request is not ready"]
-        return [asked] if isinstance(asked, str) else list(asked or [])
+        return _listed(document.get("needs_input"))
 
 
 class Session:
     """One stdio session with a server process, every message of it kept in ``transcript``."""
 
     def __init__(self, command, transcript, *, on_progress=None):
-        self._transcript = open(transcript, "a", buffering=1, encoding="utf-8")
+        try:
+            self._transcript = open(transcript, "x", buffering=1, encoding="utf-8")
+        except OSError as error:
+            raise ClientError(f"cannot start the transcript: {error}") from None
         self._on_progress = on_progress
         self._arrived = threading.Condition()
-        self._replies = {}
-        self._broken = None  # why no further reply can arrive
+        self._responses = []
+        self._broken = None  # why no further response can arrive
         self._next = 0
         try:
             self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -93,29 +123,34 @@ class Session:
 
     def _read(self):
         broken = "the server closed its output"
-        for line in self.process.stdout:
-            if not line.strip():
-                continue
-            try:
-                message = json.loads(line)
-                if not isinstance(message, dict):
-                    raise ValueError
-            except ValueError:
-                text = line.decode("utf-8", errors="replace")
+        try:
+            for line in self.process.stdout:
+                if not line.strip():
+                    continue
+                try:
+                    message = json.loads(line)
+                    if not isinstance(message, dict):
+                        raise ValueError
+                except ValueError:
+                    text = line.decode("utf-8", errors="replace")
+                    with self._arrived:
+                        self._log("server->client", {"unparsed": text})
+                    broken = f"the server wrote a line that is not a message: {text[:200]!r}"
+                    break
                 with self._arrived:
-                    self._log("server->client", {"unparsed": text})
-                broken = f"the server wrote a line that is not a message: {text[:200]!r}"
-                break
+                    self._log("server->client", message)
+                    if "method" not in message:  # a response, well formed or not
+                        self._responses.append(message)
+                        self._arrived.notify_all()
+                params = message.get("params")
+                if message.get("method") == "notifications/progress" and self._on_progress:
+                    self._on_progress(params if isinstance(params, dict) else {})
+        except Exception as error:  # a waiting request must not wait for a reader that is gone
+            broken = f"the client stopped reading: {type(error).__name__}: {error}"
+        finally:
             with self._arrived:
-                self._log("server->client", message)
-                if "id" in message and ("result" in message or "error" in message):
-                    self._replies[message["id"]] = message
-                    self._arrived.notify_all()
-            if message.get("method") == "notifications/progress" and self._on_progress:
-                self._on_progress(message.get("params") or {})
-        with self._arrived:
-            self._broken = broken
-            self._arrived.notify_all()
+                self._broken = broken
+                self._arrived.notify_all()
 
     def _send(self, message):
         with self._arrived:
@@ -131,18 +166,24 @@ class Session:
         self._send({"jsonrpc": "2.0", "method": method, **_params(params)})
 
     def request(self, method, params=None):
-        """Send a request and return its result; a JSON-RPC error raises ``ClientError``."""
+        """Send a request and return its result object; any other answer raises ``ClientError``."""
         self._next += 1
         identifier = self._next
         self._send({"jsonrpc": "2.0", "id": identifier, "method": method, **_params(params)})
         with self._arrived:
-            while identifier not in self._replies:
+            while not self._responses:
                 if self._broken:
                     raise ClientError(f"no reply to {method}: {self._broken}")
                 self._arrived.wait()
-            reply = self._replies.pop(identifier)
+            reply = self._responses.pop(0)
+        # One request is pending at a time, so the next response answers it. An error can carry
+        # a null ID: the server refuses a request it could not read.
         if "error" in reply:
             raise ClientError(f"{method}: {json.dumps(reply['error'])}")
+        if reply.get("id") != identifier or not isinstance(reply.get("result"), dict):
+            raise ClientError(
+                f"{method}: not an answer to request {identifier}: {json.dumps(reply)[:400]}"
+            )
         return reply["result"]
 
     def start(self):
@@ -156,7 +197,10 @@ class Session:
 
     def tools(self):
         """The tools the server offers, by name."""
-        return {tool["name"]: tool for tool in self.request("tools/list")["tools"]}
+        try:
+            return {tool["name"]: tool for tool in self.request("tools/list")["tools"]}
+        except (TypeError, KeyError):
+            raise ClientError("tools/list: the reply does not list tools") from None
 
     def tool(self, name, arguments, *, progress=None):
         """Call a tool. ``progress`` is a token: the server then reports progress under it."""
@@ -164,11 +208,14 @@ class Session:
         if progress is not None:
             params["_meta"] = {"progressToken": progress}
         result = self.request("tools/call", params)
-        texts = [
-            block.get("text", "")
-            for block in result.get("content", [])
-            if block.get("type") == "text"
-        ]
+        try:
+            texts = [
+                block.get("text", "")
+                for block in result.get("content") or []
+                if block.get("type") == "text"
+            ]
+        except AttributeError:
+            raise ClientError(f"{name}: the result's content is not a list of blocks") from None
         document = result.get("structuredContent")
         if document is None and texts:
             try:
@@ -206,6 +253,21 @@ def _params(params):
     return {} if params is None else {"params": params}
 
 
+def _listed(value):
+    return [value] if isinstance(value, str) else list(value or [])
+
+
+def _seconds(text):
+    """A wait in seconds: finite and positive, so that a poll neither fails nor spins."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value) or value <= 0:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a positive, finite number of seconds")
+    return value
+
+
 def _later_tool(text):
     """``TOOL`` or ``TOOL=ARGUMENTS`` as (name, arguments); ``@FILE`` reads the arguments."""
     name, _, value = text.partition("=")
@@ -215,8 +277,11 @@ def _later_tool(text):
         arguments = json.loads(value) if value else {}
     except (OSError, ValueError) as error:
         raise argparse.ArgumentTypeError(f"{name}: {error}") from None
-    if not name or not isinstance(arguments, dict):
+    # The name also names the answer's file, so it holds no path separator.
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or not isinstance(arguments, dict):
         raise argparse.ArgumentTypeError(f"{text!r}: expected TOOL or TOOL=<JSON object>")
+    if "job_id" in arguments:
+        raise argparse.ArgumentTypeError(f"{name}: the client gives the job's ID itself")
     return name, arguments
 
 
@@ -229,7 +294,11 @@ def options(argv):
         description=__doc__.split("\n\n")[0],
     )
     parser.add_argument(
-        "--out", metavar="DIR", type=Path, required=True, help="directory for the records"
+        "--out",
+        metavar="DIR",
+        type=Path,
+        required=True,
+        help="directory for the records of this session; it must hold none yet",
     )
     request = parser.add_mutually_exclusive_group(required=True)
     request.add_argument("--request", metavar="TEXT", help="the request, in the person's words")
@@ -242,9 +311,10 @@ def options(argv):
     parser.add_argument(
         "--poll",
         metavar="SECONDS",
-        type=float,
-        default=600,
-        help="seconds each kintsugi_job call waits for the job (default 600)",
+        type=_seconds,
+        default=600.0,
+        help="seconds each kintsugi_job call waits for the job, within the limits the server "
+        "advertises (default 600)",
     )
     parser.add_argument(
         "--then",
@@ -253,7 +323,8 @@ def options(argv):
         action="append",
         default=[],
         help="a tool to call once the job has ended, in the order given; ARGUMENTS is a JSON "
-        "object or @FILE, and the job's ID is added where the tool takes a job_id (repeatable)",
+        "object or @FILE without job_id: the job's ID is added where the tool takes one "
+        "(repeatable)",
     )
     own, separator, command = list(argv), "--" in argv, []
     if separator:
@@ -261,6 +332,8 @@ def options(argv):
     parsed = parser.parse_args(own)
     if not command:
         parser.error("give the server command after --")
+    if parsed.parse_only and parsed.then:
+        parser.error("--then needs a build: leave out --parse-only")
     if parsed.request_file is not None:
         try:
             parsed.request = parsed.request_file.read_text(encoding="utf-8")
@@ -270,6 +343,20 @@ def options(argv):
     if not parsed.request:
         parser.error("the request is empty")
     parsed.command = command
+    calls = {}
+    for index, (tool, arguments) in enumerate(parsed.then):
+        calls[tool] = calls.get(tool, 0) + 1
+        record = f"{tool}.json" if calls[tool] == 1 else f"{tool}-{calls[tool]}.json"
+        parsed.then[index] = Later(tool, arguments, record)
+    records = [TRANSCRIPT, *RECORDS.values(), *(later.record for later in parsed.then)]
+    if len(set(records)) < len(records):
+        parser.error("--then: two answers would be saved under one file name")
+    earlier = [name for name in records if (parsed.out / name).exists()]
+    if earlier:
+        parser.error(
+            f"--out: {parsed.out} holds an earlier session ({', '.join(earlier)}): "
+            "give a directory without one"
+        )
     try:
         parsed.out.mkdir(parents=True, exist_ok=True)
     except OSError as error:
@@ -278,16 +365,77 @@ def options(argv):
 
 
 def _save(directory, name, document):
-    path = directory / name
-    path.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
+    try:
+        with open(directory / name, "x", encoding="utf-8") as record:
+            record.write(json.dumps(document, indent=1) + "\n")
+    except OSError as error:
+        raise ClientError(f"cannot write {name}: {error}") from None
 
 
-def _record(answer, name):
-    """The job record a job tool answered with. A failed job is still a record."""
-    document = answer.document
-    if not isinstance(document, dict) or "job_id" not in document or "state" not in document:
-        raise ClientError(f"{name} returned no job: {json.dumps(document)[:2000]}")
-    return document
+def _properties(tool):
+    """A tool's input schema and the properties it lists."""
+    schema = tool.get("inputSchema")
+    schema = schema if isinstance(schema, dict) else {}
+    properties = schema.get("properties")
+    return schema, properties if isinstance(properties, dict) else {}
+
+
+def _misfit(tool, arguments):
+    """Why ``arguments`` cannot fit the schema a tool advertises, or None.
+
+    Argument names, required arguments and the bounds of numbers are checked; types are not.
+    """
+    schema, properties = _properties(tool)
+    unknown = sorted(set(arguments) - set(properties))
+    if unknown and schema.get("additionalProperties") is False:
+        return f"takes no {', '.join(unknown)}"
+    required = schema.get("required")
+    absent = sorted(set(required if isinstance(required, list) else []) - set(arguments))
+    if absent:
+        return f"needs {', '.join(absent)}"
+    for name, value in arguments.items():
+        limits = properties.get(name)
+        if isinstance(limits, dict) and type(value) in (int, float):
+            low, high = limits.get("minimum"), limits.get("maximum")
+            below = type(low) in (int, float) and value < low
+            above = type(high) in (int, float) and value > high
+            if below or above:
+                return f"takes {name} from {low} to {high}, not {value:g}"
+    return None
+
+
+def _for_job(tool, arguments, job_id):
+    """The arguments of a later call: the job's ID is added where the tool takes one."""
+    return {**arguments, "job_id": job_id} if "job_id" in _properties(tool)[1] else arguments
+
+
+def _object(answer, tool):
+    """A tool's answer as a JSON object; a failed tool or another kind of answer is an error."""
+    if answer.failed or not isinstance(answer.document, dict):
+        raise ClientError(f"{tool} failed: {json.dumps(answer.document)[:2000]}")
+    return answer.document
+
+
+def _job(answer, tool, job_id=None):
+    """The job record a job tool answered with; ``job_id`` is the job it must describe.
+
+    The tool's error flag is expected on a failed job and on nothing else.
+    """
+    record = answer.document
+    if not isinstance(record, dict) or not isinstance(record.get("job_id"), str):
+        raise ClientError(f"{tool} returned no job: {json.dumps(record)[:2000]}")
+    if job_id is not None and record["job_id"] != job_id:
+        raise ClientError(f"{tool} answered for job {record['job_id']}, not {job_id}")
+    if not isinstance(record.get("state"), str) or (answer.failed and record["state"] != "failed"):
+        raise ClientError(f"{tool} failed: {json.dumps(record)[:2000]}")
+    return record
+
+
+def _latest(record):
+    """The last progress message of a job record, or an empty string."""
+    progress = record.get("progress")
+    last = progress[-1] if isinstance(progress, list) and progress else None
+    return last.get("message", "") if isinstance(last, dict) else ""
 
 
 def _ask(what, questions):
@@ -297,62 +445,83 @@ def _ask(what, questions):
     return 1
 
 
-def run(session, request, out, *, parse_only=False, poll=600, then=()):
-    """Take ``request`` through parsing, the build and the ``then`` tools; the exit status."""
+def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
+    """Take ``request`` through parsing, the build and the ``then`` calls; the exit status."""
     hello = session.start()
     print("server:", json.dumps(hello.get("serverInfo")))
     offered = session.tools()
-    unknown = [name for name, _ in then if name not in offered]
-    if unknown:
-        raise ClientError(f"the server offers no tool named {', '.join(unknown)}")
+    planned = [
+        (CAPABILITIES, {}),
+        (PARSE, {"description": request}),
+        (BUILD, {"description": request, "wait_seconds": BUILD_WAIT}),
+        (JOB, {"wait_seconds": poll}),
+        *((later.tool, later.arguments) for later in then),
+    ]
+    # A call the server would refuse is found before the build. A refused poll would end the
+    # session, which cancels the job, and no later session can look the job up.
+    for tool, arguments in planned:
+        if tool not in offered:
+            raise ClientError(f"the server offers no tool named {tool}")
+        reason = _misfit(offered[tool], _for_job(offered[tool], arguments, ""))
+        if reason:
+            raise ClientError(f"{tool} {reason}")
 
-    capabilities = session.tool("kintsugi_capabilities", {})
-    _save(out, "capabilities.json", capabilities.document)
-    if capabilities.failed:
-        raise ClientError(f"kintsugi_capabilities failed: {json.dumps(capabilities.document)}")
-    modes = capabilities.document.get("modes") or {}
-    modes = {name: mode.get("available") for name, mode in modes.items()}
-    print("capabilities: library_free", capabilities.document.get("library_free", False), modes)
+    capabilities = session.tool(CAPABILITIES, {})
+    _save(out, RECORDS[CAPABILITIES], capabilities.document)
+    modes = _object(capabilities, CAPABILITIES).get("modes")
+    modes = modes if isinstance(modes, dict) else {}
+    available = {
+        name: mode.get("available") if isinstance(mode, dict) else None
+        for name, mode in modes.items()
+    }
+    print("capabilities: library_free", capabilities.document.get("library_free", False), available)
+    if available.get("library") is not True:
+        print(f"{CAPABILITIES}: library mode is not available: {json.dumps(modes.get('library'))}")
+        return 1
 
-    parsed = session.tool("kintsugi_parse_request", {"description": request})
-    _save(out, "parsed-request.json", parsed.document)
-    if parsed.failed:
-        raise ClientError(f"kintsugi_parse_request failed: {json.dumps(parsed.document)}")
-    print("parsed: ready", parsed.document.get("ready"), "mode", parsed.document.get("mode"))
-    if parsed.questions:
-        return _ask("kintsugi_parse_request", parsed.questions)
+    parsed = session.tool(PARSE, {"description": request})
+    _save(out, RECORDS[PARSE], parsed.document)
+    document = _object(parsed, PARSE)
+    ready, mode, following = (document.get(key) for key in ("ready", "mode", "next_tool"))
+    print("parsed: ready", ready, "mode", mode, "next tool", following)
+    if ready is not True:
+        asked = parsed.questions or _listed(document.get("questions"))
+        return _ask(PARSE, asked or ["the request is not ready"])
+    if mode != "library" or following != BUILD:
+        print(f"{PARSE}: mode {mode}, next tool {following}: this client builds libraries only")
+        return 1
     if parse_only:
         return 0
 
     job = session.tool(
-        "kintsugi_build_library",
-        {"description": request, "wait_seconds": BUILD_WAIT},
-        progress="build",
+        BUILD, {"description": request, "wait_seconds": BUILD_WAIT}, progress="build"
     )
     if job.questions:
-        _save(out, "build-result.json", job.document)
-        return _ask("kintsugi_build_library", job.questions)
-    job_id = _record(job, "kintsugi_build_library")["job_id"]
+        _save(out, RECORDS[BUILD], job.document)
+        return _ask(BUILD, job.questions)
+    job_id = _job(job, BUILD)["job_id"]
     print("job:", job_id, job.document["state"])
     while job.document["state"] == "running":
-        job = session.tool("kintsugi_job", {"job_id": job_id, "wait_seconds": poll})
-        latest = (_record(job, "kintsugi_job").get("progress") or [{}])[-1].get("message", "")
+        job = session.tool(JOB, {"job_id": job_id, "wait_seconds": poll})
+        latest = _latest(_job(job, JOB, job_id))
         print(time.strftime("%H:%M:%S"), "job:", job.document["state"], latest)
-    _save(out, "build-result.json", job.document)
+    _save(out, RECORDS[BUILD], job.document)
     state = job.document["state"]
     print("result:", job.verdict or state)
 
-    for name, arguments in then:
-        if "job_id" in offered[name].get("inputSchema", {}).get("properties", {}):
-            arguments = {"job_id": job_id, **arguments}
-        answer = session.tool(name, arguments)
-        _save(out, f"{name}.json", answer.document)
+    for later in then:
+        tool = offered[later.tool]
+        answer = session.tool(later.tool, _for_job(tool, later.arguments, job_id))
+        _save(out, later.record, answer.document)
         if answer.failed:
-            print(f"{name} failed: {json.dumps(answer.document)[:2000]}")
+            print(f"{later.tool} failed: {json.dumps(answer.document)[:2000]}")
             return 1
         if answer.questions:
-            return _ask(name, answer.questions)
-        print(f"{name}: saved {name}.json")
+            return _ask(later.tool, answer.questions)
+        about = answer.document.get("job_id") if isinstance(answer.document, dict) else None
+        if about not in (None, job_id):
+            raise ClientError(f"{later.tool} answered for job {about}, not {job_id}")
+        print(f"{later.tool}: saved {later.record}")
     return 0 if state == "succeeded" else 1
 
 
@@ -364,9 +533,7 @@ def main(argv=None):
         print("progress:", params.get("message"))
 
     try:
-        with Session(
-            parsed.command, parsed.out / "mcp-transcript.jsonl", on_progress=progress
-        ) as session:
+        with Session(parsed.command, parsed.out / TRANSCRIPT, on_progress=progress) as session:
             status = run(
                 session,
                 parsed.request,
