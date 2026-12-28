@@ -17,8 +17,9 @@ Conventions:
   - **[plan]** is what the original plan intended.
   - **[changed by `<commit>`]** is behaviour that differs from the first implementation;
     [history §6][h-6] lists the commits.
-- **Numbered runs** ("run 8") are the earlier builds; [history §2.1][h-2.1] lists them. Where a run is
-  given as the reason for a design choice, the history document has its measurements.
+- **Runs.** The process was developed over eight builds of a gfx1201 library. The text calls
+  them run 1 to run 8, in order, and [history §2.1][h-2.1] describes each. Where a run is given as the reason
+  for a design choice, the history document has its measurements.
 - **Owners.** The [README](README.md#serve-an-agent) owns the server's options, the environment
   variables, the list of MCP tools and the schema tables. This document owns how zero-shot synthesis
   works, what each tool takes and does on a library-free server, and the always-on settings.
@@ -45,8 +46,8 @@ That sentence is the exact run 8 request. Besides wait times, it was the only in
 | CPU only | No GPU before the libraries are frozen | Operator: device masks and the hidden device node (workers default only `HIP_VISIBLE_DEVICES`). The synthesis code never launches a kernel |
 | Library-free | No shipped logic, installed library, earlier run or benchmark data is read | PEP 578 audit hook in the server, the driver CLI and every worker (Python-level, not a sandbox); a job without an active session audit is incomplete. An external `strace` run by the operator is reviewed by `attest`, which accepts only a trace of that job (§6) |
 | Origami-scored | MI kernels are ranked with the Origami latency the runtime uses to dispatch; MAC kernels use the advisor roofline | `rank_latency` / `rank_order` bindings; exact runtime profile for gfx1201 only |
-| No caller knobs | Kernel count, target, budget and sizes are not taken from the request | MCP returns `needs_input` for every stated target, duration, cap, size, batch count, basis, backend, CU count, hardware override or fusion, as a field or in the prose (§7.2). Runs 6 to 8 predate this: there a percentage or duration in the prose was parsed and ignored |
-| Post-hoc evaluation | GPU results never feed back into the run they measure | Automatic freeze, a challenge set drawn from the freeze hash, a plan published once with a receipt, and results re-derived from stored ingests (§6). Runs 6 to 8 used a manual freeze; run 8 reused run 7's challenge set ([history §3.1][h-3.1]) |
+| No caller knobs | Kernel count, target, budget and sizes are not taken from the request | MCP returns `needs_input` for every stated target, duration, cap, size, batch count other than 1, basis, backend, CU count, hardware override or fusion, as a field or in the prose (§7.2). Runs 6 to 8 predate this: there a percentage or duration in the prose was parsed and ignored |
+| Post-hoc evaluation | GPU results never feed back into the run they measure | Automatic freeze, a challenge set seeded by the architecture and the digest of the frozen library list, a plan published once with a receipt, and results re-derived from stored ingests (§6). Runs 6 to 8 used a manual freeze; run 8 reused run 7's challenge set ([history §3.1][h-3.1]) |
 
 ### 1.3 End-to-end flow
 
@@ -96,7 +97,7 @@ Seven separate decisions are easy to conflate:
 
 Run 8 (built at `06aed4a`) produced **36 accepted libraries and 4,532 kernels with zero passing regret
 certificates**. Re-gated at `0600323`, the same job has `architecture_complete=true` but `passes=false`,
-with **36 of 138** required (type, layout) pairs covered (`kintsugi-arch-coverage/matrix/run8-gate.json`).
+with **36 of 138** required (type, layout) pairs covered.
 The retrospective gate does not change the historical job record.
 
 Before the mechanization pass a client had to read `result.outcome`, `result.scope`,
@@ -153,7 +154,7 @@ Other components:
   Floats kept their type, int8 wrote int32, and every 8-bit float wrote bf8.
 - It built the 9 that probed legal.
 - So f8→bf16 and the other legal gfx1201 types were never built.
-- The Executive Dashboard evaluation then had no zero-shot f8→bf16 library ([history §3.3][h-3.3]).
+- The product-set evaluation then had no zero-shot f8→bf16 library ([history §3.3][h-3.3]).
 
 Two fail-open defects were also found in the old probe:
 
@@ -467,8 +468,9 @@ regret enters the pass/stop decision every round (up to five looks), and trainin
 found. Held-out statistics are therefore **model diagnostics** over the rounded, scrambled log-space
 Sobol sample, conditional on frontier serviceability. They describe neither deployment frequencies nor a
 confidence bound over all MNKs. Because run 8 never stopped on a pass, the size of this adaptive bias was
-not measured. The final test split is the independent sample: its sizes are fixed by the seed, no
-round reads them, and they are evaluated once after the rounds stop (§3.10).
+not measured. The final test split is reserved for that: its sizes are fixed by the seed, the rounds
+only exclude them from their adversarial samples, and they are scored once, after the rounds stop
+(§3.10).
 
 **Reproducibility.** The default seed is `20261225`. With pinned TensileLite, Origami build, Python
 dependencies and worker count, the **seeded search** (ordered genomes and selections) repeats. Solution
@@ -508,7 +510,7 @@ efficiency by 1.
 |---|---|
 | Advisor (`advisor/models.py`, `ideal_us` and the MAC roofline) | 64 CUs, 2.97 GHz, 644.6 GB/s, 4 µs launch; nominal peaks 48.7 / 194.7 / 389.4 / 389.4 TFLOP/s for f32 / f16 / f8 / i8 |
 | Native runtime profile (`bindings.cpp`, Origami MI latency) | 64 CUs, 64 KiB LDS, 8 MiB L2, 2.4 GHz core, 1.258 GHz memory |
-| V9 iteration-count rule ([history §3.3][h-3.3]) | 64 CUs, 2.35 GHz, 644.6 GB/s |
+| Product-set iteration-count rule ([history §3.3][h-3.3]) | 64 CUs, 2.35 GHz, 644.6 GB/s |
 
 fp64 uses an assumed peak of fp32/32. Complex types fall into the f32 peak bucket by element width and
 have no explicit native mapping; treat them as exploratory.
@@ -949,7 +951,7 @@ per-library times from the per-layout records.
 - No library has passed its certificate in any run.
 - No (1 − 1/e) or other approximation guarantee holds for the shipped sequence.
 - No bound exists on unsampled sizes. Held-out statistics are not an independent test; the final
-  test sample is, and it is evaluated once (§3.10).
+  test sample is kept out of selection and scored once (§3.10).
 - No bound exists against shipped kernels or hardware.
 - The Saturate floor and the DRO reweighting are heuristics; neither minimax nor CVaR regret is solved.
 - Correctness of the generated code is not checked on CPU.
@@ -1001,7 +1003,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | **Epilogue/prologue fusions** | **Code** probes the default epilogue before search, per (type, layout), all-or-nothing; no costing. Optional always-on `post_selection` replaces it with a **post-selection step** (§6.1) | Fusions as request fields are refused with a pointer to `always_on` |
 | Variants (scaled, MX, converted) | Build gate, CLI `--variants`, `kintsugi_type_coverage {variants: true}` | Informational only |
 | Freeze (hashes, `FROZEN`, read-only) | **Code**, the build's last step; `kintsugi_freeze_check`, `freeze verify` | Each published file is first reconciled with its worker's record, audit and validated sha256 (§3.11), so the freeze cannot seal bytes that were not validated or a kernel list that is not the file's. Read-only modes are not tamper-proof; the hashes are what verify |
-| Challenge set (fresh per freeze) | **MCP** `kintsugi_challenge_sizes` | Seeded by the freeze; published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws exclude the synthesis splits (the builder synthesis uses) and each library's recorded hole feedback; residual holes are a separate diagnostic sample. Caps that leave a library without a fresh case refuse the draw. Adversarial search samples are not recorded, so only the sizes they fed back are excluded |
+| Challenge set (per frozen library list) | **MCP** `kintsugi_challenge_sizes` | Seeded by the architecture and the digest of the frozen library list, so two freezes of identical libraries draw the same set; published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws exclude the synthesis splits (the builder synthesis uses) and each library's recorded hole feedback; residual holes are a separate diagnostic sample. Caps that leave a library without a fresh case refuse the draw. Adversarial search samples are not recorded, so only the sizes they fed back are excluded |
 | Evaluation plan (timing cases with identical options on both sides, UID capture, library-load proof) | **MCP** `kintsugi_evaluation_plan` from a supplied methodology | No bench flag is built in, and no correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, initialization, library and every execution setting), setting values are type-checked, and rendered commands must tell cases apart. Flags are validated only against a supplied `--help` capture that holds every flag. Published once (exclusive create); `plan_sha256` is the receipt |
 | GPU build and timing | **Operator**, from the plan | Outside the MCP; no GPU result in this pass |
 | Results, UID isolation, parity replay | **MCP** `kintsugi_record_evaluation`, with the receipt | Rows carry the freeze digest and `plan_sha256`; each call is stored as an ingest and the evaluation is re-derived from the plan, the freeze and the stored ingests (`evaluation.review`): the latest ingest is the one evaluated, and earlier ones stay listed. One result per planned step and no unplanned one; the executed options equal the plan's; each zero-shot timing row names a launched UID of that library; a positive time on both sides; the load proof lists every frozen library. A plan that is not what its inputs produce is refused. Parity covers every planned case with `rank_configs`' own order; a missing UID is not an agreement; a replay by another scorer module than the frozen job's, or an unavailable scorer, is unavailable. Inputs are regular files inside the work directory or an `--evaluation-root`, bounded in number and size |
@@ -1273,7 +1275,7 @@ synchronously, which takes minutes on gfx1201.
   is not hashed: the probed capabilities stand in for it.
   - The search is bounded (6 points per instruction, 96 MAC seeds).
   - gfx942 and gfx950 fail the probe today.
-- **Baselines.** The full challenge evaluation used the old base tree `2ddf46d`. V9 compared against
+- **Baselines.** The full challenge evaluation used the old base tree `2ddf46d`. The product-set evaluation compared against
   develop `67fd6617fcc` only for FP32/FP16/BF16, with an inferred method. No evaluation covers all served
   types against a current baseline.
 - **Promotion verdict: not yet.** The blockers are:
@@ -1322,6 +1324,6 @@ synchronously, which takes minutes on gfx1201.
 [h-2.2]: KINTSUGI_ZERO_SHOT_HISTORY.md#22-independent-review-findings-run-67-and-resolutions
 [h-3]: KINTSUGI_ZERO_SHOT_HISTORY.md#3-post-hoc-gpu-evaluation-of-the-earlier-runs
 [h-3.1]: KINTSUGI_ZERO_SHOT_HISTORY.md#31-procedure-challenge-set-evaluation-against-shipped-hipblaslt
-[h-3.3]: KINTSUGI_ZERO_SHOT_HISTORY.md#33-second-evaluation-executive-dashboard-v9-out-of-box-set
+[h-3.3]: KINTSUGI_ZERO_SHOT_HISTORY.md#33-second-evaluation-the-product-out-of-box-test-set
 [h-4]: KINTSUGI_ZERO_SHOT_HISTORY.md#4-moves-into-the-mcp-or-code-status
-[h-6]: KINTSUGI_ZERO_SHOT_HISTORY.md#6-commits-and-records
+[h-6]: KINTSUGI_ZERO_SHOT_HISTORY.md#6-commits

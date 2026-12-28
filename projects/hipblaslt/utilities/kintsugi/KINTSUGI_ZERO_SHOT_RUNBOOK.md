@@ -25,7 +25,7 @@ dataset under one of its deny paths.
 Paths are relative to `projects/hipblaslt/utilities/kintsugi/` unless they say otherwise.
 `<out_dir>` is the job's output directory (step 6).
 
-An earlier, longer runbook in the run records (`REPRODUCE_NEW_ARCH.md`, [history §6][h-6]) predates
+An earlier, longer runbook that is not in this repository predates
 some corrections here: it names a capability key the server never returns (`origami.zero_shot_native`)
 and estimates the required libraries as "served types × 4", which ignores complex layouts. Use the
 capability fields and `coverage.covered` below instead.
@@ -117,8 +117,8 @@ The exchange is newline-delimited JSON-RPC:
 → {"jsonrpc":"2.0","method":"notifications/initialized"}
 → {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"kintsugi_capabilities","arguments":{"arch":"ARCH"}}}
    check: library_free == true, modes.library.available == true,
-          modes.library.zero_shot_native["ARCH"].available == true (its runtime_profile is
-          "reported" or "unknown"; unknown needs a passing parity replay before promotion)
+          modes.library.zero_shot_native["ARCH"].available == true (its runtime_profile.status
+          is "reported" or "unknown"; unknown needs a passing parity replay before promotion)
 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kintsugi_parse_request","arguments":{"description":"<the request, with ARCH>"}}}
    check: ready == true, source == "zero-shot", data_types, coverage.passes, effective_request
 → {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"kintsugi_build_library","arguments":{"description":"<the same text>","wait_seconds":30},"_meta":{"progressToken":"build"}}}
@@ -219,9 +219,11 @@ python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> --methodology 
     --bench-help bench-help.txt --gates bar.json --dataset <dataset>
 ```
 
-- `challenge` draws a **fresh** challenge set from this freeze, once, into
-  `<out_dir>/evaluation/challenge/`, and prints its manifest. It refuses caps that would leave a
-  library without a case; run again, it checks the stored set and never redraws it.
+- `challenge` draws the challenge set of this freeze, once, into `<out_dir>/evaluation/challenge/`,
+  and prints its manifest. The seed is a hash of the architecture and of the digest of the frozen
+  library list, and the fresh draws leave out the synthesis splits and each library's recorded hole
+  feedback. It refuses caps that would leave a library without a case; run again, it checks the
+  stored set and never redraws it.
 - `evaluation plan` derives the timing cases from `coverage.covered` (conjugate layouts included)
   and the frozen kernels, with the commands of the methodology you supply (`methodology.json`, a
   `kintsugi.eval-methodology/1` document): Kintsugi has no bench flags of its own. The methodology
@@ -261,8 +263,9 @@ and `steps.library_load_proof`.
   library directory in place of `{library_dir}`. Capture the UID of the kernel each zero-shot case
   launched (the plan's `uid_capture`), and run the load-proof command to record the sha256 of the
   libraries that were loaded.
-- Write the results as `.json` files in one directory, each a row or a list of rows. Every row
-  carries the entry's `id`, the `freeze_digest` and the `plan_sha256`. A timing row adds the
+- Write the results as `.json` files in one directory, each holding an array of rows: at most 512
+  files and 64 MiB in total are read, so batch the rows (one file per row exceeds the limit on a
+  full plan). Every row carries the entry's `id`, the `freeze_digest` and the `plan_sha256`. A timing row adds the
   entry's `options` unchanged, `time_us` and, on the zero-shot side, `solution_uid`. The load-proof
   row adds `loaded_sha256`, the list of digests.
 - The plan holds no correctness test, and no row carries a pass or fail verdict of a kernel.
@@ -302,4 +305,3 @@ space CLI (`python -m tensilelite.Kintsugi.space …`) and `KINTSUGI_UPDATE_GOLD
 [d-1.1]: KINTSUGI_ZERO_SHOT.md#11-goal
 [d-1.4]: KINTSUGI_ZERO_SHOT.md#14-what-accepted-does-and-does-not-mean
 [d-3.11]: KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze
-[h-6]: KINTSUGI_ZERO_SHOT_HISTORY.md#6-commits-and-records

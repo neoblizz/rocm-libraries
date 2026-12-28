@@ -15,14 +15,15 @@ computes a wrong result is a TensileLite codegen or validation bug, to be fixed 
   gate). `8340e7b` (always-on settings) is its child. "The mechanization pass" is the later work
   that moved the verdict, the freeze and the post-hoc evaluation steps into the code and the MCP.
   §6 lists the commits.
-- **Reference run.** The last frozen run, *run 8* (gfx1201), was built before `0600323`'s coverage
-  change ([design §3.1][d-3.1]). Where run 8 and the later code differ, the text says so.
+- **Runs.** §2.1 lists the eight builds of a gfx1201 library that this record calls run 1 to
+  run 8, in order. The last frozen one, *run 8*, was built before `0600323`'s coverage change
+  ([design §3.1][d-3.1]). Where run 8 and the later code differ, the text says so.
 
 ---
 
 ## 1. Original plan versus what was built
 
-**[plan]** The plan (`PLAN.md`) had six stages:
+**[plan]** The original plan had six stages:
 
 1. Library-free guard and audit, plus first-principles seeding of the legal kernel space through
    Kintsugi's certificate oracle and **parameter-space graph moves**. Types were a hand-listed set
@@ -57,12 +58,11 @@ computes a wrong result is a TensileLite codegen or validation bug, to be fixed 
   the job.**
 
 **Promotion criteria.** The promotion bar now holds three criteria over the fresh challenge cases
-([runbook, step 8][r-step8]). The earlier runbook (`REPRODUCE_NEW_ARCH.md`, §6) also proposed 100 % UID
-parity, no >5 % regression on at least 8 matched cases (otherwise "inconclusive"), clean CPU suites
-and an independent review; those remain policy inputs for the reviewer. That runbook and the
-original `PLAN.md` also used strict-verify pass counts, which are not a criterion: a configuration
-TensileLite accepts is taken as valid. The other `PLAN.md` criteria (pooled geomean "clearly above
-0.707×", and so on) are historical and differ.
+([runbook, step 8][r-step8]). The earlier runbook also proposed 100 % UID parity, no >5 % regression on at least 8
+matched cases (otherwise "inconclusive"), clean CPU suites and an independent review; those remain
+policy inputs for the reviewer. That runbook and the original plan also used strict-verify pass
+counts, which are not a criterion: a configuration TensileLite accepts is taken as valid. The
+plan's other criteria (pooled geomean "clearly above 0.707×", and so on) are historical and differ.
 
 ---
 
@@ -74,7 +74,7 @@ TensileLite accepts is taken as valid. The other `PLAN.md` criteria (pooled geom
 |---|---|---|---|
 | 1 | Device build rejected the chip ID | Empty `DeviceNames`; the CPU loader ignores the header | `b6fa506`: chip IDs or `Device 0000`; the build's `logic --check-all` inside the MCP |
 | 2 | Device build failed in codegen; fp64 worker exit 255 | Parameter-valid kernels the writer cannot emit; `printExit` | `03f47bd`: in-process `processKernelSource`, catch `SystemExit`, epilogue drop rule (`4ba8351`) |
-| 3 | M=1/N=1 no solution; fp32 0.41×; mixed 8-bit measured on shipped logic | Widest-read default + `LeadingFree*`; uncovered sizes silently dropped; flat 1/8 vector rate, lopsided work groups; enum 17/18 not mapped in `replace_logic` | `ba4abc6`: GRVW gene, narrow seeds, uncovered = regret 1, LDS-bound vector rate, wider MAC genes; evaluation-side enum mapping |
+| 3 | M=1/N=1 no solution; fp32 0.41×; mixed 8-bit measured on shipped logic | Widest-read default + `LeadingFree*`; uncovered sizes silently dropped; flat 1/8 vector rate, lopsided work groups; enum 17/18 not mapped by the logic-replacement script | `ba4abc6`: GRVW gene, narrow seeds, uncovered = regret 1, LDS-bound vector rate, wider MAC genes; evaluation-side enum mapping |
 | 4 | 8-bit 0.87–0.91×; fp32 one kernel everywhere | Narrow copies tie in Origami; MAC fallback picks max TI | `53dd1a6`: `AssertAnySizeLessThan` on narrow kernels; `7c6e4a5`: MAC size gates, hole rounds for MAC, 64 B/clk/CU |
 | 5 | — | Stopped after 3 min 31 s to include `7c6e4a5` | — |
 | 6 | Certificates fail everywhere; fp32 0.656× | Model regret ([design §3.10][d-3.10]); later found 66/364 dispatch mismatches | Stage 3 fixes; run 6 relabelled **evaluation-informed** |
@@ -121,7 +121,7 @@ scopes. All are resolved in `0600323`.
 ## 3. Post-hoc GPU evaluation of the earlier runs
 
 Every GPU step runs **after** the freeze. The libraries are copied, never edited, and no result returns to
-the run that produced it. For the runs reported in this section (through run 8 and V9) none of this was
+the run that produced it. For the runs reported in this section (through run 8 and the product-set evaluation) none of this was
 in the MCP or the committed package; it was scripts plus a runbook. The planning and checking steps are
 now tools ([design §6][d-6], [design §7.2][d-7.2]); [the runbook][runbook] gives the current procedure. The GPU runs themselves stay outside the MCP.
 Those runs also ran the bench's strict verify, and this section reports what they found. The current
@@ -129,7 +129,7 @@ procedure plans no correctness test ([runbook, step 9][r-step9]).
 
 ### 3.1 Procedure (challenge-set evaluation against shipped hipBLASLt)
 
-1. **Challenge sizes.** The size generator (`make_sizes.py`) refuses to run unless the `FROZEN` marker
+1. **Challenge sizes.** The size generator script refuses to run unless the `FROZEN` marker
    exists (override `--allow-unfrozen`), and derives its seed from `sha256(domain | sha256(libraries.sha256))`.
    Per (type, layout) pair the set holds, with overlapping tags:
    - **sealed:** 16 log-uniform draws plus 4 boundary-strata draws, capped at
@@ -141,14 +141,14 @@ procedure plans no correctness test ([runbook, step 9][r-step9]).
    That makes 1,302 cases per run. 1,268 are **primary** (both sides pass strict verify), so primary
    eligibility depends on observed results.
 
-   **Run 8 reused run 7's challenge set.** The two `sizes/manifest.json` files are byte-identical and
+   **Run 8 reused run 7's challenge set.** The two size manifests are byte-identical and
    name run 7's domain, list digest `f2e4e0ea…` and seed `2a93c508…`; run 8's own list digest is
    `78e246df…`. C5 had been found by run 7's evaluation of this set. All 144 measured hole cases are run 7
    holes; 123 of them also appear in run 8's recorded final hole lists (112 MI, 8 fp32, 3 fp64), which keep
    at most eight per library. Run 8 is therefore a **paired follow-up after a generator fix**, not an
    independent blind test. The **future protocol** is a fresh challenge set drawn from each new freeze.
 2. **Two trees** are built from the same source, differing only in the served types' gfx1201 logic.
-   `replace_logic.py` must walk every CU and chip-ID variant directory of the arch.
+   The script that replaces the logic files must walk every CU and chip-ID variant directory of the arch.
    - The mixed 8-bit enums 17/18 must map to per-operand 15/16. Run 3 missed this, and those types
      silently fell back to shipped logic.
 3. **Strict verify (these runs only).** Every case was run with `--verify_strict` (3× on `repeat`
@@ -159,7 +159,7 @@ procedure plans no correctness test ([runbook, step 9][r-step9]).
    - Fixed `-i 48 -j 4` was bimodal, with up to 29 % spread, and noise decided fast kernels.
    - The 5 % spread test (`(max − min)/median ≤ 0.05` on each side) is a **sensitivity analysis**, not a
      veto: 60 primary cases exceed it.
-5. **Analysis checks** (`analyze_run7.py`, reused for run 8): completeness (one or three verifies and five
+5. **Analysis checks** (run 7's script, reused for run 8): completeness (one or three verifies and five
    numbered timings per side), identical options and problem on both sides, UID ownership and stability
    (timing UID = verify UID, from the right library), and strict-verify status. Fallbacks and
    no-solution are reported separately.
@@ -170,7 +170,7 @@ procedure plans no correctness test ([runbook, step 9][r-step9]).
 
 **Hardware.** Run 8 ran on historical gfx1201 nodes. The first-repetition device names across the 36
 pairs were 3 R9700, 3 RX 9070 XT and 30 generic "AMD Radeon Graphics"; the run did not restrict itself to
-one SKU. (The 32 GB-only restriction applies to the V9 evaluation, §3.3.) The run 8 job script records
+one SKU. (The 32 GB-only restriction applies to the product-set evaluation, §3.3.) The run 8 job script records
 exit status and does **not** retry automatically. Relaunching signal deaths only is a suggested policy
 for future runs: about 4 % of local workstation bench launches die from signals, and one cluster node
 once hung at its first verify (900 s time-out).
@@ -286,9 +286,9 @@ eligible and 2 were lost.
 - It covers 9 of 32 served gfx1201 types (36 of 138 required pairs).
 - The challenge set was not fresh (§3.1).
 
-### 3.3 Second evaluation: Executive Dashboard V9 out-of-box set
+### 3.3 Second evaluation: the product out-of-box test set
 
-The dashboard evaluation asks a different question: how run 8 scores on the dashboard's own out-of-box
+This evaluation asks a different question: how run 8 scores on the product dashboard's own out-of-box
 test set, measured the way the product team measures it.
 
 **Setup.**
@@ -342,7 +342,7 @@ correctness**: it includes every one of the 2,300 FP32/FP16/BF16 timing rows (57
 | TF32X3 (same fp32 logic) | 700 | 0.760 | 0.760 | 1.000 |
 | F8 A/A control | 520 | 1.000 | 0.881 | 1.135 |
 
-- **F8 is a control, not a result.** Run 8's f8 library writes bf8, so zs served the V9 F8 rows (f8→bf16)
+- **F8 is a control, not a result.** Run 8's f8 library writes bf8, so zs served the product set's F8 rows (f8→bf16)
   with develop's logic. The F8 A/A control shows the ±2 % tie band is meaningful: 514 of 520 rows fall in it.
 - **Distribution (zs/dev, 2,300 rows):** p10 / p50 / p90 = 0.700 / 0.917 / 1.088; at ±2 %, 382 wins, 314
   ties and 1,604 losses.
@@ -383,9 +383,9 @@ correctness**: it includes every one of the 2,300 FP32/FP16/BF16 timing rows (57
 
 **Why the two evaluations disagree in sign** (1.111× against 0.896×):
 
-- **Type mix:** V9 has no fp64 (which carries run 8's pooled ratio) and no int8 or bf8. Restricted to
+- **Type mix:** the product set has no fp64 (which carries run 8's pooled ratio) and no int8 or bf8. Restricted to
   FP32/FP16/BF16, run 8 was already below parity on the old base (0.930×, 432 cases).
-- **Size mix:** V9 is heavy in large, batched and skinny shapes.
+- **Size mix:** the product set is heavy in large, batched and skinny shapes.
 - **Baseline:** develop at `67fd6617fcc` against the old base tree `2ddf46d`.
 
 Size mix, verification filters, devices, methods and baseline all changed together, so the two
@@ -464,7 +464,7 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
 
 ---
 
-## 6. Commits and records
+## 6. Commits
 
 **Commits:**
 
@@ -477,23 +477,6 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
 | `d3bc923` | Pinned test data |
 | `0600323` | Coverage and gate |
 | `8340e7b` | Always-on settings |
-
-**Records** (outside the repository, in the run-log tree):
-
-- `kintsugi-zero-shot-oob/`: `PLAN.md`, `summary.md`, `eval-report.md`, `review-resolution.md`,
-  `mcp-promotion-checklist.md`, `REPRODUCE_NEW_ARCH.md` (partly superseded by [the runbook][runbook]), `mcp-run8/` (request,
-  client, server script, `FROZEN`, `libraries.sha256`, metrics, audit, per-layout records under
-  `work/`), the post-hoc harness (`scripts-run7/`, `scripts-run8/`, including `make_sizes.py`, the shared
-  `sizes/manifest.json` and `bench.sbatch`), analysis (`analysis-run8/tables.md`, `per-size.json`,
-  `stage3/parity8.log`) and the stage 3 analysis scripts.
-- `kintsugi-mcp-eval/`: the 12-25 (December) baseline evaluation (0.707× pooled).
-- `gfx1201-sparse-prs/`: the review of open gfx1201 logic PRs (device names, the PR list behind devpr).
-- `kintsugi-arch-coverage/`: summary, coverage review, `matrix/` reports, `matrix/run8-gate.json`.
-- `exec-dashboard-v9-eval/`: summary, methodology, audit and resolution, per-row data, scripts; the
-  correctness tables in `stage3/out/` (`final_per_row_primary.csv`, `final_summary.json`,
-  `cold5_per_row.csv`).
-- `kintsugi-always-on/`: the always-on settings work ([design §6.1][d-6.1]): `summary.md`, the review (`codex-review.md`)
-  and its resolution (`claude-resolve.md`), and test logs (`tests/`).
 
 [d-1.4]: KINTSUGI_ZERO_SHOT.md#14-what-accepted-does-and-does-not-mean
 [d-3.1]: KINTSUGI_ZERO_SHOT.md#31-architecture-problem-type-enumeration-and-the-coverage-gate-coveragepy
