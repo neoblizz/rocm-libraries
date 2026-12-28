@@ -557,14 +557,16 @@ and gated against the whole architecture. `--coverage-cache DIR` (server and CLI
 matrix on disk, keyed by architecture, toolchain, generator, sources and scorer; a cached
 matrix is reused only if its digest matches and it holds every label and layout of the table.
 
-Zero-shot builds share one CPU budget per server. A library's worker process takes one slot,
-the libraries expected to take longest start first, and a second build running at the same
-time gets the next free slot instead of a pool of its own. The budget is the CPUs the process
-may use, capped by the Slurm allocation of its task, by `--cpu-budget N` (the worker count of
-the zero-shot driver CLI) and by memory at 512 MB per worker (`KINTSUGI_WORKER_MEMORY_MB`).
-Each worker runs its math libraries on one thread, and TensileLite's build checks take turns.
-The job records the slots and what bound them (`cpu_budget`); they decide when a library runs,
-not what it holds.
+Zero-shot builds share one CPU budget per server, set with `--cpu-budget N` (the zero-shot
+driver CLI has a worker limit of its own, see `KINTSUGI_ZERO_SHOT.md`). Each library runs in a
+worker process of its own that holds one slot from before it starts until it has exited; the
+libraries expected to take longest start first, and builds running at the same time take
+turns for the free slots. The budget is the CPUs the process may use, capped by the Slurm
+allocation of its task, by the operator's limit, by memory at 512 MB per worker
+(`KINTSUGI_WORKER_MEMORY_MB`; the machine's, the cgroup's and Slurm's limits count) and by the
+open-file limit. A library-free server runs its math libraries, its workers' and the solver on
+one thread each, and TensileLite's build checks take turns. The job records the slots and what
+bound them (`cpu_budget`); they decide when a library runs, not what it holds.
 
 The zero-shot steps after the build are done or checked by the server, each refusing when its
 precondition fails:

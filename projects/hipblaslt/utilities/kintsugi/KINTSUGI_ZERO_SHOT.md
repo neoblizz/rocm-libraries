@@ -1017,22 +1017,28 @@ as much as round 0.
      `final_verdict`, which also needs the freeze to verify under the digest the build issued.
 
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
-Each one imports fresh and installs its own guard.
+Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
+outnumber the slots and a worker that dies fails its own library only.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
   server, `--workers` on the driver CLI, `KINTSUGI_CPU_BUDGET`) and by memory at 512 MB per worker
   (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds).
-  Memory is the machine's, or Slurm's `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU` if smaller; a container
-  memory limit is not read, so set the limit there.
+  Memory is the smallest of the machine's, the cgroup's limit (a container, a Slurm step) and Slurm's
+  `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU`. The parent keeps 8 descriptors open per live worker, so
+  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`).
 - **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
   others (recorded medians: 937 s against 468 s per library), each group in planned order. The job lists
   them in planned order. Builds running at once in one server share the slots: a free slot goes to the
-  build that holds the fewest.
-- **Threads.** Every worker starts with one thread for OpenMP, OpenBLAS, MKL, BLIS, vecLib and numexpr.
-  SciPy's HiGHS has no such setting and still starts its own threads for the minimum-cover solve.
+  build that holds the fewest, and among equals to the one served least recently.
+- **Threads.** A library-free server and the driver CLI set one thread for OpenMP, OpenBLAS, MKL, BLIS,
+  vecLib and numexpr in their own environment at start, so every worker and tool they start inherits it;
+  a worker sets it again before it imports the generator. `build_all` itself never changes the caller's
+  environment. The minimum-cover solves pass `threads=1` to HiGHS, which otherwise starts a thread for
+  every other CPU of the machine.
 - **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
-  a time per 24 CPUs of the budget. None is skipped; a check that has waited 600 s runs anyway.
+  a time per 24 CPUs of the budget. A check waits for its turn as long as it takes and none is skipped;
+  the slot of a worker that died is free at once (a byte-range lock the kernel releases).
 - **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
   changes a library: the same request gives the same records for any number of slots.
 
