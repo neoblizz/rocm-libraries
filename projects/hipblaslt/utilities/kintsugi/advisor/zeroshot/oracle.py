@@ -168,10 +168,11 @@ class Oracle:
     def use_helpers(self, pool):
         """Derive the uncached genomes of each later batch with ``pool`` (``helpers.HelperPool``)
         beside this process. Certificates, cache and counters are the same as without it, except
-        that a certificate a helper derived carries no ``solution``.
+        that a certificate a helper derived carries no ``solution`` (``assembles`` derives it
+        again when it needs one).
 
         The helpers take this oracle's toolchain and ISA data, so they do not probe the
-        assembler again. For synthesis only: ``assembles`` needs the solution.
+        assembler again.
         """
         pool.install(
             "derive",
@@ -203,6 +204,15 @@ class Oracle:
                 self.codegens += codegens
                 result = Certificate(genome, legal, reasons, state, None, digest)
             self.cache[key] = result
+
+    def _solution(self, certificate):
+        """The derived Solution of a legal certificate, inside a generator session. A helper's
+        certificate has none: it is derived again here, outside the counters."""
+        if certificate.solution is None:
+            counted = self.derived, self.codegens
+            certificate.solution = self._derive(certificate.genome).solution
+            self.derived, self.codegens = counted
+        return certificate.solution
 
     @staticmethod
     def _load_isa(data):
@@ -299,7 +309,7 @@ class Oracle:
         with self._generator(), tempfile.TemporaryDirectory(prefix="kintsugi-asm-") as scratch:
             isa = rocisa.rocIsa.getInstance()
             data, options = isa.getData(), isa.getOutputOptions()
-            for index, kernel in enumerate(certificate.solution.getKernels()):
+            for index, kernel in enumerate(self._solution(certificate).getKernels()):
                 with contextlib.redirect_stdout(io.StringIO()):
                     result = processKernelSource(self._writer, data, options, False, kernel)
                 source = f"{scratch}/{index}.s"

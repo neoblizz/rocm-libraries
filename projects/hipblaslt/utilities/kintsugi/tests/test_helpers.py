@@ -376,7 +376,10 @@ def test_helpers_derive_what_the_owner_derives_without_probing(monkeypatch):
     assert report["clean"]
     assert (shared.derived, shared.codegens) == (plain.derived, plain.codegens)
     assert list(shared.cache) == list(plain.cache)
-    assert any(c.legal and c.solution is None for c in shared.cache.values())
+    # a helper's certificate has no Solution; the assembler check derives it, uncounted
+    remote = next(c for c in shared.cache.values() if c.legal and c.solution is None)
+    assert shared.assembles(remote) is None and remote.solution is not None
+    assert (shared.derived, shared.codegens) == (plain.derived, plain.codegens)
 
     # what a helper is given is enough: its oracle never asks the assembler
     def probe(arch):
