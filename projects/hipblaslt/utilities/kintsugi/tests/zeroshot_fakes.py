@@ -14,7 +14,7 @@ from kintsugi.advisor.zeroshot import coverage, driver, guard, provenance, scori
 
 LAYOUTS = coverage.LAYOUTS
 # Typed keys (A, B, D, compute) of the labels the tests use; any other label is fp32.
-KEYS = {"f8->b8/f32": ["F8", "F8", "B8", "S"], "fp4xf8->f16/f32": ["F4", "F8", "H", "S"]}
+KEYS = {"f8->b8/f32": ["F8", "F8", "B8", "S"]}
 
 
 @contextlib.contextmanager

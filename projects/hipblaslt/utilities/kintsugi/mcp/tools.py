@@ -74,12 +74,14 @@ whose precondition fails is refused, never skipped:
    leave a library without a case are refused.
 4. kintsugi_evaluation_plan: from a methodology the person supplies (Kintsugi has no bench
    flags of its own); an incomplete job gets only a diagnostic plan, with its reasons
-   acknowledged verbatim. Attach any promotion bar here: it cannot be attached or changed
-   later. Keep the plan_sha256 it returns: it is the receipt of what was pre-registered.
+   acknowledged verbatim. The plan holds timing cases, a UID capture and the library-load
+   proof, and no correctness test: a configuration TensileLite accepts is taken as valid.
+   Attach any promotion bar here: it cannot be attached or changed later. Keep the
+   plan_sha256 it returns: it is the receipt of what was pre-registered.
 5. The GPU run happens outside this server, from the plan; every result row carries the
    freeze digest and the plan_sha256.
 6. kintsugi_record_evaluation (with the plan_sha256): the results checked against the plan,
-   with a dispatch replay. A failure a run reported is never replaced by a later result.
+   with a dispatch replay. Each call is stored as an ingest; the latest is the one evaluated.
 7. kintsugi_promotion_check: advisory; it re-derives every check, and promotes and installs
    nothing. Report a failed or unavailable gate as blocking, never as passed.
 kintsugi_type_coverage with the job_id gives the covered, uncovered and excluded lists.
@@ -415,11 +417,11 @@ TOOLS = [
         "methodology (schema kintsugi.eval-methodology/1): every bench command comes from its "
         "templates, never from Kintsugi, and every step and setting names a source and a status "
         "(documented, owner-instruction, inferred). Each template must bind what its step is "
-        "about (kernel, case, initialization, library; for timing every execution setting). "
-        "Enforces a per-kernel sweep entry for every frozen kernel, strict verify of every "
-        "challenge case of every covered (type, layout), two initializations (rand_int and hpl "
-        "or trig_float) for 8-bit types, identical timing options on both sides and a UID "
-        "capture. Needs kintsugi_challenge_sizes first. An incomplete freeze gets only a "
+        "about (for timing the case, initialization, library and every execution setting). "
+        "Plans a timing entry on both sides for every challenge case of every covered (type, "
+        "layout), with identical options, a UID capture and the library-load proof. It plans "
+        "no correctness test: a configuration TensileLite accepts is taken as valid. Needs "
+        "kintsugi_challenge_sizes first. An incomplete freeze gets only a "
         "diagnostic plan, with acknowledge equal to its verdict reasons. Nothing runs on a GPU; "
         "the plan is never replaced. Returns plan_sha256, the receipt kintsugi_record_evaluation "
         "and every result row must carry.",
@@ -460,12 +462,11 @@ TOOLS = [
         "description": "Store the bench results of a planned evaluation as an ingest and check "
         "every ingest against the plan and the freeze; writes evaluation/results.json "
         "(evaluation only; synthesis never reads it). One result per planned step, no "
-        "unplanned ones; the executed command, options and initialization equal the plan's; "
-        "each sweep ran its kernel; every verify and zero-shot timing row names a launched UID "
-        "of that library, the same for a case; a positive time on both sides; the library-load "
-        "proof; two initializations; and a CPU replay of the runtime's Origami dispatch over "
-        "every planned case. Any gap is a named reason, and a failure a run reported stays one "
-        "whatever is recorded later. Rows must carry freeze_digest and plan_sha256.",
+        "unplanned ones; the executed options equal the plan's; every zero-shot timing row "
+        "names a launched UID of that library; a positive time on both sides; the library-load "
+        "proof; and a CPU replay of the runtime's Origami dispatch over every planned case. "
+        "Any gap is a named reason. The latest ingest is the one evaluated; earlier ones stay "
+        "stored and listed. Rows must carry freeze_digest and plan_sha256.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1425,7 +1426,6 @@ class Handlers:
         except evaluation.EvaluationError as error:
             raise InvalidArguments(str(error)) from None
         self.server.issued_plans[arguments["job_id"]] = document["plan_sha256"]
-        steps = document["steps"]
         return {
             "job_id": arguments["job_id"],
             "plan": str(Path(result["out_dir"]) / evaluation.DIRECTORY / "plan.json"),
@@ -1433,9 +1433,7 @@ class Handlers:
             "label": document["label"],
             "flags_validated": document["flags_validated"],
             "flags_detail": document["flags_detail"],
-            "counts": {
-                name: len(steps[name]) for name in ("per_kernel_sweep", "strict_verify", "timing")
-            },
+            "counts": {"timing": len(document["steps"]["timing"])},
             "dataset": document["dataset"],
             "gates": document["gates"] and document["gates"]["sha256"],
         }

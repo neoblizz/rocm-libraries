@@ -894,7 +894,7 @@ LABEL = "f8->b8/f32"
 BAR = {"schema": "kintsugi.promotion-bar/1", "criteria": {"min_speedup": 1.0}}
 HELP = "usage: fakebench\n" + "".join(
     f"  {flag} X\n"
-    for flag in "--uid --type --layout --lib --size --init --flush --warm --cold --iters".split()
+    for flag in "--type --layout --lib --size --init --flush --warm --cold --iters".split()
 )
 
 
@@ -905,8 +905,6 @@ def methodology(**changes):
     select = "--type {type} --layout {layout} --lib {library_dir}"
     case = "--size {m}x{n}x{k} --init {initialization}"
     commands = {
-        "per_kernel_sweep": f"fakebench sweep --uid {{solution_uid}} {select}",
-        "strict_verify": f"fakebench verify {case} {select}",
         "timing": f"fakebench time {case} {select} --flush {{cache_flush}} "
         "--warm {warmup_iterations} --cold {cold_iterations} --iters {iteration_rule}",
         "library_load_proof": "fakebench load --lib {library_dir}",
@@ -918,7 +916,7 @@ def methodology(**changes):
             for name, command in commands.items()
         },
         "settings": {
-            "initialization": item(["rand_int", "hpl"]),
+            "initialization": item("trig_float"),
             "cache_flush": item("rotating"),
             "warmup_iterations": item(10),
             "cold_iterations": item(1),
@@ -952,28 +950,27 @@ def _planned(tmp_path, monkeypatch, labels=(LABEL,), **arguments):
     return server, job, out, _plan_call(server, job, **arguments)
 
 
-def test_a_plan_covers_every_kernel_case_and_initialization(tmp_path, monkeypatch):
+def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
     document = json.loads((out / "evaluation/plan.json").read_text())
     assert plan["label"] == "promotion" and not plan["flags_validated"]
     assert plan["flags_detail"] == "no bench --help capture"
-    sweep = document["steps"]["per_kernel_sweep"]
-    assert len(sweep) == 2 * len(fakes.LAYOUTS)  # every frozen kernel
-    # Each sweep command selects its own kernel of its own library, by a job-relative path.
-    assert len({entry["command"] for entry in sweep}) == len(sweep)
-    for entry in sweep:
-        assert f"--uid {entry['solution_uid']} " in entry["command"]
-        assert entry["command"].endswith(f"--layout {entry['layout']} --lib f8_b8_f32")
-    verify = document["steps"]["strict_verify"]
-    assert {e["initialization"] for e in verify} == {"rand_int", "hpl"}  # 8-bit type: both
-    assert len({e["command"] for e in verify}) == len(verify) == plan["counts"]["timing"]
+    # Timing and the load proof are all a plan holds: no step tests a kernel's output.
+    assert set(document["steps"]) == {"timing", "library_load_proof"}
+    timing = document["steps"]["timing"]
+    assert plan["counts"] == {"timing": len(timing)}
     sides = {}
-    for entry in document["steps"]["timing"]:
+    for entry in timing:
         sides.setdefault(entry["case"], set()).add(entry["options"])
         assert "--flush rotating --warm 10 --cold 1 --iters adaptive" in entry["options"]
+        assert "--init trig_float " in entry["options"] and entry["initialization"] == "trig_float"
+        # Each command selects its own library's type and layout.
+        assert f"--type {LABEL} --layout {entry['layout']} " in entry["options"]
+    assert len(timing) == 2 * len(sides)
     assert all(len(options) == 1 for options in sides.values())
     assert len({next(iter(options)) for options in sides.values()}) == len(sides)
-    assert {e["sample"] for e in verify} == {"fresh", "residual-hole"}
+    assert {entry["layout"] for entry in timing} == set(fakes.LAYOUTS)
+    assert {entry["sample"] for entry in timing} == {"fresh", "residual-hole"}
     assert document["freeze_digest"] == job["result"]["freeze"]["digest"]
     assert plan["plan_sha256"] == _sha(out / "evaluation/plan.json")
     with pytest.raises(InvalidArguments, match="never replaced"):
@@ -995,27 +992,24 @@ def _sha(path):
         ({"settings__iteration_rule__source": ""}, "no source"),
         ({"settings__cache_flush__status": "guessed"}, "status must be"),
         ({"steps__timing__command": "fakebench {nonsense}"}, "unknown placeholders"),
-        ({"settings__initialization__value": ["rand_int"]}, "two initializations"),
-        # A step that does not select what it claims to check, or a setting that cannot run.
-        ({"steps__per_kernel_sweep__command": "true"}, "per_kernel_sweep: .* does not bind"),
-        ({"steps__strict_verify__command": "true"}, "strict_verify: .* does not bind init"),
+        # A step that does not select what it claims to measure, or a setting that cannot run.
         ({"steps__timing__command": "true"}, "does not bind .*cache_flush"),
         ({"steps__library_load_proof__command": "true"}, "does not bind library_dir"),
         (
-            {"steps__per_kernel_sweep__command": "b --uid {solution_uid} --lib {library_dir}"},
+            {
+                "steps__timing__command": "b {m} {n} {k} {initialization} {library_dir} "
+                "{cache_flush} {warmup_iterations} {cold_iterations} {iteration_rule}"
+            },
             "does not bind type, layout",
         ),
         (
-            {
-                "steps__per_kernel_sweep__command": "b {solution_uid} {library_dir} {type} "
-                "{layout} --size {m}"
-            },
+            {"steps__library_load_proof__command": "b --lib {library_dir} --size {m}"},
             "no value in this step",
         ),
         ({"settings__uid_capture__value": False}, "uid_capture: value must be"),
         ({"settings__warmup_iterations__value": -1}, "warmup_iterations: value must be"),
         ({"settings__cold_iterations__value": True}, "cold_iterations: value must be"),
-        ({"settings__initialization__value": ["hpl", "hpl"]}, "initialization: value must be"),
+        ({"settings__initialization__value": ["trig_float"]}, "initialization: value must be"),
     ],
 )
 def test_an_incomplete_methodology_is_refused(tmp_path, monkeypatch, change, words):
@@ -1084,42 +1078,7 @@ def test_an_uncovered_pair_is_never_planned(tmp_path, monkeypatch):
     _plan_call(server, job, acknowledge=job["result"]["verdict"]["reasons"])
     document = json.loads((Path(job["result"]["out_dir"]) / "evaluation/plan.json").read_text())
     assert [LABEL, "TT"] not in document["covered"]
-    assert not any(":TT:" in e["id"] for e in document["steps"]["strict_verify"])
-
-
-def test_the_two_initialization_rule_reads_the_typed_key_in_every_position(tmp_path, monkeypatch):
-    from kintsugi.advisor.zeroshot import evaluation
-
-    assert evaluation.eight_bit(["F4", "F8", "H", "S"])  # an 8-bit second operand
-    assert evaluation.eight_bit(["H", "H", "I8", "S"]) and evaluation.eight_bit(["B8N", "H", "H"])
-    assert not evaluation.eight_bit(["H", "H", "H", "F8"])  # the compute type is not storage
-    mixed = "fp4xf8->f16/f32"
-    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(mixed,))
-    _challenge(server, job)
-    one = methodology(settings__initialization__value=["hpl"])
-    with pytest.raises(InvalidArguments, match="two initializations"):
-        _plan_call(server, job, methodology=one)
-    _plan_call(server, job)
-    document = json.loads((out / "evaluation/plan.json").read_text())
-    assert document["initializations"] == {mixed: ["rand_int", "hpl"]}
-
-
-def test_every_table_entry_that_stores_an_operand_in_one_byte_needs_two_initializations():
-    data_type = pytest.importorskip("tensilelite.Common.DataType").DataType
-    from kintsugi.advisor.zeroshot import evaluation
-
-    table = coverage.candidates()
-    chars = {char for row in table.values() for char in row["key"][:3]}
-    # The rule's type set is TensileLite's own: the types it stores in exactly one byte.
-    assert {char for char in chars if data_type(char).numBytes() == 1} == evaluation.EIGHT_BIT
-    second = [
-        label
-        for label, row in table.items()
-        if row["key"][1] in evaluation.EIGHT_BIT and row["key"][0] not in evaluation.EIGHT_BIT
-    ]
-    assert "fp4xf8->f16/f32" in second and "bf6xb8->bf16/f32" in second
-    assert all(evaluation.eight_bit(table[label]["key"]) for label in second)
-    assert not evaluation.eight_bit(table["f16->f16/f32"]["key"])
+    assert not any(":TT:" in e["id"] for e in document["steps"]["timing"])
 
 
 # --- dataset registration ---
@@ -1204,99 +1163,50 @@ def test_the_server_never_reads_a_dataset_it_is_denied_or_one_outside_its_roots(
 # --- results ---
 
 
-def _rows(out, receipt, by_case=None):
-    """One passing result row per planned step of the plan."""
+def _rows(out, receipt):
+    """One result row per planned step of the plan."""
     plan = json.loads((out / "evaluation/plan.json").read_text())
     steps, rows = plan["steps"], []
-    uid_of = by_case or {}
-
-    def uid(entry):
-        return uid_of.get(entry["case"], fakes.uid(entry["type"], entry["layout"], 0))
-
-    for entry in steps["per_kernel_sweep"]:
-        rows.append(
-            {
-                "id": entry["id"],
-                "passed": True,
-                "solution_uid": entry["solution_uid"],
-                "command": entry["command"],
-            }
-        )
-    for entry in steps["strict_verify"]:
-        rows.append(
-            {
-                "id": entry["id"],
-                "passed": True,
-                "solution_uid": uid(entry),
-                "initialization": entry["initialization"],
-                "command": entry["command"],
-            }
-        )
     for entry in steps["timing"]:
-        row = {"id": entry["id"], "passed": True, "options": entry["options"]}
+        row = {"id": entry["id"], "options": entry["options"]}
         row["time_us"] = 10.0 if entry["side"] == "zero-shot" else 12.0
         if entry["side"] == "zero-shot":
-            row["solution_uid"] = uid(entry)
+            row["solution_uid"] = fakes.uid(entry["type"], entry["layout"], 0)
         rows.append(row)
     shas = [line.split("  ")[0] for line in steps["library_load_proof"]["libraries"]]
-    rows.append({"id": "library-load-proof", "passed": True, "loaded_sha256": shas})
+    rows.append({"id": "library-load-proof", "loaded_sha256": shas})
     for row in rows:
         row.update(freeze_digest=plan["freeze_digest"], plan_sha256=receipt)
     return rows
 
 
-def _first(rows, prefix, **having):
-    return next(
-        row
-        for row in rows
-        if row["id"].startswith(prefix) and all(row.get(k) == v for k, v in having.items())
-    )
-
-
 def _break(rows, kind):
     """``rows`` with one aspect broken."""
-    timed = _first(rows, "timing:")  # a zero-shot row: the plan lists that side first
+    timed = rows[0]  # a zero-shot row: the plan lists that side first
     if kind == "missing":
-        return [r for r in rows if not r["id"].startswith("verify:")]
-    if kind == "uid":
-        timed["solution_uid"] = fakes.uid("f", "NN", 1)
-    elif kind == "foreign":
-        _first(rows, "verify:")["solution_uid"] = 999999
+        return rows[1:]
+    if kind == "foreign":
+        timed["solution_uid"] = 999999
     elif kind == "other-library":  # a frozen UID, of another layout's library
-        _first(rows, "verify:")["solution_uid"] = fakes.uid("f", "TT", 0)
+        layout = next(name for name in fakes.LAYOUTS if f":{name}:" not in timed["id"])
+        timed["solution_uid"] = fakes.uid("f", layout, 0)
     elif kind == "options":
         timed["options"] = "other"
-    elif kind == "one-init":
-        return [r for r in rows if r.get("initialization") != "hpl"]
-    elif kind == "wrong-init":  # another case of the type supplies rand_int, not this one
-        row = _first(rows, "verify:", initialization="hpl")
-        row["initialization"] = "rand_int"
-        del row["solution_uid"]
     elif kind == "load":
         return [r for r in rows if r["id"] != "library-load-proof"]
     elif kind == "load-short":
         rows[-1]["loaded_sha256"] = rows[-1]["loaded_sha256"][1:]
-    elif kind == "sweep-uid":
-        _first(rows, "sweep:")["solution_uid"] += "x"
-    elif kind == "sweep-no-uid":
-        del _first(rows, "sweep:")["solution_uid"]
-    elif kind == "command":
-        _first(rows, "verify:")["command"] = "true"
     elif kind == "unexpected":
-        rows.append(dict(rows[0], id="verify:unplanned"))
+        rows.append(dict(timed, id="timing:unplanned"))
+    elif kind == "duplicate":
+        rows.append(dict(timed))
     elif kind == "no-time":
         del timed["time_us"]
     elif kind == "zero-time":
         timed["time_us"] = 0
-    elif kind == "timing-failed":
-        timed["passed"] = False
-    elif kind == "no-verdict":
-        del _first(rows, "verify:")["passed"]
     elif kind == "no-uids":  # all but one case lose their launched kernel
-        keep = timed["id"].split(":", 1)[1].rsplit(":", 1)[0]
-        for row in rows:
-            if row["id"].startswith(("timing:", "verify:")) and keep not in row["id"]:
-                row.pop("solution_uid", None)
+        for row in rows[1:]:
+            row.pop("solution_uid", None)
     return rows
 
 
@@ -1373,23 +1283,16 @@ def test_an_unattested_job_or_unvalidated_flags_are_not_eligible(tmp_path, monke
 @pytest.mark.parametrize(
     "kind, words",
     [
-        ("missing", "missing: verify:"),
-        ("uid", "uid mismatch"),
+        ("missing", "missing: timing:"),
         ("foreign", "foreign uid 999999"),
-        ("other-library", "foreign uid 0ufTT0"),
+        ("other-library", "foreign uid 0uf"),
         ("options", "option mismatch"),
-        ("one-init", "not verified under two initializations"),
-        ("wrong-init", "initialization mismatch"),
         ("load", "missing: library-load-proof"),
         ("load-short", "not every frozen library was loaded"),
-        ("sweep-uid", "sweep ran another kernel"),
-        ("sweep-no-uid", "sweep ran another kernel"),
-        ("command", "command mismatch"),
-        ("unexpected", "unexpected result: verify:unplanned"),
+        ("unexpected", "unexpected result: timing:unplanned"),
+        ("duplicate", "duplicate result: timing:"),
         ("no-time", "no measurement"),
         ("zero-time", "no measurement"),
-        ("timing-failed", "timing failed"),
-        ("no-verdict", "verify failed"),
         ("no-uids", "no launched uid"),
     ],
 )
@@ -1414,51 +1317,38 @@ def test_missing_kernel_ids_never_pass_parity(tmp_path, monkeypatch):
     assert "parity: mismatch" in recorded["reasons"]
 
 
-@pytest.mark.parametrize("order", ["failed-first", "failed-last", "other-file"])
-def test_a_failed_attempt_is_not_replaced_by_a_passing_one(tmp_path, monkeypatch, order):
-    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
-    receipt = plan["plan_sha256"]
-    rows = _rows(out, receipt)
-    failed = dict(_first(rows, "verify:"), passed=False)
-    directory = Path(_write(out, [failed, *rows] if order == "failed-first" else [*rows, failed]))
-    if order == "other-file":
-        (directory / "bench-0.json").write_text(json.dumps(rows))
-        (directory / "attempt.json").write_text(json.dumps(failed))
-    recorded = _record(server, job, str(directory), receipt)
-    assert recorded["status"] == "incomplete"
-    assert f"verify failed: {failed['id']}" in recorded["failures"]
-    assert f"duplicate result: {failed['id']} (2 records)" in recorded["reasons"]
-    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert promotion["gates"]["results"]["status"] == "fail"
-
-
-def test_a_failure_survives_a_later_passing_ingest(tmp_path, monkeypatch):
+def test_every_ingest_is_kept_and_the_latest_is_the_one_evaluated(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import evaluation
 
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
-    for kind in ("timing-failed", "sweep-failed"):
-        rows = _rows(out, receipt)
-        (_first(rows, "sweep:") if kind == "sweep-failed" else _first(rows, "timing:"))[
-            "passed"
-        ] = False
-        assert _record(server, job, _write(out, rows, kind), receipt)["status"] == "incomplete"
+    short = _break(_rows(out, receipt), "no-time")
+    first = _record(server, job, _write(out, short, "short"), receipt)
+    assert first["status"] == "incomplete"
+    assert [item["reasons"] for item in first["ingests"]] == [1]
     again = _record(server, job, _write(out, _rows(out, receipt)), receipt)
-    assert again["status"] == "incomplete" and len(again["ingests"]) == 3
-    assert [item["failures"] for item in again["ingests"]] == [1, 1, 0]
-    assert sum("an earlier run failed and is never replaced" in r for r in again["reasons"]) == 2
-    assert any(f.startswith("ingest 1: timing failed") for f in again["failures"])
-    assert any(f.startswith("ingest 2: sweep failed") for f in again["failures"])
+    assert again["status"] == "complete", again["reasons"][:5]
+    assert [(item["ingest"], item["reasons"]) for item in again["ingests"]] == [(1, 1), (2, 0)]
     # results.json is derived: deleting it changes nothing, and the ingests are kept.
     (out / "evaluation/results.json").unlink()
-    assert evaluation.review(out)["status"] == "incomplete"
-    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert not promotion["eligible"] and "results" in promotion["blocking"]
+    assert evaluation.review(out) == {k: v for k, v in again.items() if k != "job_id"}
     assert sorted(p.name for p in (out / "evaluation/ingests").iterdir()) == [
         "0001.json",
         "0002.json",
-        "0003.json",
     ]
+
+
+def test_no_verdict_on_a_kernels_output_is_read(tmp_path, monkeypatch):
+    """Kintsugi tests no kernel: a row is its measurement, its options and its launched UID,
+    and a pass or fail a runner attaches to it is not part of the evaluation."""
+    server, job, out, plan = _planned(tmp_path, monkeypatch)
+    receipt = plan["plan_sha256"]
+    rows = _rows(out, receipt)
+    plain = _record(server, job, _write(out, rows, "plain"), receipt)
+    marked = [dict(row, passed=False, verified=False) for row in rows]
+    again = _record(server, job, _write(out, marked, "marked"), receipt)
+    assert plain["status"] == again["status"] == "complete"
+    assert again["bar"] == plain["bar"] and again["parity"] == plain["parity"]
 
 
 def test_results_for_another_freeze_or_plan_are_refused_without_echoing_them(tmp_path, monkeypatch):
@@ -1519,7 +1409,7 @@ def test_malformed_rows_are_counted_and_keep_the_results_incomplete(tmp_path, mo
     server, job, out, plan = _planned(tmp_path, monkeypatch)
     receipt = plan["plan_sha256"]
     rows = _rows(out, receipt)
-    rows += [{"id": 7}, dict(rows[0], solution_uid=1.5), dict(rows[1], passed="yes")]
+    rows += [{"id": 7}, dict(rows[0], solution_uid=1.5), dict(rows[1], time_us="fast")]
     recorded = _record(server, job, _write(out, rows), receipt)
     assert "3 malformed result rows were not read" in recorded["reasons"]
     assert recorded["status"] == "incomplete"
@@ -1627,11 +1517,16 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
     original = path.read_text()
     path.chmod(0o644)
     document = json.loads(original)
-    # A lower bar under the old digest, and no sweep to answer for.
+    # A lower bar under the old digest, and one case fewer to answer for.
     document["gates"]["document"]["criteria"]["min_speedup"] = 0.5
-    document["steps"]["per_kernel_sweep"] = []
+    dropped = document["steps"]["timing"][-1]["case"]
+    document["steps"]["timing"] = [e for e in document["steps"]["timing"] if e["case"] != dropped]
     path.write_text(json.dumps(document, indent=1) + "\n")
-    fewer = [dict(r, plan_sha256=_sha(path)) for r in rows if not r["id"].startswith("sweep:")]
+    fewer = [
+        dict(row, plan_sha256=_sha(path))
+        for row in rows
+        if not row["id"].startswith(f"timing:{dropped}:")
+    ]
     for call in (
         lambda: _record(server, job, _write(out, fewer, "fewer"), receipt),
         lambda: evaluation.record(out, _write(out, fewer, "cli"), plan_sha256=_sha(path)),

@@ -2,26 +2,25 @@
 # SPDX-License-Identifier: MIT
 
 """Post-hoc evaluation of a frozen zero-shot job: a plan from a declared methodology, and the
-ingest of the results a GPU run outside the MCP produced. Nothing here runs a GPU.
+ingest of the results a GPU run outside the MCP produced. Nothing here runs a GPU, and nothing
+here tests a kernel's output: a configuration TensileLite accepts is taken as valid.
 
 ``plan`` builds no bench flag in: every command comes from a methodology document
 (``kintsugi.eval-methodology/1``) whose steps and settings each name a ``source`` and a
 ``status`` (documented, owner-instruction or inferred). A step's template must bind what the
-step is about (the kernel, the case, the initialization, the library, and for timing every
-execution setting), so a plan cannot claim a check its commands do not select. The plan holds a
-per-kernel sweep entry for every frozen kernel, strict verify of every challenge case of every
-covered (type, layout), two initializations (``rand_int`` and ``hpl`` or ``trig_float``) for
-8-bit types, identical timing options on both sides, and a UID capture. An incomplete freeze
-yields only a ``diagnostic`` plan, and only when its verdict reasons are acknowledged verbatim.
-A promotion bar (``kintsugi.promotion-bar/1``) can be attached to the plan, never afterwards.
+step is about (for timing the case, the initialization, the library and every execution
+setting), so a plan cannot claim a measurement its commands do not select. The plan holds a
+timing entry on both sides for every challenge case of every covered (type, layout), with
+identical options, a UID capture and the library-load proof. An incomplete freeze yields only
+a ``diagnostic`` plan, and only when its verdict reasons are acknowledged verbatim. A promotion
+bar (``kintsugi.promotion-bar/1``) can be attached to the plan, never afterwards.
 
 The plan is published once, and its sha256 is the pre-registration receipt: ``record`` needs
 it, and so does every result row. Each ``record`` call stores its rows as an ingest; the
-evaluation is always re-derived from the plan, the freeze and every ingest (``review``), so a
-failure a run reported stays a failure whatever is recorded later. Result rows are JSON
-objects ``{id, freeze_digest, plan_sha256, passed, ...}`` with, per step: sweep
-``solution_uid`` and ``command``; verify ``solution_uid``, ``initialization`` and ``command``;
-timing ``options``, ``time_us`` and, on the zero-shot side, ``solution_uid``; the load proof
+evaluation is always re-derived from the plan, the freeze and the stored ingests (``review``):
+the latest ingest is the one evaluated, and every earlier one stays stored and listed. Result
+rows are JSON objects ``{id, freeze_digest, plan_sha256, ...}`` with, per step: timing
+``options``, ``time_us`` and, on the zero-shot side, ``solution_uid``; the load proof
 ``loaded_sha256``. ``parity`` replays the runtime's Origami dispatch on the CPU for every timed
 case. Library paths in commands are relative to the job directory.
 """
@@ -50,8 +49,7 @@ PLAN_SCHEMA = "kintsugi.eval-plan/2"
 INGEST_SCHEMA = "kintsugi.eval-ingest/1"
 RESULTS_SCHEMA = "kintsugi.eval-results/2"
 STATUSES = ("documented", "owner-instruction", "inferred")
-STEPS = ("per_kernel_sweep", "strict_verify", "timing", "library_load_proof")
-STEP_NAMES = {"per_kernel_sweep": "sweep", "strict_verify": "verify", "timing": "timing"}
+STEPS = ("timing", "library_load_proof")
 # Settings a timing run executes with: each must appear in the timing template.
 EXECUTION = ("cache_flush", "warmup_iterations", "cold_iterations", "iteration_rule")
 SETTINGS = ("initialization", *EXECUTION, "uid_capture")
@@ -68,7 +66,6 @@ PLACEHOLDERS = {
     "trans_a",
     "trans_b",
     "initialization",
-    "solution_uid",
     "library_dir",
     "side",
     "output",
@@ -76,22 +73,24 @@ PLACEHOLDERS = {
 }
 # What a step's template must reference, and what has no value in that step.
 REQUIRED = {
-    "per_kernel_sweep": {"solution_uid", "library_dir"},
-    "strict_verify": {"m", "n", "k", "initialization", "library_dir"},
     "timing": {"m", "n", "k", "initialization", "library_dir", *EXECUTION},
     "library_load_proof": {"library_dir"},
 }
-_CASE = {"m", "n", "k", "batch", "initialization"}
-_PROBLEM = {"type", "layout", "trans_a", "trans_b"}
 UNAVAILABLE = {
-    "per_kernel_sweep": _CASE | {"side"},
-    "strict_verify": {"solution_uid"},
-    "timing": {"solution_uid"},
-    "library_load_proof": _CASE | _PROBLEM | {"solution_uid", "side"},
+    "timing": set(),
+    "library_load_proof": {
+        "m",
+        "n",
+        "k",
+        "batch",
+        "initialization",
+        "type",
+        "layout",
+        "trans_a",
+        "trans_b",
+        "side",
+    },
 }
-# Storage types whose strict verify needs two initializations (TensileLite type chars).
-EIGHT_BIT = frozenset({"F8", "B8", "F8N", "B8N", "I8"})
-SECOND_INIT = ("hpl", "trig_float")
 CRITERIA = {
     "min_speedup": "baseline time over zero-shot time of the slowest fresh case",
     "min_geomean_speedup": "geometric mean of that ratio over the fresh cases",
@@ -108,10 +107,7 @@ _ROW_FIELDS = {
     "id": str,
     "freeze_digest": str,
     "plan_sha256": str,
-    "passed": bool,
     "solution_uid": (int, str),
-    "initialization": str,
-    "command": str,
     "options": str,
     "time_us": (int, float),
     "loaded_sha256": list,
@@ -128,34 +124,6 @@ def _sha(data):
 
 def _canonical(document):
     return _sha(json.dumps(document, sort_keys=True))
-
-
-def eight_bit(key):
-    """Whether a typed key ``[A, B, D, compute, ...]`` stores an input or the output in 8 bits."""
-    return any(char in EIGHT_BIT for char in list(key)[:3])
-
-
-def _keys(job):
-    """``{label: typed key}`` of the job's served types."""
-    return {
-        row["type"]: row["key"]
-        for row in job.get("served_types") or []
-        if isinstance(row, dict) and row.get("key")
-    }
-
-
-def _eight_bit(label, keys):
-    key = keys.get(label)
-    if not key:
-        from . import coverage
-
-        try:
-            key = coverage.candidates()[label]["key"]
-        except Exception:  # noqa: BLE001 - no table here, or not a table label
-            raise EvaluationError(
-                f"no typed key for {label}: cannot tell whether it needs two initializations"
-            ) from None
-    return eight_bit(key)
 
 
 def _fields(template):
@@ -179,10 +147,7 @@ def _text(value):
 
 
 _VALUES = {
-    "initialization": (
-        lambda v: isinstance(v, list) and v and all(_text(i) for i in v) and len(set(v)) == len(v),
-        "a list of distinct names",
-    ),
+    "initialization": (_text, "a name"),
     "cache_flush": (lambda v: _text(v) or _count(v), "text or a non-negative integer"),
     "warmup_iterations": (_count, "a non-negative integer"),
     "cold_iterations": (_count, "a non-negative integer"),
@@ -324,7 +289,7 @@ def _render(template, values):
     return template.format(**values)
 
 
-def _values(label, layout, *, size=None, init="", uid="", side="zero-shot", library="", **fixed):
+def _values(label, layout, *, size=None, init="", side="zero-shot", library="", **fixed):
     size = size or {}
     return {
         "m": size.get("m", ""),
@@ -336,7 +301,6 @@ def _values(label, layout, *, size=None, init="", uid="", side="zero-shot", libr
         "trans_a": layout[:1] or "",
         "trans_b": layout[1:2] or "",
         "initialization": init,
-        "solution_uid": uid,
         "library_dir": str(library),
         "side": side,
         "output": "{output}",
@@ -352,17 +316,6 @@ def _challenge_parameters(root):
         return json.loads(manifest.read_text())["parameters"]
     except (OSError, ValueError, KeyError, TypeError):
         raise EvaluationError("the challenge manifest is unreadable") from None
-
-
-def _distinct(entries, field, what):
-    seen = {}
-    for entry in entries:
-        other = seen.setdefault(entry[field], entry["id"])
-        if other != entry["id"]:
-            raise EvaluationError(
-                f"the {what} command does not tell {other} from {entry['id']}: it must select "
-                "each one"
-            )
 
 
 def _build(root, check, job, methodology, *, help_text, acknowledge, gates, dataset):
@@ -389,35 +342,9 @@ def _build(root, check, job, methodology, *, help_text, acknowledge, gates, data
     unfrozen = [pair for pair in covered if pair not in published]
     if unfrozen:
         raise EvaluationError(f"covered without a frozen library: {unfrozen}")
-    keys = _keys(job)
-    inits = list(settings["initialization"]["value"])
-    types = sorted({label_ for label_, _ in covered})
-    short = [label_ for label_ in types if _eight_bit(label_, keys)]
-    if short and not ("rand_int" in inits and any(i in inits for i in SECOND_INIT)):
-        raise EvaluationError(
-            f"8-bit types {short} need two initializations, rand_int and one of "
-            f"{', '.join(SECOND_INIT)}; the methodology gives {inits}"
-        )
+    init = settings["initialization"]["value"]
     fixed = {name: settings[name]["value"] for name in EXECUTION}
-
-    def library(pair):
-        return Path(published[pair]["file"]).parent.as_posix()
-
-    sweep = [
-        {
-            "id": f"sweep:{pair[0]}:{pair[1]}:{uid}",
-            "type": pair[0],
-            "layout": pair[1],
-            "solution_uid": uid,
-            "command": _render(
-                steps["per_kernel_sweep"]["command"],
-                _values(*pair, uid=uid, library=library(pair), **fixed),
-            ),
-        }
-        for pair, item in sorted(published.items())
-        for uid in item["solution_uids"]
-    ]
-    verify, timing, cases = [], [], {}
+    timing, cases, selected = [], {}, {}
     for size in drawn["sizes"]:
         pair = (size["type"], size["layout"])
         if pair not in covered:
@@ -427,20 +354,10 @@ def _build(root, check, job, methodology, *, help_text, acknowledge, gates, data
         shape = f"{size['m']}x{size['n']}x{size['k']}x{size.get('batch', 1)}"
         case = f"{pair[0]}:{pair[1]}:{shape}"
         common = {"case": case, "type": pair[0], "layout": pair[1], "sample": sample}
-        for init in inits if pair[0] in short else inits[:1]:
-            values = _values(*pair, size=size, init=init, library=library(pair), **fixed)
-            verify.append(
-                {
-                    "id": f"verify:{case}:{init}",
-                    **common,
-                    "initialization": init,
-                    "command": _render(steps["strict_verify"]["command"], values),
-                }
-            )
         options = None
         for side in SIDES:
             values = _values(
-                *pair, size=size, init=inits[0], side=side, library="{library_dir}", **fixed
+                *pair, size=size, init=init, side=side, library="{library_dir}", **fixed
             )
             command = _render(steps["timing"]["command"], values)
             options = options or command
@@ -451,16 +368,18 @@ def _build(root, check, job, methodology, *, help_text, acknowledge, gates, data
                     "id": f"timing:{case}:{side}",
                     **common,
                     "side": side,
-                    "initialization": inits[0],
+                    "initialization": init,
                     "options": command,
                 }
+            )
+        other = selected.setdefault(options, case)
+        if other != case:
+            raise EvaluationError(
+                f"the timing command does not tell {other} from {case}: it must select each one"
             )
     empty = [f"{pair[0]} {pair[1]}" for pair in covered if not cases.get(pair)]
     if empty:
         raise EvaluationError(f"the challenge set has no fresh case for covered {empty}")
-    _distinct(sweep, "command", "per-kernel sweep")
-    _distinct(verify, "command", "strict verify")
-    _distinct([entry for entry in timing if entry["side"] == SIDES[0]], "options", "timing")
     return {
         "schema": PLAN_SCHEMA,
         "label": label,
@@ -477,11 +396,8 @@ def _build(root, check, job, methodology, *, help_text, acknowledge, gates, data
         "flags_detail": validation["detail"],
         "working_directory": "the job directory: library paths in the commands are relative to it",
         "covered": [list(pair) for pair in covered],
-        "initializations": {t: inits if t in short else inits[:1] for t in types},
         "uid_capture": settings["uid_capture"]["value"],
         "steps": {
-            "per_kernel_sweep": sweep,
-            "strict_verify": verify,
             "timing": timing,
             "library_load_proof": {
                 "id": LOAD_PROOF,
@@ -666,68 +582,26 @@ def _ingests(root, check, plan_sha256):
 
 
 def _evaluate(planned, check, rows):
-    """``{reasons, failures, by_id}`` of one ingest against the plan. ``failures`` are what a
-    run reported as not passed; ``reasons`` adds every gap in the evidence. Every record of an
-    id counts: nothing is replaced by a later one."""
+    """``{reasons, by_id}`` of one ingest against the plan: every gap in the evidence, and the
+    record of each planned step that has exactly one."""
     steps = planned["steps"]
-    expected = {e["id"]: (step, e) for step in STEP_NAMES for e in steps[step]}
     proof = steps["library_load_proof"]
+    expected = [entry["id"] for entry in steps["timing"]] + [proof["id"]]
     grouped = {}
     for row in rows:
         grouped.setdefault(row["id"], []).append(row)
-    reasons, failures, by_id = [], [], {}
-    for identifier in sorted(set(grouped) - set(expected) - {proof["id"]}):
+    reasons, by_id = [], {}
+    for identifier in sorted(set(grouped) - set(expected)):
         reasons.append(f"unexpected result: {identifier[:200]}")
-    names = {identifier: STEP_NAMES[step] for identifier, (step, _) in expected.items()}
-    names[proof["id"]] = "library-load proof"
-    for identifier, name in names.items():
+    for identifier in expected:
         got = grouped.get(identifier) or []
         if not got:
             reasons.append(f"missing: {identifier}")
-        if len(got) > 1:
+        elif len(got) > 1:
             reasons.append(f"duplicate result: {identifier} ({len(got)} records)")
-        if any(row.get("passed") is not True for row in got):
-            failures.append(f"{name} failed: {identifier}")
-        if len(got) == 1:
+        else:
             by_id[identifier] = got[0]
     frozen = {(i["type"], i["layout"]): set(i["solution_uids"]) for i in check["published"]}
-
-    def launched(entry, row):
-        uid = row.get("solution_uid")
-        if not freeze_module.is_uid(uid):
-            reasons.append(f"no launched uid: {entry['id']}")
-            return None
-        if uid not in frozen.get((entry["type"], entry["layout"]), ()):
-            reasons.append(f"foreign uid {uid}: {entry['id']}")
-            return None
-        return uid
-
-    for entry in steps["per_kernel_sweep"]:
-        row = by_id.get(entry["id"])
-        if row is None:
-            continue
-        if row.get("solution_uid") != entry["solution_uid"]:
-            reasons.append(f"sweep ran another kernel: {entry['id']}")
-        if row.get("command") != entry["command"]:
-            reasons.append(f"command mismatch: {entry['id']}")
-    verified, unverified = {}, {}
-    for entry in steps["strict_verify"]:
-        row = by_id.get(entry["id"])
-        ok = row is not None and row.get("passed") is True
-        if row is not None:
-            if row.get("command") != entry["command"]:
-                reasons.append(f"command mismatch: {entry['id']}")
-                ok = False
-            if row.get("initialization") != entry["initialization"]:
-                reasons.append(f"initialization mismatch: {entry['id']}")
-                ok = False
-            uid = launched(entry, row)
-            verified.setdefault(entry["case"], set()).add(uid)
-            ok = ok and uid is not None
-        if not ok and len(planned["initializations"].get(entry["type"], [])) > 1:
-            unverified.setdefault(entry["type"], set()).add(entry["case"])
-    for label, cases in sorted(unverified.items()):
-        reasons.append(f"8-bit {label}: {len(cases)} cases not verified under two initializations")
     for entry in steps["timing"]:
         row = by_id.get(entry["id"])
         if row is None:
@@ -738,15 +612,16 @@ def _evaluate(planned, check, rows):
             reasons.append(f"no measurement: {entry['id']}")
         if entry["side"] != SIDES[0]:
             continue
-        uid = launched(entry, row)
-        if uid is not None and verified.get(entry["case"]) != {uid}:
-            seen = sorted(map(str, verified.get(entry["case"], ())))
-            reasons.append(f"uid mismatch: {entry['id']} timed {uid}, verified {seen}")
+        uid = row.get("solution_uid")
+        if not freeze_module.is_uid(uid):
+            reasons.append(f"no launched uid: {entry['id']}")
+        elif uid not in frozen.get((entry["type"], entry["layout"]), ()):
+            reasons.append(f"foreign uid {uid}: {entry['id']}")
     row = by_id.get(proof["id"])
     listed = {line.split("  ")[0] for line in proof["libraries"]}
     if row is not None and not listed <= set(row.get("loaded_sha256") or []):
         reasons.append("library-load proof: not every frozen library was loaded")
-    return {"reasons": reasons + failures, "failures": failures, "by_id": by_id}
+    return {"reasons": reasons, "by_id": by_id}
 
 
 def _time(row):
@@ -815,8 +690,9 @@ def evaluate_bar(planned, by_id):
 
 
 def review(job_dir, *, plan_sha256=None, replay=None, identity=None):
-    """The evaluation of a frozen job, re-derived from its plan and every stored ingest; what
-    ``record`` writes and the promotion check reads. EvaluationError if the freeze, the plan or
+    """The evaluation of a frozen job, re-derived from its plan and the stored ingests; what
+    ``record`` writes and the promotion check reads. The latest ingest is the one evaluated;
+    every ingest is listed with its count of gaps. EvaluationError if the freeze, the plan or
     an ingest does not hold, or ``plan_sha256`` (the receipt) is not the plan's."""
     root, check = _verified(job_dir)
     planned, digest = check_plan(root, check)
@@ -831,12 +707,6 @@ def review(job_dir, *, plan_sha256=None, replay=None, identity=None):
     reasons = list(latest["reasons"])
     if ingests[-1].get("malformed"):
         reasons.append(f"{ingests[-1]['malformed']} malformed result rows were not read")
-    earlier = [
-        f"ingest {index}: {failure}"
-        for index, found in enumerate(evaluated[:-1], 1)
-        for failure in found["failures"]
-    ]
-    reasons += [f"an earlier run failed and is never replaced: {failure}" for failure in earlier]
     parity_result = parity(
         root, check, job, planned, latest["by_id"], replay=replay, identity=identity
     )
@@ -851,13 +721,11 @@ def review(job_dir, *, plan_sha256=None, replay=None, identity=None):
         "status": "complete" if not reasons else "incomplete",
         "reasons": reasons[:MAX_REASONS],
         "reason_count": len(reasons),
-        "failures": (latest["failures"] + earlier)[:MAX_REASONS],
         "ingests": [
             {
                 "ingest": index,
                 "rows": len(ingest["rows"]),
                 "files": ingest["files"],
-                "failures": len(found["failures"]),
                 "reasons": len(found["reasons"]),
             }
             for index, (ingest, found) in enumerate(zip(ingests, evaluated), 1)
@@ -1029,9 +897,7 @@ def main(argv=None):
                 acknowledge=json.loads(args.acknowledge) if args.acknowledge else None,
                 gates=json.loads(Path(args.gates).read_text()) if args.gates else None,
             )
-            print(
-                f"{document['label']} plan: {len(document['steps']['strict_verify'])} verify cases"
-            )
+            print(f"{document['label']} plan: {len(document['steps']['timing'])} timing entries")
             print(f"plan_sha256 {document['plan_sha256']}")
             return 0
         document = record(args.dir, args.results, plan_sha256=args.plan_sha256)

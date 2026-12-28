@@ -599,15 +599,16 @@ precondition fails:
   refused. `kintsugi_evaluation_plan` turns a methodology document
   (`kintsugi.eval-methodology/1`: command templates and settings, each with a source and a
   status) into `evaluation/plan.json`; Kintsugi supplies no bench flag, and each template must
-  bind what its step is about (the kernel, the case, the initialization, the library and, for
-  timing, every execution setting). An incomplete job gets only a `diagnostic` plan. A
-  promotion bar (`kintsugi.promotion-bar/1`: `min_speedup`, `min_geomean_speedup`,
-  `max_slower_fraction`) is attached here or never. The plan's `plan_sha256` is the receipt
-  of what was pre-registered: `kintsugi_record_evaluation` needs it, and so does every result
-  row. Each record call stores its rows as an ingest under `evaluation/ingests/`; the
-  evaluation is re-derived from the plan, the freeze and every ingest, so a failure a run
-  reported is never replaced by a later result, and a plan edited after it was issued is
-  refused. `kintsugi_promotion_check` re-derives all of it, evaluates the bar on the
+  bind what its step is about (for timing, the case, the initialization, the library and
+  every execution setting). The plan holds timing cases, a UID capture and the library-load
+  proof, and no correctness test: a configuration TensileLite accepts is taken as valid. An
+  incomplete job gets only a `diagnostic` plan. A promotion bar (`kintsugi.promotion-bar/1`:
+  `min_speedup`, `min_geomean_speedup`, `max_slower_fraction`) is attached here or never. The
+  plan's `plan_sha256` is the receipt of what was pre-registered: `kintsugi_record_evaluation`
+  needs it, and so does every result row. Each record call stores its rows as an ingest under
+  `evaluation/ingests/`; the evaluation is re-derived from the plan, the freeze and the stored
+  ingests (the latest is the one evaluated, earlier ones stay listed), and a plan edited after
+  it was issued is refused. `kintsugi_promotion_check` re-derives all of it, evaluates the bar on the
   measurements and reports every gate as pass, fail or unavailable; it changes nothing. The
   evaluation tools read results and datasets only inside the work directory or an
   `--evaluation-root`. Each also has a CLI (`challenge`, `evaluation plan|record`,

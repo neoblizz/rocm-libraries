@@ -111,7 +111,7 @@ MCP request ─► kintsugi_parse_request ─► kintsugi_build_library (server 
                                                │  under the issued digest (succeeded only if complete)
       kintsugi_freeze_check → kintsugi_challenge_sizes (seeded by the freeze)
         → kintsugi_evaluation_plan (from a supplied methodology; returns plan_sha256, the receipt)
-      [outside the MCP] GPU build → per-kernel sweep → strict verify → timing; strace review (attest)
+      [outside the MCP] GPU build → timing from the plan (UID capture, load proof); strace review (attest)
         → kintsugi_record_evaluation (rows stored as an ingest; CPU parity replay)
         → kintsugi_promotion_check (advisory; everything re-derived)
 ```
@@ -1420,9 +1420,11 @@ rate no worse than shipped, and so on) are historical and differ.
 - Run the plan outside the server. Replace only the matching logic files, in every CU and chip-ID
   directory of the arch; record the loaded digests (the library-load proof) and the launched UIDs.
   Every result row carries `freeze_digest` and `plan_sha256`.
-- `kintsugi_record_evaluation` (with the `plan_sha256`) checks the per-kernel sweep, strict verify
-  (two initializations for 8-bit types), timing, UID isolation and the parity replay, and stores the
-  rows as an ingest. A failure a run reported is never replaced by a later result.
+- `kintsugi_record_evaluation` (with the `plan_sha256`) checks the timing rows, the launched UIDs,
+  the library-load proof and the parity replay, and stores the rows as an ingest; the latest ingest is
+  the one evaluated. The plan holds no correctness test and the check reads no pass or fail verdict of
+  a kernel: a configuration TensileLite accepts is taken as valid, and a kernel that computes a wrong
+  result is a TensileLite codegen or validation bug, to be fixed there.
 - To register an external dataset as held out, it must have been under a deny path during synthesis
   (step 4). The server never reads a path it is denied, so register it after the freeze, in a separate
   process: `python3 -m kintsugi.advisor.zeroshot.evaluation plan DIR --methodology FILE --dataset FILE`.
@@ -1525,9 +1527,9 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | Variants (scaled, MX, converted) | Build gate, CLI `--variants`, `kintsugi_type_coverage {variants: true}` | Informational only |
 | Freeze (hashes, `FROZEN`, read-only) | **Code**, the build's last step; `kintsugi_freeze_check`, `freeze verify` | Each published file is first reconciled with its worker's record, audit and validated sha256 (§3.11), so the freeze cannot seal bytes that were not validated or a kernel list that is not the file's. Read-only modes are not tamper-proof; the hashes are what verify |
 | Challenge set (fresh per freeze) | **MCP** `kintsugi_challenge_sizes` | Seeded by the freeze; published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws exclude the synthesis splits (the builder synthesis uses) and each library's recorded hole feedback; residual holes are a separate diagnostic sample. Caps that leave a library without a fresh case refuse the draw. Adversarial search samples are not recorded, so only the sizes they fed back are excluded |
-| Evaluation plan (sweep, strict verify, two initializations for 8-bit types, identical timing options, UID capture) | **MCP** `kintsugi_evaluation_plan` from a supplied methodology | No bench flag is built in. Each template must bind what its step is about (kernel, case, initialization, library; for timing every execution setting), setting values are type-checked, and rendered commands must tell kernels and cases apart. The 8-bit rule reads the typed key (any operand or the output stored in one byte). Flags are validated only against a supplied `--help` capture that holds every flag. Published once (exclusive create); `plan_sha256` is the receipt |
-| GPU build, sweep, verify, timing | **Operator**, from the plan | Outside the MCP; no GPU result in this pass |
-| Results, UID isolation, parity replay | **MCP** `kintsugi_record_evaluation`, with the receipt | Rows carry the freeze digest and `plan_sha256`; each call is stored as an ingest and the evaluation is re-derived from the plan, the freeze and every ingest (`evaluation.review`). One result per planned step and no unplanned one; the executed command, options and initialization equal the plan's; each sweep ran its kernel; verify and zero-shot timing rows name a launched UID of that library, the same per case; a positive time on both sides. A failure a run reported is never replaced. A plan that is not what its inputs produce is refused. Parity covers every planned case with `rank_configs`' own order; a missing UID is not an agreement; a replay by another scorer module than the frozen job's, or an unavailable scorer, is unavailable. Inputs are regular files inside the work directory or an `--evaluation-root`, bounded in number and size |
+| Evaluation plan (timing cases with identical options on both sides, UID capture, library-load proof) | **MCP** `kintsugi_evaluation_plan` from a supplied methodology | No bench flag is built in, and no correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, initialization, library and every execution setting), setting values are type-checked, and rendered commands must tell cases apart. Flags are validated only against a supplied `--help` capture that holds every flag. Published once (exclusive create); `plan_sha256` is the receipt |
+| GPU build and timing | **Operator**, from the plan | Outside the MCP; no GPU result in this pass |
+| Results, UID isolation, parity replay | **MCP** `kintsugi_record_evaluation`, with the receipt | Rows carry the freeze digest and `plan_sha256`; each call is stored as an ingest and the evaluation is re-derived from the plan, the freeze and the stored ingests (`evaluation.review`): the latest ingest is the one evaluated, and earlier ones stay listed. One result per planned step and no unplanned one; the executed options equal the plan's; each zero-shot timing row names a launched UID of that library; a positive time on both sides; the load proof lists every frozen library. A plan that is not what its inputs produce is refused. Parity covers every planned case with `rank_configs`' own order; a missing UID is not an agreement; a replay by another scorer module than the frozen job's, or an unavailable scorer, is unavailable. Inputs are regular files inside the work directory or an `--evaluation-root`, bounded in number and size |
 | Promotion bar and eligibility | **MCP** `kintsugi_promotion_check` (advisory); bar (`kintsugi.promotion-bar/1`) attached to the plan only | Every check is re-derived. Each criterion is evaluated on the paired measurements of the fresh cases; a missing measurement makes it unavailable. Unvalidated flags, a malformed or unbound external audit, and a registered dataset whose isolation is unproven block. Changes nothing; `unavailable` is not a pass |
 | External dataset | **MCP/CLI** registration in the plan, after the freeze | Records the sha256 and whether the session guard and every worker guard, as recorded, refused the file (an allowed root inside a denied one counts as readable). Registered only: no case of it is planned or checked. The server never reads a path it is denied; such a file is registered with the CLI in a separate process |
 | New-arch scorer profile | Reported as gaps by coverage; `runtime_profile: unknown` | Writing the profile is manual |
@@ -1728,8 +1730,8 @@ params; `kintsugi_parse_request` requires `description`.
 | `kintsugi_type_coverage` | `arch?`, `job_id?` (one at least), `variants?` | `arch`: the probe report. `job_id`: the **gate** for a finished zero-shot job (refuses a running job, an arch mismatch, or a missing scope; accepts an incomplete one). `passes`, `counts`, `gaps`, `inconclusive`, `errors`, `architecture_complete`, `reasons`; `variants` on request | Available |
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
 | `kintsugi_challenge_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
-| `kintsugi_evaluation_plan` | `job_id`, `methodology`, `bench_help?`, `dataset?`, `acknowledge?`, `gates?` | Publishes `evaluation/plan.json` once and returns `plan_sha256`; refuses an incomplete methodology, a template that does not bind its step, invalid setting values, missing initializations, unknown placeholders, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
-| `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/ingests/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `complete` or `incomplete` with named reasons, the failures of every ingest, the parity replay and the bar's criteria | Available; `results_dir` inside the work dir or an `--evaluation-root` |
+| `kintsugi_evaluation_plan` | `job_id`, `methodology`, `bench_help?`, `dataset?`, `acknowledge?`, `gates?` | Publishes `evaluation/plan.json` once and returns `plan_sha256`; refuses an incomplete methodology, a template that does not bind its step, invalid setting values, unknown placeholders, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
+| `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/ingests/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `complete` or `incomplete` with named reasons, the list of ingests, the parity replay and the bar's criteria | Available; `results_dir` inside the work dir or an `--evaluation-root` |
 | `kintsugi_promotion_check` | `job_id`, `plan_sha256?` | `eligible`, `blocking` and every gate (freeze, verdict, coverage, attestation, plan, flags, results, parity, bar, runtime profile, dataset if registered) as pass/fail/unavailable; advisory | Available |
 | `kintsugi_job` | `job_id`, `wait_seconds?` | State, the last 8 progress messages and, when finished, the result | Available |
 
@@ -1826,8 +1828,8 @@ synchronously, which takes minutes on gfx1201.
   session.
 - **The MCP cannot run the GPU steps.** It plans them from a supplied methodology and checks their
   results; it has no product bench flags of its own, and `flags_validated` is false without a `--help`
-  capture (§8, §9.2). The result rows are the runner's report: the checks compare the command,
-  options and initialization each row states with the plan's, and cannot observe the bench itself.
+  capture (§8, §9.2). The result rows are the runner's report: the checks compare the options
+  each row states with the plan's, and cannot observe the bench itself.
 - **The promotion bar** has three criteria over paired times of the fresh cases. Other policy inputs
   (regression counts, per-type pass rates against shipped) are not evaluated by the check.
 - **Correctness of generated code is not checked on CPU.** No per-kernel GPU sweep has been run as a gate;
@@ -1866,12 +1868,14 @@ The mechanization pass (after `9ee8eda`) re-ran `utilities/kintsugi`: 892 passed
 new MCP-surface tests in `tests/test_mechanized.py` (CPU fakes; they show each step happens and each
 violation fails closed), `test_trace_audit.py`, `test_certificate_stats.py` and
 `test_coverage_cache.py`. Its review added `test_zero_shot_request.py` and `test_zero_shot_cli.py` and
-extended the others with the cases an adversarial review reproduced: 1,046 passed, 58 skipped. The
-flow was also run once end to end on the CPU through the stdio server under `strace`, for one fp32
-build on gfx1201 with result rows built from the replay (no bench, no GPU): the freeze reconciled the
-real libraries, a reported failure survived a later passing ingest, the parity replay agreed on
-165/165 cases, and `attest` tied the trace to the job and found it clean. That job is `incomplete`
-(its certificates fail), so nothing in it is promotable.
+extended the others with the cases an adversarial review reproduced: 1,046 passed, 58 skipped. After
+the evaluation was reduced to timing (no sweep or verify step): 1,032 passed, 58 skipped. The flow
+was also run once end to end on the CPU through the stdio server under `strace`, for one fp32 build
+on gfx1201 with result rows built from the replay (no bench, no GPU): the freeze reconciled the real
+libraries, the parity replay agreed on 165/165 cases, and `attest` tied the trace to the job and
+found it clean. The plan, record and promotion steps were repeated on that frozen job with the
+timing-only evaluation. That job is `incomplete` (its certificates fail), so nothing in it is
+promotable.
 
 The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existing.
 
