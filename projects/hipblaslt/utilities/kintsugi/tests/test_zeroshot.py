@@ -284,7 +284,6 @@ def test_zero_shot_types_come_from_the_generator_and_origami(tmp_path):
     )
     assert parsed["ready"] and parsed["source"] == "zero-shot"
     served = parsed["data_types"]["served"]
-    # run 8's nine types, and the mixed outputs it never asked for (f8 -> bf16 among them)
     assert {
         "f16->f16/f32",
         "bf16->bf16/f32",
@@ -348,9 +347,6 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path):
         <= record["facility_location"]["upper_bound_same_size"] + 1e-12
     )
     assert len(list(out.glob("gfx1201_*.yaml"))) == 1
-
-
-# --- Stage 3 review fixes -------------------------------------------------------------------
 
 
 def _summary(worst, p95, regime="balanced/compute/saturated"):
@@ -545,8 +541,7 @@ def test_identical_tiles_tie_break_on_occupancy_by_the_device_cu_count(arch):
 
 
 def test_mac_thread_tiles_must_be_multiples_of_the_vector_width():
-    # The MAC writer walks a thread tile in ThreadTile//VectorWidth steps: run 7's fp32 kernels
-    # with ThreadTile 6 or 3 over VectorWidth 4 or 2 wrote NaN into the last third of each tile.
+    # The MAC writer walks a thread tile in ThreadTile//VectorWidth steps.
     from kintsugi.advisor.zeroshot.oracle import Oracle, problem_type
     from kintsugi.advisor.zeroshot.synth import mac_params, seed_genomes
 

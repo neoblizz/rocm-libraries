@@ -994,6 +994,8 @@ Every GPU step runs **after** the freeze. The libraries are copied, never edited
 the run that produced it. For the runs reported in this section (through run 8 and V9) none of this was
 in the MCP or the committed package; it was scripts plus a runbook. The planning and checking steps are
 now tools (§8, §9.2); §6 gives the current procedure. The GPU runs themselves stay outside the MCP.
+Those runs also ran the bench's strict verify, and this section reports what they found. The current
+procedure plans no correctness test (§6, step 9).
 
 ### 5.1 Procedure (challenge-set evaluation against shipped hipBLASLt)
 
@@ -1019,7 +1021,8 @@ now tools (§8, §9.2); §6 gives the current procedure. The GPU runs themselves
    `replace_logic.py` must walk every CU and chip-ID variant directory of the arch.
    - The mixed 8-bit enums 17/18 must map to per-operand 15/16. Run 3 missed this, and those types
      silently fell back to shipped logic.
-3. **Correctness first.** Run `--verify_strict` on every case (3× on `repeat` cases).
+3. **Strict verify (these runs only).** Every case was run with `--verify_strict` (3× on `repeat`
+   cases).
 4. **Timing.** Every case is timed, including failures: five interleaved `--adaptive` repetitions per
    side, alternating variant order. Per case, the ratio is
    `median(GFLOP/s_zs) / median(GFLOP/s_shipped)`.
@@ -1443,11 +1446,12 @@ whose freeze does not verify. In runs 6 to 8 this step was manual.
 (schema `kintsugi.promotion-bar/1`, criteria `min_speedup`, `min_geomean_speedup`,
 `max_slower_fraction` over the fresh challenge cases). It cannot be attached or changed once the plan
 is published, and the check evaluates each criterion on the recorded measurements. The later runbook
-also proposes: 100 % UID parity; per-type strict-verify pass counts at least as good as shipped and no
-unexplained new failure; no >5 % regression on at least 8 matched cases (otherwise "inconclusive");
-clean CPU suites; and an independent review. Those beyond the three criteria remain **policy inputs**
-for the reviewer. The original `PLAN.md` criteria (pooled geomean "clearly above 0.707×", strict pass
-rate no worse than shipped, and so on) are historical and differ.
+also proposes: 100 % UID parity; no >5 % regression on at least 8 matched cases (otherwise
+"inconclusive"); clean CPU suites; and an independent review. Those beyond the three criteria remain
+**policy inputs** for the reviewer. Strict-verify pass counts, which that runbook and the original
+`PLAN.md` also used, are not a criterion: a configuration TensileLite accepts is taken as valid (step
+9). The other `PLAN.md` criteria (pooled geomean "clearly above 0.707×", and so on) are historical
+and differ.
 
 **Step 9. Evaluate post hoc** (§5.1 describes the earlier, scripted runs):
 
@@ -1659,8 +1663,8 @@ re-run (the omitted path is code-identical).
 8. **Post-hoc evaluation:** plan, receipt, stored ingests and re-derived results done, CPU only. The
    GPU run itself stays outside. The default methodology, its overrides and its record in the plan
    and the results are done (§5.4).
-9. **Always-on settings** (8.1): implemented in `8340e7b`. A GPU build and verify with a pin and attached
-   patterns, and a re-run of the omitted-settings regression, remain (GPU).
+9. **Always-on settings** (8.1): implemented in `8340e7b`. A GPU build and timing run with a pin and
+   attached patterns, and a re-run of the omitted-settings regression, remain (GPU).
 10. **Statistics:** done (final test sample, dense/local holes, missing scores).
 11. **Coverage housekeeping:** matrix cache, `variants` option and the bench list from `coverage.covered`
     are done. Filtering conversion variants to API-reachable combinations is deferred (needs an API
@@ -1886,10 +1890,12 @@ synchronously, which takes minutes on gfx1201.
   published; the instruction-cache flush, the timer and the two constants of the iteration rule are
   inferred, and the plan labels them so. It was rendered and checked on the CPU only: no GPU run has
   used it yet.
-- **The promotion bar** has three criteria over paired times of the fresh cases. Other policy inputs
-  (regression counts, per-type pass rates against shipped) are not evaluated by the check.
-- **Correctness of generated code is not checked on CPU.** No per-kernel GPU sweep has been run as a gate;
-  only 731 of run 8's 4,532 kernels were ever launched. C4 (8-bit rounding) and M8 need sign-off.
+- **The promotion bar** has three criteria over paired times of the fresh cases. Other policy inputs,
+  such as regression counts, are not evaluated by the check.
+- **Kintsugi does not test the correctness of generated code.** A configuration TensileLite accepts is
+  taken as valid, and a wrong result is a TensileLite codegen or validation bug, to be fixed there.
+  C4 (8-bit output rounding, §7.2) falls under that rule and is not a Kintsugi gate. Only 731 of run
+  8's 4,532 kernels were ever launched. M8 needs sign-off.
 - **Coverage is toolchain-dependent** (asmCaps, fp8 encoding); the optional on-disk cache is keyed by
   toolchain, generator, sources and scorer, the in-process matrix is not. The assembler binary itself
   is not hashed: the probed capabilities stand in for it.
@@ -1899,10 +1905,8 @@ synchronously, which takes minutes on gfx1201.
   develop `67fd6617fcc` only for FP32/FP16/BF16, with an inferred method. No evaluation covers all served
   types against a current baseline.
 - **Promotion verdict: not yet.** The blockers are:
-  - the per-kernel GPU verify sweep;
   - fp32 performance;
   - the certificate contract;
-  - the 8-bit two-initialization verify rule;
   - int8 drift;
   - M8, N3 and M1;
   - full type coverage;

@@ -1,21 +1,22 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Measurements behind two design defaults: per-copy reads (G4) and the "why" view (G5).
+"""Measure which state reads to report and which rules explain refusals.
 
-G4 asks whether reads can be told apart per state copy. The rule: if tagging identifies
-the returned copy and traced and plain derivations agree on every kernel, the space may
-mark the values the returned copy read as ``consumed``; if the returned copy's reads
-differ from the union of all copies on more than 1% of kernels, a read hint must use
-the returned copy's reads; if tagging cannot identify the copy, the generator needs
-explicit hooks.
+The first measurement asks whether reads can be told apart per state copy (``apply_g4``).
+The rule: if tagging identifies the returned copy and traced and plain derivations agree
+on every kernel, the space may mark the values the returned copy read as ``consumed``; if
+the returned copy's reads differ from the union of all copies on more than 1% of kernels,
+a read hint must use the returned copy's reads; if tagging cannot identify the copy, the
+generator needs explicit hooks.
 
-G5 asks whether the rule inventory explains refusals. A refusal is mapped when its
-terminal ``reject()`` call site, or failing that its message, names an inventory entry.
-If messages alone map under 95% of sampled refusals, or a launch coupling is missed,
-the trace must record call sites; if call sites and messages together map under 95%,
-events must be traced as they commit. Each ``apply_*`` turns a measurement into the
-decision the design states.
+The second asks whether the rule inventory explains refusals (``apply_g5``).
+``measure_refusals`` checks the final refusal site (a ``reject()`` call or a ``raise``)
+and the final message independently. Either match counts toward the coverage used by
+``apply_g5``. If messages alone map under 95% of sampled refusals, or a launch coupling
+is missed, the trace must record call sites; if call sites and messages together map
+under 95%, events must be traced as they commit. Each ``apply_*`` turns a measurement
+into the decision the design states.
 """
 
 from __future__ import annotations
@@ -56,7 +57,7 @@ AUTO_PREFETCH_RETRY = {
 }
 
 
-# G4 ----------------------------------------------------------------------------------
+# Per-copy reads ----------------------------------------------------------------------
 
 
 def measure_reads(kernels: Iterable[tuple[str, object, Mapping | None]]) -> dict:
@@ -89,7 +90,7 @@ def measure_reads(kernels: Iterable[tuple[str, object, Mapping | None]]) -> dict
 
 
 def apply_g4(measured: Mapping) -> dict:
-    """The design's G4 rule applied to a ``measure_reads`` result."""
+    """Use ``measure_reads`` totals to choose the read policy for the sample."""
     identified = measured["identified"] == measured["kernels"]
     equal = measured["equal"] == measured["kernels"]
     return {
@@ -99,7 +100,7 @@ def apply_g4(measured: Mapping) -> dict:
     }
 
 
-# G5 ----------------------------------------------------------------------------------
+# Refusal explanations ----------------------------------------------------------------
 
 
 def message_rules(reason: str, rules: list[dict]) -> list[str]:
@@ -329,7 +330,7 @@ def recovered(couplings: Iterable[str], edges: set, accepted: set) -> dict:
 
 
 def apply_g5(measured: Mapping, couplings: Mapping[str, bool]) -> dict:
-    """The design's G5 rule applied to the refusal mapping and the coupling check."""
+    """Decide what a trace must record, from the refusal mapping and the coupling check."""
     missed = sorted(name for name, found in couplings.items() if not found)
     template_only = measured["message_share"] >= G5_MAPPED
     return {

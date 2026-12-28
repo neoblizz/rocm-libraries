@@ -458,7 +458,6 @@ def test_witnesses_can_carry_consumed_reads_without_changing(tmp_path, logic_fil
     for payload in found.values():
         assert payload["identified"] and payload["copy"] == "returned"
         assert "solution/DepthU" in payload["consumed"] and "mi/MIWaveTile" in payload["consumed"]
-        # Gate G4: the read hint is the returned copy's; the union is kept apart.
         assert payload["hint"] == "returned-copy" and payload["read"] == payload["consumed"]
         assert set(payload["consumed"]) <= set(payload["union"])
         assert set(payload["discarded"]) == set(payload["union"]) - set(payload["consumed"])

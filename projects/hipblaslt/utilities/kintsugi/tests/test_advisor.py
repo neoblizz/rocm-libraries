@@ -1024,6 +1024,8 @@ def test_gpu_mode_measures_the_graphs_best_runtime_edits_of_an_exact_row(
 @needs_generator
 def test_the_real_graph_proposes_runtime_edits_of_an_exact_row(tmp_path):
     # The graph reads logic only inside this checkout, so this uses the shipped file.
+    if not (SHIPPED / HHS).is_file():
+        pytest.skip(f"requires the shipped logic file {HHS}")
     ranked, problem = gpu.graph_edits(SHIPPED / HHS, 3, tmp_path, limit=3)
     assert problem is None and ranked
     assert all(item["selector"].startswith("3:") for item in ranked)

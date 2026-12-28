@@ -716,7 +716,7 @@ build.
 
 | Lane | Runner | What runs | Gates? |
 | --- | --- | --- | --- |
-| [`Component CI: TensileLite coverage`](../../../.github/workflows/component-ci-tensilelite-coverage.yml) | Linux CPU runner | `coverage-unit`: source-tree characterization, host units and extras. GPU roundtrips are collected separately and skip without supported hardware. | **Yes**, via `Component CI Summary` |
+| [`Component CI: TensileLite coverage`](../../../.github/workflows/component-ci-tensilelite-coverage.yml) | Linux CPU runner | `coverage-unit`: source-tree characterization, host units, extras and the Kintsugi suite. GPU roundtrips are collected separately and skip without supported hardware. | **Yes**, via `Component CI Summary` |
 | Math CI `preliminary` | gfx12, gfx90a, gfx950 | Source-tree host units and characterization, then supported GPU roundtrips, then `common` if the unit stage passes. The separate `2gfx950` leg runs `comm` only. | **Yes**, via `Math CI Summary` when required |
 | TheRock `Test tensilelite` | Linux GPU runner | Installed test tree and `rocisa_tests`. In [`test_categories.yaml`](test_categories.yaml), `quick`/`standard` exclude `gpu`; `comprehensive`/`full` include it where supported. `Test tensilelite-common` is a separate job. | **Yes**, via `Multi-Arch CI Summary` when selected |
 | Math CI `tensilelite-unit-codecov` | gfx950 | `coverage-unit` runs host Python tests and supported GPU roundtrips; `coverage-cpp` measures C++ coverage separately. | No |

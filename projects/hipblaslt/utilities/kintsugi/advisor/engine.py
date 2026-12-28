@@ -268,7 +268,6 @@ def validated(ctx, compose, target, progress, rounds=3):
         shutil.rmtree(scratch, ignore_errors=True)
 
 
-# Kept for callers of the earlier name.
 _validated = validated
 
 

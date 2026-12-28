@@ -849,6 +849,8 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_WORK_DIR` | The MCP server's work directory when `--work-dir` is not given (default: `kintsugi-mcp`) |
 | `KINTSUGI_CACHE_DIR` | Where the advisor caches its logic-file index (default: `XDG_CACHE_HOME`, else `~/.cache`) |
 | `KINTSUGI_CHROMIUM` | A Chromium executable that enables the optional browser tests |
+| `KINTSUGI_ROCISA` | For `scripts/test-env.sh`: a directory that holds a built `rocisa` package, when it is not installed |
+| `KINTSUGI_TEST_TIMEOUT` | For `scripts/run-tests.sh`: seconds allowed per suite (default 1800) |
 | `HIPBLASLT_TUNING_MODE`, `HIPBLASLT_TUNING_CACHE_PATH`, `HIPBLASLT_TUNING_OVERLAY` | Read by hipBLASLt to [apply an overlay](#enable-the-overlay) |
 
 ### Limits
@@ -867,7 +869,18 @@ Exit codes describe the stage, not individual edits.
 - Only the C++ extension's single-GEMM `algoGetHeuristic` path applies an overlay. Explicit
   tuning takes priority. The C API, grouped GEMM and `hipblaslt-bench` never apply one.
 
-Run the CPU tests from `projects/hipblaslt/utilities` with `python3 -m pytest -q kintsugi/tests`.
+### Tests
+
+Run the CPU tests from `projects/hipblaslt/utilities`, with `../tensilelite` on `PYTHONPATH`:
+`python3 -m pytest -q kintsugi/tests`. `kintsugi/scripts/run-tests.sh` runs them and the
+[TensileLite half](../../tensilelite/tensilelite/Kintsugi/README.md) in the environment of
+`kintsugi/scripts/test-env.sh` (both trees on `PYTHONPATH`, no GPU shown to the runtimes) and
+prints, per suite, the result, each failure and why tests were skipped.
+
+The generator tests need TensileLite's Python requirements, an importable `rocisa` and the ROCm
+compiler; the zero-shot tests also NumPy and SciPy. Tests that need `rocisa`, `origami-score`, a
+browser or the shipped logic tree skip without it. The TensileLite half does not collect
+without `rocisa`.
 
 ## See also
 

@@ -1,7 +1,7 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Gates G4 (per-copy reads) and G5 (what explains a refusal), measured and applied."""
+"""Check how read and refusal measurements determine what to trace."""
 
 import contextlib
 import io
