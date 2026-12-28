@@ -82,6 +82,30 @@ BENCH_HELP = """\
 --flush                    Flush icache
 --help |-h                 produces this help message
 """
+# The options the default's run-time conditions state, as the same output lists them.
+BENCH_HELP += """\
+--lda <value>              Leading dimension of matrix A.
+--ldb <value>              Leading dimension of matrix B.
+--ldc <value>              Leading dimension of matrix C.
+--ldd <value>              Leading dimension of matrix D.
+--stride_a <value>         Specific stride of strided_batched matrix A, second dimension * leading dimension.
+--stride_b <value>         Specific stride of strided_batched matrix B, second dimension * leading dimension.
+--stride_c <value>         Specific stride of strided_batched matrix C, second dimension * leading dimension.
+--stride_d <value>         Specific stride of strided_batched matrix D, second dimension * leading dimension.
+--batch_mode <value>       Strided Batched GEMM or General Batched GEMM.
+--activation_type <value>  Options: none, gelu, relu, swish, clamp
+--bias_type <value>        Precision of bias vector.
+--bias_source <value>      Choose bias source: a, b, d
+--bias_vector              Apply bias vector
+--scaleA <value>           Apply scale for A buffer.
+--scaleB <value>           Apply scale for B buffer.
+--scaleC <value>           Apply scale for C buffer.
+--scaleD <value>           Apply scale for D buffer.
+--scaleAlpha_vector        Apply scaleAlpha vector
+--device_scalar_alpha      Read alpha as one scalar from device memory
+--c_equal_d                C and D are stored in same memory
+--workspace <value>        Set fixed workspace memory size (bytes) instead of using hipblaslt managed memory
+"""
 TIMING = methodology.default()["steps"]["timing"]["command"]
 
 
@@ -131,16 +155,15 @@ def test_the_default_is_complete_and_says_where_every_entry_comes_from():
     document = methodology.default()
     steps, settings, validation = methodology.check(document)
     assert validation == {"validated": False, "detail": "no bench --help capture"}
-    # The default states no run-time condition yet, so it holds neither of their settings.
-    conditional = {"condition_sizes", "request_capture"}
-    assert set(steps) == set(methodology.STEPS) and "conditions" not in document
-    assert set(settings) == set(methodology.SETTINGS) - conditional
+    # No document says how a result reports the request the bench issued.
+    assert set(steps) == set(methodology.STEPS)
+    assert set(settings) == set(methodology.SETTINGS) - {"request_capture"}
     values = {name: entry["value"] for name, entry in settings.items()}
     assert values["initialization"] == "trig_float" and values["rotating_buffer"] == 512
     assert values["icache_flush"] is False and values["gpu_timer"] is False
     assert values["iterations"] == {"target_ms": 100, "overhead_us": 6}
     assert values["warmup_iterations"] == {"iterations_divided_by": 1}
-    assert values["aggregation"] == "geomean"
+    assert values["aggregation"] == "geomean" and values["condition_sizes"] == 1
     # What no document states is labelled so; no shipped entry is an override.
     statuses = {name: entry["status"] for name, entry in {**steps, **settings}.items()}
     assert statuses == {
@@ -156,11 +179,13 @@ def test_the_default_is_complete_and_says_where_every_entry_comes_from():
         "library_dirs": "inferred",
         "load_evidence": "inferred",
         "uid_capture": "documented",
+        "condition_sizes": "inferred",
         "aggregation": "documented",
     }
-    assert all(len(entry["source"]) > 40 for entry in {**steps, **settings}.values())
+    stated = document["conditions"]
+    assert all(len(entry["source"]) > 40 for entry in {**steps, **settings, **stated}.values())
     identity = methodology.default_identity()
-    assert identity["version"] == 1 and identity["sha256"] == methodology.canonical(document)
+    assert identity["version"] == 2 and identity["sha256"] == methodology.canonical(document)
 
 
 def test_the_default_is_one_copy_without_an_architecture_or_a_dataset():
@@ -189,9 +214,10 @@ def test_synthesis_does_not_read_the_methodology():
 def _options(source):
     """``{long name: takes a value}`` and the short names of the bench's option table."""
     found, short = {}, set()
-    pattern = r'\("([A-Za-z_0-9]+)(?:,(\w))?",\s*(value<bool>|valueVec|value)?'
+    pattern = r'\("([A-Za-z_0-9]+)(?:,(\w))?",\s*(value<bool>|bool_switch|valueVec|value)?'
     for name, letter, kind in re.findall(pattern, source):
-        found[name] = kind != "value<bool>"
+        # bool_switch is the parser's name for value<bool>: neither reads a word.
+        found[name] = kind not in ("value<bool>", "bool_switch")
         if letter:
             short.add(letter)
     return found, short
@@ -202,18 +228,21 @@ def test_every_flag_of_the_default_is_an_option_of_the_in_tree_bench():
         pytest.skip("the bench sources are not checked out")
     options, short = _options(CLIENT)
     document = methodology.default()
-    command = document["steps"]["timing"]["command"]
+    # {condition} renders the arguments of a condition, or nothing: each is read on its own.
+    command = document["steps"]["timing"]["command"].replace(" {condition}", "")
     tokens = re.sub(r"\{[^}]*\}", "VALUE", command).split()
     tokens = tokens[tokens.index("hipblaslt-bench") + 1 :]  # after the environment
-    for index, token in enumerate(tokens):
-        if not token.startswith("-"):
-            continue
-        valued = index + 1 < len(tokens) and not tokens[index + 1].startswith("-")
-        if token.startswith("--"):
-            # A flag that is given a value takes one; a bare flag is a switch.
-            assert options.get(token[2:]) is valued, token
-        else:
-            assert token[1:] in short and valued, token
+    stated = [entry["arguments"] for entry in document["conditions"].values()]
+    for words in (tokens, *(re.sub(r"\{[^}]*\}", "VALUE", found).split() for found in stated)):
+        for index, token in enumerate(words):
+            if not token.startswith("-"):
+                continue
+            valued = index + 1 < len(words) and not words[index + 1].startswith("-")
+            if token.startswith("--"):
+                # A flag that is given a value takes one; a bare flag is a switch.
+                assert options.get(token[2:]) is valued, token
+            else:
+                assert token[1:] in short and valued, token
     for name, entry in document["settings"].items():
         if "flag" in entry:
             assert options.get(entry["flag"][2:]) is False, name  # a switch: no value
@@ -688,7 +717,7 @@ def test_a_placeholder_can_render_a_group_of_options(monkeypatch):
     """A case placeholder registered as standing alone: the template is accepted with it,
     and its words are checked like any other once the command is rendered."""
     monkeypatch.setattr(methodology, "CASE", (*methodology.CASE, "extra"))
-    monkeypatch.setattr(methodology, "STANDALONE", {"extra"})
+    monkeypatch.setattr(methodology, "STANDALONE", {*methodology.STANDALONE, "extra"})
     patch = _timing("--print_kernel_info", "{extra} --print_kernel_info")
     document = methodology.resolve(methodology.select(overrides=patch))["document"]
     assert methodology.check(document, BENCH_HELP)[2]["validated"] is True
@@ -883,14 +912,18 @@ def test_a_plan_without_a_methodology_uses_the_default(tmp_path, monkeypatch):
     assert "document" not in plan["methodology"]
     assert document["schema"] == "kintsugi.eval-plan/3"
     for entry in document["steps"]["timing"]:
-        m, n, k, batch = entry["case"].split(":")[2].split("x")
+        m, n, k, batch = entry["case"].split("@")[0].split(":")[2].split("x")
         trans_a, trans_b = entry["layout"]
         count = entry["iterations"]
         assert entry["warmup_iterations"] == count >= 1
         # Each side's command names the library directory of that side, and nothing else
         # tells the two apart.
         assert entry["library_dir"] == f"evaluation/libraries/{entry['side']}"
-        assert entry["options"] == (
+        # A case under a run-time condition is the same command with the condition's
+        # arguments after it.
+        base, _, arguments = entry["options"].partition(" --print_kernel_info")
+        assert bool(arguments) == (entry["sample"] == "condition")
+        assert base + " --print_kernel_info" == (
             "env -u HIPBLASLT_TUNING_FILE -u TENSILE_SOLUTION_SELECTION_METHOD "
             "-u TENSILE_PREDICTION_LIB "
             f"HIPBLASLT_TENSILE_LIBPATH=evaluation/libraries/{entry['side']} hipblaslt-bench "
@@ -1118,7 +1151,7 @@ def test_a_plan_whose_methodology_record_was_edited_is_never_read(tmp_path, monk
     shipped["settings"]["rotating_buffer"]["value"] = 1024
     monkeypatch.setattr(methodology, "_default_text", lambda: json.dumps(shipped))
     with pytest.raises(
-        evaluation.EvaluationError, match="issued under default methodology version 1"
+        evaluation.EvaluationError, match="issued under default methodology version 2"
     ):
         evaluation.check_plan(out, evaluation._verified(out)[1])
 
@@ -1151,8 +1184,8 @@ def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, mon
     assert found["derived"]["device"]["hbm_gbps"] == models.hardware(ARCH).hbm_gbps
     assert "overrides" not in found and "base" not in found
     promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    # The default states no run-time condition yet: its plan is diagnostic, and only that
-    # keeps the job from being eligible.
+    # The default leaves unstated the conditions no document gives a value for: its plan is
+    # diagnostic, and only that keeps the job from being eligible.
     reasons = _stored(out)["diagnostic_reasons"]
     assert plan["label"] == "diagnostic" and reasons
     assert all(reason.startswith("methodology: ") for reason in reasons), reasons

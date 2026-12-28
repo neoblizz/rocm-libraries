@@ -1579,8 +1579,13 @@ as much as round 0.
      the rest, and the layout the client raises it to (a leading dimension to the stored row count;
      a stride to the matrix size unless `--any_stride`). The result is the request the client issues:
      beta, alpha and its source, C and D, bias with type and source, activation, batch count and
-     layout, the four leading dimensions and strides, scaling and workspace. An option stated twice,
-     abbreviated or without a value is a problem.
+     layout, the four leading dimensions and strides, scaling and workspace. The command is read
+     as the client's parser reads it (`clients/bench/include/program_options.hpp`, which
+     `conditions.client_parser` checks): an option is an exact name and its value the next word; a
+     `value<bool>` option is a switch; an option stated again takes the later value, so the
+     arguments of a condition can follow a timing command that states alpha 1 and beta 0 itself. A
+     list option (a leading dimension, a stride) stated again would hold both values, which is a
+     problem; so is an option that is abbreviated, joined to its value by `=` or left without one.
      - A base timing case must issue the library's base request: the client's default request (beta
        0, alpha 1, C apart from D, no bias or activation, packed) at the case's batch, with the
        batch layout the header makes mandatory.
@@ -1610,7 +1615,8 @@ as much as round 0.
      A missing entry, a timing command without `{condition}`, no `condition_sizes`, or a rendered
      command that does not state the condition leaves the condition without cases and makes the plan
      `diagnostic`; so does a base case that is not the base request. Each reason is in
-     `diagnostic_reasons`. Kintsugi has no default for any of them. Each condition case records what
+     `diagnostic_reasons`. The default methodology states the conditions whose bench arguments are
+     documented and leaves the others to an override (§5.4). Each condition case records what
      its command states beyond the base request and the assumptions it is outside of (§3.10). The
      catalog and the cases are part of what `check_plan` re-derives, so a plan without its condition
      cases is not the plan that was issued.
@@ -2073,6 +2079,7 @@ document for every architecture, and it can be overridden entry by entry or repl
 | Timed iterations | per case, `⌈100 ms / (max(T_compute, T_memory) + 6 µs)⌉` | Rule documented by the product dashboard; the two constants are **inferred** (§5.3) |
 | Timer | host (no `--use_gpu_timer`) | **Inferred:** the bench's default |
 | Solution selection, scalars | `--algo_method heuristic --requested_solution 1`, alpha 1, beta 0 | Every product row; the bench's defaults |
+| Run-time conditions | one fresh size each; arguments per condition (below) | **Inferred** count; arguments from the bench's option table and in-tree documents, none guessed |
 | Aggregation | geomean of baseline time over zero-shot time, fresh cases | The dashboard's relative performance; §5.1 item 6 |
 
 What differs from the earlier runs, and why:
@@ -2114,10 +2121,29 @@ What differs from the earlier runs, and why:
   must be listed there and take a value only where the capture says so. Another executable is a
   replacement runner: its commands are checked for structure and against its capture.
 - **Run-time conditions.** A methodology states them in its `conditions` section, placed at
-  `{condition}` of the timing command (§3.11). The default states none yet, and its command
-  states alpha 1 and beta 0 itself, so a plan made from the default alone is `diagnostic` and
-  names the conditions it leaves out. Their bench arguments have no documented product
-  recipe; adding them to the default is open.
+  `{condition}` of the timing command (§3.11), each on `condition_sizes` fresh sizes (default 1,
+  inferred: no document says on how many). No product run times a condition, so the default
+  takes each argument from the bench's option table and the documents in the tree, and states
+  no value that none of them gives:
+
+  | Condition entry | Default arguments | Source |
+  |---|---|---|
+  | `beta`, `c_differs_from_d` | beta 1, with and without `c_equal_d` | The option table; the value 1 is the nonzero beta of geko's bench input and of the tuning how-to's bench commands (**inferred**: no product row holds a nonzero beta) |
+  | `c_equals_d` | `c_equal_d` | The option table (a switch) |
+  | `bias` | `bias_vector`, `bias_type`, `bias_source` | The option table; the type and the source come from the frozen library's header |
+  | `activation` | `activation_type` | The option table; the bench's name of each activation the library admits |
+  | `general_batched` | `batch_mode 1` | The option table; the general-batched how-to |
+  | `alpha_vector`, `alpha_device_scalar` | `scaleAlpha_vector`; `device_scalar_alpha` | The option table (switches); the changelog |
+  | `scale_ab_scalar`, `scale_ab_vector`, `scale_cd` | `scaleA`/`scaleB` 1 or 2; `scaleC`/`scaleD` 1 | The option table (0 = none, 1 = scalar, 2 = vector); a perf problem set times 2 |
+  | `padded_leading_dimensions`, `padded_batch_strides` | the four `ld` or `stride_` options, **no `padding`** | The option table. No document states a padding: the nightly uses the natural minimum stride (`TESTING.md`) |
+  | `workspace` | `workspace`, **no `workspace_bytes`** | The option table. No document states a size to time |
+  | `alpha_host_scalar` | **no entry** | No document states an alpha other than 1 for a bench run |
+
+  The command keeps its own alpha 1 and beta 0: the bench reads an option stated again with its
+  later value, and `{condition}` comes last. A plan made from the default alone is still
+  `diagnostic`: it names the three kinds of condition without a documented value (a host alpha,
+  the paddings, the workspace size), and an override of `conditions` states them. Which values
+  to time there is the owner's decision.
 - **Not captured.** Run order (both sides back to back on one device, alternating which runs
   first) and unpinned clocks are how §5.3 ran, but no setting holds them: the plan cannot
   observe them.
@@ -2910,8 +2936,10 @@ synchronously, which takes minutes on gfx1201.
 - **Run-time conditions are planned, not yet run.** Every recorded launch so far used alpha 1,
   beta 0, no bias or activation and packed leading dimensions. The plan now carries timing cases under
   each condition a library admits (§3.11), but no GPU run has executed them, and without the
-  methodology's `conditions` entries the plan is diagnostic. The default methodology (§5.4) holds
-  none yet, so a plan made from the default alone is diagnostic.
+  methodology's `conditions` entries the plan is diagnostic. The default methodology (§5.4) states
+  the conditions whose bench arguments are documented. It leaves a host alpha other than 1, the
+  paddings and the workspace size unstated, so a plan made from the default alone is still
+  diagnostic and names them.
   - The request of a case is derived from its command and the client's source. What the client then
     issues on a GPU is unverified; a `request_capture` setting makes each result report it.
   - Conditions are exercised one at a time. Combinations are not planned: for example a bias together
