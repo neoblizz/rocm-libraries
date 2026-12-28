@@ -479,12 +479,15 @@ def test_cancelling_stops_the_probe_processes(stubbed, monkeypatch):
             raise Cancelled("the server stopped this job")
 
     began = time.monotonic()
-    with pytest.raises(Cancelled):
+    with guard.LibraryFree() as active, pytest.raises(Cancelled):
         coverage.matrix(ARCH, progress, workers=3)
     assert time.monotonic() - began < PATIENCE  # the sleepers would take ten minutes
     pids = {entry["pid"] for entry in entries(stubbed)}
     assert len(pids) >= 2 and gone(pids)
     assert multiprocessing.active_children() == [] and coverage._MATRIX == {}
+    # the probe that finished is in the audit; the ones that were stopped never reported
+    finished = {entry["pid"] for entry in entries(stubbed) if entry["label"] == "excluded"}
+    assert set(active.children) == finished
 
 
 @pytest.mark.filterwarnings("ignore:.*found in sys.modules:RuntimeWarning")
