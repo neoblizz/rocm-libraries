@@ -14,6 +14,9 @@ import shutil
 from collections import Counter
 from pathlib import Path
 
+from ..advisor import problem_words
+from ..advisor.spec import MAX_BATCH
+
 INSTRUCTIONS = """\
 Kintsugi finds and packages hipBLASLt GEMM kernels. It works in three modes; ask the person which
 one applies when the request does not say:
@@ -41,11 +44,10 @@ such as StreamK=3 are set on every candidate before legality and Origami ranking
 that refuses one fails; post_selection epilogue patterns ('shipped' = all) are attached to the
 selected kernels where shipped logic carries them for the type and TensileLite accepts every
 selected kernel with them; the rest are reported as refused, never forced. Asking for a scaled
-variant (scale_ab) is different from attaching scaling: the variant is a form with a library
-of its own, built only when the build names it in variants, while post_selection
+variant (scale_ab) requires a generated library. The post_selection patterns
 UseScaleAB/UseScaleCD attach scaling support to the base type's library where the
 target's shipped logic has it. BiasDataTypeList needs UseBias. Example: kintsugi_build_library
-{"description": "fp8 NN on gfx1201", "always_on": {"in_process": {"StreamK": 3},
+{"description": "fp8 on gfx1201", "always_on": {"in_process": {"StreamK": 3},
 "post_selection": ["Activation", "UseBias", "BiasDataTypeList", "UseScaleAB"]}}.
 
 Backends: roofline (built in, always available), origami-analytical and formocast (need
@@ -57,23 +59,24 @@ mode 'gpu'.
 Zero-shot coverage: the data types of a zero-shot library are not chosen by the agent.
 kintsugi_type_coverage enumerates every GEMM problem type of the target from TensileLite's typed-GEMM
 table (inputs, output, compute, TF32 math; every layout) with a verdict for each: served, gap,
-inconclusive, excluded or error, with the reason. A scaled, converted-input, swizzled, AmaxD,
-grouped, aux or gradient request is a form on top of a type: a zero-shot build serves the forms
-its variants name (kintsugi_type_coverage with variants lists those with a kernel on the
-target), and always_on can still attach scaling support to a base library. MX forms wait for
-the MX stage report.
+inconclusive, excluded or error, with the reason. All types means every served label matching
+the stated fields. A stated problem class (scaling, grouped GEMM, AmaxD, swizzle, MX or any
+ProblemType key) or a named variant needs a library the driver builds for it, and a stated
+value must equal the value that library has. A probe alone serves none. A batch count needs
+a sampled batch range that includes it. A description may hold name=value pairs,
+hipblaslt-bench options and HIPBLASLT_ names: each is applied or gets a question.
 
 Zero-shot sequence (library-free servers). Each step is done or checked by the server; a step
 whose precondition fails is refused, never skipped:
 1. kintsugi_build_library. A stated target, duration, basis, backend, CU count, hardware,
-   size list, batch count other than 1, kernel cap or fusion is a question, not dropped; the
-   result echoes the effective_request, which the freeze seals. The build gates coverage,
-   records provenance and the session's library-free state, computes the verdict and freezes
-   the job as its last step, after checking every published file against what its worker
-   validated. The job state is succeeded only when the verdict is complete and the freeze
-   verifies; otherwise incomplete (or failed), and the result's first text line is COMPLETE,
-   INCOMPLETE: reasons or FAILED: reasons. Report that line verbatim; an incomplete job is
-   never reported as done.
+   size list or kernel cap gets a question. The server asks about any constraint it cannot
+   enforce. The result records constraints in effective_request and scope, and the freeze
+   seals the effective_request. The build gates coverage, records provenance
+   and the session's library-free state, computes the verdict and freezes the job as its last
+   step, after checking every published file against what its worker validated. The job state
+   is succeeded only when the verdict is complete and the freeze verifies; otherwise incomplete
+   (or failed), and the result's first text line is COMPLETE, INCOMPLETE: reasons or FAILED:
+   reasons. Report that line verbatim; an incomplete job is never reported as done.
 2. kintsugi_freeze_check: every hash recomputed.
 3. kintsugi_challenge_sizes: the sealed challenge set, seeded by the frozen libraries; caps that
    leave a library without a case are refused.
@@ -109,7 +112,8 @@ REQUEST_PROPERTIES = {
         "type": "string",
         "maxLength": 4000,
         "description": "The GEMM in plain English, e.g. 'bf16 NN with bias on gfx950, fp32 "
-        "accumulate, 80% target, 10 minutes, no GPU'. Structured fields override it.",
+        "accumulate, 80% target, 10 minutes, no GPU'. Zero-shot builds ask about conflicts "
+        "with structured fields. Other modes prefer structured fields.",
     },
     "arch": {
         "type": "string",
@@ -145,8 +149,9 @@ REQUEST_PROPERTIES = {
     "aux": {"type": "boolean", "description": "auxiliary output (UseE)"},
     "all_types": {
         "type": "boolean",
-        "description": "Every data type (mode library); leave the types unset. Normal mode: one "
-        "library per input type the architecture's shipped logic serves. Zero-shot: every "
+        "description": "Every matching data type (mode library). Leave the input types unset. "
+        "Normal mode: one library per input type the architecture's shipped logic serves. "
+        "Zero-shot: every "
         "problem type of TensileLite's typed-GEMM table the target serves",
     },
     "scale_ab": {"type": "boolean"},
@@ -164,7 +169,7 @@ REQUEST_PROPERTIES = {
                         "m": _SIZE,
                         "n": _SIZE,
                         "k": _SIZE,
-                        "batch": {"type": "integer", "minimum": 1, "maximum": 1 << 16},
+                        "batch": {"type": "integer", "minimum": 1, "maximum": MAX_BATCH},
                     },
                     "required": ["m", "n", "k"],
                     "additionalProperties": False,
@@ -284,6 +289,36 @@ def _always_on_schema():
     }
 
 
+# Fields only a zero-shot build can select by. The shipped-library tools do not take them.
+ZERO_SHOT_PROPERTIES = {
+    **{name: {"type": "boolean"} for name in (*problem_words.PROBLEM_FLAGS, "mx")},
+    **{name: _NAME if "scale_type" in name else _SIZE for name in problem_words.MX_PARAMS},
+    "batch": {"type": "integer", "minimum": 1, "maximum": MAX_BATCH},
+    "variants": {
+        "description": "Zero-shot variants to build alongside the base types. Use 'all' or "
+        "a list of class or form names such as 'amax' and 'UseScaleAB=Scalar'.",
+        "anyOf": [
+            {"type": "string", "enum": ["all"]},
+            {"type": "array", "items": {"type": "string", "minLength": 1}},
+        ],
+    },
+}
+LIBRARY_PROPERTIES = {
+    "target_efficiency": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+    "time_budget_s": BUDGET,
+    "max_kernels": {"type": "integer", "minimum": 1, "maximum": 10000},
+    "basis": {
+        "type": "string",
+        "enum": ["pool", "roofline"],
+        "description": "Efficiency relative to the best pool kernel (default) or to "
+        "the size's roofline",
+    },
+    "always_on": _always_on_schema(),
+    **ZERO_SHOT_PROPERTIES,
+}
+NO_SELECTOR = "The shipped-library tools cannot select "
+
+
 TOOLS = [
     {
         "name": "kintsugi_capabilities",
@@ -307,8 +342,7 @@ TOOLS = [
         "inputSchema": _schema(
             {
                 "mode": {"type": "string", "enum": ["gpu", "analytical", "library"]},
-                "target_efficiency": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
-                "time_budget_s": BUDGET,
+                **LIBRARY_PROPERTIES,
             },
             required=["description"],
         ),
@@ -359,31 +393,7 @@ TOOLS = [
         "every coverage size reaches the target efficiency, within the time budget, and write it "
         "as logic YAML checked by TensileLite's loader. No GPU. Library-free servers: zero-shot "
         "synthesis with no target, budget or cap; the job is verified, gated and frozen.",
-        "inputSchema": _schema(
-            {
-                "target_efficiency": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
-                "time_budget_s": BUDGET,
-                "max_kernels": {"type": "integer", "minimum": 1, "maximum": 10000},
-                "basis": {
-                    "type": "string",
-                    "enum": ["pool", "roofline"],
-                    "description": "Efficiency relative to the best pool kernel (default) or to "
-                    "the size's roofline",
-                },
-                "always_on": _always_on_schema(),
-                "variants": {
-                    "description": "Zero-shot builds: the forms to build beside the base "
-                    "types, 'all' or a list of class names (scale, conversion, swizzle, amax, "
-                    "grouped, aux, gradient, ...) and form names (UseScaleAB=Scalar); "
-                    "kintsugi_type_coverage with variants lists what the target supports",
-                    "oneOf": [
-                        {"type": "string", "enum": ["all"]},
-                        {"type": "array", "items": {"type": "string"}},
-                    ],
-                },
-                **WAIT,
-            }
-        ),
+        "inputSchema": _schema({**LIBRARY_PROPERTIES, **WAIT}),
     },
     {
         "name": "kintsugi_type_coverage",
@@ -393,9 +403,8 @@ TOOLS = [
         "synthesize it), inconclusive (the probe could not decide), error or excluded (with the "
         "reason). With job_id, gate that zero-shot job: every served (type, layout) needs an "
         "accepted library. 'passes' is false on any gap, inconclusive verdict, probe error or "
-        "uncovered library. With variants, also the forms on top of each type (scaled, "
-        "converted, swizzled, AmaxD, grouped, aux, gradient), each with a verdict and a reason "
-        "per layout; a job that names forms is gated on them too. Give arch, job_id or both. "
+        "uncovered library. With variants, include the problem-type probes. A job always "
+        "checks the variants in its scope. Give arch, job_id or both. "
         "Reads no logic file.",
         "inputSchema": {
             "type": "object",
@@ -800,11 +809,28 @@ class Handlers:
             for key in REQUEST_PROPERTIES
             if key != "hardware" and arguments.get(key) is not None
         }
-        for key in ("mode", "time_budget_s", "target_efficiency", "max_kernels", "basis"):
-            if arguments.get(key) is not None:
+        for key in ("mode", *LIBRARY_PROPERTIES):
+            if key not in ("always_on", "variants") and arguments.get(key) is not None:
                 fields[key] = arguments[key]
         fields.update({key: value for key, value in forced.items() if value is not None})
-        return from_arguments(fields)
+        given = sorted(name for name in ZERO_SHOT_PROPERTIES if name in arguments)
+        if given and not self._library_free():
+            raise InvalidArguments(
+                f"{', '.join(given)} applies to zero-shot synthesis: start the server with "
+                "--library-free"
+            )
+        request = from_arguments(
+            fields,
+            zero_shot=self._library_free(),
+            properties={"mode", *REQUEST_PROPERTIES, *LIBRARY_PROPERTIES, *WAIT},
+        )
+        if "variants" in arguments and request.mode != "library":
+            raise InvalidArguments("variants needs a library request on a library-free server")
+        if request.problem_fields and not self._library_free():
+            request.questions.append(
+                f"{NO_SELECTOR}{', '.join(request.problem_fields)}. Omit these fields?"
+            )
+        return request
 
     def _root(self):
         return self.server.logic_root
@@ -819,61 +845,43 @@ class Handlers:
                 "use kintsugi_build_library, which synthesizes kernels zero-shot"
             )
 
-    def _zero_shot_types(self, request, progress=None, arguments=None):
-        """The zero-shot verdicts for the request: (served, not_served) of the types it asks for.
+    def _zero_shot_types(self, selection):
+        """The verdicts for the fields the caller actually supplied."""
+        return selection.resolve()
 
-        Fields the person states (output, compute, A/B scaling, MX) are kept; only omitted ones
-        expand to every matching row. A variant zero-shot libraries never serve is not_served,
-        for an all-types request too: scaling or MX never widens into every base type.
-        """
-        from ..advisor.zeroshot import coverage, driver
+    def _zero_shot_plan(self, request, arguments):
+        """The selection of a zero-shot request, and the types it serves once it is complete."""
+        from ..advisor.zeroshot import coverage
+        from .constraints import Selection
 
-        served, not_served = driver.served_types(request.arch, progress)
-        spec, resolved = request.spec, request.spec.resolved(request.arch)
-        d = resolved.d if spec.d is not None else None
-        compute = resolved.compute if spec.compute is not None else None
-        named = (
-            "every data type"
-            if request.all_types
-            else f"{resolved.a}x{resolved.b}->{d or '*'}/{compute or '*'}"
-        )
-        words = " ".join(
-            str(v) for v in [request.text, *(arguments or {}).values()] if isinstance(v, str)
-        ).lower()
-        scoped = [
-            why
-            for asked, why in (
-                (spec.scale_ab, "A/B scaling (UseScaleAB)"),
-                (re.search(r"(?<![a-z0-9])mx(fp|f)?\d", words), "MX block scaling (MXBlockA/B)"),
-            )
-            if asked
-        ]
-        if scoped:
-            return [], [
-                {
-                    "type": named,
-                    "status": "excluded",
-                    "reason": f"{' and '.join(scoped)}: {coverage.VARIANT_SCOPE.split(';')[0]}; "
-                    "kintsugi_type_coverage lists whether the target computes the variant; "
-                    "to attach scaling support to the base type's library instead, drop the "
-                    "scaling from the request and pass always_on post_selection UseScaleAB",
-                }
-            ]
-        if request.all_types:
-            return served, not_served
-        labels = set(coverage.labels_for(resolved.a, resolved.b, d, compute))
-        if not labels:
-            return [], [
-                {
-                    "type": named,
-                    "status": "excluded",
-                    "reason": "not a row of TensileLite's typed-GEMM table (inputs, output, compute)",
-                }
-            ]
-        return (
-            [v for v in served if v["type"] in labels],
-            [v for v in not_served if v["type"] in labels],
-        )
+        settings = self._always_on(arguments)
+        stated = {name: value for name, value in arguments.items() if name not in WAIT}
+        stated.update(request.constraints())
+        if settings or "always_on" in arguments:
+            stated["always_on"] = settings.as_dict()
+        try:
+            selection = Selection(request, stated, settings)
+        except ValueError as error:
+            raise InvalidArguments(f"Invalid variants. {error}") from None
+        served, not_served = [], []
+        if not (request.questions or selection.questions):
+            try:
+                served, not_served = self._zero_shot_types(selection)
+            except coverage.CoverageError as error:
+                selection.questions.append(
+                    f"Kintsugi cannot enumerate {request.arch}'s types: {error}"
+                )
+            if not served and not selection.questions:
+                names = ", ".join(f"{k}={v}" for k, v in selection.filters.items()) or "all_types"
+                why = ". ".join(
+                    v["reason"] if v["type"] == "request" else f"{v['type']} ({v['reason']})"
+                    for v in not_served
+                )
+                selection.questions.append(
+                    f"Kintsugi cannot satisfy {names} on {request.arch}. "
+                    f"{why[:1].upper()}{why[1:]}. Change the request?"
+                )
+        return selection, served, not_served
 
     def _always_on(self, arguments):
         """The server's always_on merged with the call's; InvalidArguments if they conflict."""
@@ -886,10 +894,11 @@ class Handlers:
         except always_on.AlwaysOnError as error:
             raise InvalidArguments(str(error)) from None
 
-    def _zero_shot_notes(self, result, settings=None):
+    def _zero_shot_notes(self, result, settings=None, variants=None):
         """Replace the notes that describe a pool, a target or a budget, which zero-shot has not.
 
-        ``settings``: the always_on settings the build carries (default: the server's)."""
+        ``settings``: the always_on settings the build carries (default: the server's).
+        ``variants``: the forms the build adds, if any."""
         # Also the defaulted output and compute types: an omitted one is every row of the table.
         drop = (
             "data types:",
@@ -912,7 +921,12 @@ class Handlers:
             "hand; kintsugi_type_coverage lists each with its verdict and gates the job",
             "kernel count: set per (type, layout) by a regret certificate against the best "
             "synthesized kernel at each size; no kernel budget and no time budget",
-            "layouts: one library per layout (NN, NT, TN, TT)",
+            "layouts: one library per served layout of each selected type",
+            *(
+                ["variants: the selected forms are built beside the base libraries of their types"]
+                if variants
+                else []
+            ),
             self._epilogue_note(settings),
             "performance goal: the selection minimizes the worst and tail regret over log-space "
             "sizes, boundary strata and adversarially searched holes, so a size not known in "
@@ -928,7 +942,7 @@ class Handlers:
             return (
                 "epilogue: bias, activation and alpha-vector scaling as runtime switches of every "
                 "kernel (dropped for a type whose generator refuses them); no gradient, aux "
-                "output or A/B scaling"
+                "output or A/B scaling unless a variant of the build adds one"
                 + (f"; always_on pins {settings.in_process}" if settings else "")
             )
         return (
@@ -1084,6 +1098,8 @@ class Handlers:
 
     def parse_request(self, arguments, listener=None):
         request = self._request(arguments)
+        if "always_on" in arguments and not (self._library_free() and request.mode == "library"):
+            raise InvalidArguments("always_on needs a library request on a library-free server")
         result = request.as_dict()
         result["ready"] = not request.questions
         zero_shot = self._library_free() and request.mode == "library"
@@ -1093,21 +1109,11 @@ class Handlers:
             from ..advisor.zeroshot import coverage
 
             # What a build returns: the effective request and the zero-shot notes.
-            settings = self._always_on(arguments)
+            selection, served, not_served = self._zero_shot_plan(request, arguments)
             result["source"] = "zero-shot"
-            result["effective_request"] = _effective_request(request, arguments, settings)
-            self._zero_shot_notes(result, settings)
-            refused = _zero_shot_refusals(request, arguments)
+            self._zero_shot_notes(result, selection.settings, selection.variants)
+            result["effective_request"] = _effective_request(selection, served)
             if not request.questions:
-                try:
-                    served, not_served = self._zero_shot_types(request, arguments=arguments)
-                except coverage.CoverageError as error:
-                    result.update(ready=False, next_tool=None)
-                    result["questions"] = [
-                        f"Kintsugi cannot enumerate {request.arch}'s types: {error}",
-                        *refused,
-                    ]
-                    return result
                 result["data_types"] = {
                     "served": [v["type"] for v in served],
                     "origami_unscoreable": [
@@ -1120,8 +1126,11 @@ class Handlers:
                     "found_by": "TensileLite's typed-GEMM table, probed with its generator and "
                     "Origami's profile of the target",
                 }
+            if served:
                 gate = coverage.report(
-                    request.arch, types=None if request.all_types else {v["type"] for v in served}
+                    request.arch,
+                    types=selection.labels(served),
+                    **_variant_gate(request.arch, selection.variants),
                 )
                 result["coverage"] = {
                     key: gate[key]
@@ -1137,16 +1146,11 @@ class Handlers:
                         "reasons",
                     )
                 }
-                result["effective_request"]["types"] = sorted(v["type"] for v in served)
-                if not served:
-                    result["ready"] = False
-                    result["questions"] = [
-                        f"Kintsugi cannot synthesize this data type on {request.arch}: "
-                        + "; ".join(f"{v['type']}: {v['reason']}" for v in not_served)
-                    ]
-            if refused:
+                if "forms" in gate:
+                    result["coverage"]["forms"] = gate["forms"]
+            if selection.questions:
                 result["ready"] = False
-                result["questions"] = result["questions"] + refused
+                result["questions"] = result["questions"] + selection.questions
         elif request.all_types and result["ready"] and request.mode == "library":
             from ..advisor import engine
 
@@ -1168,7 +1172,9 @@ class Handlers:
                 if not served:
                     result["ready"] = False
                     result["questions"] = [engine.no_type_question(request, not_served)]
-        if not result["ready"] and request.all_types and result.get("data_types"):
+        if not result["ready"] and (
+            self._library_free() or request.all_types and result.get("data_types")
+        ):
             result["next_tool"] = None  # a build would fail: answer the question first
         elif request.mode == "library":
             result["next_tool"] = "kintsugi_build_library"
@@ -1183,7 +1189,11 @@ class Handlers:
         from ..advisor import corpus
 
         request = self._request(arguments)
-        missing = [question for question in request.questions if question.startswith("Which GPU")]
+        missing = [
+            question
+            for question in request.questions
+            if question.startswith(("Which GPU", NO_SELECTOR))
+        ]
         if missing:
             return {"needs_input": missing}
         root = corpus.logic_root(self._root())
@@ -1211,6 +1221,9 @@ class Handlers:
                     "Ranking runs no GPU: choose roofline, origami-analytical or formocast."
                 ]
             }
+        unselected = [q for q in request.questions if q.startswith(NO_SELECTOR)]
+        if unselected:
+            return {"needs_input": unselected}
         return engine.rank(
             request,
             logic_root=self._root(),
@@ -1331,37 +1344,16 @@ class Handlers:
         return self._job("library", arguments, work, listener)
 
     def _zero_shot_build(self, request, arguments, listener):
-        from ..advisor.zeroshot import coverage, driver
+        from ..advisor.zeroshot import driver
         from ..advisor.zeroshot import stages as stages_module
 
         # From here, not from the job's start: types are enumerated before the job is admitted.
         stages = stages_module.Stages("request")
-        settings = self._always_on(arguments)
-        try:
-            variants = coverage.form_selection(arguments.get("variants"))
-        except ValueError as error:
-            raise InvalidArguments(str(error)) from None
-        refused = request.questions + _zero_shot_refusals(request, arguments)
-        effective = _effective_request(request, arguments, settings)
-        if variants:
-            effective = dict(effective, variants=variants)
-        if refused:
-            return {"needs_input": refused, "effective_request": effective}
-        try:
-            served, not_served = self._zero_shot_types(request, arguments=arguments)
-        except coverage.CoverageError as error:
-            return {
-                "needs_input": [f"Kintsugi cannot enumerate {request.arch}'s types: {error}"],
-                "effective_request": effective,
-            }
-        if not served:
-            return {
-                "needs_input": [
-                    f"Kintsugi cannot synthesize this data type on {request.arch}: "
-                    + "; ".join(f"{v['type']}: {v['reason']}" for v in not_served)
-                ],
-                "effective_request": effective,
-            }
+        selection, served, _ = self._zero_shot_plan(request, arguments)
+        effective = _effective_request(selection, served)
+        questions = request.questions + selection.questions
+        if questions:
+            return {"needs_input": questions, "effective_request": effective}
         from ..advisor.zeroshot.scoring import probe_native
 
         native = probe_native(os.environ.get("KINTSUGI_SCORER", "origami-score"), arch=request.arch)
@@ -1377,8 +1369,7 @@ class Handlers:
             }
         output = self._output(arguments)
         deny = [self._root() or os.environ.get("KINTSUGI_LOGIC_ROOT")]
-        # An all-types request is gated against the architecture; a narrower one on its labels.
-        labels = None if request.all_types else [v["type"] for v in served]
+        labels = selection.labels(served)
 
         def work(job):
             directory = output or job.directory
@@ -1392,17 +1383,17 @@ class Handlers:
                 progress=job.progress,
                 cancelled=job.cancelled.is_set,
                 types=labels,
-                always_on=settings,
+                always_on=selection.settings,
                 session=getattr(self.server, "provenance", None),
                 probe=native,
                 stages=stages,
                 attestation=getattr(self.server, "session_attestation", None),
                 request=effective,  # sealed in the job record, with the scope's types
-                variants=variants,
+                **({"variants": selection.variants} if selection.variants else {}),
             )
             result["zero_shot_native"] = native
             result["assumptions"] = request.assumptions
-            self._zero_shot_notes(result, settings)
+            self._zero_shot_notes(result, selection.settings, selection.variants)
             return result
 
         return self._job("library", arguments, work, listener)
@@ -1428,8 +1419,8 @@ class Handlers:
                     raise InvalidArguments(f"job {arguments['job_id']} is for {result.get('arch')}")
                 arch = result.get("arch")
                 libraries, types, out_dir, notes = coverage.load_job(result)
-                forms = coverage.job_forms(result)
-            probed = arguments.get("variants") or forms
+                if hasattr(coverage, "job_forms"):
+                    forms = coverage.job_forms(result)
             return coverage.report(
                 arch,
                 libraries=libraries,
@@ -1437,8 +1428,7 @@ class Handlers:
                 out_dir=out_dir,
                 notes=notes,
                 always_on=result.get("always_on") if arguments.get("job_id") else None,
-                variant_list=coverage.variant_rows(arch) if probed else None,
-                forms=forms,
+                **_variant_gate(arch, forms, arguments.get("variants")),
             )
         except coverage.CoverageError as error:
             raise InvalidArguments(str(error)) from None
@@ -1691,21 +1681,16 @@ class Handlers:
         return job.describe()
 
 
-# Request fields a zero-shot build has no use for: stating one is a question, never ignored.
-_ZERO_SHOT_UNUSED = {
-    "max_kernels": "a kernel cap",
-    "target_efficiency": "an efficiency target",
-    "time_budget_s": "a time budget",
-    "basis": "an efficiency basis",
-    "backend": "a backend (synthesis ranks with Origami's runtime model)",
-    "compute_units": "a CU count",
-    "hardware": "hardware overrides",
-    # Stated in the description in a wording no request field holds (spec.Request.stated).
-    "duration": "a duration",
-    "kernel_count": "a kernel count",
-    "dimensions": "a size constraint",
-}
-_FUSIONS = ("bias", "activation", "aux", "gradient", "scale_alpha_vector")
+# The fields of the shipped-library modes. A library-free server has none of them.
+_NORMAL_MODE_FIELDS = (
+    "max_kernels",
+    "target_efficiency",
+    "time_budget_s",
+    "basis",
+    "backend",
+    "compute_units",
+    "hardware",
+)
 
 
 def _drop_normal_mode_fields(result, request):
@@ -1714,7 +1699,7 @@ def _drop_normal_mode_fields(result, request):
     A library-free server has none of them, so their defaults are never echoed; the ones the
     person stated move to ``stated_values`` (a zero-shot build asks about each)."""
     stated = {}
-    for name in _ZERO_SHOT_UNUSED:
+    for name in _NORMAL_MODE_FIELDS:
         if name in result:
             value = result.pop(name)
             if name in request.stated:
@@ -1722,80 +1707,33 @@ def _drop_normal_mode_fields(result, request):
     result["stated_values"] = stated
 
 
-def _zero_shot_refusals(request, arguments):
-    """Questions for every stated field the zero-shot build would not use (empty: none)."""
-    stated = set(request.stated) | {name for name in _ZERO_SHOT_UNUSED if name in arguments}
-    unused = [why for name, why in _ZERO_SHOT_UNUSED.items() if name in stated]
-    if arguments.get("problems") or request.problems:
-        unused.append("a size list")
-    questions = []
-    if unused:
-        questions.append(
-            "A zero-shot library sets its kernel count by a regret certificate over sizes it "
-            "samples itself, with fixed targets; it takes no kernel cap, target, time budget or "
-            f"size list, and no backend, basis or hardware (given: {', '.join(unused)}). Build "
-            "without them?"
-        )
-    if request.batch not in (None, 1):
-        questions.append(
-            "A zero-shot library is chosen and certified on sizes of batch count 1 only (given: "
-            f"batch count {request.batch}). Build it for batch count 1?"
-        )
-    if request.all_types:
-        # An all-types build takes every row of the type table: a stated output or compute
-        # type would be dropped, not applied.
-        from ..advisor.spec import TYPE_NAMES
+def _variant_gate(arch, forms, include_probes=False):
+    """The coverage report needs the probe rows whenever a job requires specific forms."""
+    from ..advisor.zeroshot import coverage
 
-        narrowed = [
-            f"{name} {TYPE_NAMES.get(value, value)}"
-            for name, value in (
-                ("the output type", request.spec.d),
-                ("the compute type", request.spec.compute),
-            )
-            if value is not None
-        ]
-        if narrowed:
-            questions.append(
-                f"The request asks for every data type and also states {' and '.join(narrowed)}, "
-                "which an all-types build does not apply. Build every data type, or name the "
-                "input type to build for?"
-            )
-    fusions = [name for name in _FUSIONS if getattr(request.spec, name)]
-    if request.spec.activation_type and "activation" not in fusions:
-        fusions.append("activation")
-    if fusions:
-        questions.append(
-            f"The zero-shot build does not take fusions as request fields (given: "
-            f"{', '.join(fusions)}): build without them, or attach them with always_on "
-            "post_selection (Activation, UseBias, UseScaleAlphaVec)?"
-        )
-    return questions
+    options = {"variant_list": coverage.variant_rows(arch)} if forms or include_probes else {}
+    if forms:
+        options["forms"] = forms
+    return options
 
 
-def _effective_request(request, arguments, settings=None):
-    """What a zero-shot build will use: no pool, target, budget or basis defaults."""
+def _effective_request(selection, served):
+    """What a zero-shot build will use, without pool, target or time budget defaults."""
     from ..advisor.zeroshot import driver
 
-    ignored = []
-    if request.spec.trans_a is not None or request.spec.trans_b is not None:
-        layout = "".join(
-            "T" if flag else "N" for flag in (request.spec.trans_a, request.spec.trans_b)
-        )
-        ignored.append(
-            {"field": f"layout {layout}", "reason": "every served layout is built (a superset)"}
-        )
     constants = driver.search_constants()
     return {
         "source": "zero-shot",
-        "arch": request.arch,
-        "scope": "all types" if request.all_types else "stated types",
-        "types": None,  # filled from the served verdicts
+        "arch": selection.request.arch,
+        "scope": "all types" if selection.architecture else "stated types",
+        "types": sorted(row["type"] for row in served),
+        **({"variants": selection.variants} if selection.variants else {}),
+        "constraints": selection.stated,
         "layouts": "all served",
         "certificate_targets": constants["targets"],
         "seed": constants["seed"],
-        "always_on": settings.as_dict() if settings else {},
-        "description": request.text,
-        "ignored": ignored,
+        "always_on": selection.settings.as_dict() if selection.settings else {},
+        "description": selection.request.text,
     }
 
 
