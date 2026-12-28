@@ -44,12 +44,26 @@ def _sentence(text):
     return text[:1].upper() + text[1:]
 
 
+def _fixed_batch():
+    """The count a sampler without a batch axis gives every shape, if it draws only one."""
+    try:
+        counts = {shape["batch"] for shape in shapes.sobol(8, 0)}
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+    return counts.pop() if len(counts) == 1 else None
+
+
 def _batch_reason(arch, label, batch):
     domain = getattr(shapes, "domain", None)
     try:
         box = domain(arch, label)["box"] if domain else getattr(shapes, "BOX", {})
         if "batch" not in box:
-            return "the shape sampler has no batch axis"
+            fixed = _fixed_batch()
+            if fixed is None:
+                return "the shape sampler has no batch axis"
+            if batch != fixed:
+                return f"the shape sampler has no batch axis and draws batch {fixed} only"
+            return None
         low, high = box["batch"]
         if not low <= batch <= high:
             return f"the sampled batch range is {low} through {high}"

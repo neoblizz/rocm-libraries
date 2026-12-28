@@ -305,6 +305,14 @@ def test_batch_outside_the_advertised_range_is_refused(server, monkeypatch):
     assert "1 through 8" in questions[0]
 
 
+def test_the_count_a_sampler_without_a_batch_axis_draws_is_accepted(server, monkeypatch):
+    monkeypatch.setattr(shapes, "sobol", lambda count, seed: [{"batch": 1}] * count)
+    questions = refused(server, "batch", a_type="fp16", batch=2)
+    assert "draws batch 1 only" in questions[0]
+    result = built(server, [FP16, "f16->f16/f16"], description="fp16 with batch count 1")
+    assert result["scope"]["constraints"]["batch"] == 1
+
+
 def test_a_sampler_that_describes_no_domain_has_no_batch_axis(server, monkeypatch):
     monkeypatch.delattr(shapes, "domain")
     questions = refused(server, "batch", a_type="fp16", batch=32)
