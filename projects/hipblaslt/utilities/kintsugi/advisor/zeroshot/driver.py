@@ -27,8 +27,6 @@ from . import provenance as provenance_module
 SCHEMA = "kintsugi.zero-shot-job/3"
 VERDICT_STATES = {"complete": "succeeded", "incomplete": "incomplete", "failed": "failed"}
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
-# The probed form rows of a job's gate: beside the record, which carries their sha256.
-FORMS = "coverage-forms.json"
 
 
 def slug(label):
@@ -368,8 +366,8 @@ def build_all(
     forms = gate.get("variants") or {}
     if forms.get("rows"):
         text = json.dumps(forms.pop("rows"), indent=1) + "\n"
-        (out_dir / FORMS).write_text(text)
-        forms["rows_file"] = FORMS
+        (out_dir / freeze_module.FORMS).write_text(text)
+        forms["rows_file"] = freeze_module.FORMS
         forms["rows_sha256"] = hashlib.sha256(text.encode()).hexdigest()
     outcome = (
         "accepted"

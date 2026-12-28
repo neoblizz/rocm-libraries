@@ -7,7 +7,8 @@
 on disk have the sha256 the loader accepted, the worker record and its audit exist, and the
 record's kernel list is the file's. It then writes ``libraries.sha256`` (each published logic
 file), ``freeze.json`` (the list digest, the sha256 of the job record, the per-library records
-and audits, the published libraries with their solution UIDs, provenance, verdict, gate, time)
+and audits, the gate's form rows, the published libraries with their solution UIDs,
+provenance, verdict, gate, time)
 and ``FROZEN`` (the sha256 of ``freeze.json``), and makes the frozen files and the library
 directories read-only in place. Read-only modes are a convenience: the owner can undo them, so
 ``verify`` recomputes every hash and reports the first mismatch. The job root stays writable
@@ -29,6 +30,7 @@ SCHEMA = "kintsugi.zero-shot-freeze/1"
 LIST, RECORD, MARK = "libraries.sha256", "freeze.json", "FROZEN"
 JOB = "zero-shot-job.json"
 UNFROZEN = ("evaluation", "withdrawn-audit")  # evaluation outputs; quarantined, unpublished files
+FORMS = "coverage-forms.json"  # the probed form rows the job's gate was computed from
 LOGIC = (".yaml", ".yml")
 
 
@@ -53,8 +55,8 @@ def _logic_files(root):
 
 
 def _records(root):
-    """Per-library records and worker audits: ``{relative path: sha256}``."""
-    paths = [*root.glob("*/record_*.json"), *root.glob("audit/*.json")]
+    """Per-library records, worker audits and the gate's form rows: ``{relative path: sha256}``."""
+    paths = [*root.glob("*/record_*.json"), *root.glob("audit/*.json"), *root.glob(FORMS)]
     return {_relative(p, root): _sha(p) for p in sorted(paths)}
 
 
@@ -137,7 +139,8 @@ def freeze(out_dir, result):
 
     Raises FreezeError, freezing nothing, if the job is already frozen, has no job record, a
     published file is outside the job, missing or not what its worker validated and recorded
-    (``_reconcile``), two rows publish one file, or a logic file is not a published library.
+    (``_reconcile``), two rows publish one file, a logic file is not a published library, or
+    the gate's form rows are not the file it recorded.
     """
     root = Path(out_dir).resolve()
     if (root / MARK).exists() or (root / RECORD).exists():
@@ -157,9 +160,16 @@ def freeze(out_dir, result):
         f"{item['sha256']}  {item['file']}\n"
         for item in sorted(libraries, key=lambda item: item["file"])
     )
+    gate = result.get("coverage") or {}
+    forms = gate.get("variants") or {}
+    if forms.get("rows_file") and (
+        forms["rows_file"] != FORMS
+        or not (root / FORMS).is_file()
+        or _sha(root / FORMS) != forms.get("rows_sha256")
+    ):
+        raise FreezeError(f"{forms['rows_file']} is not the form rows the gate recorded")
     (root / LIST).write_text(lines)
     list_digest = _sha(root / LIST)
-    gate = result.get("coverage") or {}
     document = {
         "schema": SCHEMA,
         "list_digest": list_digest,

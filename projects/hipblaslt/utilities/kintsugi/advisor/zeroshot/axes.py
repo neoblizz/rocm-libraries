@@ -72,12 +72,23 @@ class Axis:
     match: str = ""
     value: object = None  # fixed: the one value (None: TensileLite derives it)
     pins: tuple = ()  # kernel parameters a kernel of a non-default value needs
+    alternatives: tuple = ()  # ((asmCaps name, pins), ...): parameters that do instead
     owner: str = ""  # delegated: the stage report that owns the key
     config: bool = False  # read by ProblemType from a config, not in _defaultProblemType
 
 
-def _enumerated(key, group, match, reason, *evidence, pins=(), config=False):
-    return Axis(key, "enumerated", group, reason, evidence, match, pins=pins, config=config)
+def _enumerated(key, group, match, reason, *evidence, pins=(), alternatives=(), config=False):
+    return Axis(
+        key,
+        "enumerated",
+        group,
+        reason,
+        evidence,
+        match,
+        pins=pins,
+        alternatives=alternatives,
+        config=config,
+    )
 
 
 def _fixed(key, value, reason, *evidence, config=False):
@@ -476,21 +487,33 @@ AXES = {
             "SwizzleTensorA",
             "swizzle",
             "equal",
-            "A in a swizzled (tiled) order; read straight into registers",
+            "A in a swizzled (tiled) order: read straight into registers, or loaded by "
+            "TDM where the target has WMMA v3",
             _has("host", "tensileProblem.setSwizzleTensorA(prob.swizzleA);"),
             _has("predicates", "return problem.swizzleTensorA() == value;"),
             _has("solution", "A swizzled tensor is exempt: it never goes through LDS"),
+            _has(
+                "solution",
+                'state["ProblemType"]["SwizzleTensorA"] and bool(state["TDMInst"] & 0x01)',
+            ),
             pins=(("DirectToVgprA", True),),
+            alternatives=(("HasWMMA_V3", (("TDMInst", 1),)),),
         ),
         _enumerated(
             "SwizzleTensorB",
             "swizzle",
             "equal",
-            "B in a swizzled (tiled) order; read straight into registers",
+            "B in a swizzled (tiled) order: read straight into registers, or loaded by "
+            "TDM where the target has WMMA v3",
             _has("host", "tensileProblem.setSwizzleTensorB(prob.swizzleB);"),
             _has("predicates", "return problem.swizzleTensorB() == value;"),
             _has("solution", "A swizzled tensor is exempt: it never goes through LDS"),
+            _has(
+                "solution",
+                'state["ProblemType"]["SwizzleTensorB"] and bool(state["TDMInst"] & 0x02)',
+            ),
             pins=(("DirectToVgprB", True),),
+            alternatives=(("HasWMMA_V3", (("TDMInst", 2),)),),
         ),
         _fixed(
             "isMixMode",
@@ -527,8 +550,10 @@ AXES = {
             "BiasDataTypeList",
             None,
             "follows UseBias: TensileLite's default list for the types, or the list an "
-            "always-on attachment takes from shipped evidence",
+            "always-on attachment takes from shipped evidence. A library admits a request "
+            "with a bias only if its list holds the request's bias types",
             _has("contractions", 'ProblemPredicate("BiasDataTypeWhiteList",'),
+            _has("predicates", "if(value[i] == problem.bias().dataType())"),
             _has("problem", 'self["BiasDataTypeList"] = getBiasDataTypeListDefault(self)'),
             config=True,
         ),
@@ -609,6 +634,16 @@ SWIZZLE_EVIDENCE = (
     _has("mat_utils", "if(swizzleA && matmul_descr->op_A != HIPBLAS_OP_T)"),
     _has("mat_utils", "if(swizzleB && matmul_descr->op_B != HIPBLAS_OP_N)"),
 )
+# validateMatmulArgs (mat_utils): the compute modes that take A and B in one type only.
+API_COMPUTE_STORAGE = {"f32_fast_xf32": "S", "i32": "I8"}
+API_COMPUTE_EVIDENCE = (
+    _has("mat_utils", "&& compute_type == rocblaslt_compute_f32_fast_xf32)"),
+    _has("mat_utils", "&& compute_type == rocblaslt_compute_i32)"),
+)
+# validateW4A16Args and w4a16ScaleType (mat_utils): int4 weights need a group scale of B's
+# type, which is fp16 or bf16.
+API_INT4_B = ("H", "B")
+API_INT4_EVIDENCE = (_has("mat_utils", "if(int4A && w4a16ScaleType(scaleAType) != typeB)"),)
 # The alpha requests of setUseScaleAlphaVec (host): none, a vector along M, a device scalar.
 API_ALPHA_REQUESTS = (0, 1, 4)
 # W4A16 group sizes of one request (blockScaleAGroupSize, host), and the generator's check.
@@ -623,12 +658,25 @@ IMPLIED_EVIDENCE = (
 )
 # Keys TensileLite reads only beside another one: alone, a header's value changes nothing.
 CONDITIONAL = {"UseE": "Activation", "BiasSrc": "Gradient", "ActivationNoGuard": "Gradient"}
+# The groups of a base type: a label's own keys, not forms on top of it.
+BASE_GROUPS = ("types", "layout")
+# Keys a request sets only beside another field: a form of one carries both.
+BESIDE = {
+    "DataTypeE": {"UseE": True},
+    "BiasSrc": {"Gradient": True},
+    "ActivationType": {"Activation": True},
+}
+# Keys whose forms are the storage types of a request (``conversions``), not single values.
+STORAGE_KEYS = ("DataTypeA", "DataTypeB", "ScaleBlockSizesA", "ScaleZeroPointA", "Int4EncodingA")
+# The value of a config key that ``_defaultProblemType`` does not hold when it is off.
+OFF = {"ActivationType": "none"}
 # Combinations of keys that one request does not set together are not listed by ``forms``;
-# the label grammar names any of them, so each can still be probed and built on request.
+# a job that names one in a label has it probed and built like a listed form.
 COMBINATIONS = (
-    "each enumerated key is probed alone on top of the type, plus the fields one request "
-    "sets together (both scales, both operands' storage, both swizzled operands, an "
-    "epilogue's fields); any other combination is named by joining their tokens in a label"
+    "every value a request can carry of every enumerated key outside the base type is a "
+    "form, alone on top of the type, plus the fields one request sets together (both "
+    "scales, both operands' storage, both swizzled operands, an epilogue's fields with "
+    "each aux type); any other combination is named by joining their tokens in a label"
 )
 
 
@@ -690,7 +738,7 @@ def domain(key):
     if key in ("DestDataType", "ComputeDataType"):
         index = 2 if key == "DestDataType" else 3
         return tuple(dict.fromkeys(row[index] for row in problem._validGEMMTypes))
-    if key in ("DataTypeA", "DataTypeB", "DataTypeE"):
+    if key in _TYPE_KEYS:
         return API_STORAGE
     if key == "F32XdlMathOp":
         return ("S", "X")
@@ -791,18 +839,52 @@ def api_hpa(storage_a, compute):
     return DataType(compute).numBytes() > DataType(storage_a).numBytes()
 
 
-def api_storage(mac_a, mac_b, compute):
-    """``{(storage A, storage B): how}``: every storage pair of a request whose MAC types are
-    ``(mac_a, mac_b)``; ``how`` names the compute mode or the default rule."""
-    out = {}
+def _api_rule(store_a, store_b, compute, xdl):
+    """Why hipBLASLt refuses a request of these storage types for the compute type, or ''."""
+    mode = "f32_fast_xf32" if xdl else "i32" if compute == "I" else None
+    only = API_COMPUTE_STORAGE.get(mode)
+    if only and (store_a, store_b) != (only, only):
+        return (
+            f"compute mode {mode} takes A and B in {_type_token(only)} only " "(validateMatmulArgs)"
+        )
+    if store_a == "I4" and store_b not in API_INT4_B:
+        names = " or ".join(_type_token(t) for t in API_INT4_B)
+        return f"int4 weights need a group scale of B's type, {names} (validateW4A16Args)"
+    return ""
+
+
+def _api_pairs(mac_a, mac_b, compute, xdl=False):
+    """``(reachable, refused)`` storage pairs of the MAC types: ``{pair: how}`` and
+    ``{pair: the rule that refuses it}``."""
+    found = {}
     for pair in itertools.product(API_STORAGE, repeat=2):
         if api_mac(*pair) == (mac_a, mac_b):
-            out[pair] = "the storage types' own MAC types (no fast compute mode)"
-    if compute == "S":
+            found[pair] = "the storage types' own MAC types (no fast compute mode)"
+    if compute == "S" and not xdl:
         for mode, macs in API_FAST_COMPUTE.items():
             if macs == (mac_a, mac_b):
                 for pair in itertools.product(API_STORAGE, repeat=2):
-                    out.setdefault(pair, f"compute mode f32_fast_{mode}")
+                    found.setdefault(pair, f"compute mode f32_fast_{mode}")
+    refused = {pair: _api_rule(*pair, compute, xdl) for pair in found}
+    return (
+        {pair: how for pair, how in found.items() if not refused[pair]},
+        {pair: why for pair, why in refused.items() if why},
+    )
+
+
+def api_storage(mac_a, mac_b, compute, xdl=False):
+    """``{(storage A, storage B): how}``: every storage pair of a request whose MAC types are
+    ``(mac_a, mac_b)``; ``how`` names the compute mode or the default rule. ``xdl``: the
+    request computes fp32 with TF32 math."""
+    return _api_pairs(mac_a, mac_b, compute, xdl)[0]
+
+
+def api_refused(mac_a, mac_b, compute, xdl=False):
+    """``{rule: count}``: the storage pairs that map to the MAC types and that a rule of
+    hipBLASLt's argument checks refuses."""
+    out = {}
+    for why in _api_pairs(mac_a, mac_b, compute, xdl)[1].values():
+        out[why] = out.get(why, 0) + 1
     return out
 
 
@@ -819,6 +901,8 @@ class Form:
     pins: dict = field(hash=False, default_factory=dict)  # kernel parameters it needs
     unreachable: str = ""  # why the public API cannot request it in this layout
     via: str = ""  # how the API reaches it, where that is not plain
+    # ((asmCaps name, pins), ...): kernel parameters that serve it instead, on such a target
+    alternatives: tuple = field(hash=False, default=())
 
 
 OWNERS = {}
@@ -827,13 +911,30 @@ OWNERS = {}
 def register_owner(name, forms):
     """Register the stage report that owns the ``delegated`` keys of ``name``.
 
-    ``forms(label, layout)`` returns its ``Form`` list; they join ``forms`` and the label
-    grammar. Until an owner registers, its keys are gated at TensileLite's defaults and a
-    label that sets one is refused.
+    ``forms(label, layout)`` returns its ``Form`` list for a base label (``layout`` None:
+    in any layout), each with the kernel parameters it needs as ``pins``. They join ``forms``,
+    so they are probed, named by labels and gated like every other form. Until an owner
+    registers, its keys are gated at TensileLite's defaults and a label that sets one is
+    refused.
+
+    Register at import of a module every process loads: a probe worker is handed the forms,
+    but a later gate of a job resolves its labels again.
     """
     if not any(axis.owner == name for axis in AXES.values()):
         raise KeyError(f"no ProblemType key is delegated to {name!r}")
     OWNERS[name] = forms
+
+
+def providers():
+    """The registered owners as text: rows of forms are valid only for the owners they were
+    listed with, so every cache of them is keyed by this."""
+    return (
+        ",".join(
+            f"{name}={getattr(forms, '__module__', '')}.{getattr(forms, '__qualname__', forms)}"
+            for name, forms in sorted(OWNERS.items())
+        )
+        or "none"
+    )
 
 
 def _type_token(char):
@@ -942,15 +1043,42 @@ def complete(key, fields):
     return out
 
 
-def pins(fields):
-    """The kernel parameters the non-default ``fields`` need (the generator's own rules)."""
+def _needing(fields):
+    """The axes of the non-default ``fields`` that need kernel parameters."""
     problem, _, _ = _generator()
-    out = {}
     for key, value in fields.items():
         axis = AXES.get(key)
         if axis and axis.pins and value != problem._defaultProblemType.get(key):
-            out.update(axis.pins)
+            yield axis
+
+
+def pins(fields):
+    """The kernel parameters the non-default ``fields`` need (the generator's own rules)."""
+    out = {}
+    for axis in _needing(fields):
+        out.update(axis.pins)
     return out
+
+
+def pin_alternatives(fields):
+    """``((asmCaps name, pins), ...)``: for each capability, the parameters that serve
+    ``fields`` with every key's alternative for it in place of the key's own pins."""
+    out = []
+    for capability in dict.fromkeys(c for axis in _needing(fields) for c, _ in axis.alternatives):
+        merged = {}
+        for axis in _needing(fields):
+            swap = dict(axis.alternatives).get(capability)
+            for name_, value in swap or axis.pins:
+                # TDMInst is a mask of the operands, so two keys' bits add up.
+                merged[name_] = merged.get(name_, 0) | value if name_ == "TDMInst" else value
+        out.append((capability, merged))
+    return tuple(out)
+
+
+def pin_sets(form, capabilities):
+    """The kernel parameters to try for ``form`` on a target with these assembler
+    capabilities: its own, then each alternative the target has."""
+    return [form.pins] + [alt for name_, alt in form.alternatives if capabilities.get(name_)]
 
 
 def _key(label):
@@ -971,7 +1099,18 @@ def fields(label):
 def form_of(label, layout=None):
     """The ``Form`` a variant label names (reachability checked when ``layout`` is given)."""
     base, explicit = split(label)
+    for owner in {AXES[key].owner for key in explicit if AXES[key].owner}:
+        found = [form for form in OWNERS[owner](base, layout) if form.name == name(explicit)]
+        if not found:
+            raise ValueError(f"{label} is not a form of the {owner} stage report")
+        return found[0]
     return _form(_key(base), explicit, layout)
+
+
+def classes():
+    """The request classes of the enumerated keys that are not part of a base type."""
+    groups = [a.group for a in AXES.values() if a.kind in ("enumerated", "delegated")]
+    return tuple(dict.fromkeys(group for group in groups if group not in BASE_GROUPS))
 
 
 def _class(explicit):
@@ -983,11 +1122,24 @@ def _class(explicit):
     return "+".join(groups)
 
 
-def _unreachable(explicit, layout):
+def _unreachable(full, layout):
+    """Why no hipBLASLt request carries the fields ``full`` (in ``layout``, if given), or ''."""
+    wanted = (bool(full.get("UseE")), bool(full.get("Gradient")), full.get("BiasSrc", "D"))
+    if not any(
+        (e, gradient, source) == wanted
+        and (not activation or full.get("Activation"))
+        and (not bias or full.get("UseBias"))
+        for activation, bias, e, gradient, source in API_EPILOGUES.values()
+    ):
+        return (
+            "no hipBLASLt epilogue requests "
+            + ", ".join(f"{k}={v}" for k, v in zip(("UseE", "Gradient", "BiasSrc"), wanted))
+            + " with these activation and bias fields (is_e_enabled, is_grad_enabled, getBiasSrc)"
+        )
     if layout is None:
         return ""
     for side, (index, op) in zip("AB", enumerate(API_SWIZZLE_OP.values())):
-        if explicit.get(f"SwizzleTensor{side}") and layout[index] != op:
+        if full.get(f"SwizzleTensor{side}") and layout[index] != op:
             return (
                 f"hipBLASLt accepts a swizzled {side} only with op {op} "
                 f"(validateMatmulSwizzleArgs), not {layout[index]}"
@@ -998,7 +1150,13 @@ def _unreachable(explicit, layout):
 def _form(key, explicit, layout=None, via=""):
     full = complete(key, explicit)
     return Form(
-        name(explicit), _class(explicit), full, pins(full), _unreachable(explicit, layout), via
+        name(explicit),
+        _class(explicit),
+        full,
+        pins(full),
+        _unreachable(full, layout),
+        via,
+        pin_alternatives(full),
     )
 
 
@@ -1020,89 +1178,86 @@ def epilogue_classes():
     return list(out.values())
 
 
-def conversions(label, layout, storage=None, pairs_of=None, both=False):
-    """Converted-input forms of ``label``: every storage pair the API maps to its MAC types.
-
-    One operand at a time; with ``both``, the forms that convert both operands; with
-    ``pairs_of`` (the names of the one-operand forms a kernel assembles for), only those of
-    them made of two such forms.
-    """
-    both = both or pairs_of is not None
-    key = _key(label)
+def _conversions(key):
+    """``(explicit fields, how the API reaches them)`` of every storage pair hipBLASLt maps
+    to the MAC types of ``key`` other than the MAC types themselves: one operand converted,
+    and both."""
     a, b, _, compute = key[:4]
     out = []
-    for (store_a, store_b), via in api_storage(a, b, compute).items():
-        if storage is not None and not {store_a, store_b} <= set(storage):
-            continue
-        pair = store_a != a and store_b != b
-        if (store_a, store_b) == (a, b) or pair != both:
+    for (store_a, store_b), via in api_storage(a, b, compute, list(key[4:]) == ["X"]).items():
+        if (store_a, store_b) == (a, b):
             continue
         explicit = {}
         if store_a != a:
             explicit["DataTypeA"] = store_a
         if store_b != b:
             explicit["DataTypeB"] = store_b
-        variants = [explicit]
-        if store_a == "I4":
-            # A library with every group size serves each; zero points and encodings differ.
-            variants = [
-                explicit
-                | {"ScaleBlockSizesA": list(INT4_GROUPS)}
-                | ({"ScaleZeroPointA": True} if zero_point else {})
-                | ({"Int4EncodingA": encoding} if index else {})
-                for zero_point in (False, True)
-                for index, encoding in enumerate(domain("Int4EncodingA"))
-            ]
-        for item in variants:
-            halves = [{k: v for k, v in item.items() if k != drop} for drop in _TYPE_KEYS[:2]]
-            if pairs_of is None or all(name(half) in pairs_of for half in halves):
-                out.append(_form(key, item, layout, via))
+        if store_a != "I4":
+            out.append((explicit, via))
+            continue
+        # A library with every group size serves each; zero points and encodings differ.
+        for zero_point in (False, True):
+            for index, encoding in enumerate(domain("Int4EncodingA")):
+                extra = {"ScaleBlockSizesA": list(INT4_GROUPS)}
+                if zero_point:
+                    extra["ScaleZeroPointA"] = True
+                if index:
+                    extra["Int4EncodingA"] = encoding
+                out.append((explicit | extra, via))
     return out
 
 
-def forms(label, layout, storage=None):
-    """Every form of base ``label`` in ``layout``: see ``COMBINATIONS``.
-
-    ``storage`` narrows converted inputs to these storage types (the encodings the target
-    computes natively); None keeps every type the API names.
-    """
+def conversions(label, layout=None):
+    """Converted-input forms of ``label``: every storage pair the API maps to its MAC types,
+    with one operand converted and with both."""
     key = _key(label)
-    a, b, d, compute = key[:4]
-    out = []
+    return [_form(key, explicit, layout, via) for explicit, via in _conversions(key)]
+
+
+def _values(key, d):
+    """The non-default values of an enumerated key that a request can carry on a type whose
+    output type is ``d``."""
+    problem, _, _ = _generator()
+    off = (problem._defaultProblemType.get(key, OFF.get(key)), d if key == "DataTypeE" else None)
+    return [value for value in library_values(key) if value not in off]
+
+
+@functools.lru_cache(maxsize=None)
+def _listed(label):
+    """The forms of ``label`` in any layout, one per set of completed fields, in order."""
+    key = _key(label)
+    d = key[2]
+    out = {}
 
     def add(explicit, via=""):
-        out.append(_form(key, explicit, layout, via))
+        form = _form(key, explicit, None, via)
+        out.setdefault(repr(sorted(form.fields.items())), form)
 
-    # scale: each scaled request class, and both together.
-    scales = [v for v in library_values("UseScaleAB") if v]
-    for ab in [None, *scales]:
-        for cd in (False, True):
-            explicit = ({"UseScaleAB": ab} if ab else {}) | ({"UseScaleCD": True} if cd else {})
-            if explicit:
-                add(explicit)
-    # epilogue: the superset keys of the default epilogue, each alone.
-    add({"UseBias": next(v for v in library_values("UseBias") if v)})
-    add({"Activation": True})
-    for value in library_values("UseScaleAlphaVec"):
-        if value:
-            add({"UseScaleAlphaVec": value})
-    # conversion: one operand stored in another type (both operands: ``conversion_pairs``).
-    out += conversions(label, layout, storage)
-    # swizzle: each operand, and both.
-    add({"SwizzleTensorA": True})
-    add({"SwizzleTensorB": True})
+    # Every enumerated key outside the base type: each value a request can carry, alone.
+    for key_, axis in classification().items():
+        if axis.kind == "enumerated" and axis.group not in BASE_GROUPS and key_ not in STORAGE_KEYS:
+            for value in _values(key_, d):
+                add(BESIDE.get(key_, {}) | {key_: value})
+    # The fields one request sets together: both scales, both swizzled operands, each
+    # epilogue class in each aux type, and the storage types of both operands.
+    for ab in _values("UseScaleAB", d):
+        add({"UseScaleAB": ab, "UseScaleCD": True})
     add({"SwizzleTensorA": True, "SwizzleTensorB": True})
-    # the equality flags, each alone.
-    for flag in ("OutputAmaxD", "GroupedGemm", "OutputPeerD"):
-        add({flag: True})
-    for mode in domain("FusedA2A")[1:]:
-        add({"FusedA2A": mode})
-    # aux and gradient: the request classes of the API's epilogues; aux also in each type.
     for explicit in epilogue_classes():
         add(explicit)
-    for aux in domain("DataTypeE"):
-        if aux != d:
-            add({"UseE": True, "DataTypeE": aux})
+        for aux in _values("DataTypeE", d) if explicit.get("UseE") else ():
+            add(explicit | {"DataTypeE": aux})
+    for explicit, via in _conversions(key):
+        add(explicit, via)
+    return tuple(out.values())
+
+
+def forms(label, layout):
+    """Every form of base ``label`` in ``layout`` (see ``COMBINATIONS``), the registered
+    owners' forms included; ``unreachable`` says why the API cannot request one there."""
+    from dataclasses import replace
+
+    out = [replace(form, unreachable=_unreachable(form.fields, layout)) for form in _listed(label)]
     for owner in OWNERS.values():
         out += list(owner(label, layout))
     return out
@@ -1175,6 +1330,11 @@ def admits(library, request):
         have, want = library.get(key), request.get(key)
         if have == want or key in DERIVED_FROM_SUPERSET:
             continue
+        if key == "BiasDataTypeList":
+            # The runtime looks the request's bias type up in the library's list.
+            if request.get("UseBias") and not set(want or ()) <= set(have or ()):
+                return False
+            continue
         axis = AXES.get(key)
         if axis is None or axis.match not in ("superset", "bitmask"):
             return False
@@ -1184,7 +1344,7 @@ def admits(library, request):
 
 
 # State keys ProblemType derives from the superset keys alone: they follow, never decide.
-DERIVED_FROM_SUPERSET = ("BetaOnlyUseBias", "BiasDataTypeList")
+DERIVED_FROM_SUPERSET = ("BetaOnlyUseBias",)
 
 
 def _hashable(value):

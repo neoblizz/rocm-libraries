@@ -496,7 +496,7 @@ def test_gfx950_mx_variants_are_legal_and_scoped():
     assert form.name == "MXBlockA=32+MXBlockB=32"
     for label in ("f8->bf16/f32", "fp4->bf16/f32"):
         row = {"type": label, "key": coverage.candidates()[label]["key"]}
-        verdict = coverage._variant("gfx950", row, form, "TN", None)
+        verdict = coverage._variant("gfx950", row, form, "TN", None, fixed_kernel=True)
         assert verdict[0] == "scoped", verdict
 
 

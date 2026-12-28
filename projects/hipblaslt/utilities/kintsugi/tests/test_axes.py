@@ -9,6 +9,7 @@ TensileLite's generator and the ROCm assembler. CPU only.
 
 import copy
 import importlib
+import json
 import re
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from .advisor_cases import needs_generator
 from .test_coverage import library, row, write_logic
 
 ROOT = Path(__file__).resolve().parents[3]
+REPORT = coverage.report  # the fakes replace it
 F16, BF16, F8, F32C = "f16->f16/f32", "bf16->bf16/f32", "f8->bf16/f32", "f32c->f32c/f32c"
 
 pytestmark = needs_generator
@@ -124,8 +126,16 @@ def test_enumerated_domains_come_from_the_generator_and_the_api():
     assert axes.domain("UseBias") == (0, 1, 2, 3)
     assert '"UseBias": 0,  # =1 support bias vector on M direction, =2' in source("problem")
     assert "=3 support bias vector on both M,N direction" in source("problem")
-    assert axes.domain("F32XdlMathOp") == ("S", "X")
+    # The math types the host sets, and the bias it requests as a flag.
+    data_type = importlib.import_module("tensilelite.Common.DataType").DataType
+    math = set(re.findall(r"setF32XdlMathOp\(rocisa::DataType::(\w+)\)", source("host")))
+    chars = {row["enum"].name: row["char"] for row in data_type.properties}
+    assert {chars[name] for name in math} == set(axes.domain("F32XdlMathOp")) == {"S", "X"}
     assert 'self["F32XdlMathOp"] = DataType(DataTypeEnum.Float)' in source("problem")
+    assert "tensileProblem.setUseBias(prob.bias != nullptr);" in source("host")
+    assert axes.requests("UseBias") == (0, 1) and set(axes.requests("UseBias")) < set(
+        axes.domain("UseBias")
+    )
     groups = ", ".join(str(g) for g in axes.INT4_GROUPS)
     assert f"g not in ({groups})" in source("contractions")
     # The least library value that admits each request: a device-scalar alpha needs mode 5.
@@ -258,49 +268,115 @@ def test_forms_list_every_request_class_per_layout():
     assert forms["SwizzleTensorA"].pins == {"DirectToVgprA": True}  # a bool to TensileLite
     both = forms["SwizzleTensorA+SwizzleTensorB"]
     assert both.pins == {"DirectToVgprA": True, "DirectToVgprB": True}
-    assert not any(form.unreachable for form in forms.values())  # TN: A transposed, B not
-    # The same forms elsewhere: the API refuses a swizzled A that is not transposed.
+    # TN: A transposed, B not. A bias gradient of D alone is no epilogue of the API.
+    assert [name for name, form in forms.items() if form.unreachable] == ["Gradient"]
+    assert "is_grad_enabled" in forms["Gradient"].unreachable
+    # The same forms elsewhere: the API refuses a swizzled A that is not transposed, and
+    # the reason is the layout's own.
     nn = {form.name: form for form in axes.forms(F16, "NN")}
     assert "validateMatmulSwizzleArgs" in nn["SwizzleTensorA"].unreachable
     assert not nn["SwizzleTensorB"].unreachable
-    assert (
-        "validateMatmulSwizzleArgs"
-        in {f.name: f for f in axes.forms(F16, "TT")}["SwizzleTensorB"].unreachable
-    )
-    # The gradient and aux classes are those of the API's epilogues.
-    assert {name for name, form in forms.items() if form.cls == "gradient"} == {
-        "UseE+Gradient",
-        "Gradient+BiasSrc=A",
-        "Gradient+BiasSrc=B",
-    }
+    tt = {form.name: form for form in axes.forms(F16, "TT")}
+    assert "validateMatmulSwizzleArgs" in tt["SwizzleTensorB"].unreachable
+    assert "swizzled A" in nn["SwizzleTensorA+SwizzleTensorB"].unreachable
+    assert "swizzled B" in tt["SwizzleTensorA+SwizzleTensorB"].unreachable
+    # The gradient and aux classes are those of the API's epilogues, in each aux type.
+    gradient = {name for name, form in forms.items() if form.cls == "gradient"}
+    assert gradient >= {"UseE+Gradient", "Gradient+BiasSrc=A", "Gradient+BiasSrc=B"}
+    assert "DataTypeE=f32+UseE+Gradient" in gradient  # the host takes the E type of a gradient
+    assert "this->aux_type = this->d_type;" in source("host")
     assert "UseE" in forms and forms["DataTypeE=f32+UseE"].fields["DataTypeE"] == "S"
     assert forms["UseScaleAlphaVec=5"].cls == "epilogue"
     int4 = [form for form in forms.values() if form.cls == "int4"]
-    assert len(int4) == 4 and all(f.fields["ScaleBlockSizesA"] == [32, 64, 128] for f in int4)
+    assert len(int4) == 8 and all(f.fields["ScaleBlockSizesA"] == [32, 64, 128] for f in int4)
+    assert {form.fields.get("DataTypeB", "H") for form in int4} == set(axes.API_INT4_B)
     # Every form is named by its own fields: the label parses back to them.
     for name, form in forms.items():
         explicit = axes.split(f"{F16}+{name}")[1]
         assert axes.complete(coverage.candidates()[F16]["key"], explicit) == form.fields, name
 
 
+def test_every_value_of_every_enumerated_key_is_a_form():
+    module = problem()
+    listed = [form for label in (F16, F8, "f32->f32/f32") for form in axes.forms(label, "TN")]
+    for key, axis in axes.AXES.items():
+        if axis.kind != "enumerated" or axis.group in axes.BASE_GROUPS:
+            continue
+        default = module._defaultProblemType.get(key, axes.OFF.get(key))
+        if key == "ScaleBlockSizesA":
+            # One library holds every group size, so it serves each request of one.
+            assert any(form.fields.get(key) == list(axes.INT4_GROUPS) for form in listed)
+            continue
+        for value in axes.library_values(key):
+            if value != default:
+                assert any(form.fields.get(key) == value for form in listed), (key, value)
+
+
+def test_a_newly_classified_key_gets_a_form(monkeypatch):
+    module = problem()
+    monkeypatch.setattr(
+        module, "_defaultProblemType", {**module._defaultProblemType, "OutputNewD": False}
+    )
+    new = axes._enumerated("OutputNewD", "amax", "equal", "a new flag", ("f", "t", True))
+    monkeypatch.setattr(axes, "AXES", {**axes.AXES, "OutputNewD": new})
+    axes._listed.cache_clear()
+    try:
+        new_form = {form.name: form for form in axes.forms(F16, "NN")}["OutputNewD"]
+        assert new_form.cls == "amax" and new_form.fields == {"OutputNewD": True}
+    finally:
+        axes._listed.cache_clear()
+
+
 def test_converted_inputs_cover_one_operand_and_both():
-    single = {form.name: form for form in axes.conversions(F8, "NN")}
-    assert "DataTypeA=f16" in single and "DataTypeB=f16" in single
-    assert "no fast compute mode" in single["DataTypeA=f16"].via  # fp8 B is its own MAC type
-    assert not any("DataTypeA" in name and "DataTypeB" in name for name in single)
-    pairs = {form.name: form for form in axes.conversions(F8, "NN", both=True)}
-    assert pairs["DataTypeA=f16+DataTypeB=f16"].via == "compute mode f32_fast_f8"
-    assert len(pairs) > len(single)
-    # Only pairs whose two halves each have a kernel are probed.
-    halves = {"DataTypeA=f16", "DataTypeB=f16", "DataTypeB=bf16"}
-    assert sorted(form.name for form in axes.conversions(F8, "NN", pairs_of=halves)) == [
-        "DataTypeA=f16+DataTypeB=bf16",
-        "DataTypeA=f16+DataTypeB=f16",
-    ]
-    # A foreign 8-bit encoding is not a storage type of the target.
-    native = [t for t in axes.API_STORAGE if not t.endswith("N")]
-    assert not any("f8n" in form.name for form in axes.conversions(F16, "NN", native))
+    found = {form.name: form for form in axes.conversions(F8, "NN")}
+    assert "DataTypeA=f16" in found and "DataTypeB=f16" in found
+    assert "no fast compute mode" in found["DataTypeA=f16"].via  # fp8 B is its own MAC type
+    assert found["DataTypeA=f16+DataTypeB=f16"].via == "compute mode f32_fast_f8"
+    pairs = [name for name in found if "DataTypeA" in name and "DataTypeB" in name]
+    assert len(pairs) > len(found) - len(pairs) > 0
+    # Every storage pair is its own form, whatever its halves do, in both encodings.
+    assert "DataTypeA=f32+DataTypeB=f32" in {form.name for form in axes.conversions(F16)}
     assert any("f8n" in form.name for form in axes.conversions(F16, "NN"))
+
+
+def test_storage_follows_the_argument_checks_of_the_api():
+    text = source("mat_utils")
+    for _, expected, present in axes.API_COMPUTE_EVIDENCE + axes.API_INT4_EVIDENCE:
+        assert (expected in text) is present
+    checks = function(text, "inline rocblaslt_status validateMatmulArgs(")
+    xf32 = checks[: checks.index("&& compute_type == rocblaslt_compute_f32_fast_xf32)")]
+    assert xf32.rstrip().endswith(
+        "type_a == HIP_R_32F && type_b == HIP_R_32F && type_c == HIP_R_32F && type_d == HIP_R_32F)"
+    )
+    i32 = checks[: checks.index("&& compute_type == rocblaslt_compute_i32)")]
+    assert i32.count("type_a == HIP_R_8I && type_b == HIP_R_8I") == 2
+    scale = function(text, "inline hipDataType w4a16ScaleType(")
+    assert set(re.findall(r"return (HIP_R_\w+);", scale)) == {"HIP_R_16BF", "HIP_R_16F"}
+    assert axes.API_COMPUTE_STORAGE == {"f32_fast_xf32": "S", "i32": "I8"}
+    # TF32 and int8 requests take one storage type, so they have no converted form.
+    for label in ("f32->f32/xf32", "i8->i32/i32", "i8->i8/i32"):
+        key = coverage.candidates()[label]["key"]
+        assert axes.conversions(label) == []
+        refused = axes.api_refused(key[0], key[1], key[3], key[4:] == ["X"])
+        assert refused and all("validateMatmulArgs" in why for why in refused)
+    assert "DataTypeB=i32" in {form.name for form in axes.conversions("f32->f32/f32")}
+    # int4 weights only beside a B of fp16 or bf16.
+    key = coverage.candidates()[BF16]["key"]
+    assert list(axes.api_refused(key[0], key[1], key[3])) == [
+        "int4 weights need a group scale of B's type, f16 or bf16 (validateW4A16Args)"
+    ]
+    assert not any(form.cls == "int4" for form in axes.conversions("f32->f32/f32"))
+
+
+def test_a_swizzled_operand_has_two_kernel_paths():
+    forms = {form.name: form for form in axes.forms(F16, "TN")}
+    one, both = forms["SwizzleTensorB"], forms["SwizzleTensorA+SwizzleTensorB"]
+    assert one.alternatives == (("HasWMMA_V3", {"TDMInst": 2}),)
+    assert both.alternatives == (("HasWMMA_V3", {"TDMInst": 3}),)
+    assert axes.pin_sets(both, {}) == [both.pins]
+    assert axes.pin_sets(both, {"HasWMMA_V3": True}) == [both.pins, {"TDMInst": 3}]
+    assert 'hasWmmaV3     = isaInfoMap[isa].asmCaps["HasWMMA_V3"]' in source("solution")
+    assert forms["OutputAmaxD"].alternatives == ()
 
 
 def test_the_mx_keys_wait_for_their_owner(monkeypatch):
@@ -317,6 +393,56 @@ def test_the_mx_keys_wait_for_their_owner(monkeypatch):
     assert axes.summary()["delegated"]["MXBlockA"]["registered"]
     assert mine in axes.forms(F8, "TN") and mine not in axes.forms(F8, "NN")
     assert axes.split(f"{F8}+MXBlockA=32") == (F8, {"MXBlockA": 32})
+    assert axes.form_of(f"{F8}+MXBlockA=32", "TN") is mine
+    with pytest.raises(ValueError, match="not a form of the mx stage report"):
+        axes.form_of(f"{F8}+MXBlockA=16", "TN")
+    # Rows of forms are cached for the owners they were listed with.
+    assert axes.providers().startswith("mx=") and "mx" in axes.classes()
+    monkeypatch.setattr(axes, "OWNERS", {})
+    assert axes.providers() == "none"
+
+
+def owned(label, layout):
+    """A stand-in for the MX stage report: one form, in TN."""
+    pins = dict(coverage.MX_KERNEL)
+    return [axes.Form("MXBlockA=32+MXBlockB=32", "mx", dict(coverage.MX_FORM), pins)] * (
+        layout in (None, "TN")
+    )
+
+
+def few_forms(monkeypatch, names):
+    """Narrow the forms the probes list to ``names``."""
+    every = coverage._forms_of
+
+    def forms_of(row_):
+        return {
+            layout: [form for form in listed if form.name in names]
+            for layout, listed in every(row_).items()
+        }
+
+    monkeypatch.setattr(coverage, "_forms_of", forms_of)
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_an_unowned_mx_row_is_evidence_and_an_owner_s_forms_are_probed(workers, monkeypatch):
+    few_forms(monkeypatch, {"OutputAmaxD", "MXBlockA=32+MXBlockB=32"})
+    rows = [
+        served_row("f8->f8/f32", [16, 16, 128, 1], ("TN",)),
+        served_row("b8->b8/f32", [16, 16, 128, 1], ("TN",)),
+    ]
+    monkeypatch.setattr(axes, "OWNERS", {})
+    plain = coverage.variants("gfx950", rows, workers)
+    unowned = [entry for entry in plain if entry["class"] == "mx"]
+    assert len(unowned) == 2 and not any("label" in entry for entry in unowned)
+    assert all("not registered" in entry["reasons"]["TN"] for entry in unowned)
+    assert coverage._valid_variants(plain)
+    # Registered, the owner's forms are listed here and probed in the workers.
+    monkeypatch.setattr(axes, "OWNERS", {"mx": owned})
+    mine = [entry for entry in coverage.variants("gfx950", rows, workers) if entry["class"] == "mx"]
+    assert [entry["label"] for entry in mine] == [
+        f"{row_['type']}+MXBlockA=32+MXBlockB=32" for row_ in rows
+    ]
+    assert all(set(entry["layouts"]) == {"TN"} for entry in mine)
 
 
 # --- the header gate -------------------------------------------------------------------------
@@ -407,17 +533,31 @@ def form_row(label, name, cls, **layouts):
         "label": f"{label}+{name}",
         "status": next(s for s in coverage.VARIANT_STATUSES if s in layouts.values()),
         "layouts": layouts,
-        "reasons": {status: f"{status} because" for status in layouts.values()},
+        "reasons": {layout: f"{status} because" for layout, status in layouts.items()},
     }
+
+
+def every_form(label, layouts, **verdicts):
+    """A row for every expected form of ``label``: ``verdicts`` by form name (``/`` for
+    ``=``, as a keyword), the others refused."""
+    named = {name.replace("/", "="): value for name, value in verdicts.items()}
+    return [
+        form_row(
+            label, form.name, form.cls, **named.get(form.name, dict.fromkeys(layouts, "refused"))
+        )
+        for form in axes.forms(label, layouts[0])
+    ]
 
 
 def test_the_report_counts_the_classes_and_completeness_needs_them(tmp_path):
     rows = [row(F16, "served", layouts=("NN", "TN"))]
-    forms = [
-        form_row(F16, "UseBias=1", "epilogue", NN="scoped", TN="scoped"),
-        form_row(F16, "OutputAmaxD", "amax", NN="scoped", TN="unresolved"),
-        form_row(F16, "SwizzleTensorA", "swizzle", NN="unreachable", TN="refused"),
-    ]
+    verdicts = {
+        "UseBias/1": {"NN": "scoped", "TN": "scoped"},
+        "OutputAmaxD": {"NN": "scoped", "TN": "unresolved"},
+        "SwizzleTensorA": {"NN": "unreachable", "TN": "refused"},
+    }
+    forms = every_form(F16, ("NN", "TN"), **verdicts)
+    others = 2 * (len(forms) - 3)
     probe = coverage.report("gfxX", rows)
     assert probe["passes"] and not probe["architecture_complete"]
     assert probe["incomplete"] == ["forms not probed: ask for the variants"]
@@ -426,9 +566,18 @@ def test_the_report_counts_the_classes_and_completeness_needs_them(tmp_path):
     assert all(e["evidence"] and e["reason"] for e in probe["axes"]["excluded"].values())
     probe = coverage.report("gfxX", rows, variant_list=forms)
     found = probe["variants"]
-    assert found["counts"] == {"scoped": 3, "unresolved": 1, "refused": 1, "unreachable": 1}
+    assert found["counts"] == {
+        "scoped": 3,
+        "unresolved": 1,
+        "refused": 1 + others,
+        "unreachable": 1,
+    }
     assert found["classes"]["amax"] == {"scoped": 1, "unresolved": 1}
     assert found["unserved"]["count"] == 3 and not probe["architecture_complete"]
+    assert found["missing"]["count"] == found["unreasoned"]["count"] == 0
+    assert found["unresolved"]["examples"] == [
+        {"type": F16, "variant": "OutputAmaxD", "layout": "TN"}
+    ]
     assert probe["passes"]  # the probe's own scope has no failing verdict
     # A job with the default epilogue serves the bias form; AmaxD still has no library.
     libs = [
@@ -451,16 +600,81 @@ def test_the_report_counts_the_classes_and_completeness_needs_them(tmp_path):
     assert gate["variants"]["unserved"]["examples"] == [
         {"type": F16, "variant": "OutputAmaxD", "layout": "NN"}
     ]
-    assert gate["incomplete"] == ["1 supported forms without a library"]
-    # Nothing supported is left without a library: complete.
-    done = coverage.report("gfxX", rows, libs, out_dir=tmp_path, variant_list=forms[:1] + forms[2:])
+    assert gate["incomplete"] == [
+        "1 supported forms without a library",
+        "1 forms unresolved: no kernel assembled in the probe's search and nothing refused them",
+    ]
+    # Every expected form has a verdict with a reason, none unknown or unserved: complete.
+    settled = dict(verdicts, OutputAmaxD={"NN": "refused", "TN": "refused"})
+    known = every_form(F16, ("NN", "TN"), **settled)
+    done = coverage.report("gfxX", rows, libs, out_dir=tmp_path, variant_list=known)
     assert done["architecture_complete"] and done["incomplete"] == []
+    # Rows that leave an expected form out, or give no reason, are not evidence of it.
+    fewer = [entry for entry in known if entry["variant"] != "OutputAmaxD"]
+    lacking = coverage.report("gfxX", rows, libs, out_dir=tmp_path, variant_list=fewer)
+    assert lacking["incomplete"] == ["2 expected forms without a probe verdict"]
+    assert lacking["variants"]["missing"]["examples"][0] == {
+        "type": F16,
+        "variant": "OutputAmaxD",
+        "layout": "NN",
+    }
+    nothing = coverage.report("gfxX", rows, libs, out_dir=tmp_path, variant_list=[])
+    assert not nothing["architecture_complete"]
+    assert nothing["variants"]["missing"]["count"] == 2 * len(forms)
+    silent = copy.deepcopy(known)
+    next(e for e in silent if e["variant"] == "OutputAmaxD")["reasons"]["TN"] = ""
+    unreasoned = coverage.report("gfxX", rows, libs, out_dir=tmp_path, variant_list=silent)
+    assert unreasoned["incomplete"] == ["1 form verdicts without a reason"]
     # A subset scope lists its own types' forms and still judges the whole architecture.
     other = [*rows, row(BF16, "served", layouts=("NN",))]
     more = [*forms, form_row(BF16, "GroupedGemm", "grouped", NN="scoped")]
     scoped = coverage.report("gfxX", other, types={BF16}, variant_list=more)
     assert [v["type"] for v in scoped["variants"]["rows"]] == [BF16]
     assert scoped["variants"]["unserved"]["count"] == 4
+
+
+def test_an_attachment_cannot_stand_in_for_the_request(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import always_on
+
+    def gate(label, header, attached, requested=()):
+        fields = axes.state(dict(oracle.problem_type(label, "TN", False), **header))
+        logic = write_logic(tmp_path, "gfxX", label, "TN", **fields)
+        return coverage.artifact_problem("gfxX", label, "TN", logic, tmp_path, attached, requested)
+
+    # A field no always-on pattern sets is never an attachment, requested or not.
+    for field_, value in (("GroupedGemm", True), ("OutputAmaxD", True), ("SwizzleTensorA", True)):
+        assert field_ in gate(F16, {field_: value}, None)
+        why = gate(F16, {field_: value}, {field_: value}, ("UseBias",))
+        assert why and "is not a field an always-on pattern sets" in why
+    # A pattern's field needs the job's request and the evidence of the library's own types.
+    table = {"origami": {"gfxX": {}}, "arch": {"gfxX": {}}, "any": {}}
+    shipped = {"UseBias": 1, "BiasDataTypeList": [0], "UseScaleAB": "Scalar"}
+    table["any"]["H,H,H,S"] = {"header": shipped, "files": 1}
+    monkeypatch.setattr(always_on, "shipped_table", lambda path=None: table)
+    assert "not requested" in gate(F16, {"UseBias": 1}, {"UseBias": 1})
+    assert gate(F16, {"UseBias": 1}, {"UseBias": 1}, ("UseBias",)) is None
+    assert "against the evidence" in gate(F16, {"UseBias": 2}, {"UseBias": 2}, ("UseBias",))
+    assert "against the evidence" in gate(
+        F16, {"UseScaleCD": True}, {"UseScaleCD": True}, ("UseScaleCD",)
+    )
+    # A converted form is looked up under its storage types, as the attachment was made.
+    stored = f"{F16}+DataTypeA=f8+DataTypeB=f8"
+    assert "no shipped logic carries F8,F8,H,S" in gate(
+        stored, {"UseScaleAB": "Scalar"}, {"UseScaleAB": "Scalar"}, ("UseScaleAB",)
+    )
+    table["any"]["F8,F8,H,S"] = {"header": {"UseScaleAB": "Scalar"}, "files": 1}
+    assert gate(stored, {"UseScaleAB": "Scalar"}, {"UseScaleAB": "Scalar"}, ("UseScaleAB",)) is None
+
+
+def test_a_library_admits_a_biased_request_only_with_its_bias_types():
+    request = axes.state(oracle.problem_type(f"{F16}+UseBias=1", "NN", False))
+    assert request["UseBias"] == 1 and len(request["BiasDataTypeList"]) > 1
+    narrow = dict(request, BiasDataTypeList=request["BiasDataTypeList"][:1])
+    assert axes.admits(request, request) and not axes.admits(narrow, request)
+    assert axes.admits(request, narrow)
+    plain = axes.state(oracle.problem_type(F16, "NN", False))
+    assert axes.admits(narrow, plain)  # without a bias the list is not consulted
+    assert "if(value[i] == problem.bias().dataType())" in source("predicates")
 
 
 def test_the_gate_accepts_a_form_library_only_under_its_own_label(tmp_path):
@@ -499,6 +713,34 @@ def test_a_full_architecture_job_plans_complex_types_in_conjugate_layouts(tmp_pa
     assert result["scope"] == {"all_types": True, "types": sorted([F16, *complex_labels])}
 
 
+def test_the_freeze_seals_the_form_rows_of_the_gate(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import freeze
+
+    fakes.install(monkeypatch, labels=())
+    monkeypatch.setattr(coverage, "report", REPORT)
+    monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": [row(F16, "served", layouts=("TN",))]})
+    monkeypatch.setattr(coverage, "_VARIANTS", {"gfx1201": every_form(F16, ("TN",))})
+    job = tmp_path / "job"
+    result = driver.build_all("gfx1201", job, progress=lambda _m: None)
+    rows = job / freeze.FORMS
+    assert result["coverage"]["variants"]["rows_file"] == freeze.FORMS
+    assert result["freeze"]["status"] == "frozen" and freeze.verify(job)["status"] == "verified"
+    assert freeze.FORMS in json.loads((job / freeze.RECORD).read_text())["records"]
+    text = rows.read_text()
+    rows.chmod(0o644)
+    rows.write_text(text.replace("refused", "scoped", 1))
+    assert freeze.verify(job)["detail"] == f"{freeze.FORMS}: content changed"
+    rows.unlink()
+    assert freeze.verify(job)["detail"] == f"{freeze.FORMS}: missing"
+    # A gate that names rows the job directory does not hold is not frozen.
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    (bare / freeze.JOB).write_text("{}")
+    claimed = {"coverage": {"variants": {"rows_file": freeze.FORMS, "rows_sha256": "0"}}}
+    with pytest.raises(freeze.FreezeError, match="not the form rows the gate recorded"):
+        freeze.freeze(bare, claimed)
+
+
 # --- probes (generator and assembler) --------------------------------------------------------
 
 
@@ -512,49 +754,113 @@ def served_row(label, instruction, layouts):
     }
 
 
-def probed(arch, label, instruction, layouts):
-    rows = coverage._variants_of(
-        arch, served_row(label, instruction, layouts), coverage._native_storage(arch)
-    )
-    return {entry["variant"]: entry for entry in rows}
+def probed(arch, label, instruction, layouts, names):
+    """The rows of the forms ``names`` of one served type, probed on ``arch``."""
+    served = served_row(label, instruction, layouts)
+    forms = {
+        layout: [form for form in listed if form.name in names]
+        for layout, listed in coverage._forms_of(served).items()
+    }
+    return {entry["variant"]: entry for entry in coverage._variants_of(arch, served, forms, True)}
 
 
 def test_forms_are_probed_in_every_served_layout_with_their_pins():
-    found = probed("gfx942", BF16, [16, 16, 16, 1], ("NN", "TN"))
+    scale = [form.name for form in axes.forms(BF16, "NN") if form.cls == "scale"]
+    names = {"OutputAmaxD", "GroupedGemm", "UseE", "Gradient+BiasSrc=A", "SwizzleTensorA", *scale}
+    found = probed("gfx942", BF16, [16, 16, 16, 1], ("NN", "TN"), names)
     assert found["OutputAmaxD"]["layouts"] == {"NN": "scoped", "TN": "scoped"}
     assert found["GroupedGemm"]["layouts"] == {"NN": "scoped", "TN": "scoped"}
     assert found["UseE"]["status"] == found["Gradient+BiasSrc=A"]["status"] == "scoped"
     assert found["UseScaleAB=Vector+UseScaleCD"]["class"] == "scale"
     swizzle = found["SwizzleTensorA"]
     assert swizzle["layouts"] == {"NN": "unreachable", "TN": "scoped"}
-    assert "validateMatmulSwizzleArgs" in swizzle["reasons"]["unreachable"]
+    assert "validateMatmulSwizzleArgs" in swizzle["reasons"]["NN"]  # each layout's own reason
+    assert "assembles" in swizzle["reasons"]["TN"] and "pins" not in swizzle
     assert found["SwizzleTensorA"]["label"] == f"{BF16}+SwizzleTensorA"
-    # Both operands converted are probed where each one alone has a kernel.
-    pair = [e for name, e in found.items() if "DataTypeA" in name and "DataTypeB=" in name]
-    assert pair and all("via" in entry or entry["class"] == "conversion" for entry in pair)
-    assert coverage._variant_counts(found.values())["classes"]["scale"] == {"scoped": 10}
+    forms = [entry for entry in found.values() if "label" in entry]
+    assert coverage._variant_counts(forms)["classes"]["scale"] == {"scoped": 10}
+    assert coverage._valid_variants(list(found.values()))
 
 
-def test_worker_processes_probe_the_same_rows_under_a_guard():
+def test_a_form_that_needs_a_larger_tile_is_found_in_the_grid():
+    found = probed("gfx942", BF16, [16, 16, 16, 1], ("TN",), {"FusedA2A=GemmA2A"})
+    assert found["FusedA2A=GemmA2A"]["layouts"] == {"TN": "scoped"}
+
+
+def test_worker_processes_probe_the_same_rows_under_a_guard(monkeypatch):
+    few_forms(monkeypatch, {"OutputAmaxD", "UseScaleCD", "SwizzleTensorA+SwizzleTensorB"})
     rows = [served_row(F16, [16, 16, 16, 1], ("NN",)), served_row(BF16, [16, 16, 16, 1], ("NN",))]
     alone = coverage.variants("gfx1201", rows)
     assert coverage.variants("gfx1201", rows, workers=2) == alone
     assert {entry["type"] for entry in alone} == {F16, BF16}
 
 
-def test_both_operands_converted_assemble_on_a_fnuz_target():
-    found = probed("gfx942", "f8n->f16/f32", [32, 32, 16, 1], ("TN",))
+def test_a_form_whose_probe_kills_the_generator_is_unresolved_alone(monkeypatch):
+    import concurrent.futures
+    from concurrent.futures.process import BrokenProcessPool
+
+    class Pool:
+        def __init__(self, **_):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def submit(self, function, arch, served, forms, *rest):
+            if any(form.name == "OutputAmaxD" for found in forms.values() for form in found):
+                raise BrokenProcessPool("died")
+            future = concurrent.futures.Future()
+            future.set_result(coverage._variants_of(arch, served, forms, *rest))
+            return future
+
+    monkeypatch.setattr(concurrent.futures, "ProcessPoolExecutor", Pool)
+    monkeypatch.setattr(coverage, "_variant", lambda *args, **kw: ("scoped", "legal", None))
+    few_forms(monkeypatch, {"OutputAmaxD", "GroupedGemm", "UseScaleCD"})
+    rows = coverage.variants("gfxX", [served_row(F16, None, ("NN", "TN"))])
+    found = {entry["variant"]: entry for entry in rows}
+    assert found["OutputAmaxD"]["layouts"] == {"NN": "unresolved", "TN": "unresolved"}
+    assert "process died" in found["OutputAmaxD"]["reasons"]["NN"]
+    assert found["GroupedGemm"]["layouts"] == found["UseScaleCD"]["layouts"]
+    assert found["GroupedGemm"]["layouts"] == {"NN": "scoped", "TN": "scoped"}
+    assert len(rows) == 4 and "label" not in found["DataTypeA=*+DataTypeB=*"]
+    assert coverage._valid_variants(rows)
+
+
+def test_every_storage_pair_is_probed_on_its_own():
+    names = {"DataTypeA=f16+DataTypeB=f16", "DataTypeA=f8", "DataTypeB=b8"}
+    found = probed("gfx942", "f8n->f16/f32", [32, 32, 16, 1], ("TN",), names)
     assert found["DataTypeA=f16+DataTypeB=f16"]["layouts"] == {"TN": "scoped"}
     assert found["DataTypeA=f16+DataTypeB=f16"]["via"] == "compute mode f32_fast_f8_fnuz"
-    assert "DataTypeA=f8" not in found and "DataTypeB=bf8" not in found  # OCP is foreign
-    skipped = found["DataTypeA=*+DataTypeB=*"]
-    assert skipped["status"] == "refused" and skipped["count"]["TN"] > 0
+    # The target does not compute the other 8-bit encoding: refused, with that reason.
+    assert found["DataTypeA=f8"]["layouts"] == {"TN": "refused"}
+    assert "not OCP" in found["DataTypeA=f8"]["reasons"]["TN"]
+    # What the API's argument checks refuse is one row of evidence, not a form to build.
+    refused = found["DataTypeA=*+DataTypeB=*"]
+    assert refused["status"] == "unreachable" and refused["count"] > 0 and "label" not in refused
+    assert "validateW4A16Args" in refused["reasons"]["TN"]
+    # A pair has its own verdict whatever its halves get.
+    names = {"DataTypeA=f32", "DataTypeB=f32", "DataTypeA=f32+DataTypeB=f32"}
+    pair = probed("gfx942", F16, [16, 16, 16, 1], ("TN",), names)
+    assert set(pair) >= names
+    assert all(entry["reasons"]["TN"] for entry in pair.values())
 
 
 def test_a_generator_exit_refuses_a_form_and_a_crash_leaves_it_unresolved():
-    found = probed("gfx1201", F16, [16, 16, 16, 1], ("TN",))
+    names = {"DataTypeA=f64", "SwizzleTensorA", "OutputPeerD"}
+    found = probed("gfx1201", F16, [16, 16, 16, 1], ("TN",), names)
     wide = found["DataTypeA=f64"]
-    assert wide["status"] == "refused" and "Unsupported combination" in wide["reasons"]["refused"]
+    assert wide["status"] == "refused" and "Unsupported combination" in wide["reasons"]["TN"]
     assert found["SwizzleTensorA"]["status"] == "unresolved"
     assert found["OutputPeerD"]["status"] == "unresolved"
-    assert "OutputPeerD needs" in found["OutputPeerD"]["reasons"]["unresolved"]
+    assert "OutputPeerD needs" in found["OutputPeerD"]["reasons"]["TN"]
+
+
+def test_a_swizzled_pair_is_loaded_by_tdm_where_the_target_has_it():
+    names = {"SwizzleTensorA+SwizzleTensorB", "OutputPeerD"}
+    found = probed("gfx1250", "f8->f8/f32", [16, 16, 128, 1], ("TN",), names)
+    both = found["SwizzleTensorA+SwizzleTensorB"]
+    assert both["layouts"] == {"TN": "scoped"} and both["pins"] == {"TN": {"TDMInst": 3}}
+    assert found["OutputPeerD"]["layouts"] == {"TN": "scoped"}
