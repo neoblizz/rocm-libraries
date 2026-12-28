@@ -76,7 +76,12 @@ def _library_type(data: dict) -> str:
     return library_type
 
 
-def _toolchain(arch: str) -> tuple[Assembler, dict]:
+def toolchain(arch: str) -> tuple[Assembler, dict]:
+    """The assembler and ISA capabilities of an architecture, probed with the ROCm compiler.
+
+    The probe reads the generator's global parameters and fills its ISA table. Raises
+    ValueError when the architecture or the compiler is missing.
+    """
     if arch not in SUPPORTED_GFX and arch not in supportedSteppings():
         raise ValueError(f"TensileLite does not support ArchitectureName {arch!r}")
     isa = gfxToIsa(arch)
@@ -90,6 +95,10 @@ def _toolchain(arch: str) -> tuple[Assembler, dict]:
     if isa not in capabilities or not capabilities[isa].asmCaps.get("SupportedISA"):
         raise ValueError(f"The ROCm compiler does not support {arch}")
     return assembler, capabilities
+
+
+# utilities/kintsugi imports the earlier name until it takes ``toolchain``.
+_toolchain = toolchain
 
 
 def _validate_compute_units(units: int | None, source: str) -> None:
@@ -125,7 +134,7 @@ def _parse_logic(
     library_type = _library_type(data)
     units = data.get("CUCount")
     _validate_compute_units(units, "CUCount")
-    assembler, capabilities = _toolchain(data["ArchitectureName"])
+    assembler, capabilities = toolchain(data["ArchitectureName"])
     logic = LibraryIO.parseLibraryLogicData(
         data,
         filename,

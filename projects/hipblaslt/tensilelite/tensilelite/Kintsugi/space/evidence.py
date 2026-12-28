@@ -34,6 +34,8 @@ import re
 from collections.abc import Iterable, Mapping
 
 from .schema import (
+    QUERY_KINDS,
+    REQUEST_STATES,
     SpaceError,
     compact,
     content_hash,
@@ -99,10 +101,8 @@ LAUNCH_RANGE = (1, 255)
 # How a refusal's rules were found: the recorded call site names the rule; a message
 # that matches a template is only a hint.
 RULE_SOURCES = ("call-site", "message")
-# The queries the page reads, and the states of their requests.
-QUERY_KINDS = ("moves", "slice", "why")
+# A move of a query is fixed or released.
 QUERY_MODES = ("fixed", "released")
-REQUEST_STATES = ("accepted", "refused", "normalized", "indeterminate", "unprobed")
 COPIES = ("returned", "unidentified")
 
 
@@ -279,8 +279,8 @@ def forecast(
         "precomputed": precomputed,
     }
     if status == "ok":
-        require(_finite(base_us) and base_us > 0, "an ok forecast has a positive base time")
-        require(_finite(trial_us) and trial_us > 0, "an ok forecast has a positive trial time")
+        require(finite(base_us) and base_us > 0, "an ok forecast has a positive base time")
+        require(finite(trial_us) and trial_us > 0, "an ok forecast has a positive trial time")
         payload.update(
             base_us=typed(float(base_us)),
             trial_us=typed(float(trial_us)),
@@ -293,8 +293,12 @@ def forecast(
     return payload
 
 
-def _finite(value) -> bool:
+def finite(value) -> bool:
+    """Whether a value is a finite int or float; a bool is neither."""
     return type(value) in (int, float) and math.isfinite(value)
+
+
+_finite = finite  # deprecated alias
 
 
 def _plain(value):
@@ -432,7 +436,7 @@ def recorded_rules(entries) -> list[str]:
 # Queries ------------------------------------------------------------------------------
 
 
-def _query_section(document: Mapping, query: Mapping) -> int | None:
+def query_section(document: Mapping, query: Mapping) -> int | None:
     """The witness section a query was asked of: same context, logic file and base witness."""
     base = query.get("base") or {}
     source = query.get("source") or {}
@@ -447,6 +451,9 @@ def _query_section(document: Mapping, query: Mapping) -> int | None:
             if section["ids"][slot] == base.get("witness"):
                 return place
     return None
+
+
+_query_section = query_section  # deprecated alias
 
 
 def _answers(entry: Mapping) -> list[Mapping]:
@@ -511,7 +518,7 @@ def check_queries(document: Mapping) -> None:
         require(kind in QUERY_KINDS, f"{where}: unknown query kind {kind!r}")
         require(isinstance(query.get("id"), str) and query["id"], f"{where}: no identifier")
         require(query.get("catalog") == document["catalog"]["id"], f"{where}: another catalog")
-        section = _query_section(document, query)
+        section = query_section(document, query)
         require(section is not None, f"{where}: its base is no stored witness of this file")
         slot = query["base"]["slot"]
         state = slot_states(document["witnesses"][section])[slot]
@@ -546,7 +553,7 @@ def query_requests(document: Mapping, section: int | None = None) -> list[dict]:
     """
     found = []
     for query in document["queries"]:
-        place = _query_section(document, query)
+        place = query_section(document, query)
         if place is None or (section is not None and place != section):
             continue
         base = query["base"]
@@ -754,7 +761,7 @@ def _strings(value) -> bool:
 def _number(value, *, positive: bool = True) -> float | None:
     """A typed or plain finite number, or None if it is not one."""
     plain = _plain(value)
-    if not _finite(plain):
+    if not finite(plain):
         return None
     return plain if plain > 0 or not positive else None
 
@@ -1080,6 +1087,7 @@ __all__ = [
     "content_hash",
     "digest",
     "effective",
+    "finite",
     "forecast",
     "forecast_text",
     "frozen",
@@ -1087,6 +1095,7 @@ __all__ = [
     "joins",
     "move",
     "query_requests",
+    "query_section",
     "realization",
     "record",
     "recorded_rules",

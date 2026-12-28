@@ -1054,10 +1054,9 @@ class Space:
 
     # --- seeds ---------------------------------------------------------------------------------
 
-    def _featured(self, genome):
-        for key, value in self.seed_values.items():
-            genome[key] = value
-        return genome
+    def seeded(self, genomes):
+        """``genomes`` carrying each preferred feature value the target takes."""
+        return [dict(genome, **self.seed_values) for genome in genomes]
 
     def seeds(self):
         """The first-principles seed grid, in a fixed order."""
@@ -1139,7 +1138,7 @@ class Space:
                                             gate=gate,
                                         )
                                     )
-        return [self._featured(genome) for genome in out] if self.seed_values else out
+        return self.seeded(out) if self.seed_values else out
 
     def feature_values(self, item):
         """The values of a feature gene to seed: every value the target took in ``probe``

@@ -25,7 +25,7 @@ from ...Common.GlobalParameters import (
 from ...Common.Types import makeDebugConfig
 from ...Common.TypeValidationErrors import ConfigTypeError
 from ...Common.ValidParameters import validParameters
-from ..logic_loader import _toolchain
+from ..logic_loader import toolchain
 from ..space import activate_config, region
 from ..space.activate import _plain, activate
 from ..space.catalog import CONTAINERS, FieldIndex
@@ -73,7 +73,7 @@ def generator_run(config_file, arch, problem, group):
         restoreDefaultGlobalParameters()
         config = LibraryIO.read(str(config_file))
         with contextlib.redirect_stdout(io.StringIO()):
-            assembler, capabilities = _toolchain(arch)
+            assembler, capabilities = toolchain(arch)
             assignGlobalParameters(config["GlobalParameters"], capabilities)
             debug = makeDebugConfig(config["GlobalParameters"])
             entry = config["BenchmarkProblems"][problem]
@@ -293,7 +293,7 @@ def test_the_outcome_separates_what_none_hides(runs):
     held, listed = deepcopy(dict(globalParameters)), validParameters["ISA"]
     try:
         restoreDefaultGlobalParameters()
-        assembler, capabilities = _toolchain("gfx942")
+        assembler, capabilities = toolchain("gfx942")
         debug = makeDebugConfig({})
         request = {"ProblemType": {}, "ISA": next(iter(capabilities))}
         request.update(step.constantParams)
@@ -676,7 +676,7 @@ def native_step(config_file, arch, problem, group):
         config = LibraryIO.read(str(config_file))
         settings = config.get("GlobalParameters") or {}
         with contextlib.redirect_stdout(io.StringIO()):
-            assembler, capabilities = _toolchain(arch)
+            assembler, capabilities = toolchain(arch)
             assignGlobalParameters(settings, capabilities)
             debug = makeDebugConfig(settings)
             entry = config["BenchmarkProblems"][problem]
@@ -1028,7 +1028,7 @@ def test_overlapping_activations_take_turns_and_restore_everything(monkeypatch):
     from ..space import config as module
 
     real, entered, release = (
-        module._toolchain,
+        module.toolchain,
         [threading.Event(), threading.Event()],
         threading.Event(),
     )
@@ -1046,7 +1046,7 @@ def test_overlapping_activations_take_turns_and_restore_everything(monkeypatch):
         "a": activate_config(GFX942, arch="gfx942", permutations=[0, 13]),
         "b": activate_config(GFX1201, arch="gfx1201", permutations=[0]),
     }
-    monkeypatch.setattr(module, "_toolchain", gated)
+    monkeypatch.setattr(module, "toolchain", gated)
     before, stdout, reject = generator_globals(), sys.stdout, Utilities.reject
     found, failures = {}, []
 
@@ -1082,14 +1082,14 @@ def test_another_threads_output_is_kept_while_a_config_activates(monkeypatch, ca
 
     from ..space import config as module
 
-    real, inside, done = module._toolchain, threading.Event(), threading.Event()
+    real, inside, done = module.toolchain, threading.Event(), threading.Event()
 
     def gated(arch):
         inside.set()
         assert done.wait(60)
         return real(arch)
 
-    monkeypatch.setattr(module, "_toolchain", gated)
+    monkeypatch.setattr(module, "toolchain", gated)
     worker = threading.Thread(target=activate_config, args=(GFX942,), kwargs={"arch": "gfx942"})
     worker.start()
     assert inside.wait(60)
@@ -1119,7 +1119,7 @@ def test_the_hook_keeps_nothing_unasked_and_forgets_its_last_result(monkeypatch)
     held, listed = deepcopy(dict(globalParameters)), validParameters["ISA"]
     try:
         restoreDefaultGlobalParameters()
-        assembler, capabilities = _toolchain("gfx942")
+        assembler, capabilities = toolchain("gfx942")
         debug = makeDebugConfig({})
         native = native_step(GFX942, "gfx942", 0, 0)
         request = {"ProblemType": deepcopy(native["process"].problemType.state)}

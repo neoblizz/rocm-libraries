@@ -488,22 +488,10 @@ def test_mcp_build_passes_server_and_call_settings_to_the_driver(tmp_path, monke
 @needs_tensilelite
 def test_the_coverage_gate_accepts_attached_scaling_only(tmp_path):
     import yaml
-    from kintsugi.advisor.zeroshot import coverage
-    from tensilelite.Common.DataType import DataType
+    from kintsugi.advisor.zeroshot import axes, coverage, oracle
 
-    a, b, d, c = coverage.candidates()["f8->b8/f32"]["key"][:4]
-    ptype = {
-        "MacDataTypeA": DataType(a).value,
-        "MacDataTypeB": DataType(b).value,
-        "DataTypeA": DataType(a).value,
-        "DataTypeB": DataType(b).value,
-        "DestDataType": DataType(d).value,
-        "ComputeDataType": DataType(c).value,
-        "TransposeA": False,
-        "TransposeB": True,
-        "UseScaleAB": "Scalar",
-        "UseScaleCD": True,
-    }
+    ptype = axes.state(oracle.problem_type("f8->b8/f32", "NT", False))
+    ptype.update(UseScaleAB="Scalar", UseScaleCD=True)
     path = tmp_path / "gfx1201_lib.yaml"
     path.write_text(yaml.safe_dump({"ArchitectureName": "gfx1201", "ProblemType": ptype}))
     args = ("gfx1201", "f8->b8/f32", "NT", str(path), tmp_path)

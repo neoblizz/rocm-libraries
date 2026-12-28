@@ -35,6 +35,7 @@ import json
 import shlex
 from collections.abc import Iterable, Mapping
 
+from tensilelite.Kintsugi.schema import ROW_SCHEME, SOLUTION_SCHEME
 from tensilelite.Kintsugi.space import evidence as records
 from tensilelite.Kintsugi.space.schema import (
     require,
@@ -55,8 +56,6 @@ from ..schema import SchemaError, edit_id, encode, is_hex, sha256
 from ..structure import candidate_id
 from . import origami
 
-ROW_SCHEME = "logic-row-v1"
-SOLUTION_SCHEME = "logic-solution-v1"
 SCHEMES = (ROW_SCHEME, SOLUTION_SCHEME)
 REPORT = "kintsugi-report"
 STRUCTURE = "kintsugi-structure"
@@ -363,7 +362,7 @@ def _legacy_forecast(prediction: Mapping, order: int, candidate: str, changed: l
     base, trial = prediction.get("base_us"), prediction.get("edit_us")
     status, reason = origami.normalize(prediction.get("status"), detail)
     if status == "ok":
-        if records._finite(base) and records._finite(trial) and base > 0 < trial:
+        if records.finite(base) and records.finite(trial) and base > 0 < trial:
             payload = records.forecast(
                 "ok", model=backend, base_us=base, trial_us=trial, detail=detail
             )
@@ -404,7 +403,7 @@ def _measured(measurement: Mapping, *, preview: bool) -> dict:
     payload["delta_pct"] = None
     base = measurement.get("baseline_median_us")
     trial = measurement.get("edited_median_us")
-    if records._finite(base) and records._finite(trial) and base > 0 and trial > 0:
+    if records.finite(base) and records.finite(trial) and base > 0 and trial > 0:
         payload.update(
             base_us=typed(float(base)),
             trial_us=typed(float(trial)),
@@ -431,7 +430,7 @@ def _runtime(pair, measurement, *, producer, source, scope) -> list[dict]:
     made = []
     for part, median in (("base", "baseline_median_us"), ("trial", "edited_median_us")):
         value = measurement.get(median)
-        timed = records._finite(value) and value > 0
+        timed = records.finite(value) and value > 0
         if decision == "skipped":
             accepted = True if part == "base" and timed else (False if part == "trial" else None)
         elif decision == "error":

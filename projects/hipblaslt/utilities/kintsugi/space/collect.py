@@ -19,6 +19,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from tensilelite.Kintsugi.schema import STRUCTURE_SCHEMA
 from tensilelite.Kintsugi.space import evidence as records
 from tensilelite.Kintsugi.space.schema import SpaceError
 
@@ -27,7 +28,7 @@ from . import imports, origami
 
 SCHEMAS = {
     "report": "kintsugi.report/1",
-    "structure": "kintsugi.structure/1",
+    "structure": STRUCTURE_SCHEMA,
     "receipt": "kintsugi.receipt/1",
     "query": "kintsugi.space/1",
 }
@@ -104,7 +105,7 @@ def attach_queries(documents: list, queries: Sequence[Mapping]) -> list:
     for query in queries:
         home = None
         for place, document in enumerate(result):
-            if records._query_section(document, query) is not None:
+            if records.query_section(document, query) is not None:
                 home = place
                 break
         base = (query.get("base") or {}).get("witness")

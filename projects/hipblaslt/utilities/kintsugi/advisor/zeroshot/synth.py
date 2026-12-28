@@ -48,10 +48,11 @@ import numpy as np
 from .. import library as advisor_library
 from .. import models
 from . import always_on as always_on_module
-from . import coverage
+from . import axes, coverage
 from . import genes as gene_module
 from . import launch as launch_module
 from . import oracle as oracle_module
+from . import score_helpers
 from . import select as selection
 from . import shapes as shape_module
 from .scoring import RuntimeScorer, admits, runtime_fields, runtime_pick, tile_intensity
@@ -202,9 +203,13 @@ def mutate(genome, mode, rng, frozen=(), space=None):
 class Synthesis:
     """The state of one (arch, type, layout) synthesis."""
 
+    helpers = None  # helpers.HelperPool that scores large requests beside this process
+    space = None  # genes.Space of this synthesis, once open_space has run
+    _classes = (None, {}, [])  # (kernels, sizes) it was built for; model classes; class of each row
     # Admitted (kernel, training size) pairs the host can also launch. None: all of them.
     can = None
     _last_launchable = None
+    form = None  # the form a variant label names; a base label has none
 
     def __init__(
         self,
@@ -223,9 +228,17 @@ class Synthesis:
         self.observed = {} if observed is None else observed
         self.arch, self.label, self.layout = arch, label, layout
         self.pins = dict(pins or {})  # always-on parameters set on every candidate
-        self.space = None  # the gene space (open_space)
-        self.classes = {}  # model key -> the rows of the class, in derivation order
-        self.class_of = []  # kernel row -> model key
+        # A label that names a form (axes) carries its fields; its kernels need its pins.
+        self.form = axes.form_of(label, layout) if axes.is_variant(label) else None
+        if self.form is not None:
+            if self.form.unreachable:
+                raise ValueError(f"{label} {layout}: {self.form.unreachable}")
+            clash = {k: self.pins[k] for k, v in self.form.pins.items() if self.pins.get(k, v) != v}
+            if clash:
+                raise ValueError(
+                    f"{label} needs {self.form.pins}, and the always-on pins set {clash}"
+                )
+            self.pins.update(self.form.pins)
         self.seed = seed
         self.rng = random.Random(seed)
         self.progress = progress
@@ -389,7 +402,9 @@ class Synthesis:
         if tried:
             self.space.census["mi"] = tried
         for name, value in self.pins.items():
-            key = gene_module.PINNABLE[name]
+            key = gene_module.PINNABLE.get(name)
+            if key is None:  # a pin of the request's form, not of a gene
+                continue
             self.space.pinned[key] = value
             if key in gene_module.frozen(self.pins):  # the pin is the whole domain
                 self.space.domains[key] = (value,)
@@ -432,17 +447,25 @@ class Synthesis:
             max(1, int(state.get("CUOccupancy", 1) or 1)),
         )
 
-    def _classify(self, rows):
-        """File ``rows`` under their model class, in derivation order."""
-        for row in rows:
-            key = self._model_key(row)
-            self.classes.setdefault(key, []).append(row)
-            self.class_of[row] = key
+    def _model_classes(self):
+        """``(classes, class_of)``: the rows of each model class in derivation order, and each
+        row's class. Rebuilt when kernels or training sizes were added: kernels equal on the
+        earlier sizes may differ on new ones."""
+        built = (len(self.kernels), self.util.shape)
+        if self._classes[0] != built:
+            classes, class_of = {}, []
+            for row in range(len(self.kernels)):
+                key = self._model_key(row)
+                classes.setdefault(key, []).append(row)
+                class_of.append(key)
+            self._classes = (built, classes, class_of)
+        return self._classes[1], self._classes[2]
 
     def representative(self, row):
         """The kernel the search uses for ``row``'s model class: its first-derived member, so
         the search does not depend on which variants of a kernel exist."""
-        return self.classes[self.class_of[row]][0]
+        classes, class_of = self._model_classes()
+        return classes[class_of[row]][0]
 
     def preferred(self, row):
         """The member of ``row``'s model class a library should hold (``genes.BLIND_RULE``): the
@@ -453,21 +476,41 @@ class Synthesis:
         wanted = self.space.preferring(genome)
         if wanted != genome:  # the search may never have derived the preferred variant
             self.add([wanted])
-        best = min(self.classes[self.class_of[row]], key=lambda k: (departures(k), k))
+        classes, class_of = self._model_classes()
+        best = min(classes[class_of[row]], key=lambda k: (departures(k), k))
         return best if departures(best) < departures(row) else row
 
     def settle(self, rows, frontier):
         """``(rows, frontier)`` with each selected kernel replaced, in place, by the member of
         its model class a library should hold. Positions do not move, so the selection's
         matrices still describe them; the AI bands follow their kernels."""
+        if self.space is None:
+            return rows, frontier
         swap = {row: self.preferred(row) for row in rows}
         self.bands = {swap.get(row, row): band for row, band in self.bands.items()}
         return [swap[row] for row in rows], [swap.get(row, row) for row in frontier]
 
+    def feature_seeds(self):
+        """Each feature value the target takes, on legal kernels found so far."""
+        if self.space is None:
+            return []
+        return self.space.feature_seeds([c.genome_compact for c in self.kernels])
+
+    def _assembles(self, certificate):
+        """``oracle.assembles`` of a certificate. One a helper derived carries no Solution: it
+        is derived again here, without counting the derivation twice."""
+        if certificate.solution is None:
+            counts = self.oracle.derived, self.oracle.codegens
+            with self.oracle._generator():
+                certificate = self.oracle._derive(certificate.genome)
+            self.oracle.derived, self.oracle.codegens = counts
+        return self.oracle.assembles(certificate)
+
     def blind(self):
         """Where the cost model could not tell kernels apart: classes with more than one member
         and, per gene, the classes whose members differ in it."""
-        shared = [rows for rows in self.classes.values() if len(rows) > 1]
+        classes, class_of = self._model_classes()
+        shared = [rows for rows in classes.values() if len(rows) > 1]
         by_gene = {}
         for rows in shared:
             genomes = [self.kernels[row].genome_compact for row in rows]
@@ -475,8 +518,8 @@ class Synthesis:
                 if len({str(self.space.get(genome, item)) for genome in genomes}) > 1:
                     by_gene[key] = by_gene.get(key, 0) + 1
         return {
-            "kernels": len(self.class_of),
-            "classes": len(self.classes),
+            "kernels": len(class_of),
+            "classes": len(classes),
             "classes_with_several_kernels": len(shared),
             "classes_differing_in": dict(sorted(by_gene.items())),
         }
@@ -515,11 +558,33 @@ class Synthesis:
         ``admitted``: the runtime may select the kernel there. The pairs the host can also
         launch (``launch.apply``) are kept for ``_launchable``; the others have utility 0.
         """
-        solutions = [self._stored(item) for item in certificates]
         problems = shape_module.to_problems(shapes)
         self.observed.update(dict.fromkeys(map(shape_module.key, problems)))
+        if score_helpers.split(self, certificates, shapes):
+            arrays, (reasons, launched) = score_helpers.blocks(self, certificates, shapes)
+        else:
+            arrays, (reasons, launched) = self._score(certificates, shapes)
+        for why, count in reasons.items():
+            self.refusals[f"origami: {why}"] = self.refusals.get(f"origami: {why}", 0) + count
+        for outcome, count in launched.items():
+            self.launch["kernel_sizes"][outcome] += count
+        latency, admitted, utility, self._last_launchable = arrays
+        return latency, admitted, utility
+
+    def _score(self, certificates, shapes):
+        """``((latency, admitted, utility, launchable), (reasons, launched))`` of kernels at
+        sizes: the arrays, and the pairs counted by Origami's reason for giving no score and by
+        launch outcome (``launch.OUTCOMES``).
+
+        A helper process scores a block of a request with this method (``score_helpers``). It
+        therefore reads only ``score_helpers.VIEW`` of this synthesis and changes nothing but
+        the scorer's call count: what it counts, it returns.
+        """
+        solutions = [self._stored(item) for item in certificates]
+        problems = shape_module.to_problems(shapes)
         admitted = admits(solutions, problems, self.logic_type)
-        admitted, launchable = launch_module.apply(admitted, solutions, problems, self.launch)
+        launch = dict(self.launch, kernel_sizes=dict.fromkeys(self.launch["kernel_sizes"], 0))
+        admitted, launchable = launch_module.apply(admitted, solutions, problems, launch)
         if self.mode == "mi":
             # A placeholder cost for an instruction the profile does not know is no score.
             latency, reasons = self.scorer.matrix(solutions, problems, require_known=True)
@@ -536,12 +601,9 @@ class Synthesis:
                     value, _ = self.roofline.latency(geometry, shape, self.types, vector_rate=rate)
                     if value is not None:
                         model[row, column] = value
-        for why, count in reasons.items():
-            self.refusals[f"origami: {why}"] = self.refusals.get(f"origami: {why}", 0) + count
         ideal = np.array([shape["ideal_us"] for shape in shapes])
         utility = np.where(launchable & np.isfinite(model), ideal[None, :] / model, 0.0)
-        self._last_launchable = launchable
-        return latency, admitted, utility
+        return (latency, admitted, utility, launchable), (reasons, launch["kernel_sizes"])
 
     def _launchable(self, admitted):
         """The pairs of the ``_utility`` call just made that the host can launch."""
@@ -592,7 +654,7 @@ class Synthesis:
             reasons = certificate.reasons
             unassembled = None
             if certificate.legal and self.space is not None and self.space.fragile:
-                unassembled = self.space.unassembled(certificate, self.oracle.assembles)
+                unassembled = self.space.unassembled(certificate, self._assembles)
             if unassembled:
                 self.refused += 1
                 self.refusals[unassembled[:90]] = self.refusals.get(unassembled[:90], 0) + 1
@@ -622,8 +684,6 @@ class Synthesis:
             self.adm = np.vstack([self.adm, admitted]) if self.adm.size else admitted
             self.can = np.vstack([self.can, launchable]) if self.can.size else launchable
             self.util = np.vstack([self.util, utility]) if self.util.size else utility
-            self.class_of += [None] * len(new)
-            self._classify(range(len(self.kernels) - len(new), len(self.kernels)))
         return sorted(set(rows))
 
     def add_sizes(self, shapes):
@@ -639,8 +699,6 @@ class Synthesis:
         self.adm = np.hstack([self.adm, admitted])
         self.can = np.hstack([self.can, launchable])
         self.util = np.hstack([self.util, utility])
-        self.classes = {}  # kernels equal on the earlier sizes may differ on the new ones
-        self._classify(range(len(self.kernels)))
 
     # --- seeding ---------------------------------------------------------------------------
 
@@ -832,26 +890,15 @@ class Synthesis:
         lat = self.lat[frontier]
         adm = self.adm[frontier]
         problems = shape_module.to_problems(self.train)
+        order = (lat, adm, intensity, buffer, sizes, problems, occupancy, self.scorer.compute_units)
+        trials = score_helpers.Trials(self.helpers, order, E)
         chosen, trace = [], []
         current = np.zeros(E.shape[1])
         while True:
             best, best_value, best_f = None, float(np.mean(current)), None
-            for candidate in range(len(frontier)):
-                if candidate in chosen:
-                    continue
-                members = chosen + [candidate]
-                picks = runtime_pick(
-                    lat,
-                    adm,
-                    intensity,
-                    buffer,
-                    sizes,
-                    problems,
-                    members,
-                    occupancy=occupancy,
-                    cus=self.scorer.compute_units,
-                )
-                f = np.array([E[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
+            # Trials may be computed side by side; they are compared in the kernels' order.
+            candidates = [k for k in range(len(frontier)) if k not in chosen]
+            for candidate, f in zip(candidates, trials.served(chosen, candidates)):
                 if float(np.mean(f)) > best_value + 1e-4:
                     best, best_value, best_f = candidate, float(np.mean(f)), f
             if best is None:
@@ -1292,6 +1339,7 @@ def synthesize(
     out_dir,
     *,
     progress=print,
+    helpers=None,
     targets=None,
     seed=20261225,
     generations=40,
@@ -1300,6 +1348,10 @@ def synthesize(
     always_on=None,
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
+
+    ``helpers`` (``helpers.HelperPool``): processes that derive candidates and score large
+    requests (``score_helpers``) beside this one once the library's oracle is settled. The
+    record is the same with or without them; the caller closes the pool.
 
     ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
     ``post_selection`` the type is synthesized without the epilogue and the patterns are
@@ -1322,6 +1374,7 @@ def synthesize(
             offspring,
             taken_uids,
             always_on,
+            helpers,
         )
     except Exception as error:
         sizes = {"axes": list(shape_module.AXES), "observed": [list(size) for size in observed]}
@@ -1351,6 +1404,7 @@ def _synthesize(
     offspring,
     taken_uids,
     always_on,
+    helpers,
 ):
     started = time.monotonic()
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
@@ -1381,6 +1435,16 @@ def _synthesize(
         "notes": synth.notes,
         "always_on": settings.as_dict(),
     }
+    # Every selected kernel must carry the always-on parameters and the form's own.
+    pins = dict(settings.in_process)
+    if synth.form is not None:
+        pins.update(synth.form.pins)
+        record["form"] = {
+            "name": synth.form.name,
+            "class": synth.form.cls,
+            "fields": synth.form.fields,
+            "pins": synth.form.pins,
+        }
     record["seeding"] = synth.choose_mode()
     synth.make_sizes()
     record["sizes"] = {
@@ -1415,14 +1479,21 @@ def _synthesize(
             "selection_model": "advisor roofline (explicit, not Origami), chosen under the "
             "runtime's fallback order",
         }
+    # The probe assembles kernels, which needs their Solutions: it runs here, before helpers
+    # derive (a helper's certificate carries none).
     record["genes"] = synth.open_space()
-    seeds = synth.space.seeds()
+    if helpers is not None:
+        synth.oracle.use_helpers(helpers)
+        synth.helpers = helpers
+    seeds = seed_genomes(synth.mode)
+    if synth.space is not None:
+        seeds = synth.space.seeded(seeds)
     say(f"seeding {len(seeds)} first-principles genomes ({synth.mode})")
     synth.add(seeds)
     record["seed_legal"] = len(synth.kernels)
     record["seed_refused"] = synth.refused
     # Each feature value the target takes, on legal seeds: mutation alone would reach it late.
-    featured = synth.space.feature_seeds([c.genome_compact for c in synth.kernels])
+    featured = synth.feature_seeds()
     synth.add(featured)
     record["feature_seeds"] = {
         "tried": len(featured),
@@ -1635,7 +1706,7 @@ def _synthesize(
     record["refine_stop"] = (choice["refine"][-1] if choice["refine"] else {}).get("stop")
     record["refusals_top"] = dict(sorted(synth.refusals.items(), key=lambda item: -item[1])[:8])
     selected = [synth.kernels[k] for k in rows]
-    always_on_module.check_pins([c.state for c in selected], settings.in_process)
+    always_on_module.check_pins([c.state for c in selected], pins)
     oracle = certificates = None
     if settings.post_selection:
         say(f"attaching {', '.join(settings.post_selection)}")
@@ -1644,7 +1715,7 @@ def _synthesize(
         )
         record["always_on"]["post"] = attached
         if certificates is not None:
-            always_on_module.check_pins([c.state for c in certificates], settings.in_process)
+            always_on_module.check_pins([c.state for c in certificates], pins)
             record["problem_type"] = oracle.problem_name
             record["epilogue"] = bool(attached["attached"])
     if settings.in_process:
@@ -1696,13 +1767,15 @@ def _synthesize(
     record["kernel_count"] = len(rows)
     # Which features the search produced and the library holds (requested and as TensileLite
     # derived them), and where the model could not rank them.
-    for certificate, found in zip(written, selected):
-        certificate.genome_compact = getattr(certificate, "genome_compact", found.genome_compact)
-    record["genes"]["usage"] = {
-        "legal": synth.space.usage(synth.kernels),
-        "selected": synth.space.usage(written),
-    }
-    record["genes"]["blind"] = synth.blind()
+    if synth.space is not None:
+        for certificate, found in zip(written, selected):
+            compact = getattr(certificate, "genome_compact", found.genome_compact)
+            certificate.genome_compact = compact
+        record["genes"]["usage"] = {
+            "legal": synth.space.usage(synth.kernels),
+            "selected": synth.space.usage(written),
+        }
+        record["genes"]["blind"] = synth.blind()
     record["origami_calls"] = synth.scorer.calls
     record["generator_derivations"] = synth.oracle.derived
     final = rounds[-1]

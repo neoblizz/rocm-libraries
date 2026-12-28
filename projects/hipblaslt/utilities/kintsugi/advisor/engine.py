@@ -145,7 +145,12 @@ def _backend(ctx, backend):
     return models.resolve(name, ctx.arch, ctx.device.compute_units)
 
 
-def _matrix(ctx, problems, backend, deadline, progress):
+def model_matrix(ctx, problems, backend, deadline, progress):
+    """The ``select.Matrix`` of the context's kernels on the sizes, under the analytical backend.
+
+    A backend other than the roofline scores a shortlist of kernels per size, and scoring stops
+    at ``deadline``.
+    """
     name = _backend(ctx, backend)
     progress(f"Modeling {len(ctx.kernels)} kernels on {len(problems)} sizes with {name}")
     return select.evaluate(
@@ -159,6 +164,9 @@ def _matrix(ctx, problems, backend, deadline, progress):
         deadline=deadline,
         compute_units=ctx.device.compute_units,
     )
+
+
+_matrix = model_matrix  # deprecated alias
 
 
 def _deadline(request, default=None):
@@ -175,7 +183,7 @@ def rank(request, *, logic_root=None, top=5, hardware_override=None, progress=pr
     if not request.problems:
         raise NeedsInput(["Which problem sizes (M, N, K and batch)?"], request)
     ctx = context(request, logic_root, hardware_override=hardware_override)
-    matrix = _matrix(ctx, request.problems, request.backend, _deadline(request), progress)
+    matrix = model_matrix(ctx, request.problems, request.backend, _deadline(request), progress)
     ranked = select.per_problem(matrix, top)
     for item in ranked:
         for candidate in item["candidates"]:
@@ -295,7 +303,7 @@ def analytical(request, out_dir, *, logic_root=None, hardware_override=None, pro
         raise NeedsInput(["Which problem sizes (M, N, K and batch)?"], request)
     ctx = context(request, logic_root, hardware_override=hardware_override)
     deadline = _deadline(request)
-    matrix = _matrix(ctx, request.problems, request.backend, deadline, progress)
+    matrix = model_matrix(ctx, request.problems, request.backend, deadline, progress)
     out_dir = Path(out_dir)
     name = library.file_name(
         ctx.family[0].entry.path.name, ctx.arch, ctx.header.get("ScheduleName")
@@ -331,7 +339,7 @@ def analytical(request, out_dir, *, logic_root=None, hardware_override=None, pro
             library_type="Equality",
             rows=rows,
             comment=comment,
-            taken_uids=_uids(ctx),
+            taken_uids=kernel_uids(ctx),
             columns=columns,
             empty_reason=_empty_reason(matrix),
         )
@@ -393,8 +401,12 @@ def analytical(request, out_dir, *, logic_root=None, hardware_override=None, pro
     return result
 
 
-def _uids(ctx):
+def kernel_uids(ctx):
+    """The SolutionUID of every kernel of the context, which new kernels must avoid."""
     return [kernel.solution.get("SolutionUID") for kernel in ctx.kernels]
+
+
+_uids = kernel_uids  # deprecated alias
 
 
 def build_library(
@@ -427,7 +439,7 @@ def build_library(
             f"log grid of M, N and K (batch {request.batch or 1}), a grid of small and irregular "
             "M, N and K, and the sizes the shipped logic was tuned for"
         )
-    matrix = _matrix(ctx, problems, request.backend, model_deadline, progress)
+    matrix = model_matrix(ctx, problems, request.backend, model_deadline, progress)
     progress(
         f"Choosing kernels for {len(problems)} sizes at {request.target_efficiency:.0%} ({basis})"
     )
@@ -465,7 +477,7 @@ def build_library(
         return chosen, dict(
             library_type="Prediction",
             comment=comment,
-            taken_uids=_uids(ctx),
+            taken_uids=kernel_uids(ctx),
             empty_reason=_empty_reason(matrix, result),
             sizes=sizes,
         )
