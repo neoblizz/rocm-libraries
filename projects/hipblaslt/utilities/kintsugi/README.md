@@ -566,8 +566,12 @@ An unsupported field or conflicting value gets a question before a job starts. F
 “fp16 grouped GEMM”, “fp16 with AmaxD” and “all types with A/B scaling” each require a matching
 generated variant. A driver that lists the variant as buildable builds it beside the base type
 and records it in `effective_request.variants`. The `variants` field names such classes or
-forms directly. The parser recognizes TensileLite problem-type keys and common hipBLASLt
-names, including `grouped_gemm`, `amax_d`, `scale_ab`, `scale_cd`, swizzles and MX scale types.
+forms directly. The parser recognizes TensileLite problem-type keys, hipblaslt-bench options
+and `HIPBLASLT_` enumerators, including `grouped_gemm`, `amax_d`, `scale_ab`, `scale_cd`,
+swizzles and MX scale types. A stated value is compared with the problem type of every
+library the job would build: “GemmA2A” does not accept an `A2AGemm` library, and
+`Batched=false` has no library. A `name=value` pair the build cannot use gets a question, and
+`StreamK=3` joins the always-on pins.
 The `batch` field accepts positive signed 32-bit counts. “fp16 batch 32” requires a sampler
 whose batch range includes 32. A layout request gets a question when the driver would also
 build other layouts. See [the field rules](KINTSUGI_ZERO_SHOT.md#92-tools).

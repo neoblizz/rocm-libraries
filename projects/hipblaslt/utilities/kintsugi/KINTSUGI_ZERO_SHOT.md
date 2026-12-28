@@ -1628,7 +1628,9 @@ attaching `UseScaleAB`/`UseScaleCD` support. Forecasts are reported with their b
 Thirteen tools. `kintsugi_parse_request`, `kintsugi_find_logic`, `kintsugi_rank_kernels`,
 `kintsugi_optimize_gemm` and `kintsugi_build_library` take the shared **request properties**
 (`kintsugi_capabilities` takes only an optional `arch`). The server rejects unknown properties.
-`kintsugi_parse_request` requires `description`.
+`kintsugi_parse_request` requires `description`. The zero-shot fields below are properties of
+`kintsugi_parse_request` and `kintsugi_build_library` only, and a server without
+`--library-free` refuses them.
 
 - `description` (≤ 4000 characters, plain English). Zero-shot requests get a question when fields
   disagree with the description. Other modes prefer structured fields.
@@ -1636,11 +1638,12 @@ Thirteen tools. `kintsugi_parse_request`, `kintsugi_find_logic`, `kintsugi_rank_
 - `a_type`, `b_type`, `d_type` and `compute_type`.
 - `transpose` or `trans_a`/`trans_b`.
 - `bias`, `bias_source` (a/b/d), `gradient`, `activation`, `activation_type`
-  (relu/gelu/swish/clamp), `aux`, `scale_ab`, `scale_cd` and `scale_alpha_vector`.
-- `grouped_gemm`, `amax_d`, `swizzle_a`, `swizzle_b` and `mx`. Each operand can specify
-  `mx_block_a`, `mx_block_free_a`, `mx_scale_type_a` or the corresponding `_b` fields.
-- `all_types` (explicit or inferred) and `batch` (a count without a size list).
+  (relu/gelu/swish/clamp), `aux`, `scale_ab` and `scale_alpha_vector`.
+- `all_types` (explicit or inferred).
 - `problems` (≤ 256, as `{m,n,k,batch}` or `"MxNxK[xB]"`).
+- Zero-shot only: `grouped_gemm`, `amax_d`, `scale_cd`, `swizzle_a`, `swizzle_b`, `mx`,
+  `mx_block_a`, `mx_block_free_a`, `mx_scale_type_a` and the corresponding `_b` fields, `batch`
+  (a count without a size list) and `variants`.
 - `backend` (auto/roofline/origami-analytical/formocast/gpu).
 - `hardware` overrides.
 
@@ -1666,18 +1669,35 @@ root defaults to the environment or the checkout, and the bench to the environme
 **How a zero-shot build uses the request**
 
 The parser records stated values before applying defaults, including explicit `false` flags.
-It recognizes TensileLite's `_defaultProblemType` keys, hipBLASLt descriptor names and common
-phrases such as “grouped GEMM”, “A/B scaling” and “AmaxD”. The vocabulary is literal.
-Check `stated` and the parsed fields when using prose. A field without a build selector prompts
-a question before any job starts.
+A field without a build selector prompts a question before any job starts. A description is
+read in two passes:
+
+- **Selectors.** A `name=value` pair, a `--name` flag, a hipblaslt-bench option and a
+  `HIPBLASLT_` enumerator are read first and removed from the text. The name is a request
+  field, a `_defaultProblemType` key or one of its spellings, a bench option
+  (`problem_words.BENCH_FIELDS`, `BENCH_UNUSED`) or an enumerator (`problem_words.API`). Each
+  bench option and enumerator either names request fields or carries the reason a build has
+  no use for it, and the question gives that reason. A value that the field cannot take, two
+  values for one field, and a `name=value` pair with an unknown name each get a question.
+  A pair that names a kernel parameter of `always_on.IN_PROCESS`, such as `StreamK=3`, joins
+  the always-on pins.
+- **English.** The rest is matched against a literal vocabulary: the ProblemType keys, common
+  phrases such as “grouped GEMM”, “A/B scaling” and “AmaxD”, and words that name one value of
+  a key (`problem_words.VALUES`, for example “GemmA2A” or “pointer array”). A value both
+  passes read differently gets a question, and so do two targets or two batch counts. Check
+  `stated` and the parsed fields when using prose.
+
+A type is one whole word in both passes and as a field: `f32_c` is the complex type, and
+`f8_fnuz_r` and `fp8` differ. An 8-bit float named without an encoding takes the encoding the
+target computes (`coverage.fp8_encodings`).
 
 | Effect | Fields |
 |---|---|
 | **Types** | The MCP filters the target's served labels by input storage, output and compute type. `all_types` leaves inputs open. An explicit input alongside `all_types` gets a question. Omitted output and compute types stay open. |
-| **Problem class** | Scaling, grouped GEMM, AmaxD, swizzle, MX and fusion requirements need a library the driver generates for them. That is a served label that declares the fields, or one buildable form that sets all of them for a selected type. This includes a specific `bias_source` or `activation_type`. Any other stated ProblemType key needs a label or form that sets it to a value other than TensileLite's default. A successful probe or optional epilogue cannot guarantee one. |
-| **Variants** | `variants` (`"all"`, class names or form names) adds libraries to the selected types and does not filter them. The driver validates the names, and each named class or form needs a kernel for a selected type. Problem-class fields add the forms that match them. A driver that builds no forms gets a question. |
-| **Layouts** | The driver builds every served layout of a label. A requested `transpose`, `trans_a` or `trans_b` gets a question if the driver would include other layouts or cannot serve the requested one. |
-| **Batch** | `HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT` uses `int32_t`, so the parser accepts counts from 1 through 2,147,483,647. A count selects labels whose sampled batch range includes it. The sampler still chooses individual sizes. Without a batch axis, only the count the sampler draws for every shape is accepted, so `batch=32` gets a question. |
+| **Problem class** | Every stated ProblemType field is compared with the problem type of each library the driver would build: `oracle.problem_type(label, layout)` over TensileLite's defaults, plus the fields of a buildable form. True or false must equal a switch. For a field that is not a switch, true means any value other than the default, false means the default, and a written value must be equal (`UseScaleAlphaVec=5` does not accept 1, “GemmA2A” does not accept `A2AGemm`). A type is selected when all its libraries hold the fields, or when one form on it holds all of them in every layout the form is built for. A form inherits its type's fields and can change its storage types. A successful probe or optional epilogue cannot guarantee a field, and a refusal quotes what the probes say about the forms that set it. |
+| **Variants** | `variants` (`"all"`, class names or form names) adds libraries to the selected types and does not filter them. The driver validates the names, and each named class or form needs a kernel for a selected type. Problem-class fields add the forms that hold them. The driver builds a form beside the base libraries of its type, and the result says so. A driver that builds no forms gets a question. |
+| **Layouts** | A transpose or conjugation is a field of each library like any other, stated as `transpose`, `trans_a`, `trans_b`, `TransposeA=false` or `transA`. The driver builds every served layout of a type, so a type is selected only when all its libraries hold the stated value. Otherwise the request gets a question that lists the layouts the job would include. |
+| **Batch** | `HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT` uses `int32_t` and defaults to 1, so the parser accepts counts from 1 through 2,147,483,647. A count selects labels whose sampled batch range includes it. The sampler still chooses individual sizes. A sampler without a batch axis draws single GEMMs, so only the default count is accepted and `batch=32` gets a question. |
 | **Other questions** | The build chooses its own sizes, budget policy and scoring configuration. It asks about `problems`, `max_kernels`, `target_efficiency`, `time_budget_s`, `basis`, `backend`, `compute_units` and `hardware`. A failed scorer probe also stops a build. |
 | **Always-on** | The server merges `always_on` with `--always-on` (§8.1). Only a library-free server accepts these settings. |
 | **Job control** | `wait_seconds` (0–600, default 50 on start and 0 when polling), `output_dir` and a progress token. |
@@ -1702,12 +1722,14 @@ asks a question when a description is missing:
   Without `domain`, `shapes.BOX` is read. A box without `batch` has no batch axis.
 - **Forms.** `coverage.FORMS_BUILT` says whether the driver builds forms.
   `coverage.buildable(arch, types=...)` lists each form with its ProblemType fields and the
-  layouts it has a kernel for, per type. `coverage.form_selection` validates and normalizes
+  layouts it has a kernel for, per type, and the forms without a kernel with the probe's
+  reason. `coverage.form_selection` validates and normalizes
   names. `driver.build_all(variants=...)` and `coverage.report(forms=...)` receive the
   selection, and `coverage.job_forms` reads it back from a job.
-- **Labels.** `coverage.matrix` rows and `coverage.fields(label)` give the served labels and
-  the fields each declares. `always_on.PATTERNS` and `oracle.EPILOGUE` say which fields an
-  optional epilogue covers.
+- **Labels.** `coverage.matrix` rows give the served labels and layouts, and
+  `oracle.problem_type(label, layout)` the fields of each library. `always_on.PATTERNS` and
+  `oracle.EPILOGUE` say which fields an optional epilogue covers, `always_on.IN_PROCESS` the
+  kernel parameters a request can pin, and `coverage.fp8_encodings` the 8-bit float encoding.
 
 **Client responsibilities.** Send the exact prose with no overrides; call parse first; poll; report the
 verdict line verbatim, and the scope, coverage and limitations; follow the post-freeze tools in order.
