@@ -35,7 +35,7 @@ from ..space.schema import (
     value_key,
     witness_rows,
 )
-from ..structure import MI_FAMILY, _differs, _Incumbent, _Library, stored_solutions
+from ..structure import MI_FAMILY, Incumbent, Library, _differs, stored_solutions
 from .space_cases import FIXTURES, GRID, PACKAGE, SHIPPED_SAMPLES, shipped, space_cli
 
 ARCHITECTURES = ("gfx942", "gfx950", "gfx1201")
@@ -75,12 +75,12 @@ def stars():
     return {arch: cold_star(arch) for arch in ARCHITECTURES}
 
 
-def fresh(path, slot=0) -> _Incumbent:
+def fresh(path, slot=0) -> Incumbent:
     """An incumbent that shares nothing with any oracle: no library, no cache."""
     act = activation(path)
     entries, defaults, _ = stored_solutions(path)
-    library = _Library(path, act.logic.solutions)
-    return _Incumbent(library, act.logic.solutions[slot], slot, entries[slot], defaults)
+    library = Library(path, act.logic.solutions)
+    return Incumbent(library, act.logic.solutions[slot], slot, entries[slot], defaults)
 
 
 # The oracle ---------------------------------------------------------------------------

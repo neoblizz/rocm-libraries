@@ -467,8 +467,8 @@ def test_activation_needs_no_planner_scorer_or_bench(monkeypatch):
     monkeypatch.setattr(planner, "plan_candidates", forbidden)
     monkeypatch.setattr(structure, "plan_structure", forbidden)
     monkeypatch.setattr(structure, "evaluate_edit", forbidden)
-    monkeypatch.setattr(structure._Incumbent, "evaluate", forbidden)
-    monkeypatch.setattr(structure._Incumbent, "__init__", forbidden)
+    monkeypatch.setattr(structure.Incumbent, "evaluate", forbidden)
+    monkeypatch.setattr(structure.Incumbent, "__init__", forbidden)
     document = activate(FIXTURES / "gfx950.yaml")
     assert len(light(document, 0)["fields"]) > 400
     assert build_catalog("gfx950")["id"] == document["catalog"]["id"]
