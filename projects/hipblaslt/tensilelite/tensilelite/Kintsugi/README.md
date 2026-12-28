@@ -365,6 +365,9 @@ Then run the tests from `projects/hipblaslt/tensilelite`:
 python3 -m pytest -q tensilelite/Kintsugi/tests
 ```
 
+`tox -e kintsugi` runs the same suite in its own environment, and `tox -e coverage-unit` counts
+it toward TensileLite's coverage floors.
+
 ## Limits
 
 - `legal` and `accepted` mean TensileLite derived a valid kernel. Nothing here assembles, runs
