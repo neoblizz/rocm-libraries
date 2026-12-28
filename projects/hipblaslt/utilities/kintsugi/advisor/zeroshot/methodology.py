@@ -74,7 +74,8 @@ MAX_DOCUMENT_BYTES = 1 << 20
 INT32_MAX = 2**31 - 1
 WORD = re.compile(r"[A-Za-z0-9_@%+=:,./{}-]+")
 OPTION = re.compile(r"--?[A-Za-z][\w-]*")
-NUMBER = re.compile(r"-[0-9.]+(?:e-?[0-9]+)?")
+# A negative number, as the value of an option: it is no option name (-1, -.5, -1E+2).
+NUMBER = re.compile(r"-(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 ASSIGNMENT = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(.*)")
 
 
@@ -498,8 +499,8 @@ SETTINGS = {
         _value(lambda v: _text(v) or v is True, "true or a description of the capture"),
         placeholders=(),
     ),
-    # How many challenge sizes each run-time condition of a library is timed on, and how a
-    # result reports the request the client issued.
+    # At most how many challenge sizes each run-time condition of a library is timed on, and
+    # how a result reports the request the client issued.
     "condition_sizes": Setting(
         _value(lambda v: _count(v, 1), "a positive integer"), required=False, placeholders=()
     ),
@@ -867,8 +868,17 @@ def check(document, help_text=None):
         if unknown or "condition" in used:
             problems.append(f"condition {name}: unknown placeholders {sorted(unknown)}")
         arity = {**capture.arity, **runner.arity} if runner else {}
-        options, wrong = _options(words, arity, strict=runner is not None)
-        absent.update(o for o in options if not capture.holds(o, listed=runner is not None))
+        # Whether the capture lists an option is checked on the commands a plan renders: a
+        # condition no library admits emits nothing.
+        _, wrong = _options(words, arity, strict=runner is not None)
+        carried = {**runner.options, **runner.switches} if runner else {}
+        # The case and the settings are the timing command's: a condition that restated one
+        # would run another experiment than the plan records.
+        wrong += [
+            f"{word} carries {carried[word]} of the timing command: a condition does not state it"
+            for word in words
+            if word in carried
+        ]
         problems += [f"condition {name}: {problem}" for problem in wrong]
     if problems:
         raise EvaluationError("methodology refused: " + "; ".join(problems))

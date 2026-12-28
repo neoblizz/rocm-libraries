@@ -36,6 +36,8 @@ from __future__ import annotations
 import ast
 import functools
 import hashlib
+import math
+import os
 import re
 import shlex
 from dataclasses import dataclass
@@ -101,6 +103,21 @@ OTHER_PREDICATES = {
 }
 # Client options that qualify a condition: read into the request, never a condition alone.
 QUALIFIERS = ("alphai", "betai", "bias_type", "bias_source", "any_stride")
+# The word of a timing command where the arguments of a condition are placed.
+PLACE = "{condition}"
+# The executable whose arguments are read word for word, as its parser reads them. Any other
+# executable is a replacement runner: only the client options among its words are read.
+RUNNER = "hipblaslt-bench"
+# The spelling the client rewrites before it parses (fix_batch of clients/bench/src/client.cpp).
+LEGACY = {"--batch": "--batch_count"}
+# A number as the client's sscanf reads all of it: it takes a leading part of any other word
+# (1 of 1_000) without an error.
+NUMBERS = {
+    float: re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"),
+    int: re.compile(r"[+-]?\d+"),
+}
+# The OTHER_OPTIONS class a condition's arguments may also state.
+CONDITION_VALUES = "a value of a planned condition that the dispatch does not read"
 # Client options that state no condition, by what they do state.
 OTHER_OPTIONS = {
     "sizes": "sizem sizen sizek",
@@ -108,9 +125,7 @@ OTHER_OPTIONS = {
         "function precision a_type b_type c_type d_type compute_type compute_input_typeA "
         "compute_input_typeB scale_type transA transB"
     ),
-    "a value of a planned condition that the dispatch does not read": (
-        "activation_arg1 activation_arg2 bias_stride"
-    ),
+    CONDITION_VALUES: ("activation_arg1 activation_arg2 bias_stride"),
     "methodology setting: initialization, verification, iterations, timing, output": (
         "initialization verify verify_strict post_bench_verify_iters ulp uniform_check iters "
         "cold_iters adaptive adaptive_warmup_time adaptive_sample_time adaptive_measure_time "
@@ -157,7 +172,8 @@ FIELDS = (
     + ("activation", "batch", "batch_layout")
     + tuple(f"ld{operand}" for operand in OPERANDS)
     + tuple(f"stride_{operand}" for operand in OPERANDS)
-    + ("scale_ab", "scale_cd", "workspace_bytes")
+    + tuple(f"scale_{operand}" for operand in OPERANDS)
+    + ("workspace_bytes",)
 )
 # The request fields the size model reads (models.REQUEST_FIELDS).
 MODEL_FIELDS = (
@@ -347,9 +363,10 @@ def _literal(raw):
 
 @functools.lru_cache(maxsize=None)
 def bench_options():
-    """``{option: {line, flag, list, default, help}}``: every entry of every option group of
-    the benchmark client. ``flag``: it takes no value. ``list``: it holds every value it is
-    given. ``default``: its literal default, if any."""
+    """``{option: {line, flag, list, short, default, help}}``: every entry of every option
+    group of the benchmark client. ``flag``: it takes no value. ``list``: it holds every
+    value it is given. ``short``: its one-letter spelling, if any. ``default``: its literal
+    default, if any."""
     text, code = _text("bench"), _code("bench")
     out = {}
     for group in re.finditer(r"\badd_options\(\)", code):
@@ -360,7 +377,7 @@ def bench_options():
                 break
             end = _closing(code, position, "bench", "()")
             entry, bare = text[position : end + 1], code[position : end + 1]
-            name = re.match(r'\(\s*"([\w-]+)(?:,\w)?"', entry)
+            name = re.match(r'\(\s*"([\w-]+)(?:,(\w))?"', entry)
             if not name:
                 raise CatalogError(
                     f"{SOURCES['bench']}:{_line(text, position)}: an option without a name"
@@ -376,6 +393,7 @@ def bench_options():
                 "flag": bool(re.search(r"\bbool_switch\b|\bvalue\s*<\s*bool\s*>", bare))
                 or not re.search(r"\bvalue(Vec)?\s*<", bare),
                 "list": bool(re.search(r"\bvalueVec\s*<", bare)),
+                "short": name.group(2),
                 "default": default,
                 "help": "".join(re.findall(r'"((?:\\.|[^"\\])*)"', entry)[1:]),
             }
@@ -447,6 +465,44 @@ def client_layout():
     return {"strides_kept_with": "any_stride", "rule": [list(item) for item in found]}
 
 
+# The functions of the client's parser the request derivation follows, as their source reads
+# with comments and strings blanked and blanks joined. ``client_parser`` compares them whole:
+# an edit to any of them is a reason to read the parser again.
+PARSER = {
+    # a scalar option: every statement assigns, so the later value counts
+    "value::actual_value": (
+        r"\bclass value\s*:\s*public value_base\b.*?\bvalue& actual_value\(T val\)\s*",
+        "{ if(m_var_ptr) *m_var_ptr = std::move(val); else m_var = std::move(val); "
+        "m_has_actual = true; return *this; }",
+    ),
+    # a list option: every statement appends
+    "valueVec::actual_value": (
+        r"\bclass valueVec\s*:\s*public value_base\b.*?\bvalueVec& actual_value\(T val\)\s*",
+        "{ if(m_var_ptr) { if(!m_has_actual && m_has_default) (*m_var_ptr).clear(); "
+        "(*m_var_ptr).push_back(val); } else { if(!m_has_actual && m_has_default) "
+        "m_var.clear(); m_var.push_back(val); } m_has_actual = true; return *this; }",
+    ),
+    # a value<bool> is set without reading a word
+    "the value<bool> branch of set_val": (
+        r"else if\(auto\* ptr = dynamic_cast<value<bool>\*>\(m_val\.get\(\)\)\)\s*",
+        "{ ptr->actual_value(true); return; }",
+    ),
+    # an option is an exact name, and its value is read from the next word
+    "the match in parse_option": (
+        r"if\(\*argv == prefix \+ tok->str\(\)\)\s*",
+        "{ ++argv; --argc; if(opt.get_val().get()) opt.set_val(argc, argv, prefix + tok->str()); "
+        "vm[canonical_name] = variable_value(opt.get_val()); return; }",
+    ),
+}
+# What else the parser must hold: bool_switch is value<bool>, a value that was read is
+# consumed, and every word is read in order.
+PARSER_LINES = (
+    "using bool_switch = value<bool>;",
+    "if(!match) throw std::invalid_argument(argc ? + inopt : + inopt); ++argv; --argc; } };",
+    "while(argc) parse_option(argc, argv, vm, ignoreUnknown);",
+)
+
+
 @functools.lru_cache(maxsize=None)
 def client_parser():
     """How the client reads its arguments, checked against its parser's source.
@@ -454,29 +510,26 @@ def client_parser():
     An argument is an option only by its exact name. A ``value<bool>`` option (``bool_switch``
     is that type) is set without reading a word; any other option with a value reads the next
     word. An option stated again takes the later value, unless it holds a list
-    (``valueVec``), which then holds both. CatalogError if the parser's rule is another.
+    (``valueVec``), which then holds both. CatalogError if a function of ``PARSER`` or a line
+    of ``PARSER_LINES`` no longer reads as it did.
     """
     code = _code("bench_parser")
-
-    def body(name):
-        found = re.search(rf"\bclass {name}\s*:\s*public value_base\s*\{{", code)
-        return code[found.end() : _closing(code, found.end() - 1, "bench_parser")] if found else ""
-
-    scalar, listed = body("value"), body("valueVec")
-    switch = re.search(
-        r"dynamic_cast<value<bool>\*>\(m_val\.get\(\)\)\)\s*\{\s*ptr->actual_value\(true\);"
-        r"\s*return;",
-        code,
-    )
-    if (
-        not switch
-        or not re.search(r"\busing bool_switch\s*=\s*value<bool>;", code)
-        or "*argv == prefix + tok->str()" not in code
-        or "= std::move(val)" not in scalar
-        or "push_back" in scalar
-        or "push_back(val)" not in listed
-    ):
-        raise CatalogError(f"{SOURCES['bench_parser']}: the client's argument parser changed")
+    joined = " ".join(code.split())
+    for what, (signature, wanted) in PARSER.items():
+        found = re.search(signature + r"\{", code, re.S)
+        body = ""
+        if found:
+            end = _closing(code, found.end() - 1, "bench_parser")
+            body = " ".join(code[found.end() - 1 : end + 1].split())
+        if body != wanted:
+            raise CatalogError(
+                f"{SOURCES['bench_parser']}: the client's argument parser changed ({what})"
+            )
+    for line in PARSER_LINES:
+        if line not in joined:
+            raise CatalogError(
+                f"{SOURCES['bench_parser']}: the client's argument parser changed ({line})"
+            )
     return {
         "option": "an exact name; a value is the next word",
         "switch": "value<bool> (bool_switch): set without reading a word",
@@ -553,49 +606,171 @@ def request_options():
     return {name for condition in conditions() for name in condition.options} | set(QUALIFIERS)
 
 
-def stated(command):
-    """``({option: value}, problems)``: the client options a rendered command states, read as
-    the client's parser reads them (``client_parser``).
+def _occurrences(command, arguments=None):
+    """``({option: [(in the condition's arguments, value)]}, problems)``: every statement of
+    a client option in a rendered command, in the order the client reads them.
 
-    A switch is True; any other option takes the next word. An option stated again takes the
-    later value, so a condition's arguments can restate an option the timing command states.
-    A list option (a leading dimension, a stride) stated again would hold both values, which
-    is a problem; so is an option without its value, joined to it by ``=`` or abbreviated.
+    ``arguments`` are the rendered arguments of a condition; ``command`` then holds the word
+    ``PLACE`` once, where they go. After the executable ``RUNNER`` every word is read as the
+    client's parser reads it: an option by its exact name or its one-letter spelling, the
+    value of an option as the next word, and nothing else. The words of another executable
+    are read for the client options among them (``--name value`` or ``--name=value``).
     """
     options, reading = bench_options(), request_options()
     client_parser()
+    short = {option["short"]: name for name, option in options.items() if option["short"]}
+    problems = []
     try:
-        tokens = shlex.split(command)
+        words = [(word, False) for word in shlex.split(command)]
+        if arguments is not None:
+            placed = [(word, True) for word in shlex.split(arguments)]
+            at = [index for index, (word, _) in enumerate(words) if word == PLACE]
+            if len(at) == 1:
+                words[at[0] : at[0] + 1] = placed
+            else:
+                problems.append(f"the command places a condition's arguments {len(at)} times")
+                words = [found for found in words if found[0] != PLACE] + placed
     except ValueError as error:
         return {}, [f"the command does not parse: {error}"]
-    found, problems, index = {}, [], 0
-    while index < len(tokens):
-        token = tokens[index]
+    runner = next(
+        (
+            index
+            for index, (word, inside) in enumerate(words)
+            if not inside and os.path.basename(word) == RUNNER
+        ),
+        None,
+    )
+    strict = runner is not None
+    found, index = {}, runner + 1 if strict else 0
+    while index < len(words):
+        token, inside = words[index]
+        token = LEGACY.get(token, token) if strict else token
         index += 1
-        if not token.startswith("--") or token == "--":
+        name, joined, attached = token[2:].partition("=") if token.startswith("--") else ("",) * 3
+        if strict and re.fullmatch(r"-[A-Za-z]", token):
+            name = short.get(token[1:], "")
+        elif not strict and inside and re.fullmatch(r"-[A-Za-z]", token):
+            # The one-letter options are sizes, iterations and the like.
+            problems.append(f"{token}: a condition states an option by its full name")
             continue
-        name, joined, _ = token[2:].partition("=")
         option = options.get(name)
         if option is None:
-            short = sorted(full for full in reading if name and full.startswith(name))
-            if short:
-                problems.append(f"--{name} abbreviates --{short[0]}: state the option in full")
+            abbreviated = sorted(full for full in reading if name and full.startswith(name))
+            if abbreviated and not joined:
+                problems.append(
+                    f"--{name} abbreviates --{abbreviated[0]}: state the option in full"
+                )
+            elif strict or (inside and token.startswith("--")):
+                problems.append(f"{token} is not an option of the client")
             continue
-        if joined:
+        if joined and strict:
             problems.append(f"{token}: the client reads the value of an option as the next word")
             continue
         if option["flag"]:
-            value = True
-        elif index < len(tokens) and not tokens[index].startswith("--"):
-            value = tokens[index]
+            value = True if not joined else attached
+        elif joined:
+            value = attached
+        elif index < len(words) and (strict or not words[index][0].startswith("--")):
+            value = words[index][0]
             index += 1
         else:
             problems.append(f"--{name} has no value")
             continue
-        if name in found and option["list"]:
-            problems.append(f"--{name} is stated twice: the client would hold both values")
-        found[name] = value
+        found.setdefault(name, []).append((inside, value))
     return found, problems
+
+
+def _restated(found, replaceable):
+    """Why the statements of ``_occurrences`` are not one request (empty: they are).
+
+    An option is stated once. The one exception is the replacement the client's parser makes
+    of a scalar option: the timing command states it, and the arguments of a condition,
+    placed after that, state it again. Only an option of that condition (``replaceable``)
+    may be replaced, and a condition states nothing but the options of run-time conditions:
+    an iteration count, an initialization or a transpose is the timing command's to state.
+    """
+    options = bench_options()
+    values = set(OTHER_OPTIONS[CONDITION_VALUES].split())
+    allowed = request_options() | values
+    problems = []
+    for name, items in found.items():
+        origins = [inside for inside, _ in items]
+        if any(origins) and name not in allowed:
+            problems.append(
+                f"--{name} is not an option of a run-time condition: the timing command and "
+                "its settings state it"
+            )
+        if len(items) == 1:
+            continue
+        if options[name]["list"]:
+            problems.append(f"--{name} is stated twice: the client would hold both values")
+        elif origins == [False, True] and name in replaceable:
+            continue
+        elif origins == [False, True]:
+            problems.append(
+                f"--{name} is stated by the timing command: the arguments of this condition "
+                f"may restate only {', '.join('--' + n for n in sorted(replaceable)) or 'nothing'}"
+            )
+        elif origins == [True, False]:
+            problems.append(
+                f"--{name} is stated again after the condition's arguments: the client reads "
+                "the later value"
+            )
+        else:
+            times = "twice" if len(items) == 2 else f"{len(items)} times"
+            problems.append(f"--{name} is stated {times}")
+    return problems
+
+
+def stated(command, arguments=None, replaceable=()):
+    """``({option: value}, problems)``: the client options a rendered command states, read as
+    the client's parser reads them (``client_parser``), each with its last value.
+
+    ``arguments``: the rendered arguments of a condition, placed at the word ``PLACE`` of
+    ``command``. Stating an option twice is a problem (``_restated`` has the one exception);
+    so is an option without its value, joined to it by ``=`` or abbreviated.
+    """
+    found, problems = _occurrences(command, arguments)
+    problems += _restated(found, frozenset(replaceable))
+    return {name: items[-1][1] for name, items in found.items()}, problems
+
+
+# How the client converts alpha and beta, by the compute type of the problem
+# (set_alpha_type and convert_alpha_beta of clients/common/include/hipblaslt_arguments.hpp):
+# TensileLite's type character -> the conversion. A complex problem keeps both parts.
+SCALARS = {"S": "float32", "C": "float32", "D": "float64", "Z": "float64", "H": "float16"}
+INTEGER_SCALARS = {"I": 2**31}  # int32_t: the fraction is dropped
+
+
+def client_scalar(value, header):
+    """``(value as the client hands it to the library, problem or None)`` of a stated alpha or
+    beta part: converted to the scalar type of the library's compute type. Without a header
+    the value is kept; with one whose compute type the client has no scalar type for, the
+    value is kept and the problem says so."""
+    import numpy
+
+    if header is None:
+        return value, None
+    if math.isnan(value):
+        return 0.0, None  # get_alpha and get_beta hand over 0 for a NaN
+    try:
+        char = _type_names()[1](header["ComputeDataType"])
+    except Exception:  # noqa: BLE001 - no compute type, or one the generator does not know
+        char = None
+    if char in INTEGER_SCALARS:
+        if not abs(value) < INTEGER_SCALARS[char]:
+            return value, f"{value} does not fit the client's integer scalar"
+        return float(int(value)), None
+    if char in SCALARS:
+        return float(getattr(numpy, SCALARS[char])(value)), None
+    with numpy.errstate(over="ignore"):
+        kept = {float(getattr(numpy, kind)(value)) for kind in set(SCALARS.values())}
+    if kept == {value} and value == int(value) and abs(value) < min(INTEGER_SCALARS.values()):
+        return value, None  # every scalar type of the client holds it as it is
+    return value, (
+        "the library header names no compute type the client has a scalar type for: what "
+        "it makes of alpha and beta is unknown"
+    )
 
 
 def stored(size, layout):
@@ -605,35 +780,51 @@ def stored(size, layout):
     return stored_shape(size["m"], size["n"], size["k"], layout[:1] != "N", layout[1:2] != "N")
 
 
-def request_of(command, size, layout, header=None):
+def request_of(command, size, layout, header=None, arguments=None, replaceable=()):
     """``(request, problems)``: the request the client issues for a rendered command.
 
     Every field of ``FIELDS``, from the options the command states and the client's defaults
     for the rest, in the layout the client raises it to (``client_layout``). ``header``
-    resolves the default bias type to the library's D type.
+    resolves the default bias type to the library's D type and converts alpha and beta as
+    the client does (``client_scalar``). ``arguments`` and ``replaceable``: see ``stated``.
+    Every statement of an option must be a value of it, not only the one that counts.
     """
-    found, problems = stated(command)
+    stated_, problems = _occurrences(command, arguments)
+    problems += _restated(stated_, frozenset(replaceable))
+    found = {name: items[-1][1] for name, items in stated_.items()}
     options = bench_options()
     client_layout()
     truth = {"true": True, "false": False, "1": True, "0": False}
 
+    def convert(name, kind, raw):
+        try:
+            if kind is bool:
+                return raw if type(raw) is bool else truth[str(raw).lower()]
+            if kind in NUMBERS and not NUMBERS[kind].fullmatch(str(raw)):
+                raise ValueError(raw)
+            return kind(raw)
+        except (KeyError, ValueError):
+            problems.append(f"--{name} {raw} is not a value of the option")
+            return None
+
     def value(name, kind, default=None):
+        for _, earlier in stated_.get(name, [])[:-1]:
+            convert(name, kind, earlier)  # the client reads it too, and refuses a bad one
         raw = found.get(name, options.get(name, {}).get("default"))
         if raw is None:
             return default
-        try:
-            return (
-                (raw if type(raw) is bool else truth[str(raw).lower()])
-                if kind is bool
-                else kind(raw)
-            )
-        except (KeyError, ValueError):
-            problems.append(f"--{name} {raw} is not a value of the option")
-            return default
+        converted = convert(name, kind, raw)
+        return default if converted is None else converted
 
-    alpha, imaginary = value("alpha", float, 1.0), value("alphai", float, 0.0)
+    def scalar(name, default):
+        converted, problem = client_scalar(value(name, float, default), header)
+        if problem and name in found and problem not in problems:
+            problems.append(problem)
+        return converted
+
+    alpha, imaginary = scalar("alpha", 1.0), scalar("alphai", 0.0)
     request = {
-        "beta": value("beta", float, 0.0) or value("betai", float, 0.0),
+        "beta": scalar("beta", 0.0) or scalar("betai", 0.0),
         "alpha": f"{alpha}+{imaginary}i" if imaginary else alpha,
         "c_equals_d": value("c_equal_d", bool, False),
         "bias": value("bias_vector", bool, False),
@@ -641,6 +832,8 @@ def request_of(command, size, layout, header=None):
         "batch": value("batch_count", int, 1),
         "workspace_bytes": value("workspace", int) if "workspace" in found else None,
     }
+    if (request["workspace_bytes"] or 0) < 0:
+        problems.append(f"--workspace {found['workspace']}: the client reads an unsigned size")
     device = value("device_scalar_alpha", bool, False)
     vector = value("scaleAlpha_vector", bool, False)
     if device and vector:
@@ -652,6 +845,14 @@ def request_of(command, size, layout, header=None):
         d_type = char(header["DestDataType"])
         kind = names.get(d_type, d_type)
     request["bias_type"] = kind
+    if request["bias"] and request["bias_source"] in ("a", "b"):
+        # clients/bench/src/client.cpp refuses such a bias without a bias stride, and
+        # testing_matmul.hpp requests the A or B source only in gradient mode.
+        problems.append(
+            f"a bias from source {request['bias_source']} needs the client's gradient mode "
+            f"and a bias stride of at least {'M' if request['bias_source'] == 'a' else 'N'}: "
+            "no document states that recipe, and this check does not read it"
+        )
     name, known = value("activation_type", str, "none"), bench_activations()
     request["activation"] = (known.get(name) or {}).get("activation") or "none"
     if name != "none" and name not in known:
@@ -671,15 +872,11 @@ def request_of(command, size, layout, header=None):
         request[f"stride_{operand}"] = (
             stride if keep and stride is not None else max(stride or 0, lead * columns)
         )
-    scales = {}
     for side in "ABCD":
         code = value(f"scale{side}", int, 0)
-        scales[side] = _codes(f"scale{side}").get(code)
-        if scales[side] not in ("none", "scalar", "vector"):
+        request[f"scale_{side.lower()}"] = _codes(f"scale{side}").get(code)
+        if request[f"scale_{side.lower()}"] not in ("none", "scalar", "vector"):
             problems.append(f"--scale{side} {code} is not scalar or vector scaling")
-    both = {scales["A"], scales["B"]}
-    request["scale_ab"] = "vector" if "vector" in both else "scalar" if "scalar" in both else "none"
-    request["scale_cd"] = "scalar" if "scalar" in (scales["C"], scales["D"]) else "none"
     return {field: request[field] for field in FIELDS}, problems
 
 
@@ -750,13 +947,13 @@ def header_refuses(request, header):
             says("StridedBatched", True),
         )
     wanted = str(header.get("UseScaleAB") or "").lower()
-    if request["scale_ab"] != "none" and request["scale_ab"] != wanted:
+    for kind in sorted({request["scale_a"], request["scale_b"]} - {"none", wanted}):
         return (
             f"the header has UseScaleAB {header.get('UseScaleAB') or ''!r}: UseScaleAB refuses "
-            f"{request['scale_ab']} scaling",
+            f"{kind} scaling",
             says("UseScaleAB", ""),
         )
-    if request["scale_cd"] != "none" and not header.get("UseScaleCD"):
+    if {request["scale_c"], request["scale_d"]} != {"none"} and not header.get("UseScaleCD"):
         return "the header has UseScaleCD false: UseScaleCD refuses C/D scaling", says(
             "UseScaleCD", False
         )
@@ -925,7 +1122,7 @@ def _fixed():
         Condition(
             f"scale_ab_{kind}",
             "scaling",
-            (("scale_ab", kind),),
+            (("scale_a", kind), ("scale_b", kind)),
             ("scaleA", "scaleB"),
             meaning=f"{kind} scaling of A and B",
         )
@@ -935,7 +1132,7 @@ def _fixed():
         Condition(
             "scale_cd",
             "scaling",
-            (("scale_cd", "scalar"),),
+            (("scale_c", "scalar"), ("scale_d", "scalar")),
             ("scaleC", "scaleD"),
             meaning="scalar scaling of C and D",
         ),
@@ -1170,8 +1367,11 @@ def methodology_gaps(condition, entry, command):
     if not isinstance(entry, dict):
         return [f"no conditions entry {key}"]
     gaps = []
-    if "{condition}" not in command:
+    placed = command.split().count(PLACE)
+    if not placed:
         gaps.append("the timing command has no {condition} placeholder")
+    elif placed > 1:
+        gaps.append(f"the timing command holds {{condition}} {placed} times: once places it")
     parameters = entry.get("parameters") or {}
     for name in condition.parameters:
         value = parameters.get(name)
@@ -1180,13 +1380,28 @@ def methodology_gaps(condition, entry, command):
     return gaps
 
 
-def check_case(condition, command, size, layout, header):
+def restatable(condition):
+    """The options a condition's arguments may state again after the timing command: its own,
+    without the batch count, which is the case's and the timing command's to state."""
+    own = set(condition.options) | ({"bias_source"} if condition.reads == "bias" else set())
+    return frozenset(own - {"batch_count"})
+
+
+def check_case(condition, command, size, layout, header, arguments=None):
     """``(request, problems)`` of one rendered case: the request it makes the client issue,
     and why that request is not the condition and nothing else.
 
-    ``condition`` None is a base case: the request must be the library's base request.
+    ``condition`` None is a base case: the request must be the library's base request. For a
+    condition, ``command`` holds the word ``PLACE`` where its rendered ``arguments`` go.
     """
-    request, problems = request_of(command, size, layout, header)
+    request, problems = request_of(
+        command,
+        size,
+        layout,
+        header,
+        arguments if condition else None,
+        restatable(condition) if condition else (),
+    )
     base = library_base(header, size, layout)
     if request["batch"] != base["batch"]:
         problems.append(

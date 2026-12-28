@@ -18,12 +18,15 @@ HEADER = dict(
     oracle.EPILOGUE,
     UseBeta=True,
     Batched=True,
+    ComputeDataType=0,
     ActivationComputeDataType=0,
     DestDataType=4,
     BiasDataTypeList=[0, 4],
     BiasSrc="D",
 )
-PLAIN_HEADER = dict(UseBeta=True, Batched=True, UseBias=0, Activation=False, UseScaleAlphaVec=0)
+PLAIN_HEADER = dict(
+    UseBeta=True, Batched=True, ComputeDataType=0, UseBias=0, Activation=False, UseScaleAlphaVec=0
+)
 # Typed keys (A, B, D, compute) of the labels the tests use; any other label is fp32.
 KEYS = {"f8->b8/f32": ["F8", "F8", "B8", "S"]}
 

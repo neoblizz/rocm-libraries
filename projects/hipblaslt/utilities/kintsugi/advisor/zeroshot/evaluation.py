@@ -462,21 +462,47 @@ def _planned_conditions(
             gaps.append(text)
 
     def render(key, entry, pair, size, placed):
-        """``{side: (command, per-case values)}`` of one case under a condition: the base
-        command of each side with the condition's arguments at ``{condition}``."""
+        """``{side: (command, per-case values, command without the arguments, arguments)}``
+        of one case under a condition: the base command of each side with the condition's
+        arguments at ``{condition}``, and the two apart for the check of what each states."""
         found = {}
         for side in SIDES:
             rendered, per_case = rendering.case(*pair, size, side)
             values = _values(*pair, size, side, **rendered)
             try:
-                values["condition"] = _render(entry["arguments"], {**values, **placed})
+                arguments = _render(entry["arguments"], {**values, **placed})
             except KeyError as error:
                 raise EvaluationError(
                     f"condition {key}: placeholder {error} has no value for this condition"
                 ) from None
             what = f"the timing command of {pair[0]} {pair[1]} under {key}"
-            found[side] = (_command(what, steps["timing"], values, capture), per_case)
+            command = _command(what, steps["timing"], dict(values, condition=arguments), capture)
+            bare = _render(template, dict(values, condition=conditions_module.PLACE))
+            found[side] = (command, per_case, bare, arguments)
         return found
+
+    def checked(condition, commands, size, pair, header):
+        """``(request, problems)`` of one case: each side's command is checked, and the two
+        must make the client issue one request."""
+        requests, problems = {}, []
+        for side in SIDES:
+            _, _, bare, arguments = commands[side]
+            requests[side], found = conditions_module.check_case(
+                condition, bare, size, pair[1], header, arguments
+            )
+            problems += [
+                problem if side == SIDES[0] else f"{side} side: {problem}"
+                for problem in found
+                if problem not in problems
+            ]
+        differing = sorted(
+            field
+            for field, value in requests[SIDES[0]].items()
+            if requests[SIDES[1]][field] != value
+        )
+        if differing:
+            problems.append(f"the two sides state different requests ({', '.join(differing)})")
+        return requests[SIDES[0]], problems
 
     for row in catalog["libraries"]:
         if not row["covered"]:
@@ -485,7 +511,7 @@ def _planned_conditions(
         header = libraries[pair][0]
         transposed = {f"Transpose{side}": op != "N" for side, op in zip("AB", pair[1])}
         for entry in base:
-            if (entry["type"], entry["layout"]) == pair and entry["side"] == SIDES[0]:
+            if (entry["type"], entry["layout"]) == pair:  # both sides: each runs its own
                 _, problems = conditions_module.check_case(
                     None, entry["options"], _case_fields(entry)[2], pair[1], header
                 )
@@ -516,10 +542,7 @@ def _planned_conditions(
                     placed = conditions_module.case_values(condition, size, pair[1], parameters)
                     size = dict(size, batch=size.get("batch", 1))
                     commands = render(key, entries[key], pair, size, placed)
-                    # The sides differ in their library directory only: one request.
-                    request, why = conditions_module.check_case(
-                        condition, commands[SIDES[0]][0], size, pair[1], header
-                    )
+                    request, why = checked(condition, commands, size, pair, header)
                     if why:
                         break
                     cases.append((size, commands, request))

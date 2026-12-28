@@ -185,7 +185,7 @@ def test_the_default_is_complete_and_says_where_every_entry_comes_from():
     stated = document["conditions"]
     assert all(len(entry["source"]) > 40 for entry in {**steps, **settings, **stated}.values())
     identity = methodology.default_identity()
-    assert identity["version"] == 2 and identity["sha256"] == methodology.canonical(document)
+    assert identity["version"] == 3 and identity["sha256"] == methodology.canonical(document)
 
 
 def test_the_default_is_one_copy_without_an_architecture_or_a_dataset():
@@ -677,6 +677,12 @@ def test_the_capture_decides_the_options_a_command_may_emit():
     methodology.check(added["document"])  # nothing to check it against
     with pytest.raises(methodology.EvaluationError, match="flags absent .*'--unexpected'"):
         methodology.check(added["document"], BENCH_HELP)
+    # A negative number is a value, with an exponent in either case and with its sign.
+    for number in ("-1", "-.5", "-1e-3", "-1E+2"):
+        signed = methodology.resolve(
+            methodology.select(overrides=_timing("--alpha 1", f"--alpha {number}"))
+        )
+        assert methodology.check(signed["document"], BENCH_HELP)[2] == validated
     # The capture says which options take a value.
     for patch, words in (
         (_timing("--print_kernel_info", "--print_kernel_info 1"), "takes no value .1."),
@@ -1151,7 +1157,7 @@ def test_a_plan_whose_methodology_record_was_edited_is_never_read(tmp_path, monk
     shipped["settings"]["rotating_buffer"]["value"] = 1024
     monkeypatch.setattr(methodology, "_default_text", lambda: json.dumps(shipped))
     with pytest.raises(
-        evaluation.EvaluationError, match="issued under default methodology version 2"
+        evaluation.EvaluationError, match="issued under default methodology version 3"
     ):
         evaluation.check_plan(out, evaluation._verified(out)[1])
 
