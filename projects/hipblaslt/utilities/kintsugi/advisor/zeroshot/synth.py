@@ -45,6 +45,7 @@ from .. import library as advisor_library
 from .. import models
 from . import always_on as always_on_module
 from . import coverage
+from . import launch as launch_module
 from . import oracle as oracle_module
 from . import select as selection
 from . import shapes as shape_module
@@ -77,31 +78,32 @@ DEFAULT_TARGETS = {"worst": 0.05, "p95": 0.03, "flat": 1e-3, "hole_rounds": 4}
 # Seed offset of the final test sample: far from held-out (7919), validation (31337) and the
 # adversarial samples (104729 + training size count).
 FINAL_TEST_SEED = 1000003
+MODE_PROBE = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
 
 
-def split_sizes(seed):
-    """The four size splits of a search seed, disjoint after integer rounding.
+def split_sizes(seed, domain, excluded=None):
+    """The four size splits of a search seed in a sampling domain, disjoint after rounding.
 
     ``train`` chooses the kernels; ``heldout`` stops the rounds and is never trained on;
     ``validation`` chooses a MAC library's band count; ``final_test`` is evaluated once on the
-    final set, never used for selection, stopping or hole feedback. The one builder: synthesis
-    and the challenge set's exclusion both call it.
+    final set, never used for selection, stopping or hole feedback. ``excluded`` receives the
+    boundary strata the domain cannot hold, with the reason. Synthesis records the result, and
+    the challenge set excludes the recorded sizes.
     """
     train = shape_module.dedupe(
-        shape_module.sobol(512, seed) + shape_module.boundary_strata(seed, 32)
+        shape_module.sobol(512, seed, domain)
+        + shape_module.boundary_strata(seed, 32, domain, excluded=excluded)
     )
-    heldout = shape_module.exclude(
-        shape_module.dedupe(shape_module.sobol(1024, seed + 7919, stratum="heldout")), train
-    )
-    validation = shape_module.exclude(
-        shape_module.dedupe(shape_module.sobol(512, seed + 31337, stratum="validation")),
-        train + heldout,
-    )
-    final_test = shape_module.exclude(
-        shape_module.dedupe(shape_module.sobol(1024, seed + FINAL_TEST_SEED, stratum="final_test")),
-        train + heldout + validation,
-    )
-    return {"train": train, "heldout": heldout, "validation": validation, "final_test": final_test}
+    splits = {"train": train}
+    for name, count, offset in (
+        ("heldout", 1024, 7919),
+        ("validation", 512, 31337),
+        ("final_test", 1024, FINAL_TEST_SEED),
+    ):
+        sample = shape_module.sobol(count, seed + offset, domain, stratum=name)
+        reserved = [shape for split in splits.values() for shape in split]
+        splits[name] = shape_module.exclude(sample, reserved)
+    return splits
 
 
 # --- genomes ---------------------------------------------------------------------------------
@@ -295,6 +297,10 @@ def mutate(genome, mode, rng, frozen=()):
 class Synthesis:
     """The state of one (arch, type, layout) synthesis."""
 
+    # Admitted (kernel, training size) pairs the host can also launch. None: all of them.
+    can = None
+    _last_launchable = None
+
     def __init__(
         self,
         arch,
@@ -306,7 +312,10 @@ class Synthesis:
         targets=None,
         pins=None,
         epilogue=True,
+        observed=None,
     ):
+        # Every size given to the scorer, in order: what the challenge must never reuse.
+        self.observed = {} if observed is None else observed
         self.arch, self.label, self.layout = arch, label, layout
         self.pins = dict(pins or {})  # always-on parameters set on every candidate
         self.seed = seed
@@ -378,6 +387,11 @@ class Synthesis:
         self.index = {}  # digest -> row
         self.refused = 0
         self.refusals = {}
+        profile = getattr(self.scorer, "profile", None)
+        if profile is None:
+            profile = self.scorer.native.hardware_profile(arch)
+        self.domain = shape_module.domain(arch, self.types, profile=profile)
+        self.launch = launch_module.record(arch, self.scorer)
         self.train, self.heldout, self.validation, self.final_test = [], [], [], []
         self.last_unserved = self.last_missing_scores = 0
         self.last_unscored = np.zeros(0, dtype=bool)
@@ -385,6 +399,7 @@ class Synthesis:
         self._fallback_local = []
         self.lat = np.zeros((0, 0))
         self.adm = np.zeros((0, 0), dtype=bool)
+        self.can = np.zeros((0, 0), dtype=bool)
         self.util = np.zeros((0, 0))
 
     def _probe(self, oracle, shapes):
@@ -414,20 +429,17 @@ class Synthesis:
         return peak / (self.device.hbm_gbps * 1e9)
 
     def _annotate(self, shapes):
-        bytes_a = models.TYPE_BYTES.get(self.types.a, 2)
-        bytes_b = models.TYPE_BYTES.get(self.types.b, 2)
-        bytes_d = models.TYPE_BYTES.get(self.types.d, 2)
         ridge = self.ridge()
         for shape in shapes:
-            m, n, k = shape["m"], shape["n"], shape["k"]
-            shape["bytes"] = m * k * bytes_a + k * n * bytes_b + m * n * bytes_d
-            shape["cus"] = self.device.compute_units
+            shape["bytes"] = shape_module.operand_bytes(shape, self.domain)
+            shape["cus"] = self.domain["compute_units"]
             shape["regime"] = shape_module.regime(shape, ridge)
             shape["ideal_us"] = models.ideal_us(shape, self.types, self.device)
         return shapes
 
     def make_sizes(self):
-        splits = split_sizes(self.seed)
+        self.excluded_strata = {}
+        splits = split_sizes(self.seed, self.domain, self.excluded_strata)
         self.train = self._annotate(splits["train"])
         self.heldout = self._annotate(splits["heldout"])
         self.validation = self._annotate(splits["validation"])
@@ -439,17 +451,22 @@ class Synthesis:
         return {**certificate.state, "CUCount": None, "SolutionIndex": 0}
 
     def _utility(self, certificates, shapes):
-        """(latency, admitted, utility): utility is ideal/latency (0 where not usable)."""
+        """(latency, admitted, utility): utility is ideal/latency (0 where not usable).
+
+        ``admitted``: the runtime may select the kernel there. The pairs the host can also
+        launch (``launch.apply``) are kept for ``_launchable``; the others have utility 0.
+        """
         solutions = [self._stored(item) for item in certificates]
-        admitted = admits(solutions, shape_module.to_problems(shapes), self.logic_type)
+        problems = shape_module.to_problems(shapes)
+        self.observed.update(dict.fromkeys(map(shape_module.key, problems)))
+        admitted = admits(solutions, problems, self.logic_type)
+        admitted, launchable = launch_module.apply(admitted, solutions, problems, self.launch)
         if self.mode == "mi":
             # A placeholder cost for an instruction the profile does not know is no score.
-            latency, reasons = self.scorer.matrix(
-                solutions, shape_module.to_problems(shapes), require_known=True
-            )
+            latency, reasons = self.scorer.matrix(solutions, problems, require_known=True)
             model = latency
         else:
-            latency, reasons = self.scorer.matrix(solutions, shape_module.to_problems(shapes))
+            latency, reasons = self.scorer.matrix(solutions, problems)
             model = np.full(latency.shape, np.inf)
             for row, solution in enumerate(solutions):
                 # The execution policy, not the legacy StreamK key, says whether it is Stream-K.
@@ -463,8 +480,14 @@ class Synthesis:
         for why, count in reasons.items():
             self.refusals[f"origami: {why}"] = self.refusals.get(f"origami: {why}", 0) + count
         ideal = np.array([shape["ideal_us"] for shape in shapes])
-        utility = np.where(admitted & np.isfinite(model), ideal[None, :] / model, 0.0)
+        utility = np.where(launchable & np.isfinite(model), ideal[None, :] / model, 0.0)
+        self._last_launchable = launchable
         return latency, admitted, utility
+
+    def _launchable(self, admitted):
+        """The pairs of the ``_utility`` call just made that the host can launch."""
+        found, self._last_launchable = self._last_launchable, None
+        return admitted if found is None else found
 
     def vector_rate(self, solution):
         """The fraction of the vector FMA peak a MAC kernel can issue: LDS operand bound."""
@@ -520,9 +543,11 @@ class Synthesis:
             new.append(certificate)
         if new:
             latency, admitted, utility = self._utility(new, self.train)
+            launchable = self._launchable(admitted)
             self.kernels += new
             self.lat = np.vstack([self.lat, latency]) if self.lat.size else latency
             self.adm = np.vstack([self.adm, admitted]) if self.adm.size else admitted
+            self.can = np.vstack([self.can, launchable]) if self.can.size else launchable
             self.util = np.vstack([self.util, utility]) if self.util.size else utility
         return sorted(set(rows))
 
@@ -533,9 +558,11 @@ class Synthesis:
             self.train += shapes
             return
         latency, admitted, utility = self._utility(self.kernels, shapes)
+        launchable = self._launchable(admitted)
         self.train += shapes
         self.lat = np.hstack([self.lat, latency])
         self.adm = np.hstack([self.adm, admitted])
+        self.can = np.hstack([self.can, launchable])
         self.util = np.hstack([self.util, utility])
 
     # --- seeding ---------------------------------------------------------------------------
@@ -556,10 +583,8 @@ class Synthesis:
             if not certificate.legal:
                 tried.append(f"{instruction}: {str(certificate.reasons[:1])[:160]}")
                 continue
-            result = self.scorer.probe(
-                runtime_fields(self._stored(certificate)),
-                {"m": 1024, "n": 1024, "k": 1024, "batch": 1},
-            )
+            self.observed[shape_module.key(MODE_PROBE)] = None
+            result = self.scorer.probe(runtime_fields(self._stored(certificate)), dict(MODE_PROBE))
             if result["status"] == "ok" and result.get("mi_known"):
                 self.mode, self.instruction = "mi", instruction
                 return {"mode": "mi", "matrix_instruction": instruction, "refused": tried}
@@ -687,14 +712,15 @@ class Synthesis:
         mask = servable
         summary = selection.stats(f[mask], [r for r, s in zip(regimes, mask) if s])
         unservable = [
-            {key: self.train[x][key] for key in ("m", "n", "k", "stratum")}
+            {key: self.train[x][key] for key in (*shape_module.AXES, "stratum")}
             for x in np.where(~servable)[0][:12]
         ]
         summary["unservable_sizes"] = int((~servable).sum())
         summary["unservable_examples"] = unservable
-        # Unservable sizes apart: admitted by a frontier kernel without a model score, or
-        # admitted by none.
-        unscored = self.adm[frontier].any(axis=0) & ~servable
+        # Unservable sizes apart: a frontier kernel could launch there but has no model score,
+        # or none could.
+        launchable = self.adm if self.can is None else self.can
+        unscored = launchable[frontier].any(axis=0) & ~servable
         summary["missing_scores"] = int(unscored.sum())
         summary["unadmitted_sizes"] = int((~servable & ~unscored).sum())
         return {
@@ -1001,8 +1027,9 @@ class Synthesis:
         """Regret of the chosen set at ``shapes`` against the frontier's best there."""
         certificates = [self.kernels[k] for k in frontier]
         latency, admitted, utility = self._utility(certificates, shapes)
+        launchable = self._launchable(admitted)
         best = utility.max(axis=0)
-        frontier_admits = admitted.any(axis=0)
+        frontier_admits = launchable.any(axis=0)
         position = {k: i for i, k in enumerate(frontier)}
         local = [position[k] for k in chosen_rows]
         # The kernel the runtime dispatches from the set (its order and the size predicates),
@@ -1022,6 +1049,9 @@ class Synthesis:
             occupancy=occupancy,
             cus=self.scorer.compute_units,
         )
+        # A selected kernel whose launch the host refuses serves nothing.
+        refused = ~launchable[np.maximum(picks, 0), np.arange(len(shapes))]
+        picks = np.where(refused, -1, picks)
         got = np.array([utility[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
         servable = best > 0
         self.last_member_best = utility[local].max(axis=0) if local else np.zeros(len(shapes))
@@ -1044,38 +1074,14 @@ class Synthesis:
         admits it without a model score); ``unservable_holes`` lists both in sample order.
         """
         reserved = self.heldout + self.validation + self.final_test
-        dense = self._annotate(
-            shape_module.exclude(
-                shape_module.dedupe(
-                    shape_module.sobol(
-                        count, self.seed + 104729 + len(self.train), stratum="adversarial"
-                    )
-                ),
-                reserved,
-            )
+        sample = shape_module.sobol(
+            count, self.seed + 104729 + len(self.train), self.domain, stratum="adversarial"
         )
+        dense = self._annotate(shape_module.exclude(sample, reserved))
         regret, servable, _, _ = self.regret_on(dense, chosen_rows, frontier)
         unserved, unscored = self.last_unserved, self.last_unscored
         order = [i for i in np.argsort(-np.nan_to_num(regret, nan=-1)) if servable[i]][:refine_top]
-        local = []
-        for i in order:
-            base = dense[i]
-            for scale in (0.5, 0.2, 0.05):
-                for axis in ("m", "n", "k"):
-                    for sign in (-1, 1):
-                        shape = dict(base)
-                        hi = shape_module.BOX[axis][1]
-                        shape[axis] = int(
-                            min(hi, max(1, round(base[axis] * math.exp(sign * scale))))
-                        )
-                        shape["stratum"] = "adversarial-refine"
-                        local.append(shape)
-            for delta in (-1, 1):
-                for axis in ("m", "n", "k"):
-                    shape = dict(base)
-                    shape[axis] = int(min(shape_module.BOX[axis][1], max(1, base[axis] + delta)))
-                    shape["stratum"] = "adversarial-refine"
-                    local.append(shape)
+        local = [s for i in order for s in shape_module.refinements(dense[i], self.domain)]
         # One sample: refinements that repeat a dense size or a reserved size are dropped.
         local = self._annotate(shape_module.exclude(shape_module.dedupe(local), dense + reserved))
         regret2, servable2, _, _ = (
@@ -1117,6 +1123,7 @@ class Synthesis:
             "unserved": unserved,
             "missing_scores": self.last_missing_scores,
             "searched": len(shapes),
+            "sizes": [shape_module.key(s) for s in shapes],
             "worst": worst,
             "holes": holes,
             "uncovered": len(uncovered),
@@ -1212,7 +1219,54 @@ def synthesize(
     ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
     ``post_selection`` the type is synthesized without the epilogue and the patterns are
     attached to the selected kernels before the library is written.
+
+    An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge.
     """
+    observed = {}
+    try:
+        return _synthesize(
+            arch,
+            label,
+            layout,
+            out_dir,
+            observed,
+            progress,
+            targets,
+            seed,
+            generations,
+            offspring,
+            taken_uids,
+            always_on,
+        )
+    except Exception as error:
+        sizes = {"axes": list(shape_module.AXES), "observed": [list(size) for size in observed]}
+        error.partial_record = {"sizes": sizes}
+        raise
+
+
+def _probes(observed, record):
+    """Sizes the scorer saw outside the recorded splits and rounds, such as the mode probe."""
+    listed = {tuple(size) for rows in record["sizes"]["splits"].values() for size in rows}
+    for step in record.get("rounds") or []:
+        listed.update(map(tuple, step["adversarial_sizes"]))
+        listed.update(shape_module.key(size) for size in step["feedback_sizes"])
+    return [list(size) for size in observed if size not in listed]
+
+
+def _synthesize(
+    arch,
+    label,
+    layout,
+    out_dir,
+    observed,
+    progress,
+    targets,
+    seed,
+    generations,
+    offspring,
+    taken_uids,
+    always_on,
+):
     started = time.monotonic()
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
     settings = always_on_module.parse(always_on)
@@ -1225,6 +1279,7 @@ def synthesize(
         targets=targets,
         pins=settings.in_process,
         epilogue=not settings.post_selection,
+        observed=observed,
     )
     record = {
         "schema": SCHEMA,
@@ -1244,9 +1299,17 @@ def synthesize(
     record["seeding"] = synth.choose_mode()
     synth.make_sizes()
     record["sizes"] = {
+        **synth.domain,
+        "axes": list(shape_module.AXES),
+        "splits": {
+            name: [shape_module.key(s) for s in getattr(synth, name)]
+            for name in ("train", "heldout", "validation", "final_test")
+        },
         "train": len(synth.train),
         "heldout": len(synth.heldout),
+        "validation": len(synth.validation),
         "final_test": len(synth.final_test),
+        "excluded_strata": synth.excluded_strata,
         "strata": {
             name: sum(1 for s in synth.train if s["stratum"] == name)
             for name in sorted({s["stratum"] for s in synth.train})
@@ -1255,7 +1318,6 @@ def synthesize(
             name: sum(1 for s in synth.train if s["regime"] == name)
             for name in sorted({s["regime"] for s in synth.train})
         },
-        "box": shape_module.BOX,
         "ridge_flop_per_byte": synth.ridge(),
     }
     if synth.mode == "mac":
@@ -1283,6 +1345,8 @@ def synthesize(
             + (f" with the always-on pins {pinned}" if pinned else ""),
             refusals=synth.refusals,
         )
+        record["sizes"]["probes"] = _probes(observed, record)
+        record["host_launch"] = synth.launch
         return record
     say(f"{len(synth.kernels)} legal seeds; MAP-Elites {generations} x {offspring}")
     archive, history = synth.map_elites(generations, offspring)
@@ -1353,11 +1417,13 @@ def synthesize(
                 # and a failed certificate while any remain
                 "heldout_uncovered": len(uncovered),
                 "heldout_uncovered_examples": [
-                    {k: s[k] for k in ("m", "n", "k", "regime")} for s in uncovered[:8]
+                    {k: s[k] for k in (*shape_module.AXES, "regime")} for s in uncovered[:8]
                 ],
                 "train_uncovered": train_split["unadmitted_sizes"],
                 "adversarial_uncovered": hunt["uncovered"],
                 "adversarial_searched": hunt["searched"],
+                "adversarial_sizes": hunt["sizes"],
+                "feedback_sizes": [],
                 "adversarial_worst_regret": hunt["worst"],
                 "holes_above_target": len(hunt["holes"]),
                 "holes": dict(hunt["hole_counts"]),
@@ -1365,15 +1431,15 @@ def synthesize(
                 "missing_scores": missing_scores,
                 "missing_scores_by_split": missing_by_split,
                 "worst_holes": [
-                    {k: h[k] for k in ("m", "n", "k", "regret", "regime", "stratum")}
+                    {k: h[k] for k in (*shape_module.AXES, "regret", "regime", "stratum")}
                     for h in hunt["holes"][:8]
                 ],
                 "uncovered_holes": [
-                    {k: h[k] for k in ("m", "n", "k", "regime", "stratum")}
+                    {k: h[k] for k in (*shape_module.AXES, "regime", "stratum")}
                     for h in hunt["uncovered_holes"][:8]
                 ],
                 "unscored_holes": [
-                    {k: h[k] for k in ("m", "n", "k", "regime", "stratum")}
+                    {k: h[k] for k in (*shape_module.AXES, "regime", "stratum")}
                     for h in hunt["unscored_holes"][:8]
                 ],
             }
@@ -1419,8 +1485,7 @@ def synthesize(
         )
         holes = holes[: 32 + covered_slots]
         rounds[-1]["feedback_sizes"] = [
-            {k: h[k] for k in ("m", "n", "k", "regime", "stratum")} | {"regret": h["regret"]}
-            for h in holes
+            {k: h[k] for k in (*shape_module.AXES, "regime", "stratum", "regret")} for h in holes
         ]
         before = len(synth.kernels)
         synth.add_sizes(holes)
@@ -1444,6 +1509,7 @@ def synthesize(
         frontier = sorted(set(new_frontier) | set(frontier))
         choice = synth.choose(frontier)
     record["rounds"] = rounds
+    record["sizes"]["feedback"] = len(synth.train) - record["sizes"]["train"]
     rows = choice["rows"]
     # The one evaluation of the untouched test sample, after selection has stopped.
     final_test = synth.evaluate_final_test(rows, frontier)
@@ -1525,8 +1591,16 @@ def synthesize(
     reasons = list(final.get("certificate_reasons", []))
     if not final_test["passes"]:
         reasons.append("final_test: " + "; ".join(final_test["reasons"]))
+    record["sizes"]["probes"] = _probes(observed, record)
+    record["host_launch"] = synth.launch
+    unresolved = launch_module.unresolved_reason(synth.launch)
+    if unresolved:
+        reasons.append(unresolved)
     record["certificate"] = {
-        "passes": final.get("stop") == "certificate passes" and final_test["passes"],
+        "domain": synth.domain,
+        "passes": final.get("stop") == "certificate passes"
+        and final_test["passes"]
+        and not unresolved,
         "reasons": reasons,
         "stop": final.get("stop"),
         "regret_of": "the kernel the runtime dispatches (runtime-parity Origami order)",
