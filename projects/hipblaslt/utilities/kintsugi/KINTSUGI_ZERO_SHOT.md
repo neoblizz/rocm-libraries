@@ -356,8 +356,49 @@ solutions, check file digests or look at regret.
   admitted only by a library whose `BiasDataTypeList` holds the request's bias types.
 
 The report lists what is missing (`incomplete`, `variants.unserved`) and counts the forms per status and
-class (`variants.counts`, `variants.classes`). A job builds base types only, so today no architecture is
-complete: each has forms it supports and no library for.
+class (`variants.counts`, `variants.classes`). A job without `variants` builds base types only and is
+not complete: each architecture has forms it supports.
+
+**Building forms** (`build_all(variants=…)`, CLI `--variant`, MCP `kintsugi_build_library {variants}`).
+A form's label is a label: `synthesize(arch, "f16->f16/f32+OutputAmaxD", layout, …)` runs the same path
+as a base type.
+
+- **Generation.** `oracle.problem_type` adds the form's fields, with what TensileLite and the API imply
+  beside them (`axes.complete`: the MAC type and HPA of a converted operand, the activation an aux
+  output needs, the bias a bias gradient needs). The default epilogue is added only where it leaves the
+  form's equality classes alone (`axes.epilogue`): an activation would turn a bias gradient into an
+  activation gradient.
+- **Kernel needs.** The keys' pins (`GlobalSplitU=1` and no Stream-K for `OutputAmaxD`, `OutputPeerD`
+  and fused A2A; `DirectToVgprA/B` for a swizzled operand) are set on every candidate and probe like
+  always-on pins, frozen in the search and checked on every selected kernel. An always-on pin that
+  contradicts them fails that library, and so does a form the API cannot request in that layout.
+- **Scoring, loader, freeze.** Unchanged: Origami or the roofline scores the kernels of the form's
+  problem type; the loader check and `logic --check-all` read the written file; the freeze hashes it.
+- **Selection.** `variants` is `"all"` or a list of class names (`scale`, `conversion`, `swizzle`,
+  `amax`, `grouped`, `aux`, `gradient`, …) and form names (`UseScaleAB=Scalar`). An unknown name is
+  refused before anything is written. The selection is recorded in `scope.variants`.
+- **Plan** (`coverage.plan_forms`). The forms are probed first. Each selected form with a kernel gets
+  a library unless the type's own library with the default epilogue, or a form already planned, admits
+  it: a library scaled in A/B and C/D also serves each alone. Synthesis can drop the default epilogue,
+  so the job plans **again after synthesis**, against the headers of its accepted libraries, and
+  builds what none of them admits. `coverage.forms.served_by` records the forms left to another
+  library.
+- **Workers.** The job hands each form's worker the fields and the kernel parameters the probe
+  assembled with (`coverage.task_form`, `axes.adopt`), so a worker resolves no label and needs no
+  registered owner.
+- **Gate.** Every selected form with a kernel, of a type in scope, needs an accepted library that
+  admits it (`forms.required`, `covered`, `uncovered`); a name no type in scope supports fails the job
+  (`requested form not supported …`). A selected form without a probe verdict, or with a verdict
+  without a reason, fails it too (`forms.missing`, `forms.unreasoned`); an unresolved one is counted
+  (`forms.unresolved`). A form's library passes the header check only under its own label.
+- **Timing.** `forms.libraries` lists each library that serves a form with what it serves. These
+  libraries join `coverage.covered`, so the evaluation plan times them like the base ones, with the
+  form's label as the type.
+- **What a request can name.** `coverage.capabilities()` says that forms are built and lists the
+  classes with their keys; `coverage.buildable(arch, types)` lists, per class, each form with a kernel
+  on the target (the fields its name sets, and per type the layouts it assembles in and the full
+  fields there) and the ones without, with the reason. `kintsugi_build_library` refuses `variants`
+  on a server that is not library-free.
 
 **CLI:**
 
@@ -1883,7 +1924,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | Coverage gate | **Code** + **MCP tool** | Every ProblemType key of the header, read as TensileLite reads it (§3.1); an attached always-on field passes only if its pattern was requested and the target's evidence carries that value for the library's types (8.1). A failing gate makes the job incomplete |
 | ProblemType key classification | **Code** (`axes.py`) + tests | An unclassified key stops the gate; evidence is checked against the sources by tests |
 | **Epilogue/prologue fusions** | **Code** probes the default epilogue before search, per (type, layout), all-or-nothing; no costing. Optional always-on `post_selection` replaces it with a **post-selection step** (8.1) | Fusions as request fields are refused with a pointer to `always_on` |
-| Forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient, …) | Build gate, CLI `--variants`, `kintsugi_type_coverage {variants: true}` | Probed per layout and counted per class; `architecture_complete` needs a library for each supported form. The job stores the rows in `coverage-forms.json` and their sha256 in its gate. Not built: a job builds base types only |
+| Forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient, …) | **Code**: probes, plan, synthesis and gate; `build_all(variants=)`, driver `--variant`, `kintsugi_build_library {variants}`, `kintsugi_type_coverage {variants: true}` | Probed per layout and counted per class; built when the job names them; `architecture_complete` needs a library for each supported form. The job stores the rows in `coverage-forms.json` and their sha256 in its gate |
 | Freeze (hashes, `FROZEN`, read-only) | **Code**, the build's last step; `kintsugi_freeze_check`, `freeze verify` | Each published file is first reconciled with its worker's record, audit and validated sha256 (§3.11), so the freeze cannot seal bytes that were not validated or a kernel list that is not the file's. The gate's form rows (`coverage-forms.json`) are frozen with the records. Read-only modes are not tamper-proof; the hashes are what verify |
 | Challenge set (fresh per freeze) | **MCP** `kintsugi_challenge_sizes` | Seeded by the freeze; published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws are made inside the caps and exclude every size a search of the job gave its scorer, read from the frozen records (splits, probes, adversarial samples, feedback, and the sizes a failed search had scored); residual holes are a separate diagnostic sample. A library without a size history in the freeze, or caps that leave a library without a fresh case, refuse the draw |
 | Evaluation plan (timing cases with identical options on both sides, UID capture, library-load proof; timing cases under each planned run-time condition; request assumptions) | **MCP** `kintsugi_evaluation_plan` from a supplied methodology | The request each rendered command states is derived from it; a condition the methodology does not state, or a base case that is not the client's default request, makes the plan diagnostic (§3.11). No bench flag is built in, and no correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, initialization, library and every execution setting), setting values are type-checked, and rendered commands must tell cases apart. Flags are validated only against a supplied `--help` capture that holds every flag. Published once (exclusive create); `plan_sha256` is the receipt |
@@ -1943,9 +1984,11 @@ and `UseScaleCD`; `"shipped"` means all of them.
 - The file name and header follow the attached ProblemType. Kernel records use the re-derived
   certificates, keeping the searched one as `search_certificate_sha256`; `epilogue` reflects the
   attachment.
-- **Scaling:** attaching `UseScaleAB`/`UseScaleCD` adds scaling support to the base type's library; the
-  scaled variant (`scale_ab`) is still not served. The coverage gate accepts such a header only if the
-  job requested the pattern and the target's evidence sets exactly that value.
+- **Scaling:** attaching `UseScaleAB`/`UseScaleCD` adds scaling support to the base type's library.
+  The scaled variant itself is a form with a library of its own, built when the job names it in
+  `variants` (§3.1); the `scale_ab` request field alone does not select it. The coverage gate accepts
+  an attached header only if the job requested the pattern and the target's evidence sets exactly
+  that value for the library's types.
 
 **Evidence so far (CPU only).** `StreamK=3` is legal for every served gfx1201 type tried. The gfx1201
 Origami evidence turns on activation, bias [S,H] and the alpha vector for HHS; activation, bias [S,B] and
@@ -1979,7 +2022,7 @@ re-run (the omitted path is code-identical).
 11. **Coverage housekeeping:** matrix cache, `variants` option and the bench list from `coverage.covered`
     are done. Conversion forms are now generated from the API's own compute-input rules
     (`axes.api_storage`, pinned to `tensile_host.cpp` by a test), one operand and both; swizzled forms
-    are filtered by `validateMatmulSwizzleArgs`.
+    are filtered by `validateMatmulSwizzleArgs`. Forms are built on request (§3.1).
 12. **Stale text:** done.
 
 ---
@@ -2059,8 +2102,8 @@ the enforced sequence: build (gated, verdict, auto freeze) → `kintsugi_freeze_
 `kintsugi_challenge_sizes` → `kintsugi_evaluation_plan` (keep its `plan_sha256`) → GPU run outside the
 server → `kintsugi_record_evaluation` → `kintsugi_promotion_check`, and ask for the verdict line verbatim
 and for a failed or unavailable gate to be reported as blocking. They describe
-`always_on` with an example call, and separate the scaled variant (`scale_ab`, never served) from
-attaching `UseScaleAB`/`UseScaleCD` support. Forecasts are
+`always_on` with an example call, and separate the scaled variant (a form, built when `variants` names
+it) from attaching `UseScaleAB`/`UseScaleCD` support. Forecasts are
 reported as forecasts, with their backend named.
 
 ### 9.2 Tools
@@ -2193,11 +2236,26 @@ synchronously, which takes minutes on gfx1201.
 - **Epilogue** is all-or-nothing per type and not costed. Other fusions are not modelled. Always-on
   post-selection patterns (§8.1) are attached without costing and only where shipped evidence and
   TensileLite allow them; no GPU run has used them.
-- **Forms are probed, not built.** Every form of §3.1 is classified, probed per layout and counted, and
-  the gate would accept its library, but a job synthesizes base types only. So `architecture_complete`
-  is false on every architecture: each has supported (type, form, layout) triples without a
-  library, apart from those the default epilogue serves. Combinations of classes are named by the label
-  grammar and not listed. No form has run on a GPU.
+- **Forms are built only on request, and none has run on a GPU.** Every form of §3.1 is classified,
+  probed per layout, counted, and built when a job names it (`variants`). A job without `variants`
+  leaves them. A job of all of them is thousands of libraries. A combination of classes that §3.1
+  does not list can be named in a label and synthesized, but a job does not probe or plan it yet:
+  naming one in `variants` fails the job's gate. The roofline of a converted-input form takes its
+  peak from the storage types. What remains on a GPU, per class: build the job's logic files into a
+  device library, launch one request of the class through the hipBLASLt API with the product's own
+  client and options, and confirm that the runtime picks a solution of that library (its UIDs are
+  in `freeze.json`) and that the client's own check passes:
+  - `scale`: scalar and vector A/B scales, C/D scales, and both;
+  - `conversion`: one operand and both stored in another type (a fast compute mode);
+  - `swizzle`, where the probe has a kernel: A in TT on gfx1201; A in TN and TT and B in TN on
+    gfx942 and gfx950; both operands in TN, loaded by TDM, on gfx1250;
+  - `amax`: an `amaxD` pointer (the runtime then needs a split of one);
+  - `grouped`: a grouped GEMM;
+  - `aux`: an AUX epilogue, with and without bias;
+  - `gradient`: DGELU or DRELU, with a bias gradient, and BGRADA and BGRADB;
+  - `a2a` (gfx942, gfx950): a fused A2A request between devices, in both directions;
+  - `peer` and the device-scalar alpha: gfx1250 only; `int4`: nothing assembles on the targets
+    probed.
 - **`unresolved` forms keep an architecture incomplete.** The form search is one kernel per matrix
   instruction, then a grid on the type's own instruction. Where nothing assembles and nothing refuses
   the form, the row keeps TensileLite's first words: a kernel-writer crash (aux types other than the
@@ -2300,7 +2358,9 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
   - `coverage.py`: `candidates`, `preflight`, `probe`, `_same_kernel`, `variants`, `matrix`, `load_job`,
     `artifact_problem`, `report`, `main`;
   - `axes.py`: `AXES`, `classification`, `domain`, `requests`, `serves`, `api_mac`, `api_storage`,
-    `forms`, `conversions`, `split`, `fields`, `state`, `header_problem`, `admits`, `register_owner`;
+    `forms`, `conversions`, `split`, `fields`, `state`, `header_problem`, `admits`, `epilogue`,
+    `classes`, `register_owner`; `coverage.py` also has `form_selection`, `plan_forms`, `buildable`,
+    `capabilities`;
   - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
   - `synth.py`: `DEFAULT_TARGETS`, genes, `choose_mode`, `make_sizes`, `map_elites`, `choose`,
     `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;
