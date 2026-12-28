@@ -45,6 +45,9 @@ FAILURES_ENV = "KINTSUGI_TEST_STUB_FAILURES"
 REFUSE_ALL = "refused"  # a label whose every candidate the stub refuses
 DIE, RAISE = 97, 98  # values of ``a`` that end the deriving process, or raise
 DELAY_S = 0.002
+# The first library waits for the last one, so that with enough workers it finishes after it.
+WAITS = {("a", "NN"): ("b", "TT")}
+WAIT_S = 3.0
 
 
 class StubOracle(oracle_module.Oracle):
@@ -158,6 +161,12 @@ def synthesize(
     rng = random.Random(f"{seed}/{label}/{layout}")
     # Libraries take different times, so that a pool finishes them out of submission order.
     time.sleep(0.1 * (sum(map(ord, label + layout)) % 4))
+    marker = str(Path(out_dir).parent / ".stub-finished-{}-{}")
+    if (label, layout) in WAITS:
+        awaited = Path(marker.format(*WAITS[label, layout]))
+        deadline = time.monotonic() + WAIT_S
+        while not awaited.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
     oracle = StubOracle(arch, {"label": label, "layout": layout})
     stages.counting(lambda: {"derivations": oracle.derived})
     kernels, index, refusals = [], {}, {}
@@ -222,6 +231,7 @@ def synthesize(
     )
     target = Path(out_dir) / f"{arch}_{oracle.problem_name}.yaml"
     sha = advisor_library.publish(target, text.encode())
+    Path(marker.format(label, layout)).write_text("")
     record.update(
         outcome="accepted",
         logic_file=str(target),

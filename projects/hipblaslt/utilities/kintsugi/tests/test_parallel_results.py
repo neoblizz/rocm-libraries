@@ -38,10 +38,9 @@ def test_records_are_the_same_for_any_worker_count(tmp_path, monkeypatch):
     assert "stub: the library failed" in rows[("b", "NT")]["error"]
     assert result["verdict"]["status"] == "incomplete"
     # Completions came back in another order than submission, and the rows did not follow it.
-    planned = [
-        f"{label} {layout}" for label in sorted(LABELS) for layout in ("NN", "NT", "TN", "TT")
-    ]
-    assert builds[12][1] != builds[1][1] or builds[12][1] != planned
+    planned = [f"{label} {layout}" for label in LABELS for layout in ("NN", "NT", "TN", "TT")]
+    assert builds[1][1] == planned
+    assert builds[12][1].index("a NN") > builds[12][1].index("b TT")
     assert [f"{r['type']} {r['layout']}" for r in result["libraries"]] == [
         f"{r['type']} {r['layout']}" for r in builds[1][0]["libraries"]
     ]
@@ -66,7 +65,8 @@ def test_stage_records_cover_the_job_and_every_library(tmp_path, monkeypatch):
     assert synthesis["workers"] == 2 and synthesis["libraries"] == 12
     assert 1 <= synthesis["worker_processes"] <= 2
     assert synthesis["children_cpu_s"] > 0  # the pool's processes ended inside the stage
-    assert timing["to_verdict_s"] >= sum(stage["wall_s"] for stage in timing["stages"])
+    # each figure is rounded to the millisecond
+    assert timing["to_verdict_s"] >= sum(stage["wall_s"] for stage in timing["stages"]) - 0.01
     sealed = harness.zeroshot_fakes.load(tmp_path / "w2" / "job" / "zero-shot-job.json")
     assert [s["stage"] for s in sealed["timing"]["stages"]] == names[:5]
     record = harness.zeroshot_fakes.load(tmp_path / "w2" / "job" / "a" / "record_NN.json")

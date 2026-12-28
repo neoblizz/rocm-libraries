@@ -55,7 +55,7 @@ def test_laps_measure_time_cpu_children_and_launches():
     assert children["processes_started"] == 2 and children["libraries"] == 4
     assert children["children_cpu_s"] >= 0.08
     assert children["peak_rss_mb"] > 0 and children["children_peak_rss_mb"] > 0
-    assert found["total"]["wall_s"] >= sum(stage["wall_s"] for stage in found["stages"])
+    assert found["total"]["wall_s"] >= sum(stage["wall_s"] for stage in found["stages"]) - 0.01
     assert json.loads(json.dumps(found)) == found
     recorder.close()
     assert [stage["stage"] for stage in recorder.record()["stages"]][-1] == "open"
