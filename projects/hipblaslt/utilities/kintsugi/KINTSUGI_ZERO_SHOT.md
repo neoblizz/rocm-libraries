@@ -430,35 +430,48 @@ target takes and the pin audit (below).
   grid, dynamic work queue, hybrid) and omit the split. Vector kernels also set `ScheduleIterAlg = 1`: the
   generator refuses its default there.
 - `gate > 0` adds `AssertSizeGreaterThan = {0: gate·MT0 − 1, 1: gate·MT1 − 1}`, where MT = TT·WG.
-- **`GlobalSplitU` is pinned to −1.** The runtime sizes the split to each request's grid. The runtime
-  ranking does not read a stored split and the vector roofline scores the automatic split as the best
-  fixed one, so no fixed split ranks higher.
+- **`GlobalSplitU` is pinned to −1.** The runtime sizes the split to each request's grid and the
+  device's compute units; a stored split is one value for every size a kernel serves. Origami's runtime
+  ranking does not read a stored split. The vector roofline does, and prefers a fixed split above 32 at
+  some sizes; that preference is not followed (see the pin audit below).
 
-**Legality is TensileLite's call.** A candidate is legal when TensileLite derives it, its kernel writer
-generates it, and its library loader accepts the stored solution (`Synthesis.certify`). The loader step
-is new: a `DirectToVgprA` kernel can derive from parameters and still be invalid when a logic file holds
-it, and one such kernel made the whole library fail its load check. Kintsugi adds no rule of its own.
+**Legality is TensileLite's call.** A candidate is legal when TensileLite derives it and its kernel
+writer generates it. The assembler is asked about each feature value on the target (below). Kintsugi
+adds no rule of its own and does not load candidates a second time.
+
+- The written library is loaded by TensileLite's library loader, as before. A selected kernel the
+  loader invalidates although TensileLite derived it (seen for some `DirectToVgprA` kernels) is a
+  disagreement inside TensileLite: the library is written without it, the record names it
+  (`withdrawn_by_loader`) and the certificate fails.
 
 **What a target takes (`Space.probe`).** After `choose_mode`, `Synthesis.open_space`:
 
-- tries every other matrix-instruction shape the way `choose_mode` tried the first (derived, known to
-  Origami's profile, accepted by the assembler);
-- requests each value of each feature gene (`sk`, `dtl`, `dtva`, `dtvb`, `swap`, `subtile`, `tlds`,
-  `ldstr`, `dual`) on eight legal seed kernels spread over the seed grid. A value is searched when a
-  kernel carries it and the assembler accepts that kernel.
+- gives every other matrix-instruction shape one verdict, in this order: TensileLite derives it, the
+  assembler takes it, Origami's profile can rank it. A legal shape without a latency in Origami's
+  profile is recorded as `unranked` and not searched: its kernels would have no score. Ranking such
+  shapes is the scorer's decision.
+- requests each value of each feature gene (`sk`, `lsu`, `dtl`, `dtva`, `dtvb`, `swap`, `subtile`,
+  `tlds`, `ldstr`, `dual`) on eight legal seed kernels spread over the seed grid. A value is searched
+  when a kernel carries it and the assembler accepts such a kernel.
 - requests a value no reference takes again on every legal seed of the spread (a feature can need a deep
-  loop or a wide tile), then beside the first value each other feature takes (the subtile implementation
-  needs a persistent kernel). Only then is it recorded as not taken, with TensileLite's reason: refused,
-  silently dropped, the default's own kernel, or generated but refused by the assembler.
+  loop or a wide tile), then beside the first value each other feature takes, on each other instruction
+  shape, and on both together. A value taken that way is kept and seeded with those companions: on
+  gfx950 fp16 TN the subtile implementation is taken beside Stream-K on the 16×16×32 instruction.
+- records a value as not taken only then, with TensileLite's reason: refused, silently dropped, the
+  default's own kernel, or generated but refused by the assembler.
+- marks a value `fragile` when the assembler takes some of its kernels and refuses others (TensileLite
+  generates the subtile kernel of the 16×16×16 instruction with an operand the assembler refuses). Each
+  candidate that carries a fragile value is then assembled, and refused if the assembler refuses it.
+- records a pinned gene's domain as the pinned value, without probing it.
 
 | Target (NN) | Searched features | Not taken, in TensileLite's words |
 |---|---|---|
 | gfx1201 fp16 (mi) | `sk` 3/4/5, `dtva`, `dtvb`, `swap`, `tlds` 0/2, `ldstr`, `lsu` | `dtl`: "DirectToLds not supported on ISA"; `subtile` and `dual`: dropped; one usable shape |
 | gfx1201 fp32 (mac) | `sk` 3/4/5, `dual`, `lsu` | `dtl`, `dtva`, `dtvb`: the generator raises `KeyError`; `swap`: the kernel writer raises; `ldstr`: "LDSTrInst + ExpandPointerSwap not supported"; `subtile`, `tlds`: dropped |
-| gfx950 fp16 (mi) | four shapes, `sk` 3/4/5, `dtl` 1/2/3, `dtva`, `dtvb`, `swap`, `tlds` 0/2, `ldstr`, `lsu` | `subtile`: "TLU=1 is not implemented for dtype H"; `dual`: dropped; seven other shapes refused or unknown to Origami's profile |
+| gfx950 fp16 (mi) | four shapes, `sk` 3/4/5, `dtl` 1/2/3, `dtva`, `dtvb`, `swap`, `tlds` 0/2, `ldstr`, `lsu` 2/4 | `subtile`: "TLU=1 is not implemented for dtype H" in NN (taken in TN, see above); `dual`: dropped; three shapes legal but unranked, five refused |
 
-**What a full-budget search selects** (CPU only, default 40 × 48 and four hole rounds, NN; model numbers,
-not measurements):
+**What a full-budget search selected** (CPU only, default 40 × 48 and four hole rounds, NN; model numbers,
+not measurements; counted from each kernel's derived state, before the probe covered other shapes):
 
 | | gfx1201 fp16 | gfx1201 fp32 | gfx950 fp16 |
 |---|---:|---:|---:|
@@ -467,26 +480,28 @@ not measurements):
 | Instruction shapes | 1 | none (vector) | 4 (49, 38, 42 and 16 kernels) |
 | Stream-K 3 / 4 / 5 | 27 / 22 / 36 | 9 / 0 / 0 | 38 / 5 / 50 |
 | `LocalSplitU` 2 / 4 | 10 / 1 | 0 | 8 / 0 |
-| `DirectToLds` | not taken | not taken | 34 |
+| `DirectToLds` | not taken | not taken | 29 |
 | `DirectToVgprA` / `B` | 12 / 1 | not taken | 0 / 0 |
 | `SourceSwap` | 69 | not taken | 64 |
-| `TransposeLDS` 0 / 2 | 6 / 32 | not taken | 7 / 8 |
-| `LDSTrInst` | 14 | not taken | 54 |
+| `TransposeLDS` 0 / 2 (requested) | 6 / 32 | not taken | 7 / 8 |
+| `LDSTrInst` (requested) | 14 | not taken | 54 |
 | Dual-issue | not taken | 8 of 9 (one tile is 2 × 5, where the generator drops it) | not taken |
 | Largest wave tile | 10 | none | 11 |
 | Classes the model could not rank, by gene | `ldstr` 214, `tlds` 174, `sk` 147, `lds1` 26, `dtva` 14 | `dual` 175, `sk` 125, `grvw` 21, `vw` 7 | `tlds` 144, `dtl` 142, `sk` 125, `ldstr` 82, `lds1` 11 |
 
 For scale, the earlier hand-written genes gave gfx1201 fp16 NN 149 kernels at 0.133 / 0.041 and fp32 NN
-7 kernels at 0.783 / 0.573 (run 8). The regret reference is each run's own frontier, so the figures
-show that the wider space did not cost the search its footing, not that the libraries are faster. The
-fp32 build with `UseDualFMAC = 0` holds the same nine kernels (same genomes and macro tiles) without
-the dual-issue form.
+7 kernels at 0.783 / 0.573. The regret reference is each run's own frontier, so the figures show that
+the wider space did not cost the search its footing, not that the libraries are faster. The fp32 build
+with `UseDualFMAC = 0` holds the same nine kernels (same genomes and macro tiles) without the
+dual-issue form.
 
-**Pins are audited against the cost model.** `genes.audit_pins` sets every other registry value of each
-pinned parameter on legal kernels, each in a child process, and reports `refused`, `same kernel`,
-`blind` (same utility at every size), `never better`, `better somewhere` or `crashed`.
+**Pins are audited against the cost model.** `genes.audit_pins` sets the other registry values of each
+pinned parameter on two legal kernels, each in a child process, and reports `refused`, `same kernel`,
+`blind` (same utility at every size), `never better`, `better somewhere` or `crashed`. Where a registry
+lists more than eight other values it tries a spread of eight (8 of the 1,026 `GlobalSplitU` values), so
+the audit is sampled evidence about the model, not a sweep of the registry.
 
-| Target (NN) | Pinned parameters, other values | refused | same kernel | blind | never better | better somewhere |
+| Target (NN) | Pinned parameters, values tried | refused | same kernel | blind | never better | better somewhere |
 |---|---|---:|---:|---:|---:|---|
 | gfx1201 fp16 | 156, 737 | 202 | 229 | 268 | 38 | none |
 | gfx950 fp16 | 157, 739 (before `LDSTrInst` was a gene) | 200 | 230 | 256 | 52 | `LDSTrInst` on (2 %) |
@@ -541,9 +556,11 @@ The runtime then enforces the same restriction the selection assumed.
   can pick the same gene, and an offspring can reproduce its parent.
 - A gene moves by its catalog policy (table above): `wave_tile`, `wave_group` and `scale` are the probe
   policies of `structural_parameters.json`; `adjacent` is the next lower or higher domain value.
+- Every move also offers the next registry value on each side, so every value of a domain can be
+  reached from the seeds (a test walks the moves over each registry).
 - Wave tiles and wave groups have no table to end at. A move past what the target allows is refused by
-  the generator or the kernel writer (gfx1201 fp16 stops at 8 by its 256 registers; gfx950 fp16 reaches
-  1×12).
+  the generator or the kernel writer (the gfx1201 fp16 search above selected a 10-wide wave tile, the
+  gfx950 one an 11-wide tile).
 - Offspring are certified by the oracle; refused offspring are only counted. For scale, run 6 bf16 NN
   counted 1,083 legal and 845 refused genomes **including the seeds** (429 legal, 403 refused), so the
   initial search added 654 distinct legal kernels and 442 refusals. Its 2,694 generator derivations span
@@ -555,8 +572,8 @@ utility agree on every training size, with the same macro tile and occupancy, fo
 - **The search uses the class's first-derived member.** Only that member enters the archive, the
   frontier and the selection, so the search does not depend on which variants of a kernel exist.
 - **The library holds the preferred member:** the one with the fewest feature genes away from their
-  preferred value, if the model also cannot tell it from the searched one at the held-out and final
-  test sizes.
+  preferred value. The swap is made on the training sizes, before the final test sample is evaluated,
+  so that sample cannot change the library.
 - **The preferred value is the generator's default, except for `dual`.** TensileLite's registry
   documents the dual-issue form as twice the FMA issue rate, so every seed requests it and the generator
   keeps it where it applies (plain fp32 vector kernels with even thread tiles).
@@ -573,7 +590,8 @@ utility agree on every training size, with the same macro tile and occupancy, fo
 
 **What the job records.** `genes` in each `record_<layout>.json`: every gene with its parameters, domain,
 source rule, moves and probe verdicts; the pinned and excluded counts; the catalog and generator
-fingerprints; `usage` (per feature value, the legal and the selected kernels); and `blind`. The job
+fingerprints; `usage` (per feature value, how many legal and selected kernels requested it and how
+many carry it as TensileLite derived them); and `blind`. The job
 summary carries the searched genes and the selected usage per library, and each kernel record its
 `features`.
 
@@ -1958,17 +1976,21 @@ synchronously, which takes minutes on gfx1201.
     chosen by the stated rule of §3.3, a prior.
   - Vector libraries (fp32, fp64, complex on gfx1201) now select Stream-K kernels where the roofline
     prefers them; before, they were data-parallel unless pinned. `--pin StreamK=0` restores that.
-  - `UseSubtileImpl` is a gene, but no probed type takes it: gfx1201 drops it, gfx950 refuses it in the
-    NN and TT layouts, and the TN kernels TensileLite generates beside Stream-K do not assemble (below).
-    The tensor data mover and the GL2 prefetch stay off: no Origami profile ranks gfx1250.
+  - `UseSubtileImpl` is taken on gfx950 in the TN layout, beside Stream-K on the 16×16×32 instruction;
+    gfx1201 drops it and gfx950 refuses it in the NN and TT layouts. The tensor data mover and the GL2
+    prefetch stay off: TensileLite refuses them without the capability.
+  - Open follow-ups from the review: the execution-policy gene has no persistent data-parallel value;
+    the A and B read and vector widths move together; a legal instruction shape Origami cannot rank is
+    recorded but not searched.
   - Feature genes share the mutation budget (40 × 48) with the tile genes.
   - Remaining GPU work is benchmarking only: time FP32 libraries built with the default (dual-issue on)
     and with `--pin UseDualFMAC=0`, same seed, under the documented methodology.
 - **TensileLite findings from the wider space** (TensileLite's to fix; Kintsugi adds no rule):
   - a `DirectToVgprA` kernel can derive from parameters and be invalid when its logic file is loaded
-    ("totalVectorsCoalesced 64 % numLoadsPara 3 != 0"); the loader's verdict is now part of legality;
-  - on gfx950, an fp16 TN kernel with `UseSubtileImpl` and Stream-K is generated with a bf16 instruction
-    the assembler refuses ("invalid operand for instruction: v_mfma_f32_16x16x16_bf16");
+    ("totalVectorsCoalesced 64 % numLoadsPara 3 != 0"); such a kernel is withdrawn from the library;
+  - on gfx950, an fp16 TN kernel with `UseSubtileImpl` and Stream-K on the 16×16×16 instruction is
+    generated with a bf16 instruction the assembler refuses ("invalid operand for instruction:
+    v_mfma_f32_16x16x16_bf16"); the 16×16×32 instruction's kernel assembles;
   - `InnerUnroll` 2, 4 or 8 on an fp32 vector kernel kills the generator (SIGSEGV); the search never
     requests it, the pin audit found it;
   - several requests raise instead of rejecting: `DirectToLds` and `DirectToVgprA/B` on a vector kernel
@@ -2053,7 +2075,7 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
   - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
   - `genes.py`: `classify`, `model_coverage`, `Space` (`probe`, `mutate`, `seeds`, `feature_seeds`,
     `record`), `audit_pins`, `BLIND_RULE`, CLI `main`;
-  - `synth.py`: `DEFAULT_TARGETS`, `choose_mode`, `open_space`, `certify`, `make_sizes`, `map_elites`,
+  - `synth.py`: `DEFAULT_TARGETS`, `choose_mode`, `open_space`, `settle`, `make_sizes`, `map_elites`,
     `choose`, `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;
   - `always_on.py`: `parse`, `merge`, `from_cli`, `pin`, `check_pins`, `evidence`, `plan`, `attach`,
     `survey`; data `shipped_patterns.json`;

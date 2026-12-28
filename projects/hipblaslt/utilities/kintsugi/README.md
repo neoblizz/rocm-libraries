@@ -550,9 +550,9 @@ The kernel genes of a zero-shot search come from TensileLite's parameter-space c
 reason, or excluded with the reason, and a parameter without a role fails. Gene domains are the
 catalog's registries and moves are its probe policies. Each feature value (Stream-K modes,
 `DirectToLds`, `DirectToVgprA/B`, `SourceSwap`, `UseSubtileImpl`, `TransposeLDS`, dual-issue FP32,
-further matrix-instruction shapes) is requested on the target: what TensileLite derives, generates,
-loads as a library and the assembler accepts is searched; what it refuses or drops is recorded in
-its own words. Each library's record lists the genes, their domains, which values the legal and
+further matrix-instruction shapes) is requested on the target: what TensileLite derives and
+generates and the assembler accepts is searched; what it refuses or drops is recorded in its own
+words. Each library's record lists the genes, their domains, which values the legal and
 the selected kernels use, and where the cost model could not tell kernels apart.
 `python3 -m kintsugi.advisor.zeroshot.genes` (see its help) prints the roles and, for an architecture
 and a data type, the genes that target takes and what it says about every other value of each pinned
