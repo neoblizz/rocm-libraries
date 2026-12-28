@@ -522,12 +522,13 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
             ARCH,
             out,
             progress=lambda message: None,
-            discovery_workers=workers,
+            workers=workers,
             attestation=lambda: {"status": "guarded", "violations": 0},
         )
         document = json.loads(json.dumps(result, default=str).replace(str(out), "<out>"))
         frozen = document.pop("freeze")
         document.pop("elapsed_s")  # a time; the freeze's own digest covers its timestamp
+        assert document.pop("workers") == workers and document.pop("cpu_budget")["cpus"] == workers
         files = {
             path.relative_to(out).as_posix(): path.read_bytes() for path in out.rglob("*.yaml")
         }
@@ -544,6 +545,22 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
 
 
 # --- the MCP server --------------------------------------------------------------------------
+
+
+def test_an_mcp_call_probes_in_the_budgets_free_slots_and_claims_none_when_warm(stubbed, tmp_path):
+    server = server_module.Server(tmp_path, library_free=True, cpu_budget=2)
+    cold = server.handlers.type_coverage({"arch": ARCH, "variants": True})
+    assert cold["candidates"] == len(stubs.LABELS) and cold["variants"]["rows"]
+    assert os.getpid() not in {entry["pid"] for entry in entries(stubbed)}
+    stubbed.unlink()
+    with server.budget.slots() as held:  # every slot is taken, as by running builds
+        assert held == 2
+        found, results, errors = threads(
+            1, lambda _: server.handlers.type_coverage({"arch": ARCH, "variants": True})
+        )
+        found[0].join(PATIENCE)
+        assert not found[0].is_alive() and errors == [None]  # it did not wait for a slot
+    assert results == [cold] and not stubbed.exists()
 
 
 def test_a_job_poll_is_answered_while_every_call_thread_is_taken(tmp_path, monkeypatch):

@@ -737,6 +737,12 @@ class Handlers:
                 "use kintsugi_build_library, which synthesizes kernels zero-shot"
             )
 
+    def _probe_workers(self):
+        """The worker count of a discovery this call may have to run: the server budget's free
+        slots, claimed only if it has to probe (``coverage.matrix``)."""
+        budget = getattr(self.server, "budget", None)
+        return budget.slots if budget is not None else 1
+
     def _zero_shot_types(self, request, progress=None, arguments=None):
         """The zero-shot verdicts for the request: (served, not_served) of the types it asks for.
 
@@ -746,7 +752,7 @@ class Handlers:
         """
         from ..advisor.zeroshot import coverage, driver
 
-        served, not_served = driver.served_types(request.arch, progress)
+        served, not_served = driver.served_types(request.arch, progress, self._probe_workers())
         spec, resolved = request.spec, request.spec.resolved(request.arch)
         d = resolved.d if spec.d is not None else None
         compute = resolved.compute if spec.compute is not None else None
@@ -1327,14 +1333,20 @@ class Handlers:
                     raise InvalidArguments(f"job {arguments['job_id']} is for {result.get('arch')}")
                 arch = result.get("arch")
                 libraries, types, out_dir, notes = coverage.load_job(result)
+            workers = self._probe_workers()
             return coverage.report(
                 arch,
+                coverage.matrix(arch, workers=workers),
                 libraries=libraries,
                 types=types,
                 out_dir=out_dir,
                 notes=notes,
                 always_on=result.get("always_on") if arguments.get("job_id") else None,
-                variant_list=coverage.variant_rows(arch) if arguments.get("variants") else None,
+                variant_list=(
+                    coverage.variant_rows(arch, workers=workers)
+                    if arguments.get("variants")
+                    else None
+                ),
             )
         except coverage.CoverageError as error:
             raise InvalidArguments(str(error)) from None

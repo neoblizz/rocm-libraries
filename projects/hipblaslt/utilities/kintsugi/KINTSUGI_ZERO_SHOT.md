@@ -251,8 +251,10 @@ hand.
   (`child_processes`), and a refused read or a dead process fails the enumeration. Rows are placed by
   table and layout position, so the matrix, the variants and their cache records are the same for any
   count. The default is 1: every probe in the calling process. The count may be a function that returns
-  a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it is
-  called only when probes have to run, so a memoized or cached matrix claims nothing.
+  a context manager yielding it (`discovery.held`), which is how the CPU budget lends its slots: it is
+  called only when probes have to run, so a memoized or cached matrix claims nothing. `build_all` and
+  the MCP tools probe in the budget's free slots this way (`Budget.slots`; §3.11, Workers), and every
+  probe process starts with one math-library thread.
 
 **Variants never served** (`variants`):
 
@@ -950,6 +952,8 @@ Each one imports fresh and installs its own guard.
   SciPy's HiGHS has no such setting and still starts its own threads for the minimum-cover solve.
 - **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
   a time per 24 CPUs of the budget. None is skipped; a check that has waited 600 s runs anyway.
+- **Discovery.** Types and variants that are not known yet are probed in the budget's free slots, by a
+  build or by an MCP call that has to enumerate; the slots are held only while the probes run (§3.1).
 - **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
   changes a library: the same request gives the same records for any number of slots.
 

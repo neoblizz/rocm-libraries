@@ -262,13 +262,13 @@ def build_all(
     probe=None,
     attestation=None,
     request=None,
-    discovery_workers=1,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
     A library starts when ``budget`` (a ``budget.Budget``, shared by the builds of one process;
     made from ``workers`` if omitted) has a free CPU slot, the longest first. ``workers`` is the
-    most this build runs at once. Neither changes a library's record.
+    most this build runs at once. Types and variants not known yet are probed in the budget's
+    free slots. None of this changes a library's record or the job.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``options``: see
@@ -277,8 +277,6 @@ def build_all(
     omitted); ``probe``: the scorer probe of ``arch``; ``attestation``: returns the session's
     library-free record at job end (``attest.session``); ``request``: the effective request,
     recorded in the job with the scope's types before the freeze seals it.
-    ``discovery_workers``: processes probing the types and their variants when they are not
-    known yet (1: in this process; see ``coverage.matrix``); the job is the same for any count.
     """
     started = time.monotonic()
     budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
@@ -289,7 +287,7 @@ def build_all(
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
-    served, not_served = served_types(arch, progress, discovery_workers)
+    served, not_served = served_types(arch, progress, budget.slots)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
     if not scope["types"]:
@@ -382,7 +380,7 @@ def build_all(
         rows,
         types=None if scope["all_types"] else scope["types"],
         out_dir=out_dir,
-        variant_list=coverage.variant_rows(arch, progress, discovery_workers),
+        variant_list=coverage.variant_rows(arch, progress, budget.slots),
         always_on=settings.as_dict(),
     )
     outcome = (
@@ -461,8 +459,8 @@ def main(argv=None):
     parser.add_argument(
         "--workers",
         type=int,
-        help="processes: for the libraries (default: a third of the CPUs) and, when given, "
-        "for probing the types too",
+        help="the most processes at once, probing the types and then synthesizing the "
+        "libraries (default: the CPU budget)",
     )
     parser.add_argument(
         "--pin",
@@ -501,7 +499,6 @@ def main(argv=None):
             out,
             deny=deny,
             workers=args.workers,
-            discovery_workers=args.workers or 1,
             types=args.types,
             always_on=settings,
             session=session,

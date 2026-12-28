@@ -96,9 +96,12 @@ _REPORTED = {"events": 0, "paths": 0, "violations": 0}  # what this process's pa
 
 
 def _start(rules, setup, args):
-    """A probe process's first call: CPU only, guarded until it exits, then ``setup``."""
+    """A probe process's first call: CPU only, one math-library thread, guarded until it
+    exits, then ``setup``."""
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
-    from . import guard
+    from . import budget, guard
+
+    budget.limit_threads()
 
     active = guard.LibraryFree.recorded(*rules) if rules else guard.LibraryFree()
     active.__enter__()
