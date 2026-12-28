@@ -836,6 +836,7 @@ if(HIPBLASLT_ENABLE_CLIENT)
         PATTERN "space.js" PATTERN "space.css"
         PATTERN "tests" EXCLUDE
         PATTERN "__pycache__" EXCLUDE
+        PATTERN "scripts" EXCLUDE
     )
     # The table loader and UID codec let every stage except candidates run without
     # the generator. Omit package initializers so a full TensileLite takes precedence.
