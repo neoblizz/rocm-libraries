@@ -34,6 +34,7 @@ from . import provenance as provenance_module
 # 2: problem-type labels, a recorded scope and out_dir; 3: verdict
 SCHEMA = "kintsugi.zero-shot-job/3"
 VERDICT_STATES = {"complete": "succeeded", "incomplete": "incomplete", "failed": "failed"}
+SEARCH_OPTIONS = ("seed", "generations", "offspring")
 
 
 def slug(label):
@@ -49,8 +50,25 @@ def search_constants():
     parameters = inspect.signature(synth.synthesize).parameters
     return {
         "targets": dict(synth.DEFAULT_TARGETS),
-        **{name: parameters[name].default for name in ("seed", "generations", "offspring")},
+        **{name: parameters[name].default for name in SEARCH_OPTIONS},
     }
+
+
+def search_configuration(options=None):
+    """The one search configuration of a job: the constants with the ``options`` a Python caller
+    overrides (seed, generations, offspring). The certificate targets are fixed: ValueError for
+    ``targets`` or any other option, so the record never differs from what the workers ran."""
+    configuration = search_constants()
+    for name, value in (options or {}).items():
+        if name not in SEARCH_OPTIONS:
+            raise ValueError(
+                f"option {name!r} cannot be set: a zero-shot job takes {', '.join(SEARCH_OPTIONS)}; "
+                "the certificate targets are fixed"
+            )
+        if type(value) is not int or value < 0:
+            raise ValueError(f"option {name} must be a non-negative integer")
+        configuration[name] = value
+    return configuration
 
 
 def served_types(arch, progress=None):
@@ -60,7 +78,7 @@ def served_types(arch, progress=None):
 
 
 def _guard(out_dir, deny, audit_path):
-    """The worker's guard: earlier jobs beside this one are denied, the job itself and the
+    """A job process's guard: earlier jobs beside this one are denied, the job itself and the
     package's own pattern digest (even when the package is a sibling) are not."""
     siblings = [
         path
@@ -108,6 +126,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
         "violations": len(guard.violations),
         "distinct_paths": len(guard.accessed),
         "library_free": not guard.violations,
+        "pid": os.getpid(),
     }
     record["log"] = log
     (directory / f"record_{layout}.json").write_text(
@@ -138,6 +157,8 @@ def _summary(record):
         "logic_file": record.get("logic_file"),
         "validation": (record.get("validation") or {}).get("status"),
         "library_free": (record.get("library_free_audit") or {}).get("library_free"),
+        # what the worker ran with, for the check against the job's recorded configuration
+        "search": dict(record.get("search") or {}, targets=record.get("targets")),
         "elapsed_s": record.get("elapsed_s"),
         "error": record.get("error")
         or (record.get("reason") if record.get("outcome") == "failed" else None),
@@ -153,7 +174,10 @@ def _summary(record):
 
 def verdict(result):
     """``{status, reasons}`` of a job, recomputed from its rows and gate; a recorded verdict is
-    never read. ``complete`` needs every check to pass; ``failed`` means no file was written."""
+    never read. ``complete`` needs every check to pass; ``failed`` means no file was written.
+
+    This is the verdict the freeze seals. A finished job is published with ``final_verdict``.
+    """
     rows = result.get("libraries") or []
     freeze = result.get("freeze")
     if freeze is not None and freeze.get("status") != "frozen":
@@ -161,17 +185,28 @@ def verdict(result):
     if not any(row.get("logic_file") for row in rows):
         return {"status": "failed", "reasons": ["no library file was written"]}
     reasons = []
+    if result.get("outcome") != "accepted":
+        reasons.append(f"outcome: {result.get('outcome') or 'not recorded'}")
     gate = result.get("coverage") or {}
     if gate.get("passes") is not True:
         reasons += [f"coverage: {why}" for why in gate.get("reasons") or ["gate not passed"]]
     library_free = result.get("library_free") or {}
     if library_free.get("all_library_free") is not True:
         reasons.append("library-free: a worker audit is missing or failed")
-    if (library_free.get("session") or {}).get("violations"):
+    session = library_free.get("session") or {}
+    if session.get("status") != "guarded":
         reasons.append(
-            f"library-free: the session audit recorded {library_free['session']['violations']} "
-            "violations"
+            f"library-free: no session audit ({session.get('status') or 'not recorded'})"
         )
+    elif type(session.get("violations")) is not int:
+        reasons.append("library-free: the session audit records no violation count")
+    elif session["violations"]:
+        reasons.append(
+            f"library-free: the session audit recorded {session['violations']} violations"
+        )
+    search = (result.get("provenance") or {}).get("search") or {}
+    targets = (result.get("provenance") or {}).get("certificate_targets") or {}
+    expected = dict(search, targets={k: v for k, v in targets.items() if k != "overridable"})
     for row in rows:
         name = f"{row.get('type')} {row.get('layout')}"
         if row.get("outcome") != "accepted":
@@ -180,11 +215,33 @@ def verdict(result):
             reasons.append(f"certificate {name}: not passed")
         if row.get("validation") != "accepted":
             reasons.append(f"loader {name}: {row.get('validation') or 'unchecked'}")
+        if row.get("logic_file") and row.get("search") != expected:
+            reasons.append(f"search {name}: the worker's settings are not the job's recorded ones")
     unmet = (result.get("always_on") or {}).get("unmet") or []
     if unmet:
         reasons.append(f"always_on: {len(unmet)} libraries unmet")
     reasons += provenance_module.missing(result.get("provenance"))
     return {"status": "incomplete" if reasons else "complete", "reasons": reasons}
+
+
+def final_verdict(result):
+    """The verdict a finished job is published with: ``verdict``, and for a job that wrote a
+    file, a freeze that verifies now with the digest the build issued (else ``failed``)."""
+    found = verdict(result)
+    if found["status"] == "failed":
+        return found
+    issued = result.get("freeze") or {}
+    if issued.get("status") != "frozen" or not result.get("out_dir"):
+        return {"status": "failed", "reasons": ["freeze: the job was not frozen"]}
+    check = freeze_module.verify(result["out_dir"])
+    if check["status"] != "verified":
+        return {
+            "status": "failed",
+            "reasons": [f"freeze: {check.get('detail') or check['status']}"],
+        }
+    if check["digest"] != issued.get("digest"):
+        return {"status": "failed", "reasons": ["freeze: not the digest the build issued"]}
+    return found
 
 
 def build_all(
@@ -200,20 +257,24 @@ def build_all(
     session=None,
     probe=None,
     attestation=None,
+    request=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
-    the hole search stalls or its rounds run out, and says which. ``always_on``: see
-    ``always_on.parse``; omitted, the build is unchanged. ``session``: ``provenance.base`` taken
-    before a guard started (collected here if omitted); ``probe``: the scorer probe of ``arch``;
-    ``attestation``: returns the session's library-free record at job end (``attest.session``).
+    the hole search stalls or its rounds run out, and says which. ``options``: see
+    ``search_configuration``. ``always_on``: see ``always_on.parse``; omitted, the build is
+    unchanged. ``session``: ``provenance.base`` taken before a guard started (collected here if
+    omitted); ``probe``: the scorer probe of ``arch``; ``attestation``: returns the session's
+    library-free record at job end (``attest.session``); ``request``: the effective request,
+    recorded in the job with the scope's types before the freeze seals it.
     """
     started = time.monotonic()
     settings = always_on_module.parse(always_on)
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    options = dict(options or {})
+    search = search_configuration(options)
+    options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
     served, not_served = served_types(arch, progress)
@@ -223,7 +284,7 @@ def build_all(
         raise ValueError(f"nothing to build on {arch}: no served type in scope")
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     provenance = provenance_module.collect(
-        arch, session=session, probe=probe, settings=settings, deny_roots=deny
+        arch, session=session, probe=probe, settings=settings, deny_roots=deny, search=search
     )
     if types:
         served = [verdict for verdict in served if verdict["type"] in types]
@@ -355,10 +416,12 @@ def build_all(
         "workers": workers,
         "elapsed_s": round(time.monotonic() - started, 2),
     }
+    if request is not None:
+        result["effective_request"] = dict(request, types=scope["types"])
     failed = [f"{r['type']} {r['layout']}: {r['error']}" for r in rows if r["error"]]
     if failed and outcome != "accepted":
         result["detail"] = "; ".join(failed)[:2000]
-    result["verdict"] = verdict(result)
+    result["verdict"] = verdict(result)  # sealed by the freeze; the published one follows it
     record = out_dir / "zero-shot-job.json"
     record.write_text(json.dumps(result, indent=1, default=str) + "\n")
     if any(row["logic_file"] for row in rows):
@@ -367,8 +430,8 @@ def build_all(
             result["freeze"] = freeze_module.freeze(out_dir, result)
         except freeze_module.FreezeError as error:
             result["freeze"] = {"status": "refused", "reason": str(error)}
-            result["verdict"] = verdict(result)
             record.write_text(json.dumps(result, indent=1, default=str) + "\n")
+    result["verdict"] = final_verdict(result)
     return result
 
 
@@ -404,15 +467,25 @@ def main(argv=None):
         settings = always_on_module.from_cli(args.pin, args.attach)
     except always_on_module.AlwaysOnError as error:
         parser.error(str(error))
-    session = provenance_module.base(library_free=True)  # before any guard starts
-    result = build_all(
-        args.arch,
-        args.out,
-        workers=args.workers,
-        types=args.types,
-        always_on=settings,
-        session=session,
-    )
+    out = out.resolve()
+    deny = [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
+    # before any guard starts
+    session = provenance_module.base(library_free=True, deny_roots=deny)
+    out.mkdir(parents=True, exist_ok=True)
+    # The parent runs under the workers' rules, as an MCP session does under its guard.
+    audit = out / "library-free-audit.json"
+    guard = _guard(out, deny, audit)
+    with guard:
+        result = build_all(
+            args.arch,
+            out,
+            deny=deny,
+            workers=args.workers,
+            types=args.types,
+            always_on=settings,
+            session=session,
+            attestation=lambda: attest_module.session(guard, audit),
+        )
     status = result["verdict"]["status"]
     print(f"{status.upper()}: {len(result['libraries'])} libraries in {result['out_dir']}")
     for reason in result["verdict"]["reasons"]:

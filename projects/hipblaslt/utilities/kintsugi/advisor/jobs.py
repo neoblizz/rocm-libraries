@@ -198,10 +198,11 @@ def _zero_shot(result):
 
 
 def _zero_shot_state(result):
-    """A zero-shot job's state from its verdict, recomputed here: ``succeeded`` only if complete."""
+    """A zero-shot job's state from its verdict, recomputed here from the rows, the audits and
+    the freeze on disk: ``succeeded`` only if complete and frozen under the issued digest."""
     from .zeroshot import driver
 
-    verdict = result["verdict"] = driver.verdict(result)
+    verdict = result["verdict"] = driver.final_verdict(result)
     state = driver.VERDICT_STATES[verdict["status"]]
     if state == "succeeded":
         return state, None

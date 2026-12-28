@@ -228,7 +228,9 @@ class Request:
     assumptions: list = field(default_factory=list)
     questions: list = field(default_factory=list)
     text: str | None = None
-    stated: list = field(default_factory=list)  # fields given or read from text, not defaulted
+    # Fields given or read from text, not defaulted; and "duration", "kernel_count" or
+    # "dimensions" for a constraint the text states that no field holds.
+    stated: list = field(default_factory=list)
 
     def as_dict(self):
         result = asdict(self)
@@ -358,6 +360,14 @@ _AMOUNT = (
 _DURATION = re.compile(
     rf"(?<![a-z0-9]){_AMOUNT}(?:(?<=\d)\s*|\s+)"
     r"(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)(?![a-z0-9])"
+)
+
+
+# A number of kernels in any wording ("a cap of 8 kernels", "8-kernel", "kernel limit 8").
+_KERNEL_COUNT = re.compile(
+    rf"(?<![a-z0-9]){_NUM}[\s-]*(?:kernels?|candidates|solutions?)(?![a-z0-9])"
+    r"|(?<![a-z])(?:kernels?|solutions?)[\s_-]*(?:cap|limit|budget|count|max(?:imum)?)"
+    rf"\s*(?:=|:|of|is|to|at)?\s*{_NUM}(?![a-z0-9])"
 )
 
 
@@ -568,9 +578,12 @@ def _read(text, request):
         sizes.append(problem(named["m"], named["n"], named["k"], batch or 1))
     elif batch is not None:
         sizes = [dict(size, batch=batch) if size["batch"] == 1 else size for size in sizes]
+    if named and len(named) < 3:
+        request.stated.append("dimensions")  # M, N or K alone: no size, but a constraint
     if batch is not None:
         problem(1, 1, 1, batch)  # range check
         request.batch = batch
+        request.stated.append("batch")
     if sizes:
         request.problems = sizes
 
@@ -650,6 +663,14 @@ def _read_targets(low, request):
     if found:
         request.max_kernels = _number(found.group(1))
         request.stated.append("max_kernels")
+    # The rules above read some wordings into a field. A duration or a kernel count in any other
+    # wording is still stated: a build that takes neither asks about it instead of dropping it.
+    if "time_budget_s" not in request.stated and any(
+        found.group(1)[0].isdigit() or len(found.group(2)) > 1 for found in durations
+    ):
+        request.stated.append("duration")
+    if "max_kernels" not in request.stated and _KERNEL_COUNT.search(low):
+        request.stated.append("kernel_count")
 
 
 def _read_backend(low, request):
