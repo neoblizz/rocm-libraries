@@ -101,7 +101,7 @@ LAUNCH_RANGE = (1, 255)
 # How a refusal's rules were found: the recorded call site names the rule; a message
 # that matches a template is only a hint.
 RULE_SOURCES = ("call-site", "message")
-# The queries the page reads, and the states of their requests.
+# A move of a query is fixed or released.
 QUERY_MODES = ("fixed", "released")
 COPIES = ("returned", "unidentified")
 
