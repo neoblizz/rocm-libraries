@@ -500,6 +500,11 @@ def _type_roles(low, questions=None):
         " ",
         low,
     )
+    if questions is not None:
+        # "half an hour" is a duration, not the FP16 type.
+        low = re.sub(
+            r"\bhalf(?=\s+an?\s+(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)\b)", " ", low
+        )
     mentions = [
         (found.start(1), found.end(1), _TYPE_BY_WORD[found.group(1)])
         for found in re.finditer(rf"(?<![a-z0-9])({_TYPE_PATTERN})(?![a-z0-9])", low)
@@ -781,9 +786,15 @@ def _read_targets(low, request, *, zero_shot=False):
         low,
     )
     if not found and zero_shot:
-        found = re.search(rf"(?<![a-z0-9]){_NUM}\s+(?:kernels?|candidates?|solutions?)\b", low)
+        # "8 kernels", "an 8-kernel library", "kernel limit of 12".
+        kernels = r"(?:kernels?|candidates?|solutions?)"
+        found = re.search(
+            rf"(?<![a-z0-9]){_NUM}[\s-]*{kernels}(?![a-z0-9])|(?<![a-z]){kernels}[\s_-]*"
+            rf"(?:cap|limit|budget|count|max(?:imum)?)\s*(?:=|:|of|is|to|at)?\s*{_NUM}(?![a-z0-9])",
+            low,
+        )
     if found:
-        request.max_kernels = _number(found.group(1))
+        request.max_kernels = _number(next(group for group in found.groups() if group))
         request.stated.append("max_kernels")
 
 
