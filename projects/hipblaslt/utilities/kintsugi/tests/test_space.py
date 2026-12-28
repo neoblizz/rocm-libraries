@@ -385,7 +385,12 @@ def test_installed_launcher_reports_a_missing_generator(tmp_path):
         package, share / "kintsugi", ignore=shutil.ignore_patterns("tests", "__pycache__")
     )
     helpers = package.parents[1] / "tensilelite" / "tensilelite"
-    for name in ("SolutionIdGen.py", "Kintsugi/parameters.py", "Kintsugi/tunable_parameters.json"):
+    for name in (
+        "SolutionIdGen.py",
+        "Kintsugi/parameters.py",
+        "Kintsugi/schema.py",
+        "Kintsugi/tunable_parameters.json",
+    ):
         target = share / "tensilelite" / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(helpers / name, target)
@@ -533,6 +538,7 @@ def test_installed_reader_imports_without_the_generator(tmp_path, document):
         "tensilelite",
         "tensilelite.Kintsugi",
         "tensilelite.Kintsugi.parameters",
+        "tensilelite.Kintsugi.schema",
         "tensilelite.Kintsugi.space",
         "tensilelite.Kintsugi.space.evidence",
         "tensilelite.Kintsugi.space.schema",

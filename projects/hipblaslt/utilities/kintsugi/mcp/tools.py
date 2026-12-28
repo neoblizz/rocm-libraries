@@ -1282,7 +1282,10 @@ class Handlers:
 
     def _zero_shot_build(self, request, arguments, listener):
         from ..advisor.zeroshot import coverage, driver
+        from ..advisor.zeroshot import stages as stages_module
 
+        # From here, not from the job's start: types are enumerated before the job is admitted.
+        stages = stages_module.Stages("request")
         settings = self._always_on(arguments)
         try:
             variants = coverage.form_selection(arguments.get("variants"))
@@ -1330,6 +1333,7 @@ class Handlers:
         def work(job):
             directory = output or job.directory
             directory.mkdir(parents=True, exist_ok=True)
+            job.stages = stages
             result = driver.build_all(
                 request.arch,
                 directory,
@@ -1340,6 +1344,7 @@ class Handlers:
                 always_on=settings,
                 session=getattr(self.server, "provenance", None),
                 probe=native,
+                stages=stages,
                 attestation=getattr(self.server, "session_attestation", None),
                 request=effective,  # sealed in the job record, with the scope's types
                 variants=variants,

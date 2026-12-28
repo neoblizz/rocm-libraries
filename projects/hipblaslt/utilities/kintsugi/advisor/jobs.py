@@ -37,6 +37,7 @@ class Job:
         self.persisted = None
         self.done = threading.Event()
         self.cancelled = threading.Event()
+        self.stages = None  # a zero-shot build's recorder (stages.Stages), set by its function
         self.lock = threading.Lock()
         self.listeners = []
 
@@ -132,7 +133,7 @@ class Jobs:
         try:
             result = function(job)
             if _zero_shot(result):
-                state, error = _zero_shot_state(result)
+                state, error = _zero_shot_state(result, job.stages)
             elif isinstance(result, dict) and result.get("outcome") == "failed":
                 state = "failed"
                 validation = result.get("validation") or {}
@@ -197,12 +198,13 @@ def _zero_shot(result):
     return isinstance(result, dict) and result.get("source") == "zero-shot" and "schema" in result
 
 
-def _zero_shot_state(result):
+def _zero_shot_state(result, stages=None):
     """A zero-shot job's state from its verdict, recomputed here from the rows, the audits and
-    the freeze on disk: ``succeeded`` only if complete and frozen under the issued digest."""
+    the freeze on disk: ``succeeded`` only if complete and frozen under the issued digest.
+    With the job's ``stages``, this check is timed too and ends the job's ``timing``."""
     from .zeroshot import driver
 
-    verdict = result["verdict"] = driver.final_verdict(result)
+    verdict = driver.publish(result, stages, "reverify")
     state = driver.VERDICT_STATES[verdict["status"]]
     if state == "succeeded":
         return state, None

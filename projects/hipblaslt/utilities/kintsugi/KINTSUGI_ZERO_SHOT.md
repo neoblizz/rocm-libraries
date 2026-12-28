@@ -153,7 +153,8 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `coverage.py` | Enumerates candidate problem types and layouts, gives verdicts, form probes, job loading, the gate and a CLI |
 | `axes.py` | Classifies every ProblemType key with evidence; value domains, API reach, request forms and their labels; the header check of the gate |
 | `oracle.py` | TensileLite as the legality oracle: genome → derived `Solution` → in-process codegen (and assembly in coverage probes). Also problem types, logic writing, `DeviceNames`, and `logic_check` (the build's own check) |
-| `helpers.py` | Optional helper processes of one library (`HelperPool`): they derive candidates beside the library's process, each under the library's guard rules with an audit of its own |
+| `helpers.py` | Optional helper processes of one library (`HelperPool`): they derive candidates and score beside the library's process, each under the library's guard rules with an audit of its own |
+| `score_helpers.py` | Scoring on those helpers: `Synthesis._utility` in blocks of whole kernels for large requests, and the trial sets of a MAC fallback selection step side by side |
 | `synth.py` | One (arch, type, layout) synthesis: epilogue probe, mode, sizes, seeds, MAP-Elites, frontier, selection, hole loop, write |
 | `scoring.py` | Origami latency (`RuntimeScorer`), size predicates (`admits`), runtime order replay (`runtime_order`, `runtime_pick`), `probe_native` |
 | `shapes.py` | Log-space Sobol and Halton samples, boundary strata, regime labels, dedupe and exclusion |
@@ -466,11 +467,15 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
   candidate.
 - Certificates are cached by the genome's canonical JSON. A refusal keeps TensileLite's reasons, which are
   tallied as `refusals_top`.
+- For a fixed architecture, problem type and toolchain, a certificate depends on its genome alone: the
+  same candidates derived in order, reversed, one generator session each, or one per fresh process give
+  identical verdicts, reasons, states and digests, although the kernel writer persists across
+  derivations (`tests/test_derivation_independence.py`, real generator; skipped without it).
 - `printExit` (`SystemExit`) inside codegen is caught: it once killed an fp64 worker with exit 255.
 
 **Helper processes (optional).** `build_all(helpers=N)` and the driver's `--helpers N` give each library
-N helper processes (`helpers.HelperPool`) that derive candidates beside the library's own process, so a
-library runs on N + 1 processes. The default, 0, derives everything in the library's process.
+N helper processes (`helpers.HelperPool`) that derive candidates and score beside the library's own
+process, so a library runs on N + 1 processes. The default, 0, does everything in the library's process.
 
 - The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
   (`Oracle.use_helpers`). Those probes and always-on attachment (§8.1) use oracles of their own and stay
@@ -483,6 +488,24 @@ library runs on N + 1 processes. The default, 0, derives everything in the libra
   digest and `generator_derivations` stay with the library's process. `tests/test_helpers.py` compares
   the records and logic files of a stub generator and of one MI and one MAC library with and without
   helpers; the job record's `options` hold the search settings only, not the helper count.
+- The helpers also score (`score_helpers.py`). `Synthesis._utility` cuts a request of at least 4,000
+  (kernel, size) pairs and 32 sizes into blocks of whole kernels. The helpers and the library's process
+  score the blocks with `Synthesis._score`, and the rows (latency, admitted, utility and the launchable
+  pairs) are stacked in the request's order. The sizes, the kernels' derived states and the scoring
+  state go to each helper once per request; a block is two row numbers, and at most two blocks per
+  helper are in flight. `_score` changes nothing of its synthesis: each block returns its Origami
+  refusal counts, launch-outcome counts and scorer calls, and the library's process adds them in block
+  order once every block has answered, and records the sizes seen itself. So `refusals_top`,
+  `host_launch`, the observed sizes and `origami_calls` do not depend on N, and a failed request
+  leaves no count behind. Smaller requests stay in process: measured on MI and MAC kernels, helpers
+  were faster from 3,000 pairs up and slower below 1,000, and one helper was slower for 1,000 kernels
+  at 4 sizes, where every helper receives every kernel's state. A helper loads the scorer module itself; one that
+  loaded another module than the library's fails the first block it is given. A block that rebinds
+  an attribute of its synthesis fails the request (a change inside an attribute is not detected).
+- A MAC library's fallback selection (`choose_fallback`) compares one trial set per open kernel in each
+  greedy step. The trial sets of a step of at least 4,000 (trial, size) pairs are computed side by side
+  and then compared in the kernels' order, so the kernel a step picks does not depend on N.
+  `tests/test_score_helpers.py` checks both on a stub scorer and on one MI and one MAC library.
 - Each helper runs under `LibraryFree` with the library's rules and writes
   `audit/<type>_<layout>.helper-<n>.json`; a process under a guard cannot start helpers outside it.
   The library's `library_free_audit` lists the number of helpers expected (`helpers_expected`) and each
@@ -1186,7 +1209,8 @@ as much as round 0.
 3. **Publish** under `out_dir` if the build check accepts the file and the loader says `accepted` or
    `unchecked` (§1.5). The certificate does not gate publication.
 4. **Driver checks.** If any worker audit is missing or unclean, `build_all` moves **every** library to
-   `withdrawn-audit/` and marks each one withdrawn. Then it runs the coverage gate (§3.1), computes the
+   `withdrawn-audit/` and marks each one withdrawn; a logic file no worker record names (its worker
+   died after publishing it) is moved too. Then it runs the coverage gate (§3.1), computes the
    verdict and writes `zero-shot-job.json`, schema `kintsugi.zero-shot-job/3`. The record holds the
    scope, `out_dir`, per-task outcomes, audit counts, violations, `all_library_free`, the session record
    (`library_free.session`), coverage, `provenance`, `request_assumptions` (§3.10) and `verdict`.
@@ -1332,6 +1356,44 @@ imports fresh and installs its own guard.
 
 The outer time is from the client's `build-result.json`; the driver time from `zero-shot-job.json`; the
 per-library times from the per-layout records.
+
+**Stage records** (`stages.py`, schema `kintsugi.stages/1`). Every per-layout record and the job carry
+`timing`: the clock (`monotonic`), `cpus`, the ordered `stages` and a `total`.
+
+- **Each stage** has `wall_s`, `cpu_s` (the process, all threads), `thread_cpu_s`, `children_cpu_s`
+  (descendants that ended and were waited for during the stage), `peak_rss_mb` and
+  `children_peak_rss_mb` (largest so far: the kernel keeps no per-stage peak) and `workers` (how many
+  processes the stage may run at once).
+  - `processes_started` counts processes started with `subprocess` or `multiprocessing`, pool workers
+    included, when the launch returns: a launch that fails is not counted, a worker that dies later is.
+    It needs `sys.monitoring` (Python 3.12) and is null before that.
+  - `native_processes_started` is always null: what native code starts (rocisa's assembler runs) cannot
+    be counted from inside the process. Its CPU is in `children_cpu_s`.
+  - Without the `resource` module the children and memory figures are null; the times remain.
+- **`cpus`** has `machine`, `affinity` (CPUs the process may run on) and `available` (TensileLite's
+  `availableCPUCount`: the affinity limited by the cgroup quota and `KUBE_CPU_REQUEST`). A stage's
+  `workers` is the pool size the driver chose, not an allocation.
+- **A library's stages** are `setup` (oracle, epilogue probe), `mode`, `sizes`, `seeds`, `search`, one
+  `round` per certificate round (with its index), `final_test`, `attach` (post-selection patterns
+  only), `write`, `check` (loader and build check) and `publish`, each with the change in
+  `derivations` and `scorer_calls` of the search's oracle and scorer. `attach` adds `trials` and
+  `trial_derivations`: its trials derive with oracles of their own. A failed library keeps the stages
+  it reached.
+- **The job's stages** are `discovery`, `provenance`, `synthesis` (with `libraries`), `gate` (which
+  probes the variants if no one has) and, after the sealed record, `record`, `freeze` and `verify`.
+  A build through MCP starts with `request` (from the tool call to the job's start: the types are
+  enumerated there, before the job is admitted) and ends with `reverify`, the job runner's own check.
+- **`discovery`** (beside the stages) says what producing the matrix and the variants cost, measured
+  where they were produced: the same figures as a stage, `computed` (false: read from the disk cache)
+  and `in_run` (false: an earlier request of the same server produced them, so this job paid nothing).
+- **`to_verdict_s`** is the monotonic time from the start (the request's, through MCP) to the verdict
+  that is published, and **`freeze_check`** says what the freeze verification behind that verdict did:
+  `verified`, `failed`, or `skipped` (nothing was written, or the freeze was refused). The CLI prints
+  "verified verdict after N s" only for `verified`. `zero-shot-job.json` holds the stages up to `gate`
+  and `discovery`, as the freeze seals it; the result `build_all` returns and MCP's `job.json` hold the
+  rest. `elapsed_s` still stops before the freeze.
+- Process-wide figures include every thread of the process, so jobs running together in one MCP server
+  share them.
 
 ---
 
@@ -2368,6 +2430,13 @@ synchronously, which takes minutes on gfx1201.
   - M8, N3 and M1;
   - full type coverage;
   - a fresh challenge-set evaluation of all served types against a current baseline.
+- **A worker process that dies** (a native crash, an out-of-memory kill) breaks the whole library pool:
+  every library not finished by then fails with `BrokenProcessPool`, and which ones those are depends
+  on the worker count. No library of such a job is published: the audits are missing, so `build_all`
+  moves every logic file of the job to `withdrawn-audit/`, the file of a worker that died after
+  publishing included, and the verdict is `failed`. The failed rows still differ between worker
+  counts; `tests/test_parallel_results.py` keeps that as an expected failure. A library whose
+  synthesis raises fails alone, with the same records for any worker count.
 
 **Tests at `d3bc923`** (CPU):
 
@@ -2411,6 +2480,7 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
     `capabilities`;
   - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
   - `helpers.py`: `HelperPool` (`install`, `map`, `close`), `fold`;
+  - `score_helpers.py`: `split`, `utility`, `Trials`, `SPLIT_PAIRS`;
   - `synth.py`: `DEFAULT_TARGETS`, genes, `choose_mode`, `make_sizes`, `map_elites`, `choose`,
     `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;
   - `always_on.py`: `parse`, `merge`, `from_cli`, `pin`, `check_pins`, `evidence`, `plan`, `attach`,
