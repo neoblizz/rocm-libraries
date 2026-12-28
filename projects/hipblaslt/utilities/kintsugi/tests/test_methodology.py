@@ -586,6 +586,7 @@ def test_a_methodology_naming_something_unknown_is_refused(change, words):
         (_timing("--alpha 1", "--alpha=1"), "the value of an option is the next word"),
         (_timing("--beta 0", "--beta 0 1"), "1: a value no option takes"),
         (_timing("{icache_flush}", "--rotating{icache_flush}"), "it stands alone"),
+        (_timing("{icache_flush}", "{icache_flush}{gpu_timer}"), "it stands alone"),
         # An option of the bench carries the one setting it means.
         (
             _timing("--cold_iters {warmup_iterations}", "--cold_iters {iterations}"),
@@ -677,6 +678,31 @@ def test_a_rendered_command_is_checked_word_by_word(command, words):
     other = methodology.Capture("  --iters N\n  --fast\n")
     assert methodology.rendered_problems("mybench run --iters 5 6 --fast", other) == []
     assert "--slow" in methodology.rendered_problems("mybench --slow", other)[0]
+
+
+def test_a_placeholder_can_render_a_group_of_options(monkeypatch):
+    """A case placeholder registered as standing alone: the template is accepted with it,
+    and its words are checked like any other once the command is rendered."""
+    monkeypatch.setattr(methodology, "CASE", (*methodology.CASE, "extra"))
+    monkeypatch.setattr(methodology, "STANDALONE", {"extra"})
+    patch = _timing("--print_kernel_info", "{extra} --print_kernel_info")
+    document = methodology.resolve(methodology.select(overrides=patch))["document"]
+    assert methodology.check(document, BENCH_HELP)[2]["validated"] is True
+    glued = _timing("--print_kernel_info", "--beta{extra}")
+    with pytest.raises(methodology.EvaluationError, match="{extra} is whole words or nothing"):
+        methodology.check(methodology.resolve(methodology.select(overrides=glued))["document"])
+    capture = methodology.Capture(BENCH_HELP + "--bias_vector  Apply bias vector\n")
+    command = "env -u HIPBLASLT_TUNING_FILE hipblaslt-bench --iters 5 {} --print_kernel_info"
+    assert methodology.rendered_problems(command.format(""), capture) == []
+    assert methodology.rendered_problems(command.format("--bias_vector"), capture) == []
+    for words, wrong in (
+        ("--bias_vector 1", "--bias_vector takes no value"),
+        ("--bias", "flags absent .*--bias"),
+        ("--alpha", "--alpha takes a value"),
+    ):
+        assert re.search(
+            wrong, "; ".join(methodology.rendered_problems(command.format(words), capture))
+        )
 
 
 def test_a_step_no_plan_renders_is_refused_not_dropped(tmp_path, monkeypatch):

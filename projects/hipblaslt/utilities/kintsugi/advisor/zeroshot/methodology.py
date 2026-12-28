@@ -58,6 +58,9 @@ TYPE_NAMES = ("a_type", "b_type", "c_type", "d_type", "compute_type")
 SIDES = ("zero-shot", "baseline")
 # Placeholders a timing case gives a template, besides those of the settings.
 CASE = ("m", "n", "k", "batch", "type", "layout", "trans_a", "trans_b", "side")
+# Case placeholders that render whole words of their own (a group of options) or nothing.
+# Each stands alone in a command, and its words are checked when the command is rendered.
+STANDALONE = set()
 TYPE_FIELDS = ({"type"}, set(TYPE_NAMES))
 LAYOUT_FIELDS = ({"layout"}, {"trans_a", "trans_b"})
 MAX_DOCUMENT_BYTES = 1 << 20
@@ -651,16 +654,16 @@ def _meaning(runner, words, unset, assigned, settings):
 
 def _emitted(words, settings):
     """``(words, problems)``: a template's words with its true-or-false settings rendered,
-    each as its flag or as nothing."""
+    each as its flag or as nothing, and without its ``STANDALONE`` placeholders."""
     switches = {name: entry for name, entry in settings.items() if type(entry.get("value")) is bool}
     emitted, problems = [], []
     for word in words:
-        inside = [name for name in switches if "{" + name + "}" in word]
+        inside = [name for name in (*switches, *STANDALONE) if "{" + name + "}" in word]
         if not inside:
             emitted.append(word)
         elif word != "{" + inside[0] + "}":
-            problems.append(f"{{{inside[0]}}} is a whole flag or nothing: it stands alone")
-        elif switches[inside[0]]["value"]:
+            problems.append(f"{{{inside[0]}}} is whole words or nothing: it stands alone")
+        elif inside[0] in switches and switches[inside[0]]["value"]:
             emitted.append(switches[inside[0]]["flag"])
     return emitted, problems
 
