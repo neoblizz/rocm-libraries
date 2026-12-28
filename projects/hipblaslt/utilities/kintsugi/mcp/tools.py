@@ -66,22 +66,27 @@ the MX stage report.
 Zero-shot sequence (library-free servers). Each step is done or checked by the server; a step
 whose precondition fails is refused, never skipped:
 1. kintsugi_build_library. A stated target, duration, basis, backend, CU count, hardware,
-   size list, batch count, kernel cap or fusion is a question, not dropped; the result echoes
-   the effective_request, which the freeze seals. The build gates coverage, records provenance
-   and the session's library-free state, computes the verdict and freezes the job as its last
-   step, after checking every published file against what its worker validated. The job state
-   is succeeded only when the verdict is complete and the freeze verifies; otherwise incomplete
-   (or failed), and the result's first text line is COMPLETE, INCOMPLETE: reasons or FAILED:
-   reasons. Report that line verbatim; an incomplete job is never reported as done.
+   size list, batch count other than 1, kernel cap or fusion is a question, not dropped; the
+   result echoes the effective_request, which the freeze seals. The build gates coverage,
+   records provenance and the session's library-free state, computes the verdict and freezes
+   the job as its last step, after checking every published file against what its worker
+   validated. The job state is succeeded only when the verdict is complete and the freeze
+   verifies; otherwise incomplete (or failed), and the result's first text line is COMPLETE,
+   INCOMPLETE: reasons or FAILED: reasons. Report that line verbatim; an incomplete job is
+   never reported as done.
 2. kintsugi_freeze_check: every hash recomputed.
 3. kintsugi_challenge_sizes: the sealed challenge set, seeded by the frozen libraries; caps that
    leave a library without a case are refused.
-4. kintsugi_evaluation_plan: from a methodology the person supplies (Kintsugi has no bench
-   flags of its own); an incomplete job gets only a diagnostic plan, with its reasons
-   acknowledged verbatim. The plan holds timing cases, a UID capture and the library-load
-   proof, and no correctness test: a configuration TensileLite accepts is taken as valid.
-   Attach any promotion bar here: it cannot be attached or changed later. Keep the
-   plan_sha256 it returns: it is the receipt of what was pre-registered.
+4. kintsugi_evaluation_plan: from the default methodology the server ships (the product
+   team's hipblaslt-bench recipe; kintsugi_evaluation_methodology shows it, with the source
+   and status of every setting). Change single settings with methodology_overrides, or pass
+   a complete methodology; never invent a bench flag, and say which settings are inferred.
+   The plan records the effective methodology, its source and what was overridden. An
+   incomplete job gets only a diagnostic plan, with its reasons acknowledged verbatim. The
+   plan holds timing cases, a UID capture and the library-load proof, and no correctness
+   test: a configuration TensileLite accepts is taken as valid. Attach any promotion bar
+   here: it cannot be attached or changed later. Keep the plan_sha256 it returns: it is the
+   receipt of what was pre-registered.
 5. The GPU run happens outside this server, from the plan; every result row carries the
    freeze digest and the plan_sha256.
 6. kintsugi_record_evaluation (with the plan_sha256): the results checked against the plan,
@@ -227,6 +232,24 @@ WAIT = {
 }
 BUDGET = {"type": "number", "minimum": 1, "maximum": 7 * 24 * 3600}
 _JOB_ID = {"type": "string", "minLength": 1, "maxLength": 128}
+_METHODOLOGY = {
+    "type": "object",
+    "description": "A complete methodology document that replaces the default (and the "
+    "server's own changes to it); not together with methodology_overrides",
+}
+_METHODOLOGY_OVERRIDES = {
+    "type": "object",
+    "description": "Entries to change in the default methodology, merged into it: "
+    '{"settings": {"icache_flush": {"value": true}}}. Objects merge, null removes an entry, '
+    "any other value replaces. A changed value takes the source and status given with it, "
+    "else status override. Unknown steps, settings and fields are refused",
+}
+_BENCH_HELP = {
+    "type": "string",
+    "maxLength": 1 << 20,
+    "description": "A capture of the --help of the bench that will run: every option a "
+    "planned command emits must appear in it, and take a value only where it says so",
+}
 
 
 def _always_on_schema():
@@ -434,15 +457,43 @@ TOOLS = [
         },
     },
     {
+        "name": "kintsugi_evaluation_methodology",
+        "title": "Show the GPU evaluation methodology a plan would use",
+        "description": "The effective evaluation methodology (schema "
+        "kintsugi.eval-methodology/2) and where it comes from, without planning anything: the "
+        "default this server ships (the product team's hipblaslt-bench recipe: trig_float "
+        "initialization, rotating buffers, warm-up, timed iterations, aggregation), with the "
+        "server's own changes and the ones given here. Every step and setting names a source "
+        "and a status (documented, owner-instruction, inferred, override). Use it to read the "
+        "default and to check overrides before kintsugi_evaluation_plan publishes a plan, "
+        "which is never replaced. Unknown steps, settings and fields and invalid values are "
+        "refused.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "methodology": _METHODOLOGY,
+                "methodology_overrides": _METHODOLOGY_OVERRIDES,
+                "bench_help": _BENCH_HELP,
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "kintsugi_evaluation_plan",
         "title": "Plan the post-hoc GPU evaluation of a frozen job",
-        "description": "Publish evaluation/plan.json for a frozen zero-shot job from a declared "
-        "methodology (schema kintsugi.eval-methodology/1): every bench command comes from its "
-        "templates, never from Kintsugi, and every step and setting names a source and a status "
-        "(documented, owner-instruction, inferred). Each template must bind what its step is "
-        "about (for timing the case, initialization, library and every execution setting). "
+        "description": "Publish evaluation/plan.json for a frozen zero-shot job from a "
+        "methodology (schema kintsugi.eval-methodology/2): every bench command comes from its "
+        "templates, and every step and setting names a source and a status. Without one, the "
+        "plan uses the default the server ships (kintsugi_evaluation_methodology shows it); "
+        "methodology_overrides changes single entries of it, and methodology replaces it. The "
+        "plan records the effective methodology, its source and every overridden value. Each "
+        "template must bind what its step is about (for timing the case, the library and "
+        "every setting). "
         "Plans a timing entry on both sides for every challenge case of every covered (type, "
-        "layout), with identical options, a UID capture and the library-load proof. Also "
+        "layout): the two differ only in the library directory of their side (setting "
+        "library_dirs). Every rendered command is checked before the plan is published. Also "
+        "plans a UID capture and the library-load proof: a check of the frozen logic files, "
+        "and what each side's run records of the library it loads (setting load_evidence). Also "
         "times each frozen library under the run-time conditions it admits (beta, bias types, "
         "activations, padded leading dimensions and strides, batch layout, alpha source, C and D "
         "together or apart) from the methodology's conditions entries. The request each "
@@ -458,12 +509,9 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "job_id": _JOB_ID,
-                "methodology": {"type": "object", "description": "The methodology document"},
-                "bench_help": {
-                    "type": "string",
-                    "maxLength": 1 << 20,
-                    "description": "A capture of hipblaslt-bench --help: every flag must appear",
-                },
+                "methodology": _METHODOLOGY,
+                "methodology_overrides": _METHODOLOGY_OVERRIDES,
+                "bench_help": _BENCH_HELP,
                 "dataset": {
                     "type": "string",
                     "maxLength": 4096,
@@ -482,7 +530,7 @@ TOOLS = [
                     "or max_slower_fraction over the fresh challenge cases",
                 },
             },
-            "required": ["job_id", "methodology"],
+            "required": ["job_id"],
             "additionalProperties": False,
         },
     },
@@ -1016,7 +1064,8 @@ class Handlers:
                     "zero_shot_native": native,
                     "source": "zero-shot",
                     "needs": "TensileLite's generator and origami-score's runtime-parity module "
-                    "for the arch (zero_shot_native); runtime_profile 'unknown' blocks promotion",
+                    "for the arch (zero_shot_native); with runtime_profile 'unknown', promotion "
+                    "needs a passing parity replay",
                     "writes": "Origami (Prediction) logic YAML, one per data type and layout, "
                     "with a regret certificate and a library-free audit",
                     "always_on": _always_on_capabilities(self.server),
@@ -1511,8 +1560,38 @@ class Handlers:
             )
         return issued or plan_sha256
 
+    def evaluation_methodology(self, arguments, listener=None):
+        from ..advisor.zeroshot import evaluation, methodology
+
+        try:
+            found = methodology.resolve(
+                methodology.select(
+                    arguments.get("methodology"),
+                    arguments.get("methodology_overrides"),
+                    getattr(self.server, "evaluation_methodology", None),
+                )
+            )
+            validation = evaluation.check_methodology(
+                found["document"], arguments.get("bench_help")
+            )[2]
+        except methodology.EvaluationError as error:
+            raise InvalidArguments(str(error)) from None
+        return dict(
+            methodology.summary(found),
+            flags_validated=validation["validated"],
+            flags_detail=validation["detail"],
+            statuses=list(methodology.STATUSES),
+            known={
+                "steps": list(methodology.STEPS),
+                "settings": {
+                    name: "required" if setting.required else "optional"
+                    for name, setting in methodology.SETTINGS.items()
+                },
+            },
+        )
+
     def evaluation_plan(self, arguments, listener=None):
-        from ..advisor.zeroshot import evaluation
+        from ..advisor.zeroshot import evaluation, methodology
 
         result, issued = self._frozen_job(arguments["job_id"])
         self._retained_plan(arguments["job_id"], result["out_dir"])
@@ -1520,7 +1599,9 @@ class Handlers:
         try:
             document = evaluation.plan(
                 result["out_dir"],
-                arguments["methodology"],
+                arguments.get("methodology"),
+                overrides=arguments.get("methodology_overrides"),
+                server=getattr(self.server, "evaluation_methodology", None),
                 help_text=arguments.get("bench_help"),
                 dataset=self._evaluation_input("dataset", dataset) if dataset else None,
                 acknowledge=arguments.get("acknowledge"),
@@ -1544,6 +1625,12 @@ class Handlers:
             "plan": str(Path(result["out_dir"]) / evaluation.DIRECTORY / "plan.json"),
             "plan_sha256": document["plan_sha256"],
             "label": document["label"],
+            # The effective document is in the plan; the reply names it and what changed.
+            "methodology": {
+                key: value
+                for key, value in methodology.summary(document["methodology"]).items()
+                if key != "document"
+            },
             "flags_validated": document["flags_validated"],
             "flags_detail": document["flags_detail"],
             "counts": {"timing": len(document["steps"]["timing"])},

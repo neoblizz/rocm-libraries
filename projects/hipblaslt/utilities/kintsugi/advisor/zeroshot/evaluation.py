@@ -6,14 +6,18 @@ ingest of the results a GPU run outside the MCP produced. Nothing here runs a GP
 here tests a kernel's output: a configuration TensileLite accepts is taken as valid.
 
 ``plan`` builds no bench flag in: every command comes from a methodology document
-(``kintsugi.eval-methodology/1``) whose steps and settings each name a ``source`` and a
-``status`` (documented, owner-instruction or inferred). A step's template must bind what the
-step is about (for timing the case, the initialization, the library and every execution
-setting), so a plan cannot claim a measurement its commands do not select. The plan holds a
-timing entry on both sides for every challenge case of every covered (type, layout), with
-identical options, a UID capture and the library-load proof. An incomplete freeze yields only
-a ``diagnostic`` plan, and only when its verdict reasons are acknowledged verbatim. A promotion
-bar (``kintsugi.promotion-bar/1``) can be attached to the plan, never afterwards.
+(``methodology``), whose steps and settings each name a ``source`` and a ``status``. Without
+one, the plan uses the default Kintsugi ships; a caller can override single settings of it or
+replace it, and the plan records the effective document, its source and what was overridden.
+A step's template must bind what the step is about (for timing the case, the library and
+every setting), so a plan cannot claim a measurement its commands do not select. The plan
+holds a timing entry on both sides for every challenge case of every covered (type, layout):
+the two differ only in the library directory of their side. Every rendered command is checked
+before the plan is published. The plan also holds a UID capture and the library-load proof:
+a check of the frozen logic files, and what each side's run must record of the library it
+loads. An incomplete freeze yields only a ``diagnostic`` plan, and only when its verdict
+reasons are acknowledged verbatim. A promotion bar (``kintsugi.promotion-bar/1``) can be
+attached to the plan, never afterwards.
 
 The plan also times each frozen library under every run-time condition it admits and the
 client can state (``conditions``): a nonzero beta, a bias, an activation, padded leading
@@ -55,9 +59,7 @@ import hashlib
 import json
 import math
 import os
-import re
 import stat
-import string
 import sys
 from pathlib import Path
 
@@ -65,62 +67,21 @@ from ...schema import SchemaError, atomic_write, decode
 from . import attest
 from . import challenge as challenge_module
 from . import freeze as freeze_module
+from . import methodology as methodology_module
 from . import records
+from .methodology import EvaluationError
 
-METHODOLOGY = "kintsugi.eval-methodology/1"
+METHODOLOGY = methodology_module.SCHEMA
 BAR = "kintsugi.promotion-bar/1"
-PLAN_SCHEMA = "kintsugi.eval-plan/2"
+PLAN_SCHEMA = "kintsugi.eval-plan/3"
 INGEST_SCHEMA = records.INGEST_SCHEMA
 RESULTS_SCHEMA = "kintsugi.eval-results/3"
-STATUSES = ("documented", "owner-instruction", "inferred")
-STEPS = ("timing", "library_load_proof")
-# Settings a timing run executes with: each must appear in the timing template.
-EXECUTION = ("cache_flush", "warmup_iterations", "cold_iterations", "iteration_rule")
-SETTINGS = ("initialization", *EXECUTION, "uid_capture")
+SIDES = methodology_module.SIDES
+PLANNED = ("timing", "library_load_proof")  # the steps _build renders
 # Optional settings: challenge sizes per (library, condition), and how a result reports the
 # request the client issued.
 CONDITION_SIZES, REQUEST_CAPTURE = "condition_sizes", "request_capture"
 CONDITION = "condition"  # the sample of a timing case under a run-time condition
-SIDES = ("zero-shot", "baseline")
-TYPE_FIELDS = ({"type"},)
-LAYOUT_FIELDS = ({"layout"}, {"trans_a", "trans_b"})
-PLACEHOLDERS = {
-    "m",
-    "n",
-    "k",
-    "batch",
-    "type",
-    "layout",
-    "trans_a",
-    "trans_b",
-    "initialization",
-    "library_dir",
-    "side",
-    "output",
-    "condition",
-    *EXECUTION,
-}
-# What a step's template must reference, and what has no value in that step.
-REQUIRED = {
-    "timing": {"m", "n", "k", "initialization", "library_dir", *EXECUTION},
-    "library_load_proof": {"library_dir"},
-}
-UNAVAILABLE = {
-    "timing": set(),
-    "library_load_proof": {
-        "m",
-        "n",
-        "k",
-        "batch",
-        "initialization",
-        "type",
-        "layout",
-        "trans_a",
-        "trans_b",
-        "side",
-        "condition",
-    },
-}
 CRITERIA = {
     "min_speedup": "baseline time over zero-shot time of the slowest fresh case",
     "min_geomean_speedup": "geometric mean of that ratio over the fresh cases",
@@ -149,157 +110,22 @@ _ROW_FIELDS = {
 }
 
 
-class EvaluationError(RuntimeError):
-    """A plan or a results ingest that is refused."""
-
-
 def _sha(data):
     return hashlib.sha256(data if isinstance(data, bytes) else data.encode()).hexdigest()
 
 
-def _canonical(document):
-    return _sha(json.dumps(document, sort_keys=True))
-
-
-def _fields(template):
-    try:
-        return {name for _, name, _, _ in string.Formatter().parse(template) if name}
-    except ValueError as error:
-        raise EvaluationError(f"malformed template {template!r}: {error}") from None
-
-
-def _flags(template):
-    text = re.sub(r"\{[^}]*\}", " ", template)
-    return sorted({token.split("=")[0] for token in text.split() if token.startswith("-")})
-
-
-def _count(value, minimum=0):
-    return type(value) is int and value >= minimum
-
-
-def _text(value):
-    return isinstance(value, str) and bool(value.strip())
-
-
-_VALUES = {
-    "initialization": (_text, "a name"),
-    "cache_flush": (lambda v: _text(v) or _count(v), "text or a non-negative integer"),
-    "warmup_iterations": (_count, "a non-negative integer"),
-    "cold_iterations": (_count, "a non-negative integer"),
-    "iteration_rule": (lambda v: _text(v) or _count(v, 1), "text or a positive integer"),
-    "uid_capture": (lambda v: _text(v) or v is True, "true or a description of the capture"),
-    CONDITION_SIZES: (lambda v: _count(v, 1), "a positive integer"),
-    REQUEST_CAPTURE: (lambda v: _text(v) or v is True, "true or a description of the capture"),
-}
+_canonical = methodology_module.canonical
 
 
 def check_methodology(document, help_text=None):
-    """``(steps, settings, validation)`` of a methodology; EvaluationError if it is incomplete
-    or a step does not bind what it is about. ``validation`` is ``{"validated", "detail"}``:
-    true only when a bench ``--help`` capture holds every flag of every step."""
-    if not isinstance(document, dict) or document.get("schema") != METHODOLOGY:
-        raise EvaluationError(f"the methodology must be a {METHODOLOGY} document")
-    problems = []
-
-    def declared(kind, name, item, needs):
-        if not isinstance(item, dict):
-            problems.append(f"{kind} {name}: missing")
-            return False
-        if item.get("status") not in STATUSES:
-            problems.append(f"{kind} {name}: status must be one of {', '.join(STATUSES)}")
-        if not str(item.get("source") or "").strip():
-            problems.append(f"{kind} {name}: no source for its {item.get('status')} status")
-        if needs not in item or item[needs] in (None, "", []):
-            problems.append(f"{kind} {name}: no {needs}")
-            return False
-        return True
-
-    steps, settings = document.get("steps") or {}, document.get("settings") or {}
-    if not isinstance(steps, dict) or not isinstance(settings, dict):
-        raise EvaluationError("methodology refused: steps and settings must be objects")
-    flags = {}
-    for name in STEPS:
-        if not declared("step", name, steps.get(name), "command"):
-            continue
-        command = steps[name]["command"]
-        if not isinstance(command, str):
-            problems.append(f"step {name}: the command must be text")
-            continue
-        used = _fields(command)
-        unknown = used - PLACEHOLDERS
-        if unknown:
-            problems.append(f"step {name}: unknown placeholders {sorted(unknown)}")
-        unset = used & UNAVAILABLE[name]
-        if unset:
-            problems.append(f"step {name}: placeholders with no value in this step {sorted(unset)}")
-        unbound = sorted(REQUIRED[name] - used)
-        if name != "library_load_proof":
-            for what, choices in (("type", TYPE_FIELDS), ("layout", LAYOUT_FIELDS)):
-                if not any(choice <= used for choice in choices):
-                    unbound.append(what)
-        if unbound:
-            problems.append(f"step {name}: the command does not bind {', '.join(unbound)}")
-        flags[name] = _flags(command)
-    for name in (*SETTINGS, *(n for n in (CONDITION_SIZES, REQUEST_CAPTURE) if n in settings)):
-        if declared("setting", name, settings.get(name), "value"):
-            valid, wanted = _VALUES[name]
-            if not valid(settings[name]["value"]):
-                problems.append(f"setting {name}: value must be {wanted}")
-    flags["conditions"] = _check_conditions(document, declared, problems)
-    if problems:
-        raise EvaluationError("methodology refused: " + "; ".join(problems))
-    if help_text is None or not help_text.strip():
-        return steps, settings, {"validated": False, "detail": "no bench --help capture"}
-    absent = sorted(
-        flag
-        for flag in {flag for found in flags.values() for flag in found}
-        if not re.search(rf"(?<![\w-]){re.escape(flag)}(?![\w-])", help_text)
-    )
-    if absent:
-        raise EvaluationError(f"flags absent from the bench --help capture: {absent}")
-    bare = [name for name in STEPS if not flags[name]]
-    if bare:
-        return (
-            steps,
-            settings,
-            {
-                "validated": False,
-                "detail": f"no flag to check in {', '.join(bare)}",
-            },
+    """``methodology.check``; EvaluationError too if a step is registered that no plan
+    renders: its command would be validated and then never planned."""
+    unplanned = sorted(set(methodology_module.STEPS) - set(PLANNED))
+    if unplanned:
+        raise EvaluationError(
+            f"methodology refused: no plan renders the registered step {', '.join(unplanned)}"
         )
-    return steps, settings, {"validated": True, "detail": "every flag is in the capture"}
-
-
-def _check_conditions(document, declared, problems):
-    """The flags of a methodology's optional ``conditions`` entries, each checked like a step.
-
-    An entry is ``{arguments, source, status}`` with optional ``parameters``; the arguments
-    are placed at the ``{condition}`` placeholder of the timing command.
-    """
-    from . import conditions as conditions_module
-
-    flags, entries = set(), document.get("conditions") or {}
-    if not isinstance(entries, dict):
-        problems.append("conditions: must map a condition to its entry")
-        return []
-    try:
-        known = {c.setting or c.name for c in conditions_module.conditions()}
-    except conditions_module.CatalogError:
-        known = set(entries)  # no catalog: the plan says so, the names cannot be checked
-    for name, item in entries.items():
-        if name not in known:
-            problems.append(f"condition {name}: not a condition of the catalog")
-        if not declared("condition", name, item, "arguments"):
-            continue
-        if not isinstance(item["arguments"], str):
-            problems.append(f"condition {name}: the arguments must be text")
-            continue
-        used = _fields(item["arguments"])
-        unknown = used - PLACEHOLDERS - conditions_module.PLACEHOLDERS
-        if unknown or "condition" in used:
-            problems.append(f"condition {name}: unknown placeholders {sorted(unknown)}")
-        flags.update(_flags(item["arguments"]))
-    return sorted(flags)
+    return methodology_module.check(document, help_text)
 
 
 def check_bar(document):
@@ -357,27 +183,35 @@ def register_dataset(path, root, job):
 
 
 def _render(template, values):
-    return template.format(**values)
+    # A switch that is off renders as nothing: keep one space between the options.
+    return " ".join(template.format(**values).split())
 
 
-def _values(label, layout, *, size=None, init="", side="zero-shot", library="", **fixed):
-    size = size or {}
+def _values(label, layout, size, side, **settings):
     return {
-        "m": size.get("m", ""),
-        "n": size.get("n", ""),
-        "k": size.get("k", ""),
+        "m": size["m"],
+        "n": size["n"],
+        "k": size["k"],
         "batch": size.get("batch", 1),
         "type": label,
         "layout": layout,
-        "trans_a": layout[:1] or "",
-        "trans_b": layout[1:2] or "",
-        "initialization": init,
-        "library_dir": str(library),
+        "trans_a": layout[:1],
+        "trans_b": layout[1:2],
         "side": side,
-        "output": "{output}",
         "condition": "",
-        **fixed,
+        **settings,
     }
+
+
+def _command(what, template, values, capture):
+    """A step's command rendered with ``values``; EvaluationError if the executable would
+    not read it as planned (``methodology.rendered_problems``)."""
+    command = _render(template["command"], values)
+    if template.get("bench", True):
+        problems = methodology_module.rendered_problems(command, capture)
+        if problems:
+            raise EvaluationError(f"{what} refused: {'; '.join(problems)} ({command})")
+    return command
 
 
 def _challenge_parameters(root):
@@ -390,10 +224,14 @@ def _challenge_parameters(root):
         raise EvaluationError("the challenge manifest is unreadable") from None
 
 
-def _build(root, check, job, methodology, *, help_text, acknowledge, gates, dataset):
+def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
     """The plan document of a verified freeze; the one derivation ``plan`` and ``check_plan``
-    share, so a stored plan can be compared with what its inputs produce."""
-    steps, settings, validation = check_methodology(methodology, help_text)
+    share, so a stored plan can be compared with what its inputs produce. ``layers``: the
+    methodology to resolve (``methodology.select``)."""
+    methodology = methodology_module.resolve(layers)
+    steps, settings, validation = check_methodology(methodology["document"], help_text)
+    rendering = methodology_module.Rendering(methodology["document"], check.get("arch"))
+    capture = methodology_module.Capture(help_text)
     if gates is not None:
         check_bar(gates)
     verdict = check.get("verdict") or {}
@@ -415,7 +253,6 @@ def _build(root, check, job, methodology, *, help_text, acknowledge, gates, data
     if unfrozen:
         raise EvaluationError(f"covered without a frozen library: {unfrozen}")
     init = settings["initialization"]["value"]
-    fixed = {name: settings[name]["value"] for name in EXECUTION}
     timing, cases, selected = [], {}, {}
     for size in drawn["sizes"]:
         pair = (size["type"], size["layout"])
@@ -428,19 +265,18 @@ def _build(root, check, job, methodology, *, help_text, acknowledge, gates, data
         common = {"case": case, "type": pair[0], "layout": pair[1], "sample": sample}
         options = None
         for side in SIDES:
-            values = _values(
-                *pair, size=size, init=init, side=side, library="{library_dir}", **fixed
-            )
-            command = _render(steps["timing"]["command"], values)
+            # The sides share the template and every value but those of their own side.
+            rendered, per_case = rendering.case(*pair, size, side)
+            values = _values(*pair, size, side, **rendered)
+            command = _command(f"the timing command of {case}", steps["timing"], values, capture)
             options = options or command
-            if command != options:
-                raise EvaluationError("the timing template differs between sides")
             timing.append(
                 {
                     "id": f"timing:{case}:{side}",
                     **common,
                     "side": side,
                     "initialization": init,
+                    **per_case,
                     "options": command,
                 }
             )
@@ -452,7 +288,18 @@ def _build(root, check, job, methodology, *, help_text, acknowledge, gates, data
     empty = [f"{pair[0]} {pair[1]}" for pair in covered if not cases.get(pair)]
     if empty:
         raise EvaluationError(f"the challenge set has no fresh case for covered {empty}")
-    exercised = _condition_cases(root, job, published, covered, drawn, steps, methodology, timing)
+    exercised = _condition_cases(
+        root,
+        job,
+        published,
+        covered,
+        drawn,
+        steps,
+        methodology["document"],
+        timing,
+        rendering,
+        capture,
+    )
     for entry in exercised["timing"]:
         other = selected.setdefault(entry["options"], entry["case"])
         if other != entry["case"]:
@@ -475,7 +322,7 @@ def _build(root, check, job, methodology, *, help_text, acknowledge, gates, data
         "arch": check.get("arch"),
         "acknowledged": acknowledge if label == "diagnostic" else None,
         "challenge_sha256": drawn["manifest"]["sizes_sha256"],
-        "methodology": {"sha256": _canonical(methodology), "document": methodology},
+        "methodology": dict(methodology, derived=rendering.derived),
         "bench_help": (
             {"sha256": _sha(help_text), "text": help_text} if help_text is not None else None
         ),
@@ -491,9 +338,13 @@ def _build(root, check, job, methodology, *, help_text, acknowledge, gates, data
             "timing": timing,
             "library_load_proof": {
                 "id": LOAD_PROOF,
-                "command": _render(
-                    steps["library_load_proof"]["command"], _values("", "", library=".", **fixed)
+                "command": _command(
+                    "the library-load proof", steps["library_load_proof"], {}, capture
                 ),
+                "evidence": {
+                    "collect": settings["load_evidence"]["value"],
+                    "library_dirs": settings["library_dirs"]["value"],
+                },
                 "libraries": (root / freeze_module.LIST).read_text().splitlines(),
             },
         },
@@ -545,7 +396,9 @@ def _condition_sizes(pool, condition, count):
     return fits[:count]
 
 
-def _condition_cases(root, job, published, covered, drawn, steps, methodology, base):
+def _condition_cases(
+    root, job, published, covered, drawn, steps, methodology, base, rendering, capture
+):
     """Timing cases under every planned condition of every frozen library, and the check of
     its base timing cases: ``{catalog, timing, gaps}``.
 
@@ -559,7 +412,9 @@ def _condition_cases(root, job, published, covered, drawn, steps, methodology, b
     from . import conditions as conditions_module
 
     try:
-        return _planned_conditions(root, job, published, covered, drawn, steps, methodology, base)
+        return _planned_conditions(
+            root, job, published, covered, drawn, steps, methodology, base, rendering, capture
+        )
     except (conditions_module.CatalogError, OSError, ValueError) as error:
         catalog = {
             "schema": conditions_module.SCHEMA,
@@ -573,7 +428,9 @@ def _condition_cases(root, job, published, covered, drawn, steps, methodology, b
         }
 
 
-def _planned_conditions(root, job, published, covered, drawn, steps, methodology, base):
+def _planned_conditions(
+    root, job, published, covered, drawn, steps, methodology, base, rendering, capture
+):
     """``_condition_cases`` with the catalog's sources at hand; CatalogError without them."""
     from .. import models
     from . import conditions as conditions_module
@@ -597,7 +454,6 @@ def _planned_conditions(root, job, published, covered, drawn, steps, methodology
     settings = methodology.get("settings") or {}
     count = (settings.get(CONDITION_SIZES) or {}).get("value")
     init = settings["initialization"]["value"]
-    fixed = {name: settings[name]["value"] for name in EXECUTION}
     template = steps["timing"]["command"]
     timing, gaps = [], []
 
@@ -606,21 +462,21 @@ def _planned_conditions(root, job, published, covered, drawn, steps, methodology
             gaps.append(text)
 
     def render(key, entry, pair, size, placed):
-        options = set()
+        """``{side: (command, per-case values)}`` of one case under a condition: the base
+        command of each side with the condition's arguments at ``{condition}``."""
+        found = {}
         for side in SIDES:
-            values = _values(
-                *pair, size=size, init=init, side=side, library="{library_dir}", **fixed
-            )
+            rendered, per_case = rendering.case(*pair, size, side)
+            values = _values(*pair, size, side, **rendered)
             try:
                 values["condition"] = _render(entry["arguments"], {**values, **placed})
             except KeyError as error:
                 raise EvaluationError(
                     f"condition {key}: placeholder {error} has no value for this condition"
                 ) from None
-            options.add(_render(template, values))
-        if len(options) != 1:
-            raise EvaluationError("the timing template differs between sides")
-        return options.pop()
+            what = f"the timing command of {pair[0]} {pair[1]} under {key}"
+            found[side] = (_command(what, steps["timing"], values, capture), per_case)
+        return found
 
     for row in catalog["libraries"]:
         if not row["covered"]:
@@ -648,7 +504,7 @@ def _planned_conditions(root, job, published, covered, drawn, steps, methodology
             condition = known[item["condition"]]
             key = condition.setting or condition.name
             why = conditions_module.methodology_gaps(condition, entries.get(key), template)
-            if not why and not _count(count, 1):
+            if not why and not methodology_module._count(count, 1):
                 why = [f"no setting {CONDITION_SIZES}"]
             cases = []
             if not why:
@@ -659,20 +515,21 @@ def _planned_conditions(root, job, published, covered, drawn, steps, methodology
                 for size in sizes:
                     placed = conditions_module.case_values(condition, size, pair[1], parameters)
                     size = dict(size, batch=size.get("batch", 1))
-                    options = render(key, entries[key], pair, size, placed)
+                    commands = render(key, entries[key], pair, size, placed)
+                    # The sides differ in their library directory only: one request.
                     request, why = conditions_module.check_case(
-                        condition, options, size, pair[1], header
+                        condition, commands[SIDES[0]][0], size, pair[1], header
                     )
                     if why:
                         break
-                    cases.append((size, options, request))
+                    cases.append((size, commands, request))
             item["cases"] = 0
             if why:
                 item["unstated"] = why
                 for reason in why:
                     gap(f"methodology: {condition.name}: {reason}")
                 continue
-            for size, options, request in cases:
+            for size, commands, request in cases:
                 name = (
                     f"{pair[0]}:{pair[1]}:{size['m']}x{size['n']}x{size['k']}x{size['batch']}"
                     f"@{condition.name}"
@@ -691,7 +548,8 @@ def _planned_conditions(root, job, published, covered, drawn, steps, methodology
                         "sample": CONDITION,
                         "side": side,
                         "initialization": init,
-                        "options": options,
+                        **commands[side][1],
+                        "options": commands[side][0],
                         "condition": condition.name,
                         "request": stated,
                         "outside_assumptions": outside,
@@ -913,8 +771,10 @@ def _verified(job_dir, freeze_digest=None):
 
 def plan(
     job_dir,
-    methodology,
+    methodology=None,
     *,
+    overrides=None,
+    server=None,
     help_text=None,
     dataset=None,
     acknowledge=None,
@@ -922,9 +782,12 @@ def plan(
     freeze_digest=None,
 ):
     """Publish ``evaluation/plan.json`` for a frozen job, once, and return it with its
-    ``plan_sha256``: the receipt ``record`` and every result row must carry. ``freeze_digest``:
-    the digest the build issued, if the caller kept it; nothing is published for another
-    freeze. EvaluationError if refused."""
+    ``plan_sha256``: the receipt ``record`` and every result row must carry. ``methodology``
+    replaces the default; ``overrides`` changes single entries of it; ``server`` holds the
+    server's own of either (``methodology.select``). ``freeze_digest``: the digest the build
+    issued, if the caller kept it; nothing is published for another freeze. EvaluationError if
+    refused."""
+    layers = methodology_module.select(methodology, overrides, server)
     root, check = _verified(job_dir, freeze_digest)
     _unplanned(root)
     job = json.loads((root / freeze_module.JOB).read_text())
@@ -932,7 +795,7 @@ def plan(
         root,
         check,
         job,
-        methodology,
+        layers,
         help_text=help_text,
         acknowledge=acknowledge,
         gates=gates,
@@ -1022,7 +885,7 @@ def check_plan(root, check, plan_sha256=None):
             root,
             check,
             job,
-            planned["methodology"]["document"],
+            methodology_module.layers_of(planned["methodology"]),
             help_text=(planned.get("bench_help") or {}).get("text"),
             acknowledge=planned.get("acknowledged"),
             gates=(planned.get("gates") or {}).get("document"),
@@ -1054,7 +917,7 @@ def _row(item):
         if name not in item:
             continue
         value = item[name]
-        if not isinstance(value, kind) or (kind is not bool and type(value) is bool):
+        if not isinstance(value, kind) or type(value) is bool:  # true is not the number 1
             return None, f"{name} is of a wrong type"
         if isinstance(value, str) and len(value) > 1 << 16:
             return None, f"{name} is too long"
@@ -1418,6 +1281,7 @@ def _derive(root, check, plan_sha256, ingest_sha256, replay, identity):
         "freeze_digest": check["digest"],
         "plan_sha256": digest,
         "label": planned["label"],
+        "methodology": methodology_module.summary(planned["methodology"]),
         "status": "complete" if not reasons else "incomplete",
         "reasons": reasons[:MAX_REASONS],
         "reason_count": len(reasons),
@@ -1740,12 +1604,20 @@ def baseline_parity(check, job, planned, by_id, *, replay=None, replayed=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.evaluation",
-        description="Plan the post-hoc evaluation of a frozen zero-shot job, or record results.",
+        description="Plan the post-hoc evaluation of a frozen zero-shot job, record results, "
+        "or print the methodology a plan would use.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+    show = sub.add_parser("methodology", help="print the effective methodology and its source")
     make = sub.add_parser("plan")
     make.add_argument("dir")
-    make.add_argument("--methodology", required=True)
+    for command in (show, make):
+        command.add_argument(
+            "--methodology", help="a complete methodology (JSON) instead of the default"
+        )
+        command.add_argument(
+            "--overrides", help="entries to change in the default methodology (JSON)"
+        )
     make.add_argument("--bench-help", help="a capture of hipblaslt-bench --help")
     make.add_argument("--dataset")
     make.add_argument("--gates", help="a pre-registered promotion bar (JSON)")
@@ -1755,17 +1627,31 @@ def main(argv=None):
     ingest.add_argument("results")
     ingest.add_argument("--plan-sha256", required=True, help="the receipt the plan command printed")
     args = parser.parse_args(argv)
+
+    def load(option):
+        # A file that is named holds an object: null would read as "no file was named".
+        path = getattr(args, option)
+        return methodology_module.read(path, f"--{option}") if path else None
+
     try:
+        if args.command == "methodology":
+            layers = methodology_module.select(load("methodology"), load("overrides"))
+            found = methodology_module.resolve(layers)
+            check_methodology(found["document"])
+            print(json.dumps(methodology_module.summary(found), indent=1))
+            return 0
         if args.command == "plan":
             document = plan(
                 args.dir,
-                json.loads(Path(args.methodology).read_text()),
+                load("methodology"),
+                overrides=load("overrides"),
                 help_text=Path(args.bench_help).read_text() if args.bench_help else None,
                 dataset=args.dataset,
                 acknowledge=json.loads(args.acknowledge) if args.acknowledge else None,
                 gates=json.loads(Path(args.gates).read_text()) if args.gates else None,
             )
             print(f"{document['label']} plan: {len(document['steps']['timing'])} timing entries")
+            print(f"methodology: {document['methodology']['source']}")
             for reason in document["diagnostic_reasons"]:
                 print(f"diagnostic: {reason}")
             print(f"plan_sha256 {document['plan_sha256']}")
