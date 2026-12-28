@@ -440,11 +440,16 @@ def probe(arch, label, layout="NN"):
                 origami_scoreable=False,
                 **details,
             )
+        cause = (
+            f"choose_mode took {synthesis.instruction}, which does not assemble"
+            if synthesis.mode == "mi"
+            else "Origami's profile ranks none of the instructions TensileLite derives: "
+            + "; ".join(seeding.get("refused") or ["none derived"])
+        )
         return out(
             "gap",
             f"TensileLite writes and the {arch} assembler accepts matrix instruction "
-            f"{legal_mi}, but Kintsugi cannot synthesize it (Origami's profile does not model "
-            "it, or choose_mode's kernel did not assemble)",
+            f"{legal_mi}, but Kintsugi cannot synthesize it: {cause}"[:900],
             **details,
         )
     refusals = found["refusals"]
@@ -728,6 +733,23 @@ def scorer_digest(arch):
         return None
 
 
+def profile_digest(arch):
+    """sha256 of what the scorer probe says of ``arch``: whether it has a profile, and the
+    device record and launch policy the verdicts were scored on."""
+    from .scoring import probe_native
+
+    probe = probe_native(arch=arch)
+    report = probe.get("runtime_profile") or {}
+    facts = {
+        "available": probe.get("available"),
+        "detail": probe.get("detail"),
+        "status": report.get("status"),
+        "device": report.get("device"),
+        "policy": report.get("policy"),
+    }
+    return hashlib.sha256(_canonical(facts).encode()).hexdigest()
+
+
 def _cache_key(arch):
     """Everything the rows of ``arch`` are computed from, or None when a part has no digest."""
     key = {
@@ -736,6 +758,7 @@ def _cache_key(arch):
         "generator": generator_digest(),
         "source": source_digest(),
         "scorer": scorer_digest(arch),
+        "profile": profile_digest(arch),
     }
     return key if all(key.values()) else None
 

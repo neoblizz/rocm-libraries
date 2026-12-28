@@ -33,6 +33,7 @@ INTERNAL_MODULES = {
     "tensilelite.Common.Types",
     "tensilelite.Common.Utilities",
     "tensilelite.Common.ValidParameters",
+    "tensilelite.Contractions",  # the loader's size mapping, so the scorer ranks what it holds
     "tensilelite.ExecutionPolicy",
     "tensilelite.KernelWriterAssembly",
     "tensilelite.LibraryIO",

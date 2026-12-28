@@ -36,11 +36,11 @@ from pathlib import Path
 from tensilelite.Kintsugi.space import evidence as records
 from tensilelite.Kintsugi.space.schema import decode_column, require, untyped
 
+from ..native import extension
+
 MODULE = "_origami_edit_delta"
 PRODUCER = "origami"
 BACKEND = "origami-analytical"
-# Architectures the scorer has a hardware profile for.
-PROFILES = ("gfx942", "gfx950", "gfx1201")
 # Namespaces whose fields the scorer reads from the kernel, and from the problem type.
 KERNEL_NAMESPACES = ("solution", "mi", "derived", "artifact", "record", "carried")
 TYPE_NAMESPACES = ("problem",)
@@ -277,7 +277,9 @@ def _load(path: Path):
     path = path.resolve()
     loaded = sys.modules.get(MODULE)
     origin = getattr(loaded, "__file__", None)
-    if loaded is None or origin is None or Path(origin).resolve() != path:
+    if path.suffix in (".so", ".pyd"):
+        loaded = extension(path, MODULE)  # the copy the zero-shot scorer uses too
+    elif loaded is None or origin is None or Path(origin).resolve() != path:
         package = [str(path.parent)] if path.name == "__init__.py" else None
         spec = importlib.util.spec_from_file_location(
             MODULE, path, submodule_search_locations=package
@@ -541,13 +543,28 @@ class _Ready:
     common: dict
 
 
-def _prepare(table: Effective, pair: Pair, backend: str, keys: list, reads) -> dict | _Ready:
+def profiles(native) -> frozenset | None:
+    """The architectures ``native`` has a hardware profile for, or None if it does not say.
+
+    The scorer builds a profile from a device record; its reference records say which
+    architectures it can score without one being passed.
+    """
+    listed = getattr(native, "reference_devices", None)
+    if not callable(listed):
+        return None
+    return frozenset(str(record["arch"]) for record in listed())
+
+
+def _prepare(
+    table: Effective, pair: Pair, backend: str, keys: list, reads, known=None
+) -> dict | _Ready:
     """Either the forecast a comparison ends in without asking, or what to ask.
 
-    These checks need no scorer and are deterministic: a launch and kernel change
-    together, more than one or an unmodelled launch change, a profile the scorer lacks,
-    problem types that differ, a row that gives no problem size, an input either kernel
-    does not bind, a kernel outside the grid model.
+    These checks are deterministic: a launch and kernel change together, more than one or
+    an unmodelled launch change, a profile the scorer lacks (``known``, from ``profiles``;
+    None leaves that to the scorer's own answer), problem types that differ, a row that
+    gives no problem size, an input either kernel does not bind, a kernel outside the grid
+    model.
     """
     arch = table.section["context"]["arch"]
     units = table.section["context"].get("cu_count")
@@ -563,7 +580,7 @@ def _prepare(table: Effective, pair: Pair, backend: str, keys: list, reads) -> d
         return records.forecast("unsupported", reason="launch-changed", **common)
     if len(launch) > 1 or any(name not in LAUNCH for name in launch):
         return records.forecast("unsupported", reason="launch-changed", **common)
-    if arch not in PROFILES:
+    if known is not None and arch not in known:
         return records.forecast("unsupported", reason="no-hardware-profile", **common)
     if trial_kind != kind:
         return records.forecast(
@@ -589,9 +606,10 @@ def eligibility(
     keys: list,
     reads: set[str] | None = None,
     backend: str = BACKEND,
+    known: frozenset | None = None,
 ) -> dict | None:
     """The forecast a comparison ends in before any scorer is asked, or None if it may be asked."""
-    found = _prepare(table, pair, backend, keys, reads)
+    found = _prepare(table, pair, backend, keys, reads, known)
     return None if isinstance(found, _Ready) else found
 
 
@@ -613,7 +631,7 @@ def score_pair(
         return records.forecast(
             "not_asked", detail="No Origami scorer is available here.", **common
         )
-    ready = _prepare(table, pair, scorer.backend, keys, reads)
+    ready = _prepare(table, pair, scorer.backend, keys, reads, profiles(scorer.native))
     if not isinstance(ready, _Ready):
         return ready
     common = ready.common
@@ -801,7 +819,12 @@ def score(
     for pair in pairs:
         table = table_of(pair.section)
         found = eligibility(
-            table, pair, keys=keys_of[pair.section][1], reads=read_set, backend=backend
+            table,
+            pair,
+            keys=keys_of[pair.section][1],
+            reads=read_set,
+            backend=backend,
+            known=profiles(native),
         )
         if found is not None:
             ineligible[pair] = found

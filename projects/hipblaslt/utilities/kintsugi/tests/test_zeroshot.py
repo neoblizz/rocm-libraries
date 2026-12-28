@@ -167,27 +167,6 @@ def test_certificate_bounds_the_facility_location_optimum():
     assert 0.0 < certificate["certified_ratio"] <= 1.0 + 1e-12
 
 
-# --- the runtime's ranking -------------------------------------------------------------------
-
-
-def test_runtime_order_ranks_rejected_kernels_by_tile_intensity():
-    inf = float("inf")
-    sizes = [(64, 64, 32), (128, 128, 32), (32, 32, 32)]
-    intensities = [10.0, 30.0, 5.0]
-    # every kernel rejected: the order is tile intensity, highest first
-    problem = {"m": 9, "n": 9}
-    order = scoring.runtime_order([inf] * 3, intensities, [0] * 3, sizes, problem, cus=64)
-    assert order == [1, 0, 2]
-    # scored kernels come first, by latency
-    order = scoring.runtime_order([inf, 5.0, 2.0], intensities, [0] * 3, sizes, problem, cus=64)
-    assert order[:2] == [2, 1]
-    admitted = np.array([[True], [False], [True]])
-    picks = scoring.runtime_pick(
-        np.full((3, 1), inf), admitted, intensities, [0] * 3, sizes, [problem], [0, 1, 2], cus=64
-    )
-    assert picks.tolist() == [0]  # kernel 1 ranks first but does not admit the size
-
-
 def test_bands_merge_neighbours_with_one_kernel():
     from kintsugi.advisor.zeroshot.synth import _merge
 
@@ -494,18 +473,6 @@ def test_guard_denies_earlier_jobs_links_bytes_and_built_libraries(tmp_path):
     assert rules.reason(job / "mine.yaml") is None
 
 
-def test_runtime_order_breaks_identical_tiles_by_occupancy():
-    sizes = [(64, 64, 32), (64, 64, 32)]
-    arguments = ([1.0, 1.0], [10.0, 10.0], [0, 0], sizes)
-    # one tile on 64 CUs: the occupancy-1 copy fits the grid better
-    order = scoring.runtime_order(*arguments, {"m": 64, "n": 64}, occupancy=[2, 1], cus=64)
-    assert order == [1, 0]
-    # 100 tiles: two waves per CU on 64 CUs, still one on 256
-    square = {"m": 640, "n": 640}
-    assert scoring.runtime_order(*arguments, square, occupancy=[2, 1], cus=64) == [0, 1]
-    assert scoring.runtime_order(*arguments, square, occupancy=[2, 1], cus=256) == [1, 0]
-
-
 def test_old_scorer_modules_are_reported_unavailable(tmp_path):
     result = scoring.probe_native(str(tmp_path / "no-such-origami-score"), arch="gfxX")
     assert result["available"] is False and result["detail"]
@@ -520,107 +487,32 @@ FP16 = {
 }
 
 
-def _fp16_kernel(index, tile, occupancy, wavefront):
-    return {
-        "MacroTile0": tile[0],
-        "MacroTile1": tile[1],
-        "DepthU": tile[2],
-        "MatrixInstruction": [16, 16, 16, 1],
-        "GlobalReadVectorWidthA": 8,
-        "GlobalReadVectorWidthB": 8,
-        "StoreVectorWidth": 4,
-        "VectorWidthA": 1,
-        "VectorWidthB": 1,
-        "WavefrontSize": wavefront,
-        "MIWaveGroup": [2, 2],
-        "PrefetchGlobalRead": 2,
-        "CUOccupancy": occupancy,
-        "WorkGroupMapping": 8,
-        "CUCount": None,
-        "SolutionIndex": index,
-    }
-
-
-def _orders(scorer, solutions, shape):
-    """``(python, native, latencies)``: the replayed order, rank_configs' own and the scores."""
-    latency, _ = scorer.matrix(solutions, [shape])
-    python = scoring.runtime_order(
-        latency[:, 0],
-        [scoring.tile_intensity(s) for s in solutions],
-        [0] * len(solutions),
-        [(s["MacroTile0"], s["MacroTile1"], s["DepthU"]) for s in solutions],
-        shape,
-        [s["CUOccupancy"] for s in solutions],
-        cus=scorer.compute_units,
-    )
-    return python, scorer.native_order(solutions, shape), latency[:, 0]
-
-
 @needs_scorer
-@pytest.mark.parametrize("arch", sorted(models.ORIGAMI_HARDWARE))
-def test_python_runtime_order_matches_origami_rank_configs(arch):
-    """The CPU replay of the runtime's order is origami::rank_configs' order (runtime config)."""
-    rng = np.random.default_rng(5)
-    scorer = scoring.RuntimeScorer(arch, FP16)
-    assert scorer.compute_units == models.ORIGAMI_HARDWARE[arch]
-    wavefront = scorer.native.hardware_profile(arch)["wavefront_size"]
-    solutions = []
-    for index in range(40):
-        mt0, mt1 = (int(v) for v in rng.choice([16, 32, 64, 128, 256], size=2))
-        depth = int(rng.choice([32, 64, 128]))
-        occupancy = int(rng.choice([1, 2]))
-        solutions.append(_fp16_kernel(index, (mt0, mt1, depth), occupancy, wavefront))
-    for m, n, k in ((1, 1024, 1024), (64, 64, 65536), (4096, 4096, 4096), (777, 33, 5000)):
-        shape = {"m": m, "n": n, "k": k, "batch": 1}
-        python, native, _ = _orders(scorer, solutions, shape)
-        assert python[0] == native[0], (shape, python[:5], native[:5])
-
-
-@needs_scorer
-@pytest.mark.parametrize("arch", sorted(models.ORIGAMI_HARDWARE))
-def test_identical_tiles_tie_break_on_occupancy_by_the_device_cu_count(arch):
-    """Two kernels with one macro tile and occupancies 2 and 1 tie on latency while the tile
-    grid fits the CUs; rank_configs then takes the occupancy nearest the grid's waves per CU,
-    so the replay must divide by the scorer's CU count for the arch, not a fixed one."""
-    scorer = scoring.RuntimeScorer(arch, FP16)
-    cus = scorer.compute_units
-    wavefront = scorer.native.hardware_profile(arch)["wavefront_size"]
-    solutions = [_fp16_kernel(10 + i, (64, 64, 32), occ, wavefront) for i, occ in enumerate((2, 1))]
-    # 10 x 10 tiles, and exactly one tile per CU
-    for m, n in ((640, 640), (64, 64 * cus)):
-        shape = {"m": m, "n": n, "k": 1024, "batch": 1}
-        python, native, latency = _orders(scorer, solutions, shape)
-        assert python == native, (shape, latency.tolist())
-        if (m // 64) * (n // 64) <= cus:
-            assert abs(latency[0] - latency[1]) < 1e-9, (shape, latency.tolist())
-            assert native[0] == 1  # one wave per CU: occupancy 1
-
-
-@needs_generator
-@needs_scorer
-@pytest.mark.parametrize("arch", sorted(models.ORIGAMI_HARDWARE))
-def test_zero_k_requests_are_scored_and_routed(arch):
-    """K = 0 still dispatches a kernel: the replay scores it and picks as Origami orders."""
-    scorer = scoring.RuntimeScorer(arch, FP16)
-    wavefront = scorer.native.hardware_profile(arch)["wavefront_size"]
-    narrow = {"GlobalReadVectorWidthA": 1, "GlobalReadVectorWidthB": 1}
-    solutions = [
-        dict(_fp16_kernel(index, (tile, tile, 32), 1, wavefront), **narrow)
-        for index, tile in enumerate((16, 64))
-    ]
-    sizes = [(s["MacroTile0"], s["MacroTile1"], s["DepthU"]) for s in solutions]
-    intensity = [scoring.tile_intensity(s) for s in solutions]
+def test_zero_k_requests_are_scored_and_routed():
+    """K = 0 still dispatches a kernel: the scorer ranks it and the pick is the first kernel
+    of Origami's own order, on every device the scorer has a reference record for."""
+    native, _ = scoring.native_module()
     # The first size is the K = 0 case of the hipBLASLt test suite (matmul_k0).
     found = [{"m": 4, "n": 4, "k": 0, "batch": 1}, {"m": 300, "n": 70, "k": 0, "batch": 5}]
-    latency, reasons = scorer.matrix(solutions, found)
-    assert np.isfinite(latency).all() and not reasons
-    admitted = scoring.admits(solutions, found, FP16)
-    assert admitted.all()
-    picks = scoring.runtime_pick(
-        latency, admitted, intensity, [0, 0], sizes, found, [0, 1], cus=scorer.compute_units
-    )
-    for column, shape in enumerate(found):
-        assert picks[column] == scorer.native_order(solutions, shape)[0]
+    for arch in dict.fromkeys(str(record["arch"]) for record in native.reference_devices()):
+        profile = scoring.profile(native, arch)
+        instruction = scoring.largest_first(native.instructions(arch, profile.device)["Half"])[0]
+        wave = int(profile.hardware["wavefront_size"])
+        kernels = []
+        for index, tiles in enumerate((1, 4)):
+            kernel = scoring.one_wave(instruction[:3], wave)
+            kernel.update(
+                macroTile=[instruction[0] * tiles, instruction[1] * tiles, 1], index=index
+            )
+            kernels.append(kernel)
+        for shape in found:
+            for kernel in kernels:
+                ranked = native.rank_latency(profile.native, FP16, kernel, shape)
+                assert ranked["status"] == "ok" and np.isfinite(ranked["us"]), (arch, ranked)
+        picks = native.rank_picks(profile.native, FP16, kernels, found, [[True] * 2] * 2)
+        for column, shape in enumerate(found):
+            order = native.rank_order(profile.native, FP16, kernels, shape)
+            assert picks[column] == order[0][0], (arch, shape)
 
 
 def test_mac_thread_tiles_must_be_multiples_of_the_vector_width():
