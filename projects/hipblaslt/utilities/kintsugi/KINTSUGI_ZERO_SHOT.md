@@ -343,20 +343,31 @@ library runs on N + 1 processes. The default, 0, derives everything in the libra
 
 - The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
   (`Oracle.use_helpers`). Those probes and always-on attachment (§8.1) use oracles of their own and stay
-  in process. So does coverage, which needs the derived `Solution` to assemble it.
+  in process. So does coverage, which needs the derived `Solution` to assemble it: a helper returns none,
+  and `Oracle.assembles` refuses a certificate without one.
 - A helper is set up from the library's toolchain and ISA data, so it does not probe the assembler again.
 - `derive_many` sends each uncached genome of a batch once, to a helper or to its own process, and puts
   every result back by request. A helper returns the verdict, the reasons, the derived state and the
   digest, which is all synthesis reads. The cache, the refusal tallies, the first genome to reach a
-  digest and `generator_derivations` stay with the library's process, so the record and the logic file
-  do not depend on N. `tests/test_helpers.py` checks that on a stub generator and on one MI and one MAC
-  library.
+  digest and `generator_derivations` stay with the library's process. `tests/test_helpers.py` compares
+  the records and logic files of a stub generator and of one MI and one MAC library with and without
+  helpers; the job record's `options` hold the search settings only, not the helper count.
 - Each helper runs under `LibraryFree` with the library's rules and writes
-  `audit/<type>_<layout>.helper-<n>.json`. The library's `library_free_audit` lists every helper's exit
-  code and audit, and is library-free only if all of them are clean. A helper that died or left no clean
-  audit fails its library and, like any unclean worker audit, withdraws the job's libraries (§3.11).
-- When a job is cancelled, a library not yet started is skipped and a running one stops at its next
-  step, stops its helpers and waits for them. A helper whose library process disappears exits by itself.
+  `audit/<type>_<layout>.helper-<n>.json`; a process under a guard cannot start helpers outside it.
+  The library's `library_free_audit` lists the number of helpers expected (`helpers_expected`) and each
+  one's pid, exit code and audit (`helpers`). `build_all` and the freeze read every listed helper's audit
+  file again: a helper that exited with another code than 0, or whose audit is missing, changed, unclean
+  or of another process, withdraws the job's libraries like an unclean worker audit, or refuses the
+  freeze (§3.11).
+- A helper whose function raises fails its library, as the same error in the library's own process does,
+  and the other libraries stand. The error is recorded apart from the guard's evidence, as
+  `helpers_failed`.
+- `attest` binds helpers to the external trace: each one a published library's record lists must be
+  created by that library's worker, be seen writing its audit and exit within the trace.
+- Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
+  job's). Once it is set, a library not yet started is skipped, a running one stops at its next progress
+  message or derivation batch, stops its helpers and waits for them, and `build_all` raises. A worker
+  closes its pool however it ends, and a helper whose library process disappears exits by itself.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
