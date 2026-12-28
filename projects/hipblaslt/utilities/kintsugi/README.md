@@ -594,9 +594,9 @@ precondition fails:
   `python3 -m kintsugi.advisor.zeroshot.freeze verify DIR` recompute every hash; read-only
   modes are not relied on.
 - **After the freeze.** `kintsugi_challenge_sizes` publishes the challenge set once, seeded by
-  the freeze: fresh draws without the synthesis splits or the libraries' hole feedback, and the
-  residual holes kept apart as diagnostics; caps that leave a library without a fresh case are
-  refused. `kintsugi_evaluation_plan` turns a methodology document
+  the freeze: fresh draws inside the caps without any size a search of the job scored, and the
+  residual holes kept apart as diagnostics; a library without recorded synthesis sizes, or caps
+  that leave a library without a fresh case, are refused. `kintsugi_evaluation_plan` turns a methodology document
   (`kintsugi.eval-methodology/1`: command templates and settings, each with a source and a
   status) into `evaluation/plan.json`; Kintsugi supplies no bench flag, and each template must
   bind what its step is about (for timing, the case, the initialization, the library and
@@ -773,6 +773,7 @@ Exit codes describe the stage, not individual edits.
 | Variable | Effect |
 | --- | --- |
 | `KINTSUGI_SCORER` | The `origami-score` executable (default: `origami-score` on `PATH`) |
+| `KINTSUGI_OPERAND_BUDGET_BYTES` | Device memory, in bytes, that the operands of a zero-shot size may use. Required while the scorer reports no device memory |
 | `KINTSUGI_LOGIC_ROOT` | The MCP server's logic tree when `--logic-root` is not given (default: this checkout's) |
 | `KINTSUGI_BENCH` | The MCP server's `hipblaslt-bench` when `--bench` is not given (default: on `PATH`) |
 | `KINTSUGI_LIBRARY_FREE` | Any value but empty or `0` starts the MCP server library-free (`--library-free`) |
