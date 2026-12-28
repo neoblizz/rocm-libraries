@@ -7,17 +7,23 @@ its results record of them; CPU fakes only."""
 import copy
 import json
 import math
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 from kintsugi import launch
 from kintsugi.advisor import models
-from kintsugi.advisor.zeroshot import evaluation, methodology
+from kintsugi.advisor.spec import TYPE_BYTES
+from kintsugi.advisor.zeroshot import evaluation, guard, methodology
+from kintsugi.mcp import server as server_module
 from kintsugi.mcp.server import Server, arguments
 from kintsugi.mcp.tools import InvalidArguments
 
 from . import zeroshot_fakes as fakes
+from .advisor_cases import cpu_environment
 from .test_mechanized import session_guard  # noqa: F401 - session_guard is the session fixture
 from .test_mechanized import (  # noqa: F401 - session_guard is the session fixture
     BAR,
@@ -44,18 +50,54 @@ def _source(path):
 CLIENT = _source("clients/bench/src/client.cpp")
 README = _source("clients/bench/README.md")
 TYPE_STRINGS = _source("library/src/amd_detail/include/hipblaslt_type_strings.hpp")
+INITIALIZATIONS = _source("clients/common/include/hipblaslt_datatype2string.hpp")
 FLUSH_ON = {"settings": {"icache_flush": {"value": True}}}
 SMALL = {"m": 64, "n": 64, "k": 64}
+UTILITIES = Path(__file__).resolve().parents[2]
+# What hipblaslt-bench --help prints for the options the default uses, written out here: no
+# template is read to make it. test_the_capture_of_these_tests_is_the_in_tree_benchs compares
+# it with the bench's README.
+BENCH_HELP = """\
+--sizem |-m <value>        Specific matrix size: the number of rows or columns in matrix.
+--sizen |-n <value>        Specific matrix the number of rows or columns in matrix
+--sizek |-k <value>        Specific matrix size: the number of columns in A and rows in B.
+--alpha <value>            specifies the scalar alpha
+--beta <value>             specifies the scalar beta
+--a_type <value>           Precision of matrix A.
+--b_type <value>           Precision of matrix B.
+--c_type <value>           Precision of matrix C.
+--d_type <value>           Precision of matrix D.
+--compute_type <value>     Precision of computation.
+--initialization <value>   Initialize matrix data.
+--transA <value>           N = no transpose, T = transpose, C = conjugate
+--transB <value>           N = no transpose, T = transpose, C = conjugate
+--batch_count <value>      Number of matrices.
+--iters |-i <value>        Iterations to run inside timing loop
+--cold_iters |-j <value>   Cold Iterations to run before entering the timing loop
+--algo_method <value>      Use different algorithm search API.
+--requested_solution <value> Requested solution num.
+--print_kernel_info        Print solution, kernel name, solution index and SolutionUID.
+--rotating <value>         Use rotating memory blocks for each iteration, size in MB.
+--use_gpu_timer            Use hipEventElapsedTime to profile elapsed time.
+--flush                    Flush icache
+--help |-h                 produces this help message
+"""
+TIMING = methodology.default()["steps"]["timing"]["command"]
 
 
-def _help(document):
-    """A --help capture that lists every flag of a methodology's bench steps."""
-    flags = set()
-    for step in document["steps"].values():
-        if step.get("bench", True):
-            flags |= methodology._flags(step["command"])
-    flags |= {s["flag"] for s in document["settings"].values() if "flag" in s}
-    return "usage: bench\n" + "".join(f"  {flag} <value>\n" for flag in sorted(flags))
+def _without(capture, option):
+    """``capture`` without the line of ``option``."""
+    return "".join(line for line in capture.splitlines(True) if not line.startswith(option + " "))
+
+
+def _timing(old, new):
+    """An override of the default timing command with ``old`` replaced by ``new``."""
+    assert old in TIMING
+    return {"steps": {"timing": {"command": TIMING.replace(old, new)}}}
+
+
+def _setting(name, **entry):
+    return {"settings": {name: entry}}
 
 
 def _plan(server, job, **call):
@@ -107,6 +149,8 @@ def test_the_default_is_complete_and_says_where_every_entry_comes_from():
         "iterations": "inferred",
         "warmup_iterations": "documented",
         "type_names": "documented",
+        "library_dirs": "inferred",
+        "load_evidence": "inferred",
         "uid_capture": "documented",
         "aggregation": "documented",
     }
@@ -156,6 +200,7 @@ def test_every_flag_of_the_default_is_an_option_of_the_in_tree_bench():
     document = methodology.default()
     command = document["steps"]["timing"]["command"]
     tokens = re.sub(r"\{[^}]*\}", "VALUE", command).split()
+    tokens = tokens[tokens.index("hipblaslt-bench") + 1 :]  # after the environment
     for index, token in enumerate(tokens):
         if not token.startswith("-"):
             continue
@@ -174,6 +219,45 @@ def test_every_flag_of_the_default_is_an_option_of_the_in_tree_bench():
     }
     initializations = re.search(r'"initialization",.*?"Options: ([^"]*)"', CLIENT, re.S)
     assert document["settings"]["initialization"]["value"] in initializations.group(1)
+
+
+def test_the_capture_of_these_tests_is_the_in_tree_benchs():
+    ours = methodology.Capture(BENCH_HELP).arity
+    assert ours["--iters"] is True and ours["-i"] is True and ours["--flush"] is False
+    if README is None:
+        pytest.skip("the bench sources are not checked out")
+    theirs = methodology.Capture(README).arity
+    assert {option: theirs.get(option) for option in ours} == ours
+
+
+def test_what_kintsugi_knows_of_the_bench_is_what_its_sources_say():
+    bench = methodology.RUNNERS["hipblaslt-bench"]
+    names = methodology.default()["settings"]["type_names"]["value"]
+    for kind, table in names.items():
+        assert all(name in bench.types[kind][char] for char, name in table.items())
+    assert all(char in TYPE_BYTES for table in bench.types.values() for char in table)
+    if CLIENT is None or TYPE_STRINGS is None or INITIALIZATIONS is None:
+        pytest.skip("the bench sources are not checked out")
+    options, _ = _options(CLIENT)
+    long = {f"-{letter}": name for name, letter in re.findall(r'\("(\w+),(\w)"', CLIENT)}
+    for option, placeholder in bench.options.items():
+        name = option[2:] if option.startswith("--") else long[option]
+        assert options[name] is True, option  # it takes a value
+        assert bench.options[f"--{name}"] == placeholder  # an alias carries the same thing
+    assert all(options[flag[2:]] is False for flag in bench.switches)
+    for name in ("iters", "cold_iters", "rotating"):  # signed 32-bit counts
+        assert re.search(rf'\("{name}(,\w)?",\s*value<int32_t>', CLIENT), name
+    assert all(high == 2**31 - 1 for _, high in bench.limits.values())
+    parser = INITIALIZATIONS.split("string2hipblaslt_initialization(const std::string& value)")
+    accepted = set(re.findall(r'value == "(\w+)"', parser[1].split("std::optional<")[0]))
+    assert accepted == bench.names["initialization"]
+    storage, compute = TYPE_STRINGS.split("string_to_hipblas_computetype(const")[:2]
+    for kind, source in (("storage", storage), ("compute", compute)):
+        assert all(f'"{n}"' in source for found in bench.types[kind].values() for n in found)
+    for variable in bench.unset:
+        assert f'getenv("{variable}")' in CLIENT
+    # No argument is read as anything but an exact option name.
+    assert "is not defined" in _source("clients/bench/include/program_options.hpp")
 
 
 def test_the_default_type_names_are_the_launchers_and_the_bench_parsers():
@@ -387,15 +471,47 @@ def test_an_override_naming_something_unknown_is_refused(patch, words):
         ("iterations", {"value": {"target_ms": 0}}, "iterations: value must be"),
         ("iterations", {"value": {"target_s": 1}}, "iterations: value must be"),
         ("iterations", {"value": {"overhead_us": float("inf")}}, "iterations: value must be"),
-        ("iterations", {"value": {"device": "fast"}}, "iterations: value must be"),
-        ("iterations", {"value": {"device": {}}}, "iterations: value must be"),
-        ("iterations", {"value": {"device": {"clock_ghz": 2.0}}}, "iterations: value must be"),
-        ("iterations", {"value": {"device": {"hbm_gbps": 0}}}, "iterations: value must be"),
+        ("iterations", {"value": {"device": "fast"}}, "iterations: device holds"),
+        ("iterations", {"value": {"device": {}}}, "iterations: device holds"),
+        ("iterations", {"value": {"device": {"clock_ghz": 2.0}}}, "iterations: device holds"),
+        ("iterations", {"value": {"device": {"hbm_gbps": 0}}}, "iterations: device.hbm_gbps"),
         (
             "iterations",
             {"value": {"device": {"peak_tflops": {"f16": "fast"}}}},
-            "iterations: value must be",
+            "iterations: device.peak_tflops rates",
         ),
+        # A class the device model never looks up would be recorded and change nothing.
+        (
+            "iterations",
+            {"value": {"device": {"peak_tflops": {"fp32": 1}}}},
+            "iterations: device.peak_tflops has no type class fp32; the classes are f64",
+        ),
+        ("iterations", {"value": {"target_ms": 1e307}}, "target_ms is not a positive number"),
+        # What the bench cannot hold or does not accept.
+        ("iterations", {"value": 2**31}, "setting iterations: the count is 1 to 2147483647"),
+        ("warmup_iterations", {"value": 2**31}, "warmup_iterations: the count is 0 to"),
+        ("rotating_buffer", {"value": 2**31}, "rotating_buffer: the count is 0 to 2147483647"),
+        ("initialization", {"value": "not_a_mode"}, "initialization: the value is one of"),
+        # A setting is rendered through the option that means it, under the name it has.
+        (
+            "icache_flush",
+            {"value": True, "flag": "--use_gpu_timer"},
+            "icache_flush: its flag is --flush",
+        ),
+        (
+            "type_names",
+            {"value": {"storage": {"F8": "f32_r"}}},
+            "the storage name of F8 is f8_r, not f32_r",
+        ),
+        ("type_names", {"value": {"storage": {"Q": "q_r"}}}, "no storage name of Q is known"),
+        ("icache_flush", {"flag": []}, "icache_flush: a switch names the one flag"),
+        ("library_dirs", {"value": {"baseline": None}}, "library_dirs: value must be"),
+        (
+            "library_dirs",
+            {"value": {"zero-shot": "lib", "baseline": "lib/"}},
+            "library_dirs: value must be .*two different plain paths",
+        ),
+        ("load_evidence", {"value": 3}, "load_evidence: value must be a description"),
         ("warmup_iterations", {"value": -1}, "warmup_iterations: value must be"),
         ("warmup_iterations", {"value": {"iterations_divided_by": 0}}, "warmup_iterations: value"),
         ("warmup_iterations", {"value": {"times": 2}}, "warmup_iterations: value must be"),
@@ -435,6 +551,8 @@ def test_an_invalid_override_is_refused_once_merged(name, entry, words):
             {"steps": {"library_load_proof": {"command": "sha256sum {library_dir} {iterations}"}}},
             "no value in this step",
         ),
+        ({"steps": {"timing": {"command": "env -u"}}}, "env -u is followed by the name"),
+        ({"steps": {"timing": {"command": "A=1 --flag"}}}, "the command names no executable"),
     ],
 )
 def test_a_methodology_naming_something_unknown_is_refused(change, words):
@@ -447,6 +565,142 @@ def test_a_methodology_naming_something_unknown_is_refused(change, words):
             document[key] = value
     with pytest.raises(methodology.EvaluationError, match=words):
         methodology.check(document)
+
+
+@pytest.mark.parametrize(
+    "patch, words",
+    [
+        # A field that is not a plain name renders a word no check saw.
+        (_timing("{initialization}", "{initialization:.0}"), "must be a plain {name}"),
+        (_timing("{initialization}", "{initialization!d}"), "must be a plain {name}"),
+        (_timing("{initialization}", "{initialization} {}"), "placeholder {} must be"),
+        (_timing("{initialization}", "{initialization:{bogus}}"), "must be a plain {name}"),
+        (_timing("{m}", "{m.real}"), "placeholder {m.real} must be a plain"),
+        (_timing("{m}", "{0}"), "placeholder {0} must be a plain"),
+        (_timing("{initialization}", "{{initialization}}"), "a doubled brace"),
+        (_timing("{initialization}", "{initialization"), "malformed template"),
+        # A word is one argument: an option and its value, or a quoted option, are not one.
+        (_timing("--iters {iterations}", "--iters{iterations}"), "not the name of an option"),
+        (_timing("--print_kernel_info", "'--unexpected'"), "not plain arguments"),
+        (_timing("--print_kernel_info", "--print_kernel_info;true"), "not plain arguments"),
+        (_timing("--alpha 1", "--alpha=1"), "the value of an option is the next word"),
+        (_timing("--beta 0", "--beta 0 1"), "1: a value no option takes"),
+        (_timing("{icache_flush}", "--rotating{icache_flush}"), "it stands alone"),
+        # An option of the bench carries the one setting it means.
+        (
+            _timing("--cold_iters {warmup_iterations}", "--cold_iters {iterations}"),
+            "--cold_iters takes {warmup_iterations}",
+        ),
+        (_timing("--iters {iterations}", "-i 5 --splitk {iterations}"), "-i takes {iterations}"),
+        (_timing("--iters {iterations}", "--splitk {iterations}"), "is the value of --iters or -i"),
+        (_timing("{icache_flush}", "--flush"), "--flush is rendered by the setting icache_flush"),
+        (_timing("-m {m}", "-m {n}"), "-m takes {m}"),
+        # With the tuning variable set the bench flushes without its flag.
+        (_timing("-u HIPBLASLT_TUNING_FILE ", ""), "starts with env -u HIPBLASLT_TUNING_FILE"),
+        (
+            _timing(
+                "HIPBLASLT_TENSILE_LIBPATH", "HIPBLASLT_TUNING_FILE=t HIPBLASLT_TENSILE_LIBPATH"
+            ),
+            "starts with env -u HIPBLASLT_TUNING_FILE",
+        ),
+    ],
+)
+def test_a_command_the_bench_would_not_read_as_recorded_is_refused(patch, words):
+    for capture in (None, BENCH_HELP):
+        found = methodology.resolve(methodology.select(overrides=patch))
+        with pytest.raises(methodology.EvaluationError) as refused:
+            methodology.check(found["document"], capture)
+        assert "methodology refused: step timing: " in str(refused.value)
+        assert words in str(refused.value)
+
+
+def test_the_capture_decides_the_options_a_command_may_emit():
+    default = methodology.default()
+    validated = {
+        "validated": True,
+        "detail": "every flag is in the capture; not a bench command: library_load_proof",
+    }
+    assert methodology.check(default, BENCH_HELP)[2] == validated
+    # The flag of a switch that is off is in no command: the capture need not hold it.
+    for flag, name in (("--flush", "icache_flush"), ("--use_gpu_timer", "gpu_timer")):
+        capture = _without(BENCH_HELP, flag)
+        assert flag not in capture
+        assert methodology.check(default, capture)[2] == validated
+        on = methodology.resolve(methodology.select(overrides=_setting(name, value=True)))
+        assert methodology.check(on["document"], BENCH_HELP)[2] == validated
+        with pytest.raises(methodology.EvaluationError, match=f"flags absent .*'{flag}'"):
+            methodology.check(on["document"], capture)
+    for option in ("--iters", "--print_kernel_info", "-m"):
+        with pytest.raises(methodology.EvaluationError, match="flags absent from the bench"):
+            methodology.check(default, _without(BENCH_HELP, option).replace(" |-m", ""))
+    # An option the bench lists is one on a line of its own, not a word of its prose.
+    prose = _without(BENCH_HELP, "--print_kernel_info") + "see also --print_kernel_info\n"
+    with pytest.raises(methodology.EvaluationError, match="flags absent .*print_kernel_info"):
+        methodology.check(default, prose)
+    added = methodology.resolve(
+        methodology.select(overrides=_timing("--print_kernel_info", "--unexpected"))
+    )
+    methodology.check(added["document"])  # nothing to check it against
+    with pytest.raises(methodology.EvaluationError, match="flags absent .*'--unexpected'"):
+        methodology.check(added["document"], BENCH_HELP)
+    # The capture says which options take a value.
+    for patch, words in (
+        (_timing("--print_kernel_info", "--print_kernel_info 1"), "takes no value .1."),
+        (_timing("--alpha 1", "--alpha"), "--alpha takes a value"),
+        (_timing("--requested_solution 1", "--requested_solution"), "takes a value"),
+    ):
+        found = methodology.resolve(methodology.select(overrides=patch))
+        methodology.check(found["document"])
+        with pytest.raises(methodology.EvaluationError, match=words):
+            methodology.check(found["document"], BENCH_HELP)
+
+
+@pytest.mark.parametrize(
+    "command, words",
+    [
+        ("hipblaslt-bench --iters12964", "flags absent .*--iters12964"),
+        ("hipblaslt-bench --initialization --algo_method heuristic", "--initialization takes a"),
+        ("hipblaslt-bench --iters 5 --unexpected", "flags absent .*--unexpected"),
+        ("hipblaslt-bench --iters 2147483648", "--iters 2147483648: the count is 1 to"),
+        ("hipblaslt-bench --iters 0", "--iters 0: the count is 1 to 2147483647"),
+        ("hipblaslt-bench -j 2147483648", "-j 2147483648: the count is 0 to"),
+        ("hipblaslt-bench --flush true", "--flush takes no value"),
+        ("hipblaslt-bench --iters 5 6", "6: a value no option takes"),
+        ("env -u X A=1", "names no executable"),
+    ],
+)
+def test_a_rendered_command_is_checked_word_by_word(command, words):
+    capture = methodology.Capture(BENCH_HELP)
+    assert re.search(words, "; ".join(methodology.rendered_problems(command, capture)))
+    assert methodology.rendered_problems("hipblaslt-bench --iters 5 --flush", capture) == []
+    # A runner Kintsugi does not know is read for its option names only.
+    other = methodology.Capture("  --iters N\n  --fast\n")
+    assert methodology.rendered_problems("mybench run --iters 5 6 --fast", other) == []
+    assert "--slow" in methodology.rendered_problems("mybench --slow", other)[0]
+
+
+def test_a_step_no_plan_renders_is_refused_not_dropped(tmp_path, monkeypatch):
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
+    _challenge(server, job)
+    step = methodology.Step(frozenset(), per_case=False)
+    monkeypatch.setitem(methodology.STEPS, "inventory", step)
+    document = methodology.default()
+    document["steps"]["inventory"] = {
+        "command": "ls evaluation",
+        "bench": False,
+        "source": "operator note",
+        "status": "inferred",
+    }
+    methodology.check(document)  # the document itself is complete
+    with pytest.raises(evaluation.EvaluationError, match="no plan renders .* inventory"):
+        evaluation.check_methodology(document)
+    for tool, call in (
+        ("kintsugi_evaluation_methodology", {}),
+        ("kintsugi_evaluation_plan", {"job_id": job["job_id"]}),
+    ):
+        with pytest.raises(InvalidArguments, match="no plan renders the registered step inv"):
+            server.handlers.call(tool, dict(call, methodology=document))
+    assert not (out / "evaluation/plan.json").exists()
 
 
 def test_a_new_setting_needs_no_change_to_the_merge(monkeypatch):
@@ -484,6 +738,7 @@ def _case(overrides=None, label=LABEL, size=SMALL, arch=ARCH, layout="NT"):
     methodology.check(found["document"])
     rendering = methodology.Rendering(found["document"], arch)
     values, per_case = rendering.case(label, layout, size)
+    assert per_case.pop("library_dir") == values["library_dir"] == "evaluation/libraries/zero-shot"
     return values, per_case, rendering.derived
 
 
@@ -602,8 +857,13 @@ def test_a_plan_without_a_methodology_uses_the_default(tmp_path, monkeypatch):
         trans_a, trans_b = entry["layout"]
         count = entry["iterations"]
         assert entry["warmup_iterations"] == count >= 1
+        # Each side's command names the library directory of that side, and nothing else
+        # tells the two apart.
+        assert entry["library_dir"] == f"evaluation/libraries/{entry['side']}"
         assert entry["options"] == (
-            "HIPBLASLT_TENSILE_LIBPATH={library_dir} hipblaslt-bench "
+            "env -u HIPBLASLT_TUNING_FILE -u TENSILE_SOLUTION_SELECTION_METHOD "
+            "-u TENSILE_PREDICTION_LIB "
+            f"HIPBLASLT_TENSILE_LIBPATH=evaluation/libraries/{entry['side']} hipblaslt-bench "
             f"-m {m} -n {n} -k {k} --batch_count {batch} --transA {trans_a} --transB {trans_b} "
             "--a_type f8_r --b_type f8_r --c_type bf8_r --d_type bf8_r --compute_type f32_r "
             "--alpha 1 --beta 0 --initialization trig_float --algo_method heuristic "
@@ -611,7 +871,19 @@ def test_a_plan_without_a_methodology_uses_the_default(tmp_path, monkeypatch):
             "--print_kernel_info"
         )
     proof = document["steps"]["library_load_proof"]
-    assert proof["command"] == "sha256sum -c ./libraries.sha256"
+    # The command checks the frozen logic files; what shows the load is recorded on each side.
+    assert proof["command"] == "sha256sum -c libraries.sha256"
+    settings = methodology.default()["settings"]
+    assert proof["evidence"] == {
+        "collect": settings["load_evidence"]["value"],
+        "library_dirs": {side: f"evaluation/libraries/{side}" for side in methodology.SIDES},
+    }
+    assert "HIPBLASLT_LOG_LEVEL=4" in proof["evidence"]["collect"]
+    assert (
+        "passes without a built library"
+        in record["document"]["steps"]["library_load_proof"]["note"]
+    )
+    assert proof["libraries"] == (out / "libraries.sha256").read_text().splitlines()
     assert set(document["steps"]) == {"timing", "library_load_proof"}  # no step tests an output
 
 
@@ -649,12 +921,114 @@ def test_a_replacement_is_planned_as_given_and_recorded_as_one(tmp_path, monkeyp
     assert all(e["options"].startswith("fakebench time ") for e in _stored(out)["steps"]["timing"])
 
 
+def test_each_side_reports_the_command_of_its_own_library(tmp_path, monkeypatch):
+    dirs = {"zero-shot": "./lib-zero-shot", "baseline": "./lib-baseline"}
+    call = _setting("library_dirs", value=dirs)
+    server, job, out, plan = _planned(tmp_path, monkeypatch, methodology_overrides=call)
+    receipt, timing = plan["plan_sha256"], _stored(out)["steps"]["timing"]
+    for entry in timing:
+        assert f"HIPBLASLT_TENSILE_LIBPATH={dirs[entry['side']]} " in entry["options"]
+        assert entry["library_dir"] == dirs[entry["side"]]
+    assert plan["methodology"]["overridden"][0]["path"] == "settings.library_dirs.value.zero-shot"
+    recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
+    assert recorded["status"] == "complete", recorded["reasons"][:5]
+
+    def mismatches(name, change):
+        rows = _rows(out, receipt)
+        for row in rows:
+            if "options" in row:
+                row["options"] = change(row["options"])
+        found = _record(server, job, _write(out, rows, name=name), receipt)
+        return [why for why in found["reasons"] if why.startswith("option mismatch")]
+
+    # Each side with the other's library: no row reports its planned command.
+    swap = {dirs["zero-shot"]: dirs["baseline"], dirs["baseline"]: dirs["zero-shot"]}
+    swapped = mismatches(
+        "swapped", lambda text: re.sub(r"\./lib-[\w-]+", lambda m: swap[m[0]], text)
+    )
+    assert len(swapped) == len(timing)
+    # The library unbound, as the template writes it.
+    unbound = mismatches("unbound", lambda text: re.sub(r"\./lib-[\w-]+", "{library_dir}", text))
+    assert len(unbound) == len(timing)
+    # The right library and another argument.
+    other = mismatches("argument", lambda text: text.replace("--rotating 512", "--rotating 256"))
+    assert len(other) == len(timing)
+    one = _rows(out, receipt)
+    one[0]["options"] = one[0]["options"].replace("--alpha 1", "--alpha 2")
+    found = _record(server, job, _write(out, one, name="one"), receipt)
+    assert [why for why in found["reasons"] if "mismatch" in why] == [
+        f"option mismatch: {timing[0]['id']}"
+    ]
+
+
+def test_a_count_the_bench_cannot_hold_publishes_no_plan(tmp_path, monkeypatch):
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
+    _challenge(server, job)
+    # The rule is valid; what it gives a case is known only when the case is rendered.
+    rule = _setting("iterations", value={"target_ms": 1e300, "overhead_us": 0})
+    shown = server.handlers.call("kintsugi_evaluation_methodology", {"methodology_overrides": rule})
+    assert shown["document"]["settings"]["iterations"]["value"]["target_ms"] == 1e300
+    with pytest.raises(InvalidArguments, match=r"the timing command of .* refused: --cold_iters"):
+        _plan(server, job, methodology_overrides=rule)
+    with pytest.raises(InvalidArguments, match="the count is 1 to 2147483647"):
+        _plan(server, job, methodology_overrides=rule)
+    assert not (out / "evaluation/plan.json").exists()
+    assert _plan(server, job)["methodology"]["source"] == "built-in default"
+
+
 @pytest.mark.parametrize(
     "call, words",
     [
         (
             {"methodology_overrides": {"settings": {"flush": {"value": True}}}},
             "unknown setting 'flush'",
+        ),
+        (
+            {"methodology_overrides": _setting("icache_flush", value=True, flag="--use_gpu_timer")},
+            "icache_flush: its flag is --flush",
+        ),
+        (
+            {"methodology_overrides": _setting("type_names", value={"storage": {"F8": "f32_r"}})},
+            "the storage name of F8 is f8_r, not f32_r",
+        ),
+        (
+            {"methodology_overrides": _setting("initialization", value="not_a_mode")},
+            "initialization: the value is one of",
+        ),
+        (
+            {"methodology_overrides": _setting("iterations", value=2147483648)},
+            "iterations: the count is 1 to 2147483647",
+        ),
+        (
+            {"methodology_overrides": _setting("iterations", value={"target_ms": 1e307})},
+            "target_ms is not a positive number",
+        ),
+        (
+            {"methodology_overrides": _setting("icache_flush", flag=[])},
+            "icache_flush: a switch names the one flag",
+        ),
+        (
+            {"methodology_overrides": _timing("{initialization}", "{initialization:.0}")},
+            "must be a plain {name}",
+        ),
+        (
+            {"methodology_overrides": _timing("--iters {iterations}", "--iters{iterations}")},
+            "not the name of an option",
+        ),
+        (
+            {
+                "methodology_overrides": _timing("--print_kernel_info", "--unexpected"),
+                "bench_help": BENCH_HELP,
+            },
+            "flags absent from the bench --help capture: .'--unexpected'.",
+        ),
+        (
+            {
+                "methodology_overrides": _setting(
+                    "iterations", value={"device": {"peak_tflops": {"fp32": 1}}}
+                )
+            },
+            "has no type class fp32",
         ),
         (
             {"methodology_overrides": {"settings": {"rotating_buffer": {"value": -5}}}},
@@ -721,7 +1095,7 @@ def test_a_plan_whose_methodology_record_was_edited_is_never_read(tmp_path, monk
 
 def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, monkeypatch):
     call = {"settings": {"warmup_iterations": {"value": {"iterations_divided_by": 5}}}}
-    helped = _help(methodology.default())
+    helped = BENCH_HELP
     from kintsugi.advisor.zeroshot import attest
 
     traced = {"status": "ok", "traced": True, "pid": 99, "comm": "strace"}
@@ -768,7 +1142,7 @@ def test_the_tool_shows_the_methodology_a_plan_would_use(tmp_path):
     assert shown["flags_validated"] is False and "override" in shown["statuses"]
     more = server.handlers.call(
         "kintsugi_evaluation_methodology",
-        {"methodology_overrides": FLUSH_ON, "bench_help": _help(methodology.default())},
+        {"methodology_overrides": FLUSH_ON, "bench_help": BENCH_HELP},
     )
     assert [c["by"] for c in more["overridden"]] == ["server", "call"] and more["flags_validated"]
     with pytest.raises(InvalidArguments, match="unknown setting 'cache'"):
@@ -789,7 +1163,11 @@ def test_the_tool_shows_the_methodology_a_plan_would_use(tmp_path):
     assert replaced["not_applied"] == ["server overrides"]
 
 
-def test_a_server_refuses_to_start_with_a_methodology_it_would_refuse(tmp_path, capsys):
+def _options_of(*argv):
+    return arguments(["--work-dir", "work", *map(str, argv)])
+
+
+def test_a_server_refuses_to_start_with_a_methodology_it_would_refuse(tmp_path):
     with pytest.raises(ValueError, match="evaluation methodology: .*unknown setting 'flush'"):
         Server(tmp_path, evaluation_overrides={"settings": {"flush": {"value": True}}})
     with pytest.raises(ValueError, match="rotating_buffer: value must be"):
@@ -799,32 +1177,162 @@ def test_a_server_refuses_to_start_with_a_methodology_it_would_refuse(tmp_path, 
     files = {"good": FLUSH_ON, "bad": {"settings": {"flush": {"value": 1}}}, "full": replacement()}
     for name, document in files.items():
         (tmp_path / f"{name}.json").write_text(json.dumps(document))
-    (tmp_path / "broken.json").write_text("{")
-    options = arguments(
-        [
-            "--evaluation-overrides",
-            str(tmp_path / "good.json"),
-            "--evaluation-methodology",
-            str(tmp_path / "full.json"),
-        ]
+    options = _options_of(
+        "--evaluation-overrides",
+        tmp_path / "good.json",
+        "--evaluation-methodology",
+        tmp_path / "full.json",
     )
-    assert options.evaluation_overrides == FLUSH_ON
-    assert options.evaluation_methodology == replacement()
+    layers = server_module.operator_methodology(options)
+    assert layers == {"methodology": replacement(), "overrides": FLUSH_ON}
+    assert server_module.operator_methodology(_options_of()) == {
+        "methodology": None,
+        "overrides": None,
+    }
+    (tmp_path / "broken.json").write_text("{")
+    (tmp_path / "null.json").write_text("null")
+    (tmp_path / "list.json").write_text("[]")
+    # The second settings object would replace the first without a trace.
+    (tmp_path / "twice.json").write_text(
+        '{"settings": {"icache_flush": {"value": true}},'
+        ' "settings": {"rotating_buffer": {"value": 128}}}'
+    )
+    (tmp_path / "large.json").write_text(" " * (methodology.MAX_DOCUMENT_BYTES + 1) + "{}")
+    (tmp_path / "directory.json").mkdir()
     for name, words in (
         ("bad", "unknown setting 'flush'"),
-        ("broken", "JSONDecodeError"),
-        ("absent", "FileNotFoundError"),
+        ("broken", "--evaluation-overrides is not JSON"),
+        ("null", "--evaluation-overrides must be a JSON object, not NoneType"),
+        ("list", "--evaluation-overrides must be a JSON object, not list"),
+        ("twice", "--evaluation-overrides repeats the key 'settings'"),
+        ("large", "--evaluation-overrides is larger than"),
+        ("directory", "--evaluation-overrides is not a regular file"),
+        ("absent", "--evaluation-overrides cannot be read: FileNotFoundError"),
     ):
-        with pytest.raises(SystemExit):
-            arguments(["--evaluation-overrides", str(tmp_path / f"{name}.json")])
-        assert words in capsys.readouterr().err
+        options = _options_of("--evaluation-overrides", tmp_path / f"{name}.json")
+        with pytest.raises(ValueError, match=words):
+            server_module.operator_methodology(options)
+    for name in ("null", "list", "twice"):
+        options = _options_of("--evaluation-methodology", tmp_path / f"{name}.json")
+        with pytest.raises(ValueError, match="--evaluation-methodology (must be|repeats)"):
+            server_module.operator_methodology(options)
+    # A null inside the object still removes an entry.
+    assert methodology.parse('{"settings": {"gpu_timer": null}}') == {
+        "settings": {"gpu_timer": None}
+    }
 
 
 def test_the_environment_names_the_servers_methodology_files(tmp_path, monkeypatch):
     (tmp_path / "overrides.json").write_text(json.dumps(FLUSH_ON))
     monkeypatch.setenv("KINTSUGI_EVALUATION_OVERRIDES", str(tmp_path / "overrides.json"))
     options = arguments([])
-    assert options.evaluation_overrides == FLUSH_ON and options.evaluation_methodology is None
+    assert options.evaluation_overrides == tmp_path / "overrides.json"
+    assert options.evaluation_methodology is None
+    assert server_module.operator_methodology(options)["overrides"] == FLUSH_ON
+
+
+def test_the_servers_methodology_files_are_read_under_the_sessions_deny_rules(
+    tmp_path, monkeypatch, session_guard  # noqa: F811 - the fixture
+):
+    secret, work = tmp_path / "secret", tmp_path / "work"
+    secret.mkdir()
+    (secret / "overrides.json").write_text(json.dumps(FLUSH_ON))
+    (tmp_path / "link.json").symlink_to(secret / "overrides.json")
+    (tmp_path / "linked").symlink_to(secret)
+    rules = guard.LibraryFree(denied_roots=[secret], allowed_roots=[work])
+    refused = (
+        secret / "overrides.json",
+        tmp_path / "link.json",
+        tmp_path / "linked/overrides.json",
+    )
+    earlier = guard.existing_children(tmp_path)
+    opened = dict(session_guard.accessed)  # the session of these tests logs every open
+    for option in ("--evaluation-overrides", "--evaluation-methodology"):
+        for path in refused:
+            # Parsing the arguments opens nothing: the deny rules do not exist yet.
+            options = _options_of("--library-free", option, path)
+            with pytest.raises(ValueError, match=f"{option}: the file is denied to this session"):
+                server_module.operator_methodology(options, rules)
+    for name in ("KINTSUGI_EVALUATION_OVERRIDES", "KINTSUGI_EVALUATION_METHODOLOGY"):
+        monkeypatch.setenv(name, str(tmp_path / "link.json"))
+        with pytest.raises(ValueError, match="the file is denied to this session"):
+            server_module.operator_methodology(_options_of("--library-free"), rules)
+        monkeypatch.delenv(name)
+    assert session_guard.accessed == opened  # no denied file was opened
+    # A path the operator denies with KINTSUGI_DENY_PATHS, and what the work directory held
+    # before the session, are denied the same way.
+    options = _options_of("--evaluation-overrides", secret / "overrides.json")
+    monkeypatch.setenv("KINTSUGI_DENY_PATHS", str(secret))
+    rules = guard.LibraryFree(allowed_roots=[work])
+    with pytest.raises(ValueError, match="denied to this session .inside the denied library root"):
+        server_module.operator_methodology(options, rules)
+    monkeypatch.delenv("KINTSUGI_DENY_PATHS")
+    rules = guard.LibraryFree(denied_roots=earlier, allowed_roots=[tmp_path])
+    with pytest.raises(ValueError, match="denied to this session"):
+        server_module.operator_methodology(options, rules)
+    assert session_guard.accessed == opened
+    # A file no rule denies is read, and the read is in the session's audit.
+    rules = guard.LibraryFree(denied_roots=[tmp_path / "other"], allowed_roots=[work])
+    assert server_module.operator_methodology(options, rules)["overrides"] == FLUSH_ON
+    assert (
+        session_guard.accessed[str(secret / "overrides.json")]
+        > opened[str(secret / "overrides.json")]
+    )
+
+
+def test_a_library_free_server_does_not_start_on_a_denied_methodology_file(tmp_path):
+    work, denied = tmp_path / "work", tmp_path / "secret"
+    work.mkdir()
+    denied.mkdir()
+    (denied / "overrides.json").write_text("not read, so not even parsed")
+    environment = cpu_environment()
+    environment["PYTHONPATH"] = os.pathsep.join(
+        [str(UTILITIES), *filter(None, environment.get("PYTHONPATH", "").split(os.pathsep))]
+    )
+    environment["KINTSUGI_DENY_PATHS"] = str(denied)
+    command = [sys.executable, "-B", "-m", "kintsugi", "mcp", "--library-free", "--work-dir", work]
+    ping = b'{"jsonrpc": "2.0", "id": 1, "method": "ping"}\n'
+    for extra in (
+        ["--evaluation-overrides", str(denied / "overrides.json")],
+        ["--evaluation-methodology", str(denied / "overrides.json")],
+    ):
+        process = subprocess.run(
+            [*map(str, command), *extra],
+            input=ping,
+            capture_output=True,
+            cwd=tmp_path,
+            env=environment,
+            timeout=120,
+        )
+        assert process.returncode != 0 and process.stdout == b""
+        assert f"{extra[0]}: the file is denied to this session" in process.stderr.decode()
+    environment["KINTSUGI_EVALUATION_OVERRIDES"] = str(denied / "overrides.json")
+    process = subprocess.run(
+        list(map(str, command)),
+        input=ping,
+        capture_output=True,
+        cwd=tmp_path,
+        env=environment,
+        timeout=120,
+    )
+    assert process.returncode != 0 and process.stdout == b""
+    assert "--evaluation-overrides: the file is denied" in process.stderr.decode()
+    # The same server with a file it may read answers.
+    (tmp_path / "overrides.json").write_text(json.dumps(FLUSH_ON))
+    environment["KINTSUGI_EVALUATION_OVERRIDES"] = str(tmp_path / "overrides.json")
+    process = subprocess.run(
+        list(map(str, command)),
+        input=ping,
+        capture_output=True,
+        cwd=tmp_path,
+        env=environment,
+        timeout=120,
+    )
+    assert process.returncode == 0, process.stderr.decode()[-400:]
+    assert json.loads(process.stdout) == {"jsonrpc": "2.0", "id": 1, "result": {}}
+    audit = json.loads((work / "library-free-audit.json").read_text())
+    assert audit["violations"] == [] and audit["library_free"] is True
+    assert audit["events_checked"] >= 1  # the read of the file is one of them
 
 
 def test_the_command_line_plans_with_the_default_and_prints_the_methodology(
@@ -839,9 +1347,27 @@ def test_the_command_line_plans_with_the_default_and_prints_the_methodology(
     assert shown["source"] == "built-in default with overrides"
     assert shown["document"]["settings"]["icache_flush"]["value"] is True
     bad = tmp_path / "bad.json"
-    bad.write_text(json.dumps({"settings": {"flush": {}}}))
-    assert evaluation.main(["methodology", "--overrides", str(bad)]) == 1
-    assert "unknown setting 'flush'" in capsys.readouterr().err
+    for text, words in (
+        (json.dumps({"settings": {"flush": {}}}), "unknown setting 'flush'"),
+        # A file that is named is one object: null is not "no file".
+        ("null", "--overrides must be a JSON object, not NoneType"),
+        (
+            '{"settings": {"icache_flush": {"value": true}},'
+            ' "settings": {"rotating_buffer": {"value": 128}}}',
+            "--overrides repeats the key 'settings'",
+        ),
+        (json.dumps(_setting("icache_flush", flag=[])), "a switch names the one flag"),
+        (json.dumps(_setting("iterations", value={"target_ms": 1e307})), "target_ms is not"),
+        (json.dumps(_timing("{initialization}", "{initialization!d}")), "must be a plain {name}"),
+    ):
+        bad.write_text(text)
+        for command in (["methodology"], ["plan", str(out)]):
+            assert evaluation.main([*command, "--overrides", str(bad)]) == 1
+            assert words in capsys.readouterr().err
+    bad.write_text("null")
+    assert evaluation.main(["methodology", "--methodology", str(bad)]) == 1
+    assert "--methodology must be a JSON object" in capsys.readouterr().err
+    assert not (out / "evaluation/plan.json").exists()
     assert evaluation.main(["plan", str(out), "--overrides", str(overrides)]) == 0
     printed = capsys.readouterr().out
     assert "methodology: built-in default with overrides" in printed

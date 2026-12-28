@@ -62,13 +62,14 @@ requests are never served by a zero-shot library (always_on can still attach sca
 Zero-shot sequence (library-free servers). Each step is done or checked by the server; a step
 whose precondition fails is refused, never skipped:
 1. kintsugi_build_library. A stated target, duration, basis, backend, CU count, hardware,
-   size list, batch count, kernel cap or fusion is a question, not dropped; the result echoes
-   the effective_request, which the freeze seals. The build gates coverage, records provenance
-   and the session's library-free state, computes the verdict and freezes the job as its last
-   step, after checking every published file against what its worker validated. The job state
-   is succeeded only when the verdict is complete and the freeze verifies; otherwise incomplete
-   (or failed), and the result's first text line is COMPLETE, INCOMPLETE: reasons or FAILED:
-   reasons. Report that line verbatim; an incomplete job is never reported as done.
+   size list, batch count other than 1, kernel cap or fusion is a question, not dropped; the
+   result echoes the effective_request, which the freeze seals. The build gates coverage,
+   records provenance and the session's library-free state, computes the verdict and freezes
+   the job as its last step, after checking every published file against what its worker
+   validated. The job state is succeeded only when the verdict is complete and the freeze
+   verifies; otherwise incomplete (or failed), and the result's first text line is COMPLETE,
+   INCOMPLETE: reasons or FAILED: reasons. Report that line verbatim; an incomplete job is
+   never reported as done.
 2. kintsugi_freeze_check: every hash recomputed.
 3. kintsugi_challenge_sizes: the sealed challenge set, drawn from the freeze hash; caps that
    leave a library without a case are refused.
@@ -242,7 +243,8 @@ _METHODOLOGY_OVERRIDES = {
 _BENCH_HELP = {
     "type": "string",
     "maxLength": 1 << 20,
-    "description": "A capture of hipblaslt-bench --help: every flag must appear",
+    "description": "A capture of the --help of the bench that will run: every option a "
+    "planned command emits must appear in it, and take a value only where it says so",
 }
 
 
@@ -465,8 +467,11 @@ TOOLS = [
         "template must bind what its step is about (for timing the case, the library and "
         "every setting). "
         "Plans a timing entry on both sides for every challenge case of every covered (type, "
-        "layout), with identical options, a UID capture and the library-load proof. It plans "
-        "no correctness test: a configuration TensileLite accepts is taken as valid. Needs "
+        "layout): the two differ only in the library directory of their side (setting "
+        "library_dirs). Every rendered command is checked before the plan is published. Also "
+        "plans a UID capture and the library-load proof: a check of the frozen logic files, "
+        "and what each side's run records of the library it loads (setting load_evidence). It "
+        "plans no correctness test: a configuration TensileLite accepts is taken as valid. Needs "
         "kintsugi_challenge_sizes first. An incomplete freeze gets only a "
         "diagnostic plan, with acknowledge equal to its verdict reasons. Nothing runs on a GPU; "
         "the plan is never replaced. Returns plan_sha256, the receipt kintsugi_record_evaluation "
@@ -1025,7 +1030,8 @@ class Handlers:
                     "zero_shot_native": native,
                     "source": "zero-shot",
                     "needs": "TensileLite's generator and origami-score's runtime-parity module "
-                    "for the arch (zero_shot_native); runtime_profile 'unknown' blocks promotion",
+                    "for the arch (zero_shot_native); with runtime_profile 'unknown', promotion "
+                    "needs a passing parity replay",
                     "writes": "Origami (Prediction) logic YAML, one per data type and layout, "
                     "with a regret certificate and a library-free audit",
                     "always_on": _always_on_capabilities(self.server),
@@ -1453,7 +1459,7 @@ class Handlers:
         return issued or plan_sha256
 
     def evaluation_methodology(self, arguments, listener=None):
-        from ..advisor.zeroshot import methodology
+        from ..advisor.zeroshot import evaluation, methodology
 
         try:
             found = methodology.resolve(
@@ -1463,7 +1469,9 @@ class Handlers:
                     getattr(self.server, "evaluation_methodology", None),
                 )
             )
-            validation = methodology.check(found["document"], arguments.get("bench_help"))[2]
+            validation = evaluation.check_methodology(
+                found["document"], arguments.get("bench_help")
+            )[2]
         except methodology.EvaluationError as error:
             raise InvalidArguments(str(error)) from None
         return dict(

@@ -894,7 +894,7 @@ LABEL = "f8->b8/f32"
 BAR = {"schema": "kintsugi.promotion-bar/1", "criteria": {"min_speedup": 1.0}}
 HELP = "usage: fakebench\n" + "".join(
     f"  {flag} X\n"
-    for flag in "--type --layout --lib --size --init --rotating --flush --warm --iters".split()
+    for flag in "--type --layout --lib --size --init --rotating --flush --warm --iters --all".split()
 )
 
 
@@ -910,7 +910,7 @@ def methodology(**changes):
     commands = {
         "timing": f"fakebench time {case} {select} --rotating {{rotating_buffer}} "
         "{icache_flush} --warm {warmup_iterations} --iters {iterations}",
-        "library_load_proof": "fakebench load --lib {library_dir}",
+        "library_load_proof": "fakebench load --all",
     }
     document = {
         "schema": "kintsugi.eval-methodology/2",
@@ -924,6 +924,8 @@ def methodology(**changes):
             "icache_flush": item(True, flag="--flush"),
             "iterations": item(20),
             "warmup_iterations": item(10),
+            "library_dirs": item({"zero-shot": "libs/zero-shot", "baseline": "libs/baseline"}),
+            "load_evidence": item("the load line of the fake bench, on each side"),
             "uid_capture": item("solution uid field"),
             "aggregation": item("geomean"),
         },
@@ -965,7 +967,10 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     assert plan["counts"] == {"timing": len(timing)}
     sides = {}
     for entry in timing:
-        sides.setdefault(entry["case"], set()).add(entry["options"])
+        # The two sides of a case differ in the library directory of their side only.
+        library = f"--lib libs/{entry['side']} "
+        assert library in entry["options"] and entry["library_dir"] == f"libs/{entry['side']}"
+        sides.setdefault(entry["case"], set()).add(entry["options"].replace(library, ""))
         assert "--rotating 512 --flush --warm 10 --iters 20" in entry["options"]
         assert (entry["iterations"], entry["warmup_iterations"]) == (20, 10)
         assert "--init trig_float " in entry["options"] and entry["initialization"] == "trig_float"
@@ -976,6 +981,12 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     assert len({next(iter(options)) for options in sides.values()}) == len(sides)
     assert {entry["layout"] for entry in timing} == set(fakes.LAYOUTS)
     assert {entry["sample"] for entry in timing} == {"fresh", "residual-hole"}
+    proof = document["steps"]["library_load_proof"]
+    assert proof["command"] == "fakebench load --all"
+    assert proof["evidence"] == {
+        "collect": "the load line of the fake bench, on each side",
+        "library_dirs": {"zero-shot": "libs/zero-shot", "baseline": "libs/baseline"},
+    }
     assert document["freeze_digest"] == job["result"]["freeze"]["digest"]
     assert plan["plan_sha256"] == _sha(out / "evaluation/plan.json")
     with pytest.raises(InvalidArguments, match="never replaced"):
@@ -1001,7 +1012,25 @@ def _sha(path):
         ({"steps__timing__command": "fakebench {nonsense}"}, "unknown placeholders"),
         # A step that does not select what it claims to measure, or a setting that cannot run.
         ({"steps__timing__command": "true"}, "does not bind .*rotating_buffer"),
-        ({"steps__library_load_proof__command": "true"}, "does not bind library_dir"),
+        (
+            {
+                "steps__timing__command": methodology()["steps"]["timing"]["command"].replace(
+                    " --lib {library_dir}", ""
+                )
+            },
+            "does not bind library_dirs",
+        ),
+        ({"settings__library_dirs": None}, "library_dirs: missing"),
+        ({"settings__load_evidence": None}, "load_evidence: missing"),
+        (
+            {"settings__library_dirs__value": {"zero-shot": "libs/a", "baseline": "./libs/a"}},
+            "library_dirs: value must be .*two different plain paths",
+        ),
+        ({"settings__library_dirs__value": {"zero-shot": "libs/a"}}, "library_dirs: value must be"),
+        (
+            {"settings__library_dirs__value": {"zero-shot": "a --verify", "baseline": "b"}},
+            "library_dirs: value must be",
+        ),
         (
             {
                 "steps__timing__command": "b {m} {n} {k} {initialization} {library_dir} "
@@ -1045,7 +1074,7 @@ def test_flags_are_validated_only_against_a_help_capture_that_holds_them():
     for capture in (None, "", "  \n"):
         found = evaluation.check_methodology(methodology(), capture)[2]
         assert found == {"validated": False, "detail": "no bench --help capture"}
-    bare = methodology(steps__library_load_proof__command="load {library_dir}")
+    bare = methodology(steps__library_load_proof__command="load")
     found = evaluation.check_methodology(bare, HELP)[2]
     assert found == {"validated": False, "detail": "no flag to check in library_load_proof"}
 

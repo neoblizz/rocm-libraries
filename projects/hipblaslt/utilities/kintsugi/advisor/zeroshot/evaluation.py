@@ -11,10 +11,13 @@ one, the plan uses the default Kintsugi ships; a caller can override single sett
 replace it, and the plan records the effective document, its source and what was overridden.
 A step's template must bind what the step is about (for timing the case, the library and
 every setting), so a plan cannot claim a measurement its commands do not select. The plan
-holds a timing entry on both sides for every challenge case of every covered (type, layout),
-with identical options, a UID capture and the library-load proof. An incomplete freeze yields
-only a ``diagnostic`` plan, and only when its verdict reasons are acknowledged verbatim. A
-promotion bar (``kintsugi.promotion-bar/1``) can be attached to the plan, never afterwards.
+holds a timing entry on both sides for every challenge case of every covered (type, layout):
+the two differ only in the library directory of their side. Every rendered command is checked
+before the plan is published. The plan also holds a UID capture and the library-load proof:
+a check of the frozen logic files, and what each side's run must record of the library it
+loads. An incomplete freeze yields only a ``diagnostic`` plan, and only when its verdict
+reasons are acknowledged verbatim. A promotion bar (``kintsugi.promotion-bar/1``) can be
+attached to the plan, never afterwards.
 
 The plan is published once, and its sha256 is the pre-registration receipt: ``record`` needs
 it, and so does every result row. Each ``record`` call stores its rows as an ingest; the
@@ -49,7 +52,8 @@ BAR = "kintsugi.promotion-bar/1"
 PLAN_SCHEMA = "kintsugi.eval-plan/3"
 INGEST_SCHEMA = "kintsugi.eval-ingest/1"
 RESULTS_SCHEMA = "kintsugi.eval-results/3"
-SIDES = ("zero-shot", "baseline")
+SIDES = methodology_module.SIDES
+PLANNED = ("timing", "library_load_proof")  # the steps _build renders
 CRITERIA = {
     "min_speedup": "baseline time over zero-shot time of the slowest fresh case",
     "min_geomean_speedup": "geometric mean of that ratio over the fresh cases",
@@ -78,7 +82,17 @@ def _sha(data):
 
 
 _canonical = methodology_module.canonical
-check_methodology = methodology_module.check
+
+
+def check_methodology(document, help_text=None):
+    """``methodology.check``; EvaluationError too if a step is registered that no plan
+    renders: its command would be validated and then never planned."""
+    unplanned = sorted(set(methodology_module.STEPS) - set(PLANNED))
+    if unplanned:
+        raise EvaluationError(
+            f"methodology refused: no plan renders the registered step {', '.join(unplanned)}"
+        )
+    return methodology_module.check(document, help_text)
 
 
 def check_bar(document):
@@ -139,22 +153,30 @@ def _render(template, values):
     return " ".join(template.format(**values).split())
 
 
-def _values(label, layout, *, size=None, side="zero-shot", library="", **settings):
-    size = size or {}
+def _values(label, layout, size, side, **settings):
     return {
-        "m": size.get("m", ""),
-        "n": size.get("n", ""),
-        "k": size.get("k", ""),
+        "m": size["m"],
+        "n": size["n"],
+        "k": size["k"],
         "batch": size.get("batch", 1),
         "type": label,
         "layout": layout,
-        "trans_a": layout[:1] or "",
-        "trans_b": layout[1:2] or "",
-        "library_dir": str(library),
+        "trans_a": layout[:1],
+        "trans_b": layout[1:2],
         "side": side,
-        "output": "{output}",
         **settings,
     }
+
+
+def _command(what, template, values, capture):
+    """A step's command rendered with ``values``; EvaluationError if the executable would
+    not read it as planned (``methodology.rendered_problems``)."""
+    command = _render(template["command"], values)
+    if template.get("bench", True):
+        problems = methodology_module.rendered_problems(command, capture)
+        if problems:
+            raise EvaluationError(f"{what} refused: {'; '.join(problems)} ({command})")
+    return command
 
 
 def _challenge_parameters(root):
@@ -174,6 +196,7 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
     methodology = methodology_module.resolve(layers)
     steps, settings, validation = check_methodology(methodology["document"], help_text)
     rendering = methodology_module.Rendering(methodology["document"], check.get("arch"))
+    capture = methodology_module.Capture(help_text)
     if gates is not None:
         check_bar(gates)
     verdict = check.get("verdict") or {}
@@ -205,14 +228,13 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
         shape = f"{size['m']}x{size['n']}x{size['k']}x{size.get('batch', 1)}"
         case = f"{pair[0]}:{pair[1]}:{shape}"
         common = {"case": case, "type": pair[0], "layout": pair[1], "sample": sample}
-        rendered, per_case = rendering.case(*pair, size)
         options = None
         for side in SIDES:
-            values = _values(*pair, size=size, side=side, library="{library_dir}", **rendered)
-            command = _render(steps["timing"]["command"], values)
+            # The sides share the template and every value but those of their own side.
+            rendered, per_case = rendering.case(*pair, size, side)
+            values = _values(*pair, size, side, **rendered)
+            command = _command(f"the timing command of {case}", steps["timing"], values, capture)
             options = options or command
-            if command != options:
-                raise EvaluationError("the timing template differs between sides")
             timing.append(
                 {
                     "id": f"timing:{case}:{side}",
@@ -252,9 +274,13 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
             "timing": timing,
             "library_load_proof": {
                 "id": LOAD_PROOF,
-                "command": _render(
-                    steps["library_load_proof"]["command"], _values("", "", library=".")
+                "command": _command(
+                    "the library-load proof", steps["library_load_proof"], {}, capture
                 ),
+                "evidence": {
+                    "collect": settings["load_evidence"]["value"],
+                    "library_dirs": settings["library_dirs"]["value"],
+                },
                 "libraries": (root / freeze_module.LIST).read_text().splitlines(),
             },
         },
@@ -362,7 +388,7 @@ def _row(item):
         if name not in item:
             continue
         value = item[name]
-        if not isinstance(value, kind) or (kind is not bool and type(value) is bool):
+        if not isinstance(value, kind) or type(value) is bool:  # true is not the number 1
             return None
         if isinstance(value, str) and len(value) > 1 << 16:
             return None
@@ -760,12 +786,14 @@ def main(argv=None):
     ingest.add_argument("--plan-sha256", required=True, help="the receipt the plan command printed")
     args = parser.parse_args(argv)
 
-    def load(path):
-        return json.loads(Path(path).read_text()) if path else None
+    def load(option):
+        # A file that is named holds an object: null would read as "no file was named".
+        path = getattr(args, option)
+        return methodology_module.read(path, f"--{option}") if path else None
 
     try:
         if args.command == "methodology":
-            layers = methodology_module.select(load(args.methodology), load(args.overrides))
+            layers = methodology_module.select(load("methodology"), load("overrides"))
             found = methodology_module.resolve(layers)
             check_methodology(found["document"])
             print(json.dumps(methodology_module.summary(found), indent=1))
@@ -773,8 +801,8 @@ def main(argv=None):
         if args.command == "plan":
             document = plan(
                 args.dir,
-                load(args.methodology),
-                overrides=load(args.overrides),
+                load("methodology"),
+                overrides=load("overrides"),
                 help_text=Path(args.bench_help).read_text() if args.bench_help else None,
                 dataset=args.dataset,
                 acknowledge=json.loads(args.acknowledge) if args.acknowledge else None,

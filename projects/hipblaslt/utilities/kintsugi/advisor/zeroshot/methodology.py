@@ -21,6 +21,12 @@ effective document, where it comes from and every value an override changed.
 
 ``SETTINGS`` and ``STEPS`` are registries. A new setting is one entry there and one in the
 default; neither the merge nor the record names a setting.
+
+A command is plain words, and its placeholders are plain ``{name}`` substitutions, so the
+words of a rendered command are known before it is rendered. ``RUNNERS`` holds what each
+option of a known bench executable means (``hipblaslt-bench``): there a setting can only be
+rendered through the option that carries it. Any other executable is a replacement runner,
+checked for its structure and against its ``--help`` capture.
 """
 
 from __future__ import annotations
@@ -29,7 +35,9 @@ import functools
 import hashlib
 import json
 import math
+import os
 import re
+import stat
 import string
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -47,23 +55,17 @@ FIELDS = {
 }
 CONTENT = {"steps": "command", "settings": "value"}  # what an entry of a section must hold
 TYPE_NAMES = ("a_type", "b_type", "c_type", "d_type", "compute_type")
+SIDES = ("zero-shot", "baseline")
 # Placeholders a timing case gives a template, besides those of the settings.
-CASE = (
-    "m",
-    "n",
-    "k",
-    "batch",
-    "type",
-    "layout",
-    "trans_a",
-    "trans_b",
-    "library_dir",
-    "side",
-    "output",
-)
-FREE = {"library_dir", "output"}  # the ones with a value outside a timing case
+CASE = ("m", "n", "k", "batch", "type", "layout", "trans_a", "trans_b", "side")
 TYPE_FIELDS = ({"type"}, set(TYPE_NAMES))
 LAYOUT_FIELDS = ({"layout"}, {"trans_a", "trans_b"})
+MAX_DOCUMENT_BYTES = 1 << 20
+INT32_MAX = 2**31 - 1
+WORD = re.compile(r"[A-Za-z0-9_@%+=:,./{}-]+")
+OPTION = re.compile(r"--?[A-Za-z][\w-]*")
+NUMBER = re.compile(r"-[0-9.]+(?:e-?[0-9]+)?")
+ASSIGNMENT = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(.*)")
 
 
 class EvaluationError(RuntimeError):
@@ -85,15 +87,116 @@ def _same(a, b):
 
 
 def _fields(template):
+    """The placeholders of a template; EvaluationError unless each is a plain ``{name}``. A
+    format specification, a conversion, an index or a positional field would render a word
+    the checks never saw."""
+    names = set()
     try:
-        return {name for _, name, _, _ in string.Formatter().parse(template) if name}
+        parsed = list(string.Formatter().parse(template))
     except ValueError as error:
-        raise EvaluationError(f"malformed template {template!r}: {error}") from None
+        raise EvaluationError(f"malformed template: {error}") from None
+    for literal, name, spec, conversion in parsed:
+        if "{" in literal or "}" in literal:
+            raise EvaluationError("a doubled brace is not a placeholder: write {name}")
+        if name is None:
+            continue
+        if not name.isidentifier() or spec or conversion:
+            written = name + (f"!{conversion}" if conversion else "") + (f":{spec}" if spec else "")
+            raise EvaluationError(f"placeholder {{{written}}} must be a plain {{name}}")
+        names.add(name)
+    return names
 
 
-def _flags(template):
-    text = re.sub(r"\{[^}]*\}", " ", template)
-    return {token.split("=")[0] for token in text.split() if token.startswith("-")}
+def _words(command):
+    """The words of a command; EvaluationError unless each is plain, so that a word is one
+    argument whatever runs the command (no quoting, escapes or shell syntax)."""
+    words = command.split()
+    odd = [word for word in words if not WORD.fullmatch(word)]
+    if odd:
+        raise EvaluationError(
+            f"words that are not plain arguments {odd[:3]}: a command holds no quotes, "
+            "escapes or shell syntax"
+        )
+    return words
+
+
+def _split(words):
+    """``(unset, assigned, executable, arguments)`` of a command's words: an optional
+    ``env -u NAME`` prefix, ``NAME=value`` assignments, the executable and its arguments."""
+    index, unset, assigned = 0, [], {}
+    if words[:1] == ["env"]:
+        index = 1
+        while words[index : index + 1] == ["-u"]:
+            if not words[index + 1 : index + 2] or not words[index + 1].isidentifier():
+                raise EvaluationError("env -u is followed by the name of a variable")
+            unset.append(words[index + 1])
+            index += 2
+    while index < len(words) and ASSIGNMENT.fullmatch(words[index]):
+        name, value = ASSIGNMENT.fullmatch(words[index]).groups()
+        assigned[name] = value
+        index += 1
+    if index >= len(words) or words[index].startswith("-"):
+        raise EvaluationError("the command names no executable")
+    return unset, assigned, words[index], words[index + 1 :]
+
+
+def _options(arguments, arity, strict):
+    """``(options, problems)`` of a command's arguments. ``arity`` says which options take a
+    value, where that is known. ``strict``: the executable reads nothing but its options and
+    the one value of each, as the next word."""
+    options, problems, before = [], [], None
+
+    def unfed():
+        if before is not None and arity.get(before) is True:
+            problems.append(f"{before} takes a value")
+
+    for word in arguments:
+        if word.startswith("-") and not NUMBER.fullmatch(word):
+            name, joined, _ = word.partition("=")
+            unfed()
+            before = None
+            if not OPTION.fullmatch(name):
+                problems.append(f"{word}: not the name of an option")
+                continue
+            if joined and strict:
+                problems.append(f"{word}: the value of an option is the next word")
+            options.append(name)
+            before = None if joined else name
+        elif before is None:
+            if strict:
+                problems.append(f"{word}: a value no option takes")
+        else:
+            if arity.get(before) is False:
+                problems.append(f"{before} takes no value ({word})")
+            before = None
+    unfed()
+    return options, problems
+
+
+class Capture:
+    """A bench ``--help`` capture: the options it lists and, where it uses hipblaslt-bench's
+    layout (one option a line, spellings joined by ``|``, ``<value>`` after those that take
+    one), whether each takes a value."""
+
+    LINE = re.compile(r"\s*(--?[A-Za-z][\w-]*(?:\s*\|\s*--?[A-Za-z][\w-]*)*)(\s+<[^<>]*>)?(?=\s|$)")
+
+    def __init__(self, text):
+        self.text = text if isinstance(text, str) else ""
+        self.arity = {}
+        for line in self.text.splitlines():
+            found = self.LINE.match(line)
+            for name in re.split(r"\s*\|\s*", found.group(1)) if found else ():
+                self.arity.setdefault(name, bool(found.group(2)))  # the option's own line is first
+
+    def __bool__(self):
+        return bool(self.text.strip())
+
+    def holds(self, option, listed=False):
+        """Whether the capture names ``option``; ``listed``: on a line of its own, as
+        hipblaslt-bench prints it."""
+        return option in self.arity or (
+            not listed and bool(re.search(rf"(?<![\w-]){re.escape(option)}(?![\w-])", self.text))
+        )
 
 
 def _text(value):
@@ -103,6 +206,14 @@ def _text(value):
 def _name(value):
     # One token: a value is rendered into a command and must not carry a flag of its own.
     return isinstance(value, str) and bool(re.fullmatch(r"[A-Za-z0-9_.]+", value))
+
+
+def _path(value):
+    return (
+        isinstance(value, str)
+        and bool(re.fullmatch(r"[A-Za-z0-9_@%+:,./-]+", value))
+        and not value.startswith("-")
+    )
 
 
 def _count(value, minimum=0):
@@ -120,7 +231,8 @@ def _number(value, *, positive=False):
 
 @dataclass(frozen=True)
 class Step:
-    """A command template: what it must bind, and whether it runs once per timing case."""
+    """A command template: what it must bind, and whether it runs once per timing case and
+    side (else once for the job, without placeholders)."""
 
     binds: frozenset
     per_case: bool = True
@@ -158,35 +270,46 @@ DEVICE = {"hbm_gbps", "peak_tflops"}  # the device limits the rule reads
 
 
 def _limits(device):
-    """Whether ``device`` holds only limits the iteration rule reads, each a positive number."""
+    """What is wrong with the device limits of an iteration rule, or None: only limits the
+    rule reads, each a positive number, the peak rates by a type class of the device model."""
+    from .. import models
+
     if not isinstance(device, dict) or not device or not set(device) <= DEVICE:
-        return False
+        return "device holds hbm_gbps, peak_tflops or both"
     peaks = device.get("peak_tflops", {"f16": 1})
-    return (
-        _number(device.get("hbm_gbps", 1), positive=True)
-        and isinstance(peaks, dict)
-        and bool(peaks)
-        and all(_text(name) and _number(peak, positive=True) for name, peak in peaks.items())
-    )
+    if not _number(device.get("hbm_gbps", 1), positive=True):
+        return "device.hbm_gbps must be a positive number"
+    if not isinstance(peaks, dict) or not peaks:
+        return "device.peak_tflops must hold a rate by type class"
+    # A class the model never looks up would be recorded and change nothing.
+    unknown = sorted(str(name) for name in peaks if name not in models.PEAK_CLASSES)
+    if unknown:
+        return (
+            f"device.peak_tflops has no type class {', '.join(unknown)}; the classes are "
+            + ", ".join(models.PEAK_CLASSES)
+        )
+    if not all(_number(peak, positive=True) for peak in peaks.values()):
+        return "device.peak_tflops rates must be positive numbers"
+    return None
 
 
 def _iterations(entry):
     value = entry["value"]
     if _count(value, 1):
         return None
-    rule = (
-        isinstance(value, dict)
-        and {"target_ms", "overhead_us"} <= set(value) <= RULE
-        and _number(value["target_ms"], positive=True)
-        and _number(value["overhead_us"])
-        and ("device" not in value or _limits(value["device"]))
-    )
-    if rule:
-        return None
-    return (
+    wanted = (
         "value must be a positive integer, or {target_ms, overhead_us} with an optional device "
         "{hbm_gbps, peak_tflops by type class}"
     )
+    if not isinstance(value, dict) or not {"target_ms", "overhead_us"} <= set(value) <= RULE:
+        return wanted
+    target = value["target_ms"]
+    # The target is used in microseconds: that product must be a number too.
+    if not _number(target, positive=True) or not math.isfinite(target * 1000):
+        return wanted + "; target_ms is not a positive number of milliseconds"
+    if not _number(value["overhead_us"]):
+        return wanted
+    return _limits(value["device"]) if "device" in value else None
 
 
 def _warmup(entry):
@@ -210,6 +333,18 @@ def _type_names(entry):
     ):
         return None
     return "value must be {storage, compute}: the bench's name of each TensileLite type"
+
+
+def _library_dirs(entry):
+    value = entry["value"]
+    sides = isinstance(value, dict) and set(value) == set(SIDES)
+    if sides and all(_path(found) for found in value.values()):
+        if len({os.path.normpath(found) for found in value.values()}) == len(SIDES):
+            return None
+    return (
+        f"value must be {{{', '.join(SIDES)}}}: the library directory of each side, two "
+        "different plain paths"
+    )
 
 
 def _device(rule, rendering):
@@ -274,20 +409,26 @@ def _render_iterations(entry, case, rendering):
         problem = {name: case[name] for name in ("m", "n", "k", "batch")}
         # The roofline time of one launch plus the rule's overhead, in microseconds.
         each = models.ideal_us(problem, types, replace(device, launch_us=rule["overhead_us"]))
-        return {"iterations": max(1, math.ceil(rule["target_ms"] * 1000 / each))}
+        count = rule["target_ms"] * 1000 / each
     except KeyError:
         raise EvaluationError(
             f"the iteration rule cannot size {case['type']}: the device has no peak rate for "
             "its type class and no f16 rate to derive one from (add it to the rule's device, "
             "or set iterations to a count)"
         ) from None
+    except (OverflowError, ZeroDivisionError):
+        count = math.inf
+    if not math.isfinite(count):
+        raise EvaluationError(f"the iteration rule gives {case['type']} no finite count")
+    return {"iterations": max(1, math.ceil(count))}
 
 
 def _render_warmup(entry, case, rendering):
     value = entry["value"]
     if type(value) is int:
         return {"warmup_iterations": value}
-    return {"warmup_iterations": math.ceil(case["iterations"] / value["iterations_divided_by"])}
+    # Rounded up, in integers: a count can be larger than a float holds.
+    return {"warmup_iterations": -(-case["iterations"] // value["iterations_divided_by"])}
 
 
 def _render_type_names(entry, case, rendering):
@@ -314,9 +455,13 @@ def _render_type_names(entry, case, rendering):
     return {name: tables[kind][char] for name, (kind, char) in wanted.items()}
 
 
+def _render_library_dir(entry, case, rendering):
+    return {"library_dir": entry["value"][case["side"]]}
+
+
 STEPS = {
-    "timing": Step(frozenset({"m", "n", "k", "library_dir"})),
-    "library_load_proof": Step(frozenset({"library_dir"}), per_case=False),
+    "timing": Step(frozenset({"m", "n", "k"})),
+    "library_load_proof": Step(frozenset(), per_case=False),
 }
 # In rendering order: a setting can read what an earlier one rendered for the case.
 SETTINGS = {
@@ -328,6 +473,16 @@ SETTINGS = {
     "warmup_iterations": Setting(_warmup, render=_render_warmup, per_case=True),
     "type_names": Setting(
         _type_names, required=False, placeholders=TYPE_NAMES, render=_render_type_names
+    ),
+    "library_dirs": Setting(
+        _library_dirs,
+        placeholders=("library_dir",),
+        render=_render_library_dir,
+        per_case=True,
+    ),
+    "load_evidence": Setting(
+        _value(_text, "a description of what each side's run records of the library it loads"),
+        placeholders=(),
     ),
     "uid_capture": Setting(
         _value(lambda v: _text(v) or v is True, "true or a description of the capture"),
@@ -346,14 +501,211 @@ def _placeholders(name):
     return (name,) if found is None else found
 
 
+# --- known bench executables -----------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Runner:
+    """What the options of a bench executable mean, so that a setting is rendered through
+    the option that carries it and with a value the executable accepts."""
+
+    options: dict  # option -> the placeholder that is its value
+    switches: dict  # flag -> the true-or-false setting it renders
+    names: dict  # setting -> the values the executable accepts
+    limits: dict  # placeholder -> (lowest, highest) count the executable holds
+    types: dict  # storage or compute -> TensileLite type -> the executable's names of it
+    unset: dict  # variable that must be cleared -> what it changes when set
+
+    @property
+    def arity(self):
+        return {**dict.fromkeys(self.options, True), **dict.fromkeys(self.switches, False)}
+
+
+def _spellings(table):
+    return {name: tuple(names.split()) for name, names in table.items()}
+
+
+# hipblaslt-bench: the option table and the parsers of clients/bench/src/client.cpp,
+# clients/common/include/hipblaslt_datatype2string.hpp and
+# library/src/amd_detail/include/hipblaslt_type_strings.hpp. It reads its arguments as exact
+# option names, each value as the next word, and holds its counts as signed 32-bit integers.
+BENCH = Runner(
+    options={
+        "-m": "m",
+        "--sizem": "m",
+        "-n": "n",
+        "--sizen": "n",
+        "-k": "k",
+        "--sizek": "k",
+        "--batch_count": "batch",
+        "--transA": "trans_a",
+        "--transB": "trans_b",
+        **{f"--{name}": name for name in TYPE_NAMES},
+        "--initialization": "initialization",
+        "--rotating": "rotating_buffer",
+        "--iters": "iterations",
+        "-i": "iterations",
+        "--cold_iters": "warmup_iterations",
+        "-j": "warmup_iterations",
+    },
+    switches={"--flush": "icache_flush", "--use_gpu_timer": "gpu_timer"},
+    names={
+        "initialization": frozenset(
+            "rand_int trig_float hpl special zero norm_dist uniform_01 integer_exact "
+            "fp16_accumulator_probe inf neg_zero neg_inf nan norm_dist_one_special inf_neg_inf "
+            "uniform_low_precision maf1_0 maf2_0 maf2_0_unit_scale".split()
+        )
+    },
+    limits={
+        "rotating_buffer": (0, INT32_MAX),
+        "iterations": (1, INT32_MAX),
+        "warmup_iterations": (0, INT32_MAX),
+    },
+    types={
+        "storage": _spellings(
+            {
+                "S": "f32_r s",
+                "D": "f64_r d",
+                "C": "f32_c c",
+                "Z": "f64_c z",
+                "H": "f16_r h",
+                "B": "bf16_r",
+                "I": "i32_r i",
+                "I8": "i8_r i8",
+                "I4": "i4_r",
+                "F8": "f8_r",
+                "B8": "bf8_r",
+                "F8N": "f8_fnuz_r",
+                "B8N": "bf8_fnuz_r",
+                "F6": "f6_r",
+                "B6": "bf6_r",
+                "F4": "f4_r",
+            }
+        ),
+        "compute": _spellings(
+            {
+                "S": "f32_r s",
+                "D": "f64_r d",
+                "C": "f32_c c",
+                "Z": "f64_c z",
+                "I": "i32_r i",
+                "X": "xf32_r x",
+            }
+        ),
+    },
+    unset={
+        "HIPBLASLT_TUNING_FILE": "with it the bench flushes the instruction cache without "
+        "its flag"
+    },
+)
+RUNNERS = {"hipblaslt-bench": BENCH}
+
+
+def _runner(executable):
+    return RUNNERS.get(os.path.basename(executable))
+
+
+def _meaning(runner, words, unset, assigned, settings):
+    """What a template for a known executable gets wrong about that executable's options.
+    ``settings``: the entries that passed their own checks."""
+    problems = []
+    carried = set(runner.options.values())
+    for index, word in enumerate(words):
+        before = words[index - 1] if index else None
+        if word in runner.options:
+            wanted = "{" + runner.options[word] + "}"
+            if words[index + 1 : index + 2] != [wanted]:
+                problems.append(f"{word} takes {wanted}: that is what the option means")
+        elif word in runner.switches:
+            name = runner.switches[word]
+            problems.append(f"{word} is rendered by the setting {name}, as {{{name}}}")
+        for field in sorted(_fields(word) & carried):
+            if word != "{" + field + "}" or runner.options.get(before) != field:
+                spelled = " or ".join(o for o, f in runner.options.items() if f == field)
+                problems.append(f"{{{field}}} is the value of {spelled} and of nothing else")
+    for variable, why in runner.unset.items():
+        if variable not in unset or variable in assigned:
+            problems.append(f"the command starts with env -u {variable}: {why}")
+    for flag, name in runner.switches.items():
+        if name in settings and settings[name]["flag"] != flag:
+            problems.append(f"setting {name}: its flag is {flag}")
+    for name, accepted in runner.names.items():
+        if name in settings and settings[name]["value"] not in accepted:
+            problems.append(f"setting {name}: the value is one of {', '.join(sorted(accepted))}")
+    for name, (low, high) in runner.limits.items():
+        value = settings.get(name, {}).get("value")
+        if type(value) is int and not low <= value <= high:
+            problems.append(f"setting {name}: the count is {low} to {high}")
+    for kind, table in settings.get("type_names", {}).get("value", {}).items():
+        for char, given in table.items():
+            known = runner.types[kind].get(char)
+            if known is None:
+                problems.append(f"setting type_names: no {kind} name of {char} is known")
+            elif given not in known:
+                problems.append(
+                    f"setting type_names: the {kind} name of {char} is {' or '.join(known)}, "
+                    f"not {given}"
+                )
+    return problems
+
+
+def _emitted(words, settings):
+    """``(words, problems)``: a template's words with its true-or-false settings rendered,
+    each as its flag or as nothing."""
+    switches = {name: entry for name, entry in settings.items() if type(entry.get("value")) is bool}
+    emitted, problems = [], []
+    for word in words:
+        inside = [name for name in switches if "{" + name + "}" in word]
+        if not inside:
+            emitted.append(word)
+        elif word != "{" + inside[0] + "}":
+            problems.append(f"{{{inside[0]}}} is a whole flag or nothing: it stands alone")
+        elif switches[inside[0]]["value"]:
+            emitted.append(switches[inside[0]]["flag"])
+    return emitted, problems
+
+
+def _inspect(words, capture):
+    """``(options, problems, absent)`` of the words of a bench command, a template's (with
+    its placeholders) or a rendered one: its structure and a known executable's counts, and
+    the options the capture does not name."""
+    try:
+        _, _, executable, arguments = _split(words)
+    except EvaluationError as error:
+        return [], [str(error)], []
+    runner = _runner(executable)
+    # Another executable's help may use another layout: only a known one's arity is read.
+    arity = {**capture.arity, **runner.arity} if runner else {}
+    options, problems = _options(arguments, arity, strict=runner is not None)
+    absent = sorted(
+        {option for option in options if not capture.holds(option, listed=runner is not None)}
+    )
+    for index, word in enumerate(arguments[:-1]):
+        limit = runner and runner.limits.get(runner.options.get(word))
+        value = arguments[index + 1]
+        if limit and not value.startswith("{"):
+            if not value.isdigit() or not limit[0] <= int(value) <= limit[1]:
+                problems.append(f"{word} {value}: the count is {limit[0]} to {limit[1]}")
+    return options, problems, absent if capture else []
+
+
+def rendered_problems(command, capture):
+    """What is wrong with one rendered bench command, as a list: a word the executable would
+    not read as planned, an option the capture lacks, or a count the executable cannot hold."""
+    _, problems, absent = _inspect(command.split(), capture)
+    if absent:
+        problems.append(f"flags absent from the bench --help capture: {absent}")
+    return problems
+
+
 # --- check -----------------------------------------------------------------------------------
 
 
 def check(document, help_text=None):
     """``(steps, settings, validation)`` of a methodology; EvaluationError if it is incomplete,
-    names something unknown or a step does not bind what it is about. ``validation`` is
-    ``{"validated", "detail"}``: true only when a bench ``--help`` capture holds every flag of
-    every bench step."""
+    names something unknown, a step does not bind what it is about, or a bench command would
+    not be read the way the settings say. ``validation`` is ``{"validated", "detail"}``: true
+    only when a bench ``--help`` capture holds every option the bench steps emit."""
     if not isinstance(document, dict) or document.get("schema") != SCHEMA:
         raise EvaluationError(f"the methodology must be a {SCHEMA} document")
     steps, settings = (document.get(section) or {} for section in ("steps", "settings"))
@@ -388,19 +740,22 @@ def check(document, help_text=None):
             return False
         return True
 
+    valid = {}  # the settings a command can be read with: those that passed their own check
     for name, setting in SETTINGS.items():
         entry = settings.get(name)
         if name not in settings and not setting.required:
             continue
         if not declared("settings", name, entry):
             continue
+        found = [setting.problem(entry)]
         if "flag" in entry and type(entry["value"]) is not bool:
-            problems.append(f"setting {name}: only a true or false setting has a flag")
-        found = setting.problem(entry)
-        if found:
-            problems.append(f"setting {name}: {found}")
+            found.append("only a true or false setting has a flag")
+        problems += [f"setting {name}: {problem}" for problem in found if problem]
+        if not any(found):
+            valid[name] = entry
     owner = {field: name for name in SETTINGS for field in _placeholders(name)}
-    flags = {}
+    capture = Capture(help_text)
+    emitted, absent = {}, set()
     for name, step in STEPS.items():
         entry = steps.get(name)
         if not declared("steps", name, entry):
@@ -409,19 +764,25 @@ def check(document, help_text=None):
         if not isinstance(command, str):
             problems.append(f"step {name}: the command must be text")
             continue
-        if type(entry.get("bench", True)) is not bool:
+        bench = entry.get("bench", True)
+        if type(bench) is not bool:
             problems.append(f"step {name}: bench must be true or false")
-        elif step.per_case and not entry.get("bench", True):
-            # Its flags are what the --help capture validates.
+        elif step.per_case and not bench:
+            # Its options are what the --help capture validates.
             problems.append(f"step {name}: it is a bench command (bench cannot be false)")
-        used = _fields(command)
+        try:
+            used, words = _fields(command), _words(command)
+            unset, assigned, executable, _ = _split(words)
+        except EvaluationError as error:
+            problems.append(f"step {name}: {error}")
+            continue
         unknown = used - set(CASE) - set(owner)
         if unknown:
             problems.append(f"step {name}: unknown placeholders {sorted(unknown)}")
-        if not step.per_case and used - unknown - FREE:
+        if not step.per_case and used - unknown:
             problems.append(
-                f"step {name}: placeholders with no value in this step "
-                f"{sorted(used - unknown - FREE)}"
+                f"step {name}: placeholders with no value in this step, which runs once for "
+                f"the job {sorted(used - unknown)}"
             )
         undeclared = sorted({owner[field] for field in used & set(owner)} - set(settings))
         if undeclared:
@@ -441,29 +802,27 @@ def check(document, help_text=None):
             ]
         if unbound:
             problems.append(f"step {name}: the command does not bind {', '.join(unbound)}")
-        if entry.get("bench", True) is not False:
-            switches = {
-                settings[owner[field]].get("flag")
-                for field in used & set(owner)
-                if isinstance(settings.get(owner[field]), dict)
-            }
-            flags[name] = _flags(command) | {flag for flag in switches if _text(flag)}
+        if bench is False:
+            continue
+        found = []
+        if _runner(executable):
+            found += _meaning(_runner(executable), words, unset, assigned, valid)
+        words, odd = _emitted(words, valid)
+        emitted[name], wrong, missing = _inspect(words, capture)
+        absent.update(missing)
+        problems += [f"step {name}: {problem}" for problem in found + odd + wrong]
     if problems:
         raise EvaluationError("methodology refused: " + "; ".join(problems))
-    if help_text is None or not help_text.strip():
+    if not capture:
         return steps, settings, {"validated": False, "detail": "no bench --help capture"}
-    absent = sorted(
-        flag
-        for flag in set().union(*flags.values())
-        if not re.search(rf"(?<![\w-]){re.escape(flag)}(?![\w-])", help_text)
-    )
+    # Only what a command emits: the flag of a switch that is off is in no command.
     if absent:
-        raise EvaluationError(f"flags absent from the bench --help capture: {absent}")
-    bare = [name for name in STEPS if name in flags and not flags[name]]
-    if bare or not flags:
+        raise EvaluationError(f"flags absent from the bench --help capture: {sorted(absent)}")
+    bare = [name for name in STEPS if name in emitted and not emitted[name]]
+    if bare or not emitted:
         detail = f"no flag to check in {', '.join(bare)}" if bare else "no bench step"
         return steps, settings, {"validated": False, "detail": detail}
-    other = [name for name in STEPS if name not in flags]
+    other = [name for name in STEPS if name not in emitted]
     detail = "every flag is in the capture"
     if other:
         detail += f"; not a bench command: {', '.join(other)}"
@@ -491,6 +850,42 @@ def default_identity():
         "version": document["version"],
         "sha256": canonical(document),
     }
+
+
+def parse(text, what="the document"):
+    """The JSON object in ``text``; EvaluationError unless it is one object in which no key
+    is repeated. A repeated key would drop one of its two values without a trace."""
+
+    def pairs(items):
+        seen = set()
+        for key, _ in items:
+            if key in seen:
+                raise EvaluationError(f"{what} repeats the key {key!r}")
+            seen.add(key)
+        return dict(items)
+
+    try:
+        found = json.loads(text, object_pairs_hook=pairs)
+    except ValueError as error:  # JSONDecodeError, or bytes that are not UTF-8
+        raise EvaluationError(f"{what} is not JSON: {error}") from None
+    if not isinstance(found, dict):
+        raise EvaluationError(f"{what} must be a JSON object, not {type(found).__name__}")
+    return found
+
+
+def read(path, what="the document"):
+    """The JSON object in the file ``path`` (``parse``); EvaluationError unless it is a
+    regular file of at most ``MAX_DOCUMENT_BYTES``."""
+    try:
+        if not stat.S_ISREG(os.stat(path).st_mode):  # before opening: a pipe would block
+            raise EvaluationError(f"{what} is not a regular file")
+        with open(path, "rb") as handle:
+            data = handle.read(MAX_DOCUMENT_BYTES + 1)
+    except OSError as error:
+        raise EvaluationError(f"{what} cannot be read: {type(error).__name__}") from None
+    if len(data) > MAX_DOCUMENT_BYTES:
+        raise EvaluationError(f"{what} is larger than {MAX_DOCUMENT_BYTES} bytes")
+    return parse(data, what)
 
 
 def _without_nulls(value):
@@ -663,11 +1058,11 @@ class Rendering:
         self.device = None
         self.derived = {"arch": arch}
 
-    def case(self, label, layout, size):
-        """``(values, per_case)`` of one timing case: every setting placeholder, and the
-        values that differ from case to case."""
+    def case(self, label, layout, size, side=SIDES[0]):
+        """``(values, per_case)`` of one timing case on one side: every setting placeholder,
+        and the values that differ from entry to entry."""
         case = {name: size[name] for name in ("m", "n", "k")}
-        case.update(batch=size.get("batch", 1), type=label, layout=layout)
+        case.update(batch=size.get("batch", 1), type=label, layout=layout, side=side)
         values, per_case = {}, {}
         for name, setting in SETTINGS.items():
             entry = self.settings.get(name)
