@@ -641,6 +641,19 @@ precondition fails:
   evaluation tools read results and datasets only inside the work directory or an
   `--evaluation-root`. Each also has a CLI (`challenge`, `evaluation plan|record`,
   `promotion`, and `attest`) under `python3 -m kintsugi.advisor.zeroshot.`.
+- **What an evaluation is held to.** The MCP serves a job only while its directory holds the
+  freeze its build issued, and a session keeps the first plan receipt of a job. The receipt is
+  also retained in `evaluation/receipt.json` (`kintsugi.eval-receipt/1`), before the plan: a
+  plan that is missing or is not the one it names is never replaced or read, and a registered
+  dataset's isolation is derived again from the frozen guards. A results file that repeats a
+  JSON field is refused; a row with a number out of range or a field of a wrong type is named
+  as malformed and not stored. Each ingest (`kintsugi.eval-ingest/2`) names the sha256 of the
+  one before it, and every stored row is validated again when it is read. The summary
+  (`kintsugi.eval-results/3`) names the ingest it evaluates and its sha256 (`ingest_sha256`)
+  and lists every ingest with its status. Keep that digest with the `plan_sha256`: the
+  session holds the plan and the history to them, and so does the `promotion` CLI when it is
+  given both. Calls on one job take turns under `evaluation/.lock`, so a record call reports
+  its own ingest.
 - **External trace.** `attest` reviews an `strace -f -y -e trace=%file,%process,chdir,fchdir
   -o TRACE` of the server against the job's deny roots. It refuses a job whose session was not
   traced and a trace that does not show this job: the recorded server process, a process

@@ -1858,13 +1858,19 @@ and differ.
   the library-load proof and the parity replay, and stores the rows as an ingest; the latest ingest is
   the one evaluated. The plan holds no correctness test and the check reads no pass or fail verdict of
   a kernel: a configuration TensileLite accepts is taken as valid, and a kernel that computes a wrong
-  result is a TensileLite codegen or validation bug, to be fixed there.
+  result is a TensileLite codegen or validation bug, to be fixed there. The reply names the ingest
+  it stored (`ingest`) and its sha256 (`ingest_sha256`): keep the digest with the `plan_sha256`. A
+  row with a number out of range or a field of a wrong type is named as malformed and is not stored,
+  and a results file that repeats a JSON field is refused.
 - To register an external dataset as held out, it must have been under a deny path during synthesis
   (step 4). The server never reads a path it is denied, so register it after the freeze, in a separate
   process: `python3 -m kintsugi.advisor.zeroshot.evaluation plan DIR --methodology FILE --dataset FILE`.
   Registration records its sha256 and whether every guard refused it; none of its cases is planned or
   checked.
-- `kintsugi_promotion_check` is advisory and re-derives everything.
+- `kintsugi_promotion_check` is advisory and re-derives everything. In the session it holds the job
+  to the freeze its build issued, the first plan receipt and the ingest the session last recorded.
+  From another process, pass what you kept:
+  `python3 -m kintsugi.advisor.zeroshot.promotion DIR --plan-sha256 SHA --ingest-sha256 SHA`.
 
 **Step 10. When editing TensileLite generator sources** (for example `Solution.py`): Kintsugi's evidence
 fixtures and goldens are pinned to the generator fingerprint. Regenerate them in the same change with the
@@ -1968,6 +1974,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | Promotion bar and eligibility | **MCP** `kintsugi_promotion_check` (advisory); bar (`kintsugi.promotion-bar/1`) attached to the plan only | Every check is re-derived. Each criterion is evaluated on the paired measurements of the fresh cases; a missing measurement makes it unavailable. The cases under a run-time condition are summarized apart. `baseline_parity` is its own gate. Unvalidated flags, a malformed or unbound external audit, and a registered dataset whose isolation is unproven block. Changes nothing; `unavailable` is not a pass |
 | External dataset | **MCP/CLI** registration in the plan, after the freeze | Records the sha256 and whether the session guard and every worker guard, as recorded, refused the file (an allowed root inside a denied one counts as readable). Registered only: no case of it is planned. Its rows are read once to count those outside the planned cases and outside the recorded sampling domain (§3.11). The server never reads a path it is denied; such a file is registered with the CLI in a separate process |
 | New-arch scorer profile | Reported as gaps by coverage; `runtime_profile: unknown` | Writing the profile is manual |
+| Evaluation records (issued freeze, plan receipt, ingest history, one lock) | **Code** (`records.py`) and the **MCP** session | The evaluation tools serve a job only while its directory holds the freeze digest its build issued. The plan's receipt (`kintsugi.eval-receipt/1`) is retained in `evaluation/receipt.json` before the plan: a plan that is missing or is not the one it names is never replaced or read, and the session keeps the first receipt of a job. A dataset's isolation is derived again from the frozen guards whenever the plan is read. Result files and stored records are read strictly (a repeated JSON field or a non-finite number is refused); a row with a number out of range is named as malformed and not stored; every stored row is validated again on read. Each ingest (`kintsugi.eval-ingest/2`) names the sha256 of the one before it, and the summary (`kintsugi.eval-results/3`) names the ingest it evaluates with its sha256 and lists every ingest with its status, malformed count and parity. Planning, recording and the promotion check take turns under `evaluation/.lock`. The files stay rewritable by their owner: a change shows only to a caller that kept the freeze digest, the `plan_sha256` or the `ingest_sha256` |
 
 ### 8.1 Always-on settings [changed by `8340e7b`]
 
@@ -2168,7 +2175,7 @@ params; `kintsugi_parse_request` requires `description`.
 | `kintsugi_optimize_gemm` | `mode` (gpu/analytical), `devices` (one 1–3 digit string), `edits` (0–10, default 3), `time_budget_s`, `wait_seconds`, `output_dir` | GPU timing or CPU logic YAML (job) | **Refused** |
 | `kintsugi_build_library` | `target_efficiency?` (0, 1], `time_budget_s?` (1–604800), `max_kernels?` (1–10000), `basis` (pool/roofline), `always_on?` (§8.1), `wait_seconds`, `output_dir` | Normal: build from shipped kernels to a target. Backend `gpu` is refused | **Zero-shot**; see the field effects below. The result carries `scope`, `out_dir`, `coverage`, `outcome`, `verdict`, `provenance`, `library_free.session`, `freeze`, `effective_request`, `zero_shot_native`, the job's `always_on` (with `unmet`) and, on failure, `detail` |
 | `kintsugi_type_coverage` | `arch?`, `job_id?` (one at least), `variants?` | `arch`: the probe report. `job_id`: the **gate** for a finished zero-shot job (refuses a running job, an arch mismatch, or a missing scope; accepts an incomplete one). `passes`, `counts`, `gaps`, `inconclusive`, `errors`, `architecture_complete`, `reasons`; `variants` on request | Available |
-| `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
+| `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file, also for a verified freeze that is not the one the build issued; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
 | `kintsugi_challenge_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
 | `kintsugi_evaluation_plan` | `job_id`, `methodology`, `bench_help?`, `dataset?`, `acknowledge?`, `gates?` | Publishes `evaluation/plan.json` once and returns `plan_sha256`; refuses an incomplete methodology, a template that does not bind its step, invalid setting values, unknown placeholders, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`). Also `diagnostic`, with `diagnostic_reasons`, when the methodology does not state a planned condition or a registered dataset cannot be fully disclosed; returns the condition counts and the assumption names | Available; a `dataset` the session is denied is refused without reading it |
 | `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/ingests/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `complete` or `incomplete` with named reasons, the list of ingests, the parity replay, the baseline parity and the bar's criteria | Available; `results_dir` inside the work dir or an `--evaluation-root` |
@@ -2300,11 +2307,14 @@ synchronously, which takes minutes on gfx1201.
 - **Library-free** is enforced by a Python audit hook. Native code is checked only by an external strace
   (reviewed by `attest`, which the operator must run), and there is no sandbox. `chmod a-w` is not
   tamper-proof: the owner can undo it, and the hashes are what verify.
-- **Pre-registration rests on the receipt.** The plan, the ingests and the results live in the job
-  directory, which its owner can rewrite. A plan edited in place is refused because it no longer
-  re-derives, and results recorded under one plan are refused under another. Deleting the plan and
-  every ingest and planning again cannot be detected from the files alone: only the `plan_sha256`
-  kept outside the job directory shows it. The server remembers the receipts it issued for the
+- **Pre-registration rests on the receipt.** The plan, its retained receipt, the ingests and the
+  results live in the job directory, which its owner can rewrite. A plan edited in place is refused
+  because it no longer re-derives or is not the one its retained receipt names, a deleted plan is
+  not issued again while that receipt is there, and results recorded under one plan are refused
+  under another. Deleting the plan, its receipt and every ingest and planning again cannot be
+  detected from the files alone: only the `plan_sha256` kept outside the job directory shows it,
+  and only an `ingest_sha256` kept there shows a rewritten history. The server remembers the freeze
+  digest of each build, the first plan receipt of each job and the ingest it last recorded for the
   session.
 - **The MCP cannot run the GPU steps.** It plans them from a supplied methodology and checks their
   results; it has no product bench flags of its own, and `flags_validated` is false without a `--help`
