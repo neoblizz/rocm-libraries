@@ -593,6 +593,11 @@ precondition fails:
   published library, refuses the freeze and fails the job. `kintsugi_freeze_check` and
   `python3 -m kintsugi.advisor.zeroshot.freeze verify DIR` recompute every hash; read-only
   modes are not relied on.
+- **Timing.** Every library record and the job carry `timing` (`kintsugi.stages/1`): per
+  stage the monotonic wall time, process, thread and descendant CPU time, peak memory,
+  processes launched and worker count. The job's discovery, variants and gate stages are in
+  the frozen record; the build's result adds the freeze, its verification and `to_verdict_s`,
+  the time to the verified verdict ([stage records](KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze)).
 - **After the freeze.** `kintsugi_challenge_sizes` publishes the challenge set once, seeded by
   the freeze: fresh draws without the synthesis splits or the libraries' hole feedback, and the
   residual holes kept apart as diagnostics; caps that leave a library without a fresh case are

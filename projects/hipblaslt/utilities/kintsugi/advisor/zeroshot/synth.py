@@ -48,6 +48,7 @@ from . import coverage
 from . import oracle as oracle_module
 from . import select as selection
 from . import shapes as shape_module
+from . import stages as stages_module
 from .scoring import RuntimeScorer, admits, runtime_fields, runtime_pick, tile_intensity
 
 SCHEMA = "kintsugi.zero-shot/1"
@@ -1198,14 +1199,18 @@ def synthesize(
     offspring=48,
     taken_uids=(),
     always_on=None,
+    stages=None,
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
 
     ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
     ``post_selection`` the type is synthesized without the epilogue and the patterns are
-    attached to the selected kernels before the library is written.
+    attached to the selected kernels before the library is written. ``stages``: a
+    ``stages.Stages`` to record into (a new one if omitted); the record's ``timing`` holds it.
     """
     started = time.monotonic()
+    stages = stages or stages_module.Stages()
+    stages.lap("setup")
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
     settings = always_on_module.parse(always_on)
     synth = Synthesis(
@@ -1233,7 +1238,12 @@ def synthesize(
         "notes": synth.notes,
         "always_on": settings.as_dict(),
     }
+    stages.counting(
+        lambda: {"derivations": synth.oracle.derived, "scorer_calls": synth.scorer.calls}
+    )
+    stages.lap("mode")
     record["seeding"] = synth.choose_mode()
+    stages.lap("sizes")
     synth.make_sizes()
     record["sizes"] = {
         "train": len(synth.train),
@@ -1262,6 +1272,7 @@ def synthesize(
         }
     seeds = seed_genomes(synth.mode)
     say(f"seeding {len(seeds)} first-principles genomes ({synth.mode})")
+    stages.lap("seeds")
     synth.add(seeds)
     record["seed_legal"] = len(synth.kernels)
     record["seed_refused"] = synth.refused
@@ -1273,8 +1284,11 @@ def synthesize(
             + (f" with the always-on pins {pinned}" if pinned else ""),
             refusals=synth.refusals,
         )
+        stages.close()
+        record["timing"] = stages.record()
         return record
     say(f"{len(synth.kernels)} legal seeds; MAP-Elites {generations} x {offspring}")
+    stages.lap("search")
     archive, history = synth.map_elites(generations, offspring)
     record["map_elites"] = {
         "generations": generations,
@@ -1289,6 +1303,7 @@ def synthesize(
     frontier = synth.frontier(archive)
     choice = synth.choose(frontier)
     for round_ in range(synth.targets["hole_rounds"] + 1):
+        stages.lap("round", round=round_)
         rows = choice["rows"]
         heldout, servable, _, held_best = synth.regret_on(synth.heldout, rows, frontier)
         held_unserved = synth.last_unserved
@@ -1436,6 +1451,7 @@ def synthesize(
     record["rounds"] = rounds
     rows = choice["rows"]
     # The one evaluation of the untouched test sample, after selection has stopped.
+    stages.lap("final_test")
     final_test = synth.evaluate_final_test(rows, frontier)
     # certificates of the final set
     E, weights = choice["E"], choice["weights"]
@@ -1470,6 +1486,7 @@ def synthesize(
     oracle = certificates = None
     if settings.post_selection:
         say(f"attaching {', '.join(settings.post_selection)}")
+        stages.lap("attach")
         oracle, certificates, attached = always_on_module.attach(
             arch, synth.oracle, selected, settings.post_selection
         )
@@ -1481,11 +1498,13 @@ def synthesize(
     if settings.in_process:
         record["always_on"]["pins_verified"] = len(rows)
     # write and load with TensileLite's own library creation path
+    stages.lap("write")
     target, data, logic, uids = synth.write(
         rows, out_dir, taken_uids=taken_uids, oracle=oracle, certificates=certificates
     )
     # Validate a staged copy in a directory of its own: libraries of other layouts may be
     # written to the same directory at the same time.
+    stages.lap("check")
     with tempfile.TemporaryDirectory(prefix=".staging-", dir=out_dir) as staging:
         staged = Path(staging) / target.name
         staged.write_bytes(data)
@@ -1494,6 +1513,7 @@ def synthesize(
     if record["build_check"]["status"] != "accepted":
         verdict = dict(verdict, status="rejected", reason="build_check")
     record["validation"] = verdict
+    stages.lap("publish")
     if verdict["status"] in ("accepted", "unchecked"):
         verdict["sha256"] = advisor_library.publish(target, data)
         record["logic_file"] = str(target)
@@ -1558,4 +1578,6 @@ def synthesize(
         else ("unchecked" if record["logic_file"] else "failed")
     )
     record["elapsed_s"] = round(time.monotonic() - started, 2)
+    stages.close()
+    record["timing"] = stages.record()
     return record

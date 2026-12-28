@@ -21,6 +21,7 @@ from . import coverage
 from . import freeze as freeze_module
 from . import guard as guard_module
 from . import provenance as provenance_module
+from . import stages as stages_module
 
 # 2: problem-type labels, a recorded scope and out_dir; 3: verdict
 SCHEMA = "kintsugi.zero-shot-job/3"
@@ -93,7 +94,8 @@ def _worker(arch, label, layout, out_dir, deny, options):
     directory.mkdir(parents=True, exist_ok=True)
     audit_path = Path(out_dir) / "audit" / f"{slug(label)}_{layout}.json"
     log = []
-    started = time.time()
+    started = time.monotonic()
+    stages = stages_module.Stages()
     guard = _guard(out_dir, deny, audit_path)
     with guard:
         try:
@@ -102,7 +104,10 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 label,
                 layout,
                 directory,
-                progress=lambda message: log.append(f"{time.time() - started:8.1f}s {message}"),
+                progress=lambda message: log.append(
+                    f"{time.monotonic() - started:8.1f}s {message}"
+                ),
+                stages=stages,
                 **options,
             )
         except Exception as error:  # one failed type must not stop the others
@@ -119,6 +124,8 @@ def _worker(arch, label, layout, out_dir, deny, options):
         "library_free": not guard.violations,
         "pid": os.getpid(),
     }
+    stages.close()
+    record["timing"] = stages.record()  # a failed library's too
     record["log"] = log
     (directory / f"record_{layout}.json").write_text(
         json.dumps(record, indent=1, default=str) + "\n"
@@ -261,6 +268,7 @@ def build_all(
     recorded in the job with the scope's types before the freeze seals it.
     """
     started = time.monotonic()
+    stages = stages_module.Stages()
     settings = always_on_module.parse(always_on)
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -268,12 +276,18 @@ def build_all(
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
+    stages.lap(
+        "discovery",
+        memoized=arch in coverage._MATRIX,
+        disk_cache=coverage._cache_dir() is not None,
+    )
     served, not_served = served_types(arch, progress)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
     if not scope["types"]:
         raise ValueError(f"nothing to build on {arch}: no served type in scope")
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
+    stages.lap("provenance")
     provenance = provenance_module.collect(
         arch, session=session, probe=probe, settings=settings, deny_roots=deny, search=search
     )
@@ -290,6 +304,7 @@ def build_all(
         f"zero-shot: {len(served)} problem types, {len(tasks)} (type, layout) libraries "
         f"on {workers} worker processes: " + ", ".join(v["type"] for v in served)
     )
+    stages.lap("synthesis", workers=workers, libraries=len(tasks))
     records = []
     context = multiprocessing.get_context("spawn")
     with ProcessPoolExecutor(max_workers=workers, mp_context=context) as pool:
@@ -317,6 +332,8 @@ def build_all(
                 f"[{done}/{len(tasks)}] {label} {layout}: {row['outcome']}, {row['kernels']} kernels, "
                 f"held-out worst regret {row['heldout_worst_regret']}, holes {row['residual_holes']}"
             )
+    pids = {(r.get("library_free_audit") or {}).get("pid") for r in records}
+    stages.note(worker_processes=len(pids - {None}))
     order = {task: index for index, task in enumerate(tasks)}
     rows = sorted(
         (_summary(r) for r in records), key=lambda r: order.get((r["type"], r["layout"]), 1 << 30)
@@ -353,15 +370,19 @@ def build_all(
             (_summary(r) for r in records),
             key=lambda r: order.get((r["type"], r["layout"]), 1 << 30),
         )
+    stages.lap("variants", memoized=arch in coverage._VARIANTS)
+    variant_list = coverage.variant_rows(arch, progress)
+    stages.lap("gate")
     gate = coverage.report(
         arch,
         coverage.matrix(arch),
         rows,
         types=None if scope["all_types"] else scope["types"],
         out_dir=out_dir,
-        variant_list=coverage.variant_rows(arch, progress),
+        variant_list=variant_list,
         always_on=settings.as_dict(),
     )
+    stages.lap("record")
     outcome = (
         "accepted"
         if rows and all(r["outcome"] == "accepted" for r in rows) and gate["passes"]
@@ -413,8 +434,11 @@ def build_all(
     if failed and outcome != "accepted":
         result["detail"] = "; ".join(failed)[:2000]
     result["verdict"] = verdict(result)  # sealed by the freeze; the published one follows it
+    # The stages before this record; the result returned adds writing it, freeze and verify.
+    result["timing"] = stages.record()
     record = out_dir / "zero-shot-job.json"
     record.write_text(json.dumps(result, indent=1, default=str) + "\n")
+    stages.lap("freeze")
     if any(row["logic_file"] for row in rows):
         # The last step, so it cannot be skipped: the freeze hashes the record written above.
         try:
@@ -422,7 +446,10 @@ def build_all(
         except freeze_module.FreezeError as error:
             result["freeze"] = {"status": "refused", "reason": str(error)}
             record.write_text(json.dumps(result, indent=1, default=str) + "\n")
+    stages.lap("verify")
     result["verdict"] = final_verdict(result)
+    stages.close()
+    result["timing"] = dict(stages.record(), to_verdict_s=stages.elapsed())
     return result
 
 
@@ -478,7 +505,10 @@ def main(argv=None):
             attestation=lambda: attest_module.session(guard, audit),
         )
     status = result["verdict"]["status"]
-    print(f"{status.upper()}: {len(result['libraries'])} libraries in {result['out_dir']}")
+    print(
+        f"{status.upper()}: {len(result['libraries'])} libraries in {result['out_dir']}, "
+        f"verified verdict after {result['timing']['to_verdict_s']:.1f} s"
+    )
     for reason in result["verdict"]["reasons"]:
         print(f"  {reason}", file=sys.stderr)
     for row in result["libraries"]:

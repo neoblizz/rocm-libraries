@@ -930,6 +930,29 @@ imports fresh and installs its own guard.
 The outer time is from the client's `build-result.json`; the driver time from `zero-shot-job.json`; the
 per-library times from the per-layout records.
 
+**Stage records** (`stages.py`, schema `kintsugi.stages/1`). Every per-layout record and the job carry
+`timing`: the clock (`monotonic`), `cpus` (`available` to the process, `machine`), the ordered `stages`
+and a `total`. Each stage has `wall_s`, `cpu_s` (the process, all threads), `thread_cpu_s`,
+`children_cpu_s` (descendants that ended and were waited for during the stage), `peak_rss_mb` and
+`children_peak_rss_mb` (largest so far: the kernel keeps no per-stage peak), `processes_started`
+(launched through Python: `subprocess`, `os.system`, `os.spawn*`, `os.posix_spawn`, `os.fork`; pool
+workers and rocisa's native assembler runs are not counted, their CPU is in `children_cpu_s`) and
+`workers` (how many processes the stage may run at once).
+
+- A library's stages are `setup` (oracle, epilogue probe), `mode`, `sizes`, `seeds`, `search`, one
+  `round` per certificate round (with its index), `final_test`, `attach` (post-selection patterns
+  only), `write`, `check` (loader and build check) and `publish`, each with the change in
+  `derivations` and `scorer_calls`. A failed library keeps the stages it reached.
+- The job's stages are `discovery` (with `memoized`: the matrix was already in the process, as after an
+  MCP request parse, and `disk_cache`), `provenance`, `synthesis` (with `libraries` and
+  `worker_processes`, the distinct worker processes that ran one), `variants` (with `memoized`) and
+  `gate`. `zero-shot-job.json` holds these, as the freeze seals it. The result `build_all` returns, and
+  MCP's `job.json`, add `record`, `freeze` and `verify`, and `to_verdict_s`: monotonic seconds from the
+  start to the verified verdict. The CLI prints it with the verdict. `elapsed_s` still stops before the
+  freeze.
+- Process-wide figures include every thread of the process, so jobs running together in one MCP server
+  share them.
+
 ---
 
 ## 4. Mathematics and statistics: reading the outputs
