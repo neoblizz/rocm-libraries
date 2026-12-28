@@ -4,18 +4,21 @@
 """Stand-ins for ``coverage``'s probes that a spawned probe process can import. No generator.
 
 Each verdict depends on (arch, label, layout) and on the preflight's scorer answer alone, as a
-real probe's does. ``DISCOVERY_STUB_LOG`` names a file every call appends to (pid, label,
-layout, guard rules), which is how a test sees where and in what order the probes ran.
+real probe's does. ``DISCOVERY_STUB_LOG`` names a file every call appends to when it starts
+(pid, label, layout, guard rules) and when it ends, which is how a test sees where, in what
+order and how many at once the probes ran.
 """
 
 import json
 import os
+import subprocess  # nosec B404 - starts one sleep, to be stopped with the probe
 import time
 
 from kintsugi.advisor.zeroshot import coverage, discovery, guard
 
 LOG = "DISCOVERY_STUB_LOG"
 OPEN = "DISCOVERY_STUB_OPEN"  # a file each probe opens: a denied one is a guard violation
+OPEN_FOR = "DISCOVERY_STUB_OPEN_FOR"  # only this label, or "label layout", opens it
 # A label's behaviour is its first word; NN probes of earlier labels take longer, so probes
 # finish out of table order.
 NAMES = (
@@ -29,7 +32,8 @@ NAMES = (
     "served-2",
     "served-3",
 )
-FAILING = ("raises", "dies", "sleeps", "sleeps-2")  # for a test's own candidate table
+# For a test's own candidate table. ``lingers`` is served, and its variants never end.
+FAILING = ("raises", "dies", "sleeps", "sleeps-2", "spawns", "lingers", "lingers-2")
 KEYS = {name: {"key": [name.split("-")[0].upper()] * 4} for name in NAMES + FAILING}
 LABELS = {name: KEYS[name] for name in NAMES}
 LAYOUTS = ("NN", "NT", "TN", "TT")
@@ -44,9 +48,10 @@ def layouts(label):
     return LAYOUTS
 
 
-def _log(label, layout):
+def _log(label, layout, **facts):
     active = guard.active()
-    if os.environ.get(OPEN):
+    only = os.environ.get(OPEN_FOR)
+    if os.environ.get(OPEN) and "ended" not in facts and only in (None, label, f"{label} {layout}"):
         try:
             with open(os.environ[OPEN]):
                 pass
@@ -57,9 +62,11 @@ def _log(label, layout):
             "pid": os.getpid(),
             "label": label,
             "layout": layout,
+            "at": time.monotonic(),
             "guarded": active is not None,
             "denied": active.denied if active else None,
             "allowed": active.allowed if active else None,
+            **facts,
         }
         with open(os.environ[LOG], "a") as handle:
             handle.write(json.dumps(entry) + "\n")
@@ -68,6 +75,13 @@ def _log(label, layout):
 def probe(arch, label, layout="NN"):
     """A verdict shaped like ``coverage.probe``'s, refusal tuples included."""
     _log(label, layout)
+    try:
+        return _verdict(arch, label, layout)
+    finally:
+        _log(label, layout, ended=True)
+
+
+def _verdict(arch, label, layout):
     if layout == "NN":
         time.sleep(NN_SECONDS.get(label, 0.0))
     kind = label.split("-")[0]
@@ -89,6 +103,10 @@ def probe(arch, label, layout="NN"):
         os._exit(3)
     if kind == "sleeps":
         time.sleep(600)
+    if kind == "spawns":  # a tool a probe runs, as a real one runs the assembler
+        child = subprocess.Popen(["sleep", "600"])  # nosec B603 B607
+        _log(label, layout, child=child.pid)
+        time.sleep(600)
     scorer = coverage._SCORER.get(arch) or {"available": True}
     if kind == "gap" or not scorer["available"]:
         return out("gap", f"legal on {arch}, unscored: {scorer.get('detail')}")
@@ -109,15 +127,21 @@ def same_kernel(arch, label, layout, nn):
     return dict(nn, layout=layout, reason=nn["reason"] or f"NN's kernel assembles in {layout}")
 
 
-def variants(arch, rows, workers=1):
+def variants(arch, rows, workers=1, progress=None):
     """Two variant rows per served type, split over processes as ``coverage.variants`` does."""
     if workers and workers > 1 and len(rows) > 1:
-        chunks = discovery.each(workers, variants, [(arch, [row]) for row in rows])
+
+        def tick(done, total):
+            if progress:
+                progress(f"probed the variants of {done} of {total} types on {arch}")
+
+        calls = [(arch, [row]) for row in rows]
+        chunks = discovery.each(workers, variants, calls, tick=tick)
         return [entry for chunk in chunks for entry in chunk]
     found = []
     for row in rows:
         _log(row["type"], "variants")
-        time.sleep(NN_SECONDS.get(row["type"], 0.0))
+        time.sleep(600 if row["type"].startswith("lingers") else NN_SECONDS.get(row["type"], 0.0))
         if row["served"]:
             found += [
                 {

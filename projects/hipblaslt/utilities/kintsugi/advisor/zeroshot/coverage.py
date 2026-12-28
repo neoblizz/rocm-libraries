@@ -586,15 +586,20 @@ def _variant(arch, row, name, update, base):
     return dict(result, status="unresolved", reason=str(why).split(": {")[0][:300])
 
 
-def variants(arch, rows, workers=1):
+def variants(arch, rows, workers=1, progress=None):
     """Scaled, MX and converted-input variants of each type the target computes.
 
     Scale and conversion variants of a served type are tried with its own kernel; MX variants
     of an 8-bit-or-narrower float type with every matrix instruction of its types.
-    ``workers`` above 1 probes the types in that many processes (``discovery.Probes``).
+    ``workers`` above 1 probes the types in that many processes (``discovery.Probes``), telling
+    ``progress`` as each type ends; a cancelled job stops them there.
     """
     if workers and workers > 1 and len(rows) > 1:
         from . import discovery
+
+        def tick(done, total):
+            if progress:
+                progress(f"probed the variants of {done} of {total} types on {arch}")
 
         # A type's variants do not depend on the other rows: one call per row, in row order.
         chunks = discovery.each(
@@ -603,6 +608,7 @@ def variants(arch, rows, workers=1):
             [(arch, [row]) for row in rows],
             discovery.adopt_preflight,
             (arch, _SCORER.get(arch)),
+            tick,
         )
         return [entry for chunk in chunks for entry in chunk]
     native = fp8_encodings(arch)
@@ -927,35 +933,32 @@ def _compute_matrix(arch, progress, workers=1):
     return rows
 
 
-_HOW = {}  # (kind, arch) -> (rows, how this process came by them); read with ``how``
+_SCOPED_VARIANTS = {}  # (arch, labels) -> the variant rows of those types alone
 
 
-def _shared(kind, memo, arch, compute, progress):
-    """``memo[arch]``, enumerated once for all callers that ask meanwhile (``discovery.once``).
-    A CoverageError is every waiting caller's answer too. ``compute(facts)`` notes in ``facts``
-    the worker count it probes with."""
-    import time
+def _shared(kind, memo, key, compute, progress, cached=None):
+    """``memo[key]``, enumerated once for all callers that ask meanwhile (``discovery.once``)
+    and read from or written to the on-disk cache of architecture ``cached``, if given.
 
+    A CoverageError is every waiting caller's answer too. An enumeration during which the
+    library-free guard refused a read ends in one (``discovery.unrefused``): a probe turns the
+    refusal into a verdict, and such rows are neither kept nor cached."""
     from . import discovery
 
     def produce():
-        began, facts = time.monotonic(), {}
-        rows = _cached(kind, arch, lambda: compute(facts))
-        facts.update(source="probed" if facts else "cache")
-        _HOW[kind, arch] = rows, dict(facts, wall_s=round(time.monotonic() - began, 3))
-        return rows
+        clean = lambda: discovery.unrefused(compute, f"{kind} of {key}")  # noqa: E731
+        return _cached(kind, cached, clean) if cached else clean()
 
-    return discovery.once(kind, memo, arch, produce, progress, CoverageError)
+    return discovery.once(kind, memo, key, produce, progress, CoverageError)
 
 
-def how(kind, arch):
-    """How this process came by its ``kind`` rows (``matrix`` or ``variants``) of ``arch``:
-    ``{"source": "probed", "workers", "wall_s"}`` for an enumeration it ran, ``{"source":
-    "cache", "wall_s"}`` for rows read from the on-disk cache, None if it holds none of its
-    own making. The time is that first call's: later ones are answered from memory."""
-    rows, facts = _HOW.get((kind, arch), (None, None))
-    held = {"matrix": _MATRIX, "variants": _VARIANTS}.get(kind, {})
-    return dict(facts) if rows is not None and held.get(arch) is rows else None
+def _cache_holds(kind, arch):
+    """Whether the on-disk cache holds the ``kind`` rows of ``arch``; nothing is probed."""
+    directory = _cache_dir()
+    key = _cache_key(arch) if directory is not None else None
+    if key is None:
+        return False
+    return _cache_load(_cache_path(directory, kind, arch, key), kind, key) is not None
 
 
 def matrix(arch, progress=None, workers=1):
@@ -964,30 +967,40 @@ def matrix(arch, progress=None, workers=1):
     ``workers`` above 1 probes in that many processes; the rows are the same for any count.
     It may be a function instead (``discovery.held``), called only if probes have to run."""
 
-    def compute(facts):
+    def compute():
         from . import discovery
 
         with discovery.held(workers) as count:
-            facts["workers"] = count if count and count > 1 else 1
             return _compute_matrix(arch, progress, count)
 
-    return _shared("matrix", _MATRIX, arch, compute, progress)
+    return _shared("matrix", _MATRIX, arch, compute, progress, cached=arch)
 
 
-def variant_rows(arch, progress=None, workers=1):
-    def compute(facts):
+def variant_rows(arch, progress=None, workers=1, types=None):
+    """The variant rows of ``arch``; with ``types``, those of these labels alone.
+
+    A scope's rows are the whole list's rows of its types. Only they are probed, unless the
+    whole list is known already (in memory or in the on-disk cache); they are kept apart from
+    the whole list and never cached. ``workers``: as for ``matrix``."""
+
+    def probe(scope):
         from . import discovery
 
         if progress:
             progress(f"probing scaled, MX and converted-input variants on {arch}")
-        rows = matrix(arch, workers=workers)
+        rows = matrix(arch, progress, workers)
+        if scope is not None:
+            rows = [row for row in rows if row["type"] in scope]
         with discovery.held(workers) as count:
-            facts["workers"] = count if count and count > 1 else 1
-            if facts["workers"] > 1:
-                return variants(arch, rows, count)
+            if count and count > 1:
+                return variants(arch, rows, count, progress)
             return variants(arch, rows)
 
-    return _shared("variants", _VARIANTS, arch, compute, progress)
+    scope = None if types is None else tuple(sorted(set(types)))
+    if scope is None or arch in _VARIANTS or _cache_holds("variants", arch):
+        whole = _shared("variants", _VARIANTS, arch, lambda: probe(None), progress, cached=arch)
+        return whole if scope is None else [row for row in whole if row["type"] in scope]
+    return _shared("variants", _SCOPED_VARIANTS, (arch, scope), lambda: probe(scope), progress)
 
 
 # --- jobs ----------------------------------------------------------------------------------
@@ -1329,7 +1342,11 @@ def main(argv=None):
             types=scope,
             out_dir=out_dir,
             notes=notes,
-            variant_list=variant_rows(args.arch, workers=args.workers) if args.variants else None,
+            variant_list=(
+                variant_rows(args.arch, workers=args.workers, types=scope)
+                if args.variants
+                else None
+            ),
             always_on=job.get("always_on") if args.job else None,
         )
     except (CoverageError, OSError, ValueError) as error:

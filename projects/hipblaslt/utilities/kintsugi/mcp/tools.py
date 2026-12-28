@@ -1333,7 +1333,9 @@ class Handlers:
                 out_dir=out_dir,
                 notes=notes,
                 always_on=result.get("always_on") if arguments.get("job_id") else None,
-                variant_list=coverage.variant_rows(arch) if arguments.get("variants") else None,
+                variant_list=(
+                    coverage.variant_rows(arch, types=types) if arguments.get("variants") else None
+                ),
             )
         except coverage.CoverageError as error:
             raise InvalidArguments(str(error)) from None

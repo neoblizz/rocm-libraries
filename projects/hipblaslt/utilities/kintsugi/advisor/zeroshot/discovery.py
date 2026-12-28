@@ -4,7 +4,8 @@
 """Share one discovery result between simultaneous callers, and probe in worker processes.
 
 ``once`` gives callers that ask for the same result at the same time one computation: the first
-computes, the others wait. ``held`` settles the worker count once probes have to run.
+computes, the others wait. ``held`` settles the worker count once probes have to run, and
+``unrefused`` discards an enumeration during which the guard refused a read.
 ``Probes`` runs ``coverage``'s probes in spawned processes, each probe whole in one process,
 under a library-free guard with the caller's rules. ``matrix_rows`` and ``each`` place results
 by position, never by completion order, so the rows are those of a serial enumeration for any
@@ -15,13 +16,21 @@ from __future__ import annotations
 
 import collections
 import contextlib
+import json
 import os
 import pickle  # nosec B403 - only checks that an error can cross to the parent
+import shutil
+import signal
+import tempfile
 import threading
+import time
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
 
-WAIT_NOTICE_S = 30.0  # how often a waiting caller reports, which also lets a cancelled job stop
+# How often a caller that waits (for another caller's result, or for a probe) reports to its
+# progress callback, which is also where a cancelled job stops.
+WAIT_NOTICE_S = 30.0
+STOP_WAIT_S = 10.0  # the most a stopped pool waits for what its probes had started to be gone
 
 _FLIGHTS = {}  # (kind, key) -> the computation running for it
 _FLIGHTS_LOCK = threading.Lock()
@@ -92,15 +101,56 @@ def held(workers):
         yield workers
 
 
+def unrefused(compute, what):
+    """``compute()``, or CoverageError if the guard active here refused a read meanwhile.
+
+    A probe turns a refused read into a verdict like any other failure of its own, so the rows
+    of such an enumeration are not TensileLite's answer. The refusal may be another thread's:
+    the session's audit is no longer clean either way."""
+    from . import coverage, guard
+
+    active = guard.active()
+    before = len(active.violations) if active is not None else 0
+    value = compute()
+    if active is not None and len(active.violations) > before:
+        refused = active.violations[before].get("path")
+        raise coverage.CoverageError(
+            f"the library-free guard refused a read while the {what} was enumerated: {refused}"
+        )
+    return value
+
+
 _REPORTED = {"events": 0, "paths": 0, "violations": 0}  # what this process's parent has counted
 
 
-def _start(rules, setup, args):
-    """A probe process's first call: CPU only, guarded until it exits, then ``setup``."""
+class _Refusals(list):
+    """A probe process's refused reads, also written to its journal as they happen: they
+    outlive a process that dies or is stopped before it reports them."""
+
+    def __init__(self, journal):
+        super().__init__()
+        self.journal = journal
+
+    def append(self, refusal):
+        super().append(refusal)
+        self.journal.write(json.dumps(refusal, default=str) + "\n")
+        self.journal.flush()
+
+
+def _start(rules, journals, setup, args):
+    """A probe process's first call: CPU only, the leader of its own process group, guarded
+    until it exits with its refusals journalled under ``journals``, then ``setup``."""
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
+    if hasattr(os, "setpgid"):
+        os.setpgid(0, 0)  # whatever a probe starts joins the group, and is stopped with it
     from . import guard
 
+    # Opened before the guard starts, and written through the handle: no audited open later.
+    journal = open(os.path.join(journals, f"{os.getpid()}.jsonl"), "a", encoding="utf-8")
+    journal.write(json.dumps({"started": os.getpid()}) + "\n")
+    journal.flush()
     active = guard.LibraryFree.recorded(*rules) if rules else guard.LibraryFree()
+    active.violations = _Refusals(journal)
     active.__enter__()
     if setup is not None:
         setup(*args)
@@ -152,8 +202,10 @@ class Probes:
     Each process is CPU-only and guarded from its start to its exit, with the rules of the
     guard active here (the default rules without one), and runs ``setup(*args)`` first: the
     place to hand over what the parent already found. ``result`` counts what a process's guard
-    checked in the guard active here, so the session's audit covers the probe processes.
-    Leaving the block waits for the processes; leaving it on an error stops them first.
+    checked in the guard active here, so the session's audit covers the probe processes; a
+    read a process was refused is journalled as it happens and counted even if the process
+    never reports. Leaving the block waits for the processes; leaving it on an error first
+    kills each one with everything it started.
     The processes are spawned: a script that probes this way needs the ``__main__`` guard.
     """
 
@@ -164,13 +216,15 @@ class Probes:
 
         self.guard = guard.active()
         rules = (self.guard.denied, self.guard.allowed) if self.guard is not None else None
+        self.journals = tempfile.mkdtemp(prefix="kintsugi-probes-")
         self.pool = ProcessPoolExecutor(
             max_workers=max(1, int(workers)),
             mp_context=multiprocessing.get_context("spawn"),
             initializer=_start,
-            initargs=(rules, setup, tuple(args)),
+            initargs=(rules, self.journals, setup, tuple(args)),
         )
         self.unread = set()  # futures whose audit is not counted yet
+        self.counted = {}  # pid -> refusals of the process counted from its results
 
     def __enter__(self):
         return self
@@ -180,12 +234,14 @@ class Probes:
 
         if kind is None:
             self.pool.shutdown(wait=True)
+            self._close(complete=True)
             return False
         self._stop()
         # What the abandoned probes that did finish checked still belongs in the audit.
         for future in list(self.unread):
             if future.done() and not future.cancelled() and future.exception() is None:
                 self._count(future)
+        self._close(complete=False)
         if issubclass(kind, BrokenProcessPool):
             raise coverage.CoverageError(
                 f"a discovery probe process died before answering: {error}"[:400]
@@ -193,11 +249,49 @@ class Probes:
         return False
 
     def _stop(self):
-        """Drop the queued probes, end the running ones and wait for every process."""
-        # Ending its processes breaks the pool, which then fails what is queued and joins them.
+        """Drop the queued probes, kill each process with everything it started, and wait."""
+        groups = []
         for process in list((getattr(self.pool, "_processes", None) or {}).values()):
-            process.terminate()
+            if not process.is_alive():
+                continue
+            try:
+                os.killpg(process.pid, signal.SIGKILL)  # it leads its own group (``_start``)
+                groups.append(process.pid)
+            except (AttributeError, OSError):  # no process groups, or not a leader yet
+                process.terminate()
+        # Its processes gone, the pool is broken: it fails what is queued and joins them.
         self.pool.shutdown(wait=True, cancel_futures=True)
+        deadline = time.monotonic() + STOP_WAIT_S
+        for group in groups:  # what a probe had started is gone once its group is empty
+            while time.monotonic() < deadline:
+                try:
+                    os.killpg(group, 0)
+                except OSError:
+                    break
+                time.sleep(0.02)
+
+    def _close(self, complete):
+        """Count the refusals the journals hold that no result reported, note for each process
+        that started whether its audit is ``complete``, and remove the journals. A journal that
+        cannot be read counts as a refusal unless every result was read."""
+        unreadable = {"event": "journal", "path": None, "reason": "an unreadable journal entry"}
+        try:
+            for name in sorted(os.listdir(self.journals)):
+                pid, refusals = int(name.partition(".")[0]), []
+                with open(os.path.join(self.journals, name), encoding="utf-8") as journal:
+                    for line in journal.read().splitlines()[1:]:
+                        try:
+                            refusals.append(dict(json.loads(line)))
+                        except (ValueError, TypeError):  # cut off while a refusal was written
+                            refusals.append(dict(unreadable))
+                if self.guard is not None:
+                    late = refusals[self.counted.get(pid, 0) :]
+                    self.guard.absorb(pid, 0, [], late, complete=complete)
+        except OSError:
+            if self.guard is not None and not complete:
+                self.guard.absorb(0, 0, [], [dict(unreadable, path=self.journals)])
+        finally:
+            shutil.rmtree(self.journals, ignore_errors=True)
 
     def submit(self, function, *args):
         """Queue ``function(*args)`` as one probe; read its future with ``result``."""
@@ -209,9 +303,11 @@ class Probes:
         """``(value, error, violations)`` of a finished probe, its audit counted here."""
         value, error, audit = future.result()
         self.unread.discard(future)
+        pid, refused = audit["pid"], audit["violations"]
+        self.counted[pid] = self.counted.get(pid, 0) + len(refused)
         if self.guard is not None:
             self.guard.absorb(**audit)
-        return value, error, audit["violations"]
+        return value, error, refused
 
     def result(self, future):
         """The value of a probe (its error raised here), once its process's audit is counted.
@@ -229,14 +325,24 @@ class Probes:
         return value
 
 
-def each(workers, function, calls, setup=None, args=()):
-    """``[function(*call) for call in calls]``, each call one probe in a worker process."""
+def each(workers, function, calls, setup=None, args=(), tick=None):
+    """``[function(*call) for call in calls]``, each call one probe in a worker process.
+
+    ``tick(done, total)`` is called as each call ends and every ``WAIT_NOTICE_S`` while none
+    does; an error it raises (a cancelled job) stops the processes."""
     calls = list(calls)
     if not calls:
         return []
     with Probes(min(workers, len(calls)), setup, args) as pool:
         futures = [pool.submit(function, *call) for call in calls]
-        return [pool.result(future) for future in futures]
+        values, pending = {}, set(futures)
+        while pending:
+            for future in wait(pending, WAIT_NOTICE_S, return_when=FIRST_COMPLETED).done:
+                pending.discard(future)
+                values[future] = pool.result(future)
+            if tick is not None:
+                tick(len(futures) - len(pending), len(futures))
+        return [values[future] for future in futures]
 
 
 def matrix_rows(arch, workers, scorer, progress=None):
@@ -267,7 +373,10 @@ def matrix_rows(arch, workers, scorer, progress=None):
                         _layout, coverage._same_kernel, coverage.probe, arch, label, layout, nn
                     )
                 running[future] = (label, layout)
-            for future in wait(running, return_when=FIRST_COMPLETED).done:
+            done = wait(running, WAIT_NOTICE_S, return_when=FIRST_COMPLETED).done
+            if not done and progress:  # also where a cancelled job stops the probes
+                progress(f"probing {arch}: {finished} of {len(labels)} types done")
+            for future in done:
                 label, layout = running.pop(future)
                 verdict = verdicts[label][layout] = pool.result(future)
                 left[label] -= 1

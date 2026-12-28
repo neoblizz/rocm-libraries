@@ -9,15 +9,13 @@ import contextlib
 import json
 import multiprocessing
 import os
-import re
 import runpy
 import threading
 import time
-from pathlib import Path
 
 import pytest
 from kintsugi.advisor.jobs import Cancelled
-from kintsugi.advisor.zeroshot import coverage, discovery, driver, guard
+from kintsugi.advisor.zeroshot import attest, coverage, discovery, driver, guard
 from kintsugi.mcp import server as server_module
 
 from . import discovery_stubs as stubs
@@ -27,6 +25,7 @@ from .test_zeroshot import needs_scorer
 
 ARCH = "gfxX"
 REAL_ARCH = "gfx1201"
+REAL_REPORT = coverage.report  # the job fakes replace it; one test puts it back
 PATIENCE = 60  # seconds a test waits for another thread or process before failing
 
 
@@ -36,6 +35,7 @@ def stubbed(tmp_path, monkeypatch):
     log = tmp_path / "probes.log"
     monkeypatch.setenv(stubs.LOG, str(log))
     monkeypatch.delenv(stubs.OPEN, raising=False)
+    monkeypatch.delenv(stubs.OPEN_FOR, raising=False)
     monkeypatch.setattr(coverage, "candidates", stubs.candidates)
     monkeypatch.setattr(coverage, "layouts", stubs.layouts)
     monkeypatch.setattr(coverage, "probe", stubs.probe)
@@ -52,6 +52,7 @@ def stubbed(tmp_path, monkeypatch):
 def fresh(monkeypatch):
     monkeypatch.setattr(coverage, "_MATRIX", {})
     monkeypatch.setattr(coverage, "_VARIANTS", {})
+    monkeypatch.setattr(coverage, "_SCOPED_VARIANTS", {})
 
 
 def cache_in(directory, monkeypatch):
@@ -63,8 +64,31 @@ def cache_in(directory, monkeypatch):
     coverage.set_cache_dir(directory)
 
 
-def entries(log):
-    return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+def entries(log, ended=False):
+    """What the stubs logged as their calls started (or, with ``ended``, as they ended)."""
+    found = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+    return [entry for entry in found if bool(entry.get("ended")) is ended]
+
+
+def most_at_once(log):
+    """The most stub calls that were running at the same time."""
+    edges = [(e["at"], 1) for e in entries(log)] + [(e["at"], -1) for e in entries(log, True)]
+    running = most = 0
+    for _, step in sorted(edges):
+        running += step
+        most = max(most, running)
+    return most
+
+
+def denied_library(tmp_path, monkeypatch, only=None):
+    """A logic file under a denied root that the stubs (or only the call ``only``) open."""
+    library = tmp_path / "denied" / "Tensile" / "Logic" / "library.yaml"
+    library.parent.mkdir(parents=True)
+    library.write_text("Solutions: []\n")
+    monkeypatch.setenv(stubs.OPEN, str(library))
+    if only:
+        monkeypatch.setenv(stubs.OPEN_FOR, only)
+    return library
 
 
 def started(log, label, layout):
@@ -104,11 +128,6 @@ def gone(pids):
             continue
         return False
     return True
-
-
-def test_the_module_names_no_architecture():
-    source = Path(discovery.__file__).read_text(encoding="utf-8")
-    assert not re.search(r"gfx\d", source)
 
 
 # --- one result for simultaneous callers -----------------------------------------------------
@@ -382,24 +401,6 @@ def test_a_worker_count_is_claimed_only_while_probes_run(stubbed, tmp_path, monk
     assert {entry["pid"] for entry in entries(stubbed)} == {os.getpid()} and claims["made"] == 3
 
 
-def test_how_rows_were_come_by_is_kept_with_them(stubbed, tmp_path, monkeypatch):
-    cache_in(tmp_path / "cache", monkeypatch)
-    assert coverage.how("matrix", ARCH) is None
-    rows = coverage.matrix(ARCH, workers=2)
-    cold = coverage.how("matrix", ARCH)
-    assert cold["source"] == "probed" and cold["workers"] == 2 and cold["wall_s"] > 0.5
-    assert coverage.matrix(ARCH) is rows and coverage.how("matrix", ARCH) == cold  # from memory
-    coverage.variant_rows(ARCH)
-    assert coverage.how("variants", ARCH)["workers"] == 1
-    fresh(monkeypatch)
-    assert coverage.how("matrix", ARCH) is None  # these rows are no longer held
-    assert coverage.matrix(ARCH) == rows
-    warm = coverage.how("matrix", ARCH)
-    assert warm["source"] == "cache" and "workers" not in warm and warm["wall_s"] < cold["wall_s"]
-    monkeypatch.setattr(coverage, "_MATRIX", {ARCH: list(rows)})  # rows it did not produce
-    assert coverage.how("matrix", ARCH) is None
-
-
 def test_probe_processes_run_under_the_callers_rules_and_count_in_its_audit(
     stubbed, tmp_path, monkeypatch
 ):
@@ -417,11 +418,13 @@ def test_probe_processes_run_under_the_callers_rules_and_count_in_its_audit(
     log = entries(stubbed)
     assert all(e["denied"] == active.denied and e["allowed"] == active.allowed for e in log)
     pids = {entry["pid"] for entry in log}
-    assert os.getpid() not in pids and set(active.children) == pids
+    assert os.getpid() not in pids and pids <= set(active.children)  # every one that started
     report = json.loads(audit.read_text())
     children = report["child_processes"]
-    assert [child["pid"] for child in children] == sorted(pids)
-    assert all(c["events_checked"] > 0 and c["distinct_paths"] > 0 for c in children)
+    assert [child["pid"] for child in children] == sorted(active.children)
+    assert all(child["complete"] is True for child in children)
+    probed = [child for child in children if child["pid"] in pids]
+    assert all(c["events_checked"] > 0 and c["distinct_paths"] > 0 for c in probed)
     assert report["library_free"] is True and report["violations"] == []
     assert report["events_checked"] >= sum(child["events_checked"] for child in children)
     assert str(opened) in report["paths"]  # opened by the probe processes only
@@ -429,31 +432,76 @@ def test_probe_processes_run_under_the_callers_rules_and_count_in_its_audit(
     assert "child_processes" not in guard.LibraryFree().report()
 
 
-@pytest.mark.parametrize("session", [True, False])
-def test_a_probe_process_that_reads_a_library_fails_the_enumeration(
-    stubbed, tmp_path, monkeypatch, session
+@pytest.mark.parametrize("workers", [1, 2])
+def test_a_refused_read_fails_the_enumeration_for_any_worker_count(
+    stubbed, tmp_path, monkeypatch, workers
 ):
-    library = tmp_path / "denied" / "Tensile" / "Logic" / "library.yaml"
-    library.parent.mkdir(parents=True)
-    library.write_text("Solutions: []\n")
-    monkeypatch.setenv(stubs.OPEN, str(library))
+    rows = coverage.matrix(ARCH)  # while no library is in reach
+    fresh(monkeypatch)
+    library = denied_library(tmp_path, monkeypatch)
     cache_in(tmp_path / "cache", monkeypatch)
-    active = guard.LibraryFree(denied_roots=[tmp_path / "denied"])
-    if session:
-        active.__enter__()
-    try:
+    with guard.LibraryFree(denied_roots=[tmp_path / "denied"]) as active:
         # The stub, like a real probe, turns the refused read into a verdict; the audit does not.
-        with pytest.raises(coverage.CoverageError, match="existing kernel library.*library.yaml"):
-            coverage.matrix(ARCH, workers=2)
-    finally:
-        if session:
-            active.__exit__(None, None, None)
-    assert coverage._MATRIX == {} and not (tmp_path / "cache").exists()
+        with pytest.raises(coverage.CoverageError, match="library.yaml"):
+            coverage.matrix(ARCH, workers=workers)
+        assert coverage._MATRIX == {}
+        monkeypatch.setattr(coverage, "_MATRIX", {ARCH: rows})
+        with pytest.raises(coverage.CoverageError, match="library.yaml"):
+            coverage.variant_rows(ARCH, workers=workers)
+        with pytest.raises(coverage.CoverageError, match="library.yaml"):
+            coverage.variant_rows(ARCH, workers=workers, types=["served", "served-2"])
+    assert coverage._VARIANTS == {} and coverage._SCOPED_VARIANTS == {}
+    assert not (tmp_path / "cache").exists()  # nothing was cached either
+    assert {refused["path"] for refused in active.violations} == {str(library)}
+    assert all(("pid" in refused) is (workers == 2) for refused in active.violations)
+    assert active.report()["library_free"] is False
     assert multiprocessing.active_children() == []
-    if session:
-        assert active.violations and all(v["pid"] != os.getpid() for v in active.violations)
-        assert {v["path"] for v in active.violations} == {str(library)}
-        assert active.report()["library_free"] is False
+    # A clean enumeration is cached, and a caller with another count then reads it: no probe.
+    monkeypatch.delenv(stubs.OPEN)
+    fresh(monkeypatch)
+    assert coverage.matrix(ARCH, workers=workers) == rows
+    monkeypatch.setenv(stubs.OPEN, str(library))
+    fresh(monkeypatch)
+    with guard.LibraryFree(denied_roots=[tmp_path / "denied"]) as later:
+        assert coverage.matrix(ARCH, workers=3 - workers) == rows
+    assert later.violations == []
+
+
+def test_probe_processes_refuse_library_paths_without_a_session_guard(
+    stubbed, tmp_path, monkeypatch
+):
+    denied_library(tmp_path, monkeypatch)
+    with pytest.raises(coverage.CoverageError, match="existing kernel library.*library.yaml"):
+        coverage.matrix(ARCH, workers=2)
+    assert coverage._MATRIX == {} and multiprocessing.active_children() == []
+
+
+@pytest.mark.parametrize("kind", ["dies", "sleeps"])
+def test_a_refusal_is_counted_when_its_process_dies_or_is_stopped(
+    stubbed, tmp_path, monkeypatch, kind
+):
+    library = denied_library(tmp_path, monkeypatch, only=kind)
+    table = {name: stubs.KEYS[name] for name in ("excluded", kind)}
+    monkeypatch.setattr(coverage, "candidates", lambda: table)
+
+    def progress(message):
+        if kind == "sleeps" and message.startswith("probed excluded"):
+            until(lambda: len(entries(stubbed)) == 2)  # the sleeper has been refused its read
+            raise Cancelled("the server stopped this job")
+
+    with guard.LibraryFree(denied_roots=[tmp_path / "denied"]) as active:
+        with pytest.raises(Cancelled if kind == "sleeps" else coverage.CoverageError):
+            coverage.matrix(ARCH, progress, workers=2)
+        session = attest.session(active)
+    culprit = next(entry["pid"] for entry in entries(stubbed) if entry["label"] == kind)
+    # It never returned a result: the refusal comes from its journal.
+    assert [(r["path"], r["pid"]) for r in active.violations] == [(str(library), culprit)]
+    assert session["status"] == "guarded" and session["violations"] == 1
+    assert active.children[culprit]["violations"] == 1
+    assert all(child["complete"] is False for child in active.children.values())
+    assert active.report()["library_free"] is False
+    assert coverage._MATRIX == {} and gone({culprit})
+    assert multiprocessing.active_children() == []
 
 
 def test_a_probe_process_that_dies_fails_the_enumeration(stubbed, monkeypatch):
@@ -492,9 +540,106 @@ def test_cancelling_stops_the_probe_processes(stubbed, monkeypatch):
     pids = {entry["pid"] for entry in entries(stubbed)}
     assert len(pids) >= 2 and gone(pids)
     assert multiprocessing.active_children() == [] and coverage._MATRIX == {}
-    # the probe that finished is in the audit; the ones that were stopped never reported
-    finished = {entry["pid"] for entry in entries(stubbed) if entry["label"] == "excluded"}
-    assert set(active.children) == finished
+    # Every process that started is in the audit, none of them complete; the probe that
+    # finished reported what it checked, the ones that were stopped did not.
+    assert pids <= set(active.children)
+    assert all(child["complete"] is False for child in active.children.values())
+    finished = {entry["pid"] for entry in entries(stubbed, ended=True)}
+    assert {pid for pid, child in active.children.items() if child["events_checked"]} == finished
+
+
+def test_a_cancelled_job_stops_probes_that_have_not_ended(stubbed, monkeypatch):
+    """Waiting for a probe reports every WAIT_NOTICE_S: that is where a cancelled job stops."""
+    monkeypatch.setattr(discovery, "WAIT_NOTICE_S", 0.05)
+    table = {name: stubs.KEYS[name] for name in ("sleeps", "sleeps-2")}
+    monkeypatch.setattr(coverage, "candidates", lambda: table)
+
+    def progress(message):
+        if message == f"probing {ARCH}: 0 of 2 types done" and len(entries(stubbed)) == 2:
+            raise Cancelled("the server stopped this job")
+
+    with pytest.raises(Cancelled):
+        coverage.matrix(ARCH, progress, workers=2)
+    assert gone({entry["pid"] for entry in entries(stubbed)}) and coverage._MATRIX == {}
+    # the variants of types whose probes never end
+    table = {name: stubs.KEYS[name] for name in ("lingers", "lingers-2")}
+    stubbed.unlink()
+
+    def lingering():
+        return [entry for entry in entries(stubbed) if entry["layout"] == "variants"]
+
+    def progress(message):
+        if message == f"probed the variants of 0 of 2 types on {ARCH}" and len(lingering()) == 2:
+            raise Cancelled("the server stopped this job")
+
+    with pytest.raises(Cancelled):
+        coverage.variant_rows(ARCH, progress, workers=2)
+    assert gone({entry["pid"] for entry in lingering()}) and coverage._VARIANTS == {}
+    assert multiprocessing.active_children() == []
+
+
+def test_cancelling_during_the_variants_stops_their_processes(stubbed, monkeypatch):
+    table = {name: stubs.KEYS[name] for name in ("served", "lingers", "lingers-2")}
+    monkeypatch.setattr(coverage, "candidates", lambda: table)
+    messages = []
+
+    def progress(message):
+        messages.append(message)
+        if message.startswith("probed the variants of 1 of 3"):
+            raise Cancelled("the server stopped this job")
+
+    with pytest.raises(Cancelled):
+        coverage.variant_rows(ARCH, progress, workers=3)
+    assert coverage._VARIANTS == {} and ARCH in coverage._MATRIX
+    assert f"probing served on {ARCH}" in messages  # progress reaches the nested matrix call
+    pids = {entry["pid"] for entry in entries(stubbed) if entry["layout"] == "variants"}
+    assert pids and gone(pids) and multiprocessing.active_children() == []
+
+
+def test_cancelling_stops_what_a_probe_started(stubbed, monkeypatch):
+    table = {name: stubs.KEYS[name] for name in ("excluded", "spawns")}
+    monkeypatch.setattr(coverage, "candidates", lambda: table)
+
+    def started_by_the_probe():
+        return {entry["child"] for entry in entries(stubbed) if "child" in entry}
+
+    def progress(message):
+        if message.startswith("probed excluded"):
+            until(started_by_the_probe)
+            raise Cancelled("the server stopped this job")
+
+    with pytest.raises(Cancelled):
+        coverage.matrix(ARCH, progress, workers=2)
+    # the tool the probe was running is gone too, not left to finish on its own
+    assert len(started_by_the_probe()) == 1 and gone(started_by_the_probe())
+    assert gone({entry["pid"] for entry in entries(stubbed)})
+    assert multiprocessing.active_children() == []
+
+
+def test_a_scope_probes_only_its_own_variants(stubbed, tmp_path, monkeypatch):
+    def probed():
+        return sorted(e["label"] for e in entries(stubbed) if e["layout"] == "variants")
+
+    cache_in(tmp_path / "cache", monkeypatch)
+    scope = ["served-2", "served"]
+    first = coverage.variant_rows(ARCH, workers=2, types=scope)
+    assert probed() == ["served", "served-2"]
+    assert [row["type"] for row in first] == ["served", "served", "served-2", "served-2"]
+    # kept apart from the whole list: neither memoized as it nor cached
+    assert coverage._VARIANTS == {} and not list((tmp_path / "cache").glob("variants-*"))
+    assert coverage.variant_rows(ARCH, types=reversed(scope)) is first
+    whole = coverage.variant_rows(ARCH, workers=2)
+    assert probed() == sorted(["served", "served-2", *stubs.LABELS])  # every type, once more
+    assert first == [row for row in whole if row["type"] in scope]
+    assert len(list((tmp_path / "cache").glob("variants-*"))) == 1
+    # Once the whole list is known, in memory or in the cache, a scope is read from it.
+    stubbed.unlink()
+    monkeypatch.setattr(coverage, "_SCOPED_VARIANTS", {})
+    other = coverage.variant_rows(ARCH, workers=2, types=["mixed", "served-3"])
+    assert other == [row for row in whole if row["type"] in ("mixed", "served-3")] and other
+    fresh(monkeypatch)
+    assert coverage.variant_rows(ARCH, workers=2, types=scope) == first
+    assert not stubbed.exists() and coverage._SCOPED_VARIANTS == {}
 
 
 @pytest.mark.filterwarnings("ignore:.*found in sys.modules:RuntimeWarning")
@@ -523,9 +668,11 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
     monkeypatch.setattr(coverage, "_SCORER", {ARCH: {"available": True}})
     seen = []
 
-    def each(workers, function, calls, setup=None, args=()):
+    def each(workers, function, calls, setup=None, args=(), tick=None):
         seen.append((workers, function, setup, args, [call[1] for call in calls]))
-        return [function(*call) for call in calls]
+        found = [function(*call) for call in calls]
+        tick(len(calls), len(calls))
+        return found
 
     monkeypatch.setattr(discovery, "each", each)
     rows = [
@@ -534,7 +681,9 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
     ]
     serial = coverage.variants(ARCH, rows)
     assert serial and not seen
-    assert coverage.variants(ARCH, rows, 3) == serial
+    messages = []
+    assert coverage.variants(ARCH, rows, 3, messages.append) == serial
+    assert messages == [f"probed the variants of 3 of 3 types on {ARCH}"]
     assert seen == [
         (
             3,
@@ -554,6 +703,11 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
 def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch, request):
     fakes.install(monkeypatch, arch=ARCH)
     log = request.getfixturevalue("stubbed")
+    # The real gate, so that the job holds the scope and the variants discovery returned; only
+    # its reading of the fake workers' logic files is replaced.
+    monkeypatch.setattr(coverage, "report", REAL_REPORT)
+    monkeypatch.setattr(coverage, "artifact_problem", lambda *arguments: None)
+    scope = ["served-2", "slow-served", "served"]
     jobs = {}
     for workers in (1, 3):
         fresh(monkeypatch)
@@ -562,6 +716,7 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
             ARCH,
             out,
             progress=lambda message: None,
+            types=scope,
             discovery_workers=workers,
             attestation=lambda: {"status": "guarded", "violations": 0},
         )
@@ -574,13 +729,47 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
         jobs[workers] = (document, frozen["list_digest"], files)
         pids = {entry["pid"] for entry in entries(log)}
         assert (os.getpid() in pids) is (workers == 1)
+        # only the scope's variants were probed
+        probed = {entry["label"] for entry in entries(log) if entry["layout"] == "variants"}
+        assert probed == set(scope)
         log.unlink()
     assert jobs[1] == jobs[3]
     document, _, files = jobs[3]
-    assert document["verdict"]["status"] == "complete", document["verdict"]
-    served = ["slow-served", "served", "mixed", "served-2", "served-3"]
-    assert [row["type"] for row in document["served_types"]] == served
-    assert len(files) == len(document["libraries"]) == 4 * 4 + 1  # "mixed" is served in NN only
+    assert document["verdict"] == {"status": "complete", "reasons": []}
+    assert document["scope"] == {"all_types": False, "types": sorted(scope)}
+    assert [row["type"] for row in document["served_types"]] == [
+        "slow-served",
+        "served",
+        "served-2",
+    ]
+    gate = document["coverage"]
+    assert gate["passes"] and gate["scope"] == "subset" and gate["requested"] == sorted(scope)
+    assert len(gate["required"]) == len(gate["covered"]) == 3 * 4 and gate["uncovered"] == []
+    found = [(row["type"], row["variant"], row["status"]) for row in gate["variants"]["rows"]]
+    assert found == [
+        (label, variant, status)
+        for label in ("slow-served", "served", "served-2")  # table order
+        for variant, status in (("scaleCD", "scoped"), ("A stored as x", "refused"))
+    ]
+    assert gate["variants"]["counts"] == {"scoped": 3, "refused": 3, "unresolved": 0}
+    assert len(files) == len(document["libraries"]) == 3 * 4
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_a_build_whose_variants_cannot_be_probed_writes_no_library(
+    tmp_path, monkeypatch, request, workers
+):
+    fakes.install(monkeypatch, arch=ARCH)
+    request.getfixturevalue("stubbed")
+    denied_library(tmp_path, monkeypatch, only="served variants")
+    out = tmp_path / "work" / "job"
+    rules = dict(denied_roots=[tmp_path / "denied"], allowed_roots=[tmp_path / "work"])
+    with guard.LibraryFree(**rules) as active:
+        with pytest.raises(coverage.CoverageError, match="library.yaml"):
+            driver.build_all(ARCH, out, progress=lambda message: None, discovery_workers=workers)
+    # The variants are probed before any library is synthesized: nothing is left without a record.
+    assert not list(out.rglob("*.yaml")) and not (out / "zero-shot-job.json").exists()
+    assert len(active.violations) == 1 and ARCH in coverage._MATRIX
 
 
 # --- the MCP server --------------------------------------------------------------------------

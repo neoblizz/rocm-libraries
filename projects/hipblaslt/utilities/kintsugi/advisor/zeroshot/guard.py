@@ -178,16 +178,27 @@ class LibraryFree:
             self.write(self.log_path)
         return False
 
-    def absorb(self, pid, events, paths, violations):
+    def absorb(self, pid, events, paths, violations, complete=None):
         """Count in this audit what the guard of child process ``pid``, running under these
-        rules, checked: its events, the paths it opened and the accesses it refused."""
+        rules, checked: its events, the paths it opened and the accesses it refused.
+        ``complete``: whether that is all of it. A child that died or was stopped did not
+        report everything it opened; its refusals are counted all the same."""
         with _LOCK:
             child = self.children.setdefault(
-                pid, {"pid": pid, "events_checked": 0, "distinct_paths": 0, "violations": 0}
+                pid,
+                {
+                    "pid": pid,
+                    "events_checked": 0,
+                    "distinct_paths": 0,
+                    "violations": 0,
+                    "complete": False,
+                },
             )
             child["events_checked"] += events
             child["distinct_paths"] += len(paths)
             child["violations"] += len(violations)
+            if complete is not None:
+                child["complete"] = complete
             self.events += events
             for path in paths:
                 self.accessed[path] = self.accessed.get(path, 0) + 1

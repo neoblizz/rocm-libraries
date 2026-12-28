@@ -276,6 +276,10 @@ def build_all(
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
     if not scope["types"]:
         raise ValueError(f"nothing to build on {arch}: no served type in scope")
+    # Before any library is written: if the variants cannot be probed, nothing is left behind.
+    variant_list = coverage.variant_rows(
+        arch, progress, discovery_workers, None if scope["all_types"] else scope["types"]
+    )
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     provenance = provenance_module.collect(
         arch, session=session, probe=probe, settings=settings, deny_roots=deny, search=search
@@ -362,7 +366,7 @@ def build_all(
         rows,
         types=None if scope["all_types"] else scope["types"],
         out_dir=out_dir,
-        variant_list=coverage.variant_rows(arch, progress, discovery_workers),
+        variant_list=variant_list,
         always_on=settings.as_dict(),
     )
     outcome = (
