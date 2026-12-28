@@ -779,6 +779,8 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.zero-shot-freeze/1` | `freeze.json`: digests of the published libraries, the job record and each library's record and audit |
 | `kintsugi.challenge-manifest/2` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/1`, the architecture and the freeze's list digest |
 | `kintsugi.eval-plan/2` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/1` document, with an optional `kintsugi.promotion-bar/1` |
+| `kintsugi.eval-conditions/2` | The `conditions` part of an evaluation plan: the source files read with their digests, the bench client's packed layout, each condition's definition and, per published library, its planned and excluded conditions with the reason and counts |
+| `kintsugi.request-assumptions/1` | The `request_assumptions` part of a job record and of an evaluation plan: what the size model takes a request to be (storage, beta, C equal to D, alpha, workspace), each with the request fields and runtime predicates it stands for |
 | `kintsugi.eval-ingest/1` | One stored set of result rows recorded under a plan |
 | `kintsugi.eval-results/2` | Per-ingest row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest |
 | `kintsugi.external-audit/2` | The review of an `strace` of the server, bound to the job's freeze |
