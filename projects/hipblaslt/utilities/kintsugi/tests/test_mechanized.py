@@ -892,9 +892,18 @@ def test_a_stored_audit_is_validated_when_it_is_loaded(tmp_path, monkeypatch):
 
 LABEL = "f8->b8/f32"
 BAR = {"schema": "kintsugi.promotion-bar/1", "criteria": {"min_speedup": 1.0}}
+CONDITION_FLAGS = sorted(
+    {
+        token
+        for entry in fakes.condition_settings()[0].values()
+        for token in entry["arguments"].split()
+        if token.startswith("--")
+    }
+)
 HELP = "usage: fakebench\n" + "".join(
     f"  {flag} X\n"
     for flag in "--type --layout --lib --size --init --flush --warm --cold --iters".split()
+    + CONDITION_FLAGS
 )
 
 
@@ -906,11 +915,13 @@ def methodology(**changes):
     case = "--size {m}x{n}x{k} --init {initialization}"
     commands = {
         "timing": f"fakebench time {case} {select} --flush {{cache_flush}} "
-        "--warm {warmup_iterations} --cold {cold_iterations} --iters {iteration_rule}",
+        "--warm {warmup_iterations} --cold {cold_iterations} --iters {iteration_rule} {condition}",
         "library_load_proof": "fakebench load --lib {library_dir}",
     }
+    conditions, condition_sizes = fakes.condition_settings()
     document = {
         "schema": "kintsugi.eval-methodology/1",
+        "conditions": conditions,
         "steps": {
             name: {"command": command, "source": "owner note", "status": "owner-instruction"}
             for name, command in commands.items()
@@ -922,6 +933,7 @@ def methodology(**changes):
             "cold_iterations": item(1),
             "iteration_rule": item("adaptive"),
             "uid_capture": item("solution uid field"),
+            "condition_sizes": condition_sizes,
         },
     }
     for path, value in changes.items():
@@ -945,6 +957,7 @@ def _planned(tmp_path, monkeypatch, labels=(LABEL,), **arguments):
 
     monkeypatch.setattr(evaluation, "scorer_identity", lambda: fakes.SCORER_MODULE)
     monkeypatch.setattr(evaluation, "predict", _replay())
+    monkeypatch.setattr(evaluation, "predict_baseline", fakes.baseline_replay)
     server, job, out = _frozen_job(tmp_path, monkeypatch, labels=labels)
     _challenge(server, job)
     return server, job, out, _plan_call(server, job, **arguments)
@@ -970,7 +983,7 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     assert all(len(options) == 1 for options in sides.values())
     assert len({next(iter(options)) for options in sides.values()}) == len(sides)
     assert {entry["layout"] for entry in timing} == set(fakes.LAYOUTS)
-    assert {entry["sample"] for entry in timing} == {"fresh", "residual-hole"}
+    assert {entry["sample"] for entry in timing} == {"fresh", "residual-hole", "condition"}
     assert document["freeze_digest"] == job["result"]["freeze"]["digest"]
     assert plan["plan_sha256"] == _sha(out / "evaluation/plan.json")
     with pytest.raises(InvalidArguments, match="never replaced"):
@@ -1170,6 +1183,7 @@ def _rows(out, receipt):
     for entry in steps["timing"]:
         row = {"id": entry["id"], "options": entry["options"]}
         row["time_us"] = 10.0 if entry["side"] == "zero-shot" else 12.0
+        row["solution_uid"] = fakes.BASELINE_UID
         if entry["side"] == "zero-shot":
             row["solution_uid"] = fakes.uid(entry["type"], entry["layout"], 0)
         rows.append(row)
@@ -1598,7 +1612,8 @@ def test_promotion_without_anything_is_not_eligible(tmp_path, monkeypatch):
     assert set(result["gates"]) == {"freeze", *promotion.AFTER_FREEZE}
     _, job, out = _frozen_job(tmp_path, monkeypatch)
     result = promotion.check(out)
-    waiting = ("attestation", "plan", "flags", "results", "parity", "bar", "runtime_profile")
+    waiting = ("attestation", "plan", "flags", "results", "parity", "baseline_parity", "bar")
+    waiting += ("runtime_profile",)
     assert result["blocking"] == list(waiting)
     assert all(result["gates"][name]["status"] == "unavailable" for name in waiting)
 
