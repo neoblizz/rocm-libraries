@@ -9,9 +9,11 @@ import contextlib
 import json
 import multiprocessing
 import os
+import re
 import runpy
 import threading
 import time
+from pathlib import Path
 
 import pytest
 from kintsugi.advisor.jobs import Cancelled
@@ -102,6 +104,11 @@ def gone(pids):
             continue
         return False
     return True
+
+
+def test_the_module_names_no_architecture():
+    source = Path(discovery.__file__).read_text(encoding="utf-8")
+    assert not re.search(r"gfx\d", source)
 
 
 # --- one result for simultaneous callers -----------------------------------------------------
