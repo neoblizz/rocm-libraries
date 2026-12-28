@@ -613,6 +613,14 @@ precondition fails:
   published library, refuses the freeze and fails the job. `kintsugi_freeze_check` and
   `python3 -m kintsugi.advisor.zeroshot.freeze verify DIR` recompute every hash; read-only
   modes are not relied on.
+- **Timing.** Every library record and the job carry `timing` (`kintsugi.stages/1`): per
+  stage the monotonic wall time, process, thread and descendant CPU time, peak memory,
+  processes started and worker count, and what enumerating the types cost where it was done.
+  The job's stages up to the gate are in the frozen record. The build's result adds the
+  freeze and its verification, and through MCP the request before the job and the job
+  runner's own check; `to_verdict_s` is the time to the published verdict and `freeze_check`
+  says whether the freeze verified
+  ([stage records](KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze)).
 - **After the freeze.** `kintsugi_challenge_sizes` publishes the challenge set once, seeded by
   the freeze: fresh draws inside the caps without any size a search of the job scored, and the
   residual holes kept apart as diagnostics; a library without recorded synthesis sizes, or caps
@@ -859,6 +867,7 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_CHROMIUM` | A Chromium executable that enables the optional browser tests |
 | `KINTSUGI_ROCISA` | For `scripts/test-env.sh`: a directory that holds a built `rocisa` package, when it is not installed |
 | `KINTSUGI_TEST_TIMEOUT` | For `scripts/run-tests.sh`: seconds allowed per suite (default 1800) |
+| `KINTSUGI_TEST_STUB` | Set by `tests/parallel_harness.py` for the stub processes it spawns (helper count, injected failures); nothing else reads it |
 | `HIPBLASLT_TUNING_MODE`, `HIPBLASLT_TUNING_CACHE_PATH`, `HIPBLASLT_TUNING_OVERLAY` | Read by hipBLASLt to [apply an overlay](#enable-the-overlay) |
 
 ### Limits
@@ -919,6 +928,11 @@ browser or the shipped logic tree skip without it. The TensileLite half does not
 without `rocisa`. With the generator and `origami-score` present, the tests that start the
 second interpreter of MCP mode `gpu` run, and they fail before Python 3.11, which is the
 first to accept `-P`.
+
+`tests/parallel_harness.py` runs a zero-shot job in real spawned processes with a stub generator
+(`StubOracle`, an `Oracle` whose derivations follow fixed rules, optionally deriving in helper
+processes) and compares two runs on everything but times, solution UIDs and the hashes over them.
+`tests/test_parallel_results.py` uses it across worker and helper counts, with failures injected.
 
 ## See also
 

@@ -116,6 +116,7 @@ ARCH_NEUTRAL = (
     "score_helpers",
     "select",
     "shapes",
+    "stages",
 )
 
 
