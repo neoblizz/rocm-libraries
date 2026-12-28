@@ -16,7 +16,6 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import pytest
-
 from kintsugi.advisor import jobs
 from kintsugi.advisor.zeroshot import driver, guard, helpers
 from kintsugi.advisor.zeroshot import oracle as oracle_module
