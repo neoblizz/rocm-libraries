@@ -142,9 +142,6 @@ REQUEST_PROPERTIES = {
     },
     "scale_ab": {"type": "boolean"},
     "scale_alpha_vector": {"type": "boolean"},
-    **{name: {"type": "boolean"} for name in (*problem_words.PROBLEM_FLAGS, "mx")},
-    **{name: _NAME if "scale_type" in name else _SIZE for name in problem_words.MX_PARAMS},
-    "batch": {"type": "integer", "minimum": 1, "maximum": MAX_BATCH},
     "problems": {
         "type": "array",
         "maxItems": 256,
@@ -260,6 +257,20 @@ def _always_on_schema():
     }
 
 
+# Fields only a zero-shot build can select by. The shipped-library tools do not take them.
+ZERO_SHOT_PROPERTIES = {
+    **{name: {"type": "boolean"} for name in (*problem_words.PROBLEM_FLAGS, "mx")},
+    **{name: _NAME if "scale_type" in name else _SIZE for name in problem_words.MX_PARAMS},
+    "batch": {"type": "integer", "minimum": 1, "maximum": MAX_BATCH},
+    "variants": {
+        "description": "Zero-shot variants to build alongside the base types. Use 'all' or "
+        "a list of class or form names such as 'amax' and 'UseScaleAB=Scalar'.",
+        "anyOf": [
+            {"type": "string", "enum": ["all"]},
+            {"type": "array", "items": {"type": "string", "minLength": 1}},
+        ],
+    },
+}
 LIBRARY_PROPERTIES = {
     "target_efficiency": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
     "time_budget_s": BUDGET,
@@ -271,15 +282,9 @@ LIBRARY_PROPERTIES = {
         "the size's roofline",
     },
     "always_on": _always_on_schema(),
-    "variants": {
-        "description": "Zero-shot variants to build alongside the base types. Use 'all' or "
-        "a list of class or form names such as 'amax' and 'UseScaleAB=Scalar'.",
-        "anyOf": [
-            {"type": "string", "enum": ["all"]},
-            {"type": "array", "items": {"type": "string", "minLength": 1}},
-        ],
-    },
+    **ZERO_SHOT_PROPERTIES,
 }
+NO_SELECTOR = "The shipped-library tools cannot select "
 
 
 TOOLS = [
@@ -683,8 +688,14 @@ class Handlers:
             if key not in ("always_on", "variants") and arguments.get(key) is not None:
                 fields[key] = arguments[key]
         fields.update({key: value for key, value in forced.items() if value is not None})
+        given = sorted(name for name in ZERO_SHOT_PROPERTIES if name in arguments)
+        if given and not self._library_free():
+            raise InvalidArguments(
+                f"{', '.join(given)} applies to zero-shot synthesis: start the server with "
+                "--library-free"
+            )
         request = from_arguments(fields, zero_shot=self._library_free())
-        if "variants" in arguments and not (self._library_free() and request.mode == "library"):
+        if "variants" in arguments and request.mode != "library":
             raise InvalidArguments("variants needs a library request on a library-free server")
         if self._library_free() and request.text:
             for name in (*REQUEST_PROPERTIES, *LIBRARY_PROPERTIES):
@@ -698,8 +709,7 @@ class Handlers:
                     )
         if request.problem_fields and not self._library_free():
             request.questions.append(
-                "The shipped-library tools cannot select "
-                f"{', '.join(request.problem_fields)}. Omit these fields?"
+                f"{NO_SELECTOR}{', '.join(request.problem_fields)}. Omit these fields?"
             )
         return request
 
@@ -1034,7 +1044,11 @@ class Handlers:
         from ..advisor import corpus
 
         request = self._request(arguments)
-        missing = [question for question in request.questions if question.startswith("Which GPU")]
+        missing = [
+            question
+            for question in request.questions
+            if question.startswith(("Which GPU", NO_SELECTOR))
+        ]
         if missing:
             return {"needs_input": missing}
         root = corpus.logic_root(self._root())
@@ -1062,6 +1076,9 @@ class Handlers:
                     "Ranking runs no GPU: choose roofline, origami-analytical or formocast."
                 ]
             }
+        unselected = [q for q in request.questions if q.startswith(NO_SELECTOR)]
+        if unselected:
+            return {"needs_input": unselected}
         return engine.rank(
             request,
             logic_root=self._root(),

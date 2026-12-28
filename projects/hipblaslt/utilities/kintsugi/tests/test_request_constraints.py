@@ -15,7 +15,7 @@ from kintsugi.mcp import tools
 from kintsugi.mcp.server import Server
 
 from . import zeroshot_fakes as fakes
-from .advisor_cases import HIPBLASLT, needs_generator
+from .advisor_cases import HIPBLASLT, make_root, needs_generator
 
 
 def test_batch_limit_matches_the_matrix_layout_and_bench():
@@ -27,7 +27,7 @@ def test_batch_limit_matches_the_matrix_layout_and_bench():
     maximum = (1 << (int(bits) - 1)) - 1
     for batch in (1, 65537, maximum):
         size = dict(m=1, n=1, k=1, batch=batch)
-        tools.check(tools.REQUEST_PROPERTIES["batch"], batch)
+        tools.check(tools.ZERO_SHOT_PROPERTIES["batch"], batch)
         tools.check(tools.REQUEST_PROPERTIES["problems"], [size])
         assert spec.problems_from([size, f"1x1x1x{batch}"]) == [size, size]
         assert spec.parse_text(f"fp16 batch_count={batch}").batch == batch
@@ -653,3 +653,35 @@ def test_a_new_argument_without_a_consumer_cannot_start_a_job(server, monkeypatc
         monkeypatch.setitem(schema, "future_option", {"type": "boolean"})
     questions = refused(server, "future_option", a_type="fp16", future_option=False)
     assert "no selector" in questions[0]
+
+
+# --- the shipped-library tools take none of this ---------------------------------------------------
+
+
+def test_zero_shot_fields_are_not_arguments_of_the_shipped_library_tools(tmp_path):
+    shared = ("kintsugi_find_logic", "kintsugi_rank_kernels", "kintsugi_optimize_gemm")
+    for tool in shared:
+        properties = tools.TOOL_SCHEMAS[tool]["properties"]
+        assert not tools.ZERO_SHOT_PROPERTIES.keys() & properties.keys()
+    server = Server(tmp_path)
+    for name, rule in tools.ZERO_SHOT_PROPERTIES.items():
+        arguments = {"description": "fp16 library", "arch": "gfx942", name: _example(name, rule)}
+        for tool in shared:
+            with pytest.raises(tools.InvalidArguments, match=f"{name} is not a known field"):
+                server.handlers.call(tool, arguments)
+        for tool in ("kintsugi_parse_request", "kintsugi_build_library"):
+            with pytest.raises(tools.InvalidArguments, match=f"{name} applies to zero-shot"):
+                server.handlers.call(tool, arguments)
+    assert not server.jobs.jobs
+
+
+def test_a_problem_class_in_prose_stops_the_shipped_library_tools(tmp_path):
+    root = make_root(tmp_path / "logic")
+    server = Server(tmp_path / "work", logic_root=root)
+    plain = {"description": "fp16 on gfx942"}
+    assert server.handlers.call("kintsugi_find_logic", plain)["exact"] > 0
+    for words in ("grouped GEMM", "AmaxD", "HIPBLASLT_EPILOGUE_BGRADA", "amaxScaleA"):
+        arguments = {"description": f"fp16 on gfx942 with {words}", "problems": ["64x64x64"]}
+        for tool in ("kintsugi_find_logic", "kintsugi_rank_kernels"):
+            answer = server.handlers.call(tool, arguments)
+            assert answer["needs_input"][0].startswith(tools.NO_SELECTOR), (tool, answer)
