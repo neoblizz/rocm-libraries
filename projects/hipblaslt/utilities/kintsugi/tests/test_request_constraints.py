@@ -737,20 +737,21 @@ CATALOG = {
     "OutputPeerD": ({"OutputPeerD": True}, {FP16: ["NN"]}),
     "FusedA2A=A2AGemm": ({"FusedA2A": "A2AGemm"}, {BF16: ["NN"]}),
     "UseScaleAlphaVec=1": ({"UseScaleAlphaVec": 1}, {FP16: ["NN"]}),
-    "DataTypeA=f32+DataTypeB=f32": (
-        {"DataTypeA": "S", "DataTypeB": "S", "MacDataTypeA": "H", "MacDataTypeB": "H"},
-        {FP16: ["TN"]},
-    ),
-    "Gradient+BiasSrc=A": ({"Gradient": True, "UseBias": 1, "BiasSrc": "A"}, {FP16: ["NN"]}),
-    "UseE": ({"UseE": True, "Activation": True}, {FP16: ["NN"]}),
+    "DataTypeA=f32+DataTypeB=f32": ({"DataTypeA": "S", "DataTypeB": "S"}, {FP16: ["TN"]}),
+    "Gradient+BiasSrc=A": ({"Gradient": True, "BiasSrc": "A"}, {FP16: ["NN"]}),
+    "UseE": ({"UseE": True}, {FP16: ["NN"]}),
     "SwizzleTensorA+SwizzleTensorB": (
         {"SwizzleTensorA": True, "SwizzleTensorB": True},
         {FP16: ["TN"]},
     ),
-    "MXBlockA=32": (
-        {"MXBlockA": 32, "MXBlockB": 32, "DataTypeMXSA": "E8", "DataTypeMXSB": "E8"},
-        {FP16: ["TN"]},
-    ),
+    "MXBlockA=32": ({"MXBlockA": 32}, {FP16: ["TN"]}),
+}
+# The fields a form implies beside the ones its name sets. They are listed per type.
+IMPLIED = {
+    "DataTypeA=f32+DataTypeB=f32": {"MacDataTypeA": "H", "MacDataTypeB": "H"},
+    "Gradient+BiasSrc=A": {"UseBias": 1},
+    "UseE": {"Activation": True},
+    "MXBlockA=32": {"MXBlockB": 32, "DataTypeMXSA": "E8", "DataTypeMXSB": "E8"},
 }
 REFUSED = {"FusedA2A=GemmA2A": "no kernel assembles it", "UseScaleAlphaVec=5": "not on this target"}
 
@@ -763,7 +764,11 @@ def forms(server, monkeypatch):
         assert arch == ARCH and set(types) <= server.table.keys()
         kept = {}
         for name, (form_fields, labels) in CATALOG.items():
-            scoped = {label: layouts for label, layouts in labels.items() if label in types}
+            scoped = {
+                label: {"layouts": layouts, "fields": {**form_fields, **IMPLIED.get(name, {})}}
+                for label, layouts in labels.items()
+                if label in types
+            }
             if scoped:
                 kept[name] = {"fields": form_fields, "types": scoped}
         missing = {
@@ -816,7 +821,8 @@ def selected(*names):
 
 def held(name, layout, label, **stated):
     """Whether a form's library of one layout holds the stated fields."""
-    problem = {**oracle.problem_type(label, layout, False), **CATALOG[name][0]}
+    problem = oracle.problem_type(label, layout, False)
+    problem = {**problem, **CATALOG[name][0], **IMPLIED.get(name, {})}
     defaults = constraints._defaults()
     return all(constraints._holds(k, v, problem, defaults) for k, v in stated.items())
 
@@ -978,9 +984,11 @@ def test_coverage_replays_the_jobs_required_forms_without_an_extra_option(
 @pytest.mark.parametrize(
     "words, form, layouts",
     [
-        ("grouped GEMM", "GroupedGemm", ("NN", "TN")),
-        ("AmaxD", "OutputAmaxD", ("NN",)),
-        ("scale_cd", "UseScaleCD", ("TT",)),
+        ("fp16 library with grouped GEMM", "GroupedGemm", ("NN", "TN")),
+        ("fp16 library with AmaxD", "OutputAmaxD", ("NN",)),
+        ("fp16 library with scale_cd", "UseScaleCD", ("TT",)),
+        # The MAC types a converted input implies are among the form's fields of that type.
+        ("fp32 library with converted inputs", "DataTypeA=f32+DataTypeB=f32", ("TN",)),
     ],
 )
 def test_a_driver_that_builds_forms_schedules_the_form_a_request_states(
@@ -1000,8 +1008,13 @@ def test_a_driver_that_builds_forms_schedules_the_form_a_request_states(
         "reasons": {},
     }
     monkeypatch.setattr(coverage, "variant_rows", lambda arch, *_, **__: [row])
-    server = Server(tmp_path, library_free=True)
-    parsed, job = submit(server, description=f"fp16 library with {words}")
+    with fakes.session(tmp_path):
+        server = fakes.server(tmp_path)
+        parsed, job = submit(server, description=words)
+        # A layout the form's libraries do not all have cannot be asked for alone.
+        other = "T" if layouts[0][0] == "N" else "N"
+        partial = {"description": f"{words}, transA={other}", "arch": ARCH, "mode": "library"}
+        assert not server.handlers.call("kintsugi_parse_request", partial)["ready"]
     assert parsed["ready"] and job["state"] == "succeeded", (parsed, job)
     result = job["result"]
     assert result["scope"]["variants"] == result["effective_request"]["variants"]
@@ -1009,7 +1022,9 @@ def test_a_driver_that_builds_forms_schedules_the_form_a_request_states(
     scheduled = {(lib["type"], lib["layout"]) for lib in result["libraries"]}
     assert {(row["label"], layout) for layout in layouts} <= scheduled
     stated = result["scope"]["constraints"]
-    stated = {k: v for k, v in stated.items() if k in problem_words.PROBLEM_FLAGS}
+    stated = {
+        k: v for k, v in stated.items() if k in (*problem_words.PROBLEM_FLAGS, "MacDataTypeA")
+    }
     assert stated
     defaults = constraints._defaults()
     for label, layout in scheduled:

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from kintsugi.advisor import spec
-from kintsugi.advisor.zeroshot import coverage, freeze
+from kintsugi.advisor.zeroshot import coverage, freeze, shapes
 from kintsugi.mcp.server import Server
 from kintsugi.mcp.tools import prompt
 
@@ -42,6 +42,15 @@ def _server(tmp_path, monkeypatch, **options):
     """A library-free server on the fake pool; ``server.starts`` lists the jobs it started."""
     fakes.install(monkeypatch, labels=(FP32, BF16))
     monkeypatch.setattr(coverage, "candidates", lambda: TABLE)
+    domain = shapes.domain
+
+    def sampled(arch, label, **options):
+        # A request asks by label: batch counts 1 to 16 are sampled. A worker asks by types.
+        if isinstance(label, str):
+            return {"box": {"batch": [1, 16]}}
+        return domain(arch, label, **options)
+
+    monkeypatch.setattr(shapes, "domain", sampled)
     server = Server(tmp_path, library_free=True, **options)
     server.starts = []
     start = server.jobs.start
@@ -71,7 +80,7 @@ def _build(server, **arguments):
         ({"description": ONE + " with a cap of 8 kernels"}, "kernel_count"),
         ({"description": ONE + " as an 8-kernel library"}, "kernel_count"),
         ({"description": ONE + " with a kernel limit of 12"}, "kernel_count"),
-        ({"description": ONE + " with batch count 8"}, "batch=8"),
+        ({"description": ONE + " with batch count 32"}, "batch=32"),
         ({"description": ONE + " for N = 1"}, "dimensions"),
         ({"description": EVERY, "scale_ab": True}, "scale_ab"),
         ({"description": EVERY + " with MXFP8 block scaling"}, "all data types"),
@@ -87,7 +96,9 @@ def test_a_constraint_the_build_would_drop_is_a_question(tmp_path, monkeypatch, 
     assert server.starts == []
 
 
-@pytest.mark.parametrize("description", [ONE, ONE + " with batch count 1", EVERY])
+@pytest.mark.parametrize(
+    "description", [ONE, ONE + " with batch count 1", ONE + " with batch count 8", EVERY]
+)
 def test_a_request_without_such_a_constraint_starts_one_job(tmp_path, monkeypatch, description):
     server = _server(tmp_path, monkeypatch)
     parsed = _parse(server, description=description)

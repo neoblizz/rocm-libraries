@@ -312,15 +312,16 @@ class Selection:
         near = []
         for group in (catalog or {"classes": {}})["classes"].values():
             for name, form in group["forms"].items():
-                for label, scoped in form["types"].items():
-                    if label not in base or not scoped:
+                for label, entry in form["types"].items():
+                    if label not in base or not entry["layouts"]:
                         continue
+                    # A form's full fields differ by type: a converted input implies MAC types.
                     built = {
                         layout: {
                             **(base[label].get(layout) or _scheduled(label, layout)),
-                            **form["fields"],
+                            **entry["fields"],
                         }
-                        for layout in scoped
+                        for layout in entry["layouts"]
                     }
                     hits = [layout for layout, fields in built.items() if meets(fields)]
                     # The base libraries hold a field the layout sets, or the job contradicts it.
@@ -395,14 +396,14 @@ class Selection:
             if reason:
                 return self._excluded(reason)
         if self.batch is not None:
-            kept = []
+            kept, outside = [], []
             for row in served:
                 reason = _batch_reason(request.arch, row["type"], self.batch)
                 if reason:
-                    excluded.append(dict(row, status="excluded", reason=reason))
+                    outside.append(dict(row, status="excluded", reason=reason))
                 else:
                     kept.append(row)
-            served = kept
+            served, excluded = kept, outside + excluded
         if not served and not excluded:
             return self._excluded("no matching row of TensileLite's typed-GEMM table")
         names = {name for row in served for name in forms.get(row["type"], ())}
