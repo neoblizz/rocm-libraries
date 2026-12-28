@@ -275,10 +275,11 @@ FEATURE_SEEDS = 32
 # How candidates the cost model cannot tell apart are ranked.
 BLIND_RULE = (
     "Kernels whose model inputs agree on every training size (latency, admission, utility, "
-    "macro tile and occupancy) form one class. A class is represented by the member with the "
-    "fewest feature genes away from their preferred value (the generator's default unless the "
-    "gene names another with its source), then by the earlier derivation; only "
-    "representatives enter the archive, the frontier and the selection."
+    "macro tile and occupancy) form one class. The search uses a class's first-derived member, "
+    "so it does not depend on which variants of a kernel exist. The library holds the member "
+    "with the fewest feature genes away from their preferred value (the generator's default "
+    "unless the gene names another with its source) that the model also cannot tell from the "
+    "searched one at the held-out and final test sizes."
 )
 
 
@@ -839,8 +840,20 @@ def typed_pins(pins):
     return out
 
 
+def shadow(pins):
+    """The pins on genes no cost model reads (the genes with a preferred value).
+
+    Such a pin is set on every request and leaves the search as it is: nothing the search ranks
+    by changes, so the build with the pin holds the kernels of the build without it.
+    """
+    blind = {item.parameters[0] for item in GENES if item.prefer is not None}
+    return {name: value for name, value in pins.items() if name in blind}
+
+
 def frozen(pins):
-    return tuple(sorted(key for name, key in PINNABLE.items() if name in pins))
+    """The genes mutation leaves alone: those of the pins that shape the search."""
+    held = set(pins) - set(shadow(pins))
+    return tuple(sorted(key for name, key in PINNABLE.items() if name in held))
 
 
 # --- the gene space of one family on one target ------------------------------------------------
@@ -877,6 +890,7 @@ class Space:
         self.inactive = {}  # gene -> why it is not searched here
         self.seed_values = {}  # gene -> the value seeds carry instead of the default
         self.companions = {}  # (gene, value) -> (gene, value) it is only taken beside
+        self.pinned = {}  # gene -> the value an always-on pin sets on every request
         if len(self.shapes) < 2 and "mi" in self.genes:
             self.inactive["mi"] = "one usable instruction shape"
 
@@ -1263,6 +1277,8 @@ class Space:
                 entry["preferred"] = item.prefer
             if key in self.seed_values:
                 entry["seeded_at"] = self.seed_values[key]
+            if key in self.pinned:
+                entry["pinned"] = self.pinned[key]
             if item.why:
                 entry["why"] = item.why
             table[key] = entry

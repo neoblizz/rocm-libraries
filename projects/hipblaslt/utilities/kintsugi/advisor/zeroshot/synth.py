@@ -214,7 +214,7 @@ class Synthesis:
         self.arch, self.label, self.layout = arch, label, layout
         self.pins = dict(pins or {})  # always-on parameters set on every candidate
         self.space = None  # the gene space (open_space)
-        self.classes = {}  # model key -> (rank, row) of the class's representative
+        self.classes = {}  # model key -> the rows of the class, in derivation order
         self.class_of = []  # kernel row -> model key
         self.seed = seed
         self.rng = random.Random(seed)
@@ -301,11 +301,18 @@ class Synthesis:
             + self.params(seed_genomes("mac")[:24], None)
         )
 
-    def params(self, genomes, instruction):
-        """Tuning parameters of ``genomes`` (MAC ones without ``instruction``), pins set."""
-        out, pins = [], gene_module.typed_pins(self.pins)
+    def params(self, genomes, instruction, search=False):
+        """Tuning parameters of ``genomes`` (MAC ones without ``instruction``), pins set.
+
+        ``search`` leaves out the pins that do not shape the search (``genes.shadow``): what a
+        target takes is probed as the unpinned search would see it.
+        """
+        held = dict(self.pins)
+        for name in gene_module.shadow(held) if search else ():
+            del held[name]
+        out, pins = [], gene_module.typed_pins(held)
         for genome in genomes:
-            genome = gene_module.pinned_genome(genome, self.pins)
+            genome = gene_module.pinned_genome(genome, held)
             item = mac_params(genome) if instruction is None else mi_params(genome, instruction)
             out.append(always_on_module.pin(item, pins))
         return out
@@ -328,12 +335,13 @@ class Synthesis:
         ]
 
     def _derive(self, genomes):
-        return self.certify(self.params(genomes, self.instruction if self.mode == "mi" else None))
+        instruction = self.instruction if self.mode == "mi" else None
+        return self.certify(self.params(genomes, instruction, search=True))
 
     def _usable(self, shape):
         """Whether another matrix-instruction shape can be searched, as ``choose_mode`` decides
         the first: the generator derives it, Origami's profile knows it, the assembler takes it."""
-        (certificate,) = self.certify(self.params([mi_probe_genome(shape)], shape))
+        (certificate,) = self.certify(self.params([mi_probe_genome(shape)], shape, search=True))
         if not certificate.legal:
             return {"status": "refused", "reason": str(certificate.reasons[:1])[:160]}
         result = self.scorer.probe(
@@ -373,6 +381,11 @@ class Synthesis:
         legal = [g for g, c in zip(spread, self._derive(spread)) if c.legal]
         picks = legal[:: max(1, len(legal) // references)][:references]
         self.space.probe(picks, self._derive, self.oracle.assembles, wider=legal)
+        for name, value in self.pins.items():
+            key = gene_module.PINNABLE[name]
+            self.space.pinned[key] = value
+            if key in gene_module.frozen(self.pins):
+                self.space.inactive[key] = "pinned"
         return self.space.record()
 
     def audit_pins(self, references=2, sizes=32, names=None, isolate=False):
@@ -406,26 +419,37 @@ class Synthesis:
         )
 
     def _classify(self, rows):
-        """File ``rows`` under their model class; the representative follows BLIND_RULE."""
+        """File ``rows`` under their model class, in derivation order."""
         for row in rows:
             key = self._model_key(row)
-            genome = self.kernels[row].genome_compact
-            rank = (self.space.departures(genome) if self.space else 0, row)
-            if key not in self.classes or rank < self.classes[key][0]:
-                self.classes[key] = (rank, row)
+            self.classes.setdefault(key, []).append(row)
             self.class_of[row] = key
 
     def representative(self, row):
-        """The kernel that stands for ``row``'s model class."""
-        return self.classes[self.class_of[row]][1]
+        """The kernel the search uses for ``row``'s model class: its first-derived member, so
+        the search does not depend on which variants of a kernel exist."""
+        return self.classes[self.class_of[row]][0]
+
+    def preferred(self, row, shapes=()):
+        """The member of ``row``'s model class a library should hold (``genes.BLIND_RULE``): the
+        one with the fewest feature genes away from their preferred value that the model also
+        cannot tell from ``row`` at ``shapes``; ``row`` itself if there is none."""
+        departures = lambda k: self.space.departures(self.kernels[k].genome_compact)  # noqa: E731
+        members = self.classes[self.class_of[row]]
+        for member in sorted(members, key=lambda k: (departures(k), k)):
+            if member == row or departures(member) >= departures(row):
+                return row
+            if not len(shapes):
+                return member
+            pair = self._utility([self.kernels[member], self.kernels[row]], shapes)
+            if all(np.array_equal(part[0], part[1]) for part in pair):
+                return member
+        return row
 
     def blind(self):
         """Where the cost model could not tell kernels apart: classes with more than one member
         and, per gene, the classes whose members differ in it."""
-        members = {}
-        for row, key in enumerate(self.class_of):
-            members.setdefault(key, []).append(row)
-        shared = [rows for rows in members.values() if len(rows) > 1]
+        shared = [rows for rows in self.classes.values() if len(rows) > 1]
         by_gene = {}
         for rows in shared:
             genomes = [self.kernels[row].genome_compact for row in rows]
@@ -434,7 +458,7 @@ class Synthesis:
                     by_gene[key] = by_gene.get(key, 0) + 1
         return {
             "kernels": len(self.class_of),
-            "classes": len(members),
+            "classes": len(self.classes),
             "classes_with_several_kernels": len(shared),
             "classes_differing_in": dict(sorted(by_gene.items())),
         }
@@ -528,8 +552,9 @@ class Synthesis:
 
     def add(self, genomes):
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
-        if self.pins:
-            genomes = [gene_module.pinned_genome(g, self.pins) for g in genomes]
+        shaping = {k: v for k, v in self.pins.items() if k not in gene_module.shadow(self.pins)}
+        if shaping:
+            genomes = [gene_module.pinned_genome(g, shaping) for g in genomes]
         params = self.params(genomes, self.instruction if self.mode == "mi" else None)
         if self.mode == "mi":
             for genome, item in zip(genomes, params):
@@ -633,7 +658,9 @@ class Synthesis:
         for name, mask in niches.items():
             if mask.any() and len(rows):
                 fit = self.fitness(rows, mask)
-                archive[name] = [int(rows[i]) for i in np.argsort(-fit)[:elites]]
+                # Ties go to the earlier kernel: the elites are then the best of every kernel
+                # seen, whatever else happens to be in the pool.
+                archive[name] = [int(rows[i]) for i in np.lexsort((rows, -fit))[:elites]]
         history = []
         for generation in range(generations):
             parents = [k for members in archive.values() for k in members] or list(
@@ -663,7 +690,7 @@ class Synthesis:
                 if not len(pool):
                     continue
                 fit = self.fitness(pool, mask)
-                best = [int(pool[i]) for i in np.argsort(-fit)[:elites]]
+                best = [int(pool[i]) for i in np.lexsort((pool, -fit))[:elites]]
                 if set(best) != set(archive.get(name, [])):
                     improved += 1
                 archive[name] = best
@@ -1526,7 +1553,9 @@ def synthesize(
     record["refine_trace"] = choice["refine"][-3:]
     record["refine_stop"] = (choice["refine"][-1] if choice["refine"] else {}).get("stop")
     record["refusals_top"] = dict(sorted(synth.refusals.items(), key=lambda item: -item[1])[:8])
-    selected = [synth.kernels[k] for k in rows]
+    # Of kernels the model cannot tell apart, the library holds the preferred one.
+    unseen = synth.heldout + synth.final_test
+    selected = [synth.kernels[synth.preferred(k, unseen)] for k in rows]
     always_on_module.check_pins([c.state for c in selected], settings.in_process)
     oracle = certificates = None
     if settings.post_selection:
@@ -1543,7 +1572,7 @@ def synthesize(
         record["always_on"]["pins_verified"] = len(rows)
     # write and load with TensileLite's own library creation path
     target, data, logic, uids = synth.write(
-        rows, out_dir, taken_uids=taken_uids, oracle=oracle, certificates=certificates
+        rows, out_dir, taken_uids=taken_uids, oracle=oracle, certificates=certificates or selected
     )
     # Validate a staged copy in a directory of its own: libraries of other layouts may be
     # written to the same directory at the same time.
@@ -1564,6 +1593,7 @@ def synthesize(
     record["kernels"] = [
         dict(
             kernel_record(written),
+            genome=gene_module.pinned_genome(written.genome_compact, settings.in_process),
             solution_uid=uid,
             **({"search_certificate_sha256": found.digest} if written is not found else {}),
         )
@@ -1571,9 +1601,12 @@ def synthesize(
     ]
     record["kernel_count"] = len(rows)
     # Which features the search produced and kept, and where the model could not rank them.
+    pinned = lambda c: gene_module.pinned_genome(
+        c.genome_compact, settings.in_process
+    )  # noqa: E731
     record["genes"]["usage"] = {
-        "legal": synth.space.usage([c.genome_compact for c in synth.kernels]),
-        "selected": synth.space.usage([c.genome_compact for c in selected]),
+        "legal": synth.space.usage([pinned(c) for c in synth.kernels]),
+        "selected": synth.space.usage([pinned(c) for c in selected]),
     }
     record["genes"]["blind"] = synth.blind()
     record["origami_calls"] = synth.scorer.calls

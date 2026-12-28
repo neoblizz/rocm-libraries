@@ -272,7 +272,9 @@ def test_pins_freeze_their_gene_and_reach_every_request(genes):
     assert set(always_on.IN_PROCESS) == set(genes.PINNABLE)
     for name, values in always_on.IN_PROCESS.items():
         assert [type(v)(x) for v, x in zip(genes.registry(name), values)] == genes.registry(name)
-    assert genes.frozen({"UseDualFMAC": 0, "StreamK": 5}) == ("dual", "sk")
+    # a pin on a gene no cost model reads is set on requests and leaves the search alone
+    assert genes.shadow({"UseDualFMAC": 0, "StreamK": 5}) == {"UseDualFMAC": 0}
+    assert genes.frozen({"UseDualFMAC": 0, "StreamK": 5}) == ("sk",)
     genome = dict(seed_genomes("mac")[0], tt0=4, tt1=4)
     for pinned, expected in ((1, True), (0, False)):
         fake = SimpleNamespace(pins={"UseDualFMAC": pinned})
@@ -421,7 +423,8 @@ def test_gfx1201_fp16_takes_stream_k_modes_direct_to_vgpr_and_source_swap():
     assert blind["classes_differing_in"].get("sk", 0) >= 1
     assert blind["classes"] < blind["kernels"]
     for row in range(len(search.kernels)):
-        chosen = search.kernels[search.representative(row)].genome_compact
+        assert search.representative(row) <= row  # the first-derived member is searched
+        chosen = search.kernels[search.preferred(row)].genome_compact
         assert search.space.departures(chosen) <= search.space.departures(
             search.kernels[row].genome_compact
         )
@@ -470,23 +473,57 @@ def test_gfx1201_fp32_vector_kernels_take_dual_issue_and_prefer_it():
     on, off, odd = (search.kernels[row] for row in rows)
     assert on.state["UseDualFMAC"] is True and off.state["UseDualFMAC"] is False
     assert odd.state["UseDualFMAC"] is False  # the generator's own rule for an odd tile
-    # no model input differs, so the pair is one class and the dual-issue kernel stands for it
-    assert search.representative(rows[1]) == rows[0]
+    # no model input differs, so the pair is one class: the first-derived kernel is searched and
+    # the dual-issue one is what a library holds, also when it was derived second
+    assert search.representative(rows[1]) == rows[0] == search.preferred(rows[1])
     assert search.blind()["classes_differing_in"] == {"dual": 1}
+    late = dict(base, tt0=8, tt1=8)
+    off_first, on_second = search.add([dict(late, dual=False), late])
+    assert search.representative(on_second) == off_first
+    assert search.preferred(off_first, search.heldout[:40]) == on_second
 
 
 @needs_scorer
 def test_a_dual_issue_pin_is_never_dropped():
-    search, record = _opened("gfx1201", "f32->f32/f32", pins={"UseDualFMAC": 0})
-    assert record["genes"]["dual"]["searched"] is False
-    assert search.add(search.space.seeds()[:6]) and not any(
-        kernel.state["UseDualFMAC"] for kernel in search.kernels
-    )
-    on, _ = _opened("gfx1201", "f32->f32/f32", pins={"UseDualFMAC": 1})
+    on, record = _opened("gfx1201", "f32->f32/f32", pins={"UseDualFMAC": 1})
+    assert record["genes"]["dual"]["pinned"] == 1 and record["genes"]["dual"]["searched"]
     base = dict(on.space.seeds()[0], wg0=16, wg1=16, du=16)
     rows = on.add([dict(base, tt0=4, tt1=4, grvw=4, vw=4), dict(base, tt0=3, tt1=3, grvw=1, vw=1)])
     assert len(rows) == 1 and on.kernels[rows[0]].state["UseDualFMAC"] is True
     assert on.refusals["the generator dropped the pinned UseDualFMAC"] == 1
+
+
+@needs_scorer
+def test_builds_with_and_without_dual_issue_hold_the_same_kernels(monkeypatch, genes):
+    from kintsugi.advisor.zeroshot import synth
+
+    small = {"mi": genes.SEED_OCTAVES["mi"], "mac": {"tt": (4, 8), "du": (16, 16)}}
+    monkeypatch.setattr(genes, "SEED_OCTAVES", small)
+    monkeypatch.setattr(genes, "FEATURE_SEEDS", 4)
+
+    def run(pins):
+        search = synth.Synthesis(
+            "gfx1201", "f32->f32/f32", "NN", seed=7, progress=lambda _m: None, pins=pins
+        )
+        search.choose_mode()
+        search.make_sizes()
+        search.open_space(references=4)
+        search.add(search.space.seeds())
+        search.add(search.space.feature_seeds([c.genome_compact for c in search.kernels]))
+        archive, _ = search.map_elites(3, 16)
+        frontier = search.frontier(archive)
+        rows = search.choose(frontier)["rows"]
+        strip = lambda genome: {k: v for k, v in genome.items() if k != "dual"}  # noqa: E731
+        picked = [strip(search.kernels[row].genome_compact) for row in rows]
+        return picked, {search.kernels[row].state["UseDualFMAC"] for row in rows}, search
+
+    with_it, flags_on, on = run(None)
+    without, flags_off, off = run({"UseDualFMAC": 0})
+    assert with_it == without and len(with_it) >= 1
+    assert True in flags_on and flags_off == {False}
+    assert not any(kernel.state["UseDualFMAC"] for kernel in off.kernels)
+    # the unpinned search also holds the dual-issue-off copies, which the model cannot rank
+    assert len(on.kernels) > len(off.kernels) and on.blind()["classes_differing_in"]["dual"] > 0
 
 
 def _has_profile(arch):
