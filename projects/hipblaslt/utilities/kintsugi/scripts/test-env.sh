@@ -8,8 +8,7 @@
 # that runs GPU work.
 #
 #   KINTSUGI_ROCISA    directory that holds a built rocisa package, when rocisa is not
-#                      installed. Without rocisa the TensileLite half does not collect and
-#                      the generator tests of the utility skip.
+#                      installed. Without rocisa the generator tests of both suites skip.
 #   KINTSUGI_SCORER    the origami-score executable. The scorer tests skip without it.
 #   KINTSUGI_CHROMIUM  a Chromium executable, or 1 for Playwright's. The browser tests skip
 #                      without it.
