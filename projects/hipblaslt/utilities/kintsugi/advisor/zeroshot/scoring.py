@@ -32,25 +32,22 @@ from pathlib import Path
 
 import numpy as np
 
-from ...native import extension, is_type_field
+from ...native import (
+    ACCUMULATION,
+    MODULE,
+    extension,
+    extension_file,
+    is_type_field,
+    module_directory,
+)
 
 # The binding generation the synthesis needs: device profiles with the launch policy, loader
 # records, rank_picks, selection_refusals and TensileLite's type table with MX block sizes.
 RANK_PARITY = 5
 # A JSON file of device records for the target (one record, a list, or {"devices": [...]}).
 DEVICE_ENV = "KINTSUGI_DEVICE_PROPERTIES"
-MODULE = "_origami_edit_delta"
 # What a caller of hipBLASLt sets per handle or per problem, and the scorer ranks under.
 POLICY_FIELDS = ("uniform_summation_order", "num_cus", "stream_k_scheduling_mode")
-
-ACCUMULATION = {
-    None: 0,
-    "None": 0,
-    "SingleBuffer": 1,
-    "MultipleBuffer": 2,
-    "MultipleBufferSingleKernel": 3,
-    "PartialsBuffer": 4,
-}
 
 # Refusals of the host's uniformSummationOrderLaunchObstacle that selection never gives, by the
 # host's token, with the reason. Every other token is one the scorer's selection_refusals
@@ -76,11 +73,10 @@ def native_module(executable=None):
     found = shutil.which(name)
     if not found:
         raise ValueError(f"{name} is not installed: build origami-score and set KINTSUGI_SCORER")
-    directory = Path(found).resolve().parent
-    candidates = sorted(directory.glob("_origami_edit_delta*.so"))
-    if not candidates:
-        raise ValueError(f"no _origami_edit_delta module beside {found}")
-    return _load(str(candidates[0])), str(candidates[0])
+    path = extension_file(module_directory(found))
+    if path is None:
+        raise ValueError(f"no {MODULE} module beside {found}")
+    return _load(str(path)), str(path)
 
 
 def _load(path):
