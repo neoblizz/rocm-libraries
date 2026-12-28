@@ -1,0 +1,116 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+name: "Component CI: Kintsugi"
+
+# CPU-only tests of the hipBLASLt Kintsugi utility (projects/hipblaslt/utilities/kintsugi).
+#
+# Each test carries a marker for what it needs beyond Python: generator (a built
+# rocisa), origami (origami-score), browser, shipped_logic (the logic tree of the
+# checkout) and gpu. A job deselects what it does not provide and sets
+# KINTSUGI_TEST_NO_SKIP, which fails a selected test that skips for a missing
+# prerequisite, so a job cannot pass by skipping.
+#
+# No job builds origami-score or starts a browser yet, so the tests marked origami
+# or browser run nowhere in CI. The TensileLite half (tensilelite/Kintsugi/tests)
+# runs in the TensileLite coverage lane. Linux only: the utility locks files with
+# fcntl.
+
+on:
+  workflow_call:
+    inputs:
+      docker_image:
+        type: string
+        required: true
+      linux_runner:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python only
+    runs-on: ${{ inputs.linux_runner }}
+    container:
+      image: ${{ inputs.docker_image }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: projects/hipblaslt
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Install test dependencies
+        run: |
+          VENV_DIR=$(mktemp -d)
+          python3 -m venv "$VENV_DIR"
+          "$VENV_DIR/bin/python" -m pip install pytest pyyaml numpy scipy
+          echo "VENV_DIR=$VENV_DIR" >> "$GITHUB_ENV"
+
+      # No rocisa here. The shipped logic tree is part of the checkout.
+      - name: Run the tests that need only Python
+        env:
+          KINTSUGI_TEST_NO_SKIP: "1"
+        run: |
+          source "$VENV_DIR/bin/activate"
+          utilities/kintsugi/scripts/run-tests.sh utility -- \
+            -m "not generator and not origami and not browser and not gpu"
+
+      - name: Cleanup venv
+        if: always()
+        run: rm -rf "$VENV_DIR"
+
+  generator:
+    name: Generator
+    runs-on: ${{ inputs.linux_runner }}
+    container:
+      image: ${{ inputs.docker_image }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: projects/hipblaslt
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Setup ROCm
+        uses: ./.github/actions/setup-rocm-linux
+        with:
+          amdgpu_family: gfx94X-dcgpu
+
+      # rocisa is built from this checkout into a fresh environment, with the
+      # compiler settings of the pip-install-test action that the rocISA lane uses.
+      - name: Install rocisa and the test dependencies
+        env:
+          CXX: ${{ env.ROCM_PATH }}/lib/llvm/bin/amdclang++
+          CC: ${{ env.ROCM_PATH }}/lib/llvm/bin/amdclang
+          CMAKE_PREFIX_PATH: ${{ env.ROCM_PATH }}
+          CMAKE_GENERATOR: Ninja
+          LD_LIBRARY_PATH: ${{ env.ROCM_PATH }}/lib:${{ env.LD_LIBRARY_PATH }}
+        run: |
+          VENV_DIR=$(mktemp -d)
+          python3 -m venv "$VENV_DIR"
+          source "$VENV_DIR/bin/activate"
+          pip install -r tensilelite/requirements.txt pytest scipy
+          pip install tensilelite/rocisa
+          echo "VENV_DIR=$VENV_DIR" >> "$GITHUB_ENV"
+
+      # The generator finds the assembler on PATH; setup-rocm sets only ROCM_PATH.
+      - name: Run the tests that need no scorer, browser or GPU
+        env:
+          KINTSUGI_TEST_NO_SKIP: "1"
+          LD_LIBRARY_PATH: ${{ env.ROCM_PATH }}/lib:${{ env.LD_LIBRARY_PATH }}
+        run: |
+          source "$VENV_DIR/bin/activate"
+          export PATH="${ROCM_PATH}/bin:${ROCM_PATH}/lib/llvm/bin:${PATH}"
+          utilities/kintsugi/scripts/run-tests.sh utility -- \
+            -m "not origami and not browser and not gpu"
+
+      - name: Cleanup venv
+        if: always()
+        run: rm -rf "$VENV_DIR"
