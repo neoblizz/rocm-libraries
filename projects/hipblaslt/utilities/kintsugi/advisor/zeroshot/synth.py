@@ -47,8 +47,10 @@ from . import always_on as always_on_module
 from . import axes, coverage
 from . import launch as launch_module
 from . import oracle as oracle_module
+from . import score_helpers
 from . import select as selection
 from . import shapes as shape_module
+from . import stages as stages_module
 from .scoring import RuntimeScorer, admits, runtime_fields, runtime_pick, tile_intensity
 
 SCHEMA = "kintsugi.zero-shot/1"
@@ -297,6 +299,7 @@ def mutate(genome, mode, rng, frozen=()):
 class Synthesis:
     """The state of one (arch, type, layout) synthesis."""
 
+    helpers = None  # helpers.HelperPool that scores large requests beside this process
     # Admitted (kernel, training size) pairs the host can also launch. None: all of them.
     can = None
     _last_launchable = None
@@ -494,11 +497,33 @@ class Synthesis:
         ``admitted``: the runtime may select the kernel there. The pairs the host can also
         launch (``launch.apply``) are kept for ``_launchable``; the others have utility 0.
         """
-        solutions = [self._stored(item) for item in certificates]
         problems = shape_module.to_problems(shapes)
         self.observed.update(dict.fromkeys(map(shape_module.key, problems)))
+        if score_helpers.split(self, certificates, shapes):
+            arrays, (reasons, launched) = score_helpers.blocks(self, certificates, shapes)
+        else:
+            arrays, (reasons, launched) = self._score(certificates, shapes)
+        for why, count in reasons.items():
+            self.refusals[f"origami: {why}"] = self.refusals.get(f"origami: {why}", 0) + count
+        for outcome, count in launched.items():
+            self.launch["kernel_sizes"][outcome] += count
+        latency, admitted, utility, self._last_launchable = arrays
+        return latency, admitted, utility
+
+    def _score(self, certificates, shapes):
+        """``((latency, admitted, utility, launchable), (reasons, launched))`` of kernels at
+        sizes: the arrays, and the pairs counted by Origami's reason for giving no score and by
+        launch outcome (``launch.OUTCOMES``).
+
+        A helper process scores a block of a request with this method (``score_helpers``). It
+        therefore reads only ``score_helpers.VIEW`` of this synthesis and changes nothing but
+        the scorer's call count: what it counts, it returns.
+        """
+        solutions = [self._stored(item) for item in certificates]
+        problems = shape_module.to_problems(shapes)
         admitted = admits(solutions, problems, self.logic_type)
-        admitted, launchable = launch_module.apply(admitted, solutions, problems, self.launch)
+        launch = dict(self.launch, kernel_sizes=dict.fromkeys(self.launch["kernel_sizes"], 0))
+        admitted, launchable = launch_module.apply(admitted, solutions, problems, launch)
         if self.mode == "mi":
             # A placeholder cost for an instruction the profile does not know is no score.
             latency, reasons = self.scorer.matrix(solutions, problems, require_known=True)
@@ -515,12 +540,9 @@ class Synthesis:
                     value, _ = self.roofline.latency(geometry, shape, self.types, vector_rate=rate)
                     if value is not None:
                         model[row, column] = value
-        for why, count in reasons.items():
-            self.refusals[f"origami: {why}"] = self.refusals.get(f"origami: {why}", 0) + count
         ideal = np.array([shape["ideal_us"] for shape in shapes])
         utility = np.where(launchable & np.isfinite(model), ideal[None, :] / model, 0.0)
-        self._last_launchable = launchable
-        return latency, admitted, utility
+        return (latency, admitted, utility, launchable), (reasons, launch["kernel_sizes"])
 
     def _launchable(self, admitted):
         """The pairs of the ``_utility`` call just made that the host can launch."""
@@ -792,26 +814,15 @@ class Synthesis:
         lat = self.lat[frontier]
         adm = self.adm[frontier]
         problems = shape_module.to_problems(self.train)
+        order = (lat, adm, intensity, buffer, sizes, problems, occupancy, self.scorer.compute_units)
+        trials = score_helpers.Trials(self.helpers, order, E)
         chosen, trace = [], []
         current = np.zeros(E.shape[1])
         while True:
             best, best_value, best_f = None, float(np.mean(current)), None
-            for candidate in range(len(frontier)):
-                if candidate in chosen:
-                    continue
-                members = chosen + [candidate]
-                picks = runtime_pick(
-                    lat,
-                    adm,
-                    intensity,
-                    buffer,
-                    sizes,
-                    problems,
-                    members,
-                    occupancy=occupancy,
-                    cus=self.scorer.compute_units,
-                )
-                f = np.array([E[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
+            # Trials may be computed side by side; they are compared in the kernels' order.
+            candidates = [k for k in range(len(frontier)) if k not in chosen]
+            for candidate, f in zip(candidates, trials.served(chosen, candidates)):
                 if float(np.mean(f)) > best_value + 1e-4:
                     best, best_value, best_f = candidate, float(np.mean(f)), f
             if best is None:
@@ -1251,21 +1262,25 @@ def synthesize(
     taken_uids=(),
     always_on=None,
     mx=None,
+    stages=None,
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
 
-    ``helpers`` (``helpers.HelperPool``): processes that derive candidates beside this one once
-    the library's oracle is settled. The record is the same with or without them; the caller
-    closes the pool.
+    ``helpers`` (``helpers.HelperPool``): processes that derive candidates and score large
+    requests (``score_helpers``) beside this one once the library's oracle is settled. The
+    record is the same with or without them; the caller closes the pool.
 
     ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
     ``post_selection`` the type is synthesized without the epilogue and the patterns are
     attached to the selected kernels before the library is written. ``mx`` (``mx.plan``): the
-    library of an MX case or of a type with a 4- or 6-bit input.
+    library of an MX case or of a type with a 4- or 6-bit input. ``stages``: a
+    ``stages.Stages`` to record into (a new one if omitted); the record's ``timing`` holds it.
 
-    An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge.
+    An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge,
+    and the stages reached.
     """
     observed = {}
+    stages = stages or stages_module.Stages()
     try:
         return _synthesize(
             arch,
@@ -1282,10 +1297,12 @@ def synthesize(
             always_on,
             mx,
             helpers,
+            stages,
         )
     except Exception as error:
         sizes = {"axes": list(shape_module.AXES), "observed": [list(size) for size in observed]}
-        error.partial_record = {"sizes": sizes}
+        stages.close()
+        error.partial_record = {"sizes": sizes, "timing": stages.record()}
         raise
 
 
@@ -1313,8 +1330,10 @@ def _synthesize(
     always_on,
     mx,
     helpers,
+    stages,
 ):
     started = time.monotonic()
+    stages.lap("setup")
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
     settings = always_on_module.parse(always_on)
     synth = Synthesis(
@@ -1356,7 +1375,12 @@ def _synthesize(
             "fields": synth.form.fields,
             "pins": synth.form.pins,
         }
+    stages.counting(
+        lambda: {"derivations": synth.oracle.derived, "scorer_calls": synth.scorer.calls}
+    )
+    stages.lap("mode")
     record["seeding"] = synth.choose_mode()
+    stages.lap("sizes")
     synth.make_sizes()
     record["sizes"] = {
         **synth.domain,
@@ -1392,8 +1416,10 @@ def _synthesize(
         }
     if helpers is not None:
         synth.oracle.use_helpers(helpers)
+        synth.helpers = helpers
     seeds = seed_genomes(synth.mode)
     say(f"seeding {len(seeds)} first-principles genomes ({synth.mode})")
+    stages.lap("seeds")
     synth.add(seeds)
     record["seed_legal"] = len(synth.kernels)
     record["seed_refused"] = synth.refused
@@ -1407,8 +1433,11 @@ def _synthesize(
         )
         record["sizes"]["probes"] = _probes(observed, record)
         record["host_launch"] = synth.launch
+        stages.close()
+        record["timing"] = stages.record()
         return record
     say(f"{len(synth.kernels)} legal seeds; MAP-Elites {generations} x {offspring}")
+    stages.lap("search")
     archive, history = synth.map_elites(generations, offspring)
     record["map_elites"] = {
         "generations": generations,
@@ -1423,6 +1452,7 @@ def _synthesize(
     frontier = synth.frontier(archive)
     choice = synth.choose(frontier)
     for round_ in range(synth.targets["hole_rounds"] + 1):
+        stages.lap("round", round=round_)
         rows = choice["rows"]
         heldout, servable, _, held_best = synth.regret_on(synth.heldout, rows, frontier)
         held_unserved = synth.last_unserved
@@ -1572,6 +1602,7 @@ def _synthesize(
     record["sizes"]["feedback"] = len(synth.train) - record["sizes"]["train"]
     rows = choice["rows"]
     # The one evaluation of the untouched test sample, after selection has stopped.
+    stages.lap("final_test")
     final_test = synth.evaluate_final_test(rows, frontier)
     # certificates of the final set
     E, weights = choice["E"], choice["weights"]
@@ -1606,10 +1637,13 @@ def _synthesize(
     oracle = certificates = None
     if settings.post_selection:
         say(f"attaching {', '.join(settings.post_selection)}")
+        stages.lap("attach")
         oracle, certificates, attached = always_on_module.attach(
             arch, synth.oracle, selected, settings.post_selection
         )
         record["always_on"]["post"] = attached
+        # The trials derive with oracles of their own, outside the search's counter.
+        stages.note(trials=attached["trials"], trial_derivations=attached["derivations"])
         if certificates is not None:
             always_on_module.check_pins([c.state for c in certificates], pins)
             record["problem_type"] = oracle.problem_name
@@ -1617,11 +1651,13 @@ def _synthesize(
     if settings.in_process:
         record["always_on"]["pins_verified"] = len(rows)
     # write and load with TensileLite's own library creation path
+    stages.lap("write")
     target, data, logic, uids = synth.write(
         rows, out_dir, taken_uids=taken_uids, oracle=oracle, certificates=certificates
     )
     # Validate a staged copy in a directory of its own: libraries of other layouts may be
     # written to the same directory at the same time.
+    stages.lap("check")
     with tempfile.TemporaryDirectory(prefix=".staging-", dir=out_dir) as staging:
         staged = Path(staging) / target.name
         staged.write_bytes(data)
@@ -1630,6 +1666,7 @@ def _synthesize(
     if record["build_check"]["status"] != "accepted":
         verdict = dict(verdict, status="rejected", reason="build_check")
     record["validation"] = verdict
+    stages.lap("publish")
     if verdict["status"] in ("accepted", "unchecked"):
         verdict["sha256"] = advisor_library.publish(target, data)
         record["logic_file"] = str(target)
@@ -1702,4 +1739,6 @@ def _synthesize(
         else ("unchecked" if record["logic_file"] else "failed")
     )
     record["elapsed_s"] = round(time.monotonic() - started, 2)
+    stages.close()
+    record["timing"] = stages.record()
     return record

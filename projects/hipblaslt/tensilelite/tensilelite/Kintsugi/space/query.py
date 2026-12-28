@@ -37,7 +37,7 @@ from pathlib import Path
 
 from ...Common.Types import SemanticVersion
 from ..legality import UnsupportedIncumbent
-from ..structure import GEOMETRY, MI_FAMILY, _Incumbent, _Library, _pair, _same
+from ..structure import GEOMETRY, MI_FAMILY, SCOPE, _Incumbent, _Library, _pair, _same
 from .activate import (
     ORIGINS,
     PROFILE,
@@ -52,6 +52,7 @@ from .catalog import CONTAINERS
 from .probe import default_probes, values_in_use
 from .rules import rule_inventory, rules_at
 from .schema import (
+    QUERY_KINDS,
     REQUEST_STATES,
     SCHEMA,
     SpaceError,
@@ -68,8 +69,7 @@ from .schema import (
     witness_rows,
 )
 
-SCOPE = "isolated"
-KINDS = ("moves", "slice", "why")
+KINDS = QUERY_KINDS
 # A slice has one to three axes and at most this many cells.
 MAX_AXES = 3
 MAX_CELLS = 4096

@@ -47,6 +47,7 @@ import sys
 from pathlib import Path
 
 from . import axes
+from . import stages as stages_module
 
 # 3: every ProblemType key classified; forms per layout and class
 SCHEMA = "kintsugi.type-coverage/3"
@@ -1224,6 +1225,7 @@ def _cache_store(path, kind, key, rows):
         pass
 
 
+@stages_module.producer
 def _cached(kind, arch, compute, extra=None):
     """``compute()``, or its rows from the cache directory under the key of ``arch`` with
     ``extra`` (what else the rows depend on)."""

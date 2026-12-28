@@ -245,6 +245,7 @@ def test_variant_rows_are_cached_for_the_owners_that_listed_them(fake, monkeypat
     from kintsugi.advisor.zeroshot import axes
 
     calls, _, cache = fake
+    monkeypatch.setattr(axes, "OWNERS", {})  # as before the MX stage report registers
     first = coverage.variant_rows(ARCH)
     monkeypatch.setattr(axes, "OWNERS", {"mx": lambda label, layout: []})
     assert coverage.variant_rows(ARCH) == first

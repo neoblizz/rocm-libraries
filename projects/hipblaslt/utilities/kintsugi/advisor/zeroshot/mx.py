@@ -1508,7 +1508,7 @@ def _launch(case, api_verdict, lattice):
         establishes="with the job's frozen library of the case in the device library, the "
         "request launches a solution whose UID is one of that library's; hipblaslt-bench makes "
         "the request where it can (command), any other client sets the request's attributes; "
-        "the timing options are those of the job's evaluation methodology",
+        "the timing options are those of the job's evaluation plan",
     )
 
 

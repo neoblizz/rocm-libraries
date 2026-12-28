@@ -1,7 +1,15 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Shared test setup: the operand budget of zero-shot sizes, and the browser of page tests.
+"""Shared test setup: what each test needs beyond Python, the operand budget of zero-shot
+sizes, and the browser of page tests.
+
+``generator``, ``origami``, ``browser`` and ``shipped_logic`` mark the tests that skip without
+rocisa, ``origami-score``, a browser or the shipped logic tree. They are derived from those
+skips (see ``prerequisites`` in the TensileLite half's tests), so ``-m "not generator"``
+selects what runs without the generator. ``KINTSUGI_TEST_NO_SKIP=1`` fails a selected test
+that skips for one of them, and ``KINTSUGI_TEST_REQUIRE`` names the markers a selection must
+still hold.
 
 Every test runs with a recorded operand budget (``operand_budget``) and with no MX case on
 the made-up architecture ``gfxX`` (``synthetic_target_has_no_mx_cases``).
@@ -17,12 +25,72 @@ browser variable is never changed, until a browser test asks for the executable.
 
 import functools
 import os
+import shutil
 from pathlib import Path
 
 import pytest
+from tensilelite.Kintsugi.tests import prerequisites
 
 VARIABLE = "KINTSUGI_CHROMIUM"
 AUTOMATIC = "1"
+# Tests that use a prerequisite without a skip of their own: its marker and "file::test".
+# They take the marker, and skip without the prerequisite, here.
+UNGATED = (
+    ("generator", "test_advisor.py::test_finds_the_exact_problem_type_and_its_pool"),
+    (
+        "generator",
+        "test_space_evidence.py"
+        "::test_influence_edges_cover_the_launch_couplings_of_the_runtime_graph",
+    ),
+    ("generator", "test_zeroshot.py::test_mac_thread_tiles_must_be_multiples_of_the_vector_width"),
+    ("origami", "test_always_on.py::test_mcp_build_passes_server_and_call_settings_to_the_driver"),
+)
+
+
+def absent() -> dict:
+    """The skip reason of each prerequisite an ungated test can need and this run lacks."""
+    reasons = {}
+    if not prerequisites.generator_available():
+        reasons["generator"] = "requires the TensileLite rocisa module"
+    if not shutil.which(os.environ.get("KINTSUGI_SCORER", "origami-score")):
+        reasons["origami"] = "set KINTSUGI_SCORER or put origami-score on PATH"
+    return reasons
+
+
+def pytest_configure(config):
+    prerequisites.register(config)
+    prerequisites.hide_unbuilt_rocisa(config)
+
+
+def pytest_pycollect_makemodule(module_path, parent):
+    if module_path.parent != Path(__file__).parent:
+        return None
+    return prerequisites.Module.from_parent(parent, path=module_path)
+
+
+def pytest_collection_modifyitems(items):
+    here = Path(__file__).parent
+    prerequisites.mark(items, here)
+    reasons = absent()
+    for item in items:
+        if item.path.parent != here:
+            continue
+        name = f"{item.path.name}::{getattr(item, 'originalname', None) or item.name}"
+        for marker, test in UNGATED:
+            if name == test:
+                item.add_marker(marker)
+                if marker in reasons:
+                    item.add_marker(pytest.mark.skip(reason=reasons[marker]))
+
+
+def pytest_collection_finish(session):
+    prerequisites.require_groups(session.items)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport():
+    outcome = yield
+    prerequisites.require(outcome.get_result())
 
 
 @pytest.fixture(autouse=True)

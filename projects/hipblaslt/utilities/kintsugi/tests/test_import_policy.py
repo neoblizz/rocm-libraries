@@ -29,6 +29,7 @@ INTERNAL_MODULES = {
     "tensilelite.Common.DataType",
     "tensilelite.Common.GlobalParameters",
     "tensilelite.Common.MatrixInstructionNaming",
+    "tensilelite.Common.Parallel",
     "tensilelite.Common.ScaleAlphaVec",
     "tensilelite.Common.TypeValidationErrors",
     "tensilelite.Common.Types",

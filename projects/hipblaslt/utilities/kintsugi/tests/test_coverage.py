@@ -114,8 +114,10 @@ ARCH_NEUTRAL = (
     "helpers",
     "mx",
     "oracle",
+    "score_helpers",
     "select",
     "shapes",
+    "stages",
 )
 
 
