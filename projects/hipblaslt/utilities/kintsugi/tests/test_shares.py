@@ -1518,6 +1518,9 @@ def test_a_library_of_a_share_that_opens_a_file_of_the_job_is_refused_it_and_say
     assert document["library_free"] is False and not job.exists()
     merge = run.start(_merge(job, 2))
     merged = run.finish(merge)
+    if merged == REFUSED:
+        assert not job.exists()
+        pytest.fail(cases.said(merge.log))
 
     def answer(found):
         record = cases.record(found)

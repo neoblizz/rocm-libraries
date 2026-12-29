@@ -4,8 +4,8 @@
 """A job whose directory is named like one the generator's build check passes over, built
 in shares and merged.
 
-A case of ``test_shares`` that takes minutes, in a file of its own so that it runs beside
-the others.
+A case of ``test_shares`` that takes minutes, in a file of its own: a runner that gives a
+test file one process runs it beside the others.
 """
 
 from .advisor_cases import needs_generator
