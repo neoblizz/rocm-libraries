@@ -738,9 +738,9 @@ def build_all(
     if not callable(probes) and probes <= 1:
         form_probes = limit or budget.cpus
     variant_list = coverage.variant_rows(arch, progress, form_probes)
-    if queue is not None:
-        queue.scope(scope)  # ShardError before a resumed build rewrites a file of the job
-    (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
+    # A resumed build's scope file is the stored one and stays as it is (ShardError if not).
+    if queue is None or not queue.scope(scope):
+        (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     stages.lap("provenance")
     provenance = provenance_module.collect(
         arch, session=session, probe=probe, settings=settings, deny_roots=deny, search=search

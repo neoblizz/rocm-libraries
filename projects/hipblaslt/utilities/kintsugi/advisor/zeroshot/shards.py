@@ -1340,22 +1340,26 @@ class Coordinator:
     # --- the build's side --------------------------------------------------------------------
 
     def scope(self, scope):
-        """Take the build's scope, which every batch is published with. ShardError if a
-        resumed build's is not the stored one: checked before the build rewrites any file."""
+        """Take the build's scope, which every batch is published with. Whether the job's
+        scope file holds it already and is to stay as it is: that of a resumed build, whose
+        refusal changes no file. ShardError if a resumed build's scope is not the stored
+        one."""
         self._scope = json.loads(json.dumps(scope))
         if not self._resume:
-            return
+            return False
         stored = []
         try:
             # The stopped build wrote its scope before its plan; a complete batch holds it.
             with contextlib.suppress(FileNotFoundError):
                 stored.append(json.loads((self.files.job / "scope.json").read_text()))
+            kept = bool(stored)
             with contextlib.suppress(FileNotFoundError):
                 stored.append(_document(self.files.batch(1), MAX_RECORD).get("scope"))
         except (OSError, ValueError) as error:
             raise ShardError(f"the scope of {self.files.job} cannot be read: {error}") from None
         if any(found != self._scope for found in stored):
             raise ShardError(f"{self.files.job} holds the plan of another build: its scope differs")
+        return kept
 
     @contextlib.contextmanager
     def batch(self):
