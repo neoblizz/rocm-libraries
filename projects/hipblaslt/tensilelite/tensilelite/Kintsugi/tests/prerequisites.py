@@ -1,19 +1,17 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Markers for what a Kintsugi test needs beyond Python.
+"""Select Kintsugi tests by prerequisite or cost.
 
-Both Kintsugi suites skip a test when the generator, the scorer, a browser or the shipped
-logic tree is missing. Each of those skips becomes a marker on the tests that can reach it, so
-a run selects by prerequisite (``-m "not generator"``) instead of skipping. No test is listed
-by hand. A test carries the marker of every skip reason found on its ``skip`` and ``skipif``
-marks, at the top of its module, or in the source of the test, of its fixtures and of the
-functions of its test directory that they call by name.
+Both suites infer prerequisite markers from skip reasons on a test, its module, its
+fixtures and the local helpers they call by name. Tests can also declare markers
+directly, including the workload groups used to keep timing checks out of the profiler.
 
 A module that skips as a whole is collected as one test, ``import``, which carries the
 module's markers, so a marker deselects it like any other test.
 
-``KINTSUGI_TEST_NO_SKIP=1`` fails a selected test that skips for one of these reasons, and
+``KINTSUGI_TEST_NO_SKIP=1`` fails a selected test that skips for a known prerequisite.
+Use ``all`` to fail on any skip, including an unrecognized reason.
 ``KINTSUGI_TEST_REQUIRE=generator,shipped_logic`` stops a run whose selection holds no test of
 a named marker. Together they keep a run that deselects what it lacks from passing by skipping
 or by losing a group of tests.
@@ -38,6 +36,8 @@ MARKERS = {
     "browser": "needs Chromium and Playwright (KINTSUGI_CHROMIUM)",
     "shipped_logic": "needs the shipped logic tree of a hipBLASLt checkout",
 }
+# Declared in each suite's pytest configuration and applied directly to the tests.
+WORKLOADS = {"slow", "timing", "resource"}
 # What a skip reason contains when that prerequisite is the missing one. No test needs a GPU.
 REASONS = {
     "generator": ("TensileLite", "rocisa", "could not import 'tensilelite"),
@@ -243,10 +243,16 @@ class Module(pytest.Module):
 
 
 def require(report):
-    """Under ``KINTSUGI_TEST_NO_SKIP``, turn a skip for a missing prerequisite into a failure."""
-    if os.environ.get(NO_SKIP, "").strip().lower() not in {"1", "true", "yes"}:
+    """Fail a selected test that skipped under the requested policy."""
+    policy = os.environ.get(NO_SKIP, "").strip().lower()
+    if not report.skipped or hasattr(report, "wasxfail"):
         return
-    if not report.skipped or hasattr(report, "wasxfail") or not isinstance(report.longrepr, tuple):
+    if policy == "all":
+        reason = report.longrepr[2] if isinstance(report.longrepr, tuple) else report.longrepr
+        report.outcome = "failed"
+        report.longrepr = f"{reason}\n{NO_SKIP}=all forbids skipping selected tests"
+        return
+    if policy not in {"1", "true", "yes"} or not isinstance(report.longrepr, tuple):
         return
     reason = report.longrepr[2]
     if names := missing(reason):
@@ -257,7 +263,7 @@ def require(report):
 def require_groups(items):
     """Under ``KINTSUGI_TEST_REQUIRE``, stop a run that selected no test of a named marker."""
     names = [name.strip() for name in os.environ.get(REQUIRE, "").split(",") if name.strip()]
-    if unknown := [name for name in names if name not in MARKERS]:
+    if unknown := [name for name in names if name not in MARKERS and name not in WORKLOADS]:
         raise pytest.UsageError(f"{REQUIRE} names no prerequisite marker: {', '.join(unknown)}")
     selected = {mark.name for item in items for mark in item.iter_markers()}
     if lost := [name for name in names if name not in selected]:

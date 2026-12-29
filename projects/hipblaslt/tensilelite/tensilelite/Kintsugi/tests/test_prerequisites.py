@@ -374,6 +374,21 @@ def test_no_skip_fails_a_run_that_selects_a_generator_module_without_rocisa(no_r
     assert (code, counts) == (0, {"passed": 1, "deselected": 1}), text
 
 
+def test_strict_run_reports_an_unrecognized_skip_in_a_required_group(tmp_path):
+    (tmp_path / "optional.py").write_text(
+        "import pytest\n"
+        "def pytest_collection_modifyitems(items):\n"
+        "    items[0].add_marker(pytest.mark.slow)\n"
+        "    items[0].add_marker(pytest.mark.skip(reason='missing optional tool'))\n"
+    )
+    policy = {prerequisites.REQUIRE: "slow", prerequisites.NO_SKIP: "all"}
+    code, counts, text = run_pytest(
+        tmp_path, "--strict-markers", "-p", "optional", PLAIN_TEST, **policy
+    )
+    assert code == 1 and counts == {"error": 1}, text
+    assert "missing optional tool" in text and f"{prerequisites.NO_SKIP}=all" in text
+
+
 def test_a_required_marker_must_survive_the_selection(no_rocisa):
     targets = ("-p", "no_rocisa", GENERATOR_MODULE, PLAIN_TEST)
     required = {prerequisites.REQUIRE: "generator"}
