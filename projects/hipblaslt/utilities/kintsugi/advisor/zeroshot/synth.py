@@ -654,7 +654,9 @@ class Synthesis:
     def kernel_floor(self):
         """The least any kernel TensileLite derives for this library asserts of a size
         (``floor.derive``), asked once the mode is chosen. None before that, and for a
-        library without a legal reference kernel: nothing is then known or claimed."""
+        library without a legal reference kernel: nothing is then known or claimed. Asked
+        before the seeds of the search are placed (``self.seeds``), it claims nothing of
+        reads, tiles and depth."""
         if self.mode is None:
             return None
         if self._floor is False:
@@ -662,7 +664,7 @@ class Synthesis:
             self._floor = None
             if references:
                 self._floor = floor_module.derive(
-                    self, references, self.published_oracle(), self.seeds, unsearched
+                    self, references, self.published_oracle(), self.seeds or None, unsearched
                 )
         return self._floor
 

@@ -66,6 +66,10 @@ OFFSETS = {
     "BufferLoad": ("the load of A or B", "BufferLoadOffsetLimitCheck"),
     "BufferStore": ("the store of D", "BufferStoreOffsetLimitCheck"),
 }
+UNCLAIMED = (
+    "the seeds of the search were not given: nothing is claimed of the reads, the tiles and "
+    "the depth"
+)
 SOURCE = (
     "TensileLite's generator, asked through the library's oracle with its pins "
     "(advisor/zeroshot/floor.py)"
@@ -403,7 +407,21 @@ def _minimal(kernels):
     return out
 
 
-def derive(search, references, oracle=None, seeds=(), unsearched=None):
+def _floor(probe, kernels, problem_type, types, evidence):
+    evidence.update(requests=probe.requests, asked_of=probe.oracle.problem_name)
+    floor = {
+        "kernels": _minimal(kernels),
+        "problem_type": problem_type,
+        "types": types,
+        "rule": RULE,
+        "source": SOURCE,
+        "evidence": evidence,
+    }
+    floor["no_kernel"] = no_kernel(floor)
+    return floor
+
+
+def derive(search, references, oracle=None, seeds=None, unsearched=None):
     """The floor of ``search`` (a ``Synthesis`` whose mode is chosen), JSON-ready, or None
     when no reference kernel is legal: then nothing is known and nothing is claimed.
 
@@ -415,7 +433,10 @@ def derive(search, references, oracle=None, seeds=(), unsearched=None):
     the genomes the search starts from. They are asked as the search asks them and count
     like every kernel derived here, so no seed kernel is below the floor; the oracle keeps
     each answer, so the search pays nothing for them a second time, unless the library is
-    published as another type, whose oracle is not the search's.
+    published as another type, whose oracle is not the search's. Without them (None) a
+    floor would rest on a few reference kernels the search may undercut at its first step:
+    nothing is then claimed of the reads, the tiles and the depth, and only the buffers are
+    asked.
     ``unsearched``: ``{instruction shape: why}`` of the families the search has no kernel of;
     they count like the others and are named in the evidence.
     """
@@ -443,6 +464,16 @@ def derive(search, references, oracle=None, seeds=(), unsearched=None):
         for name in READS
         if models.runtime_predicates({name: 2}, unit, problem_type, models.Types(**types))
     ]
+    if seeds is None:
+        references = [family["reference"] for family in families]
+        evidence = {"families": families, "references": references, "unclaimed": UNCLAIMED}
+        kernel = dict(dict.fromkeys(bounding, 1), **dict.fromkeys(EXTENT, 1))
+        for name in BUFFERS:
+            off, evidence[name] = _buffer(probe, references, name)
+            carried = [state.get(name) for _, state in probe.states]
+            kernel[name] = not off and False not in carried
+        kernel.update(dict.fromkeys(MULTIPLES, 1))
+        return _floor(probe, [kernel], problem_type, types, evidence)
     wide = [genome for genome in seeds if vector or not genome.get("grvw")]
     narrow = [genome for genome in seeds if not vector and genome.get("grvw")]
     asked = probe.ask_seeds(wide) if wide else []
@@ -546,19 +577,8 @@ def derive(search, references, oracle=None, seeds=(), unsearched=None):
         owner = probe.family(family["reference"])
         found["DepthU"]["derived"] = probe.least("DepthU", owner)
         found["reads"] = held(owner)  # what a narrow-read seed of the family asks for
-    evidence.update(
-        references=references, requests=probe.requests, asked_of=probe.oracle.problem_name
-    )
-    floor = {
-        "kernels": _minimal(kernels),
-        "problem_type": problem_type,
-        "types": types,
-        "rule": RULE,
-        "source": SOURCE,
-        "evidence": evidence,
-    }
-    floor["no_kernel"] = no_kernel(floor)
-    return floor
+    evidence["references"] = references
+    return _floor(probe, kernels, problem_type, types, evidence)
 
 
 def family_reads(floor, shape=None):
