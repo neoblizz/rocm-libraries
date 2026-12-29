@@ -1414,7 +1414,7 @@ def _use_cache(parser, args, rules, job=None):
         option = "--prepare" if args.prepare else "--read-only-cache"
         parser.error(f"{option} needs --coverage-cache or {coverage.CACHE_ENV}")
     source = "--coverage-cache" if named else coverage.CACHE_ENV
-    why = rules.reason(str(given))
+    why = rules.reason(str(given)) or rules.reason(str(given.resolve()))
     if why:
         parser.error(
             f"{source} {given}: the library-free guard of this command refuses to read it "
@@ -1483,6 +1483,9 @@ def _prepare(parser, args):
         print(f"  {entry['state']:8} {entry['file']}: {entry['rows']} {what}")
     if not found["complete"]:
         print("  a build that reads this cache probes what it does not hold", file=sys.stderr)
+    for entry in entries:
+        if entry["state"] in ("failed", "orphan"):  # nothing a build should read
+            print(f"  remove {entry['file']} and prepare again", file=sys.stderr)
     return 0 if found["complete"] else 1
 
 

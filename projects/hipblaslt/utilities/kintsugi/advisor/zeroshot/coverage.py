@@ -44,6 +44,7 @@ import json
 import os
 import re
 import sys
+import threading
 from pathlib import Path
 
 from . import axes
@@ -1419,6 +1420,10 @@ def _read_back(probed, read):
         return False
 
 
+_PREPARING = threading.Lock()  # one ``prepare`` at a time: it switches the cache to read-only
+_SPENT = set()  # architectures this process prepared, or tried to: once in a process
+
+
 def prepare(arch, workers=1, progress=None):
     """Probe ``arch`` and publish what the cache directory does not hold yet, for the builds
     that will read it: the matrix, the form rows and the MX cases.
@@ -1427,21 +1432,31 @@ def prepare(arch, workers=1, progress=None):
     probes have ended without a read that the guard active here refused (a probe turns a
     refusal into a verdict), whole and under its final name, and is then read back as a
     build reads it. Returns ``{"arch", "directory", "entries", "complete"}``; an entry is
-    ``{"name", "file", "rows", "state"}`` with the state ``kept`` (the cache held it: taken
-    on its key, digest and shape, not probed again), ``written``, ``missing`` (not
-    published: a tool failure among its verdicts, rows that do not survive the encoding, a
-    directory that cannot be written), ``failed`` (the cache holds a matrix with a tool
-    failure, which every build would keep: remove the file) or ``differs`` (it reads back,
-    but not as it was probed here). ``complete``: every entry is kept or written, so a
-    build that reads this cache probes none of them and plans from the same rows.
-    ``workers``: the processes that probe at one time.
+    ``{"name", "file", "rows", "state"}`` with the state
+
+    - ``kept``: the cache held it (taken on its key, digest and shape, not probed again);
+    - ``written``;
+    - ``missing``: not published (a tool failure among its verdicts or, for the form rows,
+      in the matrix they follow; rows that do not survive the encoding; a directory that
+      cannot be written);
+    - ``failed``: the cache holds a matrix with a tool failure, which every build would keep;
+    - ``orphan``: the cache holds form rows without the matrix they were probed from: they
+      may lack the layouts that matrix did not serve;
+    - ``differs``: it reads back, but not as it was probed here.
+
+    ``complete``: every entry is kept or written, so a build that reads this cache probes
+    none of them and plans from the same rows. A ``failed`` or ``orphan`` file is to be
+    removed before the next call. ``workers``: the processes that probe at one time.
 
     CoverageError without a cache directory this process may write, without a key for
-    ``arch``, and when the guard refused a read during the call: nothing this call
-    published is left then, and the MX cases it probed are forgotten.
+    ``arch``, in a process that has probed or prepared ``arch`` before (what is published
+    is what one process probed under one key: prepare in a new process), and when the
+    guard refused a read or the key changed during the call: nothing this call published
+    is left then.
     """
     global CACHE_READ_ONLY
     from . import guard as guard_module
+    from .provenance import sha256_file
 
     directory = _cache_dir()
     if directory is None or CACHE_READ_ONLY:
@@ -1452,77 +1467,104 @@ def prepare(arch, workers=1, progress=None):
     def refused():
         return active.violations[clean:] if active is not None else []
 
-    if _cache_key(arch) is None:
-        raise CoverageError(
-            f"no cache key for {arch}: the generator, the Kintsugi sources or the scorer "
-            "module cannot be read"
-        )
     mx = mx_module()
+    with _PREPARING:
+        if (
+            arch in _SPENT
+            or arch in _MATRIX
+            or arch in _VARIANTS
+            or arch in _MX
+            or mx._MATRIX.get(arch)
+        ):
+            raise CoverageError(
+                f"this process has probed or prepared {arch} before: prepare in a new "
+                "process, so that what is published is what one process probed"
+            )
+        _SPENT.add(arch)
+        key = _cache_key(arch)
+        if key is None:
+            raise CoverageError(
+                f"no cache key for {arch}: the generator, the Kintsugi sources or the scorer "
+                "module cannot be read"
+            )
 
-    def held(name):
-        """``(file, key, rows)`` of an entry as a build reads it now; no rows if it would
-        probe instead."""
-        if name.startswith("mx "):
-            return mx._cache_file(arch, name[3:])[0], None, mx._load(arch, name[3:])
-        extra = {"owners": axes.providers()} if name == "variants" else {}
-        key = dict(_cache_key(arch), **extra)
-        path = _cache_path(directory, name, arch, key)
-        return path, key, _cache_load(path, name, key)
-
-    known = arch in _MX
-    CACHE_READ_ONLY = True  # nothing is written while the target is probed
-    try:
-        probed = {"matrix": matrix(arch, progress, workers)}
-        probed["variants"] = variant_rows(arch, progress, workers)
-        for label, found in mx_matrix(arch, progress, workers).items():
-            probed[f"mx {label}"] = found
-    finally:
-        CACHE_READ_ONLY = False
-        if refused() and not known:  # MX cases probed meanwhile may hold a refusal as a verdict
-            _MX.pop(arch, None)
-            mx._MATRIX.pop(arch, None)
-    if refused():
-        raise CoverageError(
-            f"the library-free guard refused a read while {arch} was probed "
-            f"({refused()[0].get('path')}): nothing is published"
-        )
-    entries, published = [], []
-    for name, rows in probed.items():
-        path, key, read = held(name)
-        # A tool failure is no fact about the target: a matrix that holds one is not for
-        # builds to keep (the MX cases of a type with one are never stored, ``mx._store``).
-        failed = name == "matrix" and any(
-            verdict["status"] == "error" for row in rows for verdict in row["layouts"].values()
-        )
-        state = "kept"
-        if read is None and not failed:
+        def held(name):
+            """``(file, key, rows)`` of an entry as a build reads it now; no rows if it
+            would probe instead."""
             if name.startswith("mx "):
-                mx._store(arch, name[3:], *rows)
-            else:
-                _cache_store(path, name, key, rows)
-            read, state = held(name)[2], "written"
-            if read is not None:
-                published.append(path)
-        if read is None:
-            state = "missing"
-        elif failed:
-            state = "failed"
-        elif not _read_back(rows, read):
-            state = "differs"
-        count = len(rows[0] if name.startswith("mx ") else rows)
-        entries.append({"name": name, "file": path.name, "rows": count, "state": state})
-    if refused():  # while the entries were published or read back
-        left = []
-        for path in published:
-            try:
-                path.unlink(missing_ok=True)
-            except OSError:
-                left.append(path.name)
-        raise CoverageError(
-            f"the library-free guard refused a read while the entries of {arch} were "
-            f"published ({refused()[0].get('path')}): none of them is kept"
-            + (f"; these could not be removed: {', '.join(left)}" if left else "")
+                return mx._cache_file(arch, name[3:])[0], None, mx._load(arch, name[3:])
+            full = dict(key, **({"owners": axes.providers()} if name == "variants" else {}))
+            path = _cache_path(directory, name, arch, full)
+            return path, full, _cache_load(path, name, full)
+
+        CACHE_READ_ONLY = True  # nothing is written while the target is probed
+        try:
+            probed = {"matrix": matrix(arch, progress, workers)}
+            probed["variants"] = variant_rows(arch, progress, workers)
+            for label, found in mx_matrix(arch, progress, workers).items():
+                probed[f"mx {label}"] = found
+        finally:
+            CACHE_READ_ONLY = False
+            if refused():  # MX cases probed meanwhile may hold a refusal as a verdict
+                _MX.pop(arch, None)
+                mx._MATRIX.pop(arch, None)
+        if refused():
+            raise CoverageError(
+                f"the library-free guard refused a read while {arch} was probed "
+                f"({refused()[0].get('path')}): nothing is published"
+            )
+        # A tool failure is no fact about the target: a matrix that holds one is not for
+        # builds to keep, nor are the form rows, which are probed in the layouts it serves.
+        failed = any(
+            verdict["status"] == "error"
+            for row in probed["matrix"]
+            for verdict in row["layouts"].values()
         )
+        entries, installed, there, sound = [], {}, {}, False
+        try:
+            for name, rows in probed.items():
+                path, full, read = held(name)
+                there[name] = read is not None
+                state = "kept"
+                if read is None and not (failed and name in ("matrix", "variants")):
+                    if name.startswith("mx "):
+                        mx._store(arch, name[3:], *rows)
+                    else:
+                        _cache_store(path, name, full, rows)
+                    read, state = held(name)[2], "written"
+                    if read is not None:
+                        installed[path] = sha256_file(path)
+                if read is None:
+                    state = "missing"
+                elif name == "matrix" and failed:
+                    state = "failed"
+                elif name == "variants" and there[name] and (failed or not there["matrix"]):
+                    state = "orphan"
+                elif not _read_back(rows, read):
+                    state = "differs"
+                count = len(rows[0] if name.startswith("mx ") else rows)
+                entries.append({"name": name, "file": path.name, "rows": count, "state": state})
+            sound = not refused() and _cache_key(arch) == key
+        finally:
+            left = []
+            for path, sha256 in {} if sound else installed.items():
+                try:  # only the version this call installed
+                    if sha256_file(path) == sha256:
+                        path.unlink()
+                except FileNotFoundError:
+                    pass
+                except OSError:
+                    left.append(path.name)
+        if not sound:
+            why = (
+                f"the library-free guard refused a read ({refused()[0].get('path')})"
+                if refused()
+                else "the cache key changed"
+            )
+            raise CoverageError(
+                f"{why} while the entries of {arch} were published: none of them is kept"
+                + (f"; these could not be removed: {', '.join(left)}" if left else "")
+            )
     return {
         "arch": arch,
         "directory": str(directory),

@@ -1860,7 +1860,7 @@ def _store(arch, label, rows, refused):
         with os.fdopen(handle, "w") as out:
             json.dump(record, out)
         os.replace(tmp, path)
-    except (OSError, TypeError, ValueError):
+    except (OSError, TypeError, ValueError, LookupError, AttributeError):
         if tmp and os.path.exists(tmp):
             os.unlink(tmp)
 

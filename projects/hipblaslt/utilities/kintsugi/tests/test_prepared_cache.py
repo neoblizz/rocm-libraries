@@ -38,7 +38,7 @@ FAILED = {"status": "error", "served": False, "reason": "toolchain: the assemble
 
 
 def fresh(monkeypatch):
-    """Forget what this process probed or read, as a new process has."""
+    """Forget what this process probed, read or prepared, as a new process has."""
     for module, name in (
         (coverage, "_MATRIX"),
         (coverage, "_VARIANTS"),
@@ -47,6 +47,12 @@ def fresh(monkeypatch):
         (mx, "_MATRIX"),
     ):
         monkeypatch.setattr(module, name, {})
+    monkeypatch.setattr(coverage, "_SPENT", set())
+
+
+def probes_said(said):
+    """The progress lines of a command's output that say a probe ran."""
+    return [line for line in said.splitlines() if line.startswith(("probing ", "no "))]
 
 
 def mx_cases(status="excluded", **evidence):
@@ -112,17 +118,20 @@ def target(tmp_path, monkeypatch):
 
     def variants(arch, rows, workers=1, progress=None):
         found.calls["forms"] += 1
-        return [
-            {
-                "type": row["type"],
-                "variant": "v",
-                "class": "c",
-                "layouts": {"NN": "refused"},
-                "reasons": {"NN": "r"},
-                "status": "refused",
-            }
-            for row in rows
-        ]
+        forms = []
+        for row in rows:  # a form is probed in the layouts the matrix serves
+            served = [name for name, verdict in row["layouts"].items() if verdict["served"]]
+            forms.append(
+                {
+                    "type": row["type"],
+                    "variant": "v",
+                    "class": "c",
+                    "layouts": dict.fromkeys(served, "refused"),
+                    "reasons": dict.fromkeys(served, "r"),
+                    "status": "refused",
+                }
+            )
+        return forms
 
     def label_rows(arch, label):
         found.calls["mx"] += 1
@@ -345,17 +354,11 @@ def test_prepare_fills_the_cache_once_and_checks_what_a_build_would_read(target,
     again = coverage.prepare(ARCH)
     assert probed(target, 1) and again["complete"] is True
     assert set(states(again).values()) == {"kept"} and snapshot(target.cache) == held
-    # What the process holds in memory is published like what it probes: an entry that went
-    # missing is written again without a probe.
-    next(target.cache.glob("variants-*.json")).unlink()
-    again = coverage.prepare(ARCH)
-    assert probed(target, 1) and again["complete"] is True
-    assert states(again) == {"matrix": "kept", "variants": "written", f"mx {LABEL}": "kept"}
-    assert {name: content for name, (content, _, _) in snapshot(target.cache).items()} == {
-        name: content for name, (content, _, _) in held.items()
-    }
+    # Not again in the process that prepared, whatever it holds in memory: what is published
+    # is what one process probed under one key.
+    with pytest.raises(coverage.CoverageError, match="in a new process"):
+        coverage.prepare(ARCH)
     # It writes: a cache that is only read, or none, cannot be prepared.
-    held = snapshot(target.cache)
     coverage.set_cache_dir(target.cache, read_only=True)
     with pytest.raises(coverage.CoverageError, match="that this process may write"):
         coverage.prepare(ARCH)
@@ -382,37 +385,47 @@ def test_prepare_publishes_no_entry_that_could_not_stand_in_for_the_probes(targe
     fresh(monkeypatch)
     report = coverage.prepare(ARCH)
     assert report["complete"] is True and states(report)[f"mx {LABEL}"] == "written"
-    # A matrix with a tool failure is not published either: every build would keep the
-    # failure after the tool has recovered.
+    # A matrix with a tool failure is not published: every build would keep the failure
+    # after the tool has recovered. Nor are the form rows, probed in the layouts it serves.
     target.keys["source"] = "another tree"
     target.verdicts["TT"] = FAILED
     fresh(monkeypatch)
-    before, held = kinds(target.cache), snapshot(target.cache)
+    before = kinds(target.cache)
     report = coverage.prepare(ARCH)
     assert report["complete"] is False
-    assert states(report) == {"matrix": "missing", "variants": "written", f"mx {LABEL}": "written"}
-    assert kinds(target.cache) == sorted([*before, "mx", "variants"])
-    # Nor is such a matrix taken where an earlier build left it in the cache.
+    assert states(report) == {"matrix": "missing", "variants": "missing", f"mx {LABEL}": "written"}
+    assert kinds(target.cache) == sorted([*before, "mx"])
+    # Where a build that writes the cache left both, they are named and not taken.
     fresh(monkeypatch)
-    failing = coverage.matrix(ARCH)
-    stored = next(path for path in target.cache.glob("matrix-*.json") if path.name not in held)
-    assert failing[0]["status"] == "error" and stored.is_file()
+    failing, lacking = coverage.matrix(ARCH), coverage.variant_rows(ARCH)
+    assert failing[0]["status"] == "error" and "TT" not in lacking[0]["layouts"]
     fresh(monkeypatch)
     report = coverage.prepare(ARCH)
-    assert report["complete"] is False and states(report)["matrix"] == "failed"
-    stored.unlink()
+    assert report["complete"] is False
+    assert states(report) == {"matrix": "failed", "variants": "orphan", f"mx {LABEL}": "kept"}
+    # The tool recovers and the matrix is removed. The form rows of the failed matrix are
+    # still not taken: they lack the layout it did not serve.
+    files = {entry["name"]: target.cache / entry["file"] for entry in report["entries"]}
+    files["matrix"].unlink()
     target.verdicts.clear()
     fresh(monkeypatch)
     report = coverage.prepare(ARCH)
+    assert report["complete"] is False
+    assert states(report) == {"matrix": "written", "variants": "orphan", f"mx {LABEL}": "kept"}
+    files["variants"].unlink()
+    fresh(monkeypatch)
+    report = coverage.prepare(ARCH)
     assert report["complete"] is True
-    assert states(report) == {"matrix": "written", "variants": "kept", f"mx {LABEL}": "kept"}
+    assert states(report) == {"matrix": "kept", "variants": "written", f"mx {LABEL}": "kept"}
+    fresh(monkeypatch)
+    assert "TT" in coverage.variant_rows(ARCH)[0]["layouts"]  # what a build reads now
     # An entry that was changed since it was written is probed again and replaced.
     probes = dict(target.calls)
     edited(mx._cache_file(ARCH, LABEL)[0], lambda record: record["rows"].pop())
     fresh(monkeypatch)
     report = coverage.prepare(ARCH)
     assert report["complete"] is True and target.calls == dict(probes, mx=probes["mx"] + 1)
-    assert set(states(report).values()) <= {"kept", "written"}
+    assert states(report) == {"matrix": "kept", "variants": "kept", f"mx {LABEL}": "written"}
 
 
 def test_prepare_publishes_nothing_of_a_run_in_which_the_guard_refused_a_read(
@@ -442,13 +455,18 @@ def test_prepare_publishes_nothing_of_a_run_in_which_the_guard_refused_a_read(
     assert target.calls["types"] == PROBES["types"] and not target.cache.exists()
     assert ARCH not in coverage._MX and ARCH not in mx._MATRIX
     assert coverage.CACHE_READ_ONLY is False
-    # Asked again in the same process, without the refusal: the MX cases are probed again,
-    # and everything is published.
+    # Not again in this process, which may hold more of the refused run than those rows.
     monkeypatch.setattr(mx, "_label_rows", lambda arch, label: target.mx[label])
+    with pytest.raises(coverage.CoverageError, match="in a new process"):
+        coverage.prepare(ARCH)
+    assert not target.cache.exists()
+    # A new process, without the refusal, probes everything and publishes it.
+    fresh(monkeypatch)
     with fakes.session(tmp_path) as active:
         report = coverage.prepare(ARCH)
     assert report["complete"] is True and active.violations == []
-    assert set(states(report).values()) == {"written"} and target.calls["types"] == PROBES["types"]
+    assert set(states(report).values()) == {"written"}
+    assert target.calls["types"] == 2 * PROBES["types"]
     held = snapshot(target.cache)
     # A read refused while the entries are published: none of this run's is kept, and the
     # entries that were there stay.
@@ -567,6 +585,10 @@ def test_the_cache_options_are_refused_where_they_cannot_hold(
         said = refused(*command, "--coverage-cache", logic / "link")
         assert f"--coverage-cache {logic / 'link'}: the library-free guard" in said
         assert f"inside the denied library root {logic}" in said
+    (logic / "sub").mkdir()
+    (tmp_path / "way").symlink_to(logic / "sub")
+    said = refused("--out", job, "--coverage-cache", tmp_path / "way" / ".." / "cache")
+    assert f"inside the denied library root {logic}" in said  # where it leads: logic/cache
     monkeypatch.delenv("KINTSUGI_LOGIC_ROOT")
     # The cache the environment names is held to the same rule once it is to be read only.
     monkeypatch.setattr(coverage, "CACHE_DIR", None)
@@ -621,7 +643,7 @@ def test_a_build_reads_a_prepared_cache_without_probing_or_writing(
     # A build that probes: four base libraries and the library of the served MX case.
     assert run("--out", tmp_path / "probing" / "job") == 0
     said = capsys.readouterr().out
-    assert "\nCOMPLETE: 5 libraries" in said and "probing" in said and probed(target, 1)
+    assert "\nCOMPLETE: 5 libraries" in said and probes_said(said) and probed(target, 1)
     planned = list(handed)
     assert [given.get("mx", {}).get("case") for _, _, given in planned].count(
         mx.case_id(SCALED)
@@ -630,14 +652,14 @@ def test_a_build_reads_a_prepared_cache_without_probing_or_writing(
     fresh(monkeypatch)
     assert run("--coverage-cache", target.cache, "--prepare", "--workers", 1) == 0
     held = snapshot(target.cache)
-    assert probed(target, 2) and "probing" in capsys.readouterr().out
+    assert probed(target, 2) and probes_said(capsys.readouterr().out)
     for name, options in (("read", ["--read-only-cache"]), ("kept", [])):
         fresh(monkeypatch)
         handed.clear()
         out = tmp_path / name / "job"
         assert run("--out", out, "--coverage-cache", target.cache, *options) == 0
         said = capsys.readouterr().out
-        assert "\nCOMPLETE: 5 libraries" in said and "probing" not in said
+        assert "\nCOMPLETE: 5 libraries" in said and not probes_said(said)
         assert probed(target, 2) and snapshot(target.cache) == held, name
         # Every library's process is given what the probing build gave it: the same
         # libraries in the same order, the MX library with the same kernel plan.

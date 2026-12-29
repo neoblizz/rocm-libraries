@@ -264,9 +264,11 @@ hand.
   fills it and builds nothing (`coverage.prepare`). It probes what the directory does not hold, under a
   guard with the rules of a build's session, and writes nothing while it probes. Once the probes have
   ended without a read that the guard refused, it publishes each missing entry whole, reads it back as a
-  build would, and exits 0 only if every entry is there and equal to what was probed. A matrix or a
-  type's MX cases with a tool failure are not published (a matrix with one that the cache already holds
-  is reported, since every build would keep it), and after a refused read nothing is. With
+  build would, and exits 0 only if every entry is there and equal to what was probed. A matrix with a
+  tool failure is not published, nor are the form rows, which are probed in the layouts it serves, nor
+  a type's MX cases with one; where the cache already holds such a matrix, or form rows without their
+  matrix, the step names the file to remove. After a refused read nothing is published, and the step
+  runs once in a process, so that what it publishes is what one process probed under one key. With
   `--read-only-cache` (`coverage.set_cache_dir(path, read_only=True)`) a build reads the entries and
   creates or replaces nothing in the directory, not even the directory: what the cache does not hold it
   names in its progress, probes for itself and does not keep, and the MX probe processes it starts are
