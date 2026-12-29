@@ -16,11 +16,13 @@ earlier runs.
 | 11 | Record the results, run the acceptance check | CPU, command line |
 
 From step 6 on, the runbook uses the command-line form of each check, not the MCP tool of the same
-name (`kintsugi_freeze_check`, `kintsugi_challenge_sizes`, `kintsugi_evaluation_plan`,
-`kintsugi_record_evaluation`, `kintsugi_promotion_check`). Both call the same functions and write
+name (`kintsugi_freeze_check`, `kintsugi_evaluation_sizes`, `kintsugi_evaluation_plan`,
+`kintsugi_record_evaluation`, `kintsugi_acceptance_check`). Both call the same functions and write
 the same files, but the tools serve only the session that built the job: the trace is complete
 only once the server has exited, a job cannot be looked up after that, and a server never reads a
 dataset under one of its deny paths.
+`kintsugi_strace_review` is the tool form of the trace review of step 6, for the session that built
+the job.
 
 Paths are relative to `projects/hipblaslt/utilities/kintsugi/` unless they say otherwise.
 `<out_dir>` is the job's output directory (step 6).
@@ -53,10 +55,10 @@ capability fields and `coverage.covered` below instead.
   binding or in Python: the profile follows from Origami and a device record.
 - A device record of the target, kind `properties`, with the fields HIP reports on it ([design §3.5][d-3.5]). Pass it
   with `KINTSUGI_DEVICE_PROPERTIES`, or add it to `shared/origami/edit_delta/devices.json` and rebuild.
-  With a nominal record, or none, the profile **does not claim to be the runtime's**: `runtime_profile.status` reads
+  With a nominal record, or none, the profile **does not claim to be the runtime's**: `device_profile.status` reads
   `nominal` or `unknown`, and the acceptance check's `device_profile` check passes only with a
   passing replay of the kernel selection. A job needs that replay in any case (the `kernel_match` check); a
-  `reported` profile only passes its own check without it.
+  `matches_runtime` profile only passes its own check without it.
 - If the handle's summation-order default changes for the arch, the record's `uniformSummationOrder`
   (a test holds the reference records to the handle's rule).
 - Nothing per arch in the tests: the profile and runtime-pick tests (`tests/test_profiles.py`) walk the architectures the scorer names.
@@ -102,7 +104,7 @@ export KINTSUGI_SCORER=<path>/origami-score
 export KINTSUGI_OPERAND_BUDGET_BYTES=<bytes of device memory the operands may use>
 export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data>
 <hide the device node> strace -f -y -e trace=%file,%process,chdir,fchdir -o TRACE \
-    python3 -P -m kintsugi.mcp --work-dir FRESH_DIR/work --library-free --wait 50
+    python3 -P -m kintsugi.mcp --work-dir FRESH_DIR/work --no-existing-logic --wait 50
 ```
 
 - Hide the device node with a `/dev/null` bind mount in a user and mount namespace: `/dev/dxg` on WSL,
@@ -127,17 +129,17 @@ The exchange is newline-delimited JSON-RPC:
 → {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"client","version":"1"}}}
 → {"jsonrpc":"2.0","method":"notifications/initialized"}
 → {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"kintsugi_capabilities","arguments":{"arch":"ARCH"}}}
-   check: library_free == true, modes.library.available == true,
-          modes.library.zero_shot_native["ARCH"].available == true (its runtime_profile.status
-          is "reported", "nominal" or "unknown"; the acceptance check always needs a passing
-          kernel match, and only "reported" passes its device_profile check without one)
+   check: no_existing_logic == true, modes.library.available == true,
+          modes.library.origami_ranking["ARCH"].available == true (its device_profile.status
+          is "matches_runtime", "nominal" or "unknown"; the acceptance check always needs a passing
+          kernel match, and only "matches_runtime" passes its device_profile check without one)
 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kintsugi_parse_request","arguments":{"description":"<the request, with ARCH>"}}}
    check: ready == true, source == "zero-shot", data_types, coverage.passes, effective_request
 → {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"kintsugi_build_library","arguments":{"description":"<the same text>","wait_seconds":30},"_meta":{"progressToken":"build"}}}
    → {"job_id":"<JOB>","state":"running",...}
 → {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"kintsugi_job","arguments":{"job_id":"<JOB>","wait_seconds":600}}}
    repeat while state is running; save the final reply as build-result.json
-→ {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"kintsugi_type_coverage","arguments":{"job_id":"<JOB>"}}}
+→ {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"kintsugi_problem_type_support","arguments":{"job_id":"<JOB>"}}}
 → {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"kintsugi_freeze_check","arguments":{"job_id":"<JOB>"}}}
    then close stdin: the server stops and closes its audit, which completes TRACE
 ```
@@ -158,20 +160,107 @@ The exchange is newline-delimited JSON-RPC:
 
   ```
   kintsugi/scripts/mcp_client.py --out DIR --request-file REQUEST.txt \
-      --then kintsugi_type_coverage --then kintsugi_freeze_check \
+      --then kintsugi_problem_type_support --then kintsugi_freeze_check \
       -- kintsugi/scripts/mcp-server.sh --trace DIR/trace --hide-device NODE --work-dir DIR/work
   ```
 
   Before it builds, it checks that the server offers each tool, that each planned call fits the schema
   the tool advertises (argument names, required arguments, number bounds), that
   `modes.library.available` is true, and that the parse is `ready` with mode `library`. The other
-  checks above stay manual, on `capabilities.json` and `parsed-request.json`: `library_free`,
-  `zero_shot_native` for the architecture and its `runtime_profile`, `source`, `data_types`,
+  checks above stay manual, on `capabilities.json` and `parsed-request.json`: `no_existing_logic`,
+  `origami_ranking` for the architecture and its `device_profile`, `source`, `data_types`,
   `coverage.passes` and `effective_request`. It stops at a question (`needs_input`, or a parse that is
-  not `ready`), prints the verdict line and exits 0 only when the job state is `succeeded` and every
+  not `ready`), prints the job's support table (what was built per data type and transpose) and then
+  the verdict line, and exits 0 only when the job state is `succeeded` and every
   `--then` tool answered. A `--then` tool gets this session's job ID, which its arguments cannot
   replace, and the JSON object after `=` (`@FILE` reads it from a file); a second call of the same
   tool is saved as `<tool>-2.json`.
+
+---
+
+## Steps 4 and 5 on several hosts
+
+Steps 4 and 5 build on one host. The driver's command line builds the same job on any number of
+hosts ([design §3.12][d-3.12]): each host builds one share of the libraries, sharing nothing with
+the others while it builds, and one command merges the shares into the job.
+
+Every host needs the same checkout and Python environment at the same path, the same ROCm
+installation (compiler, HIP version and the libraries they load), the CPU-only variables of step
+4, and the same value of every variable Kintsugi and the generator read: every `KINTSUGI_*`
+variable except `KINTSUGI_CPU_BUDGET`, `KINTSUGI_WORKER_MEMORY_MB`, `KINTSUGI_COVERAGE_CACHE`,
+`KINTSUGI_MX_WORKERS` and `KINTSUGI_CACHE_DIR`, and the generator's own (`Tensile_*`, `TENSILE_*`,
+`ROCM_VERSION`, `ROCM_PATH`, `HIP_PATH` and the others the design lists). Hosts that build one job
+share nothing: a share and the merge do not use `KINTSUGI_COVERAGE_CACHE` while they build, say so
+in one line, and refuse a cache directory inside `<out_dir>` or `<out_dir>.shares`. Unset a
+compiler launcher (`Tensile_ASM_COMPILER_LAUNCHER`, `Tensile_CXX_COMPILER_LAUNCHER`) and the
+generator's debug switches (`ENABLE_DEBUG_STINKYTOFU_ASM`, `ENABLE_DEBUG_STINKYTOFU_LOGICAL`): a
+share and the merge refuse to start with one set.
+`<out_dir>` must not exist, must not lie inside the Kintsugi package, the generator or the rocisa
+module, and every host must see it under one resolved path (its parent directory at the same path,
+with no symbolic link that hosts resolve differently): the records carry that path and the plan's
+digest covers it. A share built where it resolves to another path is not merged; the merge says
+`build again share K (<its directory>: it was built for the job '<that path>': every host must
+resolve the job to one path, and this one resolves it to <path>)`. Keep the path short: a share
+stages its libraries below `<out_dir>.shares/K-of-N/<16 hex digits>/tree/<name of out_dir>` and
+refuses to start if that path with 1024 more bytes is longer than a path may be on the host.
+
+```sh
+# Share K of N, on any host, in any order. Each writes <out_dir>.shares/K-of-N/<a new directory>.
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --share K/N
+
+# As a Slurm array of N tasks: sbatch -a 1-N share.sh, where share.sh runs
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> \
+    --share "$SLURM_ARRAY_TASK_ID/$SLURM_ARRAY_TASK_COUNT"
+
+# Or as a plain loop over machines reached with ssh (set the same environment there):
+#   for K in 1 2 3; do ssh "host$K" "cd <checkout> && <the share command with $K/3>" & done; wait
+
+# Then, once, on any host that can read <out_dir>.shares:
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-shares N
+```
+
+- Give every share and the merge the same request options (the type, variant, pin and attach
+  options): a share built from another plan is not merged. The worker and helper counts are each
+  host's own.
+- A share is a build of its own and takes the CPUs a build takes. Shares that run at once on one
+  host each need their part of it: give each its own worker count (`--workers`), a Slurm allocation
+  or `KINTSUGI_CPU_BUDGET`. Each bounds the libraries and the probes of discovery of a share and of
+  the merge.
+- A share prints `SHARE K/N: ... outcome sha256 ...` and exits with 0 when it is complete, every
+  library of it was built and the file-read audit of its session holds no refused read, with 1 when it is
+  complete but a library failed or its session refused a read, with 2 when it refused to start or
+  to write its outcome (the reason is printed; an attempt whose outcome was refused is dead), and
+  leaves no `outcome.json` when it was stopped: then run that share again. Nothing of an attempt
+  without an outcome is read, and its directory can be removed. A command that was killed alone
+  leaves the processes it started running, as any build does: end them on that host before the
+  share is run again there. What they still write goes into the dead attempt.
+- A complete share is taken as it is, failed libraries included, as a build on one host keeps
+  them. To replace one, remove its directory (the share names it) and run that share again: of
+  several complete attempts the merge takes the first by directory name that it can take.
+- The merge names the shares that are missing or cannot be taken, with the reason, and creates
+  nothing until every share is whole: build those again and merge again. It refuses an `<out_dir>`
+  that exists. A merge is finished when its command printed the verdict line (`CHECKS PASSED`,
+  `CHECKS FAILED` or `FAILED: N libraries in <out_dir> ...`) and exited. If it failed or was stopped
+  before that and left an `<out_dir>`, remove it (make it writable first if it was frozen) and merge
+  again, whatever it holds: a frozen job whose command did not end may lack the file-read audit of its session. A
+  merge changes nothing in the shares.
+- Only a directory `<out_dir>.shares/K-of-N/<16 hex digits>` with an `outcome.json` is an attempt
+  of a share. A copy under another name, a link, or a directory without an outcome is not read; the
+  merge says so. Do not copy or rename attempts: build the share again.
+- The merge checks every file of every share against the share's outcome and against its own
+  plan, and reads the file-read audit of each share's session itself. What it cannot know is whether a whole
+  attempt was replaced by another consistent one: the `outcome sha256` each share printed is in
+  the job's `shards` section (`outcome_sha256`) to compare.
+- Each share runs discovery, and so does the merge, without a coverage cache: N shares pay for
+  the probes N times, in parallel, and the merge once more. The job's audits name the job's own
+  paths, as those of a job built on one host do.
+- `--mixed-cpus` on the merge takes shares built on another CPU model. The job records it; compare
+  such a job with one built on a single CPU model before relying on it.
+- The job is checked with steps 6 and 7 like any other, except for the trace review: `attest`
+  refuses a job made from shares, since one trace cannot cover the processes that built them.
+  The external audit, and so an acceptance check that passes with it (step 11), is not available for such a job
+  yet, and it is not proven that a registered dataset was withheld from its build. The file-read audit of each share's own session is in its
+  directory, and the job's `shards` section holds its sha256.
 
 ---
 
@@ -182,7 +271,7 @@ Four records exist and are different things:
 | File | Written by | Content |
 |---|---|---|
 | `<job dir>/job.json` (under `--work-dir`; also the default `out_dir`) | the server's job manager | job state, error and the driver result |
-| `<out_dir>/zero-shot-job.json` | `driver.build_all` | scope, outcome, coverage, per-library rows, audit counts |
+| `<out_dir>/zero-shot-job.json` | `driver.build_all` | scope, outcome, coverage, per-library rows, audit counts, the support table (`support_matrix`) |
 | `<out_dir>/<type>/record_<layout>.json` | each worker | the synthesis record and selection check of one library |
 | `build-result.json` | the client | the final `kintsugi_job` answer |
 
@@ -200,6 +289,12 @@ Then:
   are checked by the build (a bad one withdraws every library) and again by the freeze; the server
   audit `library-free-audit.json` closes with the session, and each job records its violation count.
   That audit and that count include the processes a discovery probed in.
+- In the build's session, `kintsugi_strace_review` makes the same review of the trace as far as it
+  is written then (a trace file under an evaluation root of the server). The review needs the
+  job's server, its job record and its workers to their exit: it is refused until the trace
+  holds them, and a line that is cut off makes it `inconclusive`. A clean review lets the
+  `external_audit` check of `kintsugi_acceptance_check` pass in that session. The review above,
+  after the server has exited, covers the whole trace and replaces that record.
 - If the coverage check fails, the job is frozen with a verdict of checks failed, or the job is rebuilt.
 
 ---
@@ -366,5 +461,6 @@ space CLI (`python -m tensilelite.Kintsugi.space …`) and `KINTSUGI_UPDATE_GOLD
 [d-1.1]: KINTSUGI_ZERO_SHOT.md#11-goal
 [d-1.4]: KINTSUGI_ZERO_SHOT.md#14-what-built-does-and-does-not-mean
 [d-3.11]: KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze
+[d-3.12]: KINTSUGI_ZERO_SHOT.md#312-a-job-built-as-shares-sharespy
 [d-3.5]: KINTSUGI_ZERO_SHOT.md#35-scoring-origami-roofline-and-runtime-dispatch
 [d-7]: KINTSUGI_ZERO_SHOT.md#7-the-default-evaluation-methodology

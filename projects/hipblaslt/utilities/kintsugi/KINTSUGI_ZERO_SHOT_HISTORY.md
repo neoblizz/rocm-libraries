@@ -93,7 +93,7 @@ from run 7's (finding C1, partly fixed).
 
 Before the checks moved into code (runs 6 to 8) the state `succeeded` did not mean success, and the
 client had to read the outcome, scope, coverage, audits and selection checks itself. The run 8 client
-also predates the job's coverage check and did not call `kintsugi_type_coverage`.
+also predates the job's coverage check and did not call `kintsugi_problem_type_support`.
 
 ### 2.2 Independent review findings (run 6/7) and resolutions
 
@@ -412,20 +412,20 @@ baselines.
 ## 4. Moves into the MCP or code: status
 
 1. **Job verdicts:** done (`driver.verdict`, `driver.final_verdict`, job state `checks_failed`).
-   `eligible_for_promotion` is not set by synthesis; `kintsugi_promotion_check` answers it.
+   `eligible_for_promotion` is not set by synthesis; `kintsugi_acceptance_check` answers it.
 2. **Reject what the build ignores, echo the effective request:** done (N3), including durations, caps
    and batch counts in any wording, and the effective request sealed in the frozen record.
-3. **Scorer check:** done (`zero_shot_native`, `runtime_profile`). The native `runtime_profile_source`
-   reports the record, its kind and the Origami factory; only a `properties` record reads `reported`,
-   so a nominal profile passes the acceptance check's `runtime_profile` check only with a passing
+3. **Scorer check:** done (`origami_ranking`, `device_profile`). The native `runtime_profile_source`
+   reports the record, its kind and the Origami factory; only a `properties` record reads `matches_runtime`,
+   so a nominal profile passes the acceptance check's `device_profile` check only with a passing
    replay of the kernel selection. Every acceptance check needs that replay to pass (the `kernel_match` check).
 4. **Freeze record and check:** done (automatic freeze, `kintsugi_freeze_check`). A job whose build checks failed is
    frozen with its verdict; the evaluation plan then needs its reasons acknowledged.
-5. **Limits as fixed defaults in the record:** done (`provenance.certificate_targets`).
+5. **Limits as fixed defaults in the record:** done (`provenance.limits`).
 6. **External audit:** the session record and the strace review CLI are done, with the review bound to
    the job's processes; a sandbox or mount-namespace mask is deferred (environment-dependent; it would
    cover only the named roots).
-7. **`kintsugi_challenge_sizes`:** done. Recording the worst-case samples so that they can be excluded
+7. **`kintsugi_evaluation_sizes`:** done. Recording the worst-case samples so that they can be excluded
    too is left to the shape-domain work.
 8. **GPU evaluation after the build:** plan, receipt, stored result sets and re-derived results done, CPU only. The
    GPU run itself stays outside. The default methodology, its overrides and its record in the plan

@@ -20,6 +20,7 @@ from .test_methodology import _planned as _planned_with_the_default
 EARLIER_CRITERIA = {"schema": "kintsugi.promotion-bar/1", "criteria": {"min_speedup": 1.0}}
 EARLIER_DEFAULT = 4  # the version of the shipped default before the renames
 EARLIER_STATUS = {"checks_passed": "complete", "checks_failed": "incomplete"}
+EARLIER_SAMPLE = "residual-hole"  # the sample of the known failing sizes in a plan of then
 
 
 @pytest.fixture(autouse=True)
@@ -45,6 +46,9 @@ def _earlier_plan(plan):
         criteria = {"sha256": evaluation._canonical(document), "document": document}
     found["gates"] = criteria
     found["challenge_sha256"] = found.pop("evaluation_sizes_sha256")
+    for entry in found["steps"]["timing"]:
+        if entry["sample"] == evaluation.challenge_module.KNOWN_FAILING:
+            entry["sample"] = EARLIER_SAMPLE
     if found.get("dataset"):
         found["dataset"]["isolation"] = found["dataset"].pop("withheld_from_build")
     for library in found["conditions"].get("libraries", ()):
@@ -125,7 +129,12 @@ def test_a_plan_issued_under_earlier_names_reads_as_the_plan_derived_now(tmp_pat
     today, _ = evaluation.check_plan(out, check)
     assert today["label"] == "acceptance" and today["diagnostic_reasons"] == []
     earlier = _earlier_plan(json.loads((out / "evaluation/plan.json").read_text()))
-    assert names.earlier("plan", earlier) and not names.earlier("plan", today)
+    assert names.written_earlier("plan", earlier) and not names.written_earlier("plan", today)
+    # The fixture is a plan as it was before every renaming: the known failing sizes under
+    # their earlier sample name, and the criteria under their earlier schema id.
+    samples = {entry["sample"] for entry in earlier["steps"]["timing"]}
+    assert EARLIER_SAMPLE in samples and evaluation.challenge_module.KNOWN_FAILING not in samples
+    assert earlier["gates"]["document"]["schema"] == EARLIER_CRITERIA["schema"]
     digest = _reissue(out, earlier)
     assert digest != plan["plan_sha256"]
     found, sha256 = evaluation.check_plan(out, check, digest)
@@ -204,6 +213,13 @@ def test_an_earlier_plan_is_held_to_everything_but_its_sentences(tmp_path, monke
         lambda p: p.update(flags_detail="edited"),
         lambda p: p.update(gates=p.pop("acceptance_criteria")),
         lambda p: p.update(challenge_sha256=p.pop("evaluation_sizes_sha256")),
+        # the sample of the known failing sizes under its earlier name (no tree wrote it in a
+        # plan of today's schema: the sample was renamed before the schema)
+        lambda p: [
+            entry.update(sample="residual-hole")
+            for entry in p["steps"]["timing"]
+            if entry["sample"] == evaluation.challenge_module.KNOWN_FAILING
+        ],
     ],
 )
 def test_a_plan_of_todays_schema_is_compared_whole(tmp_path, monkeypatch, edit):
@@ -212,7 +228,7 @@ def test_a_plan_of_todays_schema_is_compared_whole(tmp_path, monkeypatch, edit):
     check = evaluation._verified(out)[1]
     document = json.loads((out / "evaluation/plan.json").read_text())
     edit(document)
-    assert not names.earlier("plan", document)
+    assert not names.written_earlier("plan", document)
     _reissue(out, document)
     with pytest.raises(evaluation.EvaluationError, match="changed after it was issued"):
         evaluation.check_plan(out, check)
@@ -380,7 +396,9 @@ def test_the_summary_of_an_earlier_result_set_is_compared_without_its_sentences(
     summary = out / "evaluation/results.json"
     derived = evaluation.review(out)
     earlier = _earlier_summary(derived)
-    assert names.earlier("results", earlier) and not names.earlier("results", derived)
+    assert names.written_earlier("results", earlier) and not names.written_earlier(
+        "results", derived
+    )
     assert earlier != derived and evaluation.same_summary(out, earlier, derived)
     _rewrite(summary, earlier)
     assert acceptance.check(out, receipt)["passes"]

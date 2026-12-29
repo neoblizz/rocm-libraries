@@ -289,7 +289,7 @@ def test_a_timing_command_that_renders_two_cases_alike_is_refused(tmp_path, monk
     # a second hole the last round left, at the size of the first in a batch of two: without
     # the batch count the two cases are one command
     rounds = fakes.shape_record("some-arch")["rounds"]
-    rounds[-1]["worst_holes"].append(dict(fakes.HOLE, batch=2))
+    rounds[-1]["worst_sizes"].append(dict(fakes.HOLE, batch=2))
     command = TIMING.replace(" --batch_count {batch}", "")
     hole = f"{LABEL}:NN:{fakes.HOLE['m']}x{fakes.HOLE['n']}x{fakes.HOLE['k']}"
     refusal = f"the timing command does not tell {hole}x1 from {hole}x2: it must select each one"

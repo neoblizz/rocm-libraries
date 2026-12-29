@@ -220,7 +220,7 @@ BENCH_UNUSED = {
     "c_type": "a problem type names the A, B and D types and the compute type, not a C type",
     "scale_type": "no ProblemType field holds the type of the alpha and beta scalars",
     "batch_mode": "it is a number. State StridedBatched as true or false",
-    "bias_type": "the bias type is the always_on post_selection pattern BiasDataTypeList",
+    "bias_type": "the bias type is the required_settings epilogue feature BiasDataTypeList",
     "device_scalar_alpha": "no request field states it. Give UseScaleAlphaVec as 5, 6 or 7",
     **dict.fromkeys(
         ("amaxScaleA", "amaxScaleB"),

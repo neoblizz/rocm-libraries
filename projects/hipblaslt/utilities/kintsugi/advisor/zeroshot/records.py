@@ -183,7 +183,7 @@ def result_sets(root):
         except (OSError, ValueError, RecursionError) as error:
             detail = f"{type(error).__name__}: {error}"[:200]
             raise ValueError(f"{path.name} is unreadable: {detail}") from None
-        earlier = names.earlier("result_set", document)
+        earlier = names.written_earlier("result_set", document)
         if earlier:
             document = names.current("result_set", document)
         if path.name != f"{number:04d}.json" or not _well_formed(document, number):

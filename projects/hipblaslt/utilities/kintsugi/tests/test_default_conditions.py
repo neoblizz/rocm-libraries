@@ -620,13 +620,13 @@ def test_a_call_that_states_no_padding_leaves_the_condition_to_the_base_cases(
 @pytest.mark.generator
 def test_without_a_batched_size_the_default_asks_for_no_strided_case(tmp_path, monkeypatch):
     drawn = evaluation.challenge_module.draw
-    hole = evaluation.challenge_module.HOLE
+    hole = evaluation.challenge_module.KNOWN_FAILING
 
     def unbatched(*args, **kwargs):  # every size has batch 1
         found = drawn(*args, **kwargs)
         return dict(found, sizes=[size for size in found["sizes"] if size.get("batch", 1) == 1])
 
-    def holes(*args, **kwargs):  # the batched sizes are residual holes: no fresh size has one
+    def holes(*args, **kwargs):  # every batched size is a known failing one, none is fresh
         found = drawn(*args, **kwargs)
         sizes = [
             dict(size, sample=hole) if size.get("batch", 1) > 1 else size for size in found["sizes"]

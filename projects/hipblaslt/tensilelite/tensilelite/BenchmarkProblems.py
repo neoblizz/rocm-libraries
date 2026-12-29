@@ -48,6 +48,7 @@ from .SolutionStructs.Solution import Solution
 from .Common.TypeValidationErrors import ConfigTypeError
 from .SolutionStructs.Validators.MatrixInstruction import matrixInstructionToMIParameters, \
                                                                  validateMIParameters
+from .SolutionStructs.Validators.WorkGroup import rejectUnlistedWorkGroup
 from .SolutionStructs.Naming import RegisterAllocationMerges, getSolutionNameMin, \
     getKernelNameMin
 
@@ -345,6 +346,11 @@ def _build_and_validate_solution(solution, assembler, debugConfig, isaInfoMap, s
                 assembler,
                 isaInfoMap,
             )
+            # A 9-item MatrixInstruction replaced the requested WorkGroup above with the one
+            # its wave group gives, so the registry checked the request only.
+            if solutionObject["Valid"]:
+                rejectUnlistedWorkGroup(solution["WorkGroup"], solutionObject,
+                                        debugConfig.printSolutionRejectionReason)
             if solutionObject["Valid"]:
                 return solutionObject
             if outcome is not None:
@@ -542,7 +548,7 @@ def _poolSolutionStages(poolEntries, assembler, debugConfig, isaInfoMap):
     """Yield the derivation work for one problem type's nonempty list of (file, logic) pairs.
 
     A worker constructs each solution from a copy of its saved state so the parsed
-    logic can be reused. Return successfully constructed solutions in file and entry order.
+    logic can be reused. Return the constructed, valid solutions in file and entry order.
     Duplicate entries remain separate until the kernel builder groups them.
     """
     problemType = ProblemType(poolEntries[0][1]["ProblemType"], debugConfig.printIndexAssignmentInfo)
@@ -557,7 +563,8 @@ def _poolSolutionStages(poolEntries, assembler, debugConfig, isaInfoMap):
                                            debugConfig.printIndexAssignmentInfo, assembler, isaInfoMap, srcFile)
     raw = yield BuildStage(Phase.DERIVE, construct, inputs, batchLimit=32,
                            timingCategory="python_solution_pool_construction")
-    return [s for s in raw if s is not None]
+    # A refused solution is not derived: the helper and kernel builders cannot take it.
+    return [s for s in raw if s is not None and s["Valid"]]
 
 def _parsePoolFile(poolFile):
     """Read a logic file and return (problem type string, file path, parsed logic)."""

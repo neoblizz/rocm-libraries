@@ -145,10 +145,10 @@ EXTERNAL = {"--offload-arch", "--help"}
 # Tools that plan or check the evaluation. The runbook runs their command-line forms after the
 # session: a plan is published once, and a job cannot be looked up once its server has exited.
 AFTER_SESSION = {
-    "kintsugi_challenge_sizes",
+    "kintsugi_evaluation_sizes",
     "kintsugi_evaluation_plan",
     "kintsugi_record_evaluation",
-    "kintsugi_promotion_check",
+    "kintsugi_acceptance_check",
 }
 
 

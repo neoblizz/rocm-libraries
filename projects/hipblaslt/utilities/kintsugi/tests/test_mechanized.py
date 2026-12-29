@@ -54,11 +54,11 @@ def _result(**changes):
         "outcome": "built",
         "libraries": rows,
         "coverage": {"passes": True, "reasons": []},
-        "library_free": {
-            "all_library_free": True,
+        "file_read_audit": {
+            "all_clean": True,
             "session": {"status": "guarded", "violations": 0},
         },
-        "always_on": {"unmet": []},
+        "required_settings": {"unmet": []},
         "provenance": fakes.complete_provenance(),
     }
     for key, value in changes.items():
@@ -72,7 +72,7 @@ def _result(**changes):
 
 
 def _session(all_library_free=True, **session):
-    return {"library_free": {"all_library_free": all_library_free, "session": session}}
+    return {"file_read_audit": {"all_clean": all_library_free, "session": session}}
 
 
 @pytest.mark.parametrize(
@@ -83,7 +83,7 @@ def _session(all_library_free=True, **session):
             "problem-type coverage: gap: b NN",
         ),
         (
-            {"library_free": {"all_library_free": False}},
+            {"file_read_audit": {"all_clean": False}},
             "file-read audit: missing or failed for the build of a library",
         ),
         # A failed worker audit alone, under a clean session audit.
@@ -92,7 +92,7 @@ def _session(all_library_free=True, **session):
             "file-read audit: missing or failed for the build of a library",
         ),
         (
-            {"library_free": {"all_library_free": True}},
+            {"file_read_audit": {"all_clean": True}},
             "file-read audit: the session has none (not recorded)",
         ),
         (
@@ -114,7 +114,10 @@ def _session(all_library_free=True, **session):
         ({"loader_check": "unchecked"}, "loader check a NN: unchecked"),
         ({"outcome": "written_not_loaded"}, "library a NN: written_not_loaded"),
         ({"search": {"seed": 1}}, "search settings a NN"),
-        ({"always_on": {"unmet": [{"type": "a"}]}}, "required settings"),
+        (
+            {"required_settings": {"unmet": [{"type": "a"}]}},
+            "required settings: 1 libraries do not meet them",
+        ),
     ],
 )
 def test_each_failing_input_makes_the_verdict_incomplete(change, words):
@@ -206,7 +209,7 @@ def test_a_forged_verdict_is_recomputed_by_the_job_runner(tmp_path, monkeypatch)
 def test_the_job_runner_needs_the_outcome_the_session_audit_and_the_freeze(tmp_path, monkeypatch):
     # Rows that pass are not enough: no accepted outcome, no session audit, no freeze.
     bare = dict(_result(job_outcome="failed"), source="zero-shot", schema=driver.SCHEMA)
-    bare["library_free"] = {"all_library_free": True}
+    bare["file_read_audit"] = {"all_clean": True}
     job = _run(tmp_path, bare)
     assert job.state == "failed" and "not frozen" in job.error["message"]
     unfrozen = dict(_result(), source="zero-shot", schema=driver.SCHEMA)
@@ -237,7 +240,7 @@ def test_type_coverage_accepts_an_incomplete_job(tmp_path, monkeypatch):
     fakes.install(monkeypatch, labels=("a", "b"), gate_passes=False)
     server = fakes.server(tmp_path)
     job = build(server)
-    gate = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    gate = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     assert gate["kind"] == "gate" and not gate["passes"]
 
 
@@ -254,6 +257,7 @@ def test_type_coverage_accepts_an_incomplete_job(tmp_path, monkeypatch):
         {"description": f"every data type for {ARCH} with relu"},
         {"backend": "roofline"},
         {"basis": "pool"},
+        {"efficiency_reference": "best_kernel"},
         {"hardware": {"compute_units": 32}},
         {"compute_units": 32},
         {"bias": True},
@@ -274,10 +278,12 @@ def test_a_stated_field_the_build_ignores_is_a_question(tmp_path, monkeypatch, a
     result = server.handlers.call("kintsugi_build_library", dict(ALL, **arguments))
     assert result["needs_input"] and not calls
     assert "request" not in result and result["effective_request"]["source"] == "zero-shot"
-    from kintsugi.mcp.tools import TOOL_SCHEMAS
+    from kintsugi.mcp.tools import TOOL_SCHEMAS, current_arguments
 
-    # Every row is a field the parse tool takes too: the parse below is checked for each.
-    assert set(arguments) <= set(TOOL_SCHEMAS["kintsugi_parse_request"]["properties"])
+    # Every row is a field the parse tool takes too (a former name as the current one it is
+    # served under): the parse below is checked for each.
+    taken = set(current_arguments(arguments))
+    assert taken <= set(TOOL_SCHEMAS["kintsugi_parse_request"]["properties"])
     parsed = server.handlers.call("kintsugi_parse_request", dict(ALL, mode="library", **arguments))
     assert not parsed["ready"]
 
@@ -294,13 +300,20 @@ def test_a_layout_is_required_and_no_defaults_are_echoed(tmp_path, monkeypatch):
     effective = parsed["effective_request"]
     assert effective["constraints"]["trans_a"] is False
     assert effective["constraints"]["trans_b"] is False
-    assert effective["certificate_targets"] == driver.search_constants()["targets"]
+    assert effective["limits"] == driver.search_constants()["limits"]
     job = server.handlers.call("kintsugi_build_library", dict(arguments, wait_seconds=60))
     result = job["result"]
     assert result["scope"]["constraints"] == effective["constraints"]
     assert {(r["type"], r["layout"]) for r in result["libraries"]} == {("a", "NN")}
     assert result["effective_request"]["types"] == ["a"]
-    for key in ("request", "target_efficiency", "basis", "time_budget_s", "pool"):
+    for key in (
+        "request",
+        "target_efficiency",
+        "efficiency_reference",
+        "basis",
+        "time_budget_s",
+        "pool",
+    ):
         assert key not in result and key not in result["effective_request"]
     assert not any("600 seconds" in note for note in result["assumptions"])
 
@@ -333,12 +346,12 @@ def test_capabilities_probe_every_modelled_arch_without_a_default(tmp_path, monk
     monkeypatch.setattr(scoring, "architectures", lambda executable=None: list(named))
     server = Server(tmp_path, library_free=True)
     every = server.handlers.call("kintsugi_capabilities", {})["modes"]["library"]
-    assert sorted(every["zero_shot_native"]) == sorted(named) == sorted(seen)
+    assert sorted(every["origami_ranking"]) == sorted(named) == sorted(seen)
     assert not hasattr(models, "ORIGAMI_HARDWARE")  # no list of architectures in Python
     seen.clear()
     one = server.handlers.call("kintsugi_capabilities", {"arch": "gfx942"})["modes"]["library"]
     assert seen == ["gfx942"] and not one["available"]
-    assert one["zero_shot_native"]["gfx942"]["runtime_profile"]["status"] == "unknown"
+    assert one["origami_ranking"]["gfx942"]["device_profile"]["status"] == "unknown"
 
 
 def test_an_unavailable_scorer_stops_the_build(tmp_path, monkeypatch):
@@ -365,13 +378,16 @@ def test_a_module_without_the_profile_field_reports_unknown():
             return "exact"
 
     assert scoring.runtime_profile(Module(), "gfxX")["status"] == "unknown"
-    assert scoring.runtime_profile(Reporting(), "gfxX") == {"status": "reported", "source": "exact"}
+    assert scoring.runtime_profile(Reporting(), "gfxX") == {
+        "status": "matches_runtime",
+        "source": "exact",
+    }
 
 
 # --- 4. provenance ---------------------------------------------------------------------------
 
 
-def test_the_job_records_complete_provenance_with_fixed_targets(tmp_path, monkeypatch):
+def test_the_job_records_complete_provenance_with_fixed_limits(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import coverage
 
     fakes.install(monkeypatch)
@@ -380,11 +396,11 @@ def test_the_job_records_complete_provenance_with_fixed_targets(tmp_path, monkey
     monkeypatch.setattr(coverage, "fp8_encodings", lambda arch: {"OCP"})
     job = build(Server(tmp_path, library_free=True))
     record = job["result"]["provenance"]
-    for key in ("git", "sources", "scorer", "toolchain", "search", "always_on", "server"):
+    for key in ("git", "sources", "scorer", "toolchain", "search", "required_settings", "server"):
         assert key in record, key
-    targets = dict(record["certificate_targets"])
-    assert targets.pop("overridable") is False
-    assert targets == driver.search_constants()["targets"]
+    limits = dict(record["limits"])
+    assert limits.pop("overridable") is False
+    assert limits == driver.search_constants()["limits"]
     assert record["search"]["seed"] == driver.search_constants()["seed"]
     assert record["toolchain"] == {"status": "ok", "sha256": "4" * 64, "fp8_encodings": ["OCP"]}
     assert record["sources"]["status"] == "ok"
@@ -575,7 +591,7 @@ def test_the_freeze_needs_every_worker_record_and_audit(tmp_path, monkeypatch, m
         if layout == "TT" and missing == "record":
             (Path(record["logic_file"]).parent / "record_TT.json").unlink()
         elif layout == "TT":
-            Path(record["library_free_audit"]["file"]).write_text('{"library_free": false}')
+            Path(record["file_read_audit"]["file"]).write_text('{"clean": false}')
 
     reason = _refused_freeze(tmp_path, monkeypatch, remove)
     assert "a TT" in reason and ("unreadable record" in reason or "audit is not clean" in reason)
@@ -598,13 +614,13 @@ def test_an_incomplete_job_is_frozen_with_its_verdict(tmp_path, monkeypatch):
     assert json.loads((out / "freeze.json").read_text())["verdict"]["status"] == "checks_failed"
 
 
-def test_python_callers_cannot_change_the_targets_and_the_record_holds_what_ran(
+def test_python_callers_cannot_change_the_limits_and_the_record_holds_what_ran(
     tmp_path, monkeypatch
 ):
     from kintsugi.advisor.zeroshot import challenge
 
     fakes.install(monkeypatch)
-    for options in ({"targets": {"worst": 1}}, {"taken_uids": [1]}, {"seed": "x"}):
+    for options in ({"limits": {"worst_loss": 1}}, {"taken_uids": [1]}, {"seed": "x"}):
         with pytest.raises(ValueError, match="cannot be set|must be"):
             driver.build_all(ARCH, tmp_path / "refused", options=options)
     result = driver.build_all(
@@ -616,12 +632,12 @@ def test_python_callers_cannot_change_the_targets_and_the_record_holds_what_ran(
     assert result["verdict"]["status"] == "checks_passed", result["verdict"]
     assert result["provenance"]["search"]["seed"] == 123
     assert all(row["search"]["seed"] == 123 for row in result["libraries"])
-    assert result["provenance"]["certificate_targets"]["worst"] == 0.05
+    assert result["provenance"]["limits"]["worst_loss"] == 0.05
     # The challenge set excludes the sizes the workers recorded, whatever seed drew them.
     drawn = challenge.draw(tmp_path / "seeded", draws=8, per_stratum=1)
     fresh = {challenge.shape_module.key(s) for s in drawn["sizes"] if s["sample"] == "fresh"}
     assert fresh and not fresh & _recorded_sizes(tmp_path / "seeded")
-    # No sample, residual holes included, is a size of the splits or one fed back.
+    # No sample, the known failing sizes included, is a size of the splits or one fed back.
     every = {challenge.shape_module.key(s) for s in drawn["sizes"]}
     assert fresh < every and not every & _split_and_feedback_sizes(tmp_path / "seeded")
     # A worker that ran other settings than the record's makes the job incomplete.
@@ -639,7 +655,7 @@ def test_provenance_needs_its_values_not_only_a_status():
         assert provenance.missing(dict(complete, **{key: {"status": "ok"}})) == [
             f"provenance {key}: recorded without its values"
         ]
-    assert provenance.missing(dict(complete, certificate_targets={"overridable": False}))
+    assert provenance.missing(dict(complete, limits={"overridable": False}))
     assert provenance.missing(dict(complete, search={}))
 
 
@@ -653,7 +669,7 @@ def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incompl
 
     fakes.install(monkeypatch)
     job = build(Server(tmp_path, library_free=True))
-    session = job["result"]["library_free"]["session"]
+    session = job["result"]["file_read_audit"]["session"]
     assert session["status"] == "no session guard" and "device_masks" in session
     assert session["external_trace"]["status"] in ("pending", "not traced")
     assert job["state"] == "checks_failed"
@@ -664,17 +680,17 @@ def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incompl
     idle = Server(tmp_path, library_free=True)
     idle.session_guard = guard.LibraryFree()  # a guard that is not the one checking the process
     job = build(idle)
-    assert job["result"]["library_free"]["session"]["status"] == "session guard not active"
+    assert job["result"]["file_read_audit"]["session"]["status"] == "session guard not active"
     assert job["state"] == "checks_failed"
     server = fakes.server(tmp_path)
     job = build(server)
-    session = job["result"]["library_free"]["session"]
+    session = job["result"]["file_read_audit"]["session"]
     assert session["status"] == "guarded" and session["violations"] == 0
     assert session["pid"] == os.getpid() and str(tmp_path) in session["allowed_roots"]
     assert str(tmp_path / "denied") in session["deny_roots"] and job["state"] == "succeeded"
     session_guard.violations.append({"path": "x"})
     job = build(server)
-    session = job["result"]["library_free"]["session"]
+    session = job["result"]["file_read_audit"]["session"]
     assert session["status"] == "guarded" and session["violations"] == 1
     assert str(tmp_path / "denied") in session["deny_roots"]
     assert job["state"] == "checks_failed"
@@ -686,7 +702,7 @@ def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incompl
     # trace is pending its review.
     tracer = {"status": "ok", "traced": True, "pid": 99, "comm": "strace"}
     monkeypatch.setattr(attest, "tracer", lambda _path=None: tracer)
-    session = build(server)["result"]["library_free"]["session"]
+    session = build(server)["result"]["file_read_audit"]["session"]
     assert session["tracer"] == tracer and session["external_trace"]["status"] == "pending"
 
 
@@ -708,11 +724,15 @@ def test_a_library_free_server_needs_every_device_mask(monkeypatch):
 
     for mask in ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"):
         monkeypatch.setenv(mask, "-1")
-    assert server_module.arguments(["--library-free"]).require_masks is True
+    assert server_module.arguments(["--no-existing-logic"]).require_masks is True
+    assert server_module.arguments(["--library-free"]).require_masks is True  # the former name
     monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "0")
     with pytest.raises(SystemExit):
+        server_module.arguments(["--no-existing-logic"])
+    with pytest.raises(SystemExit):
         server_module.arguments(["--library-free"])
-    assert server_module.arguments(["--library-free", "--no-require-masks"]).require_masks is False
+    relaxed = server_module.arguments(["--no-existing-logic", "--no-require-masks"])
+    assert relaxed.require_masks is False
     assert server_module.arguments([]).require_masks is False
 
 
@@ -736,7 +756,7 @@ def _split_and_feedback_sizes(out):
     assert records
     for record in records:
         splits = record["sizes"]["splits"]
-        assert set(splits) == {"train", "heldout", "validation", "final_test"}
+        assert set(splits) == {"train", "unseen", "routing", "final_test"}
         found.update(tuple(size) for rows in splits.values() for size in rows)
         found.update(shapes.key(s) for step in record["rounds"] for s in step["feedback_sizes"])
     return found
@@ -744,7 +764,9 @@ def _split_and_feedback_sizes(out):
 
 def _challenge(server, job, **arguments):
     arguments = dict({"draws": 8, "per_stratum": 1}, **arguments)
-    return server.handlers.call("kintsugi_challenge_sizes", dict(job_id=job["job_id"], **arguments))
+    return server.handlers.call(
+        "kintsugi_evaluation_sizes", dict(job_id=job["job_id"], **arguments)
+    )
 
 
 def test_challenge_sizes_are_sealed_by_the_freeze(tmp_path, monkeypatch):
@@ -763,7 +785,7 @@ def test_challenge_sizes_are_sealed_by_the_freeze(tmp_path, monkeypatch):
     sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
     fresh = [s for s in sizes if s["sample"] == "fresh"]
     assert not _recorded_sizes(out) & {shapes.key(s) for s in fresh}
-    # No sample, residual holes included, is a size of the splits or one fed back.
+    # No sample, the known failing sizes included, is a size of the splits or one fed back.
     assert len(fresh) < len(sizes)
     assert not _split_and_feedback_sizes(out) & {shapes.key(s) for s in sizes}
     assert sum(sum(pair.values()) for pair in manifest["pairs"].values()) == len(sizes)
@@ -789,10 +811,11 @@ def test_the_exclusion_uses_the_recorded_splits_and_feedback(tmp_path, monkeypat
     samples = {}
     for size in sizes:
         samples.setdefault(shapes.key(size), set()).add(size["sample"])
-    # The hole the last round fed back is training data: neither a draw nor a residual hole.
-    assert fed in recorded and fed not in samples and samples[hole] == {"residual-hole"}
+    # The hole the last round fed back is training data: neither a draw nor a known failing
+    # size.
+    assert fed in recorded and fed not in samples and samples[hole] == {"known_failing"}
     assert not recorded & {key for key, found in samples.items() if "fresh" in found}
-    assert manifest["samples"] == {"fresh": len(sizes) - 4, "residual-hole": 4}
+    assert manifest["samples"] == {"fresh": len(sizes) - 4, "known_failing": 4}
     assert all(pair["fresh"] > 0 for pair in manifest["pairs"].values())
 
 
@@ -805,7 +828,7 @@ def test_caps_that_empty_a_library_refuse_the_draw_and_zero_strata_is_kept(tmp_p
     drawn = _challenge(server, job, per_stratum=0)
     assert drawn["manifest"]["parameters"]["per_stratum"] == 0
     sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
-    assert {s["stratum"] for s in sizes} == {"challenge", "hole"}
+    assert {s["stratum"] for s in sizes} == {"challenge", "known_failing"}
 
 
 def test_two_draws_at_once_publish_one_set(tmp_path, monkeypatch):
@@ -984,7 +1007,7 @@ def test_attest_refuses_a_job_that_was_not_traced(tmp_path, monkeypatch, capsys)
     from kintsugi.advisor.zeroshot import attest
 
     _, job, out = _traced_job(tmp_path, monkeypatch, traced=False)
-    assert job["result"]["library_free"]["session"]["external_trace"]["status"] == "not traced"
+    assert job["result"]["file_read_audit"]["session"]["external_trace"]["status"] == "not traced"
     assert attest.main([_trace(out), "--job", str(out)]) == 2
     assert "did not run under a tracer" in capsys.readouterr().err
     assert attest.load(out, job["result"]["freeze"]["digest"])["status"] == "unavailable"
@@ -1131,7 +1154,7 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     assert all(len(options) == 1 for options in bare.values())
     assert len({next(iter(options)) for options in bare.values()}) == len(bare)
     assert {entry["layout"] for entry in timing} == set(fakes.LAYOUTS)
-    assert {entry["sample"] for entry in timing} == {"fresh", "residual-hole", "condition"}
+    assert {entry["sample"] for entry in timing} == {"fresh", "known_failing", "condition"}
     proof = document["steps"]["library_load_proof"]
     assert proof["command"] == "fakebench load --all"
     assert proof["evidence"] == {
@@ -1290,7 +1313,7 @@ def _job_with_guards(tmp_path, session, workers):
         (tmp_path / "audit" / f"a_{index}.json").write_text(json.dumps(document))
     denied, allowed = session
     record = {"status": "guarded", "deny_roots": denied, "allowed_roots": allowed}
-    return {"library_free": {"session": record}}
+    return {"file_read_audit": {"session": record}}
 
 
 def test_a_dataset_is_isolated_only_if_every_guard_refused_it(tmp_path, monkeypatch):
@@ -1334,10 +1357,10 @@ def test_one_workers_deny_root_does_not_prove_isolation(tmp_path):
     assert (
         found["withheld_from_build"] == "unproven" and "the session was allowed" in found["detail"]
     )
-    job["library_free"]["session"]["deny_roots"] = [str(sibling)]
+    job["file_read_audit"]["session"]["deny_roots"] = [str(sibling)]
     found = evaluation.register_dataset(sibling / "suite.csv", tmp_path, job)
     assert found["withheld_from_build"] == "unproven" and "worker of a_1.json" in found["detail"]
-    job["library_free"]["session"]["status"] = "no session guard"
+    job["file_read_audit"]["session"]["status"] = "no session guard"
     found = evaluation.register_dataset(sibling / "suite.csv", tmp_path, job)
     assert found["detail"] == "the job records no session guard"
 
@@ -1348,7 +1371,9 @@ def test_the_server_never_reads_a_dataset_it_is_denied_or_one_outside_its_roots(
     server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
     _challenge(server, job)
     denied = tmp_path / "denied" / "suite.csv"  # the session cannot even create it
-    with pytest.raises(InvalidArguments, match="denied to this library-free server"):
+    with pytest.raises(
+        InvalidArguments, match="denied to this server, which reads no existing logic"
+    ):
         _plan_call(server, job, dataset=str(denied))
     assert session_guard.violations == []  # refused without touching it
     outside = tmp_path.parent / f"{tmp_path.name}-outside.csv"
@@ -1932,10 +1957,10 @@ def test_promotion_without_anything_is_not_eligible(tmp_path, monkeypatch):
 
 NEW_TOOLS = (
     "kintsugi_freeze_check",
-    "kintsugi_challenge_sizes",
+    "kintsugi_evaluation_sizes",
     "kintsugi_evaluation_plan",
     "kintsugi_record_evaluation",
-    "kintsugi_promotion_check",
+    "kintsugi_acceptance_check",
 )
 
 
@@ -1948,9 +1973,9 @@ def test_variants_are_returned_only_when_asked(tmp_path, monkeypatch):
     form.update(layouts={"NN": "scoped"}, reasons={"NN": "r"})
     monkeypatch.setattr(coverage, "_VARIANTS", {ARCH: [form]})
     server = fakes.server(tmp_path)
-    plain = server.handlers.call("kintsugi_type_coverage", {"arch": ARCH})
+    plain = server.handlers.call("kintsugi_problem_type_support", {"arch": ARCH})
     assert "variants" not in plain
-    asked = server.handlers.call("kintsugi_type_coverage", {"arch": ARCH, "variants": True})
+    asked = server.handlers.call("kintsugi_problem_type_support", {"arch": ARCH, "variants": True})
     assert asked["variants"]["counts"]["scoped"] == 1
 
 

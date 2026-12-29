@@ -1435,7 +1435,9 @@ def test_a_server_does_not_start_on_a_methodology_file_it_refuses(tmp_path):
     )
     for name in ("KINTSUGI_EVALUATION_OVERRIDES", "KINTSUGI_EVALUATION_METHODOLOGY"):
         environment.pop(name, None)
-    environment["KINTSUGI_LIBRARY_FREE"] = "0"  # not a library-free session, whatever is set
+    # A session that reads the logic tree, whatever is set.
+    environment.pop("KINTSUGI_LIBRARY_FREE", None)  # the variable's former name
+    environment["KINTSUGI_NO_EXISTING_LOGIC"] = "0"
     ping = b'{"jsonrpc": "2.0", "id": 1, "method": "ping"}\n'
 
     def start(*extra):
@@ -1507,13 +1509,13 @@ def test_the_servers_methodology_files_are_read_under_the_sessions_deny_rules(
     for option in ("--evaluation-overrides", "--evaluation-methodology"):
         for path in refused:
             # Parsing the arguments opens nothing: the deny rules do not exist yet.
-            options = _options_of("--library-free", option, path)
+            options = _options_of("--no-existing-logic", option, path)
             with pytest.raises(ValueError, match=f"{option}: the file is denied to this session"):
                 server_module.operator_methodology(options, rules)
     for name in ("KINTSUGI_EVALUATION_OVERRIDES", "KINTSUGI_EVALUATION_METHODOLOGY"):
         monkeypatch.setenv(name, str(tmp_path / "link.json"))
         with pytest.raises(ValueError, match="the file is denied to this session"):
-            server_module.operator_methodology(_options_of("--library-free"), rules)
+            server_module.operator_methodology(_options_of("--no-existing-logic"), rules)
         monkeypatch.delenv(name)
     assert session_guard.accessed == opened  # no denied file was opened
     # A path the operator denies with KINTSUGI_DENY_PATHS, and what the work directory held
@@ -1547,7 +1549,8 @@ def test_a_library_free_server_does_not_start_on_a_denied_methodology_file(tmp_p
         [str(UTILITIES), *filter(None, environment.get("PYTHONPATH", "").split(os.pathsep))]
     )
     environment["KINTSUGI_DENY_PATHS"] = str(denied)
-    command = [sys.executable, "-B", "-m", "kintsugi", "mcp", "--library-free", "--work-dir", work]
+    command = [sys.executable, "-B", "-m", "kintsugi", "mcp", "--no-existing-logic"]
+    command += ["--work-dir", work]
     ping = b'{"jsonrpc": "2.0", "id": 1, "method": "ping"}\n'
     for extra in (
         ["--evaluation-overrides", str(denied / "overrides.json")],
@@ -1588,7 +1591,7 @@ def test_a_library_free_server_does_not_start_on_a_denied_methodology_file(tmp_p
     assert process.returncode == 0, process.stderr.decode()[-400:]
     assert json.loads(process.stdout) == {"jsonrpc": "2.0", "id": 1, "result": {}}
     audit = json.loads((work / "library-free-audit.json").read_text())
-    assert audit["violations"] == [] and audit["library_free"] is True
+    assert audit["violations"] == [] and audit["clean"] is True
     assert audit["events_checked"] >= 1  # the read of the file is one of them
 
 

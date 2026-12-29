@@ -3,15 +3,31 @@
 
 """One CPU budget for everything a zero-shot process runs at once.
 
-A slot is one CPU and one live worker process. A library's worker holds a slot from before it
-is spawned until after it has exited; a build starts a library only when a slot is free, so
-several builds in one server share the CPUs and the memory instead of each sizing a pool of
-its own. The budget changes when work runs, never what it computes: a library's record does
-not depend on the number of slots.
+A slot is one CPU. A library's worker holds a slot from before it is spawned until after it
+has exited; a build starts a library only when a slot is free, so several builds in one
+server share the CPUs and the memory instead of each sizing a pool of its own. The budget
+changes when work runs, never what it computes: a library's record does not depend on the
+number of slots.
 
-Slots nothing waits for can be lent to running calls (``Gate.submit``'s ``most``, switched on
-with ``Gate.lend``): a library's worker reads how many it holds (``lent``) and runs that many
-helper processes. The accounting stays here: a lent slot is a held slot until its call ends.
+A running call can be lent helper processes (``Gate.submit``'s ``most``, switched on with
+``Gate.lend``), and a helper is two things. Its process holds memory from its start to the
+end of its call: the budget lends as many as memory has room for, ``PROCESSES_PER_CPU`` for
+each spare slot at most, counts each until its call ends, and the call's worker reads how
+many it may run (``lent``). It holds a CPU only while it computes: the slots no call holds
+itself are spare, the budget publishes how many there are, and a helper takes one itself
+before it computes and gives it back when it has nothing to compute (``Spare``). So the
+helpers of a library that has work compute on the CPUs another library's helpers leave idle.
+A gate's limit below the budget's CPUs bounds its calls' slots and helper processes together,
+and so the CPUs they use. A limit at the budget's CPUs or above bounds what the budget's own
+slots already do, and leaves the helper processes to memory: a build told to use every CPU
+of its budget is lent as many as a build told nothing.
+
+The processes that compute do not outnumber the slots, with these exceptions. A call that
+starts while helpers compute on the spare slots takes slots from them: the number published
+drops before the call starts, and a helper on a slot that is spare no longer gives it up
+after the call it is computing. A helper process starts (its interpreter and the imports of
+its entry module) and writes its audit at its end without a slot. A build check and an exact
+helper count wider than the budget run as they did.
 
 A call's slots are free when nothing it started still runs: its executor has closed and, if
 the executor can tell (``left``), what its worker left behind is gone. Until then they stay
@@ -97,6 +113,10 @@ WORKER_FILES = 8
 RESERVED_FILES = 128
 # Threads a worker gives each math library and the solver: a slot is one CPU.
 THREADS = 1
+# Worker processes the budget lets run for each CPU slot at most, where memory has room: the
+# helper processes it lends for each spare slot, and with them all its processes for each
+# CPU. A helper computes for part of its library's time only; one that waits keeps its memory.
+PROCESSES_PER_CPU = 2
 # How often a wait for a slot looks at its cancellation flag, in seconds.
 WAIT_POLL_S = 0.5
 # How often the slots a call left quarantined are looked at again, and after how long they
@@ -271,6 +291,16 @@ def cpus(limit=None):
     return detect(limit)["cpus"]
 
 
+def processes(found):
+    """The worker processes memory has room for on the budget ``found`` (``detect``): one for
+    each CPU slot at least, ``PROCESSES_PER_CPU`` at most. One for each slot where no memory
+    limit is known."""
+    slots, memory = found["cpus"], found["limits"]["memory"]
+    if memory is None:
+        return slots
+    return max(slots, min(memory, PROCESSES_PER_CPU * slots))
+
+
 def shares(cpus, count):
     """Slots for each of ``count`` tasks, the task's own process included.
 
@@ -350,11 +380,18 @@ class _BuildChecks:
 
 
 class _Lent:
-    """The slots a budget lends its running calls, one integer per call, in an unnamed file
-    their worker processes inherit (no guard rule can deny it). The budget's process writes
-    a cell, the call's worker reads it."""
+    """The helper processes a budget lends its running calls, one integer per call, in an
+    unnamed file their worker processes inherit (no guard rule can deny it). The budget's
+    process writes a cell, the call's worker reads it.
+
+    The same file holds the budget's spare CPU slots: their number in the cell ``SPARE``,
+    which the budget writes, and a byte for each from ``SLOTS`` on, which a helper process
+    locks while it computes (``Spare``). The kernel frees the byte when its holder exits,
+    however it exits."""
 
     CELL = struct.calcsize("i")
+    SPARE = 1 << 20  # a cell no call has: there are fewer calls than CPUs
+    SLOTS = 1 << 30  # a byte offset past every cell
 
     def __init__(self, inherited=None):
         if inherited is not None:
@@ -379,6 +416,18 @@ class _Lent:
         data = os.pread(self._file.fileno(), self.CELL, cell * self.CELL)
         return struct.unpack("i", data)[0] if len(data) == self.CELL else 0  # never written
 
+    def lock(self, slot):
+        """Lock the byte of spare slot ``slot`` for this process without waiting; whether it
+        did. A process that holds the byte already is told that it did."""
+        try:
+            fcntl.lockf(self._file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB, 1, self.SLOTS + slot)
+        except OSError:
+            return False
+        return True
+
+    def unlock(self, slot):
+        fcntl.lockf(self._file.fileno(), fcntl.LOCK_UN, 1, self.SLOTS + slot)
+
 
 def cells():
     """Integers in an unnamed file for worker processes to write and their parent to read
@@ -400,14 +449,78 @@ def start_worker(build_checks=None, lent=None):
 
 
 def lent():
-    """The slots the budget lends this worker's call now, on top of those it started with:
-    the processes it may run beside its own. 0 in a process no budget started, for a call
-    that takes none (``Gate.submit``) and once the budget is gone."""
+    """The helper processes the budget lends this worker's call now: those it may run beside
+    its own, each computing on a spare slot it takes itself (``spare_slots``). 0 in a process
+    no budget started, for a call that takes none (``Gate.submit``) and once the budget is
+    gone."""
     read = _WORKER["lent"]
     try:
         return max(0, read()) if read is not None else 0
     except (OSError, ValueError):
         return 0
+
+
+class Spare:
+    """One helper process's hold on the budget's spare CPU slots: it takes a slot before it
+    computes and gives it back when it has nothing to compute (``helpers.HelperPool``).
+
+    A slot is a byte of the budget's unnamed file below the number the budget publishes. The
+    helper locks it itself, without waiting. The lock is its own process's: the slot stays
+    taken while the helper computes, whatever becomes of its library's worker, and is free
+    once the helper has ended. A process holds one slot at most and locks through this one
+    descriptor, which it neither duplicates nor closes: closing any descriptor of the file
+    would free its lock.
+    """
+
+    def __init__(self, cells):
+        self._cells, self._held = cells, None
+
+    def __reduce__(self):
+        return Spare, (self._cells,)  # the helper inherits the descriptor, not a slot
+
+    def take(self):
+        """Hold a spare slot; whether this process does now. One it holds is kept while it
+        is below the published number and given back otherwise. Then the lowest free slot
+        below the number is taken, and given back if the number has dropped to it since."""
+        cells = self._cells
+        try:
+            below = cells.read(cells.SPARE)
+            if self._held is not None:
+                if self._held < below:
+                    return True
+                self.give()
+                if self._held is not None:  # not given back, and spare no longer
+                    return False
+            for slot in range(below):
+                if cells.lock(slot):
+                    self._held = slot
+                    if slot < cells.read(cells.SPARE):
+                        return True
+                    break  # the slots below it are taken
+        except (OSError, ValueError):
+            pass
+        self.give()
+        return False
+
+    def give(self):
+        """Give back the slot this process holds, if it holds one. A slot that cannot be
+        given back stays this process's."""
+        if self._held is not None:
+            try:
+                self._cells.unlock(self._held)
+            except (OSError, ValueError):
+                return
+            self._held = None
+
+
+def spare_slots():
+    """What each helper process of this worker's call takes the budget's spare CPU slots
+    with (``Spare``), for ``helpers.HelperPool`` to hand a helper as it starts. None in a
+    process no budget started, for a call that is lent nothing and for a worker told some
+    other way what it is lent: no budget counts the CPUs of its helpers."""
+    # What a gate hands the executor of a call it may lend to: the reader of the call's cell.
+    cells = getattr(getattr(_WORKER["lent"], "func", None), "__self__", None)
+    return Spare(cells) if isinstance(cells, _Lent) else None
 
 
 @contextlib.contextmanager
@@ -431,7 +544,7 @@ class _Claim:
         self.served = 0  # the budget's grant count when this claim last got slots
         self.waiting = collections.deque()  # (slots, start, future, grant)
         self.spare = 0  # free slots a ``slots`` block takes with its first
-        self.lending = False  # whether its running calls may be lent slots (``Gate.lend``)
+        self.lending = False  # whether its running calls may be lent processes (``Gate.lend``)
         self.error = None  # why the request of a ``slots`` block failed, if it did
 
 
@@ -440,7 +553,7 @@ class _Grant:
 
     def __init__(self, claim, slots, most):
         self.claim, self.slots, self.most = claim, slots, most
-        self.lent = 0  # slots lent on top of ``slots``
+        self.lent = 0  # helper processes lent beside ``slots``
         self.cell = None  # where its worker reads ``lent``, while it may be lent any
         self.held = False
         self.taken = False  # the starter has taken its request out of the line: the call is made
@@ -468,7 +581,10 @@ class Budget:
         self._starter = None  # the thread that starts requests, while any waits
         self._lent = None  # what the running calls are lent, for their workers to read
         self._cells = []  # free cells of ``_lent``
-        self._borrowers = []  # grants that may be lent slots, in the order they started
+        self._borrowers = []  # grants that may be lent processes, in the order they started
+        self._processes = None  # worker processes memory has room for (``processes``)
+        self._helpers = 0  # helper processes lent to running calls: memory, never a CPU slot
+        self._told = 0  # the spare slots published in ``_lent``; None once a write failed
         self._quarantined = 0  # slots of ended calls not known to have left nothing running
         self._lost = 0  # those of them that nothing confirmed in time: never given out again
 
@@ -479,6 +595,7 @@ class Budget:
             if self._record is None:
                 found = detect(self._limit)
                 found["build_checks"] = max(1, found["cpus"] // BUILD_CHECK_CPUS)
+                self._processes = processes(found)
                 self._record = found
             return {**self._record, "limits": dict(self._record["limits"])}
 
@@ -500,7 +617,8 @@ class Budget:
     def pool_options(self, lent=None):
         """``ProcessPoolExecutor`` arguments for every pool of this budget's workers: each
         worker limits its threads and takes the budget's build-check slots. ``lent``: what a
-        gate hands the executor of a call it may lend slots, for the worker's ``lent``."""
+        gate hands the executor of a call it may lend helper processes, for the worker's
+        ``lent`` and ``spare_slots``."""
         allowed = self.record["build_checks"]
         with self._lock:
             if self._build_checks is None and fcntl is not None:
@@ -510,7 +628,8 @@ class Budget:
 
     def gate(self, pool, limit=None):
         """Calls behind this budget (``Gate``); ``limit`` is the most slots they may hold
-        (``cap``: None or 0 for no limit of its own)."""
+        (``cap``: None or 0 for no limit of its own). Below the budget's CPUs it bounds the
+        helper processes they are lent as well (``_lend``)."""
         return Gate(self, pool, limit)
 
     @contextlib.contextmanager
@@ -604,15 +723,19 @@ class Budget:
         self._grant()
 
     def _drop(self, grant, quarantined=False):
-        """Under the lock: take every slot of ``grant``, its own and the lent ones, off its
-        claim, once. They are free, or with ``quarantined`` stay charged to the budget.
-        Returns how many and, of a quarantined grant, its cell: the worker may still read
-        it, so no other call gets it meanwhile."""
+        """Under the lock: take the slots of ``grant`` and the helper processes it was lent
+        off its claim, once. The processes are counted no longer; the slots are free, or
+        with ``quarantined`` stay charged to the budget. Returns how many slots and, of a
+        quarantined grant, its cell: the worker may still read it, so no other call gets it
+        meanwhile."""
         if not grant.held:
             return 0, None
         grant.held = False
-        slots, grant.lent = grant.slots + grant.lent, 0
-        grant.claim.held -= slots  # the accounting first: nothing below can undo it
+        slots, lent, grant.lent = grant.slots, grant.lent, 0
+        grant.claim.held -= slots + lent  # the accounting first: nothing below can undo it
+        # Its helper processes end with its worker (``helpers._end_with_owner``), and one
+        # that still computes holds its own spare slot until it has ended.
+        self._helpers -= lent
         if quarantined:
             self._quarantined += slots
         else:
@@ -749,41 +872,78 @@ class Budget:
             self._lend()
 
     def _lend(self):
-        """Under the lock: lend each free slot to the running call that holds the fewest
-        (the earliest started of equals), up to its ``most`` and its gate's limit.
+        """Under the lock: publish the spare slots, then lend each helper process memory has
+        room for to the running call that holds the fewest (the earliest started of equals),
+        up to its ``most`` and its gate's limit.
 
-        Only calls of a gate that lends and has nothing waiting are lent any, and no slot is
-        lent while a request could take it: queued work comes first. A slot is charged before
-        the call's worker is told of it. A lent slot comes back when its call ends, so a
-        request that arrives later waits for a call to end.
+        Only calls of a gate that lends and has nothing waiting are lent any, and none is
+        lent while a request could start: queued work comes first. At most
+        ``PROCESSES_PER_CPU`` are lent for each spare slot, and a call no more than there
+        are spare slots for them to compute on. A process is counted before the call's
+        worker is told of it, and until its call ends: a request that arrives later takes a
+        spare slot at once if memory has room for its worker, else waits for a call to end.
         """
+        self._tell()
         if not self._borrowers or self._ready():
             return
-        while self._used < self._record["cpus"]:
+        cpus = self._record["cpus"]
+        spare = max(0, cpus - self._used)
+        while (
+            self._helpers < PROCESSES_PER_CPU * spare
+            and self._used + self._helpers < self._processes
+        ):
             open_ = [
                 grant
                 for grant in self._borrowers
                 if grant.claim.lending
                 and not grant.claim.waiting
-                and grant.lent < grant.most
-                and (grant.claim.limit is None or grant.claim.held < grant.claim.limit)
+                and grant.lent < min(grant.most, spare)
+                # A limit below the budget's CPUs caps a gate's processes, and so its CPUs;
+                # a limit that is not leaves both to the budget.
+                and (
+                    grant.claim.limit is None
+                    or grant.claim.limit >= cpus
+                    or grant.claim.held < grant.claim.limit
+                )
             ]
             if not open_:
                 return
             grant = min(open_, key=lambda found: found.slots + found.lent)
-            before = grant.lent, grant.claim.held, self._used
-            after = grant.lent + 1, grant.claim.held + 1, self._used + 1  # nothing changed yet
+            before = grant.lent, grant.claim.held, self._helpers
+            after = grant.lent + 1, grant.claim.held + 1, self._helpers + 1  # nothing changed yet
             try:
-                grant.lent, grant.claim.held, self._used = after
+                grant.lent, grant.claim.held, self._helpers = after
             except BaseException:  # all three or none
-                grant.lent, grant.claim.held, self._used = before
+                grant.lent, grant.claim.held, self._helpers = before
                 raise
             try:
                 self._lent.write(grant.cell, grant.lent)
             except (OSError, ValueError):
-                # The worker may or may not see the slot: it stays charged to the call until
-                # it ends, and the call is lent no more.
+                # The worker may or may not see the process: it stays counted for the call
+                # until it ends, and the call is lent no more.
                 grant.most = grant.lent
+
+    def _tell(self):
+        """Under the lock: publish how many CPU slots are spare: the budget's less those
+        its calls hold themselves, the quarantined ones among them. Helper processes take
+        the slots below that number (``Spare``). A number that cannot be raised stays:
+        fewer slots are spare than could be. OSError if it cannot be lowered: helpers would
+        go on taking slots that are spare no longer. After a write that failed the number is
+        written again at the next change, and until then counts as one to be lowered."""
+        if self._lent is None:  # no call could be lent anything yet: no helper reads it
+            return
+        spare = max(0, self._record["cpus"] - self._used)
+        if spare == self._told:
+            return
+        try:
+            self._lent.write(_Lent.SPARE, spare)
+        except (OSError, ValueError):
+            lowered = self._told is None or spare < self._told
+            self._told = None  # what the cell holds now is not known
+            if lowered:
+                raise
+            return
+        self._told = spare
 
     def _idle(self, claim):
         """Wait until ``claim`` holds no slot."""
@@ -813,6 +973,8 @@ class Budget:
         slots, start, future, grant = request
         if self._used + slots > self._record["cpus"]:
             return None
+        if self._used + self._helpers + slots > self._processes:
+            return None  # memory: the helper processes lent leave its workers no room yet
         taken = claim, slots, start, future, grant
         before = claim.held, claim.served, self._used, self._grants
         celled = grant is not None and grant.cell is not None
@@ -827,9 +989,11 @@ class Budget:
             claim.held += slots
             self._used += slots
             if claim.spare and not self._ready():
-                spare = max(0, min(claim.spare, self._record["cpus"] - self._used))
+                room = self._processes - self._used - self._helpers
+                spare = max(0, min(claim.spare, self._record["cpus"] - self._used, room))
                 claim.held += spare
                 self._used += spare
+            self._tell()  # before it starts: the slots it takes are spare no longer
             if grant is not None:
                 if grant.cell is not None:
                     self._borrowers.append(grant)
@@ -982,8 +1146,8 @@ class Gate:
     on that thread; they must not block on what that thread holds or on another call of the
     gate.
 
-    A call submitted with ``most`` may be lent free slots while it runs, once ``lend`` has
-    said so; they are freed with its own, after its executor has closed.
+    A call submitted with ``most`` may be lent helper processes while it runs, once ``lend``
+    has said so; they are counted until its executor has closed.
 
     An executor the gate makes may have a method ``left()``, called once it has closed or
     failed to: None if nothing the call started still runs, else a function that says, each
@@ -1040,20 +1204,21 @@ class Gate:
                 raise first
 
     def lend(self, on=True):
-        """Let the budget lend the running calls of this gate the slots nothing waits for
-        (``submit``'s ``most``), or with ``on`` false stop it lending them more. Turn it on
-        when everything is submitted: a lent slot is not taken back before its call ends, so
-        a call submitted later waits for one to end."""
+        """Let the budget lend the running calls of this gate helper processes (``submit``'s
+        ``most``), or with ``on`` false stop it lending them more. Turn it on when everything
+        is submitted: a helper process is not taken back before its call ends, so a call
+        submitted later takes a slot those helpers computed on, and waits for a call to end
+        where memory or the gate's limit has no room for its worker."""
         self._budget._lending(self._claim, on)
 
     def submit(self, function, *args, slots=1, most=0):
         """Run ``function(*args)`` while holding ``slots`` slots.
 
-        ``most``: the most slots the budget may lend the call on top while it runs (``lend``).
-        The gate must make the executors: that of such a call is made by ``pool(lent)``, and
-        its worker, started with ``Budget.pool_options(lent)``, reads what the call is lent
-        with ``lent()``. ``lent`` is None for a call that cannot be told what it is lent: it
-        is lent nothing.
+        ``most``: the most helper processes the budget may lend the call while it runs
+        (``lend``). The gate must make the executors: that of such a call is made by
+        ``pool(lent)``, and its worker, started with ``Budget.pool_options(lent)``, reads what
+        the call is lent with ``lent()``. ``lent`` is None for a call that cannot be told
+        what it is lent: it is lent nothing.
         """
         budget, claim, future = self._budget, self._claim, Future()
         if type(slots) is not int or slots < 1:
