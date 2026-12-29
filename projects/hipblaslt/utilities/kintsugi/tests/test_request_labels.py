@@ -487,3 +487,113 @@ def test_a_request_that_is_not_zero_shot_reads_no_pair_and_no_joined_input():
         plain = spec.parse_text(f"library for {ARCH} {text}")
         assert plain.label is None and not any("Kintsugi cannot read" in q for q in plain.questions)
         assert not any("two values" in q for q in plain.questions)
+
+
+# --- the arrow as one character -----------------------------------------------------------------
+
+SIGN = "\u2192"
+
+
+def test_a_label_written_with_the_arrow_sign_is_that_label(server):
+    for label in coverage.candidates():
+        signed = label.replace("->", SIGN)
+        request = read(description=sentence(signed))
+        assert types_of(request) == stated(label) and request.label == label, signed
+        assert request.questions == [], (signed, request.questions)
+        parsed = parse(server, description=sentence(signed))
+        assert parsed["ready"] and served(parsed) == [label], (signed, parsed.get("questions"))
+    # In capitals, with other words around it or with blanks around the sign, it is the same
+    # label.
+    shouted, spaced = f"LIBRARY, TYPE F8XB8{SIGN}F16/F32, please", f"library f8xb8 {SIGN} f16/f32"
+    for text in (f"{ARCH} {shouted}", f"{ARCH} {spaced}"):
+        request = read(description=text)
+        assert types_of(request) == ("F8", "B8", "H", "S") and request.questions == [], text
+
+
+@pytest.mark.parametrize("label", MISREAD)
+def test_the_labels_once_read_as_fp32_are_themselves_with_the_arrow_sign(server, label):
+    for signed in (label.replace("->", SIGN), label.replace("->", f" {SIGN} ")):
+        parsed = parse(server, description=sentence(signed))
+        assert parsed["ready"] and served(parsed) == [label], signed
+        assert parsed["effective_request"]["types"] == [label]
+
+
+@pytest.mark.parametrize(
+    "word,unread",
+    [
+        (f"b9{SIGN}f32/f32", "b9->f32/f32"),  # a misspelled type
+        (f"fp8{SIGN}bf16/fp32", "fp8->bf16/fp32"),  # a sentence's names in the shape of a label
+        (f"f8{SIGN}bf16/f64", "f8->bf16/f64"),  # type words, and no row of the table
+        (f"b8{SIGN}/f32", "b8->/f32"),  # no output
+        (f"{SIGN}f32/f32", "->f32/f32"),  # no input
+        (f"b8{SIGN}", "b8->"),  # the sign and nothing after it
+        (f"b9{SIGN} f32/f32", "b9->"),  # a blank on one side only
+        (f"f8{SIGN}bf16/f32{SIGN}f32/f32", "->f32/f32"),  # a label, and a second sign on it
+        (f"f8->bf16/f32{SIGN}f32/f32", "->f32/f32"),  # a label, and a sign on it
+        (f"f8{SIGN}bf16/f32->f32/f32", "->f32/f32"),  # a label with the sign, and an arrow on it
+        (f"b8-f8{SIGN}f32/f32", "b8-f8->f32/f32"),  # an input joined by a sign
+        (f"f8, b8 {SIGN} f8/f32", "f8,b8->f8/f32"),  # a type listed before the input
+    ],
+)
+def test_a_word_with_the_arrow_sign_that_is_no_label_is_asked_about(server, word, unread):
+    request = read(description=sentence(word))
+    # None of the type words it joins is read on its own.
+    assert types_of(request) == (None, None, None, None) and request.label is None
+    asked = [q for q in request.questions if "Kintsugi cannot read" in q]
+    assert len(asked) == 1 and f"read {unread} as a problem type" in asked[0], request.questions
+    parsed = parse(server, description=sentence(word))
+    assert not parsed["ready"] and served(parsed) == [] and parsed["next_tool"] is None
+
+
+def test_the_arrow_sign_between_blanks_that_joins_no_label_is_left_to_the_sentence():
+    request = read(description=f"library for {ARCH}: bf16 inputs {SIGN} fp32 output")
+    assert (request.spec.a, request.spec.d, request.label) == ("B", "S", None)
+    assert request.questions == []
+
+
+def test_a_label_in_either_notation_is_one_label_and_two_are_asked_about(server):
+    both = f"{sentence(OCP)} Again: {OCP.replace('->', SIGN)}"
+    request = read(description=both)
+    assert types_of(request) == stated(OCP) and request.questions == []
+    text = f"Build an Origami library for {ARCH} for f8->bf16/f32 and f8{SIGN}f16/f32."
+    request = read(description=text)
+    assert "The description names several problem types" in " ".join(request.questions)
+    assert types_of(request) == (None, None, None, None) and request.label is None
+    parsed = parse(server, description=text)
+    assert not parsed["ready"] and served(parsed) == []
+
+
+@pytest.mark.parametrize(
+    "text,label",
+    [
+        (f"type {SIGN} b8 {SIGN} f32/f32", "b8->f32/f32"),  # the sign before a label with blanks
+        (f"type {SIGN} b8{SIGN}f32/f32", "b8->f32/f32"),  # ... and before a label without them
+        (f"type -> b8 {SIGN} f32/f32", "b8->f32/f32"),  # an arrow before a label with the sign
+        (f"type {SIGN} b8 -> f32/f32", "b8->f32/f32"),  # the sign before a label with an arrow
+        (f"type {SIGN} f8nxb8n {SIGN} b8n/f32 compute", "f8nxb8n->b8n/f32"),
+        (f"b8 x f8 {SIGN} f16/f32", "b8xf8->f16/f32"),  # a pair with blanks around its x
+    ],
+)
+def test_a_label_with_the_sign_keeps_its_input_and_its_pair(server, text, label):
+    assert label in coverage.candidates()
+    request = read(description=f"library for {ARCH}, {text}")
+    assert types_of(request) == stated(label) and request.label == label, request.questions
+    parsed = parse(server, description=f"library for {ARCH}, {text}")
+    assert parsed["ready"] and served(parsed) == [label], parsed.get("questions")
+
+
+def test_a_label_and_a_sign_on_it_leave_the_words_before_them_alone(server):
+    # The label is asked about, and the option's value before it is still the option's.
+    text = f"library for {ARCH} --d_type f16 f16->f32/f32{SIGN}f32/f32"
+    request = read(description=text)
+    asked = [q for q in request.questions if "Kintsugi cannot read" in q]
+    assert len(asked) == 1 and "read ->f32/f32 as a problem type" in asked[0], request.questions
+    assert types_of(request) == (None, None, "H", None) and request.label is None
+    parsed = parse(server, description=text)
+    assert not parsed["ready"] and served(parsed) == []
+
+
+def test_a_request_that_is_not_zero_shot_does_not_read_the_arrow_sign():
+    for label in (OCP, *MISREAD):
+        plain = spec.parse_text(f"library for {ARCH} {label.replace('->', SIGN)}")
+        assert plain.label is None and not any("Kintsugi cannot read" in q for q in plain.questions)

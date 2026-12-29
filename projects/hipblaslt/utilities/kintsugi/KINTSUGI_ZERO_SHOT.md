@@ -3241,7 +3241,8 @@ A type is one whole word in both passes and as a field: `f32_c` is the complex t
 target computes (`coverage.fp8_encodings`).
 
 A description may also name a problem type by its label, as a job writes it
-(`f8xb8->f16/f32`), with or without blanks around the arrow. A label of the typed-GEMM table
+(`f8xb8->f16/f32`), with or without blanks around the arrow, which may also be the one
+character `→` (U+2192). A label of the typed-GEMM table
 states all four types with the 8-bit encodings it names, selects the libraries of that type
 and of no other type through a form, and the words it joins are not read as types of their
 own. Any other word that touches an arrow gets a question, as do two labels and a type the

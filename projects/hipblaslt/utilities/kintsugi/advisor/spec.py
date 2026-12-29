@@ -636,6 +636,8 @@ def _type_roles(low, questions=None, beside_label=False):
 # An arrow and the two words it joins: how a zero-shot job writes a problem type,
 # A[xB]->D/compute ("f8xb8->f16/f32").
 _ARROW = re.compile(r"([\w/]*)(\s*)->(\s*)([\w/]*)")
+# The same with the arrow as one character (U+2192), as a client may write it.
+_ARROW_SIGN = re.compile(r"([\w/]*)(\s*)\u2192(\s*)([\w/]*)")
 # A word and the sign that joins it to the word after it: the first input of a pair, written
 # "f8 x b8" for f8xb8, or something else put before the input of a label.
 _JOINED = re.compile(r"([\w/]+)(\s*)(x|\u00d7|[*+&/-])(\s*)$")
@@ -649,17 +651,18 @@ def _label(low, questions):
     its arrows join.
 
     A label is a candidate of TensileLite's typed-GEMM table as ``coverage.candidates`` writes
-    it, with or without blanks around its arrow. Any other word that touches an arrow names
-    no type, and neither do two labels: both are asked about, and the words an arrow joins
-    are not read as types of their own. An arrow that stands between blanks and joins no
-    label is left to the sentence, and the word after it may be the input of the next arrow.
+    it, with or without blanks around its arrow; the arrow is ``->`` or the one character
+    U+2192. Any other word that touches an arrow names no type, and neither do two labels:
+    both are asked about, and the words an arrow joins are not read as types of their own. An
+    arrow that stands between blanks and joins no label is left to the sentence, and the word
+    after it may be the input of the next arrow.
 
     A pair may be written with blanks around its x ("f8 x b8->f16/f32"). Anything else that a
     sign joins to the input of a label is asked about, and never read as the row of the input
     alone: a sign that touches the input, x or a multiplication sign that stands alone, or
     any of the signs after a word that names a type. A type that a comma, "and" or "or" lists
     before the input is asked about in the same way, unless the text gives it a role."""
-    if "->" not in low:
+    if "->" not in low and "\u2192" not in low:
         return low, None
     try:
         from .zeroshot import coverage
@@ -681,8 +684,12 @@ def _label(low, questions):
             for _, words in (*_WORD_ROLES, *_LETTER_ROLES)
         )
 
+    def arrow():  # the next arrow of the text, in either spelling
+        found = (_ARROW.search(low, at), _ARROW_SIGN.search(low, at))
+        return min(filter(None, found), key=lambda match: match.start(), default=None)
+
     at = 0  # the arrows in the order of the text; nothing before ``at`` is read again
-    while found := _ARROW.search(low, at):
+    while found := arrow():
         left, before, after, right = found.groups()
         word, begin = f"{left}->{right}", found.start()
         joined = _JOINED.search(low, at, begin) if left else None
