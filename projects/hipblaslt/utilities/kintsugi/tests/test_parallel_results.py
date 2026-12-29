@@ -44,6 +44,7 @@ def _rows(result):
 # --- library workers -------------------------------------------------------------------------
 
 
+@pytest.mark.timing  # the first library waits at most three seconds for the last one
 def test_records_are_the_same_for_any_worker_count(tmp_path, monkeypatch):
     builds = _builds(tmp_path, monkeypatch, (1, 3, 12), failures={"b NT": "raise"})
     reference = harness.comparable(builds[1][0], across_workers=True)
