@@ -64,6 +64,8 @@ def test_an_mx_type_word_before_no_swizzle_still_asks_for_mx():
         ("gfx1201 library for MXFP8 no swizzle", {"mx": True, "swizzle": False}),
         ("fp8 library with MX no swizzle", {"mx": True, "swizzle": False}),
         ("fp16 library with bias no gradient", {"bias": True, "gradient": False}),
+        # A limit on what follows ("no more than") is no negation of the feature before it.
+        ("fp16 library with bias no more than 8 kernels", {"bias": True}),
     ],
 )
 def test_a_no_before_the_next_feature_does_not_disable_the_one_before_it(
@@ -85,6 +87,10 @@ def test_a_no_before_the_next_feature_does_not_disable_the_one_before_it(
         ("fp16 library with bias no on this target", {"bias": False}),
         ("fp16 library with gradient no for now", {"gradient": False}),
         ("fp16 library with bias no and gradient", {"bias": False}),
+        # "no longer" and "no more" are whole negations of the feature before them.
+        ("library for MXFP8, swizzle no longer allowed", {"mx": True, "swizzle": False}),
+        ("fp16 library, gradient no longer used", {"gradient": False}),
+        ("fp16 library, bias no more", {"bias": False}),
         ("fp8 library, no MXFP8", {"mx": False}),
         ("fp8 library without mx", {"mx": False}),
         ("fp8 library, MXFP8 off", {"mx": False}),
@@ -159,6 +165,33 @@ def test_swizzle_assigned_in_a_description_is_the_boolean_the_prose_states(assig
     stated, questions = read(f"fp8 library {assigned}")
     assert not questions and stated.get("swizzle") == (bool, value)
     assert read(f"fp8 library, {prose}") == (stated, [])
+
+
+@pytest.mark.parametrize(
+    "assigned, prose, value",
+    [
+        ("A/B swizzle: true", "A/B swizzled", True),
+        ("swizzle=true for A and B", "swizzled A and B", True),
+        ("A/B swizzle: false", "A/B swizzle off", False),
+    ],
+)
+def test_an_assigned_swizzle_keeps_the_operands_the_description_names(assigned, prose, value):
+    stated, questions = read(f"fp8 library, {assigned}")
+    found, wanted = switches(stated, {"swizzle_a": value, "swizzle_b": value})
+    assert not questions and found == wanted and "swizzle" not in stated
+    assert read(f"fp8 library, {prose}") == (stated, [])
+
+
+@pytest.mark.parametrize("other", ["mx", "bias"])
+@pytest.mark.parametrize(
+    "words, value", [("--{}", True), ("--{} false", True), ("--{}=false", False)]
+)
+def test_a_swizzle_flag_reads_as_the_other_boolean_flags_do(words, value, other):
+    # A flag states true and takes no value, as a hipblaslt-bench switch takes none: a word
+    # after it is not read. An assignment gives the value.
+    for name in (other, "swizzle"):
+        stated, questions = read("fp8 library " + words.format(name))
+        assert not questions and stated.get(name) == (bool, value), name
 
 
 def test_a_swizzle_value_that_is_no_boolean_word_is_asked_about_as_one_of_mx_is():
