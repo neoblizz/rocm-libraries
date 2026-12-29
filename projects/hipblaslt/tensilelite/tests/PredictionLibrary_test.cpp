@@ -32,15 +32,19 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
+#include <limits>
 #include <map>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <Tensile/AMDGPUPredicates.hpp>
 #include <Tensile/ContractionLibrary.hpp>
 #include <Tensile/ContractionSolution.hpp>
+#include <Tensile/ContractionTaskPredicates.hpp>
 #include <Tensile/MLPClassification.hpp>
 #include <Tensile/MasterSolutionLibrary.hpp>
 
@@ -495,4 +499,211 @@ TEST(PredictionLibraryTest, Gfx950ConfigsKeepTheirDeclaredValues)
 TEST(PredictionLibraryTest, Int4MapsToOrigamiInt4)
 {
     EXPECT_EQ(datatypeToAnalyticalDatatype(rocisa::DataType::Int4), origami::data_type_t::Int4);
+}
+
+// Selection against the launch guard (hip::SolutionAdapter::launchKernel). The guard
+// refuses a grid above the 32-bit launch parameters, and the library must not return a
+// kernel it would refuse while another one can serve the problem. Uniform summation
+// order is set on every problem here: left unset, the library filters as with it on.
+namespace
+{
+    // 255 threads on 16,843,009 workgroups are UINT32_MAX work items exactly.
+    constexpr size_t kLaunchThreads   = 255;
+    constexpr size_t kLargestBatch    = 16843009;
+    constexpr size_t kLaunchTile      = 64;
+    constexpr size_t kOtherLaunchTile = 128;
+
+    void initLaunchHardware(hip::HipAMDGPU& hardware)
+    {
+        hardware.processor        = AMDGPU::Processor::gfx950;
+        hardware.computeUnitCount = 256;
+        hardware.deviceName       = "launch-grid-selection-test";
+        hardware.analyticalHardware
+            = std::make_shared<origami::hardware_t>(origami::hardware_t::architecture_t::gfx950,
+                                                    256,
+                                                    163840,
+                                                    262144,
+                                                    8,
+                                                    1.0,
+                                                    1.0,
+                                                    1.0,
+                                                    4000000,
+                                                    1.2,
+                                                    1,
+                                                    std::make_tuple(0.0, 0.008, 0.0));
+    }
+
+    // A generated kernel as the library holds it: unsplit, its grid folded into x
+    // (kernel arguments version 1), with the LaunchLimits task predicate of a kernel
+    // that is not persistent.
+    std::shared_ptr<ContractionSolution> makeLaunchSolution(int index, size_t tile)
+    {
+        auto solution                         = makeMappedSolution(index);
+        solution->kernelName                  = "launch-grid-probe";
+        solution->sizeMapping.macroTile       = TensileLite::dim3(tile, tile, 1);
+        solution->sizeMapping.depthU          = 64;
+        solution->sizeMapping.workGroupSize   = TensileLite::dim3(kLaunchThreads, 1, 1);
+        solution->internalArgsSupport.version = 1;
+        solution->taskPredicate = std::make_shared<Predicates::Contraction::LaunchLimits>();
+        return solution;
+    }
+
+    // One tile of either kernel per matrix, so an unsplit grid is the batch count.
+    ContractionProblemGemm launchProblem(size_t batch, int uniformSummationOrder = 0)
+    {
+        auto problem
+            = ContractionProblemGemm::GEMM(false, false, 64, 64, 64, 64, 64, 64, 1.0, false, batch);
+        problem.setComputeInputTypeA(rocisa::DataType::Float);
+        problem.setComputeInputTypeB(rocisa::DataType::Float);
+        problem.setParams().setUniformSummationOrder(uniformSummationOrder);
+        return problem;
+    }
+
+    void setPersistent(std::shared_ptr<ContractionSolution> const& solution, bool persistent)
+    {
+        solution->sizeMapping.tileProcessingStrategy
+            = persistent ? TileProcessingStrategy::StreamK : TileProcessingStrategy::None;
+    }
+
+    struct LaunchLibrary
+    {
+        std::shared_ptr<ContractionSolution> a = makeLaunchSolution(0, kLaunchTile);
+        std::shared_ptr<ContractionSolution> b = makeLaunchSolution(1, kOtherLaunchTile);
+        SolutionMap<ContractionSolution>     solutions{{0, a}, {1, b}};
+        ContractionProblemPredictionLibrary  lib;
+        hip::HipAMDGPU                       hardware;
+
+        LaunchLibrary()
+        {
+            initLaunchHardware(hardware);
+            loadPredictionLibrary({0, 1}, solutions, lib);
+        }
+
+        // The two kernels in the order the library ranks them for `problem`, the first
+        // left as a kernel that is not persistent and the second as a persistent one.
+        // Both are persistent while the order is read, so no launch rule can change it;
+        // the ranking inputs were copied when the library was loaded.
+        std::pair<std::shared_ptr<ContractionSolution>, std::shared_ptr<ContractionSolution>>
+            ranked(ContractionProblemGemm const& problem)
+        {
+            setPersistent(a, true);
+            setPersistent(b, true);
+            auto order = lib.findTopSolutions(problem, hardware, 2);
+            EXPECT_EQ(order.size(), 2u);
+            if(order.size() != 2u)
+                return {a, b};
+            auto first = lib.findTopSolutions(problem, hardware, 1);
+            EXPECT_EQ(first.size(), 1u);
+            if(first.size() == 1u)
+                EXPECT_EQ(first.front(), order[0]);
+            setPersistent(order[0], false);
+            return {order[0], order[1]};
+        }
+    };
+}
+
+TEST(PredictionLibraryTest, PassesOverAKernelWhoseLaunchGridIsAboveTheLimit)
+{
+    LaunchLibrary fixture;
+    auto          problem = launchProblem(kLargestBatch + 1);
+    ASSERT_GT(kLaunchThreads * (kLargestBatch + 1), size_t(std::numeric_limits<uint32_t>::max()));
+    auto [regular, persistent] = fixture.ranked(problem);
+
+    // The launch of the first-ranked kernel would be refused: the next one serves.
+    auto selected = fixture.lib.findTopSolutions(problem, fixture.hardware, 1);
+    ASSERT_EQ(selected.size(), 1u);
+    EXPECT_EQ(selected.front(), persistent);
+
+    selected = fixture.lib.findTopSolutions(problem, fixture.hardware, 2);
+    ASSERT_EQ(selected.size(), 1u);
+    EXPECT_EQ(selected.front(), persistent);
+
+    EXPECT_EQ(fixture.lib.findBestSolution(problem, fixture.hardware), persistent);
+
+    // A generated kernel that carries a custom-kernel record launches the same way.
+    regular->customKernel.name      = "generated-probe";
+    regular->customKernel.generated = true;
+    selected                        = fixture.lib.findTopSolutions(problem, fixture.hardware, 1);
+    ASSERT_EQ(selected.size(), 1u);
+    EXPECT_EQ(selected.front(), persistent);
+}
+
+TEST(PredictionLibraryTest, KeepsAKernelWhoseLaunchGridFits)
+{
+    LaunchLibrary fixture;
+
+    // UINT32_MAX work items exactly: the largest grid the launch takes.
+    {
+        auto problem = launchProblem(kLargestBatch);
+        ASSERT_EQ(kLaunchThreads * kLargestBatch, size_t(std::numeric_limits<uint32_t>::max()));
+        auto [regular, persistent] = fixture.ranked(problem);
+        auto selected              = fixture.lib.findTopSolutions(problem, fixture.hardware, 2);
+        ASSERT_EQ(selected.size(), 2u);
+        EXPECT_EQ(selected[0], regular);
+        EXPECT_EQ(selected[1], persistent);
+    }
+
+    // An ordinary size.
+    {
+        auto problem               = launchProblem(3);
+        auto [regular, persistent] = fixture.ranked(problem);
+        auto selected              = fixture.lib.findTopSolutions(problem, fixture.hardware, 2);
+        ASSERT_EQ(selected.size(), 2u);
+        EXPECT_EQ(selected[0], regular);
+        EXPECT_EQ(selected[1], persistent);
+    }
+
+    auto problem               = launchProblem(kLargestBatch + 1);
+    auto [regular, persistent] = fixture.ranked(problem);
+    ASSERT_NE(regular, persistent);
+
+    // Kernel arguments version 0 launches a three-dimensional grid, and each dimension
+    // fits (255, 1 and the batch count) although their product does not.
+    regular->internalArgsSupport.version = 0;
+    auto selected = fixture.lib.findTopSolutions(problem, fixture.hardware, 1);
+    ASSERT_EQ(selected.size(), 1u);
+    EXPECT_EQ(selected.front(), regular);
+    regular->internalArgsSupport.version = 1;
+
+    // A handwritten kernel builds its own grid: selection does not judge it.
+    regular->customKernel.name      = "handwritten-probe";
+    regular->customKernel.generated = false;
+    selected                        = fixture.lib.findTopSolutions(problem, fixture.hardware, 1);
+    ASSERT_EQ(selected.size(), 1u);
+    EXPECT_EQ(selected.front(), regular);
+    regular->customKernel.name.clear();
+
+    // An A2A staging-keep launch is validated where it is built.
+    {
+        auto staged = launchProblem(kLargestBatch + 1);
+        staged.setA2AStagingKeep(true);
+        selected = fixture.lib.findTopSolutions(staged, fixture.hardware, 1);
+        ASSERT_EQ(selected.size(), 1u);
+        EXPECT_EQ(selected.front(), regular);
+    }
+
+    // A persistent kernel resolves its grid at launch.
+    setPersistent(regular, true);
+    selected = fixture.lib.findTopSolutions(problem, fixture.hardware, 1);
+    ASSERT_EQ(selected.size(), 1u);
+    EXPECT_EQ(selected.front(), regular);
+}
+
+// With nothing else to offer, the answer is the same with uniform summation order off
+// as with it on: no solution, instead of one whose launch fails.
+TEST(PredictionLibraryTest, LaunchGridLimitGivesTheSameAnswerInBothSummationOrders)
+{
+    auto                                only = makeLaunchSolution(0, kLaunchTile);
+    SolutionMap<ContractionSolution>    solutions{{0, only}};
+    ContractionProblemPredictionLibrary lib;
+    loadPredictionLibrary({0}, solutions, lib);
+    hip::HipAMDGPU hardware;
+    initLaunchHardware(hardware);
+
+    EXPECT_TRUE(lib.findTopSolutions(launchProblem(kLargestBatch + 1, 0), hardware, 1).empty());
+    EXPECT_TRUE(lib.findTopSolutions(launchProblem(kLargestBatch + 1, 1), hardware, 1).empty());
+
+    auto selected = lib.findTopSolutions(launchProblem(kLargestBatch, 0), hardware, 1);
+    ASSERT_EQ(selected.size(), 1u);
+    EXPECT_EQ(selected.front(), only);
 }
