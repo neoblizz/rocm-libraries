@@ -310,7 +310,8 @@ def test_a_score_of_the_runtime_scorer_does_not_route_a_size_out_of_its_band():
     states = [
         pick_cases.kernel(arch, 0, (64, 64, 64)),
         pick_cases.kernel(arch, 1, (1024, 1024, 64)),
-        pick_cases.kernel(arch, 2, (64, 64, 64), NonTemporalB=4),
+        # non-temporal loads of B, by the hint the device's assembler has for them
+        pick_cases.kernel(arch, 2, (64, 64, 64), NonTemporalB=4, TemporalHintB=1),
     ]
     search, kernels = _real(base, states, (True, False, True))
     train = _sizes(LOW + HIGH[:-1]) + [dict(_sizes([64])[0], n=1024, k=1024)]

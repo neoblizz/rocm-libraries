@@ -602,28 +602,37 @@ def test_origamis_order_ranks_rejected_kernels_by_tile_intensity():
 
 @needs_scorer
 def test_origamis_order_breaks_identical_tiles_by_occupancy():
-    """Two copies of one tile at occupancies 2 and 1: the copy whose occupancy is nearest the
-    grid's waves per compute unit ranks first, on the compute units of the device."""
+    """Two copies of one tile at occupancies 2 and 1, in either order in the library: the copy
+    whose occupancy is nearest the grid's waves per compute unit ranks first and is picked, on
+    the compute units of the device."""
     native, _ = scoring.native_module()
     record = next(dict(d) for d in native.reference_devices() if d["kind"] == "nominal")
 
-    def order(units, m, n):
+    def first(units, m, n, occupancies):
+        """The occupancy ranked first, where it stands in the library, and the two scores."""
         profile = scoring.profile(native, record["arch"], dict(record, compute_units=units))
         assert profile.compute_units == units
         pair = [
             _half_kernel(native, profile, (64, 64), 32, CUOccupancy=occupancy, index=index)
-            for index, occupancy in enumerate((2, 1))
+            for index, occupancy in enumerate(occupancies)
         ]
-        return _ranked(native, profile, pair, {"m": m, "n": n, "k": 1024, "batch": 1})
+        shape = {"m": m, "n": n, "k": 1024, "batch": 1}
+        order, latency = _ranked(native, profile, pair, shape)
+        assert sorted(order) == [0, 1]
+        picks = native.rank_picks(profile.native, FP16, pair, [shape], [[True], [True]])
+        assert list(picks) == [order[0]]
+        return occupancies[order[0]], order[0], latency
 
-    # one tile on 64 CUs: the two score alike, and the occupancy-1 copy fits the grid better
-    found, latency = order(64, 64, 64)
-    assert found == [1, 0] and latency[0] == latency[1], (found, latency)
-    # 100 tiles: two waves per CU on 64 CUs, still one on 256
-    found, latency = order(64, 640, 640)
-    assert found == [0, 1], (found, latency)
-    found, latency = order(256, 640, 640)
-    assert found == [1, 0] and latency[0] == latency[1], (found, latency)
+    for occupancies in ((2, 1), (1, 2)):
+        one = occupancies.index(1)
+        # one tile on 64 CUs: the two score alike, and the occupancy-1 copy fits the grid better
+        found = first(64, 64, 64, occupancies)
+        assert found[:2] == (1, one) and found[2][0] == found[2][1], found
+        # 100 tiles: two waves per CU on 64 CUs, still one on 256
+        found = first(64, 640, 640, occupancies)
+        assert found[:2] == (2, 1 - one), found
+        found = first(256, 640, 640, occupancies)
+        assert found[:2] == (1, one) and found[2][0] == found[2][1], found
 
 
 @needs_generator

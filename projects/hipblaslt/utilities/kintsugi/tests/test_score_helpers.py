@@ -16,19 +16,10 @@ from kintsugi.advisor.zeroshot import guard, helpers, score_helpers
 
 from . import score_cases as cases
 from .advisor_cases import needs_generator
+from .parallel_harness import stage_facts
 from .test_zeroshot import needs_scorer
 
 ARCH = "gfx1201"
-# What a stage record measures: it differs between two runs, and with the helpers started.
-MEASURED = (
-    "wall_s",
-    "cpu_s",
-    "thread_cpu_s",
-    "children_cpu_s",
-    "peak_rss_mb",
-    "children_peak_rss_mb",
-    "processes_started",
-)
 TILES = [1, 9, 2, 14, 3, 6, 20, 5, 11, 4, 8, 17, 0, 13, 7, 12, 10, 15, 16, 19, 18, 21, 22]
 
 
@@ -374,11 +365,9 @@ def library(out, label, layout, rounds, count):
     assert len(set(uids)) == len(uids) and re.findall(r"SolutionUID: (\S+)", text) == uids
     for volatile in ("elapsed_s", "logic_file"):
         record.pop(volatile)
-    # The stage record stays, without what a clock, the memory or the process table measured:
-    # the stages in order, their facts and the derivations and scorer calls of each.
-    for span in (*record["timing"]["stages"], record["timing"]["total"]):
-        for measured in MEASURED:
-            span.pop(measured)
+    # The stage record stays, without what it measured: the stages in order, their facts and
+    # the derivations and scorer calls of each.
+    record["timing"] = stage_facts(record["timing"])
     record["validation"].pop("sha256")  # covers the solution UIDs
     record["build_check"].pop("tail")  # the checker's progress bar prints a rate
     record = json.loads(json.dumps(record, default=str).replace(str(out), "OUT"))
