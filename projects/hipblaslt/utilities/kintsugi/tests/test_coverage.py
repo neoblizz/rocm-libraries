@@ -517,9 +517,10 @@ def test_gfx1201_matrix_serves_mixed_outputs_and_complex_and_excludes_by_capabil
 
 @needs_generator
 @needs_scorer
-def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped():
+def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped(monkeypatch):
     from kintsugi.advisor.zeroshot import axes, oracle
 
+    real_search = coverage._search
     rows = {item["type"]: item for item in coverage.matrix("gfx1201")}
     for label, name in (
         ("f8->bf16/f32", "UseScaleAB=Scalar"),
@@ -528,8 +529,21 @@ def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped():
     ):
         instruction = rows[label]["seeding"]["matrix_instruction"]
         form = axes.form_of(f"{label}+{name}", "NN")
+        searches = []
+
+        def search(oracle_, shapes, fma, **options):
+            found = real_search(oracle_, shapes, fma, **options)
+            searches.append((list(shapes[:1]), options.get("grid"), options.get("pins"), found))
+            return found
+
+        monkeypatch.setattr(coverage, "_search", search)
         verdict = coverage._variant("gfx1201", rows[label], form, "NN", instruction)
+        monkeypatch.setattr(coverage, "_search", real_search)
         assert verdict[0] == "scoped" and form.cls == "scale", verdict
+        # The probe's one search starts with the type's own instruction, which assembles:
+        # no other instruction and no grid stood in for it.
+        assert [call[:3] for call in searches] == [([instruction], False, form.pins)]
+        assert instruction and searches[0][3]["mi"] == instruction, (label, name, searches)
         # With the kernel the type itself is served with: no other instruction, and no
         # other tile or depth of the grid, stands in for it.
         ptype = dict(oracle.problem_type(label, "NN", False), **form.fields)

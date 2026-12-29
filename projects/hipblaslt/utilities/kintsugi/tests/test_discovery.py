@@ -507,8 +507,14 @@ def test_a_refused_read_fails_the_enumeration_for_any_worker_count(
         assert coverage._MATRIX == {}
         assert in_probe_processes(active.violations) is (workers == 2)
         monkeypatch.setattr(coverage, "_MATRIX", {ARCH: rows})
+        counted, matrix_pool = len(active.violations), began()
         with pytest.raises(coverage.CoverageError, match=why["variants"]):
             coverage.variant_rows(ARCH, workers=workers)
+        # The variants' own refusals, from the processes their pool started.
+        late = active.violations[counted:]
+        assert late and in_probe_processes(late) is (workers == 2)
+        if workers == 2:
+            assert {refused["pid"] for refused in late} <= began() - matrix_pool
     assert coverage._VARIANTS == {}
     assert not (tmp_path / "cache").exists()  # nothing was cached either
     assert {refused["path"] for refused in active.violations} == {str(library)}
@@ -735,12 +741,16 @@ def test_each_types_forms_are_probed_in_a_probe_process_of_its_own(monkeypatch):
 def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
     """The real ``coverage.variants`` down to each form's row, for any worker count: only the
     forms listed, the kernel search of one form and the pool's processes are faked."""
-    listed = {
-        "NN": [axes.Form("OutputAmaxD", "amax", {"OutputAmaxD": True})],
-        "TN": [
-            axes.Form("OutputAmaxD", "amax", {"OutputAmaxD": True}),
-            axes.Form("UseScaleCD", "scale", {"UseScaleCD": True}, via="a request"),
-        ],
+    import concurrent.futures
+
+    amax = axes.Form("OutputAmaxD", "amax", {"OutputAmaxD": True})
+    scale = axes.Form("UseScaleCD", "scale", {"UseScaleCD": True}, via="a request")
+    grouped = axes.Form("GroupedGemm", "grouped", {"GroupedGemm": True})
+    listed = {  # each type's own forms, per layout
+        ("a", "NN"): [amax],
+        ("a", "TN"): [amax, scale],
+        ("b", "NN"): [grouped, amax],
+        ("d", "NN"): [scale],
     }
 
     def variant(arch, row, form, layout, instruction, fixed_kernel=False):
@@ -748,13 +758,14 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
         pins = {"DepthU": 8} if form.cls == "scale" else None
         return status, f"{arch} {row['type']} {form.name} {layout} {instruction}", pins
 
-    monkeypatch.setattr(axes, "forms", lambda label, layout: list(listed[layout]))
-    monkeypatch.setattr(
-        axes, "api_refused", lambda a, b, c, xdl=False: {"a rule": 2} if a == "A" else {}
-    )
+    def refused(mac_a, mac_b, compute, xdl=False):
+        return {"a rule": 2} if mac_a == "A" else {}
+
+    monkeypatch.setattr(axes, "forms", lambda label, layout: list(listed[(label, layout)]))
+    monkeypatch.setattr(axes, "api_refused", refused)
     monkeypatch.setattr(coverage, "_variant", variant)
     monkeypatch.setattr(coverage, "_SCORER", {ARCH: {"available": True}})
-    seen = []
+    seen, threads_ = [], []
 
     def each(workers, function, calls, setup=None, args=(), tick=None):
         seen.append((workers, function, setup, args, calls))
@@ -763,7 +774,13 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
         tick(len(calls), len(calls))
         return found
 
+    class Threads(concurrent.futures.ThreadPoolExecutor):
+        def __init__(self, max_workers=None, **options):
+            threads_.append(max_workers)  # the types probed at once
+            super().__init__(max_workers=max_workers, **options)
+
     monkeypatch.setattr(discovery, "each", each)
+    monkeypatch.setattr(concurrent.futures, "ThreadPoolExecutor", Threads)
 
     def row(name, **layouts):
         return {
@@ -774,7 +791,12 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
             "layouts": {layout: {"status": status} for layout, status in layouts.items()},
         }
 
-    rows = [row("a", NN="served", NT="gap", TN="served"), row("b", NN="served"), row("c", NN="gap")]
+    rows = [
+        row("a", NN="served", NT="gap", TN="served"),
+        row("b", NN="served"),
+        row("c", NN="gap"),
+        row("d", NN="served"),
+    ]
 
     def entry(name, variant, cls, status, layouts, mi, **extra):
         return {
@@ -789,18 +811,10 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
         }
 
     mi = [16, 16, 4, 1]
+    pinned = {"via": "a request", "pins": {"TN": {"DepthU": 8}}}
     expected = [
         entry("a", "OutputAmaxD", "amax", "refused", ("NN", "TN"), mi),
-        entry(
-            "a",
-            "UseScaleCD",
-            "scale",
-            "scoped",
-            ("TN",),
-            mi,
-            via="a request",
-            pins={"TN": {"DepthU": 8}},
-        ),
+        entry("a", "UseScaleCD", "scale", "scoped", ("TN",), mi, **pinned),
         {
             "type": "a",
             "variant": "DataTypeA=*+DataTypeB=*",
@@ -810,48 +824,55 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
             "count": 2,
             "status": "unreachable",
         },
-        entry("b", "OutputAmaxD", "amax", "scoped", ("NN",), None),  # not scored: no instruction
+        # not scored by Origami: probed without an instruction
+        entry("b", "GroupedGemm", "grouped", "scoped", ("NN",), None),
+        entry("b", "OutputAmaxD", "amax", "scoped", ("NN",), None),
+        entry("d", "UseScaleCD", "scale", "scoped", ("NN",), None, via="a request"),
     ]
+    expected[-1]["pins"] = {"NN": {"DepthU": 8}}
     unowned = "mx" not in axes.OWNERS
+    forms = {
+        "a": {"NN": [amax], "TN": [amax, scale]},
+        "b": {"NN": [grouped, amax]},
+        "d": {"NN": [scale]},
+    }
 
-    def dispatched():
-        """One probe process per type with a served layout, with the type's own row and the
+    def dispatched(names="abd"):
+        """One probe process per type with a served layout, given the type's own row and the
         forms of its served layouts; a type served nowhere gets none."""
         found = sorted(seen, key=lambda call: call[4][0][1]["type"])
         seen.clear()
         setup = (ARCH, {"available": True})
+        by_name = {item["type"]: item for item in rows}
         return found == [
             (
                 1,
                 coverage._variants_of,
                 discovery.adopt_preflight,
                 setup,
-                [(ARCH, rows[0], {"NN": listed["NN"], "TN": listed["TN"]}, unowned, True)],
-            ),
-            (
-                1,
-                coverage._variants_of,
-                discovery.adopt_preflight,
-                setup,
-                [(ARCH, rows[1], {"NN": listed["NN"]}, unowned, True)],
-            ),
+                [(ARCH, by_name[name], forms[name], unowned, True)],
+            )
+            for name in names
         ]
 
     serial = coverage.variants(ARCH, rows)
-    assert serial == expected and dispatched()
+    assert serial == expected and dispatched() and threads_ == [1]
     messages = []
-    assert coverage.variants(ARCH, rows, 3, messages.append) == serial and dispatched()
+    assert coverage.variants(ARCH, rows, 2, messages.append) == serial and dispatched()
+    assert coverage.variants(ARCH, rows, 8) == serial and dispatched()
+    assert threads_ == [1, 2, 3]  # the worker count, and no more than the types to probe
     assert sorted(messages) == sorted(
-        f"{word} the forms of {name} on {ARCH}" for name in "ab" for word in ("probing", "probed")
+        f"{word} the forms of {name} on {ARCH}" for name in "abd" for word in ("probing", "probed")
     )
     # one row: the same rows for any worker count, from one process
-    assert coverage.variants(ARCH, rows[:1], 3) == coverage.variants(ARCH, rows[:1]) == expected[:3]
-    assert len(seen) == 2 and coverage.variants(ARCH, rows[2:], 3) == [] and len(seen) == 2
+    assert coverage.variants(ARCH, rows[:1], 3) == expected[:3] and dispatched("a")
+    assert coverage.variants(ARCH, rows[:1]) == expected[:3] and dispatched("a")
+    assert coverage.variants(ARCH, rows[2:3], 3) == [] and not seen and threads_ == [1, 2, 3, 1, 1]
 
 
 # --- a job -----------------------------------------------------------------------------------
 
-SCOPE = ["served-2", "slow-served", "served"]
+SCOPE = ("served-2", "slow-served", "served")  # as requested: not sorted, not in table order
 STUB_FORMS = (("UseScaleCD", "scoped"), ("UseScaleAB=Vector", "refused"))  # stubs.variants
 
 
@@ -863,16 +884,25 @@ def stub_forms(label, layout):
     ]
 
 
+@pytest.mark.parametrize("job_workers", [None, 1], ids=["job-workers-auto", "one-job-worker"])
 @pytest.mark.parametrize(
-    "scope,real_gate",
-    [(None, False), (SCOPE, False), pytest.param(SCOPE, True, marks=needs_generator)],
-    ids=["architecture", "scope", "scope-real-gate"],
+    "scope,gate_kind",
+    [
+        (None, "fake"),
+        (SCOPE, "fake"),
+        (SCOPE, "real"),
+        pytest.param(SCOPE, "real, headers read", marks=needs_generator),
+    ],
+    ids=["architecture", "scope", "scope-real-gate", "scope-real-gate-headers"],
 )
 def test_a_job_is_the_same_for_any_discovery_worker_count(
-    tmp_path, monkeypatch, request, scope, real_gate
+    tmp_path, monkeypatch, request, scope, gate_kind, job_workers
 ):
+    """``job_workers`` None: the job's own worker count, which then also probes the forms of a
+    build with one discovery worker; 1: every probe of that build is in this process."""
     fakes.install(monkeypatch, arch=ARCH)
     log = request.getfixturevalue("stubbed")
+    real_gate = gate_kind != "fake"
     if real_gate:
         # The real gate, so that the job holds the scope and the forms discovery returned.
         # Only its reading of the fake workers' logic files is replaced, and the forms it
@@ -880,6 +910,10 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(
         monkeypatch.setattr(coverage, "report", REAL_REPORT)
         monkeypatch.setattr(coverage, "artifact_problem", lambda *arguments: None)
         monkeypatch.setattr(axes, "forms", stub_forms)
+    if gate_kind == "real":
+        # No generator needed: the fake files' headers are not read. A stub form row names
+        # no label, so no header could admit it.
+        monkeypatch.setattr(coverage, "accepted_headers", lambda libraries: {})
     gate, gated = coverage.report, []
 
     def report(arch, rows=None, libraries=None, **options):
@@ -895,7 +929,8 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(
             ARCH,
             out,
             progress=lambda message: None,
-            types=scope,
+            types=list(scope) if scope else None,
+            workers=job_workers,
             discovery_workers=workers,
             attestation=lambda: {"status": "guarded", "violations": 0},
         )
@@ -915,8 +950,14 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(
         assert sealed.exists() is real_gate
         rows = json.loads(sealed.read_text()) if real_gate else None
         jobs[workers] = (document, frozen["list_digest"], files, gated[-1], rows)
-        pids = {entry["pid"] for entry in entries(log)}
-        assert (os.getpid() in pids) is (workers == 1)  # the matrix, in this process or not
+        form_pids = {entry["pid"] for entry in entries(log) if entry["layout"] == "variants"}
+        pids = {entry["pid"] for entry in entries(log)} - form_pids
+        assert pids and form_pids
+        assert (pids == {os.getpid()}) is (workers == 1)  # the matrix, in this process or not
+        assert (os.getpid() in pids) is (workers == 1)
+        if job_workers == 1:  # and the forms
+            assert (form_pids == {os.getpid()}) is (workers == 1)
+            assert (os.getpid() in form_pids) is (workers == 1)
         # the gate reconciles the forms of the whole architecture: every type was probed
         probed = {entry["label"] for entry in entries(log) if entry["layout"] == "variants"}
         assert probed == set(stubs.LABELS)
@@ -924,9 +965,12 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(
     assert jobs[1] == jobs[3]
     document, _, files, forms, rows = jobs[3]
     assert document["verdict"] == {"status": "complete", "reasons": []}
+    assert SCOPE == ("served-2", "slow-served", "served")  # no build changed the request
     served = ["slow-served", "served", "mixed", "served-2", "served-3"]  # table order
-    mine = [label for label in served if label in (scope or served)]
-    assert document["scope"] == {"all_types": not scope, "types": sorted(mine)}
+    mine = ["slow-served", "served", "served-2"] if scope else served
+    in_scope = ["served", "served-2", "slow-served"] if scope else sorted(served)
+    assert document["scope"] == {"all_types": not scope, "types": in_scope}
+    assert document["scope"]["all_types"] is (scope is None)
     assert [row["type"] for row in document["served_types"]] == mine
     assert [(row["type"], row["variant"], row["status"]) for row in forms] == [
         (label, variant, status) for label in served for variant, status in STUB_FORMS
@@ -945,16 +989,17 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(
     if not real_gate:
         return
     gate = document["coverage"]
-    assert gate["passes"] and gate["scope"] == "subset" and gate["requested"] == sorted(scope)
+    assert gate["passes"] and gate["scope"] == "subset" and gate["requested"] == in_scope
     assert gate["reasons"] == [] and gate["kind"] == "gate"
     assert len(gate["required"]) == len(gate["covered"]) == 3 * 4 and gate["uncovered"] == []
+    assert gate["covered"] == gate["required"]
     assert sorted(map(tuple, gate["required"])) == sorted(built)
     # The scope's own form rows, sealed in the job; the counts are theirs.
     assert gate["variants"]["rows_file"] == freeze.FORMS and "rows" not in gate["variants"]
     assert [(row["type"], row["variant"], row["status"]) for row in rows] == [
         (label, variant, status) for label in mine for variant, status in STUB_FORMS
     ]
-    assert rows == [row for row in forms if row["type"] in scope]
+    assert rows == [row for row in forms if row["type"] in SCOPE]
     assert gate["variants"]["counts"] == {
         "scoped": 3,
         "refused": 3,

@@ -492,6 +492,7 @@ def test_the_coverage_gate_accepts_attached_scaling_only(tmp_path):
     from tensilelite.Common.DataType import DataType
 
     ptype = axes.state(oracle.problem_type("f8->b8/f32", "NT", False))
+    assert ptype["UseScaleAB"] == "" and ptype["UseScaleCD"] is False  # the request has none
     ptype.update(UseScaleAB="Scalar", UseScaleCD=True)
     # The header names the label's types and NT's transposes by TensileLite's own type ids.
     a, b, d, c = coverage.candidates()["f8->b8/f32"]["key"][:4]
@@ -504,12 +505,13 @@ def test_the_coverage_gate_accepts_attached_scaling_only(tmp_path):
         "ComputeDataType": DataType(c).value,
         "TransposeA": False,
         "TransposeB": True,
-        "UseScaleAB": "Scalar",
-        "UseScaleCD": True,
     }
     assert {key: ptype[key] for key in expected} == expected
     path = tmp_path / "gfx1201_lib.yaml"
     path.write_text(yaml.safe_dump({"ArchitectureName": "gfx1201", "ProblemType": ptype}))
+    written = coverage._header(path)[1]  # the file says the same, with the scaling
+    assert {key: written[key] for key in expected} == expected
+    assert (written["UseScaleAB"], written["UseScaleCD"]) == ("Scalar", True)
     args = ("gfx1201", "f8->b8/f32", "NT", str(path), tmp_path)
     both = {"UseScaleAB": "Scalar", "UseScaleCD": True}
     requested = ("UseScaleAB", "UseScaleCD")
