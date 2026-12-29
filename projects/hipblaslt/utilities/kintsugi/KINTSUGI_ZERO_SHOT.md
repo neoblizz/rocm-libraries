@@ -517,9 +517,15 @@ argument names no type or case.
 - **Libraries.** The served cases use 13 kernel forms (pinned parameters and scale layout): 7 on
   gfx950 and 6 on gfx1250. One library of each was synthesized on the CPU with a reduced search (one
   generation of 8 offspring, no hole rounds): all 13 were accepted by TensileLite's loader, its build
-  check and the artifact gate, with 27 to 73 kernels each. A reduced search leaves sizes uncovered
-  (the unscaled fp8×fp4 NN library admits no size with M below 8, since no narrow-read kernel is
-  reached); its certificate counts them. No MX library has been built at the default settings.
+  check and the artifact gate, with 27 to 73 kernels each. The unscaled fp8×fp4 NN and NT libraries
+  of that run admitted no size with a leading free size below the wide read (M below 16; 258 and 494
+  of 1,024 held-out sizes on gfx950), because no narrow-read seed was legal for them: the seeds sat
+  at depths below the K of the 16×16×128 instruction, asked for one 4-bit element (half a byte), and
+  on NT the pinned read width of B replaced the narrow one. All three are fixed (see "MI seeds"):
+  the same reduced search now leaves 2 held-out sizes uncovered on each NN library and 56 on NT, and
+  0 to 3 on the other ten. The 55 of NT that have N = 1 need a read of one 4-bit element, which is
+  no whole byte and which TensileLite refuses ("invalid local write block width"). The certificate
+  counts every one of them. No MX library has been built at the default settings.
 - **Routing.** On gfx950, 4,719 accepted cases are `conditional`: by default hipBLASLt answers an E8/32
   request from rocRoller (`useRocRoller`), except fp4×fp4 and fp8×fp8 (E4M3) with pre-swizzled scales on
   both operands. Of the 207 served cases 84 are conditional, 60 of them among the 80 pure 8-bit ones:
@@ -953,7 +959,12 @@ to be a gene, a pin with its own reason (`genes.MODEL_PINNED`), a field derived 
 **MI seeds** (832 on gfx1201, unchanged):
 
 - wt ∈ {1,2,4,8}² × 8 wave groups × du 16–256 × pgr 2: 640 seeds.
-- 192 narrow-read seeds: wt ∈ {1,2}², du ∈ {16,32,64}, grvw ∈ {1,2}.
+- 192 narrow-read seeds: wt ∈ {1,2}², du ∈ {16,32,64}, grvw ∈ {1,2}. A synthesis places them
+  (`Synthesis.placed`) at the smallest depths of the grid that hold a call of its matrix instruction:
+  an instruction that sums 128 of K per call derives nothing at 16, 32 or 64 ("LoopIters need to
+  greater than 0"), so its narrow seeds sit at 128 and 256 (128 seeds). A narrow read is `grvw`
+  elements of each operand in whole bytes (`Synthesis.narrow_reads`: one 4-bit element becomes two,
+  one 6-bit element four), and it narrows a read width an MX rule pinned.
 
 **MAC seeds** (1,680, unchanged): tt ∈ {2,4,8,16}², 10 work groups, du ∈ {8,16,32}, grvw ∈ {1,4} with
 vw = grvw, pgr 1. Gates apply only when min(tt) ≥ 8.
