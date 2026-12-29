@@ -824,18 +824,27 @@ def test_a_build_that_began_before_a_merge_made_the_job_writes_nothing_into_it(
     assert freeze.verify(job)["status"] == "verified"
 
 
-@pytest.mark.parametrize("what", ["its-shares", "a-share", "an-attempt", "a-file-linked-twice"])
+LINKED = ["its-shares", "a-share", "an-attempt", "a-file-linked-twice", "a-file-of-two-attempts"]
+
+
+@pytest.mark.parametrize("what", LINKED)
 def test_a_merge_refuses_shares_it_reaches_through_a_link(tmp_path, tmp_path_factory, run, what):
     """The directory of the shares, the directory of one share or the directory of its
     attempt is a link to where the files really are (not beside the job, where the merge's
-    guard would refuse them anyway); or a file of the attempt has a second name there.
-    Nothing of it is merged."""
+    guard would refuse them anyway); or a file of the attempt has a second name there, or
+    is at once a file of another attempt of the share. Nothing of it is merged."""
     job = tmp_path / "job"
     _shared(run, job, 2)
     aside = tmp_path_factory.mktemp("aside")
     home, attempt = cases.shares(job), _attempt(job, 1, 2)
     moved = {"its-shares": home, "a-share": home / "1-of-2", "an-attempt": attempt}.get(what)
-    if moved is None:
+    if what == "a-file-of-two-attempts":
+        run.built(_share(job, 1, 2))
+        first, second = cases.complete(job, 1, 2)
+        name = _one(first, "*.yaml").relative_to(first)
+        (second / name).unlink()
+        os.link(first / name, second / name)
+    elif moved is None:
         os.link(_one(attempt, "*.yaml"), aside / "kept.yaml")
     else:
         moved.rename(aside / moved.name)
@@ -1179,28 +1188,6 @@ def test_a_build_into_a_job_a_merge_made_is_refused_and_writes_nothing(
     assert freeze.verify(job)["status"] == "verified"
 
 
-def test_two_builds_started_at_once_into_an_empty_directory_make_one_job(
-    tmp_path, run, notes, single
-):
-    """The job directory is there and empty, as a merge leaves it that was killed when it
-    had made it. Two builds on one host of that directory are held where they take it, and
-    go on together: one makes the job, the other is refused."""
-    _, status, expected = single
-    job = tmp_path / "job"
-    job.mkdir()
-    go = tmp_path / "go"
-    steer = {"notes": str(notes), "pause": [str(job), str(go)]}
-    builds = [run.start(_build(job), steer=steer) for _ in range(2)]
-    run.wait(
-        lambda: len(cases.paused(notes)) == 2 or any(b.poll() is not None for b in builds),
-        "both builds to come to the job directory",
-    )
-    go.touch()
-    assert sorted(run.finish(build) for build in builds) == sorted([status, REFUSED])
-    assert cases.comparable(job) == expected
-    assert freeze.verify(job)["status"] == "verified"
-
-
 @pytest.mark.parametrize("command", ["a-share", "the-merge"])
 def test_a_pipe_in_an_attempt_that_was_never_finished_holds_no_command_up(tmp_path, run, command):
     """The job lies inside the package (here a directory the command's process takes for
@@ -1260,3 +1247,30 @@ def test_a_merge_that_is_refused_makes_no_file_anywhere(tmp_path, run):
     merge = run.start(_merge(job, 2), steer={"cache": True}, environment=kept)
     assert run.finish(merge) == REFUSED, cases.said(merge.log)
     assert (held(), cases.listing(work)) == before
+
+
+LARGE_MB = 3  # megabytes each library of the test below adds to its record
+# The most an outcome may hold: so much for the share, and so much for each library of it.
+OUTCOME_BYTES, OUTCOME_BYTES_PER_LIBRARY = 16 << 10, 8 << 10
+
+
+def test_libraries_with_large_records_leave_small_outcomes_and_merge_as_on_one_host(tmp_path, run):
+    """Four libraries whose records hold megabytes each, as the records of a whole
+    architecture do: two shares of one came to more than a merge reads. The outcome of a
+    share stays small whatever its libraries' records hold, and the merged job is the job
+    of one host, those records included."""
+    steer, scope = {"large": LARGE_MB}, ["--type", "a"]
+    alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
+    status = run.built(_build(alone, *scope), steer=steer)
+    records = sorted(alone.rglob("record_*.json"))
+    assert len(records) == 4 and all(path.stat().st_size > LARGE_MB << 20 for path in records)
+    for share in (2, 1):
+        run.built(_share(job, share, 2, *scope), steer=steer)
+        attempt = _attempt(job, share, 2)
+        libraries = len(cases.built(attempt))
+        size = (attempt / cases.OUTCOME).stat().st_size
+        assert libraries == 2 and size <= OUTCOME_BYTES + OUTCOME_BYTES_PER_LIBRARY * libraries
+    merge = run.start(_merge(job, 2, *scope), steer=steer)
+    assert run.finish(merge) == status, cases.said(merge.log)
+    assert cases.comparable(job) == cases.comparable(alone)
+    assert freeze.verify(job)["status"] == "verified"

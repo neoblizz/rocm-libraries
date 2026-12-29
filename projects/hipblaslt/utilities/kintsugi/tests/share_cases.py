@@ -13,6 +13,7 @@ watch. Nothing here waits for a time to pass: a test waits on those notes and on
 """
 
 import contextlib
+import faulthandler
 import hashlib
 import json
 import os
@@ -33,7 +34,7 @@ from . import parallel_harness as harness
 # "refuse": file, "pause": [directory, release] or [directory, release, "made"],
 # "watch": [directory], "forms": {"names": [form], "epilogue": bool},
 # "fingerprint": {part: value}, "leftover": [library], "package": directory,
-# "cache": bool}
+# "cache": bool, "large": megabytes}
 STEER = "SHARE_CASES"
 MODULE = "kintsugi.tests.share_cases"
 ARCH = harness.ARCH
@@ -107,7 +108,8 @@ def worker(arch, label, layout, out_dir, deny, options):
     note per start (``starts``); a library of ``hold`` waits, before it synthesizes, until
     the test releases it (the file ``release``, or that name with ``-label-layout``) or
     its command is gone (``held``, ``unheld``); a library of ``leftover`` leaves, beside
-    its files, a logic file its record does not report."""
+    its files, a logic file its record does not report; with ``large`` every library's
+    record holds that many megabytes of lines, the same for the same library."""
     steer, name = steering(), f"{label} {layout}"
     mine = {"library": name, "pid": os.getpid(), "group": os.getpgid(0), "session": os.getsid(0)}
     mark = f"{label}-{layout}.{os.getpid()}.{os.urandom(3).hex()}"  # of this call alone
@@ -126,7 +128,20 @@ def worker(arch, label, layout, out_dir, deny, options):
             time.sleep(0.02)
         _note(steer, f"unheld-{mark}", dict(mine, why=why))
     root = Path(options.get("stage") or out_dir)  # where this library's files go
-    record = harness.worker(arch, label, layout, out_dir, deny, options)
+    if steer.get("large"):
+
+        def synthesize(*arguments, **given):
+            made = harness.synthesize(*arguments, **given)
+            made["notes"] = [
+                hashlib.sha256(f"{name}/{line}".encode()).hexdigest()
+                for line in range(steer["large"] << 14)  # 64 characters each
+            ]
+            return made
+
+        harness.synth.synthesize = synthesize
+        record = harness.REAL_WORKER(arch, label, layout, out_dir, deny, options)
+    else:
+        record = harness.worker(arch, label, layout, out_dir, deny, options)
     if name in steer.get("leftover", ()):
         # A logic file no record reports, as a library leaves that failed after it wrote one.
         left = root / driver.slug(label) / f"{arch}_left_{layout}.yaml"
@@ -349,7 +364,7 @@ def _called(asked):
 def _served(job):
     """The MCP call that builds a library of every type, in a session without a logic tree
     whose work directory holds ``job``, into that directory. REFUSED if the call refused
-    its arguments or its job failed."""
+    its arguments or its job failed; else the command's status for the job's verdict."""
     from kintsugi.mcp.server import Server
 
     job = Path(job)
@@ -369,9 +384,9 @@ def _served(job):
     if found.get("state") == "failed":
         print(f"refused: {said}", file=sys.stderr, flush=True)
         return REFUSED
-    if found.get("state") != "succeeded":
+    if found.get("state") not in ("succeeded", "incomplete"):
         raise RuntimeError(f"the call built nothing: {said}")
-    return 0 if found["result"]["verdict"]["status"] == "complete" else 1
+    return 0 if found["state"] == "succeeded" else 1
 
 
 def main(argv=None):
@@ -383,6 +398,7 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     result, arguments = argv[0], argv[1:]
     steer = mine.steering()
+    faulthandler.register(signal.SIGUSR1, all_threads=True)  # ``finish`` asks where it waits
     with pytest.MonkeyPatch.context() as patch:
         if steer.get("forms"):
             mine.install_forms(patch, steer=steer, **steer["forms"])
@@ -539,12 +555,31 @@ def until(condition, what, timeout=120.0):
         time.sleep(0.05)
 
 
+def _asked(process, log):
+    """Have a command that does not end print where every thread of it is (``main``
+    registered the signal), and wait, a few seconds at most, until it has."""
+    if not log:
+        return
+    size = os.path.getsize(log)
+    with contextlib.suppress(OSError):
+        descriptor = os.pidfd_open(process.pid)
+        try:
+            signal.pidfd_send_signal(descriptor, signal.SIGUSR1)
+        finally:
+            os.close(descriptor)
+    deadline = time.monotonic() + 5
+    while os.path.getsize(log) == size and time.monotonic() < deadline:
+        time.sleep(0.05)
+
+
 def finish(process, result, log=None, timeout=240.0):
     """The status of the command ``process`` (``start``). One that does not end in
-    ``timeout`` seconds, or ends without having said how, fails the test."""
+    ``timeout`` seconds, or ends without having said how, fails the test; the first says
+    in its log where it waited."""
     try:
         process.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
+        _asked(process, log)
         kill(process)
         pytest.fail(f"the command did not end in {timeout:g} s:\n{said(log)}")
     if process.returncode != 0 or not Path(result).is_file():
