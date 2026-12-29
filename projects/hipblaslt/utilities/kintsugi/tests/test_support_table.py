@@ -593,8 +593,8 @@ def test_a_build_says_what_it_builds_and_how_each_library_ended(tmp_path, monkey
     said = []
     driver.build_all(ARCH, tmp_path / "job", progress=said.append)
     assert re.fullmatch(
-        rf"building 4 libraries \(0 of them for MX cases\) for 1 data type on {ARCH} with "
-        r"[1-9]\d* worker process(es)?: a",
+        rf"building 4 libraries \(0 of them for MX cases\) for 1 data type on {ARCH}, "
+        r"[1-9]\d* at a time on [1-9]\d* CPU slots?: a",
         said[0],
     )
     ended = [line for line in said if line.startswith("[")]
