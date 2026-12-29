@@ -33,9 +33,11 @@ ROWS = ("libraries[]", "mx_libraries[]")  # the summary rows of a job record
 
 # The kinds of document: the record of a zero-shot job (zero-shot-job.json, which is also
 # the result its MCP job returns), a library's record_<layout>.json, zero-shot-freeze.json, a
-# file-read audit, the evaluation's plan, results and criteria, and the evaluation sizes.
-# The result of a build from the logic tree is returned once and never read again: no kind.
-KINDS = ("job", "library", "freeze", "audit", "plan", "results", "criteria", "sizes")
+# file-read audit, the evaluation's plan, results and criteria, the evaluation sizes, and
+# ``build``: the result of a build from the logic tree (one library, or a set with its
+# ``data_types`` rows and ``libraries``). Nothing in the package reads a ``build`` back; the
+# kind is for a caller that kept one.
+KINDS = ("job", "library", "freeze", "audit", "plan", "results", "criteria", "sizes", "build")
 
 # Verdicts, outcomes and job states.
 _STATUS = {"complete": "checks_passed", "incomplete": "checks_failed"}
@@ -45,6 +47,16 @@ _OUTCOME = {
     "withdrawn: library-free audit missing or failed": "withdrawn: file-read audit missing or failed",
 }
 _STOP = {"certificate passes": "round check passed"}
+# Where a build from the logic tree states an outcome and the loader's verdict: the result,
+# each library and each row of a set, and the attempts of each.
+_BUILDS = (
+    "",
+    "attempts[]",
+    "libraries[]",
+    "libraries[].attempts[]",
+    "data_types[]",
+    "data_types[].attempts[]",
+)
 VERDICTS = {
     "job": (
         ("verdict", "status", _STATUS),
@@ -71,6 +83,10 @@ VERDICTS = {
         ("rounds[]", "certificate_reasons", "selection_check_reasons"),
     ),
     "freeze": (("verdict", "status", _STATUS),),
+    "build": (
+        (_BUILDS, "outcome", _OUTCOME),
+        (_BUILDS, "validation", "loader_check"),  # of a row or an attempt: its status alone
+    ),
 }
 
 # What the MCP server reports of itself and of a request.

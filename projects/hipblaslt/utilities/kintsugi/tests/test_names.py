@@ -486,3 +486,57 @@ def test_a_worker_record_with_the_earlier_names_is_reconciled_with_its_library(
     path.write_text(json.dumps(stored))
     with pytest.raises(freeze.FreezeError, match="not the ones the worker validated"):
         freeze._reconcile(out, row)
+
+
+# --- results of a build from the logic tree --------------------------------------------------
+
+
+def test_an_earlier_result_of_a_build_from_the_logic_tree_reads_with_todays_names():
+    """One library (``engine.analytical``, ``gpu.build``) and a set (``engine.build_libraries``)
+    as they were returned before: the outcome and the loader's verdict wherever each is
+    stated. The bench's own ``validation`` of a timed size is another thing and stays."""
+    attempt = {"backend": "origami-analytical", "outcome": "failed", "validation": "no_selection"}
+    retry = {"backend": "roofline", "outcome": "accepted", "validation": "accepted"}
+    one = {
+        "kind": "analytical",
+        "outcome": "unchecked",
+        "logic_file": "library.yaml",
+        "validation": {"status": "unchecked", "detail": "not importable here"},
+        "sizes": [{"m": 64, "validation": {"failures": 0}}],
+        "attempts": [dict(attempt), dict(retry)],
+    }
+    today = {"backend": "origami-analytical", "outcome": "failed", "loader_check": "no_selection"}
+    again = {"backend": "roofline", "outcome": "built", "loader_check": "accepted"}
+    found = names.current("build", one)
+    assert found == {
+        "kind": "analytical",
+        "outcome": "written_not_loaded",
+        "logic_file": "library.yaml",
+        "loader_check": {"status": "unchecked", "detail": "not importable here"},
+        "sizes": [{"m": 64, "validation": {"failures": 0}}],
+        "attempts": [today, again],
+    }
+    row = {"type": "f16", "outcome": "accepted", "validation": "accepted", "attempts": [attempt]}
+    many = {
+        "kind": "library-set",
+        "outcome": "partial",
+        "data_types": [dict(row), dict(row, type="bf16", outcome="failed", validation="refused")],
+        "libraries": [dict(one, outcome="accepted", attempts=[dict(attempt), dict(retry)])],
+    }
+    found = names.current("build", many)
+    assert found["outcome"] == "partial"
+    assert found["data_types"] == [
+        {"type": "f16", "outcome": "built", "loader_check": "accepted", "attempts": [today]},
+        {"type": "bf16", "outcome": "failed", "loader_check": "refused", "attempts": [today]},
+    ]
+    (library,) = found["libraries"]
+    assert library["outcome"] == "built" and library["loader_check"]["status"] == "unchecked"
+    assert library["attempts"] == [today, again]
+    assert library["sizes"] == [{"m": 64, "validation": {"failures": 0}}]
+    assert names.current("build", found) == found
+    failed = {"kind": "library-set", "outcome": "failed", "validation": {"reason": "failed"}}
+    assert names.current("build", failed) == {
+        "kind": "library-set",
+        "outcome": "failed",
+        "loader_check": {"reason": "failed"},
+    }
