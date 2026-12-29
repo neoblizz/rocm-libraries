@@ -35,6 +35,10 @@ NAMES = (
 # For a test's own candidate table. ``lingers`` is served, and its variants never end.
 FAILING = ("raises", "dies", "sleeps", "sleeps-2", "spawns", "lingers", "lingers-2")
 KEYS = {name: {"key": [name.split("-")[0].upper()] * 4} for name in NAMES + FAILING}
+# For a test's own candidate table: a type with a 4- or 6-bit input, served in NN and a gap in
+# every other layout, where ``same_kernel`` would hand out NN's verdict.
+NARROW = "narrow"
+KEYS[NARROW] = {"key": [next(iter(coverage.FAMILY_CAPS))] * 2 + ["NARROW"] * 2}
 LABELS = {name: KEYS[name] for name in NAMES}
 LAYOUTS = ("NN", "NT", "TN", "TT")
 NN_SECONDS = {"slow-served": 0.6, "served": 0.2, "mixed": 0.1}
@@ -111,7 +115,7 @@ def _verdict(arch, label, layout):
     if kind == "gap" or not scorer["available"]:
         return out("gap", f"legal on {arch}, unscored: {scorer.get('detail')}")
     return out(
-        "served" if layout == "NN" or kind != "mixed" else "gap",
+        "served" if layout == "NN" or kind not in ("mixed", NARROW) else "gap",
         "" if layout == "NN" else f"probed in {layout}",
         origami_scoreable=True,
         seeding={"mode": "mi", "matrix_instruction": [16, 16, 4, 1]},
