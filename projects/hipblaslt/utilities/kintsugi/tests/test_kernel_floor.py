@@ -483,6 +483,12 @@ def _extents(found):
     return [[kernel[name] for name in floor.EXTENT] for kernel in found["kernels"]]
 
 
+def _derived(generator, *extra, **rules):
+    """The state of every kernel ``generator`` derived, answered again by the same rules."""
+    again = Generator(*extra, **rules)
+    return [c.state for c in again.derive_many(generator.asked) if c.legal]
+
+
 @needs_generator
 def test_the_floor_is_what_the_generator_derives_and_says():
     generator = Generator()
@@ -610,6 +616,40 @@ def test_a_depth_or_a_tile_only_some_kernels_take_is_found():
 
 
 @needs_generator
+def test_no_kernel_the_probe_derived_is_below_the_floor():
+    """The floor is built from every kernel its requests derived, whoever asked: a tile the
+    staircase was refused and a later request derives is a floor kernel all the same."""
+
+    # The 16 x 16 tile needs the prefetch the seeds carry; the reference kernel has another.
+    def prefetched(request, tile):
+        if tile == [16, 16] and request["pgr"] != 2:
+            return "the 16 x 16 tile needs PrefetchGlobalRead 2"
+
+    types = _types("F8", "F8")
+    generator = Generator(prefetched, tile1=16)
+    found = floor.derive(_search(generator, layout=TN, types=types), [dict(PROBE, pgr=1)])
+    steps = found["evidence"]["families"][0]["tiles"]["steps"]
+    assert [step["products"] for step in steps] == [[1, 2], [2, 1]]
+    assert found["evidence"]["families"][0]["DepthU"]["derived_at"] == 128
+    assert _extents(found) == [[128, 16, 16]]
+    # 2^27 of K is 2 GiB a load under the 16-wide tile and 4 GiB under the 32-wide ones the
+    # staircase found.
+    size = {"m": 32, "n": 32, "k": 1 << 27, "batch": 1}
+    stairs = [{"MacroTile0": 16, "MacroTile1": 32}, {"MacroTile0": 32, "MacroTile1": 16}]
+    assert shapes.no_kernel_reason(size, _floor(*stairs, problem_type=TN, types=types))
+    assert shapes.no_kernel_reason(size, found) is None
+    derived = _derived(generator, prefetched, tile1=16)
+    assert len(derived) > 20 and floor.breaches(found, derived) == []
+    # Kernels of a family nothing was asked of bound nothing: the floor claims nothing.
+    other = dict(PROBE, mi=[32, 32, 64, 1], du=64, grvw=0)
+    alone = floor.derive(
+        _search(Generator(tile1=16), layout=TN, types=types), [PROBE], seeds=[other]
+    )
+    assert _extents(alone) == [[1, 1, 1]]
+    assert shapes.no_kernel_reason({"m": 9, "n": 9, "k": 1 << 31, "batch": 1}, alone) is None
+
+
+@needs_generator
 @pytest.mark.parametrize("seed", range(6))
 def test_no_seed_kernel_is_below_the_floor(seed):
     """Whatever part of the seed grid the generator derives, the floor that asked the seeds
@@ -638,10 +678,14 @@ def test_no_seed_kernel_is_below_the_floor(seed):
     states = [c.state for c in generator.derive_many(requests) if c.legal]
     assert len(states) > 100 and floor.breaches(found, states) == []
     assert found["evidence"]["seeds"] == {"asked": len(seeds), "derived": len(states)}
+    # Nor is any other kernel the floor's own requests derived.
+    assert floor.breaches(found, _derived(generator, coin, **rules)) == []
     # Without the seeds the same generator leaves seed kernels below the floor.
-    alone = floor.derive(_search(Generator(coin, **rules)), [PROBE])
+    lone = Generator(coin, **rules)
+    alone = floor.derive(_search(lone), [PROBE])
     assert alone["evidence"]["seeds"] == {"asked": 0, "derived": 0}
     assert _extents(found) != _extents(alone) or floor.breaches(alone, states) == []
+    assert floor.breaches(alone, _derived(lone, coin, **rules)) == []
 
 
 @needs_generator

@@ -375,6 +375,12 @@ def derive(search, references, oracle=None, seeds=()):
     problem_type = {name: bool(search.logic_type.get(name)) for name in transposes}
     types = dataclasses.asdict(search.types)
     unit = dict.fromkeys(shape_module.AXES, 1)
+    # A read is asserted where it bounds a size: the one implementation says where.
+    bounding = [
+        name
+        for name in READS
+        if models.runtime_predicates({name: 2}, unit, problem_type, models.Types(**types))
+    ]
     wide = [genome for genome in seeds if vector or not genome.get("grvw")]
     asked = probe.ask_seeds(wide) if wide else []
 
@@ -407,36 +413,54 @@ def derive(search, references, oracle=None, seeds=()):
                 "DepthU": depth,
             }
         )
-    shared = {}
+    off = {}
     for name in BUFFERS:
-        off, evidence[name] = _buffer(probe, references, name, oracle or search.oracle)
-        shared[name] = not off
+        off[name], evidence[name] = _buffer(probe, references, name, oracle or search.oracle)
 
-    # The floor is the least of everything derived above, whoever asked for it.
+    def narrowest():
+        found = {name: probe.least(name) for name in bounding}
+        return {name: width for name, width in found.items() if type(width) is int}
+
+    # The narrow-read seeds ask for the floor's reads, as the search asks once the floor is
+    # known: again, should a kernel they derive read less than they were told.
+    narrow = [genome for genome in seeds if not vector and genome.get("grvw")]
+    reads = narrowest()
+    while narrow:
+        last = probe.ask_seeds(narrow, reads)
+        if narrowest() == reads:
+            asked += last
+            break
+        reads = narrowest()
+    evidence["seeds"] = {"asked": len(asked), "derived": sum(1 for c in asked if c.legal)}
+
+    # The floor is the least of everything derived above, whoever asked for it: no kernel
+    # among them is below it.
+    derived = [state for _, state in probe.states]
+    shared = dict(reads)
     for name in READS:
         evidence[name]["derived"] = probe.least(name)
-        # A read is asserted where it bounds a size: the one implementation says where.
-        if models.runtime_predicates({name: 2}, unit, problem_type, models.Types(**types)):
-            shared[name] = evidence[name]["derived"]
-    # The narrow-read seeds ask for these reads, as the search asks once the floor is known.
-    narrow = [genome for genome in seeds if not vector and genome.get("grvw")]
-    reads = {name: shared[name] for name in READS if name in shared}
-    asked += probe.ask_seeds(narrow, reads) if narrow else []
-    evidence["seeds"] = {"asked": len(asked), "derived": sum(1 for c in asked if c.legal)}
+    for name in BUFFERS:
+        shared[name] = not off[name] and not any(state.get(name) is False for state in derived)
     for name in MULTIPLES:
-        values = [state[name] for _, state in probe.states if type(state.get(name)) is int]
+        values = [state[name] for state in derived if type(state.get(name)) is int]
         shared[name] = max(values, default=1)
+    asked_all = {probe.family(family["reference"]): bool(family["steps"]) for family in families}
     kernels = []
+    for owner in _once([held for held, _ in probe.states]):
+        states = [state for held, state in probe.states if held == owner]
+        # Every tile the generator derived for a family counts, with the family's least
+        # depth. A family whose smaller tiles were not all asked claims nothing of its tile,
+        # and kernels of a family nothing was asked of claim nothing at all.
+        depth, tiles = 1, [[1, 1]]
+        if owner in asked_all:
+            depth = probe.least("DepthU", owner)
+        if asked_all.get(owner):
+            tiles = _once([[state[name] for name in TILES] for state in states])
+        for tile in tiles:
+            kernel = dict(shared, DepthU=depth, **dict(zip(TILES, tile)))
+            kernels.append({name: kernel[name] for name in (*reads, *EXTENT, *BUFFERS, *MULTIPLES)})
     for family, found in zip(families, evidence["families"]):
-        owner = probe.family(family["reference"])
-        found["DepthU"]["derived"] = probe.least("DepthU", owner)
-        # Every tile the generator derived for the family counts; a family whose smaller
-        # tiles were not all asked claims nothing of its tile.
-        tiles = [[state[name] for name in TILES] for held, state in probe.states if held == owner]
-        for tile in _once(tiles) if family["steps"] else [[1, 1]]:
-            kernel = dict(reads, DepthU=found["DepthU"]["derived"], **dict(zip(TILES, tile)))
-            kernel.update({name: shared[name] for name in (*BUFFERS, *MULTIPLES)})
-            kernels.append(kernel)
+        found["DepthU"]["derived"] = probe.least("DepthU", probe.family(family["reference"]))
     evidence.update(references=references, requests=probe.requests)
     floor = {
         "kernels": _minimal(kernels),
