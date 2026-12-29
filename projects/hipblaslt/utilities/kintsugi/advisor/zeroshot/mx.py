@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import contextlib
 import functools
 import hashlib
 import json
@@ -1975,6 +1976,161 @@ def solutions_problem(path, case):
     return None
 
 
+def solution_formats(text):
+    """What ``solutions_problem`` reads of a logic file, from the file's text: the scale
+    layout of each solution. A function of the text alone, which check processes run beside
+    the gate of a build of the driver's command line (``_libraries_ahead``)."""
+    import yaml
+
+    logic = yaml.safe_load(text)
+    default = (logic.get("DefaultSolution") or {}).get("MXScaleFormat")
+    return [s.get("MXScaleFormat", default) for s in logic.get("Solutions") or []]
+
+
+PIECE = 4096  # the characters PyYAML's reader asks an open file for at a time
+
+
+class _Read:
+    """A logic file as the parser of ``solutions_problem`` is given it by the open file,
+    read to its end (``_solutions_read``): the name of the file object, the pieces of
+    ``PIECE`` characters the parser asks for, and the error that opening it, a read or
+    closing it raised. ``stream()`` is what the parser is given in the file's place."""
+
+    def __init__(self, name, pieces, failed, error):
+        self.name, self.pieces, self.failed, self.error = name, pieces, failed, error
+        self.left = iter(pieces)  # what ``read`` has not given yet
+
+    def text(self):
+        """The whole text, or None if the file was not read to its end."""
+        return None if self.failed else "".join(self.pieces)
+
+    def stream(self):
+        """A file that gives a parser the pieces read, under the file's name. Read whole,
+        in full pieces: a text stream of the interpreter's own, whose ``read`` is no frame
+        of Python, as the open file's is not. Else this object, which gives the pieces it
+        has and then raises the read's error."""
+        import io
+
+        if self.failed or any(len(piece) != PIECE for piece in self.pieces[:-1]):
+            return self
+        again = io.StringIO("".join(self.pieces), newline="")
+        again.name = self.name
+        return again
+
+    def read(self, size=-1):
+        for piece in self.left:
+            return piece
+        if self.failed:
+            raise self.error
+        return ""
+
+
+def _solutions_read(path, case):
+    """The reading half of ``solutions_problem`` for a loop that reads ahead: None where it
+    has nothing to check, else ``(case, allowed, read)`` with the file opened and read here,
+    to its end, as ``_Read`` holds it."""
+    allowed = API["layouts"][need(case)]
+    if not allowed:
+        return None
+    name, pieces, failed, error = "<file>", [], None, None
+    try:
+        handle = open(path)
+    except Exception as caught:  # noqa: BLE001 - kept for the library's turn
+        failed, error = "open", caught
+    else:
+        try:
+            name = getattr(handle, "name", "<file>")
+            while True:
+                piece = handle.read(PIECE)
+                if not piece:
+                    break
+                pieces.append(piece)
+        except Exception as caught:  # noqa: BLE001 - kept for the library's turn
+            failed, error = "read", caught
+        finally:
+            try:
+                handle.close()
+            except Exception as caught:  # noqa: BLE001 - as at the end of a ``with`` block
+                failed, error = "close", caught
+    return case, allowed, _Read(name, pieces, failed, error)
+
+
+def _solutions_judged(read, made=()):
+    """The judging half of ``solutions_problem``, for what ``_solutions_read`` returned: its
+    statements, at their depth. ``made``: ``(solution_formats(text),)`` of exactly the text
+    read, where a check process parsed it; without it the pieces read are parsed here as the
+    open file would have been, so an error and its words are the same."""
+    import yaml
+
+    if read is None:
+        return None
+    case, allowed, kept = read
+    try:
+        if kept.failed in ("open", "close"):
+            raise kept.error
+        if made:
+            found = made[0]
+        else:
+            logic = yaml.safe_load(kept.stream())
+            default = (logic.get("DefaultSolution") or {}).get("MXScaleFormat")
+            found = [s.get("MXScaleFormat", default) for s in logic.get("Solutions") or []]
+    except Exception as error:  # noqa: BLE001 - an unreadable file is not a library
+        return f"unreadable solutions: {error}"[:200]
+    wrong = sorted({str(value) for value in found if value not in allowed})
+    if wrong or not found:
+        return (
+            f"solutions declare MXScaleFormat {wrong or 'nothing'}; the scale modes "
+            f"{[case.scale_a, case.scale_b]} need one of {allowed}"
+        )
+    return None
+
+
+def _artifact_judged(begun, made=()):
+    """The judging half of ``artifact_problem``, for its reading half ``(why, read)``: the
+    header's answer and, where it has none, what ``_solutions_read`` read of the file."""
+    why, read = begun
+    return why or _solutions_judged(read, made)
+
+
+def _libraries_ahead(arch, libraries, by_case, out_dir, always_on):
+    """``((lib, name, begun), made)`` of every accepted MX library of ``libraries``, in their
+    order, for the loop of ``section`` in a build of the driver's command line. Check
+    processes are asked for at the first library ``artifact_problem`` would check. While
+    they run and this process's parser can be told (``coverage.window``), such a library is
+    begun here, up to one per check process ahead of the one judged: its header is checked
+    and, where the header has no answer, its solutions are read (``begun``: the reading
+    half of ``artifact_problem``), in the order and at the depth they are there, and the
+    text read is parsed by a check process meanwhile. Otherwise ``begun`` is None and the
+    library is checked in its turn by ``artifact_problem``. An error of a reading half is
+    raised at its library's turn, and no library after it is read."""
+    with coverage.window(solution_formats, len(libraries)) as ahead:
+        for lib in libraries:
+            try:
+                name = lib.get("mx")
+                if not name or lib.get("outcome") != "accepted":
+                    continue
+                begun = text = None
+                if name in by_case and out_dir is not None:
+                    ahead.ask()  # a library to check: its solutions are a whole file to parse
+                    if ahead.pooled():
+                        case, path = parse_id(name), lib.get("logic_file")
+                        attached = (lib.get("always_on") or {}).get("fields")
+                        requested = (always_on or {}).get("post_selection") or ()
+                        why = coverage.artifact_problem(
+                            arch, form_label(case), case.layout, path, out_dir, attached, requested
+                        )
+                        read = None if why else _solutions_read(path, case)
+                        begun, text = (why, read), read[2].text() if read else None
+            except Exception as error:  # noqa: BLE001 - raised at this library's turn
+                ahead.hold(error)
+                break
+            ahead.add((lib, name, begun), text)
+            while ahead.full():
+                yield ahead.next()
+        while ahead:
+            yield ahead.next()
+
+
 def artifact_problem(arch, case, path, out_dir, attached=None, requested=()):
     """None if ``path`` is a logic file in ``out_dir`` of ``case`` on ``arch``, else why not.
 
@@ -2072,29 +2228,58 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
     if libraries is not None:
         by_case = {row["case"]: row for row in in_scope}
         accepted, problems = {}, {}
-        for lib in libraries:
-            name = lib.get("mx")
-            if not name or lib.get("outcome") != "accepted":
-                continue
-            if name not in by_case:
-                problems[name] = "not an MX case of the job's scope"
-            elif out_dir is None:
-                problems[name] = "no job directory to check the logic file in"
-            else:
-                why = artifact_problem(
-                    arch,
-                    parse_id(name),
-                    lib.get("logic_file"),
-                    out_dir,
-                    (lib.get("always_on") or {}).get("fields"),
-                    (always_on or {}).get("post_selection") or (),
-                )
-                if why is None and lib.get("logic_file") in accepted.values():
-                    why = f"logic file shared with another library: {lib.get('logic_file')}"
-                if why is None:
-                    accepted[name] = lib.get("logic_file")
+        if not coverage.stated() or not isinstance(libraries, (list, tuple)):
+            for lib in libraries:
+                name = lib.get("mx")
+                if not name or lib.get("outcome") != "accepted":
+                    continue
+                if name not in by_case:
+                    problems[name] = "not an MX case of the job's scope"
+                elif out_dir is None:
+                    problems[name] = "no job directory to check the logic file in"
                 else:
-                    problems[name] = why
+                    why = artifact_problem(
+                        arch,
+                        parse_id(name),
+                        lib.get("logic_file"),
+                        out_dir,
+                        (lib.get("always_on") or {}).get("fields"),
+                        (always_on or {}).get("post_selection") or (),
+                    )
+                    if why is None and lib.get("logic_file") in accepted.values():
+                        why = f"logic file shared with another library: {lib.get('logic_file')}"
+                    if why is None:
+                        accepted[name] = lib.get("logic_file")
+                    else:
+                        problems[name] = why
+        else:
+            # The same loop in a build of the driver's command line: the libraries are read
+            # ahead of the one judged while check processes parse them (``_libraries_ahead``).
+            ahead = _libraries_ahead(arch, libraries, by_case, out_dir, always_on)
+            with contextlib.closing(ahead):
+                for (lib, name, begun), made in ahead:
+                    if name not in by_case:
+                        problems[name] = "not an MX case of the job's scope"
+                    elif out_dir is None:
+                        problems[name] = "no job directory to check the logic file in"
+                    else:
+                        if begun is None:
+                            why = artifact_problem(
+                                arch,
+                                parse_id(name),
+                                lib.get("logic_file"),
+                                out_dir,
+                                (lib.get("always_on") or {}).get("fields"),
+                                (always_on or {}).get("post_selection") or (),
+                            )
+                        else:
+                            why = _artifact_judged(begun, made)
+                        if why is None and lib.get("logic_file") in accepted.values():
+                            why = f"logic file shared with another library: {lib.get('logic_file')}"
+                        if why is None:
+                            accepted[name] = lib.get("logic_file")
+                        else:
+                            problems[name] = why
         outcomes = {lib.get("mx"): lib.get("outcome") for lib in libraries if lib.get("mx")}
         result["covered"] = [name for name in required if name in accepted]
         result["uncovered"] = [
