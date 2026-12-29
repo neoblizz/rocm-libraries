@@ -431,10 +431,15 @@ def stages(arch, wanted):
 
 def searched(attempts):
     """The attempts of the kernel search among those of a generation stage. Each records its
-    scale format, its pinned parameters and the repairs that led to it; the instruction
-    probes before the search record none of the three."""
+    scale format, its pinned parameters and the repairs that led to it. Any other attempt is
+    an instruction probe made before the search: the assembler asked for a scaled
+    instruction, or the instruction tables refusing a shape."""
     fields = {"format", "pins", "rules"}
-    assert all(fields <= set(a) or not fields & set(a) for a in attempts), attempts
+    for attempt in attempts:
+        if not fields <= set(attempt):
+            scaled = attempt["kernel"].startswith("the scaled instruction of an MX block of")
+            listed = any(coverage._TABLE_REFUSAL.search(why) for why in attempt["refusals"])
+            assert not fields & set(attempt) and (scaled or listed), attempt
     return [a for a in attempts if fields <= set(a)]
 
 
@@ -628,13 +633,14 @@ FORMS = [
 
 @pytest.fixture(scope="session")
 def form_libraries(request, tmp_path_factory):
-    """``build(arch, wanted)``: the verdict of a form, its plan, and the directory and pending
-    synthesis of its library (None without a plan).
+    """``build(arch, wanted, ready)``: the verdict of a form, its plan, and the directory and
+    pending synthesis of its library (None without a plan).
 
     One reduced synthesis takes minutes, so the forms of an architecture that this run
     selected are probed and their libraries built side by side on first use, each library
     in a process of its own. The verdict is the form's first one of the session: a probe
-    that failed is not probed again behind the test's back.
+    that failed is not probed again behind the test's back, and what was built for a test
+    that never asked for it is judged when the session ends.
     """
     from kintsugi.advisor.zeroshot import synth
 
@@ -644,11 +650,15 @@ def form_libraries(request, tmp_path_factory):
         if getattr(item, "function", None)
         is test_every_form_the_generator_supports_loads_and_passes_the_gate
     )
-    pools, built = [], {}
+    if hasattr(request.config, "workerinput"):
+        selected = {}  # a pytest-xdist worker runs some of the items it collected: no prefetch
+    pools, built, asked = [], {}, set()
 
-    def build(arch, wanted):
+    def build(arch, wanted, ready):
+        asked.add((arch, wanted))
         if (arch, wanted) in built:
             return built[arch, wanted]
+        ready(arch)
         cases = [c for a, c in selected if a == arch and (a, c) not in built]
         cases += [] if wanted in cases else [wanted]
         verdicts = {c: mx.verdict(arch, c) for c in cases}
@@ -683,8 +693,21 @@ def form_libraries(request, tmp_path_factory):
         return built[arch, wanted]
 
     yield build
+    unseen = {}
+    for (arch, c), (found, _, _, job) in built.items():
+        if (arch, c) in asked or (job and job.cancel()):
+            continue
+        stage = found["stages"]
+        passed = all(
+            stage[name]["status"] == "pass"
+            for name in ("generation", "assembly", "loader", "publication")
+        )
+        outcome = job.result()["outcome"] if job else found["stage"]
+        if not passed or outcome not in ("accepted", "scoring"):
+            unseen[f"{arch} {mx.case_id(c)}"] = (found["status"], found["reason"], outcome)
     for pool in pools:
         pool.shutdown(wait=True, cancel_futures=True)
+    assert not unseen, unseen
 
 
 @needs_generator
@@ -696,8 +719,7 @@ def test_every_form_the_generator_supports_loads_and_passes_the_gate(
     """Each form's kernel loads through TensileLite's loader and passes the artifact gate. Where
     the scorer can rank it, the synthesis path builds its library (a small search); where it
     cannot, the case is a gap at the scoring stage and nothing else."""
-    ready(arch)
-    found, plan, directory, job = form_libraries(arch, wanted)
+    found, plan, directory, job = form_libraries(arch, wanted, ready)
     stage = found["stages"]
     assert found["case"] == mx.case_id(wanted) and list(stage) == list(mx.STAGES)
     for name in ("generation", "assembly", "loader", "publication"):
