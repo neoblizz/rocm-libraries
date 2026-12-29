@@ -805,6 +805,36 @@ def test_the_modeled_matrix_is_bounded(monkeypatch):
         select.fit_coverage(2, None, [])
 
 
+def test_an_origami_backend_scores_the_shortlist_and_counts_what_it_refuses(monkeypatch):
+    from .. import scoring
+
+    def predict(self, plan):  # a scorer that gives every pair it is sent 5 us
+        rows = [
+            dict(edit_id=edit["id"], status="ok", base_us=5.0, detail="") for edit in plan["edits"]
+        ]
+        return {"predictions": rows}
+
+    monkeypatch.setattr(scoring.OrigamiScorer, "predict", predict)
+    monkeypatch.setenv("KINTSUGI_SCORER", sys.executable)  # stands for an installed scorer
+    stored = {"MacroTile0": 64, "MacroTile1": 64, "DepthU": 8, "PrefetchGlobalRead": 1}
+    grid, stream = _Kernel("grid"), _Kernel("stream")
+    grid.solution, stream.solution, stream.stream_k = dict(stored), dict(stored), True
+    matrix = select.evaluate(
+        [grid, stream],
+        [dict(m=64, n=64, k=64, batch=1)],
+        _HEADER["ProblemType"],
+        models.Types("H", "H", "H", "S"),
+        models.hardware("gfx942"),
+        "formocast",
+        header=_HEADER,
+    )
+    # The Stream-K kernel is never sent: it is counted under the reason the probe gives.
+    refused = "origami-score scores grid kernels; this one is a Stream-K kernel"
+    assert matrix.latency == {(0, 0): 5.0} and matrix.reasons == {refused: 1}
+    assert matrix.prefilter["pairs_attempted"] == matrix.prefilter["pairs_scored"] == 1
+    assert matrix.prefilter["pairs_refused_in_advance"] == 1
+
+
 # --- end to end on the CPU ------------------------------------------------------------------
 
 
@@ -891,6 +921,7 @@ def test_file_names_never_leave_the_output_directory(tmp_path):
     assert target.read_bytes() == b"one"
 
 
+@pytest.mark.timing
 @needs_generator
 def test_library_mode_covers_every_size_within_the_budget(root, tmp_path):
     request = parse_text(
@@ -1633,6 +1664,26 @@ def test_a_library_set_keeps_one_deadline_and_never_retries_a_timeout(root, tmp_
     assert bf16["outcome"] == "failed" and "roofline found nothing" in bf16["detail"]
     assert [attempt["backend"] for attempt in bf16["attempts"]] == ["origami-analytical", None]
     assert result["outcome"] == "failed"
+
+    # A type whose turn comes after the job's budget is spent is not built, and its row says so.
+    calls_made.clear()
+
+    def takes_it_all(one, directory, **options):
+        calls_made.append((one.spec.a, one.backend))
+        clock[0] += 10.0  # the whole budget of the job
+        return _fake_library("roofline", logic=str(directory / "f.yaml"))
+
+    monkeypatch.setattr(engine, "build_library", takes_it_all)
+    result = engine.build_libraries(request, tmp_path / "d", logic_root=root, progress=quiet)
+    assert calls_made == [("H", "auto")]
+    fp16, bf16 = result["data_types"]
+    assert (fp16["outcome"], bf16["outcome"], result["outcome"]) == (
+        "accepted",
+        "failed",
+        "partial",
+    )
+    assert bf16["detail"] == "time budget: the job's budget was spent before this type started"
+    assert result["budget"]["per_type_s"] == [5.0, 0.0]
 
 
 def test_a_library_set_with_one_failed_type_is_partial(root, tmp_path, monkeypatch):
