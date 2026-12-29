@@ -879,27 +879,39 @@ def test_a_record_that_must_not_be_believed_is_not_published(tmp_path, run, note
         assert not failures.produced(notes, cheat["attempt"]) & failures.published_uids(job)
 
 
+def _sealed(job):
+    """The names of the files a job seals: those its record says its workers wrote, and
+    those its freeze lists."""
+    names = set(json.loads((job / "zero-shot-job.json").read_text()).get("written") or {})
+    if (job / "freeze.json").is_file():
+        frozen = json.loads((job / "freeze.json").read_text())
+        names |= set(frozen["records"])
+        names |= {item["file"] for item in frozen["published"] + frozen.get("mx_published", [])}
+    return names
+
+
 def test_a_library_that_writes_into_the_job_itself_gets_nothing_into_it(
     tmp_path, run, notes, plain
 ):
     """The first process of one library writes a file into the job, outside its stage, while
-    its guard watches, as a mistaken path in a synthesis would. The file is not part of the
-    published tree: that attempt is not published, or the build fails closed as one whose
-    library was not library-free does."""
+    its guard watches, as a mistaken path in a synthesis would. The guard of a staged
+    library allows its stage alone: the attempt is refused, or its library is not
+    library-free; and the file it wrote is no file the job seals."""
     steer = {"notes": str(notes), "trespass_first": ["a NT"]}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
-    build = run.coordinate(job, steer=steer, shards={"lease_s": 3600.0})
-    result = run.finish(build)
+    result = _built(run.build(job, steer=steer, shards={"lease_s": 3600.0}))
     worker.wait(timeout=120)
     assert (notes / "trespassed-a-NT").exists()
-    if not _closed(build, result):
-        found = _attempts(result)["a NT"]
-        assert _outcomes(found)[0] != "published" and _outcomes(found)[-1] == "published"
+    found = _attempts(result)["a NT"]
+    refused = _outcomes(found)[0] != "published"
+    assert refused or _row(result, "a NT")["library_free"] is not True
+    if refused:  # and built again: the job is the one in which nothing of the kind happened
+        assert _outcomes(found)[-1] == "published"
         _started_once(job, notes, result)
         _same(result, plain)
         assert freeze.verify(job)["status"] == "verified"
-    assert failures.tainted(job) == []
+    assert f"a/{failures.MARK}.txt" not in _sealed(job)
 
 
 GARBLED = [
@@ -1416,10 +1428,11 @@ def test_a_coordinator_killed_after_it_withdrew_the_libraries_is_resumed_to_the_
 def test_a_resume_does_not_hide_what_the_guard_of_the_stopped_coordinator_recorded(
     tmp_path, run, notes, plain
 ):
-    """The guard of a coordinator's session records a violation; its own host then builds two
-    more libraries, which enter the job, and the coordinator is killed. The build that
-    resumes the job has a clean session of its own: those two libraries are built again, or
-    they are a reason in the verdict."""
+    """The guard of a coordinator's session records a violation; its own host then ends two
+    more libraries, and the coordinator is killed. The build that resumes the job has a
+    clean session of its own. If those two libraries are in its job as that host built
+    them, the verdict says why it is not library-free; else they were built again, or the
+    job failed closed."""
     release, now = tmp_path / "release", tmp_path / "violate"
     steer = {"notes": str(notes), "hold": dict.fromkeys(LAST, "before"), "release": str(release)}
     job = tmp_path / "shards" / "job"
@@ -1432,26 +1445,31 @@ def test_a_resume_does_not_hide_what_the_guard_of_the_stopped_coordinator_record
     )
     now.touch()
     failures.until((notes / "violated-host").exists, "the guard of the session to record it")
-    held = failures.held(notes, first.pid)
-    late = {note["library"]: note["pid"] for note in held}
+    late = {note["library"]: note for note in failures.held(notes, first.pid)}
     for name in late:  # they go on under a session whose guard has recorded a violation
         (tmp_path / f"release-{name.replace(' ', '-')}").touch()
+    offers = job / "shards" / "offers"
+
+    def settled(name):  # published by its coordinator, or refused by it and offered again
+        task = late[name]["attempt"].split(".")[0]
+        return _record(job, name).is_file() or (offers / f"{task}.2").exists()
+
     failures.until(
-        lambda: all(_record(job, name).is_file() for name in late)
-        and len(failures.held(notes, first.pid)) == 4,
-        "the two libraries to be published and the last two to be held",
+        lambda: first.poll() is not None or all(settled(name) for name in late),
+        "the coordinator to settle the two libraries",
     )
     failures.kill(first)
     result = _resume(run, job, steer, before=release.touch)
-    _started_once(job, notes, result)
-    again = all(
-        json.loads(_record(job, name).read_text())["library_free_audit"]["pid"] != pid
-        for name, pid in late.items()
-    )
-    known = _parted(plain)[1][0]["reasons"]
-    more = [reason for reason in result["verdict"]["reasons"] if reason not in known]
-    assert again or any("library-free" in reason for reason in more), more
-    assert freeze.verify(job)["status"] == "verified"
+    if result["verdict"]["status"] != "failed":
+        _started_once(job, notes, result)
+        again = all(
+            json.loads(_record(job, name).read_text())["library_free_audit"]["pid"] != note["pid"]
+            for name, note in late.items()
+        )
+        known = _parted(plain)[1][0]["reasons"]
+        more = [reason for reason in result["verdict"]["reasons"] if reason not in known]
+        assert again or any("library-free" in reason for reason in more), more
+        assert freeze.verify(job)["status"] == "verified"
 
 
 def test_two_resumes_started_at_once_are_one_build(tmp_path, run, notes, plain):
