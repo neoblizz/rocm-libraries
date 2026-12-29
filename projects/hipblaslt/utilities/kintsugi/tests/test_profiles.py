@@ -737,6 +737,114 @@ def test_task_predicates_apply_only_under_uniform_summation_order():
         assert scorer.admits([state], [small]).tolist() == [[False]]
 
 
+@needs_generator
+@needs_scorer
+def test_a_written_solution_reads_back_with_the_loaders_support_parameters(tmp_path):
+    """A logic file leaves ``KernArgsVersion`` out of a solution. ``oracle.stored_solution``
+    reads the solution back with every support parameter TensileLite's loader gives it, so
+    the scorer's loader conversion and the launch replay read the kernel that was written."""
+    import yaml
+    from kintsugi.advisor.zeroshot import oracle, synth
+    from tensilelite.Common.GlobalParameters import defaultInternalSupportParams
+    from tensilelite.Kintsugi.logic_loader import load_logic
+
+    arch = next(a for a in ARCHS if recorded(a) is not None and recorded(a)["kind"] == "properties")
+    synthesis = synth.Synthesis(arch, "f16->f16/f32", "NN", progress=lambda _m: None)
+    synthesis.choose_mode()
+    genome = synth.mi_probe_genome(synthesis.instruction)
+    # a plain kernel and a persistent one: their support parameters differ
+    written = synthesis.oracle.derive_many(
+        synthesis.params([genome, dict(genome, sk=3)], synthesis.instruction)
+    )
+    assert all(kernel.legal for kernel in written), [kernel.reasons for kernel in written]
+    target, data, _, _ = synthesis.write([], tmp_path, certificates=written)
+    target.write_bytes(data)
+    library = yaml.load(data, Loader=yaml.CSafeLoader)
+    loaded = load_logic(target).solutions
+    assert len(loaded) == len(written) == 2
+    for slot, kernel in enumerate(written):
+        in_file = {**library["DefaultSolution"], **library["Solutions"][slot]}
+        assert "KernArgsVersion" not in in_file["InternalSupportParams"]
+        read_back = oracle.stored_solution(library, slot)
+        support = read_back["InternalSupportParams"]
+        assert set(support) >= set(defaultInternalSupportParams)
+        assert support == dict(loaded[slot]["InternalSupportParams"]), slot
+        assert support == kernel.state["InternalSupportParams"], slot
+        derived = dict(synthesis._stored(kernel), SolutionIndex=slot)
+        assert scoring.loader_record(read_back) == scoring.loader_record(derived), slot
+        # the launch replay reads the argument version of the written kernel
+        assert launch.linear_grid(read_back) == launch.linear_grid(derived)
+        assert launch.linear_grid(read_back) == launch.linear_grid(dict(loaded[slot]))
+    assert launch.linear_grid(oracle.stored_solution(library, 0))
+    # a support parameter the file states is kept, whatever its value
+    stated = {"KernArgsVersion": 0, "SupportUserGSU": False}
+    sketch = {"DefaultSolution": {}, "Solutions": [{"InternalSupportParams": stated}]}
+    assert oracle.stored_solution(sketch, 0)["InternalSupportParams"] == {
+        **defaultInternalSupportParams,
+        **stated,
+    }
+
+
+@needs_generator
+@needs_scorer
+def test_predict_admits_a_stated_workspace_by_the_scorers_own_filter(tmp_path, monkeypatch):
+    """``evaluation.predict`` on a written library with the scorer itself: the request's
+    workspace and the device's CU count reach the automatic split through
+    ``RuntimeScorer.admits``, and a request it cannot decide is marked. Only the split is
+    fixed here, so that the workspace is known."""
+    import dataclasses
+
+    from kintsugi.advisor.zeroshot import conditions, synth
+
+    arch = next(a for a in ARCHS if recorded(a) is not None and recorded(a)["kind"] == "properties")
+    synthesis = synth.Synthesis(arch, "f16->f16/f32", "NN", progress=lambda _m: None)
+    synthesis.choose_mode()
+    genome = synth.mi_probe_genome(synthesis.instruction)
+    (kernel,) = synthesis.oracle.derive_many(synthesis.params([genome], synthesis.instruction))
+    assert kernel.legal, kernel.reasons
+    # A kernel that splits by itself, and one that never splits. The second is deeper than LDS
+    # holds and of lower tile intensity, so Origami ranks it after the first.
+    deep = {"MacroTile0": 16, "MacroTile1": 16, "DepthU": 65536}
+    fields = (
+        {"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4},
+        {"GlobalSplitU": 1, "_WorkspaceSizePerElemC": 0, **deep},
+    )
+    written = [dataclasses.replace(kernel, state={**kernel.state, **item}) for item in fields]
+    target, data, _, uids = synthesis.write([], tmp_path, certificates=written)
+    target.write_bytes(data)
+    split, plain = uids
+    size = {"m": 128, "n": 128, "k": 4096, "batch": 1}
+    request, _ = conditions.request_of("bench", size, "NN")
+    stated = {**size, **conditions.replay_fields(request)}
+    small = dict(stated, workspace_bytes=1 << 20)
+    resolved = []
+
+    def fixed(solution, problem_type, compute_units, m, n, batch, k):
+        resolved.append(compute_units)
+        return 64
+
+    monkeypatch.setattr(models, "automatic_split", fixed)
+    # whole tiles of the output, times the split and four bytes an element: 4 MiB
+    tile = written[0].state["MacroTile0"], written[0].state["MacroTile1"]
+    assert 128 % tile[0] == 128 % tile[1] == 0 and 128 * 128 * 64 * 4 == 4 << 20
+    requests = [stated, small, dict(small, workspace_bytes=4 << 20)]
+    assert evaluation.predict(arch, target, requests) == [
+        split,  # no workspace stated: the first kernel of Origami's order
+        plain,  # 4 MiB of split workspace does not fit in 1 MiB
+        split,
+    ]
+    units = scoring.profile(NATIVE, arch).compute_units
+    assert resolved == [units, units]  # the device's CU count reaches the resolver
+
+    def unresolved(*_):
+        raise models.ReplayUnavailable("automatic split unresolved: no launch mapping")
+
+    monkeypatch.setattr(models, "automatic_split", unresolved)
+    found = evaluation.predict(arch, target, [stated, small])
+    assert found[0] == split
+    assert found[1] == {"unavailable": "automatic split unresolved: no launch mapping"}
+
+
 # --- a job ranks on one recorded profile -----------------------------------------------------
 
 
