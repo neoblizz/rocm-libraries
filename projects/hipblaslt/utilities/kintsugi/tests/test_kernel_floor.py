@@ -1117,6 +1117,19 @@ def test_the_floor_is_the_least_of_everything_its_oracle_derived():
     assert found["evidence"]["families"][0]["reads"][B] == 4
     assert not any(item["sizes"].startswith("N <") for item in found["no_kernel"])
     assert floor.breaches(found, [two[1].state]) == []
+    # A kernel of another oracle may bring a read down and never up. One of the search's
+    # oracle that reads two elements, of the family that was asked, leaves the read
+    # unclaimed as the vector kernel left it; the same kernel of the floor's own oracle is
+    # one of the published type, and the family's refusals stand behind N < 2.
+    again = _known([16, 16, 128, 1], **{B: 2})
+    theirs = floor.Known(*again, None, False)
+    found = _derive(_search(Generator(reads=reads)), [PROBE], known=[two, theirs])
+    assert found["kernels"][0][B] == 1 and found["evidence"][B]["derived"] == 2
+    assert not any(item["sizes"].startswith("N <") for item in found["no_kernel"])
+    found = _derive(_search(Generator(reads=reads)), [PROBE], known=[two, again])
+    assert found["kernels"][0][B] == 2 and found["evidence"]["families"][0]["reads"][B] == 2
+    assert [item["sizes"] for item in found["no_kernel"]][0] == "N < 2"
+    assert found["no_kernel"][0]["why"] == HALF_BYTE
     # Whether the oracle the floor is asked of derived a kernel without a buffer is kept
     # apart from the floor's flag, which a kernel of another oracle turns off as well.
     for mine in (True, False):
@@ -1172,6 +1185,17 @@ def test_a_kernel_the_assembler_refused_stays_refused():
     generator = Generator(one_of_b, **rules)
     known = [(own, generator.derive_many([small])[0]), _known(own, **{B: 1})]
     assert _extents(_derive(_search(generator), [PROBE], known=known)) == [[128, 16, 16]]
+    # What a pass is told of a refused kernel is the assembler's refusal, marked as the
+    # assembler's: the generator derived that kernel.
+    generator = Generator(one_of_b, **rules)
+    (kept,) = generator.derive_many([small])
+    probe = floor._Probe(_search(generator), None, ONE)
+    probe.rejected[id(kept)] = "error: unknown operand"
+    bare = {key: value for key, value in small.items() if key != B}
+    (told,) = probe.ask(("tile", ()), [bare], {B: 1})
+    assert not told.legal and told.reasons == ["the assembler: error: unknown operand"]
+    assert floor._why([told]) == {"the assembler: error: unknown operand": 1}
+    assert probe.states == [] and probe.requests == 1 and generator.asked.count(small) == 2
 
 
 @needs_generator
@@ -2812,6 +2836,7 @@ def _refusals(found, sizes):
     return {size: shapes.no_kernel_reason(dict(zip(shapes.AXES, size)), found) for size in sizes}
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready):
@@ -2924,6 +2949,7 @@ def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready
     assert not search.derives_without("BufferLoad") and not search.derives_without("BufferStore")
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_an_8_bit_operand_is_read_one_element_at_a_time(ready):
@@ -2979,6 +3005,7 @@ def test_an_8_bit_operand_is_read_one_element_at_a_time(ready):
     assert shapes.outside_reason(far, search.domain) == "no kernel: BufferLoadOffsetLimitCheck A"
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_a_library_serves_every_size_of_its_floored_domain(ready, tmp_path):
