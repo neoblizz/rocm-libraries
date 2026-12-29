@@ -11,6 +11,8 @@ import math
 import os
 import re
 import shutil
+import stat
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -296,17 +298,6 @@ def _always_on_schema():
     }
 
 
-def _identity_limit():
-    from ..advisor.zeroshot.identity import LIMIT
-
-    return {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 10000,
-        "description": f"The most differences a comparison lists (default {LIMIT})",
-    }
-
-
 # Fields only a zero-shot build can select by. The shipped-library tools do not take them.
 ZERO_SHOT_PROPERTIES = {
     **{name: {"type": "boolean"} for name in (*problem_words.PROBLEM_FLAGS, "mx")},
@@ -504,7 +495,13 @@ TOOLS = [
             "properties": {
                 "job_id": _JOB_ID,
                 "other_job_id": dict(_JOB_ID, description="The job to compare it with"),
-                "limit": _identity_limit(),
+                "limit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000,
+                    "description": "The most differences a comparison lists (default 50, the "
+                    "identity command's)",
+                },
             },
             "required": ["job_id"],
             "additionalProperties": False,
@@ -1821,25 +1818,72 @@ class Handlers:
         from ..advisor.zeroshot import identity
 
         ids = {name: arguments[name] for name in ("job_id", "other_job_id") if name in arguments}
-        jobs = [self._zero_shot_job(job_id)["out_dir"] for job_id in ids.values()]
+        jobs, views = [], []
         try:
-            # First, and by itself: identity reads a job through descriptors it pins and never
-            # waits for the writer of a pipe, which a check of the freeze by path would.
-            if len(jobs) == 1:
-                view = identity.view(jobs[0])
+            for job_id in ids.values():
+                result = self._zero_shot_job(job_id)
+                # One read, by the identity reader, which pins what it reads and never waits
+                # for the writer of a pipe: the view, and the digest of the freeze its bytes
+                # verified under. The view of another freeze is never reported under this ID.
+                view, digest = identity.frozen_view(result["out_dir"])
+                self._same_freeze(job_id, (result.get("freeze") or {}).get("digest"), digest)
+                jobs.append(result["out_dir"])
+                views.append(view)
+            if len(views) == 1:
                 found = {
-                    "digest": identity.digest(view),
-                    "time_limited": identity.time_limited(view),
+                    "digest": identity.digest(views[0]),
+                    "time_limited": identity.time_limited(views[0]),
                 }
             else:
                 found = identity.compare(*jobs, arguments.get("limit", identity.LIMIT))
+                # The comparison read the jobs again: it is of the two builds only if its
+                # views are the ones that were held to their freezes.
+                if found["digests"] != [identity.digest(view) for view in views]:
+                    raise InvalidArguments("a job changed while it was compared")
         except ValueError as error:
             raise InvalidArguments(str(error)) from None
-        # Each directory must still hold the freeze its build issued: the digest of another
-        # job's files is never reported under this job's ID.
-        for job_id in ids.values():
-            self._frozen_job(job_id)
         return dict(found, **ids)
+
+    @contextlib.contextmanager
+    def _evaluation_turn(self, out_dir):
+        """The evaluation lock of a job (``records.locked``), which the plan, record and
+        promotion tools take, for a call that writes under ``evaluation``. Never through a
+        link: where ``evaluation`` is one nothing is locked, and the writer refuses the link
+        itself. InvalidArguments for a lock file that is no regular file: a pipe would wait."""
+        from ..advisor.zeroshot import records
+
+        directory = Path(out_dir) / records.DIRECTORY
+        lock = directory / records.LOCK
+        if directory.is_symlink():
+            yield
+            return
+        if lock.is_symlink() or (lock.exists() and not lock.is_file()):
+            raise InvalidArguments(f"{records.DIRECTORY / records.LOCK} is not a regular file")
+        with records.locked(out_dir):
+            yield
+
+    @contextlib.contextmanager
+    def _opened(self, name, value, instead):
+        """A path under which a reader gets the file the caller named, which is opened here,
+        once. What was opened must be a regular file and is held to the rule of
+        ``_evaluation_input`` by the path the kernel has for the descriptor, whatever the name
+        leads to afterwards. The path is a link to the open file that ends as ``value`` ends
+        (a reader may tell the format by the suffix), in a directory of this call inside the
+        work directory. Linux: it needs ``/proc``."""
+        given = os.path.abspath(os.path.expanduser(value))
+        self._evaluation_input(name, given, instead)  # first: a denied path is never touched
+        descriptor = os.open(given, os.O_RDONLY | os.O_NONBLOCK)  # no wait for a pipe's writer
+        try:
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                raise InvalidArguments(f"{name} is not a regular file")
+            opened = f"/proc/{os.getpid()}/fd/{descriptor}"
+            self._evaluation_input(name, os.readlink(opened), instead)
+            with tempfile.TemporaryDirectory(dir=self.server.work_dir, prefix=".input-") as own:
+                link = Path(own) / f"{name}{Path(given).suffix}"
+                link.symlink_to(opened)
+                yield link
+        finally:
+            os.close(descriptor)
 
     def strace_review(self, arguments, listener=None):
         import zlib
@@ -1847,22 +1891,16 @@ class Handlers:
         from ..advisor.zeroshot import attest
 
         result, issued = self._frozen_job(arguments["job_id"])
+        instead = (
+            "review it with python -m kintsugi.advisor.zeroshot.attest once the server has "
+            "exited, or start the server with the trace under an --evaluation-root that is "
+            "not denied to it"
+        )
         try:
-            # Made absolute once: what is checked is what is read, wherever a job has moved
-            # the working directory since.
-            given = os.path.abspath(os.path.expanduser(arguments["trace"]))
-            resolved = self._evaluation_input(
-                "trace",
-                given,
-                "review it with python -m kintsugi.advisor.zeroshot.attest once the server has "
-                "exited, or start the server with the trace under an --evaluation-root that is "
-                "not denied to it",
-            )
-            if resolved.exists() and not resolved.is_file():  # never opened: a pipe would block
-                raise InvalidArguments("trace is not a regular file")
-            # By the name it was given, as the command reads it: its suffix says whether the
-            # file is gzip. Nothing is written and no lock is taken before attest's own checks.
-            document = attest.attest(given, result["out_dir"])
+            # The turn first, then the trace: nothing waits between its check and its read.
+            with self._evaluation_turn(result["out_dir"]):
+                with self._opened("trace", arguments["trace"], instead) as trace:
+                    document = attest.attest(trace, result["out_dir"])
         except (OSError, RuntimeError, ValueError, EOFError, zlib.error) as error:
             raise InvalidArguments(str(error)) from None
         self._same_freeze(arguments["job_id"], issued, document["freeze_digest"])

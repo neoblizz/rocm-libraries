@@ -10,6 +10,7 @@ or the two refusals. CPU fakes only.
 """
 
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -77,6 +78,22 @@ def refusal(server, name, **arguments):
     return refused.value
 
 
+def exchanged(out, other):
+    """Put a copy of the job in ``other`` where the job in ``out`` stands, as a process beside
+    the server could; returns the function that puts the job of ``out`` back."""
+    kept = out.with_name(out.name + "-kept")
+    out.rename(kept)
+    shutil.copytree(other, out)
+
+    def restore():
+        for path in sorted(out.rglob("*"), reverse=True):
+            _writable(path)
+        shutil.rmtree(out)
+        kept.rename(out)
+
+    return restore
+
+
 def joined(function):
     """``[function()]`` from a thread that is joined: a read that waits for the writer of a
     pipe never returns, and a test must end either way."""
@@ -99,9 +116,9 @@ def test_the_server_lists_the_tools_and_the_instructions_and_guides_name_them():
         text = (PACKAGE / guide).read_text(encoding="utf-8")
         rows = re.findall(r"^\| `(kintsugi_[a-z_]+)` \|", text, re.MULTILINE)
         assert set(TOOLS) <= set(rows), guide
-    # The default the schema states is the command's own.
+    # The default the schema states is the command's own, which the handler reads.
     limit = TOOL_SCHEMAS[IDENTITY]["properties"]["limit"]
-    assert limit["description"].endswith(f"(default {identity.LIMIT})")
+    assert f"(default {identity.LIMIT}, the identity command's)" in limit["description"]
 
 
 @pytest.mark.parametrize("name", TOOLS)
@@ -235,42 +252,89 @@ def test_identity_refuses_through_the_tool_what_the_command_refuses(tmp_path, mo
 
 
 def test_identity_never_waits_for_the_writer_of_a_pipe_in_a_job(tmp_path, monkeypatch, capsys):
-    """The command reads a job through descriptors that do not wait; the freeze check of the
-    other job tools reads by path. The tool lets the command read first."""
+    """The command reads a job through descriptors that do not wait, and the tool reads a job
+    with nothing else: a pipe put in place of a file is refused at once, also one put there
+    between the read of a job and its comparison."""
     from kintsugi.advisor.zeroshot import freeze
 
     server, job, out = _frozen_job(tmp_path, monkeypatch)
-    (out / freeze.LIST).unlink()
-    os.mkfifo(out / freeze.LIST)
+    again = build(server)
+    ids = {"job_id": job["job_id"], "other_job_id": again["job_id"]}
+    compare = identity.compare
+
+    def piped(*jobs):
+        (out / freeze.LIST).unlink()
+        os.mkfifo(out / freeze.LIST)
+        return compare(*jobs)
+
+    monkeypatch.setattr(identity, "compare", piped)  # both jobs are read, then the pipe is put
+    (compared,) = joined(lambda: refusal(server, IDENTITY, **ids))
+    assert "is not a regular file" in str(compared)
+    monkeypatch.setattr(identity, "compare", compare)
     (refused,) = joined(lambda: refusal(server, IDENTITY, job_id=job["job_id"]))
     assert "is not a regular file" in str(refused)
     assert joined(lambda: identity.main([str(out)])) == [2]
     assert capsys.readouterr().err == f"identity: {refused}\n"
-    again = build(server)
-    (compared,) = joined(
-        lambda: refusal(server, IDENTITY, job_id=again["job_id"], other_job_id=job["job_id"])
-    )
-    assert "is not a regular file" in str(compared)
+    for order in (ids, {"job_id": again["job_id"], "other_job_id": job["job_id"]}):
+        (compared,) = joined(lambda: refusal(server, IDENTITY, **order))
+        assert "is not a regular file" in str(compared)
 
 
 def test_identity_is_reported_only_of_the_freeze_the_build_issued(tmp_path, monkeypatch):
     server, first, out = _frozen_job(tmp_path, monkeypatch)
     fakes.install(monkeypatch, labels=("a", "b"))
     wider = build(server)
-    digest = call(server, IDENTITY, job_id=wider["job_id"])["digest"]
+    other = Path(wider["result"]["out_dir"])
+    own, digest = (call(server, IDENTITY, job_id=job["job_id"])["digest"] for job in (first, wider))
+    held = f"the directory of job {first['job_id']} holds another freeze"
+    pairs = [
+        {"job_id": first["job_id"], "other_job_id": wider["job_id"]},
+        {"job_id": wider["job_id"], "other_job_id": first["job_id"]},
+    ]
     # The other job's files, put where this job's were: a job the command views, with the
     # other job's digest, and not the freeze this job's build issued.
-    for path in sorted(out.rglob("*"), reverse=True):
-        _writable(path)
-    shutil.rmtree(out)
-    shutil.copytree(wider["result"]["out_dir"], out)
+    restore = exchanged(out, other)
     assert identity.digest(identity.view(out)) == digest
-    words = f"the directory of job {first['job_id']} holds another freeze"
-    with pytest.raises(InvalidArguments, match=words):
-        call(server, IDENTITY, job_id=first["job_id"])
-    for ids in ((first, wider), (wider, first)):
-        with pytest.raises(InvalidArguments, match=words):
-            call(server, IDENTITY, job_id=ids[0]["job_id"], other_job_id=ids[1]["job_id"])
+    for asked in ({"job_id": first["job_id"]}, *pairs):
+        with pytest.raises(InvalidArguments, match=held):
+            call(server, IDENTITY, **asked)
+    restore()
+    assert call(server, IDENTITY, job_id=first["job_id"])["digest"] == own
+    # The same files there only while the job is read, and the job's own back at once: the
+    # answer is about what was read. No later look at the directory can pass for it.
+    read = identity.frozen_view
+
+    def while_exchanged(job_dir):
+        back = exchanged(out, other) if Path(job_dir) == out else None
+        try:
+            return read(job_dir)
+        finally:
+            if back:
+                back()
+
+    monkeypatch.setattr(identity, "frozen_view", while_exchanged)
+    for asked in ({"job_id": first["job_id"]}, *pairs):
+        with pytest.raises(InvalidArguments, match=held):
+            call(server, IDENTITY, **asked)
+    monkeypatch.setattr(identity, "frozen_view", read)
+    # Read as the build's, and exchanged for the comparison alone: the comparison is not of
+    # the two builds, and the tool says so.
+    compare = identity.compare
+
+    def comparing_the_other(*jobs):
+        back = exchanged(out, other)
+        try:
+            return compare(*jobs)
+        finally:
+            back()
+
+    monkeypatch.setattr(identity, "compare", comparing_the_other)
+    for asked in pairs:
+        with pytest.raises(InvalidArguments, match="a job changed while it was compared"):
+            call(server, IDENTITY, **asked)
+    monkeypatch.setattr(identity, "compare", compare)
+    found = call(server, IDENTITY, **pairs[0])
+    assert found["digests"] == [own, digest] and not found["identical"]
 
 
 # --- kintsugi_strace_review ------------------------------------------------------------------
@@ -352,13 +416,13 @@ def test_the_trace_review_refuses_an_untraced_job_and_a_trace_it_cannot_read(
     for trace, words in (
         (whole, "did not run under a tracer"),
         (tmp_path / "no-trace.txt", "No such file"),
-        (cut, ""),
-        (noise, ""),
+        (cut, "Compressed file ended"),
+        (noise, "Not a gzipped file"),
     ):
-        with pytest.raises(InvalidArguments, match=words) as refused:
-            call(server, REVIEW, job_id=job["job_id"], trace=str(trace))
+        refused = refusal(server, REVIEW, job_id=job["job_id"], trace=str(trace))
+        assert words in str(refused)
         assert attest.main([str(trace), "--job", str(out)]) == 2
-        assert capsys.readouterr().err == f"attest: {refused.value}\n"
+        assert capsys.readouterr().err == f"attest: {refused}\n"
     # What is no regular file is not opened: a pipe would hold the call until it had a writer.
     pipe = tmp_path / "pipe"
     os.mkfifo(pipe)
@@ -374,7 +438,9 @@ def test_the_trace_review_refuses_an_untraced_job_and_a_trace_it_cannot_read(
     assert not (out / attest.OUTPUT).exists() and not (out / attest.TRACE).exists()
 
 
-def test_a_review_writes_nothing_before_the_checks_of_the_command(tmp_path, monkeypatch, capsys):
+def test_a_review_writes_nothing_through_a_link_and_waits_for_no_pipe(
+    tmp_path, monkeypatch, capsys
+):
     server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
     known = dict(job_id=job["job_id"], trace=_trace(out, WORKERS))
     # A file where the audit's directory would be: the command's refusal, as the tool's.
@@ -384,7 +450,7 @@ def test_a_review_writes_nothing_before_the_checks_of_the_command(tmp_path, monk
     assert capsys.readouterr().err == f"attest: {refused}\n"
     assert (out / "evaluation").read_text() == "taken"
     # A link to a directory outside the server's roots: nothing is written through it, not
-    # even a lock file, before the command refuses the link.
+    # even the lock file of the evaluation, before the command refuses the link.
     (out / "evaluation").unlink()
     outside = tmp_path.parent / f"{tmp_path.name}-outside"
     outside.mkdir()
@@ -393,16 +459,119 @@ def test_a_review_writes_nothing_before_the_checks_of_the_command(tmp_path, monk
     assert "is a link" in str(refused) and not list(outside.iterdir())
     assert attest.main([known["trace"], "--job", str(out)]) == 2
     assert capsys.readouterr().err == f"attest: {refused}\n" and not list(outside.iterdir())
+    # A lock file that is a pipe, or a link: refused at once, and nothing is written.
+    (out / "evaluation").unlink()
+    (out / "evaluation").mkdir()
+    lock = out / records.DIRECTORY / records.LOCK
+    for make in (os.mkfifo, lambda path: path.symlink_to(outside / "lock")):
+        make(lock)
+        (refused,) = joined(lambda: refusal(server, REVIEW, **known))
+        assert str(refused) == "evaluation/.lock is not a regular file"
+        lock.unlink()
+    assert not list(outside.iterdir()) and not list((out / "evaluation").iterdir())
+    assert call(server, REVIEW, **known)["status"] == "clean"
 
 
-def test_a_review_does_not_wait_between_its_checks_and_its_read(tmp_path, monkeypatch):
-    """The trace that was checked is read at once: the review takes no lock of its own after
-    the checks, so no other call can hold it back while the file is exchanged."""
+def test_a_review_is_of_the_file_it_opened_whatever_its_name_leads_to_afterwards(
+    tmp_path, monkeypatch, session_guard
+):
+    """The reviewer's exchange: the trace is replaced between the tool's check and the read.
+    The tool opens the trace once and hands the reader that open file."""
     server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
-    trace = _trace(out, WORKERS)
+    outside = tmp_path.parent / f"{tmp_path.name}-outside.txt"  # a trace with a denied read
+    outside.write_bytes(
+        Path(_trace(out, WORKERS, extra=[DENIED_READ.format(tmp_path)])).read_bytes()
+    )
+    named = Path(_trace(out, WORKERS))
+    checked = named.read_bytes()
+    review, names = attest.attest, []
+
+    def exchanging(trace, job_dir):
+        names.append(Path(trace))
+        named.unlink()
+        named.symlink_to(outside)  # as a process beside the server could
+        return review(trace, job_dir)
+
+    monkeypatch.setattr(attest, "attest", exchanging)
+    opened = dict(session_guard.accessed)
+    found = call(server, REVIEW, job_id=job["job_id"], trace=str(named))
+    assert found["status"] == "clean"
+    assert found["trace_sha256"] == hashlib.sha256(checked).hexdigest()
+    # The kept copy has the reader's own name and holds what was reviewed.
+    assert gzip.decompress((out / attest.TRACE).read_bytes()) == checked
+    # The reader was given a name of the open file: in a directory of that call inside the
+    # work directory, with the suffix of the given name. Under the session's guard, whose
+    # rules saw that name and the file behind it: the given name was opened once, by the
+    # tool, and what it leads to afterwards never.
+    (name,) = names
+    assert name.parent.parent == tmp_path and name.name == "trace.txt" and not name.parent.exists()
+    assert session_guard.accessed[str(name)] == 1
+    assert session_guard.accessed[str(named)] == opened[str(named)] + 1
+    assert session_guard.accessed[str(outside)] == opened[str(outside)] == 1
+    assert session_guard.violations == []
+
+
+def test_a_trace_exchanged_while_a_review_waits_for_its_turn_is_checked_as_it_is_then(
+    tmp_path, monkeypatch, session_guard
+):
+    """The review takes the evaluation lock, as planning and recording do, and opens the
+    trace only then: a trace replaced while it waited is the one that is checked."""
+    server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
+    named = Path(_trace(out, WORKERS))
+    outside = tmp_path.parent / f"{tmp_path.name}-outside.txt"
+    outside.write_bytes(named.read_bytes())
+    found = []
+    thread = threading.Thread(
+        target=lambda: found.append(
+            refusal(server, REVIEW, job_id=job["job_id"], trace=str(named))
+        ),
+        daemon=True,
+    )
     with records.locked(out):  # as a call that plans or records holds it
-        found = joined(lambda: call(server, REVIEW, job_id=job["job_id"], trace=trace))
-    assert [record["status"] for record in found] == ["clean"]
+        thread.start()
+        thread.join(1.0)
+        assert thread.is_alive() and not (out / attest.OUTPUT).exists()
+        named.unlink()
+        named.symlink_to(outside)
+    thread.join(60)
+    assert not thread.is_alive()
+    (refused,) = found
+    assert "trace must be inside the work directory or an evaluation root" in str(refused)
+    assert session_guard.accessed[str(outside)] == 1  # written by this test, never opened
+    assert not (out / attest.OUTPUT).exists() and session_guard.violations == []
+
+
+def test_a_promotion_check_during_a_review_waits_for_the_whole_record(tmp_path, monkeypatch):
+    """The reviewer's exchange: a promotion check that runs between the two files a review
+    replaces would read the new kept trace with the old record."""
+    from kintsugi import schema
+
+    server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
+    known = {"job_id": job["job_id"]}
+    first = call(server, REVIEW, trace=_trace(out, WORKERS), **known)
+    harmless = f'openat(AT_FDCWD, "{tmp_path}/ok.py", O_RDONLY) = 3'
+    second = _trace(out, WORKERS, extra=[harmless])  # another clean trace
+    write, threads, waited, checks = schema.atomic_write, [], [], []
+
+    def check():
+        checks.append(call(server, "kintsugi_promotion_check", **known))
+
+    def between(path, data, **options):
+        write(path, data, **options)
+        if Path(path).name == attest.TRACE.name and not threads:
+            # The kept trace is the new one, and the record still the old one.
+            threads.append(threading.Thread(target=check, daemon=True))
+            threads[0].start()
+            threads[0].join(1.0)
+            waited.append(threads[0].is_alive())
+
+    monkeypatch.setattr(schema, "atomic_write", between)
+    review = call(server, REVIEW, trace=second, **known)
+    assert review["status"] == first["status"] == "clean"
+    assert review["trace_sha256"] != first["trace_sha256"]
+    threads[0].join(60)
+    assert waited == [True] and not threads[0].is_alive()
+    assert checks[0]["gates"]["attestation"] == {"status": "pass", "detail": "clean"}
 
 
 def test_the_trace_is_read_only_inside_the_servers_roots(tmp_path, monkeypatch, session_guard):
