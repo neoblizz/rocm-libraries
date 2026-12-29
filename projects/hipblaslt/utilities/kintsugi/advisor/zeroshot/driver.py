@@ -82,13 +82,13 @@ UNASKED_FLOOR = (
 )
 UNREADABLE_FLOOR = "size domain: the selection check cannot be read ({})"
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
-# ``helpers``: instead of a count, the free CPU slots the budget lends each running library.
+# ``helpers``: instead of a count, helper processes the budget lends each running library,
+# which compute on the CPU slots no library holds itself.
 SPARE = "spare"
-# The most helpers a library is lent: with its own process, twelve. A generation derives 48
-# candidates at once (``synthesize``'s offspring), four for each of twelve processes, and a
-# scoring request is cut into four blocks a process of at least 1,000 pairs (``score_helpers``),
-# which a generation's 48 kernels over a thousand sizes fill for twelve.
-SPARE_MOST = 11
+# The most helper processes a library is lent: with its own, twenty-four. A generation
+# derives 48 candidates at once (``synthesize``'s offspring), two for each of them. A helper
+# holds a CPU only while it computes, so what one library's helpers leave idle another's use.
+SPARE_MOST = 23
 
 
 def slug(label):
@@ -233,11 +233,12 @@ def _worker(arch, label, layout, out_dir, deny, options):
     ``options["helpers"]`` is the number of helper processes that derive candidates and score
     beside this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
     exits count in the library's ``file_read_audit``. With ``SPARE`` the pool starts without
-    a helper and grows to the slots the budget lends this process (``budget.lent``); a library
-    lent none has the record and the audit of one without helpers. ``options["stage"]`` (a
-    library of a share, ``shares.Share``) is the directory every file is written under instead
-    of ``out_dir``, with the names it has in the job; the record and ``written`` name the job's
-    paths either way.
+    a helper and starts, for work, as many as the budget lends this process (``budget.lent``),
+    each computing on a spare CPU slot it takes itself (``budget.spare_slots``); a library
+    that started none has the record and the audit of one without helpers. ``options["stage"]``
+    (a library of a share, ``shares.Share``) is the directory every file is written under
+    instead of ``out_dir``, with the names it has in the job; the record and ``written`` name
+    the job's paths either way.
     """
     if _UNLED is not None:  # no helper and no tool of a worker that cannot be watched
         raise RuntimeError(
@@ -267,7 +268,11 @@ def _worker(arch, label, layout, out_dir, deny, options):
     count, pool = options.pop("helpers", 0), None
     if count == SPARE:
         pool = helpers_module.HelperPool(
-            SPARE_MOST, guard=guard, cancelled=_stopped, allowed=budget_module.lent
+            SPARE_MOST,
+            guard=guard,
+            cancelled=_stopped,
+            allowed=budget_module.lent,
+            slots=budget_module.spare_slots(),
         )
     elif count:
         pool = helpers_module.HelperPool(count, guard=guard, cancelled=_stopped)
@@ -821,7 +826,8 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
 
     Yields ``submit(arch, label, layout, out_dir, deny, options)``, which returns a future of
     the library's record (``_worker``). A library starts when its slots are free; ``limit`` is
-    the most slots the block holds, helpers included (None or 0: the budget's). ``helpers``
+    the most slots the block holds, helpers included (None or 0: the budget's; below the
+    budget's CPUs it bounds the lent helper processes too, ``budget``). ``helpers``
     is the helper processes of each library, whatever ``options`` say: a count or ``SPARE``
     (a worker without helpers is given no such option).
 
@@ -829,10 +835,11 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
     (``helper_slots``). The request is cut to what the budget and ``limit`` can ever grant,
     so a count they cannot hold still runs, alone and on more CPUs than it holds slots. A
     ``SPARE`` library starts on one slot, and once ``submit.lend()`` has said that nothing
-    more is to be submitted the budget lends the running ones the slots nothing waits for,
-    ``SPARE_MOST`` each at most, as helpers: it never runs more processes than it holds
-    slots. A lent slot comes back when its library ends: call ``submit.lend(False)`` before
-    submitting again.
+    more is to be submitted the budget lends the running ones helper processes,
+    ``SPARE_MOST`` each at most. A helper computes on a slot no library holds itself, which
+    it takes for as long as it has work, so the processes that compute do not outnumber the
+    slots (``budget``, with what is excepted). A helper process stays until its library
+    ends: call ``submit.lend(False)`` before submitting again.
 
     Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
     ``cancelled()``, read twice a second, has turned true. The thread that reads it sets the
@@ -957,8 +964,8 @@ def build_all(
     ``helpers``: processes that
     derive candidates and score beside each library's worker. A count gives every library
     exactly that many, and the library holds a slot for each as far as the budget has them;
-    ``SPARE`` lends the running libraries the slots no library waits for, so that the build
-    never runs more processes than it holds slots (``library_pool``). The libraries and
+    ``SPARE`` lends the running libraries helper processes that compute on the slots no
+    library holds itself, each only while it has work (``library_pool``). The libraries and
     their records do not depend on it. ``cancelled``: a callable
     read twice a second; once true, unstarted libraries are skipped, running ones stop with
     their helpers, and ``jobs.Cancelled`` is raised. A caller on the main thread that leaves
@@ -1128,7 +1135,7 @@ def build_all(
         f"zero-shot: {len(served)} problem types, {count} libraries "
         f"({len(mx_tasks)} of MX cases), {max(1, min(count, capacity // held))} at a time "
         f"on {capacity} CPU slots"
-        + (", spare slots lent to them as helpers" if helpers == SPARE else "")
+        + (", their helpers computing on the spare ones" if helpers == SPARE else "")
         + (f", {helpers} helpers each" if helpers and helpers != SPARE else "")
         + ": "
         + ", ".join(v["type"] for v in served)
@@ -1487,9 +1494,10 @@ def main(argv=None):
         default=SPARE,
         metavar=f"N|{SPARE}",
         help="helper processes per library that derive candidates and score beside its worker. "
-        f"{SPARE} (the default): the CPU slots no library waits for are lent to the running "
-        f"libraries, {SPARE_MOST} each at most, until each ends, and the build never runs more "
-        "workers and helpers than it has slots (a tool a worker waits for holds none). "
+        f"{SPARE} (the default): the running libraries are lent helper processes once none "
+        f"waits for a CPU slot, {SPARE_MOST} each at most and as many as memory holds, and a "
+        "helper computes only while it holds a slot no library holds itself (a tool a worker "
+        "waits for holds none). "
         "N: exactly N per library, which is charged N + 1 slots or, if the build has fewer, "
         "all it has: such a count still starts, on more CPUs than the build was given. "
         "The libraries are the same either way",
