@@ -453,7 +453,10 @@ def _search(oracle, shapes, fma, grid=True, pins=None, classify=True):
                 if why is None:
                     return {"mi": None, "mac": True, "refusals": refusals}
                 first = first or why
-        refusals["MAC"] = ("inconclusive", f"no MAC kernel of {len(seeds)} seeds: {first}")
+        refusals["MAC"] = (
+            "inconclusive",
+            f"no MAC kernel of {len(seeds)} starting kernels: {first}",
+        )
     return {"mi": None, "mac": False, "refusals": refusals, "rejected": rejected}
 
 
