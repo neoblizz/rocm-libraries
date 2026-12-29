@@ -11,6 +11,8 @@ import hashlib
 import json
 import os
 import platform
+import re
+import shutil
 import sys
 import types
 from pathlib import Path
@@ -318,6 +320,34 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     result = _merge(job, 1)
     assert result["shards"]["parts"][0]["host"] is None
     assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_share_that_changes_under_the_merge_ends_it(tmp_path, stub, monkeypatch):
+    """Checked whole, then changed before it is copied: nothing enters the job with bytes
+    its record does not state. The merge ends and says what to do; what it made is no job."""
+    job = tmp_path / "job"
+    part, _ = _share(job, 1, 1)
+    logic = next(part.tree.rglob("*.yaml"))
+    kept, make = logic.read_bytes(), shares.Merge.make
+
+    def changed(self, how):
+        make(self)
+        how()
+
+    for how in (lambda: logic.write_bytes(kept + b"# later\n"), logic.unlink):
+        monkeypatch.setattr(shares.Merge, "make", lambda self, how=how: changed(self, how))
+        name = logic.relative_to(part.tree).as_posix()
+        said = f"{re.escape(name)} of share 1 changed while the job was merged: remove"
+        with pytest.raises(shares.ShareError, match=said):
+            _merge(job, 1)
+        assert job.is_dir() and not (job / "zero-shot-job.json").exists()
+        assert not (job / name).exists()
+        monkeypatch.setattr(shares.Merge, "make", make)
+        logic.write_bytes(kept)
+        with pytest.raises(shares.ShareError, match="exists: a job is made once"):
+            _merge(job, 1)
+        shutil.rmtree(job)
+    assert freeze.verify(Path(_merge(job, 1)["out_dir"]))["status"] == "verified"
 
 
 def test_the_session_of_every_share_counts_in_the_verdict(tmp_path, stub):

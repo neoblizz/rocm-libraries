@@ -652,8 +652,11 @@ class Merge(_Plan):
         for number in range(len(self.tasks)):
             root, record, written = by_task[number]
             for name, sha256 in sorted(written.items()):
-                data = _staged(root / TREE, name)
-                if _sha256(data) != sha256:
+                try:
+                    data = _staged(root / TREE, name)
+                except ShareError:
+                    data = None
+                if data is None or _sha256(data) != sha256:
                     raise ShareError(
                         f"{name} of share {number % self.shares + 1} changed while the job was "
                         f"merged: remove {self.job} and merge again"
