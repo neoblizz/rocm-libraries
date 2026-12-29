@@ -8,6 +8,7 @@ libraries are the stub's (``parallel_harness``): no generator, scorer or GPU.
 """
 
 import contextlib
+import errno
 import gc
 import json
 import os
@@ -448,6 +449,9 @@ def test_a_killed_coordinator_is_resumed_beside_the_host_that_kept_working(
     coordinator = cases.coordinate(job, lease_s=6.0, log=tmp_path / "coordinator.log")
     try:
         cases.until(lambda: len(_records(job)) >= 3, "three libraries to be built")
+        # A job has one coordinator at a time: this one is at work.
+        with pytest.raises(shards.ShardError, match="has a coordinator at work: process"):
+            cases.build(job, resume=True, lease_s=6.0)
     finally:
         cases.stop(coordinator)  # with its own libraries: no closed file, no job record
     kept = _records(job)
@@ -470,6 +474,77 @@ def test_a_killed_coordinator_is_resumed_beside_the_host_that_kept_working(
     assert again and all(_outcomes(entries) == ["dead", "published"] for entries in again)
     assert all("renewed nothing for 6 s" in entries[0]["reason"] for entries in again)
     assert not mine & {entries[0]["host"] for entries in again}
+
+
+def test_a_coordinator_that_another_took_the_job_from_stops_without_closing_it(
+    tmp_path, monkeypatch
+):
+    cases.install(monkeypatch, LABELS)
+    cases.steer(monkeypatch, hang=NAMES)  # it stays in synthesis
+    job = tmp_path / "shards" / "job"
+    first = cases.coordinate(job, lease_s=4.0, log=tmp_path / "coordinator.log")
+    try:
+        cases.until(lambda: len(_claims(job)) == 2, "its own host to take two libraries")
+        # What a coordinator that resumed the job on another node leaves there.
+        mine = shards._document(job / "shards" / "coordinator.json")
+        other = dict(mine, token="another-node-1-abcdef", node="another-node", beat=1)
+        (job / "shards" / "coordinator.json").write_text(json.dumps(other))
+        (job / "shards" / "coordinator.json").chmod(0o600)
+        assert first.wait(timeout=120) == 1
+    finally:
+        cases.stop(first)
+    assert "another coordinator took" in (tmp_path / "coordinator.log").read_text()
+    # It wrote nothing more into the job: the job is not closed and has no record.
+    assert not (job / "shards" / "closed").exists() and not (job / "zero-shot-job.json").exists()
+    assert shards._document(job / "shards" / "coordinator.json") == other
+    for key in _claims(job):  # its libraries stopped and are the new coordinator's to offer
+        outcome = _outcome(job, key)
+        assert outcome["state"] == "dead" and "another coordinator took" in outcome["reason"]
+
+
+def test_a_filesystem_that_answers_late_costs_no_attempt(tmp_path, monkeypatch, plain):
+    cases.install(monkeypatch, LABELS)
+    read, failed = shards._read, []
+
+    def late(path):
+        name = str(path)
+        if ("/outcome/" in name or name.endswith("record.json")) and len(failed) < 30:
+            if len(failed) % 2 == 0 or len(failed) < 6:  # a few in a row, then every other
+                failed.append(name)
+                raise OSError(errno.EIO, "the server does not answer", name)
+            failed.append(None)
+        return read(path)
+
+    monkeypatch.setattr(shards, "_read", late)
+    result = cases.build(tmp_path / "shards" / "job")
+    assert len(failed) == 30 and any(failed)
+    assert cases.comparable(result) == plain
+    assert all(_outcomes(entries) == ["published"] for entries in _attempts(result).values())
+
+
+def test_a_file_is_placed_by_a_move_where_links_stay_in_one_directory(tmp_path, monkeypatch):
+    (tmp_path / "stage").mkdir()
+    (tmp_path / "job").mkdir()
+    source, target = tmp_path / "stage" / "x.yaml", tmp_path / "job" / "x.yaml"
+    source.write_text("one")
+    shards._place(source, target)
+    assert target.read_text() == "one" and source.samefile(target)
+    shards._place(source, target)  # the answer of the first link was lost: still this file
+    other = tmp_path / "stage" / "y.yaml"
+    other.write_text("two")
+    with pytest.raises(FileExistsError):
+        shards._place(other, target)
+    assert target.read_text() == "one"
+
+    def link(first, second):
+        raise OSError(errno.EXDEV, "links stay within a directory here")
+
+    monkeypatch.setattr(os, "link", link)
+    with pytest.raises(FileExistsError):
+        shards._place(other, target)
+    moved = tmp_path / "job" / "y.yaml"
+    shards._place(other, moved)
+    assert moved.read_text() == "two" and not other.exists() and target.read_text() == "one"
 
 
 # --- who may work ------------------------------------------------------------------------------
@@ -738,6 +813,7 @@ def test_the_status_command_says_what_the_shard_files_hold(tmp_path, monkeypatch
     found = json.loads(capsys.readouterr().out)
     assert (found["tasks"], found["recorded"], found["unclaimed"]) == (12, 12, 0)
     assert found["closed"] == "built" and found["running"] == [] and found["dead_attempts"] == []
+    assert found["coordinator"]["pid"] == os.getpid()
     assert [host["host"] for host in found["hosts"]] == [
         h["host"] for h in result["shards"]["hosts"]
     ]

@@ -27,6 +27,7 @@ else can write it), all JSON::
                        ``record.json`` (the record its worker returned)
     outcome/<n>.<k>    how the attempt ended: ``record`` or ``dead`` with the reason
     hosts/<host>.json  a host's heartbeat, replaced at a quarter of the lease
+    coordinator.json   the coordinator's heartbeat: a job has one coordinator at a time
     closed             the coordinator takes no more outcomes: every host stops
 
 A claim, an offer and an outcome are each written whole and linked into place, so the first
@@ -77,6 +78,10 @@ class _Refused(ShardError):
     """A record outcome the coordinator does not publish."""
 
 
+class _Superseded(ShardError):
+    """Another coordinator took the job over: this one writes nothing more into it."""
+
+
 class _Stop(Exception):
     """Leaves a host's library pool so that its running libraries stop."""
 
@@ -92,6 +97,7 @@ class _Files:
         self.root = self.job / DIRECTORY
         self.plan = self.root / "plan.json"
         self.closed = self.root / "closed"
+        self.coordinator = self.root / "coordinator.json"
         self.tasks = self.root / "tasks"
         self.offers = self.root / "offers"
         self.claims = self.root / "claims"
@@ -183,6 +189,20 @@ def _publish(path, document):
             return _read(path) == data
         except (OSError, ShardError):
             return False
+
+
+def _place(source, target):
+    """Give the file ``source`` the name ``target`` as well, never in place of a file: a
+    link or, on a filesystem that links only within one directory, a move."""
+    try:
+        os.link(source, target)
+    except FileExistsError:
+        if not os.path.samefile(source, target):  # else the answer of a first try was lost
+            raise
+    except OSError:
+        if os.path.lexists(target):
+            raise FileExistsError(str(target)) from None
+        os.rename(source, target)
 
 
 def _names(directory, mark):
@@ -577,9 +597,9 @@ class Host:
             with self._lock:
                 finished = [(key, future) for key, future in self._live.items() if future.done()]
             for key, future in finished:
-                self._report(key, future)
-                with self._lock:
-                    del self._live[key]
+                if self._report(key, future) is not None:  # else: not written, tried again
+                    with self._lock:
+                        del self._live[key]
             if self._stop.is_set() or self._over():
                 return
             summary = _guard_summary()
@@ -591,8 +611,11 @@ class Host:
             with self._lock:
                 free = capacity - len(self._live)
             for task, attempt in self._open() if free > 0 else ():
-                if not self._claim(task, attempt):
-                    continue
+                try:
+                    if not self._claim(task, attempt):
+                        continue
+                except OSError:
+                    break  # the filesystem is late: looked at again
                 key = (task, attempt)
                 try:
                     stage = self.files.stage(task, attempt)
@@ -669,7 +692,8 @@ class Host:
     # --- outcomes ----------------------------------------------------------------------------
 
     def _report(self, key, future):
-        """Publish the outcome of a library that ended: its record, or that it died."""
+        """Publish the outcome of a library that ended: its record, or that it died. Whether
+        the outcome is this host's; None if it could not be written now."""
         from ...schema import atomic_write
 
         task, attempt = key
@@ -678,6 +702,7 @@ class Host:
         except Exception as error:  # noqa: BLE001 - the library's process died
             fault = {"type": type(error).__name__, "message": str(error)}
             return self._dead(key, f"{fault['type']}: {fault['message']}", fault)
+        path = self.files.stage(task, attempt) / "record.json"
         try:
             data = _data(
                 {
@@ -689,9 +714,16 @@ class Host:
                     "record": _encoded(record, "the record"),
                 }
             )
-            atomic_write(self.files.stage(task, attempt) / "record.json", data, overwrite=False)
-        except (OSError, ShardError) as error:
+        except ShardError as error:
             return self._dead(key, f"{type(error).__name__}: {error}")
+        try:
+            with contextlib.suppress(FileExistsError):  # written by an earlier try
+                atomic_write(path, data, overwrite=False)
+            if _read(path) != data:
+                return self._dead(key, "ShardError: its stage holds another record")
+        except OSError as error:
+            self.say(f"task {task} attempt {attempt}: its record is not written yet: {error}")
+            return None
         return self._outcome(key, state="record", record_sha256=hashlib.sha256(data).hexdigest())
 
     def _dead(self, key, reason, error=None, closed=False):
@@ -714,8 +746,8 @@ class Host:
         try:
             won = _publish(self.files.outcome(task, attempt), document)
         except OSError as error:
-            self.say(f"task {task} attempt {attempt}: no outcome published: {error}")
-            return False
+            self.say(f"task {task} attempt {attempt}: its outcome is not written yet: {error}")
+            return None
         state = fields["state"] + (f" ({fields['reason']})" if fields.get("reason") else "")
         if not (self.local and won and fields["state"] == "record"):
             self.say(
@@ -826,7 +858,8 @@ class _Task:
         self.attempt = 1
         self.pending = True
         self.attempts = []  # what the job record says of each ended attempt
-        self.seen = self.host = None  # of the current attempt: when its claim was read, its host
+        # Of the current attempt: when its claim was read, its host, since when reading fails.
+        self.seen = self.host = self.troubled = None
 
     def row(self):
         return {
@@ -929,6 +962,10 @@ class Coordinator:
                 )
         # Before discovery, whose cache may be inside: the directory is this build's alone.
         _private(self.files.root)
+        self.token, self._beat = _token(), 0
+        if resume:
+            self._take_over(lease_s)
+        self._renew()
         # A build that ends before it could close (discovery failed) still tells the hosts.
         self._state = {"closed": False}
         weakref.finalize(self, _abandon, self.files.closed, self.digest, self._state)
@@ -944,6 +981,58 @@ class Coordinator:
         self._processes = []
         self._poll_s = _poll_s(lease_s)
         self._leases_at = 0.0
+
+    # --- one coordinator at a time -----------------------------------------------------------
+
+    def _take_over(self, lease_s):
+        """ShardError if the coordinator this build is resumed from is still at work: its
+        process is alive on this node, or its heartbeat changes within half the lease."""
+        try:
+            was = _document(self.files.coordinator)
+        except FileNotFoundError:
+            return
+        with contextlib.suppress(OSError, ShardError):
+            if _document(self.files.closed).get("reason") != "built":
+                return  # it stopped, and said so; after "built" it may be merging
+        if was.get("node") == socket.gethostname():
+            try:
+                os.kill(int(was.get("pid")), 0)
+            except (ProcessLookupError, TypeError, ValueError):
+                return  # gone
+            except PermissionError:
+                pass  # alive, and another user's
+            raise ShardError(
+                f"{self.files.job} has a coordinator at work: process {was.get('pid')} on "
+                "this node"
+            )
+        deadline = time.monotonic() + lease_s / 2
+        while time.monotonic() < deadline:
+            time.sleep(min(1.0, lease_s / 10))
+            if _document(self.files.coordinator).get("beat") != was.get("beat"):
+                raise ShardError(f"{self.files.job} has a coordinator at work on {was.get('node')}")
+
+    def _renew(self):
+        """Write this coordinator's heartbeat. ShardError if another one has taken the job
+        over meanwhile: this one must not publish or merge any more."""
+        from ...schema import atomic_write
+
+        if self._beat:
+            try:
+                token = _document(self.files.coordinator).get("token")
+            except (OSError, ShardError):
+                token = self.token  # unreadable now: written again below
+            if token != self.token:
+                raise _Superseded(f"another coordinator took {self.files.job} over")
+        self._beat += 1
+        document = {
+            "schema": SCHEMA,
+            "plan": self.digest,
+            "token": self.token,
+            "node": socket.gethostname(),
+            "pid": os.getpid(),
+            "beat": self._beat,
+        }
+        atomic_write(self.files.coordinator, _data(document), overwrite=True)
 
     # --- the build's side --------------------------------------------------------------------
 
@@ -1062,7 +1151,8 @@ class Coordinator:
             )
 
     def close(self, reason=None):
-        """Take no more outcomes: every host stops, the launched workers are stopped."""
+        """Take no more outcomes: every host stops, the launched workers are stopped.
+        ShardError, after synthesis ended well, if another coordinator took the job over."""
         with self._lock:
             if self._closed:
                 return
@@ -1078,18 +1168,27 @@ class Coordinator:
             task.future.set_running_or_notify_cancel()
         if not self._opened:
             return
-        with contextlib.suppress(OSError):
-            _publish(
-                self.files.closed,
-                {
-                    "schema": SCHEMA,
-                    "plan": self.digest,
-                    "reason": reason or ("stopped" if unfinished else "built"),
-                },
-            )
+        superseded = self._failure if isinstance(self._failure, _Superseded) else None
+        if reason is None and not unfinished and self._failure is None:
+            try:
+                self._renew()  # before the merge
+            except _Superseded as error:
+                superseded = error
+        if superseded is None:
+            with contextlib.suppress(OSError):
+                _publish(
+                    self.files.closed,
+                    {
+                        "schema": SCHEMA,
+                        "plan": self.digest,
+                        "reason": reason or ("stopped" if unfinished else "built"),
+                    },
+                )
+        elif self._host is not None:
+            self._host.stop("another coordinator took the job over")  # which stays open
         if self._host_thread is not None:
             self._host_thread.join()  # its libraries have stopped
-        deadline = time.monotonic() + STOP_WAIT_S
+        deadline = time.monotonic() + (0 if superseded else STOP_WAIT_S)
         for process in self._processes:
             try:
                 process.wait(max(0.0, deadline - time.monotonic()))
@@ -1100,6 +1199,8 @@ class Coordinator:
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait()
+        if superseded is not None and reason is None:
+            raise superseded
 
     def section(self):
         """The ``shards`` section of the job record: each host that took an attempt, with
@@ -1135,6 +1236,7 @@ class Coordinator:
     # --- the watcher -------------------------------------------------------------------------
 
     def _watch(self):
+        troubled = None
         try:
             if not self._done.wait(min(self._poll_s, 0.2)):
                 self._start_hosts()
@@ -1149,7 +1251,14 @@ class Coordinator:
                     return
                 if self._failure is not None:
                     raise self._failure
-                self._step()
+                try:
+                    self._step()
+                    troubled = None
+                except OSError:
+                    # The shared filesystem can stall: only a failure that lasts ends the build.
+                    troubled = troubled or time.monotonic()
+                    if time.monotonic() - troubled > self.plan["lease_s"]:
+                        raise
         except BaseException as error:  # noqa: BLE001 - no future may wait for ever
             if not isinstance(error, ShardError):
                 error = ShardError(f"the shard queue failed: {type(error).__name__}: {error}")
@@ -1171,15 +1280,16 @@ class Coordinator:
 
     def _step(self):
         """Publish the outcomes that arrived; give up the attempts whose host went quiet."""
+        now = time.monotonic()
+        leases = now >= self._leases_at
+        if leases:
+            self._leases_at = now + self.plan["lease_s"] / 4
+            self._renew()
         with self._lock:
             tasks = [task for task in self._tasks if task.pending]
         if not tasks:
             return
         outcomes = _names(self.files.outcomes, "coordinator")
-        now = time.monotonic()
-        leases = now >= self._leases_at
-        if leases:
-            self._leases_at = now + self.plan["lease_s"] / 4
         beats = {}
         for task in tasks:
             name = f"{task.number}.{task.attempt}"
@@ -1195,10 +1305,10 @@ class Coordinator:
         if task.seen is None:
             try:
                 task.host = _document(self.files.claim(task.number, task.attempt)).get("host")
-            except FileNotFoundError:
-                return
-            except (OSError, ShardError):
-                task.host = None
+            except OSError:
+                return  # no claim yet, or not readable now
+            except ShardError:
+                task.host = None  # no host can renew it
             task.seen = now
         host = task.host
         if host not in beats:
@@ -1229,34 +1339,40 @@ class Coordinator:
     def _settle(self, task):
         """Act on the outcome of the current attempt of ``task``, if it has one."""
         attempt = task.attempt
+        entry = {"attempt": attempt}
+        fault = {}
         try:
             outcome = _document(self.files.outcome(task.number, attempt))
-        except FileNotFoundError:
-            return
-        except (OSError, ShardError) as error:
-            outcome = {"state": "dead", "reason": f"its outcome cannot be read: {error}"}
-        entry = {"attempt": attempt, "host": outcome.get("host")}
-        fault = outcome.get("error") if isinstance(outcome.get("error"), dict) else {}
-        if outcome.get("state") == "record":
-            try:
+            entry["host"] = outcome.get("host")
+            if outcome.get("state") == "record":
                 record = self._accept(task, attempt, outcome)
-            except (OSError, ValueError, LookupError, TypeError, ShardError) as error:
-                entry.update(outcome="refused", reason=str(error))
-                fault = {"type": "Refused", "message": str(error)}
-            else:
                 task.attempts.append(dict(entry, outcome="published"))
                 task.pending = False
                 task.future.set_result(record)
                 return
-        else:
             entry.update(outcome="dead", reason=str(outcome.get("reason")))
+            fault = outcome.get("error") if isinstance(outcome.get("error"), dict) else {}
             if outcome.get("closed") and self._resume:
                 # Stopped when the build it is resumed from closed: no death of the library.
                 entry["uncounted"] = True
+        except FileNotFoundError as error:
+            if str(error.filename) == str(self.files.outcome(task.number, attempt)):
+                return  # no outcome yet
+            if not self._lasting(task):
+                return
+            entry.update(outcome="refused", reason=f"a file of its record is missing: {error}")
+        except OSError as error:
+            if not self._lasting(task):
+                return  # the filesystem may be late: looked at again
+            entry.update(outcome="refused", reason=f"its files cannot be read: {error}")
+        except (ValueError, LookupError, TypeError, ShardError) as error:
+            entry.update(outcome="refused", reason=str(error))
+        if entry["outcome"] == "refused":
+            fault = {"type": "Refused", "message": entry["reason"]}
         task.attempts.append(entry)
         name = f"task {task.number} ({task.label} {task.layout}) attempt {attempt}"
         if sum(not found.get("uncounted") for found in task.attempts) < self.plan["attempts"]:
-            task.attempt, task.seen, task.host = attempt + 1, None, None
+            task.attempt, task.seen, task.host, task.troubled = attempt + 1, None, None, None
             _publish(
                 self.files.offer(task.number, task.attempt),
                 {
@@ -1275,6 +1391,11 @@ class Coordinator:
             _raised(fault.get("type"), fault.get("message") or entry["reason"])
         )
 
+    def _lasting(self, task):
+        """Whether reading the current attempt of ``task`` has failed for the whole lease."""
+        task.troubled = task.troubled or time.monotonic()
+        return time.monotonic() - task.troubled > self.plan["lease_s"]
+
     def _accept(self, task, attempt, outcome):
         """The record of a record outcome, after linking the files of its stage into the
         job. _Refused, with nothing published, if the record is not of this attempt and
@@ -1284,11 +1405,15 @@ class Coordinator:
         from .provenance import sha256_file
 
         stage = self.files.stage(task.number, attempt)
+        host = outcome.get("host")
+        if _document(self.files.claim(task.number, attempt)).get("host") != host:
+            raise _Refused("its record is not of the host that claimed the attempt")
         guard = outcome.get("guard") if isinstance(outcome.get("guard"), dict) else {}
-        if guard.get("violations") and not outcome.get("local"):
+        # This process's own host runs under the session's guard, which the job records.
+        mine = self._host is not None and host == self._host.token
+        if guard.get("violations") and not mine:
             raise _Refused(
-                f"the guard of its host {outcome.get('host')} recorded "
-                f"{guard['violations']} violations"
+                f"the guard of its host {host} recorded {guard['violations']} violations"
             )
         data = _read(stage / "record.json")
         if hashlib.sha256(data).hexdigest() != outcome.get("record_sha256"):
@@ -1341,17 +1466,22 @@ class Coordinator:
             if sha256 is not None and sha256_file(source) != sha256:
                 raise _Refused(f"{name} is not the bytes its worker stated")
             todo.append((source, target))
-        linked = []
+        placed = []
         try:
             for source, target in todo:
                 target.parent.mkdir(parents=True, exist_ok=True)
-                os.link(source, target)
-                linked.append(target)
+                _place(source, target)
+                placed.append((source, target))
         except OSError as error:
-            for target in linked:
+            for source, target in placed:  # back to where nothing of it is in the job
                 with contextlib.suppress(OSError):
-                    target.unlink()
-            raise _Refused(f"its files cannot be published: {error}") from None
+                    if source.exists():
+                        target.unlink()
+                    else:
+                        os.rename(target, source)
+            if isinstance(error, FileExistsError):
+                raise _Refused(f"{error} is published already, by another library") from None
+            raise
         shutil.rmtree(tree, ignore_errors=True)  # the job holds them now
         return record
 
@@ -1392,14 +1522,18 @@ def status(job):
                 hosts.append(
                     {k: found.get(k) for k in ("host", "node", "cpus", "state", "live", "beat")}
                 )
-    closed = None
+    closed = coordinator = None
     with contextlib.suppress(OSError, ShardError):
         closed = _document(files.closed).get("reason")
+    with contextlib.suppress(OSError, ShardError):
+        found = _document(files.coordinator)
+        coordinator = {name: found.get(name) for name in ("node", "pid", "beat")}
     recorded = {task for (task, _), state in states.items() if state == "record"}
     return {
         "schema": SCHEMA,
         "job": str(files.job),
         "arch": plan.get("arch"),
+        "coordinator": coordinator,
         "closed": closed,
         "tasks": len(tasks),
         "recorded": len(recorded),
