@@ -13,6 +13,8 @@ on this path, and its kernel then does not assemble or reads the wrong memory, s
 - ``GlobalSplitUCoalesced``: the flat start offset of a split is ``GSUSumIdx * DepthU`` whatever
   the coalesced bit says, while the flat step follows the bit, so the splits walk overlapping
   K ranges.
+- a mirrored index (``MirrorDimsA`` / ``MirrorDimsB``): the flat start offset of a mirrored
+  index gets a wrong upper word, and the flat step of a mirrored summation index is not negated.
 
 Each refusal test turns one feature on in a flat-load kernel that is valid without it and
 asserts the specific reason, so a kernel refused earlier for another reason fails instead of
@@ -168,3 +170,35 @@ def test_flat_load_split_is_accepted_without_coalescing(gp_gfx950, gfx950_iim, a
     assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
     assert sol["GlobalSplitU"] == split
     assert sol["GlobalSplitUCoalesced"] is False
+
+
+# ---------------------------------------------------------------------------
+# A mirrored index -> rejected. In a batched GEMM, 3 is the summation index, 0 the free index
+# of A and 1 the free index of B.
+# ---------------------------------------------------------------------------
+_MIRRORED = {
+    "summation-A": {"MirrorDimsA": [3]},
+    "summation-B": {"MirrorDimsB": [3]},
+    "free-A": {"MirrorDimsA": [0]},
+    "free-B": {"MirrorDimsB": [1]},
+}
+
+
+@pytest.mark.parametrize("index", list(_MIRRORED))
+def test_flat_load_rejects_mirrored_index(gp_gfx950, gfx950_iim, assembler, capsys, index):
+    sol, out = _derive(gfx950_iim, assembler, capsys, ProblemType=_MIRRORED[index])
+    assert sol.get("Valid") is False
+    assert "BufferLoad=0 does not support MirrorDims" in out
+
+
+@pytest.mark.parametrize("index", list(_MIRRORED))
+def test_mirrored_index_is_accepted_with_buffer_loads(gp_gfx950, gfx950_iim, assembler, capsys,
+                                                      index):
+    sol, out = _derive(gfx950_iim, assembler, capsys, BufferLoad=True,
+                       ProblemType=_MIRRORED[index])
+    assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    problem_type = sol["ProblemType"]
+    # What the cases call the summation index and the free indices.
+    assert (problem_type["IndexUnroll"], problem_type["IndicesFree"]) == (3, [0, 1])
+    ((key, mirrored),) = _MIRRORED[index].items()
+    assert problem_type[key] == mirrored
