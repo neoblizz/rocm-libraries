@@ -44,6 +44,7 @@ from __future__ import annotations
 import argparse
 import errno
 import hashlib
+import io
 import json
 import math
 import os
@@ -624,20 +625,26 @@ class _Tree:
     directory is pinned when it is first opened, so a job that someone changes while it is
     read can give a verified collection of bytes that never stood there together: a view
     is of a job at rest. At its peak the reader holds one descriptor for the job; one for
-    each directory on the way to a listed logic file, until the job is listed; one for each
-    top directory that holds a file with a record's or an audit's name; those on the way
-    down to the directory it is listing; and one more for the listing or the file it reads.
-    A job with more of these than the process may hold descriptors is refused."""
+    each directory that holds a listed logic file, until the job is listed; one for each
+    top directory that holds a file with a record's or an audit's name; one for each
+    directory on the way down that has another directory left to list; and two more, for
+    the directory it lists and for the listing or the file it reads. A job with more of
+    these than the process may hold descriptors is refused.
 
-    def __init__(self, path, root):
+    The reader never waits for the writer of a pipe. It asks the kernel for every name, so
+    a file system that does not answer makes it wait like any other program."""
+
+    def __init__(self, path):
         if not _PINS:
             raise ValueError("this platform cannot open below a directory without following links")
-        # A link given as the job is followed here, once.
+        # The one walk of the name as it is given: a link given as the job is followed here.
         self.fds = {(): os.open(os.fspath(path), os.O_RDONLY | os.O_DIRECTORY)}
         try:
-            # The freeze check opens each file by its path below ``root``: a path it cannot
+            # How the kernel spells the directory that was opened: no path is walked for it.
+            # The freeze check opens each file by its path below this one: a path it cannot
             # spell is a file it cannot verify, and this reader does not accept more than it.
-            self.prefix = len(os.fsencode(str(root))) + 1
+            self.root = os.readlink(f"/proc/self/fd/{self.fds[()]}")
+            self.prefix = len(os.fsencode(self.root)) + 1
             try:
                 limit = os.fpathconf(self.fds[()], "PC_PATH_MAX")
             except (OSError, ValueError):
@@ -676,29 +683,48 @@ class _Tree:
             )
 
     def directory(self, parts):
-        """The descriptor of the directory ``parts`` below the root."""
+        """The descriptor of the directory ``parts`` below the root. It is opened from the
+        nearest directory above it that is open, level by level and without following a
+        link, and kept; a level opened only on the way is closed again."""
         parts = tuple(parts)
-        if parts not in self.fds:
-            parent = self.directory(parts[:-1])
+        if parts in self.fds:
+            return self.fds[parts]
+        known = len(parts)
+        while parts[:known] not in self.fds:
+            known -= 1
+        fd, mine = self.fds[parts[:known]], False
+        for depth in range(known, len(parts)):
             try:
-                self.fds[parts] = os.open(parts[-1], os.O_RDONLY | _DIRECTORY, dir_fd=parent)
+                below = os.open(parts[depth], os.O_RDONLY | _DIRECTORY, dir_fd=fd)
             except OSError as error:
                 if error.errno in (errno.ELOOP, errno.ENOTDIR):  # a link, or no directory
-                    raise ValueError(f"{'/'.join(parts)} is not a directory of the job") from None
+                    name = "/".join(parts[: depth + 1])
+                    raise ValueError(f"{name} is not a directory of the job") from None
                 raise
-        return self.fds[parts]
+            finally:
+                if mine:
+                    os.close(fd)
+            fd, mine = below, True
+        self.fds[parts] = fd
+        return fd
 
     def entries(self, parts=()):
-        """``{name: "file" | "directory" | "link" | "other"}`` of a directory, no link followed."""
+        """``{name: "file" | "directory" | "link" | "other"}`` of a directory, no link followed.
+        ValueError for a name whose kind cannot be told."""
         found = {}
         with os.scandir(self.directory(parts)) as listing:
             for entry in listing:
-                if entry.is_symlink():
-                    found[entry.name] = "link"
-                elif entry.is_dir(follow_symlinks=False):
-                    found[entry.name] = "directory"
-                else:
-                    found[entry.name] = "file" if entry.is_file(follow_symlinks=False) else "other"
+                try:
+                    if entry.is_symlink():
+                        found[entry.name] = "link"
+                    elif entry.is_dir(follow_symlinks=False):
+                        found[entry.name] = "directory"
+                    else:
+                        regular = entry.is_file(follow_symlinks=False)
+                        found[entry.name] = "file" if regular else "other"
+                except OSError as error:
+                    name = "/".join((*parts, entry.name))
+                    raise ValueError(f"{name}: it cannot be examined ({error.strerror})") from None
         return found
 
     def kind(self, parts, name):
@@ -767,14 +793,32 @@ def _names(tree, skipped, transport):
             logic.append(relative)
 
     def below(parts, searched):
-        """The directory ``parts`` and everything below it; it is closed again afterwards."""
-        tree.spelled("/".join(parts))
-        for name, kind in sorted(tree.entries(parts).items()):
-            if searched and Path(name).suffix in freeze.LOGIC:
-                candidate(parts, name)
-            if kind == "directory":
-                below((*parts, name), searched)
-        tree.release(parts)
+        """The directory ``parts`` and everything below it, without recursion. A directory
+        is closed as soon as nothing below it is left to list: before the last directory
+        in it is entered, so a chain of single directories holds no descriptors."""
+        pending = [[tuple(parts), None]]  # directories on the way down, each with what is left
+        while pending:
+            here, left = pending[-1]
+            if left is None:
+                tree.spelled("/".join(here))
+                left = []
+                for name, kind in sorted(tree.entries(here).items()):
+                    if searched and Path(name).suffix in freeze.LOGIC:
+                        candidate(here, name)
+                    if kind == "directory":
+                        left.append(name)
+                left.reverse()
+                pending[-1][1] = left
+            if not left:
+                tree.release(here)
+                pending.pop()
+                continue
+            inner = (*here, left.pop())
+            tree.directory(inner)  # opened from this directory while it is open
+            if not left:
+                tree.release(here)
+                pending.pop()
+            pending.append([inner, None])
 
     for name, kind in sorted(tree.entries().items()):
         searched = not (name in skipped or name.startswith(".staging-"))
@@ -813,15 +857,16 @@ def _names(tree, skipped, transport):
     return sorted(logic), sorted(records)
 
 
-def _verified(tree, root):
-    """``(check, files, logic files, freeze record)`` of the pinned job ``tree`` (``root``: its
-    path, for messages): the checks of ``freeze.verified``, made here on bytes that are read
-    once each, through descriptors below the pinned root, without following a link and
-    without waiting for a pipe's writer (``_Tree``), and kept, so that what a view compares
-    is what was verified. ``check`` holds the status and the detail ``freeze.verify`` reports
-    for the job and, of a verified one, the digest, the verdict and the published entries;
-    ``files`` the bytes of the job record and of every record, audit and form-rows file by
-    name; the logic files apart."""
+def _verified(tree):
+    """``(check, files, logic files, freeze record)`` of the pinned job ``tree``: the rules of
+    the freeze, applied here to bytes that are read once each, through descriptors below the
+    pinned root, without following a link and without waiting for a pipe's writer
+    (``_Tree``), and kept, so that what a view compares is what was verified. ``check`` holds
+    this reader's status ("verified", "not frozen" or "mismatch") and its detail, worded as
+    the freeze words the same finding where it has one, and of a verified job the digest,
+    the verdict and the published entries; ``files`` the bytes of the job record and of
+    every record, audit and form-rows file by name; the logic files apart."""
+    root = tree.root
     nothing = ({}, {}, None)
 
     def mismatch(detail):
@@ -842,7 +887,9 @@ def _verified(tree, root):
         if mark is None:
             status = {"status": "not frozen", "dir": str(root)}
             return ({**status, "detail": f"no {freeze.MARK} in {root}"}, *nothing)
-        digest = mark.decode().strip()
+        # As the freeze reads it: ``Path.read_text`` and its defaults, then ``strip``.
+        with io.TextIOWrapper(io.BytesIO(mark), encoding=io.text_encoding(None)) as text:
+            digest = text.read().strip()
         sealed = read(FROZEN)
         if sealed is None or sha(sealed) != digest:
             return mismatch(f"{FROZEN} does not match {freeze.MARK}")
@@ -931,19 +978,14 @@ def _viewed(job_dir):
     """``(view, guard policy)`` of the job in ``job_dir``."""
     given = Path(job_dir)
     try:
-        try:
-            # For messages, and for the length of the paths the freeze's check would spell;
-            # the job itself is pinned below.
-            root = given.resolve()
-        except RuntimeError as error:  # a loop of links
-            raise ValueError(f"{given}: {error}") from None
-        # Pinned once: a link that leads elsewhere afterwards, or a directory exchanged for
-        # another, changes nothing of what is read.
-        tree, failed = _Tree(given, root), True
+        # Pinned first, by the one open of the name as it is given: no path is walked before
+        # or after it, and a link that leads elsewhere afterwards, or a directory exchanged
+        # for another, changes nothing of what is read.
+        tree, failed = _Tree(job_dir), True
         try:
             if tree.entries().get(JOB) != "file":
                 raise ValueError(f"{given} has no {JOB}")
-            found = _view(given, tree, root)
+            found = _view(given, tree)
             failed = False
             return found
         finally:
@@ -960,8 +1002,8 @@ def _viewed(job_dir):
         raise ValueError(f"{given}: {type(error).__name__}: {error}") from None
 
 
-def _view(given, tree, root):
-    check, files, logic_files, sealed = _verified(tree, root)
+def _view(given, tree):
+    check, files, logic_files, sealed = _verified(tree)
     if check["status"] != "verified":
         why = check.get("detail") or check["status"]
         raise ValueError(f"{given}: the freeze does not verify: {why}")

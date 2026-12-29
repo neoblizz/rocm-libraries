@@ -1218,9 +1218,11 @@ can be `identical`, with exit status 0.
 It compares what two verified freezes seal and attests neither job: a job that someone with the build's
 user id edited and sealed again verifies, and the tool then compares the edited job. Both freezes must
 verify. The tool has one reader and makes the checks of the freeze itself, on bytes it reads once each.
-It pins the job's directory once, as a descriptor, and looks up every name and reads every byte through
-descriptors below that root: a directory is opened from its parent's descriptor without following a link,
-a file likewise and without waiting for the writer of a pipe, and what was opened must be a regular file.
+It opens the job's directory once, by the name it is given, and pins it as a descriptor; no other path is
+walked, before or after, and how the kernel spells the opened directory is taken from the descriptor. It
+looks up every name and reads every byte through descriptors below that root: a directory is opened from
+a descriptor above it without following a link, a file likewise and without waiting for the writer of a
+pipe, and what was opened must be a regular file.
 "Verified", in the tool's answer, means that the freeze's rules hold for the bytes it read through its
 pinned descriptors: the mark, the record's digest, the list, the sha256 of every sealed file, and no
 logic file or record that is not sealed. The product's own check is `freeze.verify`, which reads by path;
@@ -1237,11 +1239,13 @@ What the reader establishes is this: every byte it compares was read through des
 it pinned, and those are the bytes it verified. It establishes no more. A directory is pinned when it is
 first opened, so a job that someone changes while the tool reads it can yield a verified collection of
 bytes that never stood there together: the tool compares jobs at rest. At its peak the reader holds one
-descriptor for the job; one for each directory on the way to a listed logic file, until the job is
-listed; one for each top directory that holds a file with a record's or an audit's name; those on the way
-down to the directory it is listing; and one more for the listing or the file it reads. A directory
-without a record is released as soon as it is listed. A job with more of these than the process may hold
-descriptors is refused (exit status 2), like every other job the tool cannot read; it never waits.
+descriptor for the job; one for each directory that holds a listed logic file, until the job is listed;
+one for each top directory that holds a file with a record's or an audit's name; one for each directory
+on the way down that has another directory left to list; and two more, for the directory it lists and
+for the listing or the file it reads. A directory without a record is released as soon as it is listed.
+A job with more of these than the process may hold descriptors is refused (exit status 2), like every
+other job the tool cannot read. The tool never waits for the writer of a pipe; it asks the kernel for
+every name, so a file system that does not answer makes it wait like any other program.
 A job's rows, records, freeze entries, logic files and audits must account for each other one to one,
 with the hashes the job states for them: an audit that no record lists, a helper without a sealed clean
 audit of its own, a manifest that is not the sealed files, or a `scope.json` that is not the sealed scope

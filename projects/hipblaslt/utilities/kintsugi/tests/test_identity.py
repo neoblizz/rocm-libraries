@@ -13,6 +13,7 @@ each of them until that many have started (``gated``).
 
 import fcntl
 import hashlib
+import io
 import json
 import os
 import re
@@ -269,9 +270,9 @@ def _joined(function):
 
 def _checked(root):
     """The module's own freeze check of the job in ``root``, on a tree pinned for it."""
-    tree = identity._Tree(root, Path(root))
+    tree = identity._Tree(root)
     try:
-        return identity._verified(tree, Path(root))
+        return identity._verified(tree)
     finally:
         tree.close()
 
@@ -1355,6 +1356,47 @@ def test_a_link_led_elsewhere_or_a_file_exchanged_during_a_view_is_never_waited_
     with pytest.raises(ValueError, match="does not verify: audit/b_NN.json: content changed"):
         identity.view(copy)
     assert (copy / "audit").is_symlink()
+    # The job's name is walked once, by the one open of it: no other call walks a path, so a
+    # name that Python would resolve otherwise than the kernel leads nowhere else. Here the
+    # name goes through a link and back up: by its text it is a directory that is not there.
+    monkeypatch.setattr(identity, "_read", read)
+    (tmp_path / "A" / "child").mkdir(parents=True)
+    shutil.copytree(job, tmp_path / "A" / "job", symlinks=True)
+    (tmp_path / "X").symlink_to(tmp_path / "A" / "child", target_is_directory=True)
+    named = f"{tmp_path}/X/../job"
+    assert not (tmp_path / "job").exists() and os.path.samefile(named, tmp_path / "A" / "job")
+    walked = []
+
+    def recorded(real, what):
+        def call(path, *given, **options):
+            if not isinstance(path, int) and "dir_fd" not in options:
+                walked.append((what, os.fspath(path)))
+            return real(path, *given, **options)
+
+        return call
+
+    with monkeypatch.context() as patched:
+        for module, name in (
+            (os, "stat"),
+            (os, "lstat"),
+            (os, "readlink"),
+            (os, "open"),
+            (os, "scandir"),
+            (os, "listdir"),
+            (os.path, "realpath"),
+            (os.path, "abspath"),
+        ):
+            patched.setattr(module, name, recorded(getattr(module, name), name))
+        resolve = Path.resolve
+        patched.setattr(
+            Path, "resolve", lambda self, strict=False: walked.append(("resolve", str(self)))
+        )
+        found = identity.digest(identity.view(named))
+        patched.setattr(Path, "resolve", resolve)
+    assert found == digest
+    assert walked[0] == ("open", named) and len(walked) == 2, walked
+    assert walked[1][0] == "readlink" and walked[1][1].startswith("/proc/self/fd/"), walked
+
     # A link at the top of a job is refused from its directory entry alone: nothing is asked
     # about what it leads to, be that nothing, or a pipe that would never answer.
     monkeypatch.setattr(identity, "_read", read)
@@ -1376,11 +1418,11 @@ def test_a_link_led_elsewhere_or_a_file_exchanged_during_a_view_is_never_waited_
         finally:
             monkeypatch.setattr(os, "stat", stat_)
         assert not [path for path, _ in asked if str(path).endswith("extra")], asked
-        # What the reader does ask below the job (what a record's name stands for) it asks of
-        # a directory's descriptor without following; by path it asks about the job alone.
-        below = [named for _, named in asked if "dir_fd" in named]
-        assert below and all(named["follow_symlinks"] is False for named in below), asked
-        assert {path for path, named in asked if "dir_fd" not in named} <= {str(copy)}, asked
+        # What the reader does ask (what a record's name stands for) it asks of a directory's
+        # descriptor, without following; it asks nothing by path.
+        assert asked and all(
+            "dir_fd" in named and named["follow_symlinks"] is False for _, named in asked
+        ), asked
         asked.clear()
     # Exchanged before it was listed, the link is not followed: it is no directory of the job.
     copy = spoiled("exchanged-before-the-listing")
@@ -1449,6 +1491,31 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         patched.setattr(freeze, "verify", lambda root: pytest.fail("the tool called freeze.verify"))
         patched.setattr(freeze, "verified", lambda root: pytest.fail("the tool called it"))
         assert identity.digest(identity.view(job)) == digest
+
+    # The mark is read as the freeze reads it, in the encoding its Python reads text in. Two
+    # bytes after the digest are a space in one encoding, no text in another and a letter in
+    # a third: in each the tool says of that mark, and of a clean one, what the freeze says.
+    marked = tmp_path / "marked"
+    shutil.copytree(job, marked, symlinks=True)
+    marked.chmod(0o755)
+    (marked / freeze.MARK).chmod(0o644)
+    (marked / freeze.MARK).write_bytes((job / freeze.MARK).read_bytes().rstrip() + b"\xc2\xa0\n")
+    answers = {}
+    for forced in ("ascii", "utf-8", "latin-1"):
+        with monkeypatch.context() as patched:
+            patched.setattr(io, "text_encoding", lambda given, stacklevel=2: given or forced)
+            for path in (job, marked):
+                theirs, mine = freeze.verify(path), _checked(path)[0]
+                assert mine["status"] == theirs["status"], (forced, path)
+                assert mine.get("detail") == theirs.get("detail"), (forced, path)
+                answers[forced, path == marked] = mine["status"]
+    assert set(answers.values()) == {"verified", "mismatch"}
+    assert [answers[forced, True] for forced in ("ascii", "utf-8", "latin-1")] == [
+        "mismatch",
+        "verified",
+        "mismatch",
+    ]
+    assert all(answers[forced, False] == "verified" for forced in ("ascii", "utf-8", "latin-1"))
 
     def denied(path):
         """Whether this process is refused when it asks what ``path`` is."""
@@ -1592,13 +1659,72 @@ def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path
     monkeypatch.setattr(os, "scandir", scan)
     assert open_ and max(open_) - before <= 1 + len(sealed) + 2 + 1
     assert len(os.listdir("/proc/self/fd")) == before
+    # A chain of 1,100 directories in a directory the freeze leaves out: the job is viewed,
+    # without recursion and without a descriptor for every level of the chain.
+    nested = tmp_path / "nested"
+    shutil.copytree(job, nested, symlinks=True)
+    nested.chmod(0o755)
+    chain = [nested / "evaluation" / Path(*["d"] * depth) for depth in range(1, 1101)]
+    (nested / "evaluation").mkdir()
+    for directory in chain:
+        directory.mkdir()
+    open_.clear()
+    monkeypatch.setattr(os, "read", reading)
+    monkeypatch.setattr(os, "scandir", scanning)
+    try:
+        assert identity.digest(identity.view(nested)) == identity.digest(identity.view(job))
+    finally:
+        monkeypatch.setattr(os, "read", read_bytes)
+        monkeypatch.setattr(os, "scandir", scan)
+    assert len(open_) > 1100 and max(open_) - before <= 1 + len(sealed) + 2 + 1
+    assert len(os.listdir("/proc/self/fd")) == before
+    try:  # the freeze's own check, where its Python lists such a chain
+        assert freeze.verify(nested)["status"] == "verified"
+    except RecursionError:
+        pass
+    for directory in reversed(chain):  # removed here: not every tool removes such a chain
+        directory.rmdir()
+    # What a record's or an audit's name stands for is asked of its directory, not taken
+    # from the listing: a regular file that the listing calls something else is read.
+    entries = identity._Tree.entries
+
+    def mislabelling(tree, parts=()):
+        found = entries(tree, parts)
+        return {
+            name: "other" if parts and name.endswith(".json") else kind
+            for name, kind in found.items()
+        }
+
+    monkeypatch.setattr(identity._Tree, "entries", mislabelling)
+    assert identity.digest(identity.view(job)) == identity.digest(identity.view(wide))
+    monkeypatch.setattr(identity._Tree, "entries", entries)
+
+    # A name whose kind the listing cannot tell is a refusal that names it.
+    class Unexamined:
+        name = "unknown"
+
+        def is_symlink(self):
+            raise PermissionError(13, "Permission denied")
+
+    class Listing(list):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    with monkeypatch.context() as patched:
+        patched.setattr(os, "scandir", lambda *target: Listing([*scan(*target), Unexamined()]))
+        with pytest.raises(ValueError, match="unknown: it cannot be examined"):
+            identity.view(job)
+    assert len(os.listdir("/proc/self/fd")) == before
     # A descriptor that cannot be closed does not keep the others open and is not passed
     # over, also where the caller is handling an error of its own.
     try:
         raise RuntimeError("the caller's own")
     except RuntimeError:
         assert identity.view(wide) == identity.view(job)
-        tree = identity._Tree(job, job)
+        tree = identity._Tree(job)
         fds = [tree.directory(parts) for parts in ((), ("audit",), ("b",))]
         os.close(fds[1])
         with pytest.raises(OSError):
@@ -1607,7 +1733,7 @@ def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path
             with pytest.raises(OSError):
                 os.fstat(fd)
     # A view that failed keeps the error it failed with.
-    tree = identity._Tree(job, job)
+    tree = identity._Tree(job)
     os.close(tree.directory(("audit",)))
     tree.close(failed=True)
     assert tree.fds == {}
