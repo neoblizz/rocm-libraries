@@ -481,7 +481,7 @@ def build_all(
         scope["variants"] = selection
     mx_scope = None if scope["all_types"] else scope["types"]
     if mx_cases is not None:
-        # ValueError before anything is written, against the cases the job is about to plan.
+        # ValueError before scope.json is written, against the cases the job is about to plan.
         scope["mx_cases"] = mx_module.scope_cases(
             coverage.mx_matrix(arch, progress, workers), mx_scope, mx_cases
         )

@@ -1894,8 +1894,15 @@ def report(
         arch, mx_rows, libraries, types, out_dir, always_on, cases=mx_cases
     )
     reasons += result["mx"].pop("reasons")
-    if (mx_cases or {}).get("excluded"):
-        incomplete.append(f"the job's scope excludes {len(mx_cases['excluded'])} MX cases")
+    if mx_cases is not None:
+        # A recorded restriction is the job's only if it is that of the cases gated now.
+        try:
+            mx_module().scope_cases(mx_rows, types, mx_cases)
+        except ValueError as error:
+            reasons.append(f"the job's recorded MX cases are not those of the MX matrix: {error}")
+        incomplete.append(
+            f"the job's scope restricts its MX cases ({len(mx_cases['excluded'])} excluded)"
+        )
     if not result["mx"]["complete"]:
         failing = sum(result["mx"]["counts"][status] for status in FAILING)
         incomplete.append(f"{failing} MX cases are gaps, inconclusive or errors (see mx)")

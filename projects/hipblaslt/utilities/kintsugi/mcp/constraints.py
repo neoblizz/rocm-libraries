@@ -155,6 +155,11 @@ def _holds(name, requested, fields, defaults):
     key = PROBLEM_FIELDS.get(name, name)
     if key not in fields and key not in (defaults or {}):
         return False  # a field the problem type omits needs the defaults as evidence
+    if key.startswith(("DataTypeMXS", "MXBlockFree")) and requested is not False:
+        # An operand's scale type or free block is stated only for an operand with a block:
+        # its default reads as a value on an unscaled operand too.
+        if not _value("MXBlock" + key[-1], fields, defaults):
+            return False
     default = (defaults or {}).get(key, "" if isinstance(fields.get(key), str) else 0)
     actual = fields.get(key, default)
     if isinstance(actual, bool):
