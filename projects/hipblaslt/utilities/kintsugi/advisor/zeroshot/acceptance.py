@@ -7,12 +7,12 @@ Every check is ``pass``, ``fail`` or ``unavailable``, and ``unavailable`` is not
 recorded earlier is taken on trust: the freeze is verified, the verdict recomputed, the
 external audit validated, the plan re-derived from its own inputs (``evaluation.check_plan``)
 and the results re-derived from the plan and every stored ingest (``evaluation.review``), with
-the kernel selection of both sides replayed and each of the acceptance criteria, which were
-registered with the plan before any measurement, evaluated on the measurements. Criteria that
+each of the acceptance criteria, which were registered with the plan before any measurement,
+evaluated on the measurements. A job passes only if the kernel selection of each side was
+replayed and agrees with what ran (``kernel_match``, ``baseline_kernel_match``). Criteria that
 cannot be evaluated, bench flags that were not validated and a registered dataset whose
-isolation is unproven all keep a job from passing. So do a plan that leaves a run-time
-condition of a library without timing cases, and a baseline side whose kernel selection was
-not replayed (``baseline_kernel_match``). The check changes nothing and installs nothing.
+isolation is unproven all keep a job from passing. So does a plan that leaves a run-time
+condition of a library without timing cases. The check changes nothing and installs nothing.
 
 A caller that kept what was issued passes it in: the freeze digest of the build, the plan's
 sha256 and the sha256 a record call returned. A directory that holds another freeze, another
@@ -139,15 +139,16 @@ def _result_checks(root, plan_sha256, ingest_sha256):
         checks["results"] = _entry(
             "pass" if results["status"] == "complete" else "fail", "; ".join(results["reasons"])
         )
-    # The replay of each side's kernel selection, as the review names it.
-    for name, replayed in (
-        ("kernel_match", results["parity"]),
-        ("baseline_kernel_match", results["baseline_parity"]),
-    ):
-        checks[name] = _entry(
-            {"ok": "pass", "mismatch": "fail"}.get(replayed.get("status"), "unavailable"),
-            replayed.get("reason") or f"{replayed.get('agree')}/{replayed.get('cases')} agree",
-        )
+    parity = results["parity"]
+    checks["kernel_match"] = _entry(
+        {"ok": "pass", "mismatch": "fail"}.get(parity.get("status"), "unavailable"),
+        parity.get("reason") or f"{parity.get('agree')}/{parity.get('cases')} agree",
+    )
+    baseline = results["baseline_parity"]
+    checks["baseline_kernel_match"] = _entry(
+        {"ok": "pass", "mismatch": "fail"}.get(baseline.get("status"), "unavailable"),
+        baseline.get("reason") or f"{baseline.get('agree')}/{baseline.get('cases')} agree",
+    )
     criteria = results["bar"]["criteria"]
     if criteria is None:
         checks["acceptance_criteria"] = _entry("unavailable", "no acceptance criteria to evaluate")
@@ -179,7 +180,7 @@ def profile_check(profile, kernel_match_passed):
         return _entry("pass", f"{status} profile; the kernel match passed")
     return _entry(
         "unavailable",
-        f"{status} profile does not claim to be the runtime's and no kernel match passed",
+        f"{status} profile does not claim to be the runtime's and the kernel match did not pass",
     )
 
 
