@@ -56,6 +56,8 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(coverage, "scorer_digest", lambda arch: caps.get("scorer", "s"))
     monkeypatch.setattr(coverage, "generator_digest", lambda: caps.get("generator", "g"))
     monkeypatch.setattr(coverage, "source_digest", lambda: caps.get("source", "k"))
+    # The real one asks the scorer probe, which loads the native module if there is one.
+    monkeypatch.setattr(coverage, "profile_digest", lambda arch: caps.get("profile", "p"))
     monkeypatch.setattr(coverage, "_MATRIX", {})
     monkeypatch.setattr(coverage, "_VARIANTS", {})
     monkeypatch.setattr(coverage, "CACHE_DIR", None)
@@ -364,6 +366,31 @@ def test_the_scorer_digest_is_its_module_or_says_why_not(tmp_path, monkeypatch):
     assert coverage.scorer_digest(ARCH) is None  # unreadable: no key, no cache
     found["module"] = None
     assert coverage.scorer_digest(ARCH) == "unavailable"
+
+
+def test_the_profile_digest_is_what_the_scorer_probe_says_of_the_architecture(monkeypatch):
+    from kintsugi.advisor.zeroshot import scoring
+
+    profile = {"status": "ok", "device": {"N_CU": 80}, "policy": {"StreamK": 3}}
+    said = {"available": True, "detail": "", "module": "/a.so", "runtime_profile": profile}
+
+    def digest(**changes):
+        answer = dict(said, **changes)
+        monkeypatch.setattr(scoring, "probe_native", lambda executable=None, *, arch: answer)
+        return coverage.profile_digest(ARCH)
+
+    first = digest()
+    assert len(first) == 64 and digest() == first
+    assert digest(module="/b.so") == first  # the scorer digest's part of the key, not this one's
+    others = [
+        digest(available=False),
+        digest(detail="no profile of the architecture"),
+        digest(runtime_profile=dict(profile, status="unknown")),
+        digest(runtime_profile=dict(profile, device={"N_CU": 64})),
+        digest(runtime_profile=dict(profile, policy={"StreamK": 0})),
+        digest(runtime_profile=None),  # no profile at all is a key too
+    ]
+    assert len({first, *others}) == 1 + len(others) and all(len(d) == 64 for d in others)
 
 
 def test_the_generator_digest_follows_the_generator_and_its_helpers(monkeypatch):
