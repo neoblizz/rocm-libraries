@@ -1577,6 +1577,12 @@ against 1–12 in the 12-25 baseline.
   - Bands are used only if that mean beats the fallback order's by **strictly** more than `flat`. Both
     interval endpoints of a band are inclusive.
   - The 24-band limit is a local cap of this route; there is still no global kernel-count cap.
+  - A band admits one kernel at each intensity, and a flat-load kernel (§3.3) serves only the requests
+    past an offset, whatever their intensity. So the bands are of the buffer-load kernels alone, and
+    the flat-load kernels the fallback greedy chose stay in the set without a band: the runtime reaches
+    one where the band's kernel is not admitted. With such kernels the validation and training
+    efficiencies of a partition come from the dispatch replay (`picks`), not from the band table. A
+    library without flat-load kernels is banded as before.
   - **Outcome:** used in some libraries. Run 6 fp32 TT used **2 bands** (edge AI 15.8749): validation
     efficiency 0.806303 → 0.819870 and validation worst regret 0.767837 → 0.724548. Run 7 fp32 NT used
     15 bands. Run 8 used none.
@@ -2195,7 +2201,7 @@ and `UseScaleCD`; `"shipped"` means all of them.
   and re-derives every selected kernel. It tries all of them first, then adds them one at a time, keeping
   each that TensileLite accepts. A pattern is refused if any kernel becomes illegal or any tile field
   moves (`TILE_FIELDS`: tile, DepthU, instruction, wave and work groups, split, Stream-K, vector widths,
-  prefetch, LDS buffering).
+  prefetch, LDS buffering, buffer loads).
 - **Refusals** are recorded per library (`always_on.refused`, with reasons) and per job
   (`always_on.unmet`); nothing is forced. If nothing attaches, the library is written without an
   epilogue.

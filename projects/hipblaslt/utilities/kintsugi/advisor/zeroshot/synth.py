@@ -1186,9 +1186,13 @@ class Synthesis:
                     per_band_count=banded["trace"],
                 )
             if banded is not None and banded["chosen"] is not None:
-                chosen, f = banded["local"], banded["f"]
-                self.bands = {frontier[i]: band for i, band in zip(chosen, banded["bands"])}
+                chosen, f = banded["local"] + banded["beyond"], banded["f"]
+                self.bands = {
+                    frontier[i]: band for i, band in zip(banded["local"], banded["bands"])
+                }
                 entry["used"] = True
+                if banded["beyond"]:  # far kernels, admitted by their own size predicate
+                    entry["outside_the_bands"] = len(banded["beyond"])
             else:
                 entry["used"] = False
                 entry["why_not"] = (
@@ -1263,13 +1267,25 @@ class Synthesis:
         partition (over ``cut_points`` quantile cut candidates) and kernels that maximize the
         summed efficiency; the band count is the smallest whose mean is within ``flat`` of the
         best over all counts. Kernels are distinct across bands (one solution each).
+
+        A band admits one kernel at each intensity, and a far kernel serves only the requests
+        past an offset, whatever their intensity. So the bands are of the buffer-load kernels,
+        and the far kernels the fallback selection chose stay beside them, outside any band
+        (``beyond``): the runtime reaches one where the band's kernel is not admitted.
         """
         columns = np.where(servable)[0]
         if len(columns) == 0 or len(frontier) == 0:
             return None
+        far = [bool(self.kernels[k].genome_compact.get("far")) for k in frontier]
+        near = [i for i in range(len(frontier)) if not far[i]]
+        beyond = [i for i in self._fallback_local if far[i]]
+        if not near:
+            return None
         ai = self.intensity([self.train[x] for x in columns])
         order = np.argsort(ai, kind="stable")
         values, Es = ai[order], E[:, columns[order]]
+        if len(near) < len(frontier):
+            Es = Es[near]
         n = len(values)
         prefix = np.concatenate([np.zeros((Es.shape[0], 1)), np.cumsum(Es, axis=1)], axis=1)
         distinct = [i for i in range(1, n) if values[i] > values[i - 1] * (1 + 1e-9)]
@@ -1336,7 +1352,7 @@ class Synthesis:
                     else float(math.sqrt(values[hi - 1] * values[hi]))
                 )
                 bands.append((low, high))
-            return [kernel for _, _, kernel in merged], bands
+            return [near[kernel] for _, _, kernel in merged], bands
 
         def routed(local, bands, ai, E_any):
             f = np.zeros(E_any.shape[1])
@@ -1344,6 +1360,19 @@ class Synthesis:
                 inside = (ai >= low if low > 0 else True) & (ai <= high if high > 0 else True)
                 f = np.where(inside, E_any[kernel], f)
             return f
+
+        def dispatched(local, bands, shapes, ai, admitted, E_any):
+            """``routed`` with the far kernels beside the bands: the efficiency of the kernel
+            the runtime's own order launches, each band kernel admitted inside its band."""
+            allowed = admitted.copy()
+            for (low, high), kernel in zip(bands, local):
+                allowed[kernel] &= (ai >= low if low > 0 else True) & (
+                    ai <= high if high > 0 else True
+                )
+            picks = self.scorer.picks(
+                self.stored(frontier), shape_module.to_problems(shapes), allowed, local + beyond
+            )
+            return np.array([E_any[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
 
         # The band count is chosen on a validation sample of its own (never the held-out one):
         # the smallest count whose validation mean is within ``flat`` of the best count's, among
@@ -1356,7 +1385,11 @@ class Synthesis:
             if not np.isfinite(totals[count - 1]):
                 continue
             local, bands = partition(count)
-            f_val = routed(local, bands, ai_val, E_val)[ok_val]
+            if beyond:
+                admitted = self._validation_cache[1][3]
+                f_val = dispatched(local, bands, self.validation, ai_val, admitted, E_val)[ok_val]
+            else:
+                f_val = routed(local, bands, ai_val, E_val)[ok_val]
             candidates.append(
                 {
                     "bands": len(local),
@@ -1382,10 +1415,15 @@ class Synthesis:
         if chosen["validation_mean"] <= fallback_val["mean"] + self.targets["flat"]:
             return {"trace": trace, "fallback_validation": fallback_val, "chosen": None}
         local, bands = chosen["partition"]
-        f = routed(local, bands, self.intensity(self.train), E) * servable
+        if beyond:
+            adm = self.adm[frontier]
+            f = dispatched(local, bands, self.train, self.intensity(self.train), adm, E) * servable
+        else:
+            f = routed(local, bands, self.intensity(self.train), E) * servable
         return {
             "local": local,
             "bands": bands,
+            "beyond": beyond,
             "f": f,
             "mean": float(np.mean(f[servable])),
             "chosen": {key: chosen[key] for key in chosen if key != "partition"},
@@ -1578,14 +1616,19 @@ class Synthesis:
         oracle = oracle or self.oracle
         certificates = certificates or [self.kernels[k] for k in rows]
         if self.bands:
+            # A kernel outside the bands (a far kernel) keeps its own predicates alone.
             certificates = [
-                dataclasses.replace(
-                    certificate,
-                    state={
-                        **certificate.state,
-                        "AssertAIGreaterThanEqual": self.bands[k][0],
-                        "AssertAILessThanEqual": self.bands[k][1],
-                    },
+                (
+                    dataclasses.replace(
+                        certificate,
+                        state={
+                            **certificate.state,
+                            "AssertAIGreaterThanEqual": self.bands[k][0],
+                            "AssertAILessThanEqual": self.bands[k][1],
+                        },
+                    )
+                    if k in self.bands
+                    else certificate
                 )
                 for k, certificate in zip(rows, certificates)
             ]

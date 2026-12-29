@@ -5,10 +5,12 @@
 takes it, the size predicate that keeps such a kernel to the requests no buffer-load kernel
 addresses, and the patterns a library keeps."""
 
+import math
 import random
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from kintsugi.advisor import models
 
@@ -497,6 +499,135 @@ def test_the_family_holds_the_smallest_kernel_and_its_narrow_form_for_each_size(
     assert fake._far is None
 
 
+# --- vector libraries: arithmetic-intensity bands ---------------------------------------------------
+
+
+def _vector_search(kernels, train, efficiency, validation, validation_efficiency, admitted):
+    """A stand-in for a vector synthesis at its band choice: ``kernels`` are frontier genomes,
+    sizes carry their intensity, and the runtime launches the first admitted member."""
+    size = lambda ai: {"m": 1, "n": 1, "k": 1, "batch": 1, "ai": ai}  # noqa: E731
+    fake = SimpleNamespace(
+        kernels=[SimpleNamespace(genome_compact=genome) for genome in kernels],
+        train=[size(ai) for ai in train],
+        validation=[size(ai) for ai in validation],
+        targets={"flat": 1e-3},
+        adm=np.array(admitted, dtype=bool),
+        _fallback_local=list(range(len(kernels))),
+    )
+    served = np.array(validation_efficiency, dtype=float)
+    ok = served.max(axis=0) > 0
+    fake._validation_cache = (None, (served, ok, None, served > 0))
+    fake.intensity = lambda shapes: np.array([shape["ai"] for shape in shapes], dtype=float)
+    fake.validation_efficiency = lambda frontier: (served, ok)
+    fake.fallback_validation = lambda frontier, found: {"mean": 0.6, "worst_regret": 0.8}
+    fake.stored = lambda rows: list(rows)
+    fake.picked = []
+
+    def picks(solutions, problems, allowed, members):
+        fake.picked.append(list(members))
+        return np.array(
+            [next((k for k in members if allowed[k, x]), -1) for x in range(len(problems))]
+        )
+
+    fake.scorer = SimpleNamespace(picks=picks)
+    return fake, np.array(efficiency, dtype=float)
+
+
+def test_the_bands_are_of_the_buffer_load_kernels_and_far_kernels_stay_beside_them():
+    from kintsugi.advisor.zeroshot.synth import Synthesis
+
+    low, high = {"tt0": 2}, {"tt0": 8}
+    # two buffer-load kernels, one better at low intensity and one at high
+    usual, E = _vector_search(
+        [low, high],
+        train=[1, 2, 3, 10, 20, 30],
+        efficiency=[[1, 1, 1, 0.2, 0.2, 0.2], [0.2, 0.2, 0.2, 1, 1, 1]],
+        validation=[1.5, 2.5, 15, 25],
+        validation_efficiency=[[1, 1, 0.2, 0.2], [0.2, 0.2, 1, 1]],
+        admitted=np.ones((2, 6)),
+    )
+    before = Synthesis.choose_bands(usual, [0, 1], E, np.ones(6, dtype=bool))
+    edge = math.sqrt(3 * 10)
+    assert before["local"] == [0, 1] and before["bands"] == [(-1, edge), (edge, -1)]
+    assert before["beyond"] == [] and before["f"].tolist() == [1.0] * 6
+    assert not usual.picked  # no far kernel: the band table alone, as before
+    # the same library with a far kernel, the only one that serves two more sizes, each
+    # inside a band by its intensity
+    near = [[1, 1, 0, 1, 0.2, 0, 0.2, 0.2], [0.2, 0.2, 0, 0.2, 1, 0, 1, 1]]
+    beyond = [0, 0, 1, 0, 0, 1, 0, 0]
+    search, E = _vector_search(
+        [low, high, dict(low, far="m")],
+        train=[1, 2, 2.5, 3, 10, 15, 20, 30],
+        efficiency=[*near, beyond],
+        validation=[1.5, 2.5, 15, 25],
+        validation_efficiency=[[1, 1, 0.2, 0.2], [0.2, 0.2, 1, 1], [0, 0, 0, 0]],
+        admitted=[[v > 0 for v in row] for row in (*near, beyond)],
+    )
+    found = Synthesis.choose_bands(search, [0, 1, 2], E, np.ones(8, dtype=bool))
+    # the buffer-load kernels keep their bands, the far kernel has none and serves its sizes
+    assert found["local"] == [0, 1] and found["bands"] == before["bands"]
+    assert found["beyond"] == [2] and found["f"].tolist() == [1.0] * 8
+    # every candidate was judged by the runtime's order over its band kernels and the far one
+    assert search.picked[-1] == [0, 1, 2] and all(members[-1] == 2 for members in search.picked)
+    for name in ("bands", "validation_mean", "validation_worst_regret"):
+        assert found["chosen"][name] == before["chosen"][name], name
+    # a far kernel is no band's kernel even where it serves most of the sizes
+    mostly, E = _vector_search(
+        [low, dict(low, far="m")],
+        train=[1, 2, 3, 4],
+        efficiency=[[1, 0, 0, 0], [0, 1, 1, 1]],
+        validation=[1, 2],
+        validation_efficiency=[[1, 1], [0, 0]],
+        admitted=[[True, False, False, False], [False, True, True, True]],
+    )
+    found = Synthesis.choose_bands(mostly, [0, 1], E, np.ones(4, dtype=bool))
+    assert found["local"] == [0] and found["bands"] == [(-1, -1)] and found["beyond"] == [1]
+    # and a frontier of far kernels alone has nothing to band
+    only, E = _vector_search([dict(low, far="m")], [1, 2], [[1, 1]], [1], [[1]], np.ones((1, 2)))
+    assert Synthesis.choose_bands(only, [0], E, np.ones(2, dtype=bool)) is None
+
+
+@needs_generator
+def test_an_attachment_that_would_turn_buffer_loads_back_on_is_refused():
+    from kintsugi.advisor.zeroshot import always_on
+
+    class Oracle:
+        """Beside an activation this generator derives a flat-load request with buffer loads."""
+
+        def __init__(self, arch, ptype):
+            self.requested_type, self.problem_name = dict(ptype), "Cijk_S"
+            state = {"DataType": 0, "DestDataType": 0, "ComputeDataType": 0}
+            self.problem = SimpleNamespace(state=state)
+
+        def derive_many(self, requests):
+            flat = lambda r: r.get("BufferLoad") is False  # noqa: E731
+            on = bool(self.requested_type.get("Activation"))
+            return [
+                SimpleNamespace(
+                    legal=True,
+                    reasons=[],
+                    genome=request,
+                    state={"MacroTile0": 16, "BufferLoad": on or not flat(request)},
+                )
+                for request in requests
+            ]
+
+    assert "BufferLoad" in always_on.TILE_FIELDS
+    base = Oracle("gfx950", {"DataType": "S"})
+    state = {"MacroTile0": 16, "BufferLoad": True, "SolutionNameMin": "usual"}
+    usual = SimpleNamespace(genome={"DepthU": 16}, state=state)
+    flat = SimpleNamespace(
+        genome={"DepthU": 16, "BufferLoad": False},
+        state=dict(state, BufferLoad=False, SolutionNameMin="flat"),
+    )
+    # buffer-load kernels have them before and after: the attachment is what it was
+    _, derived, report = always_on.attach("gfx950", base, [usual], ["Activation"])
+    assert report["attached"] == ["Activation"] and not report["refused"] and len(derived) == 1
+    oracle, derived, report = always_on.attach("gfx950", base, [usual, flat], ["Activation"])
+    assert oracle is None and derived is None and report["attached"] == []
+    assert report["refused"] == {"Activation": "TensileLite: flat would change ['BufferLoad']"}
+
+
 # --- with the generator and the scorer -------------------------------------------------------------
 
 
@@ -649,3 +780,32 @@ def test_a_library_published_with_a_bias_keeps_it_and_holds_no_flat_load_kernel(
         assert set(usage[part]["far"]["requested"]) == set(usage[part]["far"]["derived"]) == {"0"}
     assert not any(kernel["genome"].get("far") for kernel in record["kernels"])
     assert all(solution.get("BufferLoad", True) is True for solution in solutions)
+
+
+@needs_generator
+@needs_scorer
+def test_a_written_vector_library_holds_banded_and_far_kernels(tmp_path):
+    from kintsugi.advisor import library
+    from kintsugi.advisor.zeroshot import synth
+
+    search, record = _opened("gfx1201", "f64->f64/f64", "NT")
+    assert search.mode == "mac" and record["genes"]["far"]["domain"] == [0, "m", "n"]
+    seeds = search.placed(search.space.seeded(synth.seed_genomes("mac")))
+    usual = search.add(seeds[::12])[:2]
+    assert len(usual) == 2
+    beyond = search.add([genome for genome in search.feature_seeds() if genome.get("far")][:6])
+    assert beyond and all(search.kernels[row].state["BufferLoad"] is False for row in beyond)
+    # two buffer-load kernels with a band each, and a far kernel beside them
+    search.bands = {usual[0]: (-1, 4.0), usual[1]: (4.0, -1)}
+    target, data, logic, _uids = search.write([*usual, beyond[0]], tmp_path)
+    first, second, far = logic["Solutions"]
+    assert first["AssertAILessThanEqual"] == 4.0 and second["AssertAIGreaterThanEqual"] == 4.0
+    # the far kernel keeps its own size predicate and gets no band
+    assert not any(name.startswith("AssertAI") for name in far)
+    assert far["BufferLoad"] is False and far["AssertSizeGreaterThan"]
+    assert first.get("BufferLoad", True) is True and second.get("BufferLoad", True) is True
+    # TensileLite's loader takes the file with both kinds of kernel in it
+    staged = tmp_path / target.name
+    staged.write_bytes(data)
+    verdict = library.validate(staged, None, None)
+    assert verdict["status"] == "accepted", verdict

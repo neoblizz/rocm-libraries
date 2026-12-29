@@ -68,6 +68,7 @@ TILE_FIELDS = (
     "SourceSwap",
     "UseSubtileImpl",
     "UseDualFMAC",
+    "BufferLoad",
 )
 SHIPPED_FILE = Path(__file__).with_name("shipped_patterns.json")
 
