@@ -84,7 +84,7 @@ def synthesis_sizes(record):
     if "observed" in sizes:
         yield from points("observed", sizes["observed"], len(sizes["observed"]), sampled=False)
         return
-    for name in ("train", "unseen", "validation", "final_test"):
+    for name in ("train", "unseen", "routing", "final_test"):
         yield from points(name, sizes["splits"][name], sizes[name])
     yield from points("probes", sizes["probes"], len(sizes["probes"]), sampled=False)
     if record.get("outcome") == "failed" and not record.get("rounds"):

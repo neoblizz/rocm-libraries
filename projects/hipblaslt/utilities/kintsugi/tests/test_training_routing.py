@@ -104,11 +104,11 @@ def _scored(search, kernels, train):
     search.kernels = kernels
     search.train = train
     search.unseen, search.final_test = [], []
-    search.validation = _sizes((12, 24, 48, 192, 384, 768), "validation")
+    search.routing = _sizes((12, 24, 48, 192, 384, 768), "routing")
     search.lat, search.adm, search.util = _model(search.kernels, search.train)
     search._utility = _model
     search.bands = {}
-    search._validation_cache = (None, None)
+    search._routing_cache = (None, None)
     search._fallback_local = []
     search.last_unserved = search.last_missing_scores = 0
     search.last_unscored = np.zeros(0, dtype=bool)
@@ -134,7 +134,7 @@ def _real(base, states, low):
 def _real_search():
     """``_search`` with the runtime's own pick: vector kernels TensileLite derived, ranked by
     ``RuntimeScorer.picks``. Origami rejects a vector kernel above M = 2, so the order at the
-    training and validation sizes is its fallback one, by tile intensity."""
+    training and routing sizes is its fallback one, by tile intensity."""
     base = pick_cases.synthesis(pick_cases.DEVICES[0], "f32->f32/f32", "NT")
     assert base.mode == "mac"
     derived = base.oracle.derive_many(base.params(synth.seed_genomes("mac")[::40], None))
@@ -149,7 +149,7 @@ def _real_search():
     search, kernels = _real(base, chosen, (True, False, True))
     search = _scored(search, kernels, _sizes(LOW + HIGH))
     shortlist = search.stored(SHORTLIST)
-    for size in shapes.to_problems(search.train + search.validation):
+    for size in shapes.to_problems(search.train + search.routing):
         found = [search.scorer.probe(kernel, size)["status"] for kernel in shortlist]
         assert found == ["rejected"] * 2, (size, found)
         assert search.scorer.native_order(shortlist, size) == [0, 1], size
@@ -193,7 +193,7 @@ def test_without_bands_the_training_replay_keeps_the_fallback_order():
     assert picks.tolist() == [0] * len(search.train)
     assert f.tolist() == [0.4] * len(LOW) + [1.0] * len(HIGH)
     verdict = _verdict(search, _train_summary(search, f, servable))
-    assert not verdict["passes"] and any(r.startswith("train: ") for r in verdict["reasons"])
+    assert not verdict["passes"] and any(r.startswith("train sizes: ") for r in verdict["reasons"])
 
 
 def test_a_training_size_refused_by_its_band_kernel_is_served_by_nothing():
@@ -212,7 +212,7 @@ def test_a_training_size_refused_by_its_band_kernel_is_served_by_nothing():
     assert f[1 : len(LOW)].tolist() == [0.98] * (len(LOW) - 1)
     # Without the band mask the replay would launch the wide kernel everywhere at loss 0 and pass.
     verdict = _verdict(search, _train_summary(search, f, servable))
-    assert not verdict["passes"] and any(r.startswith("train: ") for r in verdict["reasons"])
+    assert not verdict["passes"] and any(r.startswith("train sizes: ") for r in verdict["reasons"])
 
 
 def test_a_model_score_does_not_route_a_size_out_of_its_band():

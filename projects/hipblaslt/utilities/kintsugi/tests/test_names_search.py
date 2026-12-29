@@ -158,12 +158,12 @@ RECORD = {
         "splits": {
             "train": [[11, 13, 17, 1]],
             "unseen": [[11, 13, 17, 2]],
-            "validation": [[11, 13, 17, 3]],
+            "routing": [[11, 13, 17, 3]],
             "final_test": [[11, 13, 17, 4]],
         },
         "train": 1,
         "unseen": 1,
-        "validation": 1,
+        "routing": 1,
         "final_test": 1,
         "probes": [[11, 13, 17, 12]],
         "feedback": 1,
@@ -223,9 +223,9 @@ RECORD = {
     "refine_trace": [
         {
             "stop": "banded",
-            "fallback_validation": {"mean": 0.9, "worst_loss": 0.3},
-            "chosen": {"bands": 2, "validation_mean": 0.95, "validation_worst_loss": 0.1},
-            "per_band_count": [{"bands": 1, "validation_worst_loss": 0.3}],
+            "fallback_at_routing_sizes": {"mean": 0.9, "worst_loss": 0.3},
+            "chosen": {"bands": 2, "routing_mean": 0.95, "routing_worst_loss": 0.1},
+            "per_band_count": [{"bands": 1, "routing_worst_loss": 0.3}],
         }
     ],
     "kernels": [{"searched_parameters": {"wt0": 2}, "solution_uid": "u"}],
@@ -298,6 +298,7 @@ JOB = {
 # Every word the earlier names were built from: none may be left in a key.
 EARLIER_WORDS = ("regret", "heldout", "adversarial", "hole", "frontier", "genome", "genes")
 EARLIER_WORDS += ("seeding", "seeded", "seed_", "_seeds", "targets", "_target", "flat")
+EARLIER_WORDS += ("validation_", "fallback_validation")
 
 
 def _keys(node):
@@ -346,6 +347,7 @@ def test_a_job_record_with_the_earlier_names_reads_as_todays():
 def test_todays_records_hold_no_earlier_name(monkeypatch, tmp_path):
     """What a build writes today: a library record as ``synth`` writes it, and the rows and the
     build record of a job."""
+    (tmp_path / "library").mkdir()
     record, _ = _synthesize(monkeypatch, tmp_path / "library", final_loss=0.0)
     assert names.current("library", record) == record
     assert set(_earlier(_keys(record))) <= {"new_kernels_from_targeted_search"}
@@ -391,18 +393,66 @@ def test_the_sizes_a_search_scored_are_read_from_an_earlier_record():
     assert _earlier(_keys(earlier)) and not _earlier(_keys(today))
     found = names.current("library", earlier)
     assert found == today
-    scored = [shapes.key(size) for size in challenge.synthesis_sizes(found)]
-    assert scored == [shapes.key(size) for size in challenge.synthesis_sizes(today)]
-    assert len(scored) == 4 + 1 + 3 + 2  # the samples, the probe, two rounds searched and fed back
+    probe, fed = (11, 13, 17, 12), (101, 103, 107, 1)
+    assert [shapes.key(size) for size in challenge.synthesis_sizes(found)] == [
+        *((11, 13, 17, batch) for batch in (1, 2, 3, 4)),  # train, unseen, routing, final test
+        probe,
+        (11, 13, 17, 5),  # the first round's worst-case search, and what it fed back
+        (11, 13, 17, 5),
+        (77, 79, 83, 1),  # the last round's: two sizes searched, one fed back
+        fed,
+        fed,
+    ]
 
 
-def test_the_verdict_of_a_job_with_the_earlier_names_checks_its_search_settings():
-    """The gate compares each row's search settings with the build record's: both carry the
-    limits, and both are read under today's names."""
-    job = names.current("job", EARLIER_JOB)
-    limits = {k: v for k, v in job["provenance"]["limits"].items() if k != "overridable"}
-    assert job["libraries"][0]["search"] == dict(job["provenance"]["search"], limits=limits)
-    recorded = dict(fakes.complete_provenance(), limits=job["provenance"]["limits"])
+def _earlier_limits(limits):
+    earlier = {"worst_loss": "worst", "p95_loss": "p95", "min_gain": "flat"}
+    earlier["extra_rounds"] = "hole_rounds"
+    return {earlier.get(key, key): value for key, value in limits.items()}
+
+
+def _earlier_job(result):
+    """A job record as it was written before the names changed: its rows and its build record."""
+    earlier = copy.deepcopy(result)
+    for row in earlier["libraries"] + earlier["mx_libraries"]:
+        for old, new in (
+            ("mode", "kernel_family"),
+            ("genes", "search_space"),
+            ("heldout_worst_regret", "unseen_worst_loss"),
+            ("heldout_p95_regret", "unseen_p95_loss"),
+            ("adversarial_worst_regret", "worst_case_loss"),
+            ("residual_holes", "sizes_above_limit"),
+        ):
+            row[old] = row.pop(new)
+        row["search"]["targets"] = _earlier_limits(row["search"].pop("limits"))
+    build = earlier["provenance"]
+    build["certificate_targets"] = _earlier_limits(build.pop("limits"))
+    return earlier
+
+
+def test_the_verdict_of_a_job_with_the_earlier_names_checks_its_search_settings(
+    monkeypatch, tmp_path
+):
+    """The verdict compares each row's search settings with the build record's: both carry
+    the limits, and a job written with the earlier names gets the verdict it had."""
+    fakes.install(monkeypatch)
+    result = driver.build_all("gfx1201", tmp_path / "job", progress=lambda _m: None)
+    earlier = _earlier_job(result)
+    assert _earlier(_keys(earlier["libraries"])) and _earlier(_keys(earlier["provenance"]))
+    assert names.current("job", earlier) == result
+    verdict = driver.verdict(result)
+    assert not [why for why in verdict["reasons"] if why.startswith(("search", "provenance"))]
+    assert driver.verdict(names.current("job", earlier)) == verdict
+    # A worker that ran with another limit than the build record states is still found out.
+    earlier["libraries"][0]["search"]["targets"]["worst"] = 0.5
+    changed = driver.verdict(names.current("job", earlier))["reasons"]
+    assert [why for why in changed if why not in verdict["reasons"]] and all(
+        why.startswith("search") for why in changed if why not in verdict["reasons"]
+    )
+    # And a build record whose limits are not the fixed ones.
+    earlier = _earlier_job(result)
+    earlier["provenance"]["certificate_targets"]["hole_rounds"] = 9
+    changed = driver.verdict(names.current("job", earlier))["reasons"]
+    assert "provenance: limits not recorded as the fixed ones" in changed
+    recorded = dict(fakes.complete_provenance(), limits=JOB["provenance"]["limits"])
     assert provenance.missing(recorded) == []
-    earlier = dict(recorded, limits=EARLIER_JOB["provenance"]["certificate_targets"])
-    assert provenance.missing(earlier) == ["provenance: limits not recorded as the fixed ones"]

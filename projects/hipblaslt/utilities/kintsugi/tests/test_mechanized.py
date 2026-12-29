@@ -578,7 +578,7 @@ def test_an_incomplete_job_is_frozen_with_its_verdict(tmp_path, monkeypatch):
     assert json.loads((out / "freeze.json").read_text())["verdict"]["status"] == "incomplete"
 
 
-def test_python_callers_cannot_change_the_targets_and_the_record_holds_what_ran(
+def test_python_callers_cannot_change_the_limits_and_the_record_holds_what_ran(
     tmp_path, monkeypatch
 ):
     from kintsugi.advisor.zeroshot import challenge
@@ -708,7 +708,7 @@ def _split_and_feedback_sizes(out):
     assert records
     for record in records:
         splits = record["sizes"]["splits"]
-        assert set(splits) == {"train", "unseen", "validation", "final_test"}
+        assert set(splits) == {"train", "unseen", "routing", "final_test"}
         found.update(tuple(size) for rows in splits.values() for size in rows)
         found.update(shapes.key(s) for step in record["rounds"] for s in step["feedback_sizes"])
     return found

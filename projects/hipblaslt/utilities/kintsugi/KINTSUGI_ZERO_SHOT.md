@@ -1077,7 +1077,9 @@ utility agree on every training size, with the same macro tile and occupancy, fo
   the dual-issue form (a test compares every selected genome).
 - A kernel TensileLite derives without a pin is refused at admission.
 
-**What the job records.** `genes` in each `record_<layout>.json` (schema `kintsugi.zero-shot-genes/1`):
+**What the job records.** `search_space` in each `record_<layout>.json` (schema
+`kintsugi.zero-shot-search-space/1`; `genes` and `kintsugi.zero-shot-genes/1` in a record written
+before the names changed, which `names.py` reads as today's):
 every gene with its parameters, domain,
 source rule, moves and probe verdicts; the pinned and excluded counts; the catalog and generator
 fingerprints; `usage` (per feature value, how many legal and selected kernels requested it and how
@@ -1448,11 +1450,13 @@ differs between interpreters there. That is said of the example. It is the refus
 where a pattern name is what answered: the mark, the freeze record, the list and the job record the
 freeze's check looks up as the tool does, and `scope.json` it does not read.
 In a directory that passes, each of those fixed names answers only if it is listed, so a lookup and a
-match against the listing are one question. The probe asks for these names and no others: a directory
-that has aliases only for other names is not detected, and a job in it is compared, not refused. The
-names of sealed files come from the list and the records; the tool and the freeze's check both look them
-up and both match the patterns against listings, so the two answer alike there. `scope.json` is read by
-the tool alone.
+match against the listing are one question. The probe asks for these names and no others. Aliases
+outside the probe can go undetected. A job that passes the remaining checks can yield a digest or an
+identical comparison. Not every such job passes them: if a sealed `b/kernel.yaml` still answers but the
+listing spells its directory `wide-b`, the path `wide-b/kernel.yaml` that the listing yields is not in
+the frozen list, and the job is refused. The names of sealed files come from the list and the records;
+the tool and the freeze's check both look them up and both match the patterns against listings, so the
+two answer alike there. `scope.json` is read by the tool alone.
 A tree that only a reader by path cannot examine is refused where the tool can see the
 reason: a file it reads, a directory, or a name with a logic suffix, whose path below the job's directory
 would be too long for a path (the freeze's check lists every directory, and asks about every such name,

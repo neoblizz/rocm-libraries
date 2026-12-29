@@ -557,6 +557,7 @@ def test_gfx950_packed_scales_and_handwritten_formats_are_excluded_with_evidence
     assert found["status"] == "excluded" and "MX scales on one tensor only" in found["reason"]
 
 
+@pytest.mark.origami  # its gap is the scorer's own answer; without the scorer the reason differs
 @needs_generator
 def test_gfx950_plain_narrow_inputs_have_verdicts_not_guesses(ready):
     """A plain f8xfp4 kernel assembles; a plain fp4 one needs the subtile path's scaled
@@ -716,6 +717,7 @@ def form_libraries(request, tmp_path_factory):
     assert not unseen, unseen
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 @pytest.mark.parametrize("arch, wanted", FORMS, ids=[f"{a} {mx.case_id(c)}" for a, c in FORMS])
@@ -736,7 +738,7 @@ def no_size_without_a_kernel(record, name):
     its size domain rests on, which would mean the domain leaves out a size a kernel serves."""
     certificate, last, sizes = record["certificate"], record["rounds"][-1], record["sizes"]
     # Every sample was drawn and judged: none of the counts below is of an empty sample.
-    for split in ("train", "unseen", "validation", "final_test"):
+    for split in ("train", "unseen", "routing", "final_test"):
         assert len(sizes["splits"][split]) == sizes[split] > 0, (name, split)
     assert len(last["worst_case_sizes"]) == last["worst_case_searched"] > 0, name
     assert certificate["final_test"]["sizes"] == sizes["final_test"], name
@@ -744,7 +746,7 @@ def no_size_without_a_kernel(record, name):
     assert last["worst_case_unserved_by_set"] == 0, name
     assert "withdrawn_by_loader" not in record, name
     # A training size the shortlist serves and the library's own kernels do not has loss 1.
-    assert certificate["train_worst"] < 1, (name, certificate["train_worst"])
+    assert certificate["train_worst_loss"] < 1, (name, certificate["train_worst_loss"])
     uncovered = certificate["uncovered"]
     assert (uncovered["train"], uncovered["worst_case"]) == (0, 0), (name, uncovered)
     final = certificate["final_test"]
@@ -822,6 +824,7 @@ def test_a_stage_that_was_skipped_is_never_a_pass(monkeypatch):
     assert found["status"] == "error" and "skipped" in found["reason"]
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 @pytest.mark.parametrize("arch", ["gfx950", "gfx1250"])
