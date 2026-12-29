@@ -275,6 +275,11 @@ API = (
     (r"MATMUL_MATRIX_SCALE_OUTER_VEC_32F", {"scale_ab": True, "scale_ab_mode": "Vector"}),
     (r"ORDER_COL", {}),
     (
+        r"MATMUL_MATRIX_SCALE_BLK128X128_32F",
+        "it is an FP32 scale for each 128x128 block. hipblaslt.h marks it as not supported yet, "
+        "and no ProblemType field states it",
+    ),
+    (
         r"MATMUL_MATRIX_SCALE_(?:VEC|BLK)\d+_(?:UE\dM\d|32F)\w*",
         "it is an MX or block scale mode. Give mx_block_a and mx_scale_type_a (or the _b fields)",
     ),
