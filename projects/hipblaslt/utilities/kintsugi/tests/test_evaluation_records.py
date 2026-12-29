@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import challenge, evaluation, freeze, promotion, records
+from kintsugi.advisor.zeroshot import acceptance, challenge, evaluation, freeze, records
 from kintsugi.mcp.tools import InvalidArguments
 
 from . import zeroshot_fakes as fakes
@@ -48,7 +48,7 @@ def session_guard(tmp_path):
         yield active
 
 
-def _promotion(server, job):
+def _acceptance(server, job):
     return server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
 
 
@@ -77,10 +77,10 @@ def test_another_freeze_in_the_job_directory_is_not_served_under_the_job(tmp_pat
     with pytest.raises(InvalidArguments, match="not the freeze its build issued"):
         _record(server, job, str(tmp_path), "0" * 64)
     assert not (out / "evaluation").exists()
-    found = _promotion(server, job)
-    assert found["gates"]["freeze"]["status"] == "fail" and not found["eligible"]
-    assert "issued" in found["gates"]["freeze"]["detail"]
-    assert promotion.check(out)["gates"]["freeze"]["status"] == "pass"  # no digest to hold it to
+    found = _acceptance(server, job)
+    assert found["checks"]["freeze"]["status"] == "fail" and not found["passes"]
+    assert "issued" in found["checks"]["freeze"]["detail"]
+    assert acceptance.check(out)["checks"]["freeze"]["status"] == "pass"  # no digest to hold it to
 
 
 # --- the challenge set -----------------------------------------------------------------------
@@ -126,7 +126,7 @@ def test_a_deleted_plan_is_never_replaced_and_the_first_receipt_stays(tmp_path, 
         evaluation.plan(out, methodology(), gates=LOWER)
     assert not (out / "evaluation/plan.json").exists()
     missing = {"status": "fail", "detail": "the plan issued for this freeze is missing"}
-    assert promotion.check(out)["gates"]["plan"] == missing
+    assert acceptance.check(out)["checks"]["plan"] == missing
     # Without the retained receipt a separate process can plan again, but not for this session.
     (out / "evaluation/receipt.json").unlink()
     with pytest.raises(InvalidArguments, match="never replaced"):
@@ -135,9 +135,9 @@ def test_a_deleted_plan_is_never_replaced_and_the_first_receipt_stays(tmp_path, 
     assert replaced != receipt and server.issued_plans[job["job_id"]] == receipt
     with pytest.raises(InvalidArguments, match="not the receipt this session issued"):
         _record(server, job, _write(out, _rows(out, replaced)), replaced)
-    found = _promotion(server, job)
-    assert found["gates"]["plan"]["status"] == "fail" and not found["eligible"]
-    assert "not the one issued under this plan_sha256" in found["gates"]["plan"]["detail"]
+    found = _acceptance(server, job)
+    assert found["checks"]["plan"]["status"] == "fail" and not found["passes"]
+    assert "not the one issued under this plan_sha256" in found["checks"]["plan"]["detail"]
 
 
 def test_a_plan_is_refused_for_a_covered_pair_without_a_frozen_library(tmp_path, monkeypatch):
@@ -178,9 +178,9 @@ def test_a_plan_rewritten_with_its_receipt_is_still_not_read(tmp_path, monkeypat
         _rewrite(
             out / "evaluation/receipt.json", lambda document: document.update(plan_sha256=signed)
         )
-    found = promotion.check(out)
-    assert found["gates"]["plan"] == {"status": "fail", "detail": detail}
-    assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
+    found = acceptance.check(out)
+    assert found["checks"]["plan"] == {"status": "fail", "detail": detail}
+    assert found["checks"]["results"]["status"] == "fail" and not found["passes"]
 
 
 def test_the_cli_plans_once_with_what_its_options_name(tmp_path, monkeypatch, capsys):
@@ -237,7 +237,7 @@ def test_a_plan_is_held_to_its_retained_receipt(tmp_path, monkeypatch):
     server, job, out, plan = _dataset_plan(tmp_path, monkeypatch)
     path = out / "evaluation/plan.json"
     original = path.read_text()
-    assert promotion.check(out)["gates"]["plan"]["status"] == "pass"
+    assert acceptance.check(out)["checks"]["plan"]["status"] == "pass"
     # Results are recorded under the receipt: a call that names none stores nothing.
     with pytest.raises(evaluation.EvaluationError, match="not the one issued under this plan"):
         evaluation.record(out, tmp_path, plan_sha256=None)
@@ -245,15 +245,15 @@ def test_a_plan_is_held_to_its_retained_receipt(tmp_path, monkeypatch):
     # The dataset's digest is copied when the plan is re-derived: only the receipt shows that
     # it changed.
     _rewrite(path, lambda document: document["dataset"].update(sha256="0" * 64))
-    found = promotion.check(out)["gates"]["plan"]
+    found = acceptance.check(out)["checks"]["plan"]
     assert found["status"] == "fail" and "its retained receipt names" in found["detail"]
     path.write_text(original)
-    assert promotion.check(out)["gates"]["plan"]["status"] == "pass"
+    assert acceptance.check(out)["checks"]["plan"]["status"] == "pass"
     (out / "evaluation/receipt.json").unlink()
-    found = promotion.check(out, plan["plan_sha256"])["gates"]["plan"]
+    found = acceptance.check(out, plan["plan_sha256"])["checks"]["plan"]
     assert found["status"] == "fail" and "no retained receipt" in found["detail"]
     (out / "evaluation/receipt.json").write_text('{"schema": "kintsugi.eval-receipt/1"}')
-    found = promotion.check(out, plan["plan_sha256"])["gates"]["plan"]
+    found = acceptance.check(out, plan["plan_sha256"])["checks"]["plan"]
     assert found["status"] == "fail" and "receipt is unreadable" in found["detail"]
 
 
@@ -269,16 +269,16 @@ def test_dataset_isolation_is_recomputed_from_the_frozen_guards(tmp_path, monkey
     _rewrite(
         out / "evaluation/receipt.json", lambda document: document.update(plan_sha256=_sha(path))
     )
-    found = promotion.check(out)
-    assert found["gates"]["plan"]["status"] == "fail" and not found["eligible"]
-    assert "dataset" in found["gates"]["plan"]["detail"]
-    assert found["gates"].get("dataset", {}).get("status") != "pass"
+    found = acceptance.check(out)
+    assert found["checks"]["plan"]["status"] == "fail" and not found["passes"]
+    assert "dataset" in found["checks"]["plan"]["detail"]
+    assert found["checks"].get("dataset", {}).get("status") != "pass"
     # A registration with nothing to judge does not keep the verdict it states.
     _rewrite(path, lambda document: document["dataset"].update(path=None))
     _rewrite(
         out / "evaluation/receipt.json", lambda document: document.update(plan_sha256=_sha(path))
     )
-    found = promotion.check(out)["gates"]["plan"]
+    found = acceptance.check(out)["checks"]["plan"]
     assert found["status"] == "fail" and "names no path" in found["detail"]
 
 
@@ -326,7 +326,7 @@ def test_an_out_of_range_number_is_a_malformed_row_and_blocks_no_later_ingest(
     assert "1" + "0" * 20 not in json.dumps(recorded)  # the value is not kept or echoed
     again = _record(server, job, _write(out, _rows(out, receipt)), receipt)
     assert again["status"] == "complete", again["reasons"][:5]
-    assert _promotion(server, job)["eligible"]
+    assert _acceptance(server, job)["passes"]
 
 
 @pytest.mark.generator
@@ -339,16 +339,16 @@ def test_a_stored_row_of_another_freeze_or_plan_fails_the_review(
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
     assert _record(server, job, _write(out, _rows(out, receipt)), receipt)["status"] == "complete"
-    assert _promotion(server, job)["eligible"]
+    assert _acceptance(server, job)["passes"]
     _rewrite(
         out / "evaluation/ingests/0001.json",
         lambda document: document["rows"][3].update({field: "0" * 64}),
     )
     with pytest.raises(evaluation.EvaluationError, match=f"0001.json: row 4: .*{words}"):
         evaluation.review(out)
-    found = _promotion(server, job)
-    assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
-    assert words in found["gates"]["results"]["detail"]
+    found = _acceptance(server, job)
+    assert found["checks"]["results"]["status"] == "fail" and not found["passes"]
+    assert words in found["checks"]["results"]["detail"]
 
 
 @pytest.mark.parametrize(
@@ -419,9 +419,9 @@ def test_a_stored_ingest_that_is_not_what_record_stored_fails_the_review(
     refusal = f"stored ingest {problem}"
     with pytest.raises(evaluation.EvaluationError, match=re.escape(refusal)):
         evaluation.review(out)
-    found = promotion.check(out, receipt)
-    assert found["gates"]["results"] == {"status": "fail", "detail": refusal}
-    assert not found["eligible"]
+    found = acceptance.check(out, receipt)
+    assert found["checks"]["results"] == {"status": "fail", "detail": refusal}
+    assert not found["passes"]
     # A later record call is refused for the same reason, and stores nothing.
     with pytest.raises(InvalidArguments, match=re.escape(refusal)):
         _record(server, job, _write(out, _rows(out, receipt), "again"), receipt)
@@ -446,7 +446,7 @@ def test_an_ingest_changed_after_it_was_recorded_is_not_the_one_recorded(tmp_pat
         second["ingest_sha256"],
     ]
     assert fakes.load(stored / "0002.json")["previous"] == first["ingest_sha256"]
-    assert _promotion(server, job)["eligible"]
+    assert _acceptance(server, job)["passes"]
     # A well-formed edit of the latest ingest: a slower baseline.
     original = (stored / "0002.json").read_text()
 
@@ -458,25 +458,25 @@ def test_an_ingest_changed_after_it_was_recorded_is_not_the_one_recorded(tmp_pat
     _rewrite(stored / "0002.json", slower)
     edited = evaluation.review(out)
     assert edited["status"] == "complete" and edited["ingest_sha256"] != second["ingest_sha256"]
-    found = promotion.check(out)  # a later session: only the stored summary is left to compare
-    assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
-    assert "results.json is not what" in found["gates"]["results"]["detail"]
-    found = promotion.check(out, receipt, ingest_sha256=second["ingest_sha256"])
-    assert found["gates"]["results"]["status"] == "fail"  # a caller that kept the digest
-    assert "no stored ingest has this ingest_sha256" in found["gates"]["results"]["detail"]
+    found = acceptance.check(out)  # a later session: only the stored summary is left to compare
+    assert found["checks"]["results"]["status"] == "fail" and not found["passes"]
+    assert "results.json is not what" in found["checks"]["results"]["detail"]
+    found = acceptance.check(out, receipt, ingest_sha256=second["ingest_sha256"])
+    assert found["checks"]["results"]["status"] == "fail"  # a caller that kept the digest
+    assert "no stored ingest has this ingest_sha256" in found["checks"]["results"]["detail"]
     with pytest.raises(evaluation.EvaluationError, match="no stored ingest has this"):
         evaluation.review(out, ingest_sha256=second["ingest_sha256"])
     (stored / "0002.json").write_text(original)
-    assert promotion.check(out, receipt, ingest_sha256=second["ingest_sha256"])["eligible"]
+    assert acceptance.check(out, receipt, ingest_sha256=second["ingest_sha256"])["passes"]
     # The digest of the first, incomplete ingest does not promote the one recorded after it.
-    found = promotion.check(out, receipt, ingest_sha256=first["ingest_sha256"])
-    assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
-    assert "the latest stored ingest is not the one" in found["gates"]["results"]["detail"]
+    found = acceptance.check(out, receipt, ingest_sha256=first["ingest_sha256"])
+    assert found["checks"]["results"]["status"] == "fail" and not found["passes"]
+    assert "the latest stored ingest is not the one" in found["checks"]["results"]["detail"]
     # An earlier ingest: every later one names the digest it followed.
     _rewrite(stored / "0001.json", lambda document: document["rows"].pop())
     with pytest.raises(evaluation.EvaluationError, match="0002.json does not follow 0001.json"):
         evaluation.review(out)
-    assert not promotion.check(out, receipt)["eligible"]
+    assert not acceptance.check(out, receipt)["passes"]
 
 
 @pytest.mark.generator
@@ -489,8 +489,8 @@ def test_the_cli_prints_and_takes_the_ingest_digest(tmp_path, monkeypatch, capsy
     digest = _sha(out / "evaluation/ingests/0001.json")
     assert f"ingest 1 ingest_sha256 {digest}" in printed
     arguments = [str(out), "--plan-sha256", receipt, "--ingest-sha256"]
-    assert promotion.main([*arguments, digest]) == 0
-    assert promotion.main([*arguments, "0" * 64]) == 1
+    assert acceptance.main([*arguments, digest]) == 0
+    assert acceptance.main([*arguments, "0" * 64]) == 1
 
 
 @pytest.mark.generator
@@ -499,7 +499,7 @@ def test_the_session_holds_a_job_to_the_ingests_it_recorded(tmp_path, monkeypatc
     receipt = plan["plan_sha256"]
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
     assert server.recorded_ingests[job["job_id"]] == recorded["ingest_sha256"]
-    assert _promotion(server, job)["eligible"]
+    assert _acceptance(server, job)["passes"]
 
     def slower(document):
         for row in document["rows"]:
@@ -510,10 +510,10 @@ def test_the_session_holds_a_job_to_the_ingests_it_recorded(tmp_path, monkeypatc
     _rewrite(out / "evaluation/ingests/0001.json", slower)
     summary = out / "evaluation/results.json"
     summary.write_text(json.dumps(evaluation.review(out), indent=1) + "\n")
-    assert promotion.check(out, receipt)["eligible"]
-    found = _promotion(server, job)
-    assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
-    assert "no stored ingest has this ingest_sha256" in found["gates"]["results"]["detail"]
+    assert acceptance.check(out, receipt)["passes"]
+    found = _acceptance(server, job)
+    assert found["checks"]["results"]["status"] == "fail" and not found["passes"]
+    assert "no stored ingest has this ingest_sha256" in found["checks"]["results"]["detail"]
     with pytest.raises(InvalidArguments, match="no stored ingest has this ingest_sha256"):
         _record(server, job, _write(out, _rows(out, receipt), "again"), receipt)
     assert sorted(p.name for p in (out / "evaluation/ingests").iterdir()) == ["0001.json"]
@@ -574,10 +574,10 @@ def test_a_promotion_check_never_reads_a_summary_that_is_being_replaced(tmp_path
     )
     recording.start()
     assert stored.wait(30)
-    found = promotion.check(out, receipt)  # the ingest is stored, its summary not yet
+    found = acceptance.check(out, receipt)  # the ingest is stored, its summary not yet
     overtaken.set()
     recording.join()
-    assert found["eligible"], found["gates"]["results"]
+    assert found["passes"], found["checks"]["results"]
 
 
 def test_the_lock_serves_one_writer_or_many_readers_and_a_reader_creates_nothing(
@@ -585,7 +585,7 @@ def test_the_lock_serves_one_writer_or_many_readers_and_a_reader_creates_nothing
 ):
     server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
     with records.locked(out, shared=True):
-        assert not promotion.check(out)["eligible"]
+        assert not acceptance.check(out)["passes"]
     assert not (out / "evaluation").exists()  # the check of an unplanned job changes nothing
     _challenge(server, job)
     _plan_call(server, job)
@@ -667,13 +667,13 @@ def test_the_history_counts_malformed_rows_and_parity_mismatches(tmp_path, monke
     assert history == [(1, "incomplete", 2), (2, "incomplete", 1), (3, "complete", 0)]
     assert [item["malformed"] for item in third["ingests"]] == [1, 0, 0]
     assert [item["parity"] for item in third["ingests"]] == ["ok", "mismatch", "ok"]
-    # The summary is derived: without it the review is the same, and the promotion check, which
+    # The summary is derived: without it the review is the same, and the acceptance check, which
     # compares the two, fails.
     (out / "evaluation/results.json").unlink()
     assert evaluation.review(out) == {k: v for k, v in third.items() if k != "job_id"}
-    found = promotion.check(out, receipt)
-    assert found["gates"]["results"]["status"] == "fail"
-    assert "results.json is not what" in found["gates"]["results"]["detail"]
+    found = acceptance.check(out, receipt)
+    assert found["checks"]["results"]["status"] == "fail"
+    assert "results.json is not what" in found["checks"]["results"]["detail"]
 
 
 @pytest.mark.generator
@@ -705,18 +705,18 @@ def test_an_ingest_recorded_by_another_call_is_not_promoted_under_the_sessions_d
     receipt = plan["plan_sha256"]
     short = _break(_rows(out, receipt), "no-time")
     first = _record(server, job, _write(out, short, "short"), receipt)
-    assert first["status"] == "incomplete" and not _promotion(server, job)["eligible"]
+    assert first["status"] == "incomplete" and not _acceptance(server, job)["passes"]
     # A complete run appended outside the session, as the CLI in another process does.
     second = evaluation.record(out, _write(out, _rows(out, receipt)), plan_sha256=receipt)
     assert second["status"] == "complete" and second["ingest"] == 2
-    found = _promotion(server, job)  # the session recorded ingest 1
-    assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
-    assert "ingest 2 was recorded after it" in found["gates"]["results"]["detail"]
-    assert not promotion.check(out, receipt, ingest_sha256=first["ingest_sha256"])["eligible"]
-    assert promotion.check(out, receipt, ingest_sha256=second["ingest_sha256"])["eligible"]
+    found = _acceptance(server, job)  # the session recorded ingest 1
+    assert found["checks"]["results"]["status"] == "fail" and not found["passes"]
+    assert "ingest 2 was recorded after it" in found["checks"]["results"]["detail"]
+    assert not acceptance.check(out, receipt, ingest_sha256=first["ingest_sha256"])["passes"]
+    assert acceptance.check(out, receipt, ingest_sha256=second["ingest_sha256"])["passes"]
     # The session can still append to the history that holds its ingest.
     third = _record(server, job, _write(out, _rows(out, receipt), "third"), receipt)
-    assert third["ingest"] == 3 and _promotion(server, job)["eligible"]
+    assert third["ingest"] == 3 and _acceptance(server, job)["passes"]
 
 
 @pytest.mark.generator
@@ -752,9 +752,9 @@ def test_the_session_keeps_the_digest_of_the_call_that_recorded_last(tmp_path, m
     (out / "evaluation/ingests/0002.json").unlink()
     summary = out / "evaluation/results.json"
     summary.write_text(json.dumps(evaluation.review(out), indent=1) + "\n")
-    assert promotion.check(out, receipt)["eligible"]  # consistent to a caller that kept nothing
-    rolled_back = _promotion(server, job)
-    assert rolled_back["gates"]["results"]["status"] == "fail" and not rolled_back["eligible"]
+    assert acceptance.check(out, receipt)["passes"]  # consistent to a caller that kept nothing
+    rolled_back = _acceptance(server, job)
+    assert rolled_back["checks"]["results"]["status"] == "fail" and not rolled_back["passes"]
 
 
 def test_an_ingest_replaced_before_its_review_is_not_reported(tmp_path, monkeypatch):
@@ -778,7 +778,7 @@ def test_an_ingest_replaced_before_its_review_is_not_reported(tmp_path, monkeypa
         _record(server, job, _write(out, short, "short"), receipt)
     assert not (out / "evaluation/results.json").exists()
     assert job["job_id"] not in server.recorded_ingests
-    assert not _promotion(server, job)["eligible"]
+    assert not _acceptance(server, job)["passes"]
 
 
 @pytest.mark.generator
@@ -786,16 +786,16 @@ def test_a_stored_summary_that_repeats_a_field_fails_the_promotion_check(tmp_pat
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
-    assert _promotion(server, job)["eligible"]
+    assert _acceptance(server, job)["passes"]
     summary = out / "evaluation/results.json"
     text = summary.read_text()
     assert text.startswith("{")
     summary.write_text('{\n "status": "incomplete",' + text[1:])  # the last value would win
-    found = promotion.check(out, receipt, ingest_sha256=recorded["ingest_sha256"])
-    assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
-    assert "duplicate JSON field" in found["gates"]["results"]["detail"]
+    found = acceptance.check(out, receipt, ingest_sha256=recorded["ingest_sha256"])
+    assert found["checks"]["results"]["status"] == "fail" and not found["passes"]
+    assert "duplicate JSON field" in found["checks"]["results"]["detail"]
     summary.write_text(text)
-    assert promotion.check(out, receipt, ingest_sha256=recorded["ingest_sha256"])["eligible"]
+    assert acceptance.check(out, receipt, ingest_sha256=recorded["ingest_sha256"])["passes"]
 
 
 @pytest.mark.parametrize("tool", ["challenge", "plan"])
@@ -831,13 +831,13 @@ def test_a_stored_plan_never_opens_a_dataset(tmp_path, monkeypatch):
     )
     path = out / "evaluation/plan.json"
     _rewrite(path, lambda document: document.update(dataset={"path": str(sibling), "bytes": 0}))
-    found = _promotion(server, job)["gates"]["plan"]
+    found = _acceptance(server, job)["checks"]["plan"]
     assert found["status"] == "fail" and "its retained receipt names" in found["detail"]
     # With the receipt rewritten to match, the registration is still not read.
     _rewrite(
         out / "evaluation/receipt.json", lambda document: document.update(plan_sha256=_sha(path))
     )
-    found = promotion.check(out)["gates"]["plan"]
+    found = acceptance.check(out)["checks"]["plan"]
     assert found["status"] == "fail" and "holds no disclosure" in found["detail"]
 
 

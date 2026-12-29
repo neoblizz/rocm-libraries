@@ -712,7 +712,7 @@ Commands are checked before a plan is published:
 - Every rendered command is checked again, counts included.
 - With a help capture of the bench that will run (`bench_help`), every option a command emits
   must be listed there, and take a value only where the capture says so. Without one the
-  promotion check's `flags` gate stays unavailable.
+  acceptance check's `bench_flags` check stays unavailable.
 
 To see what a plan would use, call `kintsugi_evaluation_methodology` or
 `python3 -m kintsugi.advisor.zeroshot.evaluation methodology`. To change it:
@@ -747,7 +747,7 @@ hipblaslt-kintsugi mcp --library-free --evaluation-overrides overrides.json
   default`, `built-in default with overrides`, `replacement (call)`, ...), the layers it was
   resolved from, every overridden value with who changed it (`overridden`: path, from, to)
   and what was derived from the architecture. `results.json` repeats the document, the source
-  and the overridden values, and the promotion check's `plan` gate names the source. A plan
+  and the overridden values, and the acceptance check's `plan` check names the source. A plan
   whose record was edited, or that was issued under another version of the default, is refused.
 - **Adding a setting** takes an entry in `methodology.SETTINGS` and one in the default; the
   merge and the record name no setting. A step must also be one the plan renders
@@ -886,7 +886,7 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.eval-ingest/2` | One stored set of result rows recorded under a plan, with its number, the sha256 of the ingest before it and the rows that were not read |
 | `kintsugi.eval-results/3` | Per-ingest sha256, status, row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest, whose number and sha256 it names, and the methodology the plan was made with |
 | `kintsugi.external-audit/2` | The review of an `strace` of the server, bound to the job's freeze |
-| `kintsugi.promotion-check/2` | The advisory promotion check: each gate as `pass`, `fail` or `unavailable` |
+| `kintsugi.acceptance-check/1` | The advisory acceptance check: each check as `pass`, `fail` or `unavailable` |
 
 ### Exit codes
 

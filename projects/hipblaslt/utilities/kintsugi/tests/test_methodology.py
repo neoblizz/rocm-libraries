@@ -224,7 +224,7 @@ def test_synthesis_does_not_read_the_methodology():
         for path in package.glob("*.py")
         if re.search(r"\bmethodology\b", path.read_text())
     }
-    assert readers == {"methodology.py", "evaluation.py", "promotion.py", "conditions.py"}
+    assert readers == {"methodology.py", "evaluation.py", "acceptance.py", "conditions.py"}
 
 
 def _options(source):
@@ -1214,8 +1214,8 @@ def test_a_plan_whose_methodology_record_was_edited_is_never_read(tmp_path, monk
         path.write_text(json.dumps(document, indent=1) + "\n")
         with pytest.raises(evaluation.EvaluationError, match="changed after it was issued"):
             evaluation.check_plan(out, evaluation._verified(out)[1])
-        promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-        assert promotion["gates"]["plan"]["status"] == "fail", name
+        acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+        assert acceptance["checks"]["plan"]["status"] == "fail", name
     path.write_text(original)
     assert evaluation.check_plan(out, evaluation._verified(out)[1])[1] == plan["plan_sha256"]
     # A plan made under another shipped default says so instead of being re-read as this one.
@@ -1256,13 +1256,13 @@ def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, mon
     ]
     assert found["derived"]["device"]["hbm_gbps"] == models.hardware(ARCH).hbm_gbps
     assert "overrides" not in found and "base" not in found
-    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     # The default holds a value for every condition a stock library admits: its plan is a
-    # promotion plan, and nothing keeps the job from being eligible.
+    # promotion plan, and nothing keeps the job from passing the acceptance check.
     assert plan["label"] == "promotion" and _stored(out)["diagnostic_reasons"] == []
-    assert promotion["eligible"] and promotion["blocking"] == []
-    assert promotion["gates"]["plan"]["status"] == "pass"
-    assert promotion["gates"]["plan"]["detail"].endswith(
+    assert acceptance["passes"] and acceptance["not_passed"] == []
+    assert acceptance["checks"]["plan"]["status"] == "pass"
+    assert acceptance["checks"]["plan"]["detail"].endswith(
         "methodology: built-in default with overrides"
     )
 
@@ -1292,9 +1292,9 @@ def test_a_condition_without_a_value_alone_keeps_complete_results_from_promotion
     receipt = plan["plan_sha256"]
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
     assert recorded["status"] == "complete", recorded["reasons"][:5]
-    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     # The conditions without a value make the plan diagnostic, and only that keeps the job
-    # from being eligible.
+    # from passing the acceptance check.
     reasons = _stored(out)["diagnostic_reasons"]
     assert plan["label"] == "diagnostic" and reasons
     assert all(reason.startswith("methodology: ") for reason in reasons), reasons
@@ -1303,8 +1303,8 @@ def test_a_condition_without_a_value_alone_keeps_complete_results_from_promotion
         "padded_leading_dimensions",
         "padded_batch_strides",
     }
-    assert not promotion["eligible"] and promotion["blocking"] == ["plan"]
-    assert promotion["gates"]["plan"]["detail"].endswith(
+    assert not acceptance["passes"] and acceptance["not_passed"] == ["plan"]
+    assert acceptance["checks"]["plan"]["detail"].endswith(
         "methodology: built-in default with overrides"
     )
 
