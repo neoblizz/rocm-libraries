@@ -11,6 +11,9 @@ which the processes inherit:
   directory, and a library goes on only once ``count`` processes are noted (or ``PATIENCE``
   has passed): they are then all alive together.
 - ``die``: ``"label layout"`` of the library one of whose helpers ends while it derives.
+- ``orphan``: ``["label layout", directory]``. That library's worker ends itself while its
+  helpers derive candidates that never finish; each such helper notes itself in the directory
+  first.
 """
 
 import json
@@ -26,6 +29,7 @@ from . import parallel_harness as harness
 STUB = "BUDGET_WIRING_STUB"
 PATIENCE = 60.0  # seconds a process waits for the others before it goes on without them
 ISA_DATA = "the stub's ISA data"
+LINGER, END = 95, 96  # values of ``a``: a helper never finishes it; it ends the library's worker
 
 
 def steering():
@@ -66,6 +70,17 @@ class Oracle(harness.StubOracle):
         if data != ISA_DATA:
             raise RuntimeError("the helper was not given its library's ISA data")
 
+    def _derive(self, genome):
+        orphan = steering().get("orphan")
+        if orphan and genome["a"] == LINGER and self._toolchain is not None:
+            note(orphan[1])  # a helper, computing from now on
+            time.sleep(2 * PATIENCE)
+        if orphan and genome["a"] == END and self._toolchain is None:
+            if wait(lambda: os.listdir(orphan[1])):  # its helpers are computing
+                os._exit(71)
+            raise RuntimeError("stub: no helper started computing")
+        return super()._derive(genome)
+
 
 def synthesize(
     arch,
@@ -100,7 +115,14 @@ def synthesize(
                 helpers.grow()  # starts the helpers this library has been lent by now
             return len(os.listdir(directory)) >= count
 
-        wait(met)
+        if not wait(met):
+            raise RuntimeError("stub: the processes of the job did not meet")
+    if (found.get("orphan") or [None])[0] == f"{label} {layout}":
+        if not wait(lambda: helpers.grow() > 0):
+            raise RuntimeError("stub: the library was lent no helper")
+        # The helpers take the first of a batch, the worker its last: it ends itself there.
+        lingering = [{"a": LINGER, "b": b, "pad": 0} for b in range(1, 2 * helpers.grow() + 1)]
+        oracle.derive_many(lingering + [{"a": END, "b": 1, "pad": 0}])
     if found.get("die") == f"{label} {layout}":
         if not wait(lambda: helpers.grow() > 0):
             raise RuntimeError("stub: the library was lent no helper")
@@ -116,6 +138,11 @@ def worker(arch, label, layout, out_dir, deny, options):
     """``driver._worker`` with the stub synthesis above, in the process that runs it."""
     synth.synthesize = synthesize
     return harness.REAL_WORKER(arch, label, layout, out_dir, deny, options)
+
+
+def divide(dividend):
+    """A helper function that raises for one argument, in a helper as in its owner."""
+    return lambda divisor: dividend // divisor
 
 
 def lent_at_least(wanted):

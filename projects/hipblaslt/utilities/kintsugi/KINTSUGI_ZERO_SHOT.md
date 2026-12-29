@@ -226,6 +226,12 @@ hand.
 - A layout-independent exclusion is copied to every layout.
 - For a type served in NN, each other layout re-derives and assembles NN's kind of kernel
   (`_same_kernel`). It falls back to a full probe only if that fails.
+- A type's row carries the details of **one layout** (`origami_scoreable`, `seeding`): those of the first
+  served layout Origami scores, else of the first served layout, else NN's (NN is the first layout), so
+  the form probes of every layout start from a matrix instruction whenever a served layout uses one; the
+  expanded grid search of a form still takes that one instruction, whatever the other layouts use. The
+  request preview lists a type as `origami_unscoreable` when any served layout of it is not
+  Origami-scoreable.
 - A full `Synthesis` per layout pushed gfx1201 past 20 minutes. The matrix now takes about 8 min of CPU on
   gfx1201 and about 2.5 min on gfx942. It is kept per process, and on disk with `--coverage-cache`.
 - Callers that ask for the same architecture at the same time share one enumeration (`discovery.once`):
@@ -437,10 +443,11 @@ kernels assert (`AssertSummationElementMultiple` and the free-dimension multiple
 E8/32). `Synthesis(..., mx=plan)` is the existing path with four hooks: the problem type gains the MX
 fields, the pins are set on every candidate, `choose_mode` starts from the plan's kernel, and every
 sampled size is moved onto the lattice (a moved size that repeats one is dropped, so the splits stay
-disjoint). `build_all` builds one library per served MX case of the scope and lists them as
-`mx_libraries`, each naming its case; a base library of a type with a 4- or 6-bit input is built from
-its plan as well. `mx.plan(arch, case, scored=False)` gives the plan of any case whose kernel assembled,
-for building a library the scoring stage has not accepted.
+disjoint). `build_all` builds one library per served MX case of the scope that the request does not
+exclude (`scope.mx_cases`, §8.2) and lists them as `mx_libraries`, each naming its case; a base library
+of a type with a 4- or 6-bit input is built from its plan as well. `mx.plan(arch, case, scored=False)`
+gives the plan of any case whose kernel assembled, for building a library the scoring stage has not
+accepted.
 
 *Gate.* `mx.artifact_problem` names the case as a form label (`mx.form_label`: the type with the
 case's `MXBlockA/B`, `DataTypeMXSA/B` and `SwizzleTensorA/B`) and runs the header check of every
@@ -457,7 +464,8 @@ probe neither repeats them nor lists its fixed-kernel MX row. An unscaled swizzl
 
 The report has an `mx` section (counts, served cases, failing cases one by one,
 exclusions grouped by reason with examples), `architecture_complete` requires no failing MX case, and a
-job must cover every served MX case of its scope. `report` probes the MX cases itself when the caller
+job must cover every served MX case of its scope that its request does not exclude; the cases a
+scope excludes are listed as `excluded_by_scope`. `report` probes the MX cases itself when the caller
 passes none, so the gate is the same however the base rows were supplied.
 
 *Library-free.* The labels are probed in spawned processes. Each runs under the denied and allowed
@@ -553,7 +561,8 @@ argument names no type or case.
 **The gate** (`report`, used by `build_all` and by the MCP):
 
 - `build_all` writes `all_types` and `types` to `scope.json` before synthesis and refuses an empty
-  scope. For MCP jobs the scope also records `constraints` (§8.2). The job record includes the scope.
+  scope. For MCP jobs the scope also records `constraints`, and `mx_cases` when the request restricts the
+  MX cases (§8.2). The job record includes the scope.
 - `required` = the served (type, layout) pairs in scope.
 - A library counts as covered only if `artifact_problem` accepts its logic file. The file must:
   - exist under `out_dir` and not be shared with another library;
@@ -567,7 +576,11 @@ argument names no type or case.
   the same header check under the case's label (`mx.form_label`: the type with the case's MX and
   swizzle fields), and every solution's `MXScaleFormat` (see below).
 - `passes` is false on any of:
-  - a gap, inconclusive or error in scope, MX cases included;
+  - a gap, inconclusive or error in scope, MX cases included, except the cases `scope.mx_cases`
+    excludes;
+  - a recorded `scope.mx_cases` that does not fit the matrix gated with (`mx.scope_cases`): an id
+    that is no MX case of the scope, an id in both lists, or a served case in neither;
+  - an accepted library of an MX case the scope excludes;
   - an uncovered required pair or required MX case;
   - a requested label that is not served;
   - an empty `required`.
@@ -589,6 +602,7 @@ solutions, check file digests or look at regret.
 
 - no (type, layout) of the whole matrix is a gap, inconclusive or an error;
 - no MX case is a gap, inconclusive or an error (`mx`);
+- the job's scope does not restrict its MX cases (`scope.mx_cases`);
 - the forms were probed (without `variants` the report says `forms not probed`);
 - the rows hold a verdict, with a reason, for every expected form (`axes.forms` of each served
   layout): `variants.missing` and `variants.unreasoned` list what they lack;
@@ -599,8 +613,8 @@ solutions, check file digests or look at regret.
   admitted only by a library whose `BiasDataTypeList` holds the request's bias types.
 
 The report lists what is missing (`incomplete`, `variants.unserved`) and counts the forms per status and
-class (`variants.counts`, `variants.classes`). A job without `variants` builds base types only and is
-not complete: each architecture has forms it supports.
+class (`variants.counts`, `variants.classes`). A job without `variants` builds the base types and their MX
+cases only and is not complete: each architecture has forms it supports.
 
 **Building forms** (`build_all(variants=…)`, CLI `--variant`, MCP `kintsugi_build_library {variants}`).
 A form's label is a label: `synthesize(arch, "f16->f16/f32+OutputAmaxD", layout, …)` runs the same path
@@ -735,24 +749,33 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
 - `printExit` (`SystemExit`) inside codegen is caught: it once killed an fp64 worker with exit 255.
 
 **Helper processes.** A library's worker can run helper processes (`helpers.HelperPool`) that derive
-candidates and score beside it. `build_all(helpers=N)` and the driver's `--helpers N` give each library
-exactly N: it runs on N + 1 processes and holds as many slots of the CPU budget from its start, and a
-count the budget can never grant is refused before anything is written. `build_all`'s default, 0, does
-everything in the library's process. The driver CLI and the MCP build default to `helpers="spare"`
-(`--helpers spare`), which lends instead:
+candidates and score beside it. `build_all`'s default, 0, does everything in the library's process. The
+driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 
-- A library starts on one slot with a pool that has no helper. Once the whole batch is submitted, the
-  budget lends the running libraries the slots that no library waits for, the one that holds the fewest
-  first, eleven each at most (`driver.SPARE_MOST`: twelve processes share a generation's 48 candidates
-  four each, and its scoring in four blocks each). Queued work always comes first.
+- A library starts on one slot of the CPU budget with a pool that has no helper. Once the whole batch
+  is submitted, the budget lends the running libraries the slots that no library waits for, the one
+  that holds the fewest first, eleven each at most (`driver.SPARE_MOST`: twelve processes share a
+  generation's 48 candidates four each, and its scoring in four blocks each). Queued work always comes
+  first, so a build never runs more processes than it holds slots.
 - The worker reads what it is lent from an integer it shares with the budget (`budget.lent`). The pool
   grows to it before a derivation batch is shared and before a scoring request is cut into blocks
   (`HelperPool.grow`), and a helper that starts late is given the latest installation of each function.
-  It never shrinks: a lent slot comes back when its library ends, with the library's own, after its
-  worker process has exited. A request that arrives while slots are lent therefore waits for a library
-  to end.
+  It never shrinks: a lent slot comes back when its library ends, with the library's own, once its
+  worker process has exited and nothing is left of what it started. A request that arrives while slots
+  are lent therefore waits for a library to end.
+- First measurement (one matrix-instruction type, four libraries on 48 CPUs, eleven helpers each): a
+  library took 71 to 95 s instead of 268 to 295 s, and the synthesis stage 70 % more CPU time. About
+  25 s of such a library (its sizes, writing and checks) run in its own process only.
 - A library that was lent no helper has the record and the audit of a library without helpers; one that
-  was lists the helpers that started. A helper that cannot start fails its library.
+  was lists the helpers it set out to start. A helper that cannot start fails its library, and its audit
+  says that one is missing.
+- `build_all(helpers=N)` and the driver's `--helpers N` give each library exactly N instead, from its
+  start. The library asks for N + 1 slots and holds them as far as the budget has them: a count the
+  budget cannot hold still starts, and such a library runs alone, on more processes than slots.
+- A library's record does not say which process computed what. When a candidate or a block raises, in
+  a helper or in the library's process, that process computes what has no result yet in order, up to
+  the one that raised, and fails with the first error it meets: the one a library without helpers has.
+  Only a failure the helper alone has (it died, it could not be set up) names the helper.
 
 - The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
   (`Oracle.use_helpers`). Those probes and always-on attachment (§6.1) use oracles of their own and stay
@@ -796,9 +819,10 @@ everything in the library's process. The driver CLI and the MCP build default to
 - `attest` binds helpers to the external trace: each one a published library's record lists must be
   created by that library's worker, be seen writing its audit and exit within the trace.
 - Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
-  job's). Once it is set, a library not yet started is skipped, a running one stops at its next progress
-  message or derivation batch, stops its helpers and waits for them, and `build_all` raises. A worker
-  closes its pool however it ends, and a helper whose library process disappears exits by itself.
+  job's). Once it is set, a build that waits for a slot to probe on stops waiting, a library not yet
+  started is skipped, a running one stops at its next progress message or derivation batch, stops its
+  helpers and waits for them, and `build_all` raises. A worker closes its pool however it ends. The
+  helpers of a worker that died end within half a second of it, and its slots wait for them (§3.11).
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
@@ -1901,17 +1925,23 @@ as much as round 0.
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
 outnumber the slots and a worker that dies fails its own library only. A slot is one live process of
 any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot) or a
-discovery probe (§3.1).
+discovery probe (§3.1). A worker leads a process group of its own, and a helper watches its worker:
+it ends within half a second of it, whatever it is computing. When a worker has exited, its slots are
+free once that group is empty, or after ten seconds; nothing is signalled by number. A library's slots
+are free before its outcome is handed to the build.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
   server, `--workers` on the driver CLI, `KINTSUGI_CPU_BUDGET`) and by memory at 512 MB per worker
-  (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds).
+  (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds
+  and at up to 690 MB for a matrix-instruction library in a full build, so set the variable to 768 on an
+  allocation with little memory per CPU).
   Memory is the smallest of the machine's, the cgroup's limit (a container, a Slurm step) and Slurm's
   `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU`. The parent keeps 8 descriptors open per live worker, so
-  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`); the server and the driver
-  CLI therefore raise their soft limit at start to what a worker on every CPU needs, the hard limit at
-  most. `--workers` and `workers` cap the slots a build holds, helpers included.
+  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`); a library-free server and
+  the driver CLI therefore raise their soft limit at start to what a worker on every CPU needs, the hard
+  limit at most. `--workers` and `workers` cap the slots a build holds, for its probes, its libraries
+  and their helpers; 0 is no cap.
 - **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
   others (recorded medians: 937 s against 468 s per library), each group in planned order. The job lists
   them in planned order. Builds running at once in one server share the slots: a free slot goes to the
@@ -1924,8 +1954,11 @@ discovery probe (§3.1).
 - **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
   a time per 24 CPUs of the budget. A check waits for its turn as long as it takes and none is skipped;
   the slot of a worker that died is free at once (a byte-range lock the kernel releases).
-- **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
-  changes a library: the same request gives the same records for any number of slots.
+- **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound).
+  `workers` is the libraries that run at once when each holds one slot; with an exact helper count
+  fewer do (four libraries on four slots with one helper each run two at a time), which the build's
+  first progress line says beside its slots. Neither changes a library: the same request gives the same
+  records for any number of slots.
 
 The runs in the table below used the earlier rule, `min(tasks, cpu_count // 3)`: 8 workers on the build
 workstation.
@@ -2006,7 +2039,8 @@ text, number, boolean or null does not go: the attempt ends with the value named
 | File | Written by | Holds |
 |---|---|---|
 | `plan.json` | the coordinator, with the first library | Architecture, deny roots, lease, attempts, helper mode, whether CPU models may differ, and the manifest every host must match |
-| `coordinator.json` | the coordinator | Its heartbeat, from before discovery until the build closes: a job has one coordinator at a time |
+| `owner` | the coordinator that begins the build | Its name: of two builds that begin at once in one directory, one is refused |
+| `coordinator.json` | the coordinator | Its heartbeat and the name of its own host, until the build closes: a job has one coordinator at a time |
 | `tasks/<n>.json` | the coordinator | The arguments of `driver._worker` for task n. Numbers follow the start order (longest first) and count on over the batches of a build (late form libraries are a second batch) |
 | `batches/<b>.json` | the coordinator, when a batch is complete | The build's scope and the sha256 of each task file of the batch, in order. A host takes tasks of complete batches only |
 | `offers/<n>.<k>` | the coordinator | Attempt k > 1 of task n is open, with what ended attempt k - 1 |
@@ -2024,7 +2058,10 @@ text, number, boolean or null does not go: the attempt ends with the value named
   that is reported as existing is read back and compared: the answer of the first try can be lost on
   NFS, and each such file holds something only its writer knows (the nonce of a claim). A host tries
   for an attempt once in its life. Directory listings only find work sooner; every decision opens the
-  file it is about or creates one. `tests/test_shards.py` races eight processes for forty files.
+  file it is about or creates one. Before a host looks for a file that another host writes (the plan,
+  the next batch, `closed`, a claim) it creates and removes a file of its own in that directory: the
+  client of a network filesystem otherwise answers for up to a minute from what it remembers.
+  `tests/test_shards.py` races eight processes for forty files.
 - **Stage.** A host passes `options["stage"]` to `driver._worker`. The worker writes its record, logic
   file, audit and helper audits there, while the record, the record file and `written` name the job's
   paths. Its guard keeps the job's rules and also denies `<job>/shards` outside its own stage: the
@@ -2057,13 +2094,16 @@ text, number, boolean or null does not go: the attempt ends with the value named
   compared between hosts. Death is declared only by winning the outcome's link: a record the host
   published first stands. A host that renewed nothing for half the lease stops its libraries through
   the pool's stop event and exits; an attempt declared dead while its host lives is left to finish, its
-  outcome loses, and what it wrote stays in its stage. A report that cannot be written, and a file that
-  cannot be read, are tried again for the lease at most before they count against an attempt.
-- **One coordinator.** A resume is refused while the coordinator it would continue still renews its
-  heartbeat, and a coordinator that finds another one's heartbeat in place of its own stops its host
-  and writes nothing more: no `closed`, no job record. A worker whose coordinator's heartbeat has not
-  changed for the lease finishes what it runs, takes nothing new and exits; its outcomes stay for a
-  resume.
+  outcome loses, and what it wrote stays in its stage. A host that is stopped (SIGTERM, as a scheduler
+  sends before it kills) publishes its attempts dead first and stops its libraries after, so they are
+  offered again at once. A report that cannot be written, and a file that cannot be read, are tried
+  again for the lease at most before they count against an attempt.
+- **One coordinator.** The coordinator that begins a build writes `owner`; a second one in the same
+  directory is refused. A resume is refused while the coordinator it would continue still renews its
+  heartbeat (it watches for half the lease unless that coordinator said it stopped), and a coordinator
+  that finds another one's heartbeat in place of its own stops its host and writes nothing more: no
+  `closed`, no job record. A worker whose coordinator's heartbeat has not changed for the lease
+  finishes what it runs, takes nothing new and exits; its outcomes stay for a resume.
 - **Manifest.** `shards.manifest(arch)` states what a record depends on besides its task: the toolchain
   record of the provenance, the generator digest, the source digest, a digest of every file of the
   package (data files included), the scorer module and what its probe says of the architecture, the
@@ -2076,18 +2116,30 @@ text, number, boolean or null does not go: the attempt ends with the value named
 - **Resume.** `resume` (driver `--resume`) continues a build that stopped during synthesis: the job has
   no `zero-shot-job.json` yet. Discovery runs again (the driver CLI keeps its cache in `shards/cache`
   unless one is configured), and the plan, the scope and every batch must be the stored ones. That is
-  checked before the stopped build's `closed`, scope or session audit is removed or rewritten; a
-  refused resume changes nothing. Published outcomes are kept and not built again; attempts still
-  running on live hosts are awaited; those of dead hosts expire. A library stopped because the earlier
-  build closed is offered again without counting as a death.
+  checked before the resuming coordinator writes anything: its heartbeat starts, and the stopped
+  build's `closed` is removed, only once the first batch was found to be the stored one. A refused
+  resume changes no file of the job, its session audit included. What a coordinator of the job
+  published before is kept and not judged again; attempts still running on live hosts are awaited;
+  those of dead hosts expire. A library stopped because the earlier build closed is offered again
+  without counting as a death.
 - **Cancellation.** A cancelled build writes `closed`; every host stops its libraries as a build on one
   host does, and `jobs.Cancelled` is raised. The coordinator stops its own host in process.
-- **The job record** of such a build has one more section, `shards`: each host that took an attempt
-  (its random name, CPUs, how it ended, what its own guard recorded, the sha256 of its audit) and, per
-  task, its attempts with host, outcome (`published`, `dead`, `refused`) and reason. The freeze seals
-  it with the record. A host whose library is in the job and that left no clean audit of its own is a
-  reason in the verdict. For a job with this section the freeze leaves `shards` out, as it leaves
-  `evaluation` out; a job built on one host keeps its rule.
+- **The job record** of such a build has one more section, `shards`, which the freeze seals with the
+  record: per task its attempts with host, outcome (`published`, `dead`, `refused`) and reason, a
+  published one with what its host's guard had recorded when it published; and each host that took an
+  attempt (its random name, CPUs, how it ended, its last heartbeat, what its own guard recorded by its
+  end and the sha256 of the audit it wrote). For a job with this section the freeze leaves `shards` out,
+  as it leaves `evaluation` out; a job built on one host keeps its rule.
+- **The evidence of a host** is what each of its accepted outcomes states of its guard: a worker's
+  record is refused unless it comes with a guard that had recorded no violation by then. A host only
+  schedules: each library ran in a process of its own, under a guard whose audit is sealed with it, so
+  a violation of the host after a library was published cannot have reached that library, and one
+  before it is in the count the outcome carries. What the guard recorded by the host's end is listed
+  when the host lived to say it, and a violation there is a reason in the verdict if a library of that
+  host is in the job. A host that ended without saying so (a killed node, the own host of a coordinator
+  that was stopped) is listed as `lost`, and is no reason: its libraries stand on their own audits. A
+  coordinator's own host (`local`) runs under the session's guard, which the job records for the
+  coordinator that finished the build.
 - **Reading the state.** `python3 -m kintsugi.advisor.zeroshot.shards status --job DIR` prints the
   tasks, the running attempts with their hosts, the unclaimed ones, the ended attempts and the hosts'
   last heartbeats.
@@ -2178,6 +2230,10 @@ heartbeat has been quiet for the lease, and the build waits to be resumed.
    missing" from "search failed".
 9. **MAC fallback after an unusable MFMA.** On gfx942, f64 and complex have a legal MFMA that Origami does
    not model, so they are served by MAC instead of being reported as gaps.
+10. **A request's MX fields restrict the MX cases and never replace the base libraries.** `mx` means
+    “has an MX block”. The restriction is recorded in the scope because the gate is replayed from the
+    job record. A job that states no MX field keeps every MX case in its gate, and a restricted job
+    is never architecture-complete (§8.2).
 
 ---
 
@@ -2492,7 +2548,7 @@ read in two passes:
 
 - **Selectors.** A `name=value` pair, a `--name` flag, a hipblaslt-bench option and a
   `HIPBLASLT_` enumerator are read first and removed from the text. The name is a request
-  field, a `_defaultProblemType` key or one of its spellings, a bench option
+  field or `swizzle`, a `_defaultProblemType` key or one of its spellings, a bench option
   (`problem_words.BENCH_FIELDS`, `BENCH_UNUSED`) or an enumerator (`problem_words.API`). Each
   bench option and enumerator either names request fields or carries the reason a build has
   no use for it, and the question gives that reason. A value that the field cannot take, two
@@ -2512,8 +2568,9 @@ target computes (`coverage.fp8_encodings`).
 | Effect | Fields |
 |---|---|
 | **Types** | The MCP filters the target's served labels by input storage, output and compute type. `all_types` leaves inputs open. An explicit input alongside `all_types` gets a question. Omitted output and compute types stay open. |
-| **Problem class** | Every stated ProblemType field is compared with the problem type of each library the driver would build: `oracle.problem_type(label, layout)` over TensileLite's defaults, plus the fields of a buildable form. True or false must equal a switch. For a field that is not a switch, true means any value other than the default, false means the default, and a written value must be equal (`UseScaleAlphaVec=5` does not accept 1, “GemmA2A” does not accept `A2AGemm`). A type is selected when all its libraries hold the fields, or when one form on it holds all of them in every layout the form is built for. A form inherits its type's fields and can change its storage types. A successful probe or optional epilogue cannot guarantee a field, and a refusal quotes what the probes say about the forms that set it. |
+| **Problem class** | Every stated ProblemType field is compared with the problem type of each library the driver would build: `oracle.problem_type(label, layout)` over TensileLite's defaults, plus the fields of a buildable form. True or false must equal a switch. For a field that is not a switch, true means any value other than the default, false means the default, and a written value must be equal (`UseScaleAlphaVec=5` does not accept 1, “GemmA2A” does not accept `A2AGemm`). A type is selected when all its libraries hold the fields, when one form on it holds all of them in every layout the form is built for, or when a served MX case of it holds them (**MX cases**, below). A form inherits its type's fields and can change its storage types. A successful probe or optional epilogue cannot guarantee a field, and a refusal quotes what the probes say about the forms that set it. |
 | **Variants** | `variants` (`"all"`, class names or form names) adds libraries to the selected types and does not filter them. The driver validates the names, and each named class or form needs a kernel for a selected type. Problem-class fields add the forms that hold them. The driver builds a form beside the base libraries of its type, and the result says so. A driver that builds no forms gets a question. |
+| **MX cases** | A request that states a field an MX case sets (`mx`, `swizzle`, `swizzle_a`, `swizzle_b`, `mx_block_*`, `mx_block_free_*`, `mx_scale_type_*`, or a type word such as `mxfp8`) restricts the job's MX cases (§3.1) to those that hold it. Each case is read as its layout's base fields plus `mx.problem(case)`. `mx` and `swizzle` are met by either operand: `mx` means “has an MX block on A or B”. An `mx_*` field states `mx=true`, and beside `mx=false` it gets a question. A scale type or free block of an operand is held only when that operand has a block: on an unscaled operand TensileLite's default is not a scale. `mx=true` builds the served scaled cases beside the base libraries of their type, as a form is built, and `mx=false` builds no scaled case but keeps the unscaled swizzled cases of a type with a 4- or 6-bit input. A case that holds the stated MX fields but is a gap, inconclusive or an error stays in the gate. A type is selected by its base libraries, by a form or by a served case that holds every stated field; when nothing is selected and a case that would hold them is not served, the question names that case, its stage and its reason. No base library or MX case of the job contradicts the request, whether or not it states an MX field: a served case the job would build that does not hold a stated field its type's base libraries all hold (a layout), or a base library of a type selected through an MX case that does not hold the stated fields an MX case does not set, gets the question of **Layouts**, once the batch count has left out the types it leaves out. A named variant is added as named (**Variants**). A request that states no MX field restricts nothing: every served MX case of the selected types is built and required. |
 | **Layouts** | A transpose or conjugation is a field of each library like any other, stated as `transpose`, `trans_a`, `trans_b`, `TransposeA=false` or `transA`. The driver builds every served layout of a type, so a type is selected only when all its libraries hold the stated value. Otherwise the request gets a question that lists the layouts the job would include. |
 | **Batch** | `HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT` uses `int32_t` and defaults to 1, so the parser accepts counts from 1 through 2,147,483,647. A count selects labels whose sampled batch range includes it. The sampler still chooses individual sizes. A sampler without a batch axis draws single GEMMs, so only the default count is accepted and `batch=32` gets a question. |
 | **Other questions** | The build chooses its own sizes, budget policy and scoring configuration. It asks about `problems`, `max_kernels`, `target_efficiency`, `time_budget_s`, `basis`, `backend`, `compute_units` and `hardware`. A failed scorer probe also stops a build. |
@@ -2533,6 +2590,27 @@ selected, `effective_request.variants` holds them as the driver normalizes them,
 value a driver that builds forms writes to `scope.variants`. `kintsugi_type_coverage` with the
 job ID checks those forms again.
 
+A request that restricts the MX cases records
+`scope.mx_cases = {"required": [...], "excluded": [...]}`: ids of the scope's MX cases, never of a
+plain case, which is its base library. `required` holds the served cases the job builds and
+`excluded` the cases that do not hold the stated MX fields, served or not. Every served case is in
+exactly one list. A case that holds the fields and is not served is in neither and stays in the
+gate; so is a case the matrix excludes. Selection computes the lists, and
+`effective_request.mx_cases` holds the same ones.
+
+`driver.build_all(mx_cases=...)` takes them as an argument of their own (the effective request
+alone restricts nothing), checks them against the cases it is about to plan (`mx.scope_cases`)
+before it writes `scope.json`, and builds the required cases. The gate takes them the same way
+(`coverage.report(mx_cases=...)`; a replay reads them with `coverage.job_mx_cases(record)`, as
+`coverage.main --job` and `kintsugi_type_coverage` do) and makes the same check against the
+matrix it gates with. It requires the required cases, refuses a library of an excluded case, and
+neither requires nor fails on an excluded case; the `mx` section's counts, gap lists and
+`complete` stay those of the architecture. A record whose `mx_cases` has another shape (null included), or
+whose scope and effective request do not state the same lists (one of them absent included),
+is malformed and is not gated. A job with a restriction is never architecture-complete, and its
+gate's `scope` is `subset` when it excludes a case. `scope.mx_cases` is absent when the request
+states no MX field, or when its types have no MX case to build or to leave out.
+
 The request path decides nothing about support itself. It reads what the build describes and
 asks a question when a description is missing:
 
@@ -2544,6 +2622,11 @@ asks a question when a description is missing:
   reason. `coverage.form_selection` validates and normalizes
   names. `driver.build_all(variants=...)` and `coverage.report(forms=...)` receive the
   selection, and `coverage.job_forms` reads it back from a job.
+- **MX cases.** `coverage.mx_matrix` gives each type's cases with their status,
+  `mx.problem(case)` the fields a case adds to its type and `mx.PROBLEM_KEYS` the keys a
+  request restricts them by. `driver.build_all(mx_cases=...)` and
+  `coverage.report(mx_cases=...)` receive the restriction, and `coverage.job_mx_cases` reads
+  it back from a job.
 - **Labels.** `coverage.matrix` rows give the served labels and layouts, and
   `oracle.problem_type(label, layout)` the fields of each library. `always_on.PATTERNS` and
   `oracle.EPILOGUE` say which fields an optional epilogue covers, `always_on.IN_PROCESS` the
@@ -2551,7 +2634,8 @@ asks a question when a description is missing:
 
 `driver.build_all` receives the arch, the output dir, the denied roots, a progress callback, the
 labels (`None` for an unrestricted all-types request), the merged always-on settings, the selected
-variants and the effective request, which it records in the job before the freeze.
+variants, the MX restriction and the effective request, which it records in the job before the
+freeze.
 `kintsugi_type_coverage {job_id}` passes the job's `always_on` to the gate. The result has
 `effective_request` and no `request`, so no pool, 80 % or 600 s default appears (N3).
 
@@ -2813,7 +2897,7 @@ synchronously, which takes minutes on gfx1201.
   - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
   - `genes.py`: `classify`, `model_coverage`, `Space` (`probe`, `mutate`, `seeds`, `feature_seeds`,
     `record`), `audit_pins`, `BLIND_RULE`, CLI `main`;
-  - `helpers.py`: `HelperPool` (`install`, `grow`, `map`, `close`), `fold`;
+  - `helpers.py`: `HelperPool` (`install`, `grow`, `available`, `map`, `close`), `fold`;
   - `score_helpers.py`: `split`, `utility`, `Trials`, `SPLIT_PAIRS`;
   - `synth.py`: `DEFAULT_TARGETS`, `choose_mode`, `open_space`, `settle`, `make_sizes`, `map_elites`,
     `choose`, `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;

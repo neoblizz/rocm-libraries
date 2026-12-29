@@ -25,7 +25,6 @@ import time
 from pathlib import Path
 
 import pytest
-
 from kintsugi.advisor.zeroshot import driver, shards
 
 from . import budget_wiring_cases as wiring
@@ -212,10 +211,12 @@ def _relabelled(value, old, new):
 def comparable(result):
     """``harness.comparable`` of a job without what only a sharded build has: its ``shards``
     directory (the transport, outside the frozen set) and the ``shards`` section of its
-    record. The job is compared through links beside it, so the transport is not touched."""
+    record. The job is compared through links beside it, so the transport is not touched.
+    The worker count and the CPU budget of a record are those of the process that wrote it,
+    one host of several: they are left out as between runs of different worker counts."""
     root = Path(result["out_dir"])
     if not (root / shards.DIRECTORY).is_dir():
-        found = harness.comparable(result)
+        found = harness.comparable(result, across_workers=True)
     else:
         mirror = root.with_name(root.name + ".compared")
         shutil.rmtree(mirror, ignore_errors=True)
@@ -229,7 +230,7 @@ def comparable(result):
                 else:
                     (mirror / relative).parent.mkdir(parents=True, exist_ok=True)
                     os.link(path, mirror / relative)
-            found = harness.comparable(dict(result, out_dir=str(mirror)))
+            found = harness.comparable(dict(result, out_dir=str(mirror)), across_workers=True)
             # The records name the job itself: what the harness writes for its root.
             found = _relabelled(found, str(root), "<out>")
         finally:
@@ -276,10 +277,26 @@ def coordinate(job, lease_s, steer=None, log=None):
     return _process(command, _environment(2, steer), log)
 
 
+def _session(leader):
+    """The processes of the session ``leader`` leads (it was started with a session of its
+    own): itself, its libraries, their helpers and tools, whatever group each is in."""
+    found = []
+    for entry in Path("/proc").iterdir():
+        if entry.name.isdigit():
+            with contextlib.suppress(OSError, ValueError, IndexError):
+                # "pid (comm) state ppid pgrp session ...": comm may hold spaces.
+                fields = (entry / "stat").read_text().rsplit(")", 1)[1].split()
+                if int(fields[3]) == leader:
+                    found.append(int(entry.name))
+    return found
+
+
 def stop(process):
-    """End a process started here with everything it started: its whole process group."""
-    with contextlib.suppress(ProcessLookupError, PermissionError):
-        os.killpg(process.pid, signal.SIGKILL)
+    """End a process started here with everything it started: its whole session (a library's
+    worker leads a process group of its own)."""
+    for pid in {process.pid, *_session(process.pid)}:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.kill(pid, signal.SIGKILL)
     process.wait(timeout=60)
 
 

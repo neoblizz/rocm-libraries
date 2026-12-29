@@ -1188,8 +1188,12 @@ def _root_cause(closed):
     order = dict(custom=0, writer=1, rule=2, persisting=3, isa=4, instruction=5, table=6)
     ranked = sorted(closed, key=lambda c: order[c["kind"]])
     seen = list(dict.fromkeys((c["format"], c["refusal"]) for c in ranked))
-    text = "; ".join(f"{fmt + ': ' if fmt else ''}{refusal}" for fmt, refusal in seen[:4])
-    more = f" (and {len(seen) - 4} more)" if len(seen) > 4 else ""
+    # The first four, and every requirement that persists once met: that one is the limit of
+    # a writer whose other rules the search met, so it is never among the "more".
+    persisting = {(c["format"], c["refusal"]) for c in ranked if c["kind"] == "persisting"}
+    shown = [entry for at, entry in enumerate(seen) if at < 4 or entry in persisting]
+    text = "; ".join(f"{fmt + ': ' if fmt else ''}{refusal}" for fmt, refusal in shown)
+    more = f" (and {len(seen) - len(shown)} more)" if len(seen) > len(shown) else ""
     first = ranked[0]
     return "excluded", first["kind"], f"{KINDS[first['kind']]}: {text}{more}", first["source"]
 
@@ -1883,7 +1887,8 @@ def matrix(arch, only=None, progress=None, workers=None):
     else a third of the CPUs), each under the library-free guard of this process if it has
     one: their accesses and violations are added to it, and a violation raises CoverageError.
     A script that calls this needs the ``__main__`` guard. ValueError for a label that is no
-    MX label.
+    MX label. ``workers`` may be a function that returns a context manager yielding the count
+    (a CPU budget's claim): it is entered only if a label is unprobed.
     """
     from . import guard
 
@@ -1895,6 +1900,11 @@ def matrix(arch, only=None, progress=None, workers=None):
             if cached is not None:
                 memo[label] = cached
     missing = [label for label in wanted if label not in memo]
+    if callable(workers):  # a CPU budget's claim (``discovery.held``): only for what is missing
+        if missing:
+            with workers() as count:
+                matrix(arch, only, progress, count)
+        return {label: memo[label] for label in wanted}
     workers = workers or int(os.environ.get(WORKERS_ENV) or (os.cpu_count() or 2) // 3)
     if len(missing) > 2 and workers > 1:
         active = guard.active()

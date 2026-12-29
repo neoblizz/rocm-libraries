@@ -20,6 +20,8 @@ else can write it), all JSON without duplicate keys::
 
     plan.json          the build: architecture, deny roots, lease, attempts, helper mode and
                        the manifest every host must match (``manifest``)
+    owner              the coordinator that began the build: of two that begin at once in
+                       one directory, one
     coordinator.json   the coordinator's heartbeat: a job has one coordinator at a time
     tasks/<n>.json     the arguments of task n; n counts on over the batches of a build
     batches/<b>.json   batch b, complete: the build's scope and the sha256 of each of its
@@ -106,6 +108,7 @@ class _Files:
         self.plan = self.root / "plan.json"
         self.closed = self.root / "closed"
         self.coordinator = self.root / "coordinator.json"
+        self.owner = self.root / "owner"
         self.tasks = self.root / "tasks"
         self.batches = self.root / "batches"
         self.offers = self.root / "offers"
@@ -240,13 +243,24 @@ def _place(source, target):
         os.rename(source, target)
 
 
-def _names(directory, mark):
-    """The names in ``directory``: a hint, never a decision. The directory is touched first,
-    which makes an NFS client read it again instead of answering from its cache."""
+def _poke(directory, mark):
+    """Change ``directory`` and change it back. The client of a network filesystem then asks
+    its server again instead of answering from memory that a name is not there. The time of
+    the change by the filesystem's clock, or None."""
     probe = Path(directory) / f".{mark}"
     with contextlib.suppress(OSError):
-        os.close(os.open(probe, os.O_WRONLY | os.O_CREAT, 0o600))
-        os.unlink(probe)
+        descriptor = os.open(probe, os.O_WRONLY | os.O_CREAT, 0o600)
+        try:
+            return os.fstat(descriptor).st_mtime
+        finally:
+            os.close(descriptor)
+            os.unlink(probe)
+    return None
+
+
+def _names(directory, mark):
+    """The names in ``directory``, asked for anew (``_poke``): a hint, never a decision."""
+    _poke(directory, mark)
     try:
         return set(os.listdir(directory))
     except OSError:
@@ -451,7 +465,8 @@ class Host:
         self._plan = self._digest = None
         self._lock = threading.Lock()
         self._live = {}  # (task, attempt) -> the future of its library
-        self._nonces = {}  # every attempt this host ever claimed -> the nonce of its claim
+        self._nonces = {}  # every attempt this host ever went for -> the nonce of its claim
+        self._unsure = set()  # those whose claim the filesystem gave no answer for
         self._tasks = {}  # task -> the sha256 of its file, from the complete batches
         self._batches = 0  # complete batches read so far
         self._stop = threading.Event()  # the running libraries must stop
@@ -459,6 +474,7 @@ class Host:
         self._closing = threading.Event()  # the job closed, told in this process
         self._ended = threading.Event()
         self._orphaned = False  # the coordinator went quiet: nothing new is claimed
+        self._unreachable = False  # no heartbeat could be written: the directory is not trusted
         self._why = None
         self._beats = 0
         self._renewed = time.monotonic()
@@ -470,6 +486,7 @@ class Host:
         the job closed before it had one (``why`` says which)."""
         deadline = time.monotonic() + wait_s
         while True:
+            _poke(self.files.root, self.token)  # else the plan may go unseen for a minute
             try:
                 data = _read(self.files.plan)
                 self._digest = _sha256(data)
@@ -510,12 +527,14 @@ class Host:
         if misplaced:
             return misplaced
         self._plan = plan
-        try:
-            self._capacity()
-        except ValueError as error:  # an exact helper count this host's budget cannot hold
-            return str(error)
         if self.local:
             return None
+        slots, each = self._slots()
+        if each > slots:  # an exact helper count: a library would run more processes
+            return (
+                f"this host has {slots} CPU slots: a library of the plan needs {each}, its "
+                f"own process and {each - 1} helpers"
+            )
         differs = differences(
             manifest(plan["arch"]), plan.get("manifest") or {}, bool(plan.get("mixed_cpus"))
         )
@@ -599,16 +618,22 @@ class Host:
     def _over(self):
         if self._quit.is_set() or self._closing.is_set():
             return True
-        _names(self.files.root, self.token)
+        _poke(self.files.root, self.token)
         return self.files.closed.exists()
 
-    def _capacity(self):
-        """Libraries this host starts at once: each on the slots ``driver.helper_slots``
-        gives it (its own, and those of an exact helper count)."""
+    def _slots(self):
+        """``(slots, each)``: the CPU slots this host works on, and those a library of the
+        plan asks for (``driver.helper_slots``: its own, and one for each of an exact helper
+        count)."""
         from . import driver
 
-        each = driver.helper_slots(self._plan.get("helpers") or 0, self.budget, self.limit)
-        return max(1, self.budget.workers(1 << 30, self.limit) // each)
+        slots = min(self.limit or self.budget.cpus, self.budget.cpus)
+        return slots, driver.helper_slots(self._plan.get("helpers") or 0)
+
+    def _capacity(self):
+        """Libraries this host starts at once."""
+        slots, each = self._slots()
+        return max(1, slots // min(each, slots))
 
     def _pool(self):
         """Claim and run libraries in one pool until the job closes or they must stop."""
@@ -616,7 +641,7 @@ class Host:
         from . import driver
 
         self._renewed = time.monotonic()
-        kept, closing = set(), False
+        kept, stopped, closing = set(), {}, False
         try:
             with driver.library_pool(
                 self.budget, self.limit, None, self._plan.get("helpers") or 0
@@ -624,10 +649,14 @@ class Host:
                 self._serve(submit)
                 closing = not self._stop.is_set()  # the job closed under running libraries
                 with self._lock:
-                    # What ended before the stop is a result; the rest this host stopped.
+                    # What ended before the stop is a result; the rest this host stops.
                     kept = {key for key, future in self._live.items() if future.done()}
-                    stopping = bool(self._live)
-                if stopping:
+                    stopped = {key: False for key in self._live if key not in kept}
+                if not self._unreachable:
+                    # Said first: a busy library takes its time to stop, and whoever stops
+                    # this host may not wait for it.
+                    self._give_up(stopped, closing)
+                if stopped:
                     raise _Stop()
         except (_Stop, Cancelled):
             pass
@@ -636,16 +665,25 @@ class Host:
         for key, future in live.items():
             if key in kept:
                 self._report(key, future)
-            elif closing:
-                self._dead(key, "stopped by its host: the job closed", closed=True)
-            else:
-                self._dead(key, f"stopped by its host: {self._why}")
+        self._give_up(stopped, closing)
         if self._stop.is_set() and not self._over():
             if self.local and not self._quit.is_set():
                 self._stop.clear()  # the coordinator's own host goes on
-                self._why = None
+                self._why, self._unreachable = None, False
             else:
                 self.status = self.status or 4
+
+    def _give_up(self, stopped, closing):
+        """Publish dead the attempts of ``stopped`` (``{attempt: whether it was}``) that are
+        not yet, as stopped by this host."""
+        for key, said in stopped.items():
+            if said:
+                continue
+            if closing:
+                won = self._dead(key, "stopped by its host: the job closed", closed=True)
+            else:
+                won = self._dead(key, f"stopped by its host: {self._why}")
+            stopped[key] = won is not None
 
     def _serve(self, submit):
         capacity = self._capacity()
@@ -719,6 +757,7 @@ class Host:
         """The attempts this host may try to claim: of the tasks of complete batches, the
         ones no host has claimed by what the directories list, the longest task first (tasks
         are numbered in that order). A batch file is opened by its number."""
+        _poke(self.files.batches, self.token)
         while True:
             try:
                 batch = _document(self.files.batch(self._batches + 1), MAX_RECORD)
@@ -735,18 +774,27 @@ class Host:
             if key:
                 offered[key[0]] = max(key[1], offered.get(key[0], 1))
         claimed = {_key(name) for name in _names(self.files.claims, self.token)}
+        latest = [(task, offered.get(task, 1)) for task in sorted(self._tasks)]
         return [
-            (task, offered.get(task, 1))
-            for task in sorted(self._tasks)
-            if (task, offered.get(task, 1)) not in claimed
-            and (task, offered.get(task, 1)) not in self._nonces
+            key
+            for key in latest
+            if key in self._unsure or (key not in claimed and key not in self._nonces)
         ]
 
     def _claim(self, task, attempt):
-        """Whether this host took the attempt: tried once in its life, with a nonce of that
-        claim, and only for an attempt that is open (its offer exists, it has no outcome)."""
+        """Whether this host took the attempt: gone for once in its life, with one nonce,
+        and only while the attempt is open (its offer exists, it has no claim that this host
+        can see and no outcome). A claim the filesystem gave no answer for (OSError) is
+        published again, the same bytes: the file is this host's or it is not."""
         key = (task, attempt)
-        if key in self._nonces or self.files.outcome(task, attempt).exists():
+        unsure = key in self._unsure
+        if key in self._nonces and not unsure:
+            return False
+        # One look instead of a claim written in vain, where every host wants the same task.
+        if not unsure and self.files.claim(task, attempt).exists():
+            return False
+        if self.files.outcome(task, attempt).exists():
+            self._unsure.discard(key)
             return False
         if attempt > 1:
             try:
@@ -759,7 +807,7 @@ class Host:
                 attempt,
             ):
                 return False
-        nonce = os.urandom(16).hex()
+        nonce = self._nonces.get(key) or os.urandom(16).hex()
         document = {
             "schema": SCHEMA,
             "plan": self._digest,
@@ -768,11 +816,11 @@ class Host:
             "host": self.token,
             "nonce": nonce,
         }
-        self._nonces[key] = None  # never tried again, whatever the filesystem answers
-        if not _publish(self.files.claim(task, attempt), document):
-            return False
-        self._nonces[key] = nonce
-        return True
+        self._nonces[key] = nonce  # never another one, whatever the filesystem answers
+        self._unsure.add(key)
+        won = _publish(self.files.claim(task, attempt), document)
+        self._unsure.discard(key)
+        return won
 
     def _arguments(self, task):
         """The arguments of ``driver._worker`` for ``task``, as its coordinator wrote them."""
@@ -913,6 +961,7 @@ class Host:
             quiet = time.monotonic() - self._renewed
             if quiet > lease_s / 2 and self._live and not self._stop.is_set():
                 self._why = f"it renewed nothing for {quiet:.0f} s"
+                self._unreachable = True  # the libraries are stopped before anything is written
                 self._stop.set()
 
 
@@ -949,6 +998,8 @@ def _abandon(closed, plan, state):
     """End the heartbeat of a coordinator that is gone and, if it never closed the job it
     had made its own, close it: the hosts that wait for it stop waiting."""
     state["stop"].set()
+    if state["heart"] is not None:
+        state["heart"].join(10)  # it leaves no file half written
     if state["mine"] and not state["closed"]:
         with contextlib.suppress(OSError, ShardError):
             _publish(closed, {"schema": SCHEMA, "plan": plan, "reason": "abandoned"})
@@ -991,6 +1042,7 @@ class _Task:
         # Of the current attempt: its claim once read, when that was, the heartbeat count
         # at which its host was first seen not to list it, since when reading it fails.
         self.claim = self.seen = self.unlisted = self.troubled = None
+        self.offer = None  # the offer of the current attempt while it is not published
 
     def row(self):
         return {
@@ -1094,8 +1146,16 @@ class Coordinator:
         # Before discovery, whose cache may be inside: the directory is this build's alone.
         _private(self.files.root)
         self.token = _token("coordinator")
+        # Hosts that are a coordinator's own process, under its session's guard: this one's
+        # and, of a resumed build, the one's whose libraries the stopped coordinator took.
+        self._own = set()
         if resume:
-            self._take_over(lease_s)
+            self._own |= self._take_over(lease_s)
+        elif not _publish(self.files.owner, {"schema": SCHEMA, "coordinator": self.token}):
+            raise ShardError(
+                f"{self.files.job} has a coordinator at work, or had one: build in a new "
+                "directory"
+            )
         self._lock = threading.Lock()
         self._tasks = []
         self._scope = None
@@ -1105,41 +1165,60 @@ class Coordinator:
         self._opened = self._closed = False
         self._failure = None  # the error that stopped the queue
         self._stopped = False  # cancelled: no submission is accepted any more
-        self._thread = self._host = self._host_thread = None
+        self._thread = self._host_thread = None
+        self._host = None
+        if self.works:
+            self._host = Host(self.files.job, budget, limit=self._limit, local=True, say=self._say)
+            self._own.add(self._host.token)
         self._processes = []
         self._poll_s = _poll_s(lease_s)
         self._leases_at = 0.0
-        # The heartbeat runs from here, through discovery, until the build closes or is gone:
-        # then the hosts that wait are told. It holds no reference to this object.
-        # "mine": the job is this build's to close. A resumed one is, once its first batch
-        # was found to be the stored one: a resume that is refused changes nothing.
+        # "mine": the job is this build's to write into and to close. A resumed one is, once
+        # its first batch was found to be the stored one: a resume that is refused changes
+        # no file. The heartbeat then runs until the build closes or is gone; it holds no
+        # reference to this object.
         self._state = {
             "closed": False,
             "superseded": False,
             "stop": threading.Event(),
             "mine": not resume,
+            "heart": None,
         }
-        document = {"schema": SCHEMA, "plan": self.digest, "token": self.token}
-        threading.Thread(
+        weakref.finalize(self, _abandon, self.files.closed, self.digest, self._state)
+        if not resume:
+            self._own_it()
+
+    def _own_it(self):
+        """Start this coordinator's heartbeat: the job is its own."""
+        self._state["mine"] = True
+        document = {
+            "schema": SCHEMA,
+            "plan": self.digest,
+            "token": self.token,
+            "host": self._host.token if self._host is not None else None,
+        }
+        self._state["heart"] = threading.Thread(
             target=_heartbeat,
-            args=(self.files.coordinator, document, lease_s / 4, self._state),
+            args=(self.files.coordinator, document, self.plan["lease_s"] / 4, self._state),
             name="kintsugi-shard-coordinator",
             daemon=True,
-        ).start()
-        weakref.finalize(self, _abandon, self.files.closed, self.digest, self._state)
+        )
+        self._state["heart"].start()
 
     # --- one coordinator at a time -----------------------------------------------------------
 
     def _take_over(self, lease_s):
-        """ShardError if the coordinator this build is resumed from is still at work: it
-        did not say it stopped, and its heartbeat changes within half the lease."""
+        """The name of the stopped coordinator's own host, as a set (empty if it had none).
+        ShardError if the coordinator this build is resumed from is still at work: it did
+        not say it stopped, and its heartbeat changes within half the lease."""
         try:
             was = _document(self.files.coordinator)
         except FileNotFoundError:
-            return
+            return set()
+        own = {was["host"]} if isinstance(was.get("host"), str) else set()
         with contextlib.suppress(OSError, ShardError):
             if _document(self.files.closed).get("reason") != "built":
-                return  # it stopped, and said so; after "built" it may be merging
+                return own  # it stopped, and said so; after "built" it may be merging
         deadline = time.monotonic() + lease_s / 2
         while time.monotonic() < deadline:
             time.sleep(min(1.0, lease_s / 10))
@@ -1149,6 +1228,7 @@ class Coordinator:
                 continue
             if (now.get("token"), now.get("beat")) != (was.get("token"), was.get("beat")):
                 raise ShardError(f"{self.files.job} has a coordinator at work")
+        return own
 
     def _mine(self):
         """_Superseded once another coordinator's heartbeat took this one's place."""
@@ -1278,7 +1358,8 @@ class Coordinator:
                     f"{self._batch + 1} is not these {len(mine)} libraries in this scope"
                 )
             self._batch += 1
-            self._state["mine"] = True
+            if not self._state["mine"]:
+                self._own_it()  # a resumed build: its first batch is the stored one
             for task in mine:
                 if self._resume:
                     self._replay(task)
@@ -1305,10 +1386,7 @@ class Coordinator:
 
     def _start_hosts(self):
         """Start this process's host and the launched workers."""
-        if self.works:
-            self._host = Host(
-                self.files.job, self._budget, limit=self._limit, local=True, say=self._say
-            )
+        if self._host is not None:
             self._host_thread = threading.Thread(
                 target=self._work, name="kintsugi-shard-host", daemon=True
             )
@@ -1356,6 +1434,8 @@ class Coordinator:
             superseded = _Superseded(f"another coordinator took {self.files.job} over")
         self._state["closed"] = True
         self._state["stop"].set()
+        if self._state["heart"] is not None:
+            self._state["heart"].join()  # it leaves no file half written
         if superseded is None and self._state["mine"]:
             with contextlib.suppress(OSError, ShardError):
                 _publish(
@@ -1363,10 +1443,10 @@ class Coordinator:
                     {
                         "schema": SCHEMA,
                         "plan": self.digest,
-                        "reason": reason or ("stopped" if unfinished else "built"),
+                        "reason": reason or ("built" if tasks and not unfinished else "stopped"),
                     },
                 )
-        if self._host is not None:
+        if self._host_thread is not None:
             # Told in this process: its end must not depend on the shared directory.
             if superseded is None:
                 self._host.end()
@@ -1398,9 +1478,11 @@ class Coordinator:
             raise superseded
 
     def section(self):
-        """The ``shards`` section of the job record: the attempts of each task and, of each
-        host that took one, what its own guard recorded. A host whose library was published
-        is waited for, for the lease at most, until it has written how it ended."""
+        """The ``shards`` section of the job record: the attempts of each task (a published
+        one with what its host's guard had recorded by then) and each host that took one,
+        with how it ended and the audit its own guard wrote. A host that has not said how it
+        ended is waited for, for the lease at most, and is then listed as lost with its last
+        heartbeat: a killed host, or the own host of a coordinator that was stopped."""
         with self._lock:
             tasks = list(self._tasks)
         published = {
@@ -1410,7 +1492,6 @@ class Coordinator:
             if entry["outcome"] == "published"
         }
         tokens = sorted({a["host"] for task in tasks for a in task.attempts if a.get("host")})
-        mine = self._host.token if self._host is not None else None
         deadline = time.monotonic() + self.plan["lease_s"]
         hosts = []
         for token in tokens:
@@ -1419,17 +1500,20 @@ class Coordinator:
                 with contextlib.suppress(OSError, ShardError):
                     found = _document(self.files.host(token))
                 ended = found.get("state") not in (None, "working")
-                if ended or token not in published or time.monotonic() >= deadline:
+                # A stopped coordinator's own host ended with it, and wrote nothing more.
+                gone = token in self._own and (self._host is None or token != self._host.token)
+                if ended or gone or time.monotonic() >= deadline:
                     break
                 time.sleep(self._poll_s)
             audit = found.get("audit") if isinstance(found.get("audit"), dict) else None
             hosts.append(
                 {
                     "host": token,
-                    "local": token == mine,
+                    "local": token in self._own,
                     "published": token in published,
                     "cpus": found.get("cpus"),
-                    "state": found.get("state"),
+                    "state": found.get("state") if ended else "lost",
+                    "beat": found.get("beat"),
                     "guard": found.get("guard"),
                     "audit": audit,
                 }
@@ -1500,8 +1584,12 @@ class Coordinator:
         if not tasks:
             return
         outcomes = _names(self.files.outcomes, "coordinator")
+        if leases:
+            _poke(self.files.claims, "coordinator")  # the claims are opened by their names
         beats = {}
         for task in tasks:
+            if task.offer is not None:
+                self._offer(task)  # the filesystem failed when it was first written
             name = f"{task.number}.{task.attempt}"
             # A listing can lag: at each lease check the outcome is opened by its name.
             if name in outcomes or leases:
@@ -1564,6 +1652,8 @@ class Coordinator:
                 "coordinator": self.token,
                 "state": "dead",
                 "reason": why,
+                # The heartbeat count its host stopped at: ``status`` calls the host lost.
+                **({"quiet": last[0]} if quiet and type(last[0]) is int else {}),
             },
         )
         self._settle(task)  # the dead outcome, or the record its host published meanwhile
@@ -1578,7 +1668,8 @@ class Coordinator:
             entry["host"] = outcome.get("host")
             if outcome.get("state") == "record":
                 record = self._accept(task, attempt, outcome)
-                task.attempts.append(dict(entry, outcome="published"))
+                # What its host's guard had recorded when it published: sealed with the job.
+                task.attempts.append(dict(entry, outcome="published", guard=outcome.get("guard")))
                 task.pending = False
                 task.future.set_result(record)
                 return
@@ -1608,24 +1699,28 @@ class Coordinator:
         if sum(not found.get("uncounted") for found in task.attempts) < self.plan["attempts"]:
             task.attempt = attempt + 1
             task.claim = task.seen = task.unlisted = task.troubled = None
-            _publish(
-                self.files.offer(task.number, task.attempt),
-                {
-                    "schema": SCHEMA,
-                    "plan": self.digest,
-                    "task": task.number,
-                    "attempt": task.attempt,
-                    "coordinator": self.token,
-                    "after": entry,
-                },
-            )
+            task.offer = {
+                "schema": SCHEMA,
+                "plan": self.digest,
+                "task": task.number,
+                "attempt": task.attempt,
+                "coordinator": self.token,
+                "after": entry,
+            }
             self._say(f"{name} {entry['outcome']}: {entry['reason']}; offered again")
+            self._offer(task)
             return
         self._say(f"{name} {entry['outcome']}: {entry['reason']}; no attempt is left")
         task.pending = False
         task.future.set_exception(
             _raised(fault.get("type"), fault.get("message") or entry["reason"])
         )
+
+    def _offer(self, task):
+        """Publish the offer of the current attempt of ``task``. An OSError leaves it to the
+        next step: no host takes an attempt without its offer."""
+        _publish(self.files.offer(task.number, task.attempt), task.offer)
+        task.offer = None
 
     def _lasting(self, task):
         """Whether reading the current attempt of ``task`` has failed for the whole lease."""
@@ -1657,8 +1752,14 @@ class Coordinator:
             raise _Refused("its claim is not of this plan")
         if any(outcome.get(name) != value for name, value in bound.items()):
             raise _Refused("its outcome is not of the claim that took the attempt")
-        if self._host is None or bound["host"] != self._host.token:
-            # This process's own host runs under the session's guard, which the job records.
+        journal, noted = self.files.journal(task.number, attempt), None
+        with contextlib.suppress(FileNotFoundError):
+            # A coordinator of this job took the attempt before this one resumed the build.
+            noted = _document(journal, MAX_RECORD)
+            if noted.get("own") is True:
+                self._own.add(bound["host"])
+        if noted is None and bound["host"] not in self._own:
+            # A coordinator's own host runs under its session's guard, which the job records.
             guard = outcome.get("guard") if isinstance(outcome.get("guard"), dict) else {}
             if guard.get("status") != "guarded" or type(guard.get("violations")) is not int:
                 raise _Refused(f"its host {bound['host']} states no guard of its own")
@@ -1693,10 +1794,9 @@ class Coordinator:
         text = (json.dumps(stated, indent=1, default=str) + "\n").encode()
         if _sha256(text) != written[f"{task.slug}/record_{task.tag}.json"]:
             raise _Refused("its record is not the record file it wrote")
-        journal = self.files.journal(task.number, attempt)
-        resumed = False
-        with contextlib.suppress(FileNotFoundError):
-            resumed = _document(journal, MAX_RECORD).get("files") == written
+        if noted is not None and noted.get("files") != written:
+            raise _Refused("another publication of the attempt is recorded")
+        resumed = noted is not None
         tree, todo = stage / "tree", []
         for name, sha256 in written.items():
             target = self.files.job / name
@@ -1706,8 +1806,16 @@ class Coordinator:
                     raise _Refused(f"{name} is published already, by another library")
                 continue
             todo.append((name, _staged(tree, name, sha256), target))
-        if not _publish(journal, {"schema": SCHEMA, "plan": self.digest, "files": written}):
-            raise _Refused("another publication of the attempt is recorded")
+        if noted is None:
+            note = {
+                "schema": SCHEMA,
+                "plan": self.digest,
+                "coordinator": self.token,
+                "own": bound["host"] in self._own,
+                "files": written,
+            }
+            if not _publish(journal, note):
+                raise _Refused("another publication of the attempt is recorded")
         placed = []
         try:
             for name, (source, inode), target in todo:
@@ -1810,6 +1918,7 @@ def status(job):
             offered[key[0]] = max(key[1], offered.get(key[0], 1))
     recorded = unclaimed = spent = 0
     running, ended = [], []
+    given_up = {}  # host -> the heartbeat count at which the coordinator gave it up
     for task in tasks:
         for attempt in range(1, offered.get(task, 1) + 1):
             last = attempt == offered.get(task, 1)
@@ -1823,6 +1932,8 @@ def status(job):
             except (OSError, ShardError):
                 running.append({"task": task, "attempt": attempt, "host": host})
                 continue
+            if outcome.get("by") == "coordinator" and type(outcome.get("quiet")) is int:
+                given_up[host] = max(outcome["quiet"], given_up.get(host, 0))
             if not last:  # the coordinator offered the task again after it
                 state = "refused" if outcome.get("state") == "record" else "dead"
                 ended.append({"task": task, "attempt": attempt, "host": host, "state": state})
@@ -1832,12 +1943,24 @@ def status(job):
                 spent += 1
                 ended.append({"task": task, "attempt": attempt, "host": host, "state": "dead"})
     hosts = []
-    for name in sorted(_names(files.hosts, "status")):
+    listed = sorted(_names(files.hosts, "status"))
+    # The filesystem's clock where a file can be made here: two machines' clocks can differ.
+    now = _poke(files.hosts, "status") or time.time()
+    for name in listed:
         if name.endswith(".json") and not name.endswith(".audit.json"):
             with contextlib.suppress(OSError, ShardError):
                 found = _document(files.hosts / name)
                 keys = ("host", "node", "cpus", "state", "live", "beat", "detail")
-                hosts.append({key: found.get(key) for key in keys})
+                host = {key: found.get(key) for key in keys}
+                if host["state"] == "working":
+                    # Its last heartbeat says so. It is lost if that is the one at which the
+                    # coordinator gave its attempts up, or is older than twice the lease.
+                    age = now - os.stat(files.hosts / name).st_mtime
+                    if type(host["beat"]) is int and host["beat"] <= given_up.get(host["host"], 0):
+                        host["state"] = "lost (no heartbeat since the coordinator gave it up)"
+                    elif age > 2 * float(plan.get("lease_s") or LEASE_S):
+                        host["state"] = f"lost (no heartbeat for {age:.0f} s)"
+                hosts.append(host)
     closed = coordinator = None
     with contextlib.suppress(OSError, ShardError):
         closed = _document(files.closed).get("reason")
@@ -1867,6 +1990,7 @@ def _work(args):
     from . import driver
 
     budget_module.limit_threads()  # this process and every library it starts
+    budget_module.raise_file_limit()  # before the budget is detected
     host = Host(
         args.job,
         budget_module.Budget(args.cpus),

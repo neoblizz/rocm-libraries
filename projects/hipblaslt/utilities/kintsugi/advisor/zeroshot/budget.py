@@ -23,7 +23,7 @@ import os
 import struct
 import tempfile
 import threading
-from concurrent.futures import CancelledError, Future
+from concurrent.futures import CancelledError, Future, InvalidStateError
 
 try:
     import fcntl
@@ -44,6 +44,8 @@ WORKER_FILES = 8
 RESERVED_FILES = 128
 # Threads a worker gives each math library and the solver: a slot is one CPU.
 THREADS = 1
+# How often a wait for a slot looks at its cancellation flag, in seconds.
+WAIT_POLL_S = 0.5
 THREAD_VARIABLES = (
     "OMP_NUM_THREADS",
     "OPENBLAS_NUM_THREADS",
@@ -67,6 +69,14 @@ def _positive(value, name):
     if number < 1 or isinstance(value, (bool, float)):
         raise ValueError(f"{name} must be a positive integer, not {value!r}")
     return number
+
+
+def cap(limit):
+    """``limit`` as the most slots something may hold: None for no cap (None or 0). ValueError
+    for anything else that is not a positive integer."""
+    if limit is None or (type(limit) is int and limit == 0):
+        return None
+    return _positive(limit, "the worker limit")
 
 
 def _available():
@@ -292,7 +302,10 @@ class _Lent:
         return _Lent, (reduction.DupFd(self._file.fileno()),)
 
     def write(self, cell, slots):
-        os.pwrite(self._file.fileno(), struct.pack("i", slots), cell * self.CELL)
+        """Set ``cell``; OSError if it was not written whole."""
+        data = struct.pack("i", slots)
+        if os.pwrite(self._file.fileno(), data, cell * self.CELL) != len(data):
+            raise OSError("the cell of a call's lent slots was not written whole")
 
     def read(self, cell):
         data = os.pread(self._file.fileno(), self.CELL, cell * self.CELL)
@@ -404,21 +417,32 @@ class Budget:
             return {"initializer": start_worker, "initargs": (self._build_checks, *extra)}
 
     def gate(self, pool, limit=None):
-        """Calls behind this budget (``Gate``); ``limit`` is the most slots they may hold."""
-        return Gate(self, pool, limit)
+        """Calls behind this budget (``Gate``); ``limit`` is the most slots they may hold
+        (``cap``: None or 0 for no limit of its own)."""
+        return Gate(self, pool, cap(limit))
 
     @contextlib.contextmanager
-    def slots(self, wanted=None):
+    def slots(self, wanted=None, cancelled=None):
         """Hold slots for code that takes a plain worker count; yields how many.
 
         Waits for one slot, then takes the free ones up to ``wanted`` (every slot by default)
-        unless another build is waiting.
+        unless another build is waiting. ``cancelled``: a callable read twice a second while
+        waiting; once true, ``jobs.Cancelled`` is raised and nothing is held.
         """
+        from ..jobs import Cancelled
+
         claim, granted = _Claim(), threading.Event()
-        claim.spare = (wanted or self.cpus) - 1  # taken with the first slot, before any is lent
+        # Taken with the first slot, before any is lent.
+        claim.spare = (cap(wanted) or self.cpus) - 1
         try:
+            if cancelled is not None and cancelled():
+                raise Cancelled("the job was cancelled")
             self._request(claim, 1, granted.set)
-            granted.wait()
+            while not granted.wait(None if cancelled is None else WAIT_POLL_S):
+                if cancelled():
+                    raise Cancelled("the job was cancelled")
+            if cancelled is not None and cancelled():  # cancelled as the slot came free
+                raise Cancelled("the job was cancelled")
             yield claim.held
         finally:
             self._withdraw(claim)
@@ -432,11 +456,20 @@ class Budget:
         """Call ``start()`` once ``slots`` slots are held for ``claim``; ``grant`` is the
         record of a gate's call, which frees them with ``_free``."""
         slots = self._fit(claim, slots)
+        request = (slots, start, future, grant)
         with self._lock:
-            claim.waiting.append((slots, start, future, grant))
+            claim.waiting.append(request)
             if claim not in self._claims:
                 self._claims.append(claim)
-        self._grant()
+        try:
+            self._grant()
+        except BaseException:  # no thread to start it on: the request was not made
+            with self._lock:
+                if request in claim.waiting:
+                    claim.waiting.remove(request)
+                    if not claim.waiting and claim in self._claims:
+                        self._claims.remove(claim)
+            raise
 
     def _release(self, claim, slots):
         with self._lock:
@@ -451,13 +484,20 @@ class Budget:
             if not grant.held:
                 return
             grant.held = False
-            if grant.cell is not None:
-                self._lent.write(grant.cell, 0)
-                self._cells.append(grant.cell)
-                self._borrowers.remove(grant)
-                grant.cell = None
             slots, grant.lent = grant.slots + grant.lent, 0
-        self._release(grant.claim, slots)
+            grant.claim.held -= slots  # the accounting first: nothing below can undo it
+            self._used -= slots
+            cell, grant.cell = grant.cell, None
+            if cell is not None:
+                with contextlib.suppress(ValueError):
+                    self._borrowers.remove(grant)
+                try:
+                    self._lent.write(cell, 0)
+                    self._cells.append(cell)
+                except (OSError, ValueError):
+                    pass  # a cell that cannot be cleared is not given to another call
+            self._lend()
+        self._grant()
 
     def _withdraw(self, claim):
         """Drop the requests of ``claim`` that have not started; return their futures."""
@@ -480,8 +520,9 @@ class Budget:
         (the earliest started of equals), up to its ``most`` and its gate's limit.
 
         Only calls of a gate that lends and has nothing waiting are lent any, and no slot is
-        lent while a request could take it: queued work comes first. A lent slot comes back
-        when its call ends, so a request that arrives later waits for a call to end.
+        lent while a request could take it: queued work comes first. A slot is charged before
+        the call's worker is told of it. A lent slot comes back when its call ends, so a
+        request that arrives later waits for a call to end.
         """
         if not self._borrowers or self._ready():
             return
@@ -500,7 +541,12 @@ class Budget:
             grant.lent += 1
             grant.claim.held += 1
             self._used += 1
-            self._lent.write(grant.cell, grant.lent)
+            try:
+                self._lent.write(grant.cell, grant.lent)
+            except (OSError, ValueError):
+                # The worker may or may not see the slot: it stays charged to the call until
+                # it ends, and the call is lent no more.
+                grant.most = grant.lent
 
     def _idle(self, claim):
         """Wait until ``claim`` holds no slot."""
@@ -516,7 +562,8 @@ class Budget:
         ]
 
     def _next(self):
-        """Under the lock: take the slots of the next request and return its ``start``.
+        """Under the lock: take the slots of the next request and return it, ``(claim, slots,
+        start, future, grant)``.
 
         While the first request in line does not fit, nothing behind it starts.
         """
@@ -524,9 +571,11 @@ class Budget:
         if not ready:
             return None
         claim = min(ready, key=lambda found: (found.held, found.served))
-        slots, start, _, grant = claim.waiting[0]
+        slots, start, future, grant = claim.waiting[0]
         if self._used + slots > self._record["cpus"]:
             return None
+        if grant is not None and grant.most and fcntl is not None:
+            self._borrow(grant)  # before anything is charged
         claim.waiting.popleft()
         if not claim.waiting:
             self._claims.remove(claim)
@@ -540,28 +589,32 @@ class Budget:
             self._used += spare
         if grant is not None:
             grant.held = True
-            if grant.most and fcntl is not None:
-                self._borrow(grant)
-        return start
+            if grant.cell is not None:
+                self._borrowers.append(grant)
+        return claim, slots, start, future, grant
 
     def _borrow(self, grant):
-        """Under the lock: give ``grant`` a cell its worker reads what it is lent from."""
-        if self._lent is None:
-            self._lent = _Lent()
-            self._cells = list(range(self._record["cpus"]))[::-1]  # a live call holds a slot
-        if self._cells:
-            grant.cell = self._cells.pop()
-            self._lent.write(grant.cell, 0)
-            self._borrowers.append(grant)
+        """Under the lock: give ``grant`` a cell, set to 0, that its worker reads what it is
+        lent from. Without one (no descriptor left, a write that fails) it is lent nothing."""
+        try:
+            if self._lent is None:
+                self._lent = _Lent()
+                self._cells = list(range(self._record["cpus"]))[::-1]  # a live call holds a slot
+            if self._cells:
+                self._lent.write(self._cells[-1], 0)
+                grant.cell = self._cells.pop()
+        except (OSError, ValueError):
+            grant.cell = None
 
     def _grant(self):
         """Have the starter thread, and whoever waits for a claim, look again."""
         with self._lock:
             if self._claims and self._starter is None:
-                self._starter = threading.Thread(
+                starter = threading.Thread(
                     target=self._start_requests, name="kintsugi-budget", daemon=True
                 )
-                self._starter.start()
+                starter.start()  # if it cannot start, the next call tries again
+                self._starter = starter
             self._changed.notify_all()
 
     def _start_requests(self):
@@ -570,17 +623,60 @@ class Budget:
         Requests start on this thread only. A pool runs a future's callbacks under its own
         lock when a worker dies, so a callback that submitted to a pool could wait forever.
         """
-        while True:
-            with self._lock:
-                start = self._next()
-                while start is None:
-                    self._lend()  # nothing can start: the free slots are spare
-                    if not self._claims:
-                        self._starter = None
-                        return
-                    self._changed.wait()
-                    start = self._next()
-            start()
+        try:
+            while True:
+                with self._lock:
+                    request = self._next()
+                    while request is None:
+                        self._lend()  # nothing can start: the free slots are spare
+                        if not self._claims:
+                            self._starter = None
+                            return
+                        self._changed.wait()
+                        request = self._next()
+                claim, slots, start, future, grant = request
+                try:
+                    start()
+                except BaseException as error:  # this request fails; the others still start
+                    if grant is not None:
+                        self._free(grant)
+                    else:
+                        self._release(claim, slots)
+                    if future is not None:
+                        _aside(_settle, future, error)
+        finally:
+            with self._lock:  # however this thread ends, the next request gets a starter
+                if self._starter is threading.current_thread():
+                    self._starter = None
+
+
+def _settle(future, error):
+    """Fail ``future`` with ``error`` unless it has an outcome."""
+    with contextlib.suppress(InvalidStateError):
+        future.set_exception(error)
+
+
+def _publish(future, done):
+    """Give ``future`` the outcome of ``done``."""
+    try:
+        error = done.exception()
+    except CancelledError as cancelled:
+        error = cancelled
+    with contextlib.suppress(InvalidStateError):  # failed already: no thread to close it on
+        if error is None:
+            future.set_result(done.result())
+        else:
+            future.set_exception(error)
+
+
+def _aside(function, *arguments):
+    """Run ``function(*arguments)`` on a thread of its own, here if none can start. What a
+    future's callbacks do must not hold up the thread that starts requests: a callback that
+    asks the budget for slots would wait for that very thread."""
+    try:
+        threading.Thread(target=function, args=arguments, daemon=True).start()
+    except RuntimeError:
+        function(*arguments)
 
 
 class Gate:
@@ -630,36 +726,41 @@ class Gate:
         ``most``: the most slots the budget may lend the call on top while it runs (``lend``).
         The gate must make the executors: that of such a call is made by ``pool(lent)``, and
         its worker, started with ``Budget.pool_options(lent)``, reads what the call is lent
-        with ``lent()``.
+        with ``lent()``. ``lent`` is None for a call that cannot be told what it is lent: it
+        is lent nothing.
         """
         budget, claim, future = self._budget, self._claim, Future()
+        if type(slots) is not int or slots < 1:
+            raise ValueError("slots must be a positive integer")
+        if type(most) is not int or most < 0:
+            raise ValueError("most must be a non-negative integer")
         if most and not self._own:
             raise ValueError("only a gate that makes an executor for each call lends it slots")
         slots = budget._fit(claim, slots)
         grant = _Grant(claim, slots, most)
 
         def report(pool, done):
+            """Close the call's executor, free its slots, then publish its outcome: whoever
+            waits for the future may ask the budget for the slots right away."""
             try:
                 if self._own:
                     pool.__exit__(None, None, None)  # the worker has exited after this
             finally:
-                try:
-                    try:
-                        error = done.exception()
-                    except CancelledError as cancelled:
-                        error = cancelled
-                    if error is None:
-                        future.set_result(done.result())
-                    else:
-                        future.set_exception(error)
-                finally:
-                    budget._free(grant)
+                budget._free(grant)
+                if self._own:
+                    _publish(future, done)
+                else:  # not on the executor's thread or the starter: a callback may wait
+                    _aside(_publish, future, done)
 
         def finish(pool, done):
-            if self._own:  # an executor cannot be closed from its own callback
-                threading.Thread(target=report, args=(pool, done), daemon=True).start()
-            else:
+            if not self._own:
                 report(pool, done)
+                return
+            try:  # an executor cannot be closed from its own callback
+                threading.Thread(target=report, args=(pool, done), daemon=True).start()
+            except RuntimeError as error:  # no thread to close it on: the slots still come back
+                budget._free(grant)
+                _settle(future, error)
 
         def start():
             if not future.set_running_or_notify_cancel():
@@ -669,21 +770,23 @@ class Gate:
             try:
                 if not self._own:
                     pool = self._pool
-                elif grant.cell is None:
+                elif not grant.most:
                     pool = self._pool().__enter__()
-                else:
-                    lent = functools.partial(budget._lent.read, grant.cell)
+                else:  # None without a cell: the call is lent nothing
+                    lent = None
+                    if grant.cell is not None:
+                        lent = functools.partial(budget._lent.read, grant.cell)
                     pool = self._pool(lent).__enter__()
                 inner = pool.submit(function, *args)
+                inner.add_done_callback(lambda done: finish(pool, done))
             except BaseException as error:  # a broken or closed pool: the caller reads it
                 try:
                     if self._own and pool is not None:
-                        pool.__exit__(None, None, None)
+                        with contextlib.suppress(Exception):  # the first error is the one read
+                            pool.__exit__(None, None, None)
                 finally:
-                    future.set_exception(error)
                     budget._free(grant)
-                return
-            inner.add_done_callback(lambda done: finish(pool, done))
+                    _aside(_settle, future, error)  # not on the thread that starts requests
 
         budget._request(claim, slots, start, future, grant)
         return future
