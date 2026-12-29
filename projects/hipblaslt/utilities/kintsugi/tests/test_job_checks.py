@@ -1313,8 +1313,15 @@ def test_a_file_that_is_a_link_to_a_check_process_s_pipe_is_read_as_without_one(
             record.unlink()
             record.symlink_to(f"/proc/self/fd/{linked[0]}")
 
+    def refused(workers):  # the job holds a link that names nothing: only the freeze reads it
+        result, sha256 = _sealed(root)
+        with _stating(workers), pytest.raises(freeze.FreezeError) as error:
+            freeze.freeze(root, result, sha256)
+        assert not any((root / name).exists() for name in FILES)
+        return str(error.value)
+
     def frozen():
-        found["refusal"] = _refusal(root, 3)
+        found["refusal"] = refused(3)
 
     monkeypatch.setattr(coverage._Window, "start", started)
     with _threads(frozen) as (thread,):
@@ -1334,7 +1341,7 @@ def test_a_file_that_is_a_link_to_a_check_process_s_pipe_is_read_as_without_one(
     # refusal.
     record.unlink()
     record.symlink_to("/proc/self/fd/999999999")
-    serial = _refusal(root, None)
+    serial = refused(None)
     assert serial.startswith("b NN: unreadable record, audit or logic file: [Errno 2]")
     assert found["refusal"] == serial
 
