@@ -31,6 +31,7 @@ import sys
 from pathlib import Path
 
 from . import helpers
+from . import names as names_module
 from .provenance import sha256_file as _sha
 
 SCHEMA = "kintsugi.zero-shot-freeze/1"
@@ -125,8 +126,9 @@ def _reconcile(root, row, read=None, made=()):
         logic_bytes, record_bytes, audit_bytes = (
             read[4:7] if read else (found.read_bytes() for found in (path, record_path, audit_path))
         )
-        record = read[7] if read else json.loads(record_bytes)
-        audit = json.loads(audit_bytes)
+        # Read under today's names; the bytes that are hashed are the ones that were read.
+        record = read[7] if read else names_module.current("library", json.loads(record_bytes))
+        audit = names_module.current("audit", json.loads(audit_bytes))
         in_file = made[0] if made else _solutions_in(logic_bytes)
     except (OSError, ValueError, TypeError) as error:
         raise FreezeError(f"{name}: unreadable record, audit or logic file: {error}") from None
@@ -141,7 +143,7 @@ def _reconcile(root, row, read=None, made=()):
         or "the worker record is of another library",
         Path(str(record.get("logic_file"))).resolve() == path
         or "the worker record names another logic file",
-        (record.get("validation") or {}).get("sha256") == sha
+        (record.get("loader_check") or {}).get("sha256") == sha
         or "the file's bytes are not the ones the worker validated and published",
         (bool(uids) and all(is_uid(uid) for uid in uids) and len(set(uids)) == len(uids))
         or "the worker record lists no kernels, or kernels without distinct solution UIDs",
@@ -149,10 +151,10 @@ def _reconcile(root, row, read=None, made=()):
         or "the kernel counts of the row, the worker record and its kernel list differ",
         sorted(in_file, key=repr) == sorted(uids, key=repr)
         or "the logic file's solutions are not the worker record's kernels",
-        (audit.get("library_free") is True and not audit.get("violations"))
-        or "the worker's library-free audit is not clean",
-        helpers.unaccounted(record.get("library_free_audit") or {}, audit_path) is None
-        or "a helper's library-free audit is missing or not clean",
+        (audit.get("clean") is True and not audit.get("violations"))
+        or "the worker's file-read audit is not clean",
+        helpers.unaccounted(record.get("file_read_audit") or {}, audit_path) is None
+        or "a helper's file-read audit is missing or not clean",
     )
     for problem in checks:
         if problem is not True:
@@ -247,7 +249,7 @@ def _read_ahead(root, rows):
                     logic_bytes, record_bytes, audit_bytes = (
                         _bytes_of(found) for found in (path, record_path, audit_path)
                     )
-                    record = json.loads(record_bytes)
+                    record = names_module.current("library", json.loads(record_bytes))
                 except (OSError, ValueError, TypeError) as error:
                     raise FreezeError(
                         f"{name}: unreadable record, audit or logic file: {error}"
@@ -261,7 +263,7 @@ def _read_ahead(root, rows):
             read = name, path, record_path, audit_path, logic_bytes, record_bytes, audit_bytes
             read = (*read, record)
             try:  # what ``helpers.unaccounted`` asks before it reads a helper's audit
-                listed = record.get("library_free_audit") or {}
+                listed = record.get("file_read_audit") or {}
                 alone = "helpers" not in listed and "helpers_expected" not in listed
             except Exception:  # noqa: BLE001 - whatever it is, ``_reconcile`` meets it in turn
                 alone = False
@@ -422,7 +424,7 @@ def verified(out_dir):
         record_bytes = (root / RECORD).read_bytes() if (root / RECORD).is_file() else None
         if record_bytes is None or _digest(record_bytes) != digest:
             return mismatch(f"{RECORD} does not match {MARK}")
-        document = json.loads(record_bytes)
+        document = names_module.current("freeze", json.loads(record_bytes))
         if document.get("schema") != SCHEMA:
             return mismatch(f"unknown freeze schema {document.get('schema')!r}")
         list_bytes = (root / LIST).read_bytes()

@@ -10,6 +10,11 @@ alone, and the owner keeps every counter, tie-break and random draw.
 A helper is a spawned process under ``guard.LibraryFree`` with the owner's rules and an audit
 file of its own. The owner must ``close`` the pool (or use it as a context manager) and check
 its report: which helpers ran, their exit codes, their audits and any failure.
+
+A pool can start its helpers for work and have each compute on a CPU slot it takes itself
+(``HelperPool``'s ``allowed`` and ``slots``). A helper without a slot computes nothing: it
+hands the call back and the owner computes it. Which process computes an argument never
+shows in a result.
 """
 
 from __future__ import annotations
@@ -21,28 +26,65 @@ import multiprocessing
 import os
 import pickle
 import signal
+import socket
+import threading
 import time
 from multiprocessing import connection as mp_connection
 from pathlib import Path
 
 from ..jobs import Cancelled
+from . import budget as budget_module
 from . import guard as guard_module
+from . import names
 
 POLL_SECONDS = 0.5  # how often a waiting owner looks at its cancellation flag
 STOP_SECONDS = 60.0  # a helper finishes the calls it holds, then stops; killed after this long
-# A call larger than this goes only to an idle helper: sent ahead to a busy one it could fill the
-# pipe while that helper waits to send a result as large, and neither would move again.
+# A call larger than this, or than the pipe to its helper is certain to hold (``_room``), goes
+# only to an idle helper: sent ahead to a busy one it could fill the pipe while that helper
+# waits to send a result as large, and neither would move again.
 AHEAD_BYTES = 32 * 1024
+# How long an owner without a function of its own waits before it offers its calls again to
+# helpers that had no CPU slot for them.
+OFFER_SECONDS = 0.05
 _PROTOCOL = pickle.HIGHEST_PROTOCOL
+_NONE = object()  # in a map's results: not computed yet
 
 
 class HelperError(RuntimeError):
     """A helper died or failed, so the work it was given has no result."""
 
 
-def _serve(channel, rules, audit_path):
+def _end_with_owner():
+    """Watch this helper's owner: when that process is gone, the helper ends within
+    ``POLL_SECONDS``, whatever it is computing. It was started as the owner's child and is
+    another process's once the owner has died. One that is an orphan already ends here."""
+    owner = multiprocessing.parent_process()
+    if owner is None or not hasattr(os, "getppid"):
+        return
+
+    def watch():
+        while os.getppid() == owner.pid:
+            time.sleep(POLL_SECONDS)
+        os._exit(1)
+
+    if os.getppid() != owner.pid:
+        os._exit(1)
+    threading.Thread(target=watch, name="kintsugi-owner", daemon=True).start()
+
+
+def _serve(channel, rules, audit_path, slots=None):
     """A helper's life: install functions, answer calls in the order received, stop when told
-    or when the owner's end of ``channel`` closes."""
+    or when the owner's end of ``channel`` closes.
+
+    With ``slots`` (a pool that starts its helpers for work) the helper computes on a CPU
+    slot it takes itself. It says that it is up and waits. It keeps an install as it came,
+    until a call needs it. Before each call it holds a slot (``slots.take()``, asked again
+    each time) or answers at once that it has none, and computes nothing. It gives the slot
+    back when it has answered and no message waits for it. Without a slot it reads its
+    messages and no more.
+    """
+    _end_with_owner()
+    budget_module.limit_threads()  # a helper is one CPU: before any math library is loaded
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # the owner decides when a helper stops
     guard = None
@@ -50,41 +92,93 @@ def _serve(channel, rules, audit_path):
         guard = guard_module.LibraryFree.recorded(*rules)
         guard.log_path = Path(audit_path)
     functions = {}
+    kept, built = {}, {}  # installs no call has needed yet; name -> the install it was built from
     with guard or contextlib.nullcontext():
-        while True:
+        up = True
+        if slots is not None:
             try:
+                channel.send(("ready",))
+            except (OSError, ValueError):  # the owner is not told: it sees this helper end
+                up = False
+        while up:
+            try:
+                if slots is not None and not channel.poll():
+                    slots.give()  # nothing to compute: its slot goes back before it waits
                 message = channel.recv()
             except (EOFError, OSError):
                 break
             if message[0] == "stop":
                 break
             if message[0] == "install":
-                _, name, factory, arguments = message
-                try:
-                    functions[name] = factory(*arguments)
-                except (Exception, SystemExit) as error:  # noqa: BLE001 - reported on first use
-                    functions[name] = _Failed(f"{type(error).__name__}: {error}"[:2000])
+                if slots is None:
+                    functions[message[1]] = _installed(*message[2:])
+                else:  # setting it up is CPU work: for the slot of the first call that needs it
+                    kept[message[1]] = message[2:]
                 continue
-            _, ticket, name, argument = message
-            try:
-                reply = pickle.dumps((ticket, True, functions[name](argument)), _PROTOCOL)
-            except (Exception, SystemExit) as error:  # noqa: BLE001 - the owner fails the request
-                reply = pickle.dumps((ticket, False, f"{type(error).__name__}: {error}"[:2000]))
+            ticket, name, argument = message[1:4]
+            if slots is not None and not slots.take():
+                reply = pickle.dumps((ticket, None, None))  # no slot: nothing is computed
+            else:
+                try:
+                    if slots is not None:
+                        if name in kept:
+                            payload, count = kept.pop(name)
+                            built.pop(name, None)  # no call of it is computed until it is set up
+                            functions[name] = _set_up(payload)
+                            built[name] = count
+                        if built.get(name) != message[4]:  # never another install's function
+                            raise RuntimeError(
+                                f"the helper has install {built.get(name)} of {name!r}, "
+                                f"the call is of install {message[4]}"
+                            )
+                    reply = pickle.dumps((ticket, True, functions[name](argument)), _PROTOCOL)
+                except (Exception, SystemExit) as error:  # noqa: BLE001 - the request fails
+                    reply = pickle.dumps((ticket, False, f"{type(error).__name__}: {error}"[:2000]))
             try:
                 channel.send_bytes(reply)
             except (OSError, ValueError):
                 break
+    if slots is not None:
+        slots.give()
     audit = None
     if guard is not None:
         audit = {
             "file": str(audit_path),
             "violations": len(guard.violations),
             "distinct_paths": len(guard.accessed),
-            "library_free": not guard.violations,
+            "clean": not guard.violations,
             "sha256": guard.log_sha256,  # of the audit file, for the freeze
         }
     with contextlib.suppress(OSError, ValueError):
         channel.send(("audit", audit))
+
+
+def _installed(factory, arguments):
+    """The function ``factory(*arguments)`` returns; if it raises, one that reports why."""
+    try:
+        return factory(*arguments)
+    except (Exception, SystemExit) as error:  # noqa: BLE001 - reported on first use
+        return _Failed(f"{type(error).__name__}: {error}"[:2000])
+
+
+def _set_up(payload):
+    """The function of an install a helper kept as it came (the pickle of its factory and
+    arguments); one that reports why if it cannot be read or set up."""
+    try:
+        factory, arguments = pickle.loads(payload)
+    except (Exception, SystemExit) as error:  # noqa: BLE001 - reported on first use
+        return _Failed(f"{type(error).__name__}: {error}"[:2000])
+    return _installed(factory, arguments)
+
+
+class _Unlimited:
+    """The CPU slots of helpers nothing counts: one is always to be had."""
+
+    def take(self):
+        return True
+
+    def give(self):
+        pass
 
 
 class _Failed:
@@ -97,11 +191,35 @@ class _Failed:
         raise RuntimeError(f"set-up failed: {self.why}")
 
 
+class _CallFailed(Exception):
+    """A helper answered that its function raised for the argument at ``position``."""
+
+    def __init__(self, helper, position, why):
+        super().__init__(why)
+        self.helper, self.position, self.why = helper, position, why
+
+
+def _room(channel):
+    """The bytes the pipe ``channel`` is certain to hold beside nothing else: a quarter of its
+    send buffer, 0 where that cannot be asked."""
+    try:
+        with socket.socket(fileno=os.dup(channel.fileno())) as end:
+            return end.getsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF) // 4
+    except (OSError, ValueError):
+        return 0
+
+
 class _Helper:
-    def __init__(self, index, process, channel, audit_path):
+    def __init__(self, index, process, channel, audit_path, ready):
         self.index, self.process, self.channel = index, process, channel
+        self.room = _room(channel)  # the largest call sent to it while it is busy
+        self.pid = process.pid  # kept: the process object is let go once it is joined
         self.audit_path = audit_path
         self.load = 0  # calls sent and not yet answered
+        self.ready = ready  # False until one started for work has said that it is up
+        self.given = {}  # name -> the install it was sent last, where installs follow calls
+        self.refused = False  # it had no CPU slot for a call: it is offered none for now
+        self.slotted = False  # it computed the last call it answered: it had a slot
         self.audit = None
         self.exit = None
 
@@ -115,12 +233,29 @@ class HelperPool:
     ``jobs.Cancelled``. Helpers start with the first ``install``. In a process with an active
     guard the pool must be given that guard: ValueError otherwise, before any helper starts.
     Leaving the pool as a context manager closes it.
+
+    ``allowed`` makes the pool one that starts its helpers for work: a callable that says how
+    many helper processes may run now (a CPU budget's ``lent``). ``map`` starts more, ``count``
+    at most, when fewer run than may, it has work the running ones do not take, and each of
+    them has computed on a CPU slot: one at first, then as many again as run. None stops
+    before ``close``. A helper is sent an install with the first call that needs it. Having
+    no helper is the pool's normal state, so its ``map`` needs ``local``.
+
+    ``slots``, for such a pool: what each helper takes a CPU slot with before it computes
+    (a CPU budget's ``spare_slots``; ``take()`` says whether it holds one, ``give()`` returns
+    it), handed to the helper as it starts. A helper that can take none computes nothing:
+    it hands the call back, and ``local`` computes it. Without ``slots`` nothing counts the
+    helpers' CPUs.
     """
 
-    def __init__(self, count, *, guard=None, cancelled=None):
+    def __init__(self, count, *, guard=None, cancelled=None, allowed=None, slots=None):
         if type(count) is not int or count < 1:
             raise ValueError("a helper pool needs at least one helper")
+        if slots is not None and allowed is None:
+            raise ValueError("only helpers that are started for work take CPU slots")
         self.count = count
+        self._allowed = allowed
+        self._slots = _Unlimited() if allowed is not None and slots is None else slots
         self._rules = self._audit = None
         if guard is not None:
             self._rules = (list(guard.denied), list(guard.allowed))
@@ -128,8 +263,12 @@ class HelperPool:
             if self._audit is None:
                 raise ValueError("helpers of a guarded library need the owner's audit path")
         self._cancelled = cancelled
-        self._helpers = []
-        self._installed = []
+        self._helpers = []  # those that started
+        self._wanted = 0  # helpers the pool last set out to have running
+        self._attempted = 0  # helpers a start was attempted for
+        self._incomplete = False  # a helper did not start, or was not given what is installed
+        self._installed = {}  # name -> its latest install, for the helpers that start later
+        self._installs = {}  # name -> how often it was installed, where installs follow calls
         self._ticket = 0
         self._stopped = None  # why the pool takes no more work
         self._failed = None  # the helper failure that stopped it, if one did
@@ -147,53 +286,157 @@ class HelperPool:
     def install(self, name, factory, *arguments):
         """Have every helper call ``factory(*arguments)`` once and keep the function it returns
         under ``name``. ``factory`` is a module-level function; a failure in it is reported by
-        the first ``map`` of ``name``."""
+        the first ``map`` of ``name``. A helper that starts later is given the latest
+        ``install`` of each name. A pool that starts its helpers for work keeps the install
+        and sends it to a helper with the next call of ``name`` it gives that helper."""
         self._usable()
-        self._installed.append(name)
-        self._start()
-        for helper in self._helpers:
-            self._send(helper, pickle.dumps(("install", name, factory, arguments)))
+        if self._allowed is not None:
+            # The factory and its arguments stay a pickle until a helper has a slot for them.
+            count = self._installs[name] = self._installs.get(name, 0) + 1
+            payload = pickle.dumps((factory, arguments))
+            self._installed[name] = pickle.dumps(("install", name, payload, count))
+            return
+        message = pickle.dumps(("install", name, factory, arguments))
+        running = list(self._helpers)  # one started below has it from ``_start``
+        self._installed[name] = message
+        self.grow()
+        try:
+            for helper in running:
+                self._send(helper, message)
+        except HelperError as error:  # some helpers have it and some do not: no more work
+            self._incomplete = True
+            self._failed = self._stopped = str(error)
+            raise
+
+    def available(self):
+        """How many helpers may run now: all of a pool of a fixed size; of one that starts
+        its helpers for work, those running and those it may start."""
+        if self._allowed is None:
+            return self.count
+        return max(len(self._helpers), min(self.count, self._allowed()))
+
+    def grow(self):
+        """How many helpers the next ``map`` has (``available``), for work to be divided among
+        them (blocks cut, a batch sent). A pool of a fixed size starts those that are not
+        running: HelperError if one does not start; the pool then takes no more work. A pool
+        that starts its helpers for work starts none here."""
+        self._usable()
+        if self._allowed is not None:
+            return self.available()
+        self._wanted = self.count
+        if self._wanted > len(self._helpers):
+            self._start()
+        return len(self._helpers)
 
     def map(self, name, arguments, local=None):
         """The results of ``name`` for each of ``arguments``, in their order.
 
         ``local`` computes one argument in this process, as the helpers' function does; with it
-        the owner works beside its helpers instead of waiting for them. HelperError if a helper
-        died or its function raised; no result of a failed ``map`` is used.
+        the owner works beside its helpers instead of waiting for them, and computes everything
+        when none is running. HelperError if a helper died or its function raised, or if there
+        is neither a helper nor ``local``; no result of a failed ``map`` is used.
+
+        With a ``local``, a call that raises fails the ``map`` as it fails one process that
+        computes the arguments in order: the owner computes what has no result yet, in order
+        up to the argument that raised, and the first error it meets is the one raised. Only
+        if it meets none is a helper's report the helper's own failure (``HelperError``).
+
+        ``local.replay``, a function ``local`` may carry, takes the place of that: the caller's
+        whole request as this process alone computes it, counters included, called when a call
+        has raised. What it raises is what the ``map`` raises, so a failed request leaves what
+        it leaves without helpers. A helper that died is its own failure: nothing is computed
+        again for it.
+
+        In a pool that starts its helpers for work, a helper that has no CPU slot for a call
+        hands it back: the owner computes it or gives it to another helper, and offers that
+        helper calls again once it has finished a call of its own. Without ``local`` it does
+        so after ``OFFER_SECONDS`` with no call out: such a ``map`` waits for slots.
         """
         self._usable()
+        replay = getattr(local, "replay", None)
         if name not in self._installed:
             raise ValueError(f"no helper function {name!r} is installed")
+        lazy = self._allowed is not None
+        may = self.available() if lazy else len(self._helpers)
+        if not may and local is None:
+            raise HelperError(f"no helper is running to compute {name!r}, and no local function")
         arguments = list(arguments)
-        results = [None] * len(arguments)
+        results = [_NONE] * len(arguments)
         todo = collections.deque(range(len(arguments)))
         flying = {}  # ticket -> (helper, position)
-        workers = len(self._helpers) + (local is not None)
         ahead = True
+        for helper in self._helpers:
+            helper.refused = False
         try:
             while todo or flying:
                 if self._cancelled is not None and self._cancelled():
                     raise Cancelled("the job was cancelled")
                 # Two calls ahead while there is plenty, so a helper never waits for the owner
-                # to finish its own; one at the end, so the last calls spread over everyone.
+                # to finish its own; one at the end, so the last calls spread over everyone
+                # that is up.
+                workers = sum(helper.ready for helper in self._helpers) + (local is not None)
                 depth = 2 if ahead and len(todo) >= 2 * workers else 1
                 for helper in self._helpers:
-                    while len(todo) > (local is not None) and helper.load < depth:
+                    while (
+                        helper.ready
+                        and not helper.refused
+                        and len(todo) > (local is not None)
+                        and helper.load < depth
+                    ):
                         call = ("call", self._ticket + 1, name, arguments[todo[0]])
+                        if lazy:  # of this install: a helper computes it with no other
+                            call += (self._installs[name],)
                         data = pickle.dumps(call, _PROTOCOL)
-                        if helper.load and len(data) > AHEAD_BYTES:
+                        if helper.load and len(data) > min(AHEAD_BYTES, helper.room):
                             ahead = False
                             break
+                        if lazy:
+                            self._bring(helper, name)
                         self._send(helper, data)
                         self._ticket += 1
                         flying[self._ticket] = (helper, todo.popleft())
                         helper.load += 1
+                if (
+                    lazy
+                    and len(todo) > (local is not None)
+                    and len(self._helpers) < may
+                    and all(helper.load and helper.slotted for helper in self._helpers)
+                ):
+                    # Work is left, more may run, and every helper holds a call and had a
+                    # slot for its last: as many again, one for each call left at most.
+                    # Each is given calls once it has said that it is up.
+                    running = len(self._helpers)
+                    more = min(max(1, running), len(todo) - (local is not None))
+                    self._wanted = min(may, running + more)
+                    self._start()
                 if todo and local is not None:
                     position = todo.pop()
-                    results[position] = local(arguments[position])
-                    self._collect(flying, results, 0)
-                else:
-                    self._collect(flying, results, POLL_SECONDS)
+                    try:
+                        results[position] = local(arguments[position])
+                    except Cancelled:
+                        raise
+                    except (Exception, SystemExit) as error:  # what a helper reports too
+                        self._stopped = f"{type(error).__name__}: {error}"
+                        # An earlier one, or the request's own failure as one process has it.
+                        self._again(replay, local, arguments, results, position)
+                        raise
+                    for helper in self._helpers:  # the owner has finished a call
+                        helper.refused = False
+                    self._collect(flying, results, todo, 0)
+                elif flying or not all(helper.ready for helper in self._helpers):
+                    self._collect(flying, results, todo, POLL_SECONDS)
+                else:  # no helper had a slot for what is left, and only helpers compute it
+                    time.sleep(OFFER_SECONDS)
+                    for helper in self._helpers:
+                        helper.refused = False
+        except _CallFailed as failure:
+            reported = f"{self._name(failure.helper)} failed: {failure.why}"
+            self._failed = self._stopped = reported
+            if local is not None:
+                # The owner's own error, if it has one: a library's record must not depend
+                # on which process was given which argument. Else the failure is the helper's.
+                self._again(replay, local, arguments, results, failure.position + 1)
+            raise HelperError(reported) from None
         except HelperError as error:
             self._failed = self._stopped = str(error)
             raise
@@ -201,6 +444,18 @@ class HelperPool:
             self._stopped = f"{type(error).__name__}: {error}"
             raise
         return results
+
+    @staticmethod
+    def _again(replay, local, arguments, results, end):
+        """After a call that raised: ``replay()`` if the caller has one, else compute in the
+        owner, in order, the arguments before ``end`` that have no result. The first error
+        is the one a single process would have raised."""
+        if replay is not None:
+            replay()
+            return
+        for position in range(end):
+            if results[position] is _NONE:
+                local(arguments[position])
 
     def close(self):
         """Stop every helper, wait for it and return ``report()``. Safe to call twice."""
@@ -218,18 +473,29 @@ class HelperPool:
     def report(self):
         """``{"expected", "helpers", "failed", "clean"}`` after ``close``.
 
-        ``expected`` is the number of helpers that had to start (0 if nothing was installed)
-        and ``helpers`` lists each one's pid, exit code and audit summary. ``failed`` is the
-        ``HelperError`` that stopped the pool, if one did. ``clean`` needs every expected
-        helper to have exited with 0 and, under a guard, to have left an audit file without
-        violations; a helper whose function raised can still be clean."""
+        ``expected`` is the number of helpers that had to start: all of a pool of a fixed
+        size once something is installed or a start was tried (0 before), and of a pool that
+        starts its helpers for work those it set out to start (what it may run and never
+        tried to is not among them). ``helpers`` lists each one that started with its pid,
+        exit code and audit summary. ``failed`` is the ``HelperError`` that stopped the pool,
+        if one did.
+        ``clean`` needs every expected helper to have started, been given what was installed,
+        exited with 0 and, under a guard, left an audit file without violations; a helper
+        whose function raised can still be clean."""
         rows = [
-            {"helper": h.index, "pid": h.process.pid, "exit": h.exit, "audit": h.audit}
+            {"helper": h.index, "pid": h.pid, "exit": h.exit, "audit": h.audit}
             for h in self._helpers
         ]
-        expected = self.count if self._installed else 0
-        clean = len(rows) == expected and all(
-            row["exit"] == 0 and (self._rules is None or _clean(row["audit"])) for row in rows
+        if self._allowed is not None:
+            expected = self._attempted
+        else:
+            expected = self.count if self._installed or self._attempted else 0
+        clean = (
+            not self._incomplete
+            and len(rows) == expected
+            and all(
+                row["exit"] == 0 and (self._rules is None or _clean(row["audit"])) for row in rows
+            )
         )
         return {"expected": expected, "helpers": rows, "failed": self._failed, "clean": clean}
 
@@ -240,27 +506,52 @@ class HelperPool:
             raise HelperError(f"the helper pool takes no more work ({self._stopped})")
 
     def _start(self):
-        if self._helpers:
-            return
+        """Start helpers until ``_wanted`` are running. Each is given what is installed, or
+        where helpers are started for work says that it is up and is given an install with
+        the call that needs it (``_bring``)."""
         active = guard_module.active()
         if active is not None and (
             self._rules != (list(active.denied), list(active.allowed))
             or self._audit != active.log_path
         ):
             raise ValueError(
-                "this process runs under a library-free guard: its helpers need the same "
+                "this process runs under a file-read guard: its helpers need the same "
                 "guard (HelperPool(count, guard=...)) so that their file access is audited"
             )
         context = multiprocessing.get_context("spawn")
-        for index in range(1, self.count + 1):
+        first = len(self._helpers)
+        for index in range(first + 1, self._wanted + 1):
+            self._attempted = index
             audit = None
             if self._audit is not None:
                 audit = audit_path(self._audit, index)
-            ours, theirs = context.Pipe()
-            process = context.Process(target=_serve, args=(theirs, self._rules, audit), daemon=True)
-            process.start()
-            theirs.close()  # the helper holds the only other end: its death reads as end of file
-            self._helpers.append(_Helper(index, process, ours, audit))
+            ours = theirs = None
+            try:
+                ours, theirs = context.Pipe()
+                process = context.Process(
+                    target=_serve, args=(theirs, self._rules, audit, self._slots), daemon=True
+                )
+                process.start()
+            except Exception as error:  # noqa: BLE001 - no helper: the library fails, audited
+                if ours is not None:
+                    ours.close()
+                self._incomplete = True
+                self._failed = self._stopped = f"helper {index} did not start: {error}"
+                raise HelperError(self._failed) from None
+            finally:
+                if theirs is not None:
+                    theirs.close()  # the helper holds the only other end: its death is EOF
+            self._helpers.append(_Helper(index, process, ours, audit, self._allowed is None))
+        if self._allowed is not None:
+            return
+        try:
+            for helper in self._helpers[first:]:  # all started: they set up side by side
+                for message in self._installed.values():
+                    self._send(helper, message)
+        except HelperError as error:  # one that is gone before it was set up did not start
+            self._incomplete = True
+            self._failed = self._stopped = str(error)
+            raise
 
     def _send(self, helper, data):
         try:
@@ -268,31 +559,61 @@ class HelperPool:
         except (OSError, ValueError) as error:
             raise HelperError(f"{self._name(helper)} is gone: {error}") from None
 
-    def _collect(self, flying, results, timeout):
-        """Place the results that have arrived, waiting up to ``timeout`` for the first."""
+    def _bring(self, helper, name):
+        """Send ``helper`` the latest install of ``name`` unless it was sent that one."""
+        if helper.given.get(name) == self._installs[name]:
+            return
+        try:
+            self._send(helper, self._installed[name])
+        except HelperError:
+            self._incomplete = True
+            raise
+        helper.given[name] = self._installs[name]
+
+    def _collect(self, flying, results, todo, timeout):
+        """Place the results that have arrived, waiting up to ``timeout`` for the first. A
+        call its helper had no CPU slot for goes back to ``todo``, and that helper is offered
+        none until ``map`` says so. A helper that says it is up can be given calls."""
         busy = {helper.channel: helper for helper, _ in flying.values()}
+        busy.update((helper.channel, helper) for helper in self._helpers if not helper.ready)
         if not busy:
             return
         for channel in mp_connection.wait(list(busy), timeout):
             helper = busy[channel]
-            while helper.load:
+            while helper.load or not helper.ready:
                 try:
                     if not channel.poll():
                         break
-                    ticket, ok, value = channel.recv()
+                    message = channel.recv()
+                    if helper.ready:
+                        ticket, ok, value = message
                 except (EOFError, OSError):
+                    if not helper.ready:  # gone before it was up: it did not start
+                        self._incomplete = True
+                        raise HelperError(f"{self._name(helper)} died while starting") from None
                     raise HelperError(f"{self._name(helper)} died while computing") from None
                 except Exception as error:  # noqa: BLE001 - a result this process cannot load
                     raise HelperError(
                         f"{self._name(helper)} sent a result that cannot be read: {error}"
                     ) from None
+                if not helper.ready:
+                    if message != ("ready",):
+                        raise HelperError(f"{self._name(helper)} did not say that it is up")
+                    helper.ready = True
+                    continue
                 sent = flying.pop(ticket, None)
                 if sent is None or sent[0] is not helper:
                     raise HelperError(f"{self._name(helper)} answered a call it was not sent")
+                if ok is None:  # it had no CPU slot: not computed
+                    helper.load -= 1
+                    todo.appendleft(sent[1])
+                    helper.refused, helper.slotted = True, False
+                    continue
                 if not ok:
-                    raise HelperError(f"{self._name(helper)} failed: {value}")
+                    raise _CallFailed(helper, sent[1], value)
                 helper.load -= 1
                 results[sent[1]] = value
+                helper.slotted = True
 
     def _finish(self, helper, deadline):
         """Read the helper's audit summary, then wait for its exit; kill it at the deadline."""
@@ -314,15 +635,17 @@ class HelperPool:
             process.join()
         helper.exit = process.exitcode
         channel.close()
+        budget_module.let_go(process)  # its exit is recorded: the handle is not kept
+        helper.process = None
 
     def _name(self, helper):
-        return f"helper {helper.index} (pid {helper.process.pid})"
+        return f"helper {helper.index} (pid {helper.pid})"
 
 
 def _clean(audit):
     return (
         isinstance(audit, dict)
-        and audit.get("library_free") is True
+        and audit.get("clean") is True
         and not audit.get("violations")
         and Path(str(audit.get("file"))).is_file()
     )
@@ -335,8 +658,8 @@ def audit_path(owner, index):
 
 
 def fold(audit, report):
-    """Add a closed pool's ``report`` to its owner's ``library_free_audit``: the library is
-    library-free only if the owner and every expected helper are. ``helpers_failed`` keeps a
+    """Add a closed pool's ``report`` to its owner's ``file_read_audit``: the library's audit
+    is clean only if the owner's and every expected helper's are. ``helpers_failed`` keeps a
     helper failure apart from the guard's evidence."""
     audit["helpers_expected"] = report["expected"]
     audit["helpers"] = report["helpers"]
@@ -344,12 +667,12 @@ def fold(audit, report):
     audit["violations"] += sum(
         (row["audit"] or {}).get("violations", 0) for row in report["helpers"]
     )
-    audit["library_free"] = bool(audit["library_free"] and report["clean"])
+    audit["clean"] = bool(audit["clean"] and report["clean"])
     return audit
 
 
 def unaccounted(audit, owner=None):
-    """Why the helpers a ``library_free_audit`` lists are not all accounted for on disk now,
+    """Why the helpers a ``file_read_audit`` lists are not all accounted for on disk now,
     or None (also for a library that had no helpers).
 
     Each of the ``helpers_expected`` helpers must be listed once with exit code 0, and its audit
@@ -371,12 +694,12 @@ def unaccounted(audit, owner=None):
         if not recorded or Path(str(recorded)).name != path.name:
             return f"helper {index} recorded no audit {path.name}"
         try:
-            document = json.loads(path.read_text())
+            document = names.current("audit", json.loads(path.read_text()))
         except (OSError, ValueError):
             return f"helper {index} has no readable audit {path.name}"
         if (
             not isinstance(document, dict)
-            or document.get("library_free") is not True
+            or document.get("clean") is not True
             or document.get("violations")
         ):
             return f"the audit of helper {index} is not clean"

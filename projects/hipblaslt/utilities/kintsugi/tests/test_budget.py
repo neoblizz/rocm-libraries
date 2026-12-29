@@ -809,7 +809,7 @@ sys.exit({call})
     "call, threads",
     [
         ("driver.main(['--arch', 'gfxX', '--out', 'cli'])", "1"),
-        ("server.main(['--work-dir', 'free', '--library-free', '--no-require-masks'])", "1"),
+        ("server.main(['--work-dir', 'free', '--no-existing-logic', '--no-require-masks'])", "1"),
         ("server.main(['--work-dir', 'plain'])", "None"),  # reads the logic tree: left alone
     ],
 )
@@ -986,7 +986,7 @@ def install(monkeypatch, pool, labels=LABELS, modelled=()):
     monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
     for row in coverage._MATRIX[ARCH]:
         for verdict in row["layouts"].values():
-            verdict["origami_scoreable"] = row["type"] in modelled
+            verdict["ranked_by_origami"] = row["type"] in modelled
     monkeypatch.setattr(driver, "ProcessPoolExecutor", pool)
 
 
@@ -1088,7 +1088,7 @@ def files(directory, processes=False):
             if processes and path.parent.name == "audit":
                 del content["pid"]
             elif processes and path.name.startswith("record_"):
-                del content["library_free_audit"]["pid"]
+                del content["file_read_audit"]["pid"]
             found[name] = content
         else:
             found[name] = text
@@ -1110,7 +1110,7 @@ def test_a_job_is_the_same_for_any_worker_count_and_completion_order(
         install(monkeypatch, threads(delay=delay), modelled=("b",))
         (tmp_path / name).mkdir()
         result = build(tmp_path / name, workers=workers)
-        assert result["verdict"]["status"] == "complete", result["verdict"]
+        assert result["verdict"]["status"] == "checks_passed", result["verdict"]
         assert result["workers"] == min(len(planned), workers or 8)
         assert [(row["type"], row["layout"]) for row in result["libraries"]] == planned
         assert sealed(result, tmp_path / name) == 3 * len(planned)  # record, audit, library
@@ -1201,7 +1201,7 @@ def test_builds_of_one_process_share_one_budget(tmp_path, monkeypatch, machine):
         second.join(WAIT)
     assert calls.peak == 2 and len(calls.started) == 16
     for name in ("first", "second"):
-        assert results[name]["verdict"]["status"] == "complete", results[name]["verdict"]
+        assert results[name]["verdict"]["status"] == "checks_passed", results[name]["verdict"]
         assert results[name]["cpu_budget"]["cpus"] == 2 and results[name]["workers"] == 2
 
 
@@ -1263,7 +1263,7 @@ def test_a_job_on_real_worker_processes_is_the_same_for_one_and_three(
         monkeypatch.setenv(TOGETHER, str(workers))
         (tmp_path / name).mkdir()
         result = build(tmp_path / name, workers=workers)
-        assert result["verdict"]["status"] == "complete", result["verdict"]
+        assert result["verdict"]["status"] == "checks_passed", result["verdict"]
         notes = [json.loads(path.read_text()) for path in (tmp_path / name).glob("worker-*.json")]
         # Every library has a worker process of its own, none of them this one.
         assert len({note["pid"] for note in notes} - {os.getpid()}) == len(notes) == 8
@@ -1368,7 +1368,7 @@ def test_live_worker_processes_never_outnumber_the_slots_of_overlapping_builds(
     assert most[0] == 2
     assert not multiprocessing.active_children()
     for name in ("first", "second"):
-        assert results[name]["verdict"]["status"] == "complete", results[name]["verdict"]
+        assert results[name]["verdict"]["status"] == "checks_passed", results[name]["verdict"]
 
 
 # --- the server --------------------------------------------------------------------------

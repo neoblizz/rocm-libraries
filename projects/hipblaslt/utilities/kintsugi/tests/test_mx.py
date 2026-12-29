@@ -694,7 +694,7 @@ def form_libraries(request, tmp_path_factory):
                 c.label,
                 c.layout,
                 directory,
-                targets={"hole_rounds": 0},
+                limits={"extra_rounds": 0},
                 generations=1,
                 offspring=8,
                 mx=plans[c],
@@ -731,24 +731,24 @@ def test_every_form_the_generator_supports_loads_and_passes_the_gate(
 
 
 def no_size_without_a_kernel(record, name):
-    """What a library holds beside held-out coverage: no training, adversarial or final test
-    size is left without a kernel or to one the model cannot rank (the final test sample is
-    judged after the selected kernels are settled); its own kernels serve what its frontier
+    """What a library holds beside the coverage of its unseen sizes: no training, worst-case
+    or final test size is left without a kernel or to one the model cannot rank (the final
+    test sample is judged after the selected kernels are settled); its own kernels serve what its shortlist
     serves and the loader took each of them; and the search derived no kernel below the floor
     its size domain rests on, which would mean the domain leaves out a size a kernel serves."""
-    certificate, last, sizes = record["certificate"], record["rounds"][-1], record["sizes"]
+    certificate, last, sizes = record["selection_check"], record["rounds"][-1], record["sizes"]
     # Every sample was drawn and judged: none of the counts below is of an empty sample.
-    for split in ("train", "heldout", "validation", "final_test"):
+    for split in ("train", "unseen", "routing", "final_test"):
         assert len(sizes["splits"][split]) == sizes[split] > 0, (name, split)
-    assert len(last["adversarial_sizes"]) == last["adversarial_searched"] > 0, name
+    assert len(last["worst_case_sizes"]) == last["worst_case_searched"] > 0, name
     assert certificate["final_test"]["sizes"] == sizes["final_test"], name
-    assert last["heldout_unserved_by_set"] == 0, name
-    assert last["adversarial_unserved_by_set"] == 0, name
+    assert last["unseen_unserved_by_set"] == 0, name
+    assert last["worst_case_unserved_by_set"] == 0, name
     assert "withdrawn_by_loader" not in record, name
-    # A training size the frontier serves and the library's own kernels do not has regret 1.
-    assert certificate["train_worst"] < 1, (name, certificate["train_worst"])
+    # A training size the shortlist serves and the library's own kernels do not has loss 1.
+    assert certificate["train_worst_loss"] < 1, (name, certificate["train_worst_loss"])
     uncovered = certificate["uncovered"]
-    assert (uncovered["train"], uncovered["adversarial"]) == (0, 0), (name, uncovered)
+    assert (uncovered["train"], uncovered["worst_case"]) == (0, 0), (name, uncovered)
     final = certificate["final_test"]
     assert (final["uncovered"], final["unserved"], final["missing_scores"]) == (0, 0, 0), (
         name,
@@ -773,17 +773,17 @@ def judge_form(arch, wanted, found, plan, directory, job):
     assert found["status"] == "served" and plan["case"] == mx.case_id(wanted)
     assert plan == mx.plan(arch, wanted)
     record = job.result()
-    assert record["outcome"] == "accepted", record.get("reason") or record["validation"]
+    assert record["outcome"] == "built", record.get("reason") or record["loader_check"]
     assert record["build_check"]["status"] == "accepted" and record["mx"]["case"] == plan["case"]
     # Every size the library is trained and judged on is on the case's lattice.
     steps = [plan["lattice"][axis] for axis in "mnk"]
     for split, sizes in record["sizes"]["splits"].items():
         on_lattice = all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps))
         assert on_lattice, split
-    # No held-out size is left without a kernel, nor a size of any other sample.
-    assert record["certificate"]["uncovered"]["heldout"] == 0, (
+    # No unseen size is left without a kernel, nor a size of any other sample.
+    assert record["selection_check"]["uncovered"]["unseen"] == 0, (
         plan["case"],
-        record["rounds"][-1]["heldout_uncovered_examples"],
+        record["rounds"][-1]["unseen_uncovered_examples"],
     )
     no_size_without_a_kernel(record, plan["case"])
     assert mx.artifact_problem(arch, wanted, record["logic_file"], directory) is None
@@ -904,7 +904,7 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
                     wanted.label,
                     wanted.layout,
                     directories[-1],
-                    targets={"hole_rounds": 0},
+                    limits={"extra_rounds": 0},
                     generations=1,
                     offspring=8,
                     mx=plan,
@@ -917,22 +917,22 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         if not ranked:
             # Origami knows no such instruction: synthesis says so of the plan's own, and
             # builds no library on a placeholder latency.
-            seeding = record["seeding"]
-            assert seeding["mode"] == "mac", (name, seeding)
+            seeding = record["kernel_family"]
+            assert seeding["family"] == "mac", (name, seeding)
             unranked = [why for why in seeding["refused"] if "has no such instruction" in why]
             assert unranked and unranked[0].startswith(f"{plan['instruction']}:"), seeding
             assert record["outcome"] == "failed" and not record.get("logic_file"), name
             continue
-        assert record["outcome"] == "accepted", (name, record.get("reason") or record["validation"])
+        assert record["outcome"] == "built", (name, record.get("reason") or record["loader_check"])
         assert record["build_check"]["status"] == "accepted", name
         # Every size the library is trained and judged on is on the case's lattice.
         steps = [plan["lattice"][axis] for axis in "mnk"]
         for split, sizes in record["sizes"]["splits"].items():
             assert all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps)), split
-        # No held-out size is left without a kernel, nor a size of any other sample.
-        assert record["certificate"]["uncovered"]["heldout"] == 0, (
+        # No unseen size is left without a kernel, nor a size of any other sample.
+        assert record["selection_check"]["uncovered"]["unseen"] == 0, (
             name,
-            record["rounds"][-1]["heldout_uncovered_examples"],
+            record["rounds"][-1]["unseen_uncovered_examples"],
         )
         no_size_without_a_kernel(record, name)
         logic = record["logic_file"]
@@ -1069,7 +1069,7 @@ def test_snap_moves_sizes_onto_the_lattice_without_repeating_one():
     seen = set()
     out = mx.snap(shapes, {"k": 32, "m": 32}, seen)
     assert [(s["m"], s["k"]) for s in out] == [(32, 32), (64, 96)]
-    # A size already on the lattice is kept even when seen (a hole fed back to training).
+    # A size already on the lattice is kept even when seen (a failing size fed back to training).
     assert mx.snap([{"m": 64, "n": 7, "k": 96, "batch": 1}], {"k": 32, "m": 32}, seen)
     assert mx.snap([{"m": 60, "n": 7, "k": 96, "batch": 1}], {"k": 32, "m": 32}, seen) == []
 
@@ -1278,7 +1278,7 @@ def test_gate_accepts_requested_scaling_attached_to_an_mx_library(tmp_path, monk
     # The job gate hands the library's attached fields and the job's settings to the check.
     found = {F8: ([mx_row(wanted)], {})}
     rows = [dict(fakes.row(F8), key=coverage.candidates()[F8]["key"])]
-    built = dict(type=F8, layout="TN", mx=mx.case_id(wanted), outcome="accepted", logic_file=logic)
+    built = dict(type=F8, layout="TN", mx=mx.case_id(wanted), outcome="built", logic_file=logic)
     libraries = every(root, "gfx950", [F8]) + [dict(built, always_on={"fields": attached})]
     settings = {"in_process": {}, "post_selection": list(requested)}
     gate = coverage.report(
@@ -1321,7 +1321,7 @@ def test_report_and_gate_include_the_mx_cases(tmp_path, monkeypatch):
         type=F8,
         layout="TN",
         mx=mx.case_id(served),
-        outcome="accepted",
+        outcome="built",
         logic_file=write_mx(root, "gfx950", served),
     )
     gate = coverage.report("gfx950", rows, libraries + [built], **scope)
@@ -1368,7 +1368,7 @@ def test_a_job_builds_lists_gates_and_freezes_its_mx_libraries(tmp_path, monkeyp
     assert [row["mx"] for row in result["mx_libraries"]] == [mx.case_id(served)]
     assert all(row["mx"] is None for row in result["libraries"]) and len(result["libraries"]) == 4
     assert result["coverage"]["mx"]["covered"] == [mx.case_id(served)]
-    assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+    assert result["verdict"] == {"status": "checks_passed", "reasons": []}, result["verdict"]
     assert result["freeze"]["status"] == "frozen" and result["freeze"]["libraries"] == 5
     out_dir = Path(result["out_dir"])
     listed = (out_dir / freeze.LIST).read_text()
@@ -1397,7 +1397,7 @@ def test_a_job_builds_lists_gates_and_freezes_its_mx_libraries(tmp_path, monkeyp
         )
     assert len(seen) == 4 and not any(plan for _, plan in seen)
     assert plain["mx_libraries"] == [] and len(plain["libraries"]) == 4
-    assert plain["verdict"] == {"status": "complete", "reasons": []}, plain["verdict"]
+    assert plain["verdict"] == {"status": "checks_passed", "reasons": []}, plain["verdict"]
     assert plain["coverage"]["mx"]["required"] == [] and plain["freeze"]["libraries"] == 4
     # The rows the gate is handed count, not the ones it would resolve: with the served case
     # among them, the job without an MX library is incomplete.
@@ -1443,7 +1443,7 @@ def test_probe_workers_run_under_the_guard_of_the_process_that_asked(tmp_path, m
 
     monkeypatch.setattr(fakes.Pool, "worker", pooled)
     with fakes.session(tmp_path) as active:
-        with pytest.raises(coverage.CoverageError, match="library-free guard denies"):
+        with pytest.raises(coverage.CoverageError, match="file-read guard denies"):
             mx.matrix("gfx950", only=labels, workers=2)
     assert [v["path"] for v in active.violations] == [str(denied / "library.yaml")]
     # Unguarded callers probe unguarded; a guarded one's clean probes leave no violation.

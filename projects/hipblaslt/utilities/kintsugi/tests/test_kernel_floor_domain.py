@@ -135,7 +135,7 @@ def test_the_sizes_the_floor_once_cut_off_are_back():
     assert shapes.outside_reason(epilogue, plain) is None
     assert shapes.outside_reason(epilogue, domain) is None
     # Under a cap of 10,000 elements the ceiling of M is the capped domain's own, and a
-    # residual hole of 8,000 elements stays a challenge size.
+    # known failing size of 8,000 elements stays a challenge size.
     plain, capped = _pair("reads, 32 KiB, capped")
     assert plain["box"]["m"][1] == capped["box"]["m"][1] == 4999
     assert capped["box"]["n"][0] == 2 and capped[shapes.FLOOR] == domain[shapes.FLOOR]
@@ -251,7 +251,7 @@ def test_a_challenge_takes_true_and_one_for_different_floors(tmp_path, monkeypat
     found = _floor(types=half)
     floored = shapes.domain("gfx1201", half, profile=fakes.DEVICE, floor=found)
     record = fakes.shape_record("gfx1201")
-    record["certificate"]["domain"] = floored
+    record["selection_check"]["domain"] = floored
     record["sizes"].update(json.loads(json.dumps(floored)))
     kernel = record["sizes"][shapes.FLOOR]["kernels"][0]
     assert kernel["BufferLoad"] is True
@@ -295,7 +295,7 @@ def _disclosed(directory, failed, edit=None, rows=ROWS, floored=None):
     library = directory / driver.slug(LABEL)
     library.mkdir(parents=True)
     for layout, certificate in certificates.items():
-        record = {"sizes": certificate["domain"], "certificate": certificate}
+        record = {"sizes": certificate["domain"], "selection_check": certificate}
         if edit:
             record = json.loads(json.dumps(record))  # each floor its own copy, as on disk
             edit(layout, record)
@@ -625,7 +625,7 @@ def _challenged(directory, monkeypatch, caps=None, found=None, edit=None, **fail
         domain = copy.deepcopy(floored) if edit else floored
         record["sizes"].update(domain)
         reasons = failed.get(layout, [])
-        record["certificate"] = dict(
+        record["selection_check"] = dict(
             domain=domain,
             passes=not reasons,
             reasons=reasons,
@@ -672,10 +672,10 @@ def test_a_challenge_marks_what_a_failed_floor_leaves_out_as_unverified(tmp_path
     assert failed["strata"]["a TN"] == held["strata"]["a TN"]
     assert _infeasible(failed, "a TN")["tiny_n = 1"] == rule
     # A certificate that cannot be read verifies nothing.
-    assert challenge.floor_failures({"certificate": {"reasons": [None]}}) == [
-        "size domain: the certificate cannot be read (AttributeError)"
+    assert challenge.floor_failures({"selection_check": {"reasons": [None]}}) == [
+        "size domain: the selection check cannot be read (AttributeError)"
     ]
-    assert challenge.floor_failures({"certificate": {"passes": True, "reasons": []}}) == []
+    assert challenge.floor_failures({"selection_check": {"passes": True, "reasons": []}}) == []
 
 
 # --- a floor's status in the evaluation: read with its domain ---------------------------------
@@ -707,7 +707,7 @@ def test_the_disclosure_reads_a_floors_status_with_its_domain(tmp_path, monkeypa
         {
             "type": LABEL,
             "layout": "NT",
-            "reasons": ["size domain: the certificate cannot be read (AttributeError)"],
+            "reasons": ["size domain: the selection check cannot be read (AttributeError)"],
         }
     ]
     # Domains that come without what their read said of the floors leave every floor
@@ -847,11 +847,11 @@ def test_a_floor_whose_certificate_gives_no_verdict_is_disclosed_as_unverified(t
 
     def gone(layout, record):
         if layout == "NT":
-            del record["certificate"]
+            del record["selection_check"]
 
     def bare(layout, record):
         if layout == "NT":
-            record["certificate"] = {"domain": record["certificate"]["domain"]}
+            record["selection_check"] = {"domain": record["selection_check"]["domain"]}
 
     for name, edit in (("gone", gone), ("bare", bare)):
         found = _disclosed(tmp_path / name, [], edit=edit)
@@ -896,19 +896,19 @@ NAMED = {"asked_of": "Cijk_Bias", "published_as": "Cijk", "differs": ["UseBias"]
 def _drifted(layout, record, where="NT"):
     """A drift on record whose reason is gone from the certificate that failed on it."""
     if layout == where:
-        record["certificate"].update(passes=False, reasons=[], floor_published=dict(NAMED))
+        record["selection_check"].update(passes=False, reasons=[], floor_published=dict(NAMED))
 
 
 def _undomained(layout, record, where="NT"):
     """A certificate without its domain, beside sizes that hold the floor."""
     if layout == where:
-        del record["certificate"]["domain"]
+        del record["selection_check"]["domain"]
 
 
 def _untyped(layout, record, where="NT"):
     """``true`` for the type the floor was asked of, in both recorded copies."""
     if layout == where:
-        for holder in (record["sizes"], record["certificate"]["domain"]):
+        for holder in (record["sizes"], record["selection_check"]["domain"]):
             holder[shapes.FLOOR]["evidence"]["asked_type"] = True
 
 
@@ -1003,7 +1003,7 @@ def test_a_floors_exclusion_is_no_fact_beside_a_matching_library_that_was_not_re
     def failed(layout, record):
         unread(layout, record)
         if layout == "TN":
-            record["certificate"].update(passes=False, reasons=[BREACH])
+            record["selection_check"].update(passes=False, reasons=[BREACH])
 
     worse = _disclosed(tmp_path / "worse", [], edit=failed, rows=BY_TYPE, floored=("TN", "TT"))
     assert (
