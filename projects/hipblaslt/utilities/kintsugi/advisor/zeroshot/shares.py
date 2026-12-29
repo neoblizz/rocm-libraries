@@ -1354,8 +1354,9 @@ class Merge(_Plan):
 
     def _attempts(self, share):
         """The names of the complete attempts of ``share``, sorted: the real directories
-        that ``Share.reserve`` named and that hold an outcome. No link is followed, nothing
-        of an attempt without an outcome is read, and what else lies there is noted."""
+        that ``Share.reserve`` named and that hold an outcome. Whether it holds one is all
+        that is asked of an attempt here, and nothing of one without is opened; no link is
+        looked through, and what else lies there is noted."""
         place, found = self._steps(share), []
         try:
             inside = place[0].into(place[1])
@@ -1363,23 +1364,30 @@ class Merge(_Plan):
             return found  # no directory of this share's attempts, or a link in its place
         try:
             for name in _listed(inside, self.place(share)):
-                attempt = None
-                if ATTEMPT.fullmatch(name):
-                    with contextlib.suppress(OSError):
-                        attempt = _opened(inside, name, self.place(share) / name, _INTO)
-                if attempt is None:
+                try:
+                    entry = os.stat(name, dir_fd=inside, follow_symlinks=False)
+                    real = bool(ATTEMPT.fullmatch(name)) and stat.S_ISDIR(entry.st_mode)
+                except OSError:
+                    real = False
+                if not real:
                     self.notes.append(
                         f"zero-shot: share {share}: {name[:80]!r} is no attempt of a share (a "
                         "directory of its own, named by 16 hex digits): not read"
                     )
                     continue
                 try:
-                    os.stat(OUTCOME, dir_fd=attempt, follow_symlinks=False)
-                    found.append(name)
+                    os.stat(f"{name}/{OUTCOME}", dir_fd=inside, follow_symlinks=False)
+                    # Still that directory: one that a link was put in place of meanwhile
+                    # was not asked, and is no attempt.
+                    now = os.stat(name, dir_fd=inside, follow_symlinks=False)
+                    if (now.st_dev, now.st_ino, now.st_mode) == (
+                        entry.st_dev,
+                        entry.st_ino,
+                        entry.st_mode,
+                    ):
+                        found.append(name)
                 except OSError:
                     pass  # no outcome: nothing of it is read
-                finally:
-                    os.close(attempt)
         except OSError as error:
             self.notes.append(f"zero-shot: share {share}: its attempts cannot be listed ({error})")
         finally:
