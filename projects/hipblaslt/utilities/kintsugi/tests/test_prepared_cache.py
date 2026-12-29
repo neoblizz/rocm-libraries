@@ -1429,7 +1429,7 @@ def test_a_build_that_names_no_cache_uses_the_environment_s_as_before(
     monkeypatch.setattr(coverage, "_CACHE_DIR_SET", False)
     monkeypatch.setenv(coverage.CACHE_ENV, str(named))
     assert run("--out", tmp_path / "jobs" / "job") == 0
-    assert "\nCHECKS PASSED: 4 libraries" in capsys.readouterr().out
+    assert "\nCHECKS PASSED: 4 of 4 libraries" in capsys.readouterr().out
     assert probed(target, 1) and kinds(named) == ["matrix", "variants"]
     assert settings() == (None, False, False)
 
@@ -1468,7 +1468,7 @@ def test_a_build_reads_a_prepared_cache_without_probing_or_writing(
     # A build that probes: four base libraries and the library of the served MX case.
     assert run("--out", tmp_path / "probing" / "job") == 0
     said = capsys.readouterr().out
-    assert "\nCHECKS PASSED: 5 libraries" in said and probes_said(said) and probed(target, 1)
+    assert "\nCHECKS PASSED: 5 of 5 libraries" in said and probes_said(said) and probed(target, 1)
     planned = list(handed)
     assert [given.get("mx", {}).get("case") for _, _, given in planned].count(
         mx.case_id(SCALED)
@@ -1500,7 +1500,7 @@ def test_a_build_reads_a_prepared_cache_without_probing_or_writing(
         out = tmp_path / name / "job"
         assert run("--out", out, "--coverage-cache", target.cache, *options) == 0
         said = capsys.readouterr().out
-        assert "\nCHECKS PASSED: 5 libraries" in said and not probes_said(said)
+        assert "\nCHECKS PASSED: 5 of 5 libraries" in said and not probes_said(said)
         assert probed(target, 2) and snapshot(target.cache) == held, name
         assert settings() == (None, True, False)  # the cache was the command's
         # Every library's process is given what the probing build gave it: the same
