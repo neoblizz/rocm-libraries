@@ -6,7 +6,6 @@ split, the untouched final test sample and its place in ``synthesize``."""
 
 import types
 
-
 import numpy as np
 import pytest
 from kintsugi.advisor import models

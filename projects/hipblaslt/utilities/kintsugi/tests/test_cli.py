@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -11,10 +10,10 @@ from types import SimpleNamespace
 import pytest
 
 from .. import bench_runner, structure
-from ..cli import _report_summary, main
+from ..cli import _report_summary, arguments, main
 from ..logic_patch import LogicText, parse, unified_diff
 from ..queue import prioritize
-from ..schema import decode, encode, report_digest, sha256
+from ..schema import SchemaError, decode, encode, report_digest, sha256
 from ..scoring import OrigamiScorer
 from . import cases
 from .cases import DIRECTIONAL, LOGIC, candidates, edit, predictions
@@ -138,8 +137,19 @@ def test_stages_and_one_command_produce_the_same_bytes(tmp_path, logic, capsys):
     assert not overlay.exists()
 
 
-@pytest.mark.parametrize("failure", [SystemExit("invalid YAML"), KeyError("missing solution")])
-def test_planner_errors_include_the_cause(tmp_path, monkeypatch, capsys, failure):
+@pytest.mark.parametrize(
+    "failure, blamed",
+    [
+        (SystemExit("invalid YAML"), "bad.yaml: "),
+        (KeyError("missing solution"), "bad.yaml: "),
+        # The generator is not built: the file is not at fault.
+        (
+            ImportError("No module named 'rocisa'"),
+            "Planning requires the TensileLite Python package: ",
+        ),
+    ],
+)
+def test_planner_errors_include_the_cause(tmp_path, monkeypatch, capsys, failure, blamed):
     def fail(*args, **kwargs):
         raise failure
 
@@ -147,6 +157,7 @@ def test_planner_errors_include_the_cause(tmp_path, monkeypatch, capsys, failure
     assert run("candidates", "--logic", tmp_path / "bad.yaml", "--json") == 2
     result = decode(capsys.readouterr().out.encode())
     assert result["exit_code"] == 2 and str(failure) in result["error"]
+    assert f"{blamed}{failure}" in result["error"]
 
 
 def test_pass_device_and_targets_to_the_planner(logic, monkeypatch):
@@ -173,8 +184,9 @@ def test_pass_device_and_targets_to_the_planner(logic, monkeypatch):
 
 
 @pytest.mark.parametrize("floor", ["0", "-1", "100", "nan"])
-def test_invalid_options(logic, floor):
+def test_invalid_options(logic, capsys, floor):
     assert run("run", "--logic", logic, "--dry-run", "--noise-floor-pct", floor) == 2
+    assert "--noise-floor-pct must be between 0 and 100" in capsys.readouterr().err
 
 
 def test_require_explicit_preview_and_distinct_outputs(tmp_path, logic):
@@ -238,6 +250,11 @@ def test_custom_fixture_never_launches_or_exports(tmp_path, logic, capsys, flags
 
 def test_completed_benchmark_reports_individual_failures(tmp_path, monkeypatch, capsys):
     assert run("benchmark", "--report", queued(tmp_path), "--dry-run") == 0
+    capsys.readouterr()
+    # An empty queue launches nothing, so it does not need the bench to exist.
+    empty = ["benchmark", "--report", queued(tmp_path), "--bench", tmp_path / "no-bench"]
+    assert run(*empty, "--json") == 0
+    assert decode(capsys.readouterr().out.encode())["measurements"] == []
     item = edit()
     queue = queued(tmp_path, item)
 
@@ -304,9 +321,15 @@ def test_cannot_start_measurement_stage(tmp_path, monkeypatch, capsys, failure):
     assert response["exit_code"] == 4 and response["error"] == str(failure)
 
 
-def test_missing_fixture_is_an_input_error(tmp_path):
+def test_missing_fixture_is_an_input_error(tmp_path, capsys):
     queue = queued(tmp_path, edit())
     assert run("benchmark", "--report", queue, "--fixture", tmp_path / "missing.json") == 2
+    # A document of another schema is not a fixture: the report itself, or cases that are a list.
+    listed = save(tmp_path / "listed.json", dict(schema="kintsugi.fixture/1", cases=[]))
+    for other in (queue, listed):
+        capsys.readouterr()
+        assert run("benchmark", "--report", queue, "--fixture", other) == 5
+        assert "expected a kintsugi.fixture/1 document" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
@@ -428,6 +451,16 @@ def test_select_edits_by_row_and_parameter(tmp_path, logic, capsys):
     assert run("benchmark", "--report", queue, "--dry-run") == 0
     assert run(*options) == 0
     assert "selection" not in decode(queue.read_bytes())
+    # Without a selection the addition waits for --include-additions, and is then queued last.
+    held = decode(queue.read_bytes())
+    assert held["queue"] == [plan["edits"][0]["id"]]
+    assert held["candidates"][1]["excluded"] == "addition excluded by default"
+    assert run(*options, "--include-additions") == 0
+    widened = decode(queue.read_bytes())
+    assert widened["include_additions"] is True
+    assert widened["queue"] == [row["id"] for row in plan["edits"][:2]]
+    assert [row["excluded"] for row in widened["candidates"]] == [None, None, "illegal"]
+    assert run("benchmark", "--report", queue, "--dry-run") == 0
     for request, reason in (
         (f"7:{DIRECTIONAL.name}", "no planned edit matches"),
         ("0:Unknown", "no planned edit matches"),
@@ -541,9 +574,20 @@ def test_structure_stage_replays_and_forecasts(tmp_path, structural, capsys, mon
     plan = decode(saved.read_bytes())
     assert plan["predictions"] is None and "origami-score" in plan["prediction_note"]
     structure.validate(plan)
+
+    # An answer that fails its checks is an error, not a missing forecast: nothing is saved.
+    def malformed(self, request):
+        raise SchemaError("unexpected origami-score response schema")
+
+    with monkeypatch.context() as answered:
+        answered.setattr(OrigamiScorer, "predict", malformed)
+        assert run("structure", "--logic", structural.path, "--output", saved) == 5
+    assert "unexpected origami-score response schema" in capsys.readouterr().err
+    assert decode(saved.read_bytes()) == plan
     assert run("structure", "--logic", structural.path, "--output", structural.path) == 2
     structural.module.plan_structure = lambda filename: dict(schema="other")
     assert run("structure", "--logic", structural.path) == 5
+    assert "expected kintsugi.structure/1" in capsys.readouterr().err
 
 
 def test_graph_gets_its_compile_time_tier_from_the_logic(tmp_path, structural, capsys):
@@ -665,20 +709,26 @@ def test_patch_checks_the_edit_and_writes_only_its_lines(tmp_path, structural, c
     assert f"+  SolutionUID: {uid}" in payload["patch"]["diff"]
     assert payload["patch"]["lines_changed"] == 10 and payload["patch"]["verified"]
     assert parse(output.read_bytes())["Solutions"][1] == cases.STRUCTURAL_LOGIC["Solutions"][1]
+    # Without --json the summary names the new identity and the file that holds it.
+    assert run(*options, *tile, "--output", output) == 0
+    said = capsys.readouterr().out
+    fresh = parse(output.read_bytes())["Solutions"][0]["SolutionUID"]
+    named = f"  new SolutionUID {fresh}: the kernel is no longer the one any overlay measured\n"
+    assert fresh != "0uExample" and named in said
+    assert said.endswith(f"  wrote {output}\n")
 
     # With nowhere to write, the diff is the output and can be piped to git apply.
     assert run(*options, "--set", "PrefetchLocalRead=2", "--keep-uid") == 0
     text = capsys.readouterr()
     assert text.out.startswith("--- a/fixtures/logic.yaml\n+++ b/fixtures/logic.yaml\n@@ -")
     assert "+  PrefetchLocalRead: 2\n" in text.out and "is legal" in text.err
-    if shutil.which("git"):
-        work = tmp_path / "checkout"
-        (work / "fixtures").mkdir(parents=True)
-        (work / "fixtures" / "logic.yaml").write_bytes(structural.text)
-        subprocess.run(["git", "init", "-q"], cwd=work, check=True)
-        subprocess.run(["git", "apply"], cwd=work, input=text.out.encode(), check=True)
-        applied = parse((work / "fixtures" / "logic.yaml").read_bytes())
-        assert applied["Solutions"][0]["PrefetchLocalRead"] == 2
+    work = tmp_path / "checkout"
+    (work / "fixtures").mkdir(parents=True)
+    (work / "fixtures" / "logic.yaml").write_bytes(structural.text)
+    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    subprocess.run(["git", "apply"], cwd=work, input=text.out.encode(), check=True)
+    applied = parse((work / "fixtures" / "logic.yaml").read_bytes())
+    assert applied["Solutions"][0]["PrefetchLocalRead"] == 2
 
     assert run(*options, "--set", "StaggerU=16", "--in-place", "--keep-uid") == 0
     assert "the same kernel binary" in capsys.readouterr().out
@@ -724,6 +774,7 @@ def test_patch_refuses_what_the_generator_or_the_file_does_not_allow(tmp_path, s
         structural.text.replace(b"- SolutionIndex: 1\n", b"- {SolutionIndex: 1}\n")
     )
     assert run(*options, "--set", "StaggerU=16", "--output", output) in (2, 5)
+    assert "invalid YAML" in capsys.readouterr().err
     assert not output.exists()
     structural.module.evaluate_edit = lambda *arguments: dict(
         cases.structure(structural.text)["solutions"][0]["parameters"][3]["candidates"][0],
@@ -739,3 +790,12 @@ def test_patch_refuses_what_the_generator_or_the_file_does_not_allow(tmp_path, s
     sys.modules["tensilelite.Kintsugi"] = monkeypatch_module
     assert run(*options, "--set", "StaggerU=16") == 2
     assert "requires the TensileLite generator" in capsys.readouterr().err
+
+
+def test_parity_budget_is_a_positive_finite_number_of_seconds(tmp_path, capsys):
+    budget = ["space", "parity", "--logic", str(tmp_path / "logic.yaml"), "--budget"]
+    assert arguments([*budget, "2.5"]).budget == 2.5
+    for seconds in ("0", "-1", "inf", "nan"):
+        assert main([*budget, seconds]) == 2, seconds
+        refusal = "--budget: expected a positive, finite number of seconds"
+        assert refusal in capsys.readouterr().err, seconds
