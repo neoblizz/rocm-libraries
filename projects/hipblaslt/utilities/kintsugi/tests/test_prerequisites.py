@@ -187,23 +187,21 @@ def test_the_generator_case_of_the_usage_errors_runs_or_skips_alone(plugins, mar
         assert (code, counts) == (0, {"passed": len(cases)}), text
 
 
-FAMILY = "test_advisor.py::test_finds_the_exact_problem_type_and_its_pool"
+CORPUS = "test_advisor.py::test_the_scan_the_exact_match_and_the_cache_need_no_generator"
 SETTINGS = "test_always_on.py::test_mcp_build_passes_server_and_call_settings_to_the_driver"
 
 
-def test_two_tests_that_were_skipped_run_without_the_generator_and_the_scorer(
-    plugins, marks, tmp_path
-):
-    # Neither is in the table of ungated tests any more: only the live-scorer case of the
-    # second needs anything, and says so itself.
-    assert not any(test in (FAMILY, SETTINGS) for _, test in conftest.UNGATED)
-    assert marks[FAMILY] == ["shipped_logic"]  # its fixture copies shipped files
+def test_two_tests_run_without_the_generator_and_the_scorer(plugins, marks, tmp_path):
+    # Neither is in the table of ungated tests: only the live-scorer case of the second needs
+    # anything, and says so itself.
+    assert not any(test in (CORPUS, SETTINGS) for _, test in conftest.UNGATED)
+    assert marks[CORPUS] == ["shipped_logic"]  # its fixture copies shipped files
     cases = {name: found for name, found in marks.items() if name.startswith(f"{SETTINGS}[")}
     assert sorted(cases.values()) == [[], ["origami"]] and cases[f"{SETTINGS}[live]"] == ["origami"]
 
     lacking = {"KINTSUGI_SCORER": str(tmp_path / "missing"), "cwd": UTILITIES}
-    family = ("-p", "no_rocisa", f"kintsugi/tests/{FAMILY}")
-    code, counts, text = run_pytest(plugins, "-rs", *family, **lacking)
+    corpus = ("-p", "no_rocisa", f"kintsugi/tests/{CORPUS}")
+    code, counts, text = run_pytest(plugins, "-rs", *corpus, **lacking)
     shipped = all((SHIPPED / name).is_file() for name in FILES)  # what its fixture copies
     assert (code, counts) == (0, {"passed" if shipped else "skipped": 1}), text
     assert shipped or "requires the shipped logic file" in text

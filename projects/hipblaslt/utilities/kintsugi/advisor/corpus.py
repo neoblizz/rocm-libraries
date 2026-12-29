@@ -466,11 +466,11 @@ def match(spec, arch, root=None, *, device=None, compute_units=None):
 
 
 def dispatch_identity(problem_type):
-    """What library creation keys a problem type on, so files of one family can share kernels;
-    None without the generator.
+    """What library creation keys a problem type on, so files of one family can share kernels.
 
     TensileLite's own ``ProblemType`` fills its defaults and derives the index assignments;
-    two files whose problem types differ there build different libraries.
+    two files whose problem types differ there build different libraries. Without the
+    generator, the stored fields are compared as written.
     """
     try:
         with _GENERATOR_LOCK, contextlib.redirect_stdout(io.StringIO()):
@@ -482,88 +482,24 @@ def dispatch_identity(problem_type):
             built = ProblemType(state, False, raiseOnTypeMismatch=False)
         return repr(sorted((key, repr(value)) for key, value in built.state.items()))
     except ImportError:
-        return None
-
-
-# The stored fields that name the operand types, which a header may leave to ``DataType``.
-_OPERAND_FIELDS = ("DataTypeA", "DataTypeB", "MacDataTypeA", "MacDataTypeB")
-
-
-def _stored_types(problem_type):
-    """``[DataType, A, MAC A, B, MAC B]`` as TensileLite's normalizeLogicProblemType fills
-    them: a MAC type the header lacks is the operand's part of ``DataType``, a storage type
-    it lacks is the MAC type. A key that is there with no value stays without one."""
-
-    def part(value, side):
-        value = char(value)
-        return _MIXED.get(value, (value, value))[side]
-
-    found = [char(problem_type.get("DataType"))]
-    for side, letter in enumerate("AB"):
-        if f"MacDataType{letter}" in problem_type:
-            mac = char(problem_type[f"MacDataType{letter}"])
-        else:
-            mac = part(problem_type.get("DataType"), side)
-        if f"DataType{letter}" in problem_type:
-            found += [part(problem_type[f"DataType{letter}"], side), mac]
-        else:
-            found += [mac, mac]
-    return found
-
-
-def _switches(problem_type):
-    """``features`` without the operand types, which ``_stored_types`` reads."""
-    found = features(problem_type)
-    for name in ("a", "b", "math"):
-        del found[name]
-    return found
-
-
-def stored_alike(first, second):
-    """Whether two stored problem types are one family as far as the files say, for use
-    without the generator: the same operand and arithmetic types (filled in as the generator
-    fills them), the same ``features`` (an absent feature is off), and the same value of
-    every other field both headers state.
-
-    A field only one header states is not compared: a header written before the generator had
-    the field lacks it, and the generator fills in its default there. Without the generator
-    that default is not known here, so such a field cannot tell two files apart.
-    """
-    if _stored_types(first) != _stored_types(second) or _switches(first) != _switches(second):
-        return False
-    shared = (first.keys() & second.keys()) - {"DataType", *_OPERAND_FIELDS}
-    return all(first[name] == second[name] for name in shared)
+        return repr(sorted((key, repr(value)) for key, value in problem_type.items()))
 
 
 def problem_families(matches):
     """Families of exact matches, best first: one device directory and one dispatch identity.
-    Without the generator a file joins the first family all of whose files it is
-    ``stored_alike``, so no family holds two files that state a field differently.
 
     Their kernels serve the same GEMM, and library creation would put them in one library.
     """
-    families = []  # [(device, variant, dispatch identity), members]
+    families, seen = [], {}
     for item in matches:
         if not item.exact:
             continue
-        entry = item.entry
-        identity = dispatch_identity(entry.problem_type)
-        for (device, variant, known), members in families:
-            if (device, variant) != (entry.device, entry.variant):
-                continue
-            if identity is None:
-                same = all(
-                    stored_alike(member.entry.problem_type, entry.problem_type)
-                    for member in members
-                )
-            else:
-                same = identity == known
-            if same:
-                members.append(item)
-                break
-        else:
-            families.append(((entry.device, entry.variant, identity), [item]))
-    return [members for _, members in families]
+        key = (item.entry.device, item.entry.variant, dispatch_identity(item.entry.problem_type))
+        if key not in seen:
+            seen[key] = []
+            families.append(seen[key])
+        seen[key].append(item)
+    return families
 
 
 def problem_family(matches):
