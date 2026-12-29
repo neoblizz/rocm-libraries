@@ -1405,6 +1405,7 @@ class Coordinator:
         deadline, read = time.monotonic() + lease_s / 2, False
         while time.monotonic() < deadline or not read:
             time.sleep(min(1.0, lease_s / 10))
+            _poke(self.files.root, self.token)  # what the file holds now, not what is remembered
             try:
                 now = _document(self.files.coordinator)
             except (OSError, ShardError) as error:
@@ -2227,8 +2228,8 @@ class Coordinator:
                 }
                 if not _publish(journal, note):
                     raise _Refused("another publication of the attempt is recorded")
-            self._fence()  # copying takes time: one superseded meanwhile links nothing
             for part, target in parts:
+                self._fence()  # before each: a coordinator superseded meanwhile links nothing
                 try:
                     os.link(part, target)  # never in place of a file
                 except FileExistsError:
@@ -2252,12 +2253,12 @@ class Coordinator:
         except (FileNotFoundError, ShardError):
             return  # nothing of it was linked: the journal comes first
         files = noted.get("files") if isinstance(noted.get("files"), dict) else {}
-        self._fence()
         for name, sha256 in files.items():
             if Path(str(name)).is_absolute() or ".." in Path(str(name)).parts:
                 continue
             target = self.files.job / str(name)
             if target.is_file() and not target.is_symlink() and _hash(target) == sha256:
+                self._fence()  # before each: hashing takes time
                 target.unlink()
 
     def _expected(self, task, record):
