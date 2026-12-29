@@ -1729,7 +1729,8 @@ class Coordinator:
                     process.wait()
         if superseded is not None and reason is None:
             raise superseded
-        if built and self._resume and os.path.lexists(self.files.batch(self._batch + 1)):
+        ended = reason is None and superseded is None  # synthesis ended, however little it was
+        if ended and self._resume and os.path.lexists(self.files.batch(self._batch + 1)):
             raise ShardError(
                 f"{self.files.job} holds the plan of another build: it has a batch "
                 f"{self._batch + 1}, which this build did not plan"
@@ -1755,6 +1756,9 @@ class Coordinator:
         from ...schema import atomic_write
 
         try:
+            if record is not None and not self._state["mine"]:
+                # A resumed build that planned no library never took the stored job.
+                raise ShardError(f"{self.files.job} is not this build's to write a record for")
             if record is not None:
                 self._fence()
                 sealed = {"schema": SCHEMA, "sealed": self.token}
@@ -1806,16 +1810,23 @@ class Coordinator:
         deadline = time.monotonic() + self.plan["lease_s"]
         hosts = []
         for token in tokens:
-            found = {}
+            found, unread = {}, None
             while True:
-                with contextlib.suppress(OSError, ShardError):
-                    found = _document(self.files.host(token))
+                try:
+                    found, unread = _document(self.files.host(token)), None
+                except FileNotFoundError:
+                    found, unread = {}, None  # it left no heartbeat
+                except (OSError, ShardError) as error:
+                    unread = error  # not to be read now: no evidence either way
                 ended = found.get("state") not in (None, "working")
                 # A stopped coordinator's own host ended with it, and wrote nothing more.
                 gone = token in self._own and (self._host is None or token != self._host.token)
-                if ended or gone or time.monotonic() >= deadline:
+                if (unread is None and (ended or gone)) or time.monotonic() >= deadline:
                     break
                 time.sleep(self._poll_s)
+            if unread is not None and token in published:
+                # What its guard recorded by its end is not known: no job is sealed without.
+                raise ShardError(f"the last heartbeat of the host {token} cannot be read: {unread}")
             audit = found.get("audit") if isinstance(found.get("audit"), dict) else None
             hosts.append(
                 {
