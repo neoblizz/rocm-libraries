@@ -101,6 +101,10 @@ def test_laps_measure_time_cpu_and_children():
     recorder.close()
     assert [stage["stage"] for stage in recorder.record()["stages"]][-1] == "open"
     assert recorder.elapsed() >= found["total"]["wall_s"]
+    # After the last stage has ended no stage is open: a late fact is taken by none.
+    closed = recorder.record()["stages"]
+    recorder.note(libraries=9)
+    assert recorder.record()["stages"] == closed and closed[-2]["libraries"] == 4
 
 
 def test_launches_are_counted_wherever_the_interpreter_can_count_them():
@@ -219,6 +223,30 @@ def test_without_tensilelite_the_record_holds_the_cpus_it_can_read():
     found, machine, affinity = json.loads(done.stdout.splitlines()[-1])
     assert found == {"machine": machine, "affinity": affinity, "available": None}
     assert machine is None or machine >= 1
+
+
+def test_a_platform_without_an_affinity_mask_or_a_launcher_keeps_what_it_can_tell():
+    # As on a platform that has neither: no mask to count, and one launch path not there.
+    script = (
+        "import json, os, subprocess, sys\n"
+        "os.__dict__.pop('sched_getaffinity', None)\n"
+        "sys.modules['multiprocessing.popen_forkserver'] = None\n"
+        "from kintsugi.advisor.zeroshot import stages\n"
+        "recorder = stages.Stages('two')\n"
+        "for _ in range(2):\n"
+        "    subprocess.run([sys.executable, '-c', 'pass'], check=True)\n"
+        "recorder.close()\n"
+        "can_count = getattr(sys, 'monitoring', None) is not None\n"  # asked of that interpreter
+        "print(json.dumps([stages.cpus(), os.cpu_count(), recorder.record(), can_count]))\n"
+    )
+    done = subprocess.run(  # nosec B603: this interpreter, a fixed script
+        [sys.executable, "-c", script], capture_output=True, text=True, check=True
+    )
+    cpus, machine, record, can_count = json.loads(done.stdout.splitlines()[-1])
+    assert (cpus["affinity"], cpus["machine"]) == (None, machine)
+    assert record["cpus"]["affinity"] is None
+    # The launch paths that are there are still counted.
+    assert record["stages"][0]["processes_started"] == (2 if can_count else None)
 
 
 def test_without_the_resource_module_times_remain_and_the_rest_is_unknown():
