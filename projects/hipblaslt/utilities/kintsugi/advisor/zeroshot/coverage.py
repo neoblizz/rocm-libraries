@@ -474,7 +474,7 @@ def probe(arch, label, layout="NN"):
             problem_type=synthesis.oracle.problem_name,
             epilogue=synthesis.epilogue,
             notes=synthesis.notes,
-            seeding=seeding,
+            kernel_family=seeding,
             legal_matrix_instruction=legal_mi,
         )
         if mi_ok:
@@ -542,7 +542,9 @@ def _same_kernel(arch, label, layout, nn):
     if nn["status"] != "served":
         return None
     instruction = (
-        (nn.get("seeding") or {}).get("matrix_instruction") if nn["origami_scoreable"] else None
+        (nn.get("kernel_family") or {}).get("matrix_instruction")
+        if nn["origami_scoreable"]
+        else None
     )
     try:
         plain = oracle_module.Oracle(arch, oracle_module.problem_type(label, layout, False))
@@ -576,7 +578,7 @@ _RANK = {"error": 0, "inconclusive": 1, "gap": 2, "served": 3, "excluded": 4}
 def _row(label, verdicts):
     """A label's row: the details of one layout, per-layout verdicts and the most severe status.
 
-    The details say how the type is served (``origami_scoreable``, ``seeding``): those of the
+    The details say how the type is served (``origami_scoreable``, ``kernel_family``): those of the
     first served layout Origami scores, so that the row holds a matrix instruction whenever a
     served layout uses one, else of the first served layout, else NN's. NN is the first layout:
     a row keeps NN's unless NN is not served, or takes MAC kernels where another layout,
@@ -729,8 +731,8 @@ def _variants_of(arch, row, forms, unowned_mx=False, evidence=True):
         if pins:
             entry.setdefault("pins", {})[layout] = pins
 
-    seeding = row.get("seeding") or {}
-    instruction = seeding.get("matrix_instruction") if row.get("origami_scoreable") else None
+    family = row.get("kernel_family") or {}
+    instruction = family.get("matrix_instruction") if row.get("origami_scoreable") else None
     for layout, listed in forms.items():
         for form in listed:
             record(form, layout, *_variant(arch, row, form, layout, instruction))

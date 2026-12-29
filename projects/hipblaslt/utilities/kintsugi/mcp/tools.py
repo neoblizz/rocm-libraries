@@ -1753,7 +1753,7 @@ def _effective_request(selection, served):
         **({"mx_cases": selection.mx_cases} if selection.mx_cases else {}),
         "constraints": selection.stated,
         "layouts": "all served",
-        "certificate_targets": constants["targets"],
+        "limits": constants["limits"],
         "seed": constants["seed"],
         "always_on": selection.settings.as_dict() if selection.settings else {},
         "description": selection.request.text,
