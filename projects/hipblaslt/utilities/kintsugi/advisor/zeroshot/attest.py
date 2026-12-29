@@ -128,6 +128,10 @@ def denied_to_synthesis(path, root, job):
     refused ``path``. An allowed root inside a denied one wins, as it did while they ran."""
     from .guard import LibraryFree
 
+    if job.get("shards") is not None:
+        # Its libraries were built under the sessions of its shares, whose guards the job
+        # does not hold: what they were denied cannot be shown from it.
+        return False, "the job was merged from shares, whose session guards it does not hold"
     recorded = (job.get("library_free") or {}).get("session") or {}
     if recorded.get("status") != "guarded":
         return False, "the job records no session guard"
