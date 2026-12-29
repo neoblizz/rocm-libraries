@@ -165,7 +165,7 @@ DEVICE_READERS = {
     "reference_device": "const std::string& arch",
 }
 # Binding functions that take a loader record under the name solution.
-RECORD_AS_SOLUTION = {"rank_inputs": "nb::dict"}
+RECORD_AS_SOLUTION = {"rank_inputs": "const nb::dict& solution"}
 # Calls on the solution that another scan of this test follows (the execution policy's source).
 FOLLOWED_ELSEWHERE = ("normalize_execution_policy",)
 # Every other dict the binding names: none holds a solution. A new name must be placed.
@@ -190,10 +190,12 @@ def _definitions(source, name, takes=""):
         while depth and at < len(source):
             depth += {"(": 1, ")": -1}.get(source[at], 0)
             at += 1
-        rest = source[at:].lstrip()
-        if not rest.startswith("{") or takes not in source[match.end() : at]:
+        opened = re.match(
+            r"\s*(?:(?:const|noexcept|override|final)\s*)*(?:->[^{;()]+)?\{", source[at:]
+        )
+        if opened is None or takes not in source[match.end() : at]:
             continue  # a call, a declaration or an overload of other arguments
-        start, depth = len(source) - len(rest), 0
+        start, depth = at + opened.end() - 1, 0
         for end in range(start, len(source)):
             depth += {"{": 1, "}": -1}.get(source[end], 0)
             if depth == 0:
@@ -205,9 +207,9 @@ def _definitions(source, name, takes=""):
     return found
 
 
-def _function(source, name):
+def _function(source, name, takes="nb::dict"):
     """The bodies of the binding function ``name`` that takes a dict (every such overload)."""
-    return "\n".join(source[start:end] for start, end in _definitions(source, name, "nb::dict"))
+    return "\n".join(source[start:end] for start, end in _definitions(source, name, takes))
 
 
 def _without(binding, names):
@@ -232,6 +234,14 @@ def _placed(binding):
     )
     if unplaced:
         raise AssertionError(f"the binding names dicts this test does not place: {unplaced}")
+    for name, takes in RECORD_AS_SOLUTION.items():
+        body = _function(binding, name, takes)
+        others = sorted(set(re.findall(rf"\b{SOLUTION}\b", body)) - {"solution"})
+        if "make_runtime_config(solution)" not in body or others:
+            raise AssertionError(
+                f"{name} is listed as given a loader record called solution, but does not make "
+                f"it a runtime config or names another solution: {others}"
+            )
     rest = _without(binding, RECORD_AS_SOLUTION)
     loaded = set(re.findall(r"\bmake_runtime_config\(\s*(\w+)\s*\)", rest))
     wrong = sorted(name for name in loaded if not re.fullmatch(RECORD, name))
@@ -253,8 +263,8 @@ def _record_keys(binding):
         _definitions(binding, name, "const nb::dict& record")
     keys = set(re.findall(r'"(\w+)"', _function(binding, "make_runtime_config")))
     keys |= set(re.findall(_reads(RECORD), _without(binding, DEVICE_READERS)))
-    for name in RECORD_AS_SOLUTION:
-        keys |= set(re.findall(_reads(SOLUTION), _function(binding, name)))
+    for name, takes in RECORD_AS_SOLUTION.items():
+        keys |= set(re.findall(_reads("solution"), _function(binding, name, takes)))
     return keys
 
 
@@ -413,6 +423,12 @@ class _Conversion:
                     run(statement.body, inner)
                     run(statement.orelse, inner)
                     continue
+                if isinstance(statement, ast.AugAssign) and held(statement.target):
+                    if root(statement.target).id in aliases:
+                        raise AssertionError(
+                            f"{function.name} line {statement.lineno}: changes the solution it "
+                            "converts"
+                        )
                 if isinstance(statement, (ast.Assign, ast.AugAssign, ast.AnnAssign)):
                     given = statement.value
                     same = isinstance(given, ast.Name) and given.id in aliases
@@ -528,6 +544,21 @@ def _record_sources(conversion, loader):
     return sources, constant
 
 
+def _direct_fields(binding, replay, policy):
+    """The solution fields read directly, without the loader record: any access to a dict whose
+    name says solution in the binding, the hint helper's argument, and what
+    ``scoring.runtime_fields`` and the execution policy read."""
+    found = set(re.findall(r'field\(\s*\w*[sS]olution\w*\s*,\s*"(\w+)"', binding))
+    found |= set(re.findall(r'\w*[sS]olution\w*\[\s*"(\w+)"\s*\]', binding))
+    found |= set(re.findall(r'\w*[sS]olution\w*\.contains\(\s*"(\w+)"', binding))
+    found |= set(re.findall(r'hint\(\s*"(\w+)"', binding))
+    found |= set(re.findall(r'fields(?:\.get\(|\[)"(\w+)"', replay))
+    found |= set(re.findall(r'support\.get\("(\w+)"', replay))
+    found |= set(re.findall(r'state\.get\("(\w+)"', policy))
+    found |= set(re.findall(r'"(\w+)" (?:not )?in state', policy))
+    return found
+
+
 def _model_fields(binding, replay, policy, conversion, loader):
     """Every solution field the scorer binding, ``scoring.runtime_fields`` and the execution
     policy read, from their source text: every name the binding's solution functions quote, any
@@ -584,8 +615,13 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
 
     binding, replay, policy, conversion, loader = _sources()
     fields = _model_fields(binding, replay, policy, conversion, loader)
-    assert {"MacroTile0", "UseSubtileImpl", "LocalSplitU", "TileProcessingStrategy"} <= fields
-    assert "SupportStreamKPerTileExtraIters" in fields  # read through InternalSupportParams
+    # the direct reads stand on their own: the loader record adds to them and replaces none
+    direct = _direct_fields(binding, replay, policy)
+    assert {"MacroTile0", "UseSubtileImpl", "LocalSplitU", "TileProcessingStrategy"} <= direct
+    assert "SupportStreamKPerTileExtraIters" in direct  # read through InternalSupportParams
+    plain = genes.model_coverage(direct)
+    assert set(plain) == direct <= fields
+    assert plain["SupportStreamKPerTileExtraIters"]["role"] == "support"
     # the runtime ranks the record a library loader holds: each key the binding reads of it is
     # one the loader writes, and stands for the solution fields TensileLite makes it from
     keys = _record_keys(binding)
@@ -631,6 +667,24 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
                 binding
                 + "\nint rank_inputs(nb::handle item) {\n  auto solution = nb::cast<nb::dict>(item);"
                 + '\n  return field(solution, "NewHandleRead");\n}',
+                *rest,
+            ),
+        ),
+        (  # an overload of rank_inputs that takes a solution under another name
+            "depthU",
+            (
+                binding
+                + "\nint rank_inputs(const nb::dict& raw_solution) {"
+                + '\n  return field(raw_solution, "depthU");\n}',
+                *rest,
+            ),
+        ),
+        (  # a definition with a trailing return type
+            "NewTrailingRead",
+            (
+                "auto make_config(const nb::dict& solution) -> int {"
+                + '\n  return later(solution, "NewTrailingRead");\n}\n'
+                + binding,
                 *rest,
             ),
         ),
@@ -790,6 +844,18 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
                     conversion,
                     first,
                     "        d['PrefetchGlobalRead'] += int(d.get('NewField', 0))\n" + first,
+                ),
+                loader,
+            ),
+        ),
+        (
+            "changes the solution",
+            (binding, replay, policy)
+            + (
+                _grown(
+                    conversion,
+                    first,
+                    "        d |= {'PrefetchGlobalRead': d.get('NewField', 0)}\n" + first,
                 ),
                 loader,
             ),
