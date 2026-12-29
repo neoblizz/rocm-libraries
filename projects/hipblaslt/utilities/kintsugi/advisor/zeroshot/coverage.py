@@ -1631,12 +1631,27 @@ def _admitted(accepted):
     return admitted
 
 
-# Why what a row leaves out is listed as unverified when the row states neither that its
-# floor is verified nor why it is not: a row written before rows stated that verdict.
+# Why what a row leaves out is listed as unverified when the row states no verdict on its
+# floor as a job writes one: a row written before rows stated it, or one that holds
+# something else in the place of the verdict or of its reasons.
 UNJUDGED_FLOOR = (
-    "size domain: the row does not state that its floor is verified (floor_verified) nor "
-    "why it is not: what the floor leaves out is not established"
+    "size domain: the row states no verdict on its floor as a job writes one (floor_verified "
+    "true and no floor_failures, or floor_failures as a list of reasons): what the floor "
+    "leaves out is not established"
 )
+
+
+def _floor_reasons(lib):
+    """None for a row that states its floor verified exactly as ``driver._summary`` writes
+    it: ``floor_verified`` true and no ``floor_failures`` at all. Else why it is not: the
+    row's failures where they are a list of reasons that is not empty, or that the row
+    states no verdict."""
+    if lib.get("floor_verified") is True and "floor_failures" not in lib:
+        return None
+    failures = lib.get("floor_failures")
+    if type(failures) is list and failures and all(type(why) is str for why in failures):
+        return failures
+    return [UNJUDGED_FLOOR]
 
 
 def no_kernel(libraries, verified=True):
@@ -1644,26 +1659,29 @@ def no_kernel(libraries, verified=True):
     and no kernel serves: what its size domain leaves out, each with the predicate every
     kernel TensileLite derives for the library fails there and the generator's reason.
 
-    Only the libraries whose row states that the floor of the domain is verified are listed
-    (``floor_verified`` true, as ``driver._summary`` writes it, and no ``floor_failures``):
-    what they leave out is established. ``verified`` false lists every other library with
-    such sizes instead, each with its ``reasons``: the row's ``floor_failures`` (a kernel
-    derived below the floor, a published type the floor was not asked of, a record that does
-    not vouch for the floor), or that the row states no verdict. What such a domain leaves
-    out may have a kernel."""
-    return [
-        {
-            "type": lib.get("type"),
-            "layout": lib.get("layout"),
-            **({"mx": lib["mx"]} if lib.get("mx") else {}),
-            "sizes": lib["no_kernel"],
-            **({} if verified else {"reasons": lib.get("floor_failures") or [UNJUDGED_FLOOR]}),
-        }
-        for lib in libraries
-        if lib.get("outcome") == "accepted"
-        and lib.get("no_kernel")
-        and (lib.get("floor_verified") is True and not lib.get("floor_failures")) == verified
-    ]
+    Only the libraries whose row states that the floor of the domain is verified are listed,
+    in the one form ``driver._summary`` writes that (``_floor_reasons``): what they leave out
+    is established. ``verified`` false lists every other library with such sizes instead,
+    each with its ``reasons``: the row's ``floor_failures`` (a kernel derived below the
+    floor, a published type the floor was not asked of, a record that does not vouch for the
+    floor), or that the row states no verdict. What such a domain leaves out may have a
+    kernel."""
+    listed = []
+    for lib in libraries:
+        if lib.get("outcome") != "accepted" or not lib.get("no_kernel"):
+            continue
+        reasons = _floor_reasons(lib)
+        if (reasons is None) == verified:
+            listed.append(
+                {
+                    "type": lib.get("type"),
+                    "layout": lib.get("layout"),
+                    **({"mx": lib["mx"]} if lib.get("mx") else {}),
+                    "sizes": lib["no_kernel"],
+                    **({} if verified else {"reasons": reasons}),
+                }
+            )
+    return listed
 
 
 def report(

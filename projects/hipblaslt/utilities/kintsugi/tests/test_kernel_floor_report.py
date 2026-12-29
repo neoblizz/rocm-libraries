@@ -349,10 +349,11 @@ def test_a_row_states_whether_its_floor_is_verified():
 
 
 def test_only_a_row_that_states_its_floor_verified_is_listed_as_verified():
-    """The list of sizes without a kernel reads the verdict the row states and nothing in
-    its place. A row with such sizes that does not state it, as one written before rows
-    did, is listed apart whatever its certificate said, and the reason is that it states
-    none."""
+    """The list of sizes without a kernel reads the verdict the row states, in the one form
+    a job writes it, and nothing in its place. A row with such sizes that does not state
+    it (one written before rows did, or one that holds anything else where the verdict or
+    its reasons belong) is listed apart whatever its certificate said, and the reason is
+    that it states none."""
     held = driver._summary(_record("NN"))
     listed = {"type": LABEL, "layout": "NN", "sizes": LEFT_OUT}
     assert coverage.no_kernel([held]) == [listed]
@@ -369,6 +370,13 @@ def test_only_a_row_that_states_its_floor_verified_is_listed_as_verified():
         "a word": dict(held, floor_verified="true"),
         "false without a reason": dict(held, floor_verified=False),
         "false beside an empty list": dict(held, floor_verified=False, floor_failures=[]),
+        # True beside anything in the place of the failures that is no list of reasons.
+        "true beside a 0": dict(held, floor_failures=0),
+        "true beside an empty object": dict(held, floor_failures={}),
+        "true beside an empty list": dict(held, floor_failures=[]),
+        "true beside null": dict(held, floor_failures=None),
+        "true beside a word": dict(held, floor_failures=BREACH),
+        "true beside a list of no words": dict(held, floor_failures=[0]),
     }
     for name, summary in rows.items():
         assert coverage.no_kernel([summary]) == [], name
