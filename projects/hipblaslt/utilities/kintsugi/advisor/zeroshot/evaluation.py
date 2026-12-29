@@ -214,6 +214,32 @@ def _command(what, template, values, capture):
     return command
 
 
+def _one_experiment(commands):
+    """Why the two sides' commands of a case are not one experiment, or None.
+
+    The sides differ in the library each loads and in nothing else. For hipblaslt-bench the
+    library is named in the environment before the executable, so its arguments must be the
+    same words; another runner's two commands may differ in one word, its library binding.
+    """
+    from . import conditions as conditions_module
+
+    first, second = (commands[side].split() for side in SIDES)
+    if len(first) != len(second):
+        return "the two sides' commands differ in more than the library they load"
+    differing = [index for index, word in enumerate(first) if second[index] != word]
+    runner = next(
+        (i for i, word in enumerate(first) if os.path.basename(word) == conditions_module.RUNNER),
+        None,
+    )
+    extra = [i for i in differing if i >= runner] if runner is not None else differing[1:]
+    if extra:
+        return (
+            "the two sides differ in more than the library they load "
+            f"({first[extra[0]]} and {second[extra[0]]})"
+        )
+    return None
+
+
 def _challenge_parameters(root):
     manifest = root / challenge_module.DIRECTORY / "manifest.json"
     if not manifest.exists():
@@ -253,7 +279,7 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
     if unfrozen:
         raise EvaluationError(f"covered without a frozen library: {unfrozen}")
     init = settings["initialization"]["value"]
-    timing, cases, selected = [], {}, {}
+    timing, cases, selected, apart = [], {}, {}, []
     for size in drawn["sizes"]:
         pair = (size["type"], size["layout"])
         if pair not in covered:
@@ -263,13 +289,14 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
         shape = f"{size['m']}x{size['n']}x{size['k']}x{size.get('batch', 1)}"
         case = f"{pair[0]}:{pair[1]}:{shape}"
         common = {"case": case, "type": pair[0], "layout": pair[1], "sample": sample}
-        options = None
+        options, commands = None, {}
         for side in SIDES:
             # The sides share the template and every value but those of their own side.
             rendered, per_case = rendering.case(*pair, size, side)
             values = _values(*pair, size, side, **rendered)
             command = _command(f"the timing command of {case}", steps["timing"], values, capture)
             options = options or command
+            commands[side] = command
             timing.append(
                 {
                     "id": f"timing:{case}:{side}",
@@ -285,6 +312,9 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
             raise EvaluationError(
                 f"the timing command does not tell {other} from {case}: it must select each one"
             )
+        different = _one_experiment(commands)
+        if different and f"base cases: {pair[0]} {pair[1]}: {different}" not in apart:
+            apart.append(f"base cases: {pair[0]} {pair[1]}: {different}")
     empty = [f"{pair[0]} {pair[1]}" for pair in covered if not cases.get(pair)]
     if empty:
         raise EvaluationError(f"the challenge set has no fresh case for covered {empty}")
@@ -310,7 +340,7 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
     timing += exercised["timing"]
     if dataset is not None and "disclosure" not in dataset:
         dataset = dict(dataset, disclosure=_disclosure(dataset, root, published, timing))
-    unmet = exercised["gaps"] + ((dataset or {}).get("disclosure") or {}).get("gaps", [])
+    unmet = apart + exercised["gaps"] + ((dataset or {}).get("disclosure") or {}).get("gaps", [])
     if unmet:
         label = "diagnostic"
     return {
@@ -502,6 +532,9 @@ def _planned_conditions(
         )
         if differing:
             problems.append(f"the two sides state different requests ({', '.join(differing)})")
+        different = _one_experiment({side: commands[side][0] for side in SIDES})
+        if different and different not in problems:
+            problems.append(different)
         return requests[SIDES[0]], problems
 
     for row in catalog["libraries"]:

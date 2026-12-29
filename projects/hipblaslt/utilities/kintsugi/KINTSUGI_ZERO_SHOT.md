@@ -1556,9 +1556,10 @@ as much as round 0.
      `value<bool>` option is a switch; a scalar option stated again takes the later value and a
      list option (a leading dimension, a stride) holds both. After the `hipblaslt-bench` executable
      every word is read that way: an option by its exact name or one-letter spelling, its value as
-     the next word, and nothing else. A number is one the client's `sscanf` reads whole. The
-     words of another executable are a replacement runner's: only the client options among them
-     are read.
+     the next word, and nothing else. Every value is read by the type of its option, and a number
+     is one the client's `sscanf` reads whole. The words of another executable are a replacement
+     runner's: only the client options among them are read, and its own options are left to it,
+     in the arguments of a condition too.
      - An option is stated once. The one exception is the replacement the parser makes: the
        timing command states a scalar option (alpha 1, beta 0) and the arguments of a condition,
        placed after it, state it again, once. Only an option of that condition may be replaced.
@@ -1567,11 +1568,16 @@ as much as round 0.
        the methodology check refuses arguments that restate one.
      - Alpha and beta are recorded as the client converts them for the library's compute type
        (single, double or half precision, or a 32-bit integer), so a value that becomes 1 or 0
-       there is not a condition.
+       there is not a condition, and one that is not finite there is a problem. The imaginary
+       parts count for a complex problem alone: the client drops them for a real one, so a
+       nonzero one stated there is a problem.
+     - A bias stride above M is a problem for a bias that follows D: the client refuses it.
      - Scaling is read for each operand: a condition on A and B needs both.
      - A bias that follows A or B is a problem whatever states it: the client then needs its
        gradient mode and a bias stride, which this check does not read.
-     - Each side's command is checked, and the two must state one request.
+     - Each side's command is checked. The two must state one request and be one command but
+       for the library each loads: for `hipblaslt-bench` they differ only in the environment
+       before the executable, for another runner in one word. Base cases are held to the same.
      - A base timing case must issue the library's base request: the client's default request (beta
        0, alpha 1, C apart from D, no bias or activation, packed) at the case's batch, with the
        batch layout the header makes mandatory.

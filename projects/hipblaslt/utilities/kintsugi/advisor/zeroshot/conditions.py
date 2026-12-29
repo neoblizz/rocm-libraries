@@ -116,6 +116,17 @@ NUMBERS = {
     float: re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"),
     int: re.compile(r"[+-]?\d+"),
 }
+# The value types of the client's options (program_options.hpp, set_val) that are numbers,
+# by the syntax of each; a string or a character is any word.
+VALUE_SYNTAX = {
+    "float": NUMBERS[float],
+    "double": NUMBERS[float],
+    "int": NUMBERS[int],
+    "int32_t": NUMBERS[int],
+    "int64_t": NUMBERS[int],
+    "uint32_t": re.compile(r"\+?\d+"),
+    "size_t": re.compile(r"\+?\d+"),
+}
 # The OTHER_OPTIONS class a condition's arguments may also state.
 CONDITION_VALUES = "a value of a planned condition that the dispatch does not read"
 # Client options that state no condition, by what they do state.
@@ -363,10 +374,10 @@ def _literal(raw):
 
 @functools.lru_cache(maxsize=None)
 def bench_options():
-    """``{option: {line, flag, list, short, default, help}}``: every entry of every option
-    group of the benchmark client. ``flag``: it takes no value. ``list``: it holds every
-    value it is given. ``short``: its one-letter spelling, if any. ``default``: its literal
-    default, if any."""
+    """``{option: {line, flag, list, type, short, default, help}}``: every entry of every
+    option group of the benchmark client. ``flag``: it takes no value. ``list``: it holds
+    every value it is given. ``type``: the C++ type of its value, if it has one. ``short``:
+    its one-letter spelling, if any. ``default``: its literal default, if any."""
     text, code = _text("bench"), _code("bench")
     out = {}
     for group in re.finditer(r"\badd_options\(\)", code):
@@ -393,6 +404,7 @@ def bench_options():
                 "flag": bool(re.search(r"\bbool_switch\b|\bvalue\s*<\s*bool\s*>", bare))
                 or not re.search(r"\bvalue(Vec)?\s*<", bare),
                 "list": bool(re.search(r"\bvalueVec\s*<", bare)),
+                "type": (re.search(r"\bvalue(?:Vec)?\s*<\s*([\w:]+)\s*>", bare) or [None, None])[1],
                 "short": name.group(2),
                 "default": default,
                 "help": "".join(re.findall(r'"((?:\\.|[^"\\])*)"', entry)[1:]),
@@ -660,7 +672,8 @@ def _occurrences(command, arguments=None):
                 problems.append(
                     f"--{name} abbreviates --{abbreviated[0]}: state the option in full"
                 )
-            elif strict or (inside and token.startswith("--")):
+            elif strict:
+                # A replacement runner has options of its own: only the client's are read.
                 problems.append(f"{token} is not an option of the client")
             continue
         if joined and strict:
@@ -675,6 +688,11 @@ def _occurrences(command, arguments=None):
             index += 1
         else:
             problems.append(f"--{name} has no value")
+            continue
+        syntax = VALUE_SYNTAX.get(option["type"])
+        if syntax and not syntax.fullmatch(str(value)):
+            # The client refuses the word, or reads a leading part of it: not a statement.
+            problems.append(f"--{name} {value} is not a value of the option")
             continue
         found.setdefault(name, []).append((inside, value))
     return found, problems
@@ -740,6 +758,21 @@ def stated(command, arguments=None, replaceable=()):
 # TensileLite's type character -> the conversion. A complex problem keeps both parts.
 SCALARS = {"S": "float32", "C": "float32", "D": "float64", "Z": "float64", "H": "float16"}
 INTEGER_SCALARS = {"I": 2**31}  # int32_t: the fraction is dropped
+# The options that hold the parts of alpha and beta, with the client's defaults.
+SCALAR_PARTS = {"alpha": 1.0, "alphai": 0.0, "beta": 0.0, "betai": 0.0}
+
+
+def _complex(header):
+    """Whether the client hands the library complex scalars: for a complex A type
+    (set_alpha_type); the imaginary part of alpha and beta is read for those alone."""
+    char = _type_names()[1]
+    for key in ("DataType", "ComputeDataType"):
+        try:
+            if char(header[key]) in ("C", "Z"):
+                return True
+        except Exception:  # noqa: BLE001 - no such type in the header
+            continue
+    return False
 
 
 def client_scalar(value, header):
@@ -751,8 +784,8 @@ def client_scalar(value, header):
 
     if header is None:
         return value, None
-    if math.isnan(value):
-        return 0.0, None  # get_alpha and get_beta hand over 0 for a NaN
+    if not math.isfinite(value):
+        return 0.0, f"{value} is not a finite scalar"
     try:
         char = _type_names()[1](header["ComputeDataType"])
     except Exception:  # noqa: BLE001 - no compute type, or one the generator does not know
@@ -762,7 +795,11 @@ def client_scalar(value, header):
             return value, f"{value} does not fit the client's integer scalar"
         return float(int(value)), None
     if char in SCALARS:
-        return float(getattr(numpy, SCALARS[char])(value)), None
+        with numpy.errstate(over="ignore"):
+            converted = float(getattr(numpy, SCALARS[char])(value))
+        if not math.isfinite(converted):
+            return value, f"{value} is not finite in the client's {SCALARS[char]} scalar"
+        return converted, None
     with numpy.errstate(over="ignore"):
         kept = {float(getattr(numpy, kind)(value)) for kind in set(SCALARS.values())}
     if kept == {value} and value == int(value) and abs(value) < min(INTEGER_SCALARS.values()):
@@ -822,9 +859,20 @@ def request_of(command, size, layout, header=None, arguments=None, replaceable=(
             problems.append(problem)
         return converted
 
-    alpha, imaginary = scalar("alpha", 1.0), scalar("alphai", 0.0)
+    # Every part is read, whether or not it counts.
+    parts = {name: scalar(name, default) for name, default in SCALAR_PARTS.items()}
+    if header is not None and not _complex(header):
+        # convert_alpha_beta of the client keeps the real part alone for a real problem
+        for name in ("alphai", "betai"):
+            if parts[name]:
+                problems.append(
+                    f"--{name} {found[name]}: the client drops the imaginary part for a real "
+                    "problem"
+                )
+            parts[name] = 0.0
+    alpha, imaginary = parts["alpha"], parts["alphai"]
     request = {
-        "beta": scalar("beta", 0.0) or scalar("betai", 0.0),
+        "beta": parts["beta"] or parts["betai"],
         "alpha": f"{alpha}+{imaginary}i" if imaginary else alpha,
         "c_equals_d": value("c_equal_d", bool, False),
         "bias": value("bias_vector", bool, False),
@@ -832,8 +880,6 @@ def request_of(command, size, layout, header=None, arguments=None, replaceable=(
         "batch": value("batch_count", int, 1),
         "workspace_bytes": value("workspace", int) if "workspace" in found else None,
     }
-    if (request["workspace_bytes"] or 0) < 0:
-        problems.append(f"--workspace {found['workspace']}: the client reads an unsigned size")
     device = value("device_scalar_alpha", bool, False)
     vector = value("scaleAlpha_vector", bool, False)
     if device and vector:
@@ -862,6 +908,13 @@ def request_of(command, size, layout, header=None, arguments=None, replaceable=(
         problems.append(f"the client does not forward --activation_type {name} to the epilogue")
     mode = value("batch_mode", int, 0)
     request["batch_layout"] = _codes("batch_mode").get(mode, f"mode {mode}")
+    stride = value("bias_stride", int, 0)
+    if request["bias_source"] == "d" and mode == 0 and stride > size["m"]:
+        # clients/bench/src/client.cpp refuses it, with or without a bias vector
+        problems.append(
+            f"--bias_stride {stride} is above M ({size['m']}): the client refuses it for a "
+            "bias that follows D"
+        )
     keep = value("any_stride", bool, False)
     for operand, (rows, columns) in stored(size, layout).items():
         lead = max(value(f"ld{operand}", int, 0), rows)
@@ -947,13 +1000,14 @@ def header_refuses(request, header):
             says("StridedBatched", True),
         )
     wanted = str(header.get("UseScaleAB") or "").lower()
-    for kind in sorted({request["scale_a"], request["scale_b"]} - {"none", wanted}):
+    # None: a code that is no scaling format, which request_of has named
+    for kind in sorted({request["scale_a"], request["scale_b"]} - {"none", wanted, None}):
         return (
             f"the header has UseScaleAB {header.get('UseScaleAB') or ''!r}: UseScaleAB refuses "
             f"{kind} scaling",
             says("UseScaleAB", ""),
         )
-    if {request["scale_c"], request["scale_d"]} != {"none"} and not header.get("UseScaleCD"):
+    if {request["scale_c"], request["scale_d"]} - {"none", None} and not header.get("UseScaleCD"):
         return "the header has UseScaleCD false: UseScaleCD refuses C/D scaling", says(
             "UseScaleCD", False
         )

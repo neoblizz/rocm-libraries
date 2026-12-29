@@ -278,6 +278,9 @@ def test_what_kintsugi_knows_of_the_bench_is_what_its_sources_say():
         assert options[name] is True, option  # it takes a value
         assert bench.options[f"--{name}"] == placeholder  # an alias carries the same thing
     assert all(options[flag[2:]] is False for flag in bench.switches)
+    for earlier, option in bench.legacy.items():  # the bench rewrites it before it parses
+        assert f'strcmp(argv[i], "{earlier}")' in CLIENT and f'b_c[] = "{option}"' in CLIENT
+        assert option in bench.options and earlier[2:] not in options
     for name in ("iters", "cold_iters", "rotating"):  # signed 32-bit counts
         assert re.search(rf'\("{name}(,\w)?",\s*value<int32_t>', CLIENT), name
     assert all(high == 2**31 - 1 for _, high in bench.limits.values())
@@ -677,6 +680,16 @@ def test_the_capture_decides_the_options_a_command_may_emit():
     methodology.check(added["document"])  # nothing to check it against
     with pytest.raises(methodology.EvaluationError, match="flags absent .*'--unexpected'"):
         methodology.check(added["document"], BENCH_HELP)
+    # The earlier spelling of the batch count is the option the bench rewrites it to.
+    earlier = methodology.resolve(
+        methodology.select(overrides=_timing("--batch_count {batch}", "--batch {batch}"))
+    )
+    assert methodology.check(earlier["document"], BENCH_HELP)[2] == validated
+    wrong = methodology.resolve(
+        methodology.select(overrides=_timing("--batch_count {batch}", "--batch {m}"))
+    )
+    with pytest.raises(methodology.EvaluationError, match="--batch_count takes {batch}"):
+        methodology.check(wrong["document"])
     # A negative number is a value, with an exponent in either case and with its sign.
     for number in ("-1", "-.5", "-1e-3", "-1E+2"):
         signed = methodology.resolve(

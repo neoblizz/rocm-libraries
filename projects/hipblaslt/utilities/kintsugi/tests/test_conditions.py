@@ -4,6 +4,7 @@
 """The catalog of run-time conditions: derived from the runtime, the client and a library's
 header, pinned to those sources, and checked against the request a command states."""
 
+import json
 import re
 from pathlib import Path
 
@@ -307,7 +308,14 @@ def test_stated_options_are_read_with_the_clients_own_layout_rule():
         ("bench --beta bad --beta 1", "--beta bad is not a value of the option"),
         ("bench --alpha 1_000", "--alpha 1_000 is not a value of the option"),
         ("bench --batch_count 0x10", "--batch_count 0x10 is not a value of the option"),
-        ("bench --workspace -5", "--workspace -5: the client reads an unsigned size"),
+        ("bench --workspace -5", "--workspace -5 is not a value of the option"),
+        # every value is read, of a part that does not count and of an option beside a condition
+        ("bench --beta 1 --betai bad --c_equal_d", "--betai bad is not a value of the option"),
+        (
+            "bench --activation_type relu --activation_arg1 bad",
+            "--activation_arg1 bad is not a value of the option",
+        ),
+        ("bench --iters 1.5", "--iters 1.5 is not a value of the option"),
         ("bench --bet 1", "--bet abbreviates --beta: state the option in full"),
         ("bench --beta", "--beta has no value"),
         ("bench --beta one", "--beta one is not a value of the option"),
@@ -532,6 +540,10 @@ def test_scaling_is_read_for_each_operand():
     assert "UseScaleAB refuses vector scaling" in " ".join(
         _check("scale_ab_scalar", "--scaleA 1 --scaleB 2", header=scalar)
     )
+    # a code that is no scaling format is named, and the rest is still checked
+    invalid = _check("scale_ab_scalar", "--scaleA 99 --scaleB 2", header=scalar)
+    assert invalid[0] == "--scaleA 99 is not scalar or vector scaling"
+    assert "UseScaleAB refuses vector scaling" in " ".join(invalid)
 
 
 def test_alpha_and_beta_are_what_the_client_converts_them_to():
@@ -566,6 +578,64 @@ def test_alpha_and_beta_are_what_the_client_converts_them_to():
     ]
     # without a library the scalars are as stated
     assert conditions.request_of("bench --beta 1e-60", SIZE, "NN")[0]["beta"] == 1e-60
+    # a finite value the scalar type cannot hold is no request, and is not recorded as one
+    for command, words in (
+        ("bench --alpha 1e40", "1e+40 is not finite in the client's float32 scalar"),
+        ("bench --beta 1e60", "1e+60 is not finite in the client's float32 scalar"),
+        ("bench --beta 1e400", "inf is not a finite scalar"),
+    ):
+        request, problems = read(command)
+        assert problems == [words], command
+        json.dumps(request, allow_nan=False)
+    assert read("bench --alpha 1e40", double) == (dict(read("bench", double)[0], alpha=1e40), [])
+
+
+def test_the_imaginary_part_counts_for_a_complex_problem_alone():
+    char = conditions._type_names()[1]
+    codes = {char(code): code for code in range(8)}
+
+    def read(command, header=fakes.HEADER):
+        return conditions.request_of(command, SIZE, "NN", header)
+
+    dropped = "the client drops the imaginary part for a real problem"
+    request, problems = read("bench --alpha 1 --alphai 2")
+    assert request["alpha"] == 1.0 and problems == [f"--alphai 2: {dropped}"]
+    request, problems = read("bench --beta 0 --betai 2")
+    assert request["beta"] == 0.0 and problems == [f"--betai 2: {dropped}"]
+    # so an imaginary part alone states neither condition
+    assert _check("alpha_host_scalar", "--alpha 1 --alphai 2") == [
+        f"--alphai 2: {dropped}",
+        "alpha is 1.0: it must be not 1",
+    ]
+    assert _check("beta", "--beta 0 --betai 2 --c_equal_d") == [
+        f"--betai 2: {dropped}",
+        "beta is 0.0: it must be nonzero",
+    ]
+    assert read("bench --alpha 2 --alphai 0 --betai 0")[1] == []  # stated as zero: nothing dropped
+    # a complex problem is handed both parts
+    both = dict(fakes.HEADER, DataType=codes["C"], ComputeDataType=codes["C"])
+    request, problems = read("bench --alpha 1 --alphai 2 --betai 2", both)
+    assert request["alpha"] == "1.0+2.0i" and request["beta"] == 2.0 and not problems
+
+
+def test_a_bias_stride_the_client_refuses_is_a_problem():
+    stated = "--bias_vector --bias_type f32_r --bias_stride"
+    assert _check("bias_f32_r", f"{stated} {SIZE['m']}") == []
+    assert _check("bias_f32_r", f"{stated} 999999") == [
+        "--bias_stride 999999 is above M (10): the client refuses it for a bias that follows D"
+    ]
+    assert "Bias stride should be >= M when bias source is D" in REAL_TEXT("bench")
+
+
+def test_an_option_of_a_replacement_runner_is_its_own():
+    # the client's options are read among the words of another executable; the rest are its
+    # own, in a condition's arguments too
+    assert _check("beta", "--beta 1 --c_equal_d --custom", command="mybench run {c}") == []
+    assert _check("beta", "--beta 1 --c_equal_d --custom 5", command="mybench run {c}") == []
+    # the client itself has no such option
+    assert _check("beta", "--beta 1 --c_equal_d --custom", command=BENCH) == [
+        "--custom is not an option of the client"
+    ]
 
 
 @pytest.mark.parametrize("source", "AB")

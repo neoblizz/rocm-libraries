@@ -655,8 +655,10 @@ The command keeps its own alpha 1 and beta 0. The bench gives a scalar option st
 its later value, so a condition placed last may restate an option of its own, once. Nothing
 else is stated twice, and a condition states no option of the case or of a setting (sizes,
 transposes, types, iterations, initialization): the plan would then record another
-experiment than the bench runs. Both sides of a case must state one request, and alpha and
-beta are recorded as the bench converts them for the library's compute type.
+experiment than the bench runs. Every value is read by the type of its option. The two
+sides of a case must be one command but for the library each loads, and alpha and beta are
+recorded as the bench converts them for the library's compute type (an imaginary part counts
+for a complex problem alone).
 
 The default leaves unstated what no document gives as a value to time. The guides show
 examples of options (alpha 1.5 and beta 0.5 in the general-batched guide, a 32 GiB workspace

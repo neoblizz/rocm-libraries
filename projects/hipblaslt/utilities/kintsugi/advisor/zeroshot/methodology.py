@@ -550,6 +550,12 @@ class Runner:
     limits: dict  # placeholder -> (lowest, highest) count the executable holds
     types: dict  # storage or compute -> TensileLite type -> the executable's names of it
     unset: dict  # variable that must be cleared -> what it changes when set
+    legacy: dict  # an earlier spelling the executable still reads -> the option it means
+
+    def spelled(self, words):
+        """``words`` with each earlier spelling replaced by the option it means, as the
+        executable rewrites its arguments before it reads them."""
+        return [self.legacy.get(word, word) for word in words]
 
     @property
     def arity(self):
@@ -632,6 +638,7 @@ BENCH = Runner(
         "HIPBLASLT_TUNING_FILE": "with it the bench flushes the instruction cache without "
         "its flag"
     },
+    legacy={"--batch": "--batch_count"},  # fix_batch of clients/bench/src/client.cpp
 )
 RUNNERS = {"hipblaslt-bench": BENCH}
 
@@ -709,6 +716,7 @@ def _inspect(words, capture):
     except EvaluationError as error:
         return [], [str(error)], []
     runner = _runner(executable)
+    arguments = runner.spelled(arguments) if runner else arguments
     # Another executable's help may use another layout: only a known one's arity is read.
     arity = {**capture.arity, **runner.arity} if runner else {}
     options, problems = _options(arguments, arity, strict=runner is not None)
@@ -845,7 +853,9 @@ def check(document, help_text=None):
         if step.per_case:
             runner = _runner(executable)  # of the command a condition's arguments join
         if _runner(executable):
-            found += _meaning(_runner(executable), words, unset, assigned, valid)
+            found += _meaning(
+                _runner(executable), _runner(executable).spelled(words), unset, assigned, valid
+            )
         words, odd = _emitted(words, valid)
         emitted[name], wrong, missing = _inspect(words, capture)
         absent.update(missing)
@@ -868,6 +878,7 @@ def check(document, help_text=None):
         if unknown or "condition" in used:
             problems.append(f"condition {name}: unknown placeholders {sorted(unknown)}")
         arity = {**capture.arity, **runner.arity} if runner else {}
+        words = runner.spelled(words) if runner else words
         # Whether the capture lists an option is checked on the commands a plan renders: a
         # condition no library admits emits nothing.
         _, wrong = _options(words, arity, strict=runner is not None)

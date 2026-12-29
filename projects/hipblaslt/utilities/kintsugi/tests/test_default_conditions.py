@@ -473,6 +473,53 @@ CHANGED = [
         "c_equals_d",
         "--unexpected is not an option of the client",
     ),
+    # a value that is no number, of a part that does not count or beside the condition
+    (
+        {"conditions": {"beta": {"arguments": "--beta 1 --betai bad --c_equal_d"}}},
+        "beta",
+        "--betai bad is not a value of the option",
+    ),
+    (
+        {
+            "conditions": {
+                "activation": {"arguments": "--activation_type {activation} --activation_arg1 bad"}
+            }
+        },
+        "activation_gelu",
+        "--activation_arg1 bad is not a value of the option",
+    ),
+    # a bias stride the client refuses
+    (
+        {
+            "conditions": {
+                "bias": {"arguments": "--bias_vector --bias_type {bias_type} --bias_stride 999999"}
+            }
+        },
+        "bias_f32_r",
+        "--bias_stride 999999 is above M",
+    ),
+    # an imaginary part, which the client drops for a real problem
+    (
+        {"conditions": {"alpha_host_scalar": {"arguments": "--alpha 1 --alphai 2"}}},
+        "alpha_host_scalar",
+        "--alphai 2: the client drops the imaginary part for a real problem",
+    ),
+    (
+        {"conditions": {"beta": {"arguments": "--beta 0 --betai 2 --c_equal_d"}}},
+        "beta",
+        "--betai 2: the client drops the imaginary part for a real problem",
+    ),
+    # a finite value the client's scalar type cannot hold: named, and the plan is written
+    (
+        {"conditions": {"alpha_host_scalar": {"arguments": "--alpha 1e40"}}},
+        "alpha_host_scalar",
+        "1e+40 is not finite in the client's float32 scalar",
+    ),
+    (
+        {"conditions": {"beta": {"arguments": "--beta 1e60 --c_equal_d"}}},
+        "beta",
+        "1e+60 is not finite in the client's float32 scalar",
+    ),
     # a number the client reads another value of
     (
         {"conditions": {"alpha_host_scalar": {"arguments": "--alpha 1_000"}}},
@@ -544,8 +591,66 @@ def test_both_sides_of_a_case_must_state_one_request(tmp_path, monkeypatch):
     assert plan["diagnostic_reasons"] == [
         "methodology: beta: baseline side: beta is 0.0: it must be nonzero",
         "methodology: beta: the two sides state different requests (beta)",
+        f"methodology: beta: {APART} (1 and 0)",
     ]
     assert _rows_of(document, "NN")["beta"]["cases"] == 0
+
+
+APART = "the two sides differ in more than the library they load"
+SIDE_DIRS = {"library_dirs": {"value": {"zero-shot": "1", "baseline": "0"}}}
+
+
+def test_the_sides_of_a_case_run_one_command_but_for_the_library(tmp_path, monkeypatch):
+    # a value the dispatch does not read differs between the sides: no request field shows it
+    arguments = "--activation_type {activation} --activation_arg1 {library_dir}"
+    call = {
+        "settings": SIDE_DIRS,
+        "conditions": {**STATED["conditions"], "activation": {"arguments": arguments}},
+    }
+    _, _, _, plan, document = _planned(tmp_path / "value", monkeypatch, methodology_overrides=call)
+    names = ("activation_gelu", "activation_relu", "activation_silu", "activation_clamp")
+    assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == [
+        f"methodology: {name}: {APART} (1 and 0)" for name in names
+    ]
+    assert not {name for name in _arguments(document) if name.startswith("activation")}
+    # an option of the timing command differs: every case of the plan, its base cases too
+    command = TIMING.replace(" {condition}", " --device {library_dir} {condition}")
+    call = {**STATED, "settings": SIDE_DIRS, "steps": {"timing": {"command": command}}}
+    _, _, _, plan, document = _planned(tmp_path / "device", monkeypatch, methodology_overrides=call)
+    assert plan["label"] == "diagnostic"
+    assert plan["diagnostic_reasons"][: len(fakes.LAYOUTS)] == [
+        f"base cases: {LABEL} {layout}: {APART} (1 and 0)" for layout in fakes.LAYOUTS
+    ]
+    assert not [e for e in document["steps"]["timing"] if e.get("condition")]
+    one = evaluation._one_experiment
+    sides = dict(
+        zip(methodology.SIDES, ("env L=a hipblaslt-bench -m 1", "env L=b hipblaslt-bench -m 1"))
+    )
+    assert one(sides) is None  # the environment before the executable names the library
+    sides = dict(zip(methodology.SIDES, ("mybench --lib a -m 1", "mybench --lib b -m 1")))
+    assert one(sides) is None  # another runner binds it in one word
+    sides = dict(zip(methodology.SIDES, ("mybench --lib a --dev a", "mybench --lib b --dev b")))
+    assert one(sides) == f"{APART} (a and b)"
+    sides = dict(zip(methodology.SIDES, ("mybench --lib a", "mybench --lib b --fast")))
+    assert one(sides) == "the two sides' commands differ in more than the library they load"
+
+
+def test_the_earlier_spelling_of_the_batch_count_is_read(tmp_path, monkeypatch):
+    readme = DOCUMENTS["clients/bench/README.md"]
+    if readme is None:
+        pytest.skip("the bench sources are not checked out")
+    assert "\n--batch " not in readme  # the help lists the option it is rewritten to
+    command = TIMING.replace("--batch_count {batch}", "--batch {batch}")
+    call = {**STATED, "steps": {"timing": {"command": command}}}
+    _, _, _, plan, document = _planned(
+        tmp_path, monkeypatch, methodology_overrides=call, bench_help=readme
+    )
+    assert plan["label"] == "promotion" and plan["flags_validated"] is True
+    timing = document["steps"]["timing"]
+    assert all(" --batch " in entry["options"] for entry in timing)
+    strided = next(e for e in timing if e.get("condition") == "padded_batch_strides")
+    assert evaluation._case_fields(strided)[2]["batch"] > 1
+    assert 'strcmp(argv[i], "--batch")' in CLIENT and '"--batch_count"' in CLIENT
 
 
 def test_a_condition_the_command_cancels_in_part_is_named(tmp_path, monkeypatch):
