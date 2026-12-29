@@ -7,6 +7,7 @@ workers; ``test_budget_synthesis`` compares real libraries."""
 
 import contextlib
 import functools
+import hashlib
 import json
 import multiprocessing
 import os
@@ -21,16 +22,21 @@ from pathlib import Path
 import pytest
 from kintsugi.advisor.zeroshot import budget as budget_module
 from kintsugi.advisor.zeroshot import coverage, driver, oracle
+from kintsugi.advisor.zeroshot import stages as stages_module
 from kintsugi.mcp import server as server_module
 
 from . import zeroshot_fakes as fakes
+from .parallel_harness import stage_facts
 
 ARCH = "gfx1201"
 WAIT = 60  # seconds a test waits for a thread or an event before it fails
 GUARDED = {"status": "guarded", "violations": 0}
 LIMITED = dict.fromkeys(budget_module.THREAD_VARIABLES, "1")
 DIES = "BUDGET_TEST_DIES"  # "type/layout" of the library whose stub worker dies
-needs_proc = pytest.mark.skipif(not Path("/proc/self/task").exists(), reason="needs /proc")
+TOGETHER = "BUDGET_TEST_TOGETHER"  # stub workers that must be running at once before one ends
+# A worker's environment as it was started with, and the threads of a process.
+needs_environ = pytest.mark.skipif(not Path("/proc/self/environ").exists(), reason="needs /proc")
+needs_tasks = pytest.mark.skipif(not Path("/proc/self/task").exists(), reason="needs /proc")
 
 
 @pytest.fixture
@@ -40,7 +46,8 @@ def machine(monkeypatch):
     monkeypatch.setattr(budget_module, "_available", lambda: 8)
     monkeypatch.setattr(budget_module, "_memory_mb", lambda environ: 1 << 20)
     monkeypatch.setattr(budget_module, "_files", lambda: None)
-    for name in (budget_module.LIMIT_VARIABLE, budget_module.WORKER_MEMORY_VARIABLE, DIES):
+    settings = (budget_module.LIMIT_VARIABLE, budget_module.WORKER_MEMORY_VARIABLE)
+    for name in (*settings, DIES, TOGETHER):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.delenv("SLURM_JOB_ID", raising=False)
 
@@ -143,6 +150,7 @@ def test_a_container_memory_limit_caps_the_budget(monkeypatch, tmp_path):
         parallel._cgroupMemoryLimit, root=str(tmp_path / "root"), selfCgroup=str(tmp_path / "self")
     )
     monkeypatch.setattr(parallel, "_cgroupMemoryLimit", reader)
+    assert parallel._cgroupMemoryLimit() == 1 << 30  # the parent's limit, to the byte
     assert budget_module._cgroup_memory_mb() == 1024
     monkeypatch.setattr(budget_module, "_available", lambda: 24)
     monkeypatch.setattr(budget_module, "_files", lambda: None)
@@ -436,7 +444,7 @@ class Inline:
 @pytest.mark.parametrize("pool", [Inline(), Inline], ids=["one executor", "one per call"])
 def test_a_synchronous_pool_does_not_recurse(machine, pool):
     """Each call starts from the budget's loop, not from the previous call's callback."""
-    shared, count = budget_module.Budget(2), 1500
+    shared, count = budget_module.Budget(2), 3000
     with shared.gate(pool) as gate:
         futures = [gate.submit(int, index) for index in range(count)]
         assert [future.result(WAIT) for future in futures] == list(range(count))
@@ -504,13 +512,22 @@ def _pool(shared, workers=1):
     )
 
 
-def _environment():
-    """A worker's thread variables as it was started with, and as it runs."""
+def _started():
+    """A worker's thread variables as it was started with."""
     names = [name.encode() for name in budget_module.THREAD_VARIABLES]
     pairs = (item.partition(b"=") for item in Path("/proc/self/environ").read_bytes().split(b"\0"))
-    started = {name.decode(): value.decode() for name, _, value in pairs if name in names}
+    return {name.decode(): value.decode() for name, _, value in pairs if name in names}
+
+
+def _running():
+    """A worker's thread variables as it runs, and whether it has the build-check slots."""
     running = {name: os.environ.get(name) for name in budget_module.THREAD_VARIABLES}
-    return started, running, budget_module._WORKER["build_checks"] is not None
+    return running, budget_module._WORKER["build_checks"] is not None
+
+
+def _environment():
+    """A worker's thread variables as it was started with, and as it runs."""
+    return (_started(), *_running())
 
 
 def _solve():
@@ -527,8 +544,10 @@ def _solve():
     return before, len(os.listdir("/proc/self/task")), found
 
 
-def _check(directory, count, hold):
-    """One build check's (start, end), entered once ``count`` workers are waiting for it."""
+def _check(directory, count, hold, together=1):
+    """One build check's (start, end), entered once ``count`` workers are waiting for it and
+    left ``hold`` seconds after ``together`` checks are inside at once (half of ``WAIT`` at
+    most, so that checks made to take turns still end and are seen not to overlap)."""
     directory = Path(directory)
     (directory / f"ready-{os.getpid()}").touch()
     deadline = time.monotonic() + WAIT
@@ -536,6 +555,10 @@ def _check(directory, count, hold):
         time.sleep(0.01)
     with budget_module.build_check_slot():
         started = time.monotonic()
+        (directory / f"inside-{os.getpid()}").touch()
+        deadline = started + WAIT / 2
+        while len(list(directory.glob("inside-*"))) < together and time.monotonic() < deadline:
+            time.sleep(0.01)
         time.sleep(hold)
         return started, time.monotonic()
 
@@ -566,7 +589,7 @@ def _present(directory, pattern):
         time.sleep(0.01)
 
 
-@needs_proc
+@needs_environ
 def test_a_worker_inherits_the_limits_of_a_process_that_set_them(machine, monkeypatch):
     """The server and the driver CLI limit their own environment at start: a worker spawned
     after that has one thread per math library from its first instruction."""
@@ -578,7 +601,7 @@ def test_a_worker_inherits_the_limits_of_a_process_that_set_them(machine, monkey
     assert started == LIMITED == running and throttled
 
 
-@needs_proc
+@needs_environ
 def test_spawning_workers_never_changes_this_process_environment(machine, monkeypatch):
     """A caller that did not limit itself keeps its settings, at every moment: a subprocess an
     unrelated thread starts while workers are spawned sees them. The workers limit themselves."""
@@ -608,7 +631,7 @@ def test_spawning_workers_never_changes_this_process_environment(machine, monkey
         assert running == LIMITED and throttled  # limited by the worker's initializer
 
 
-@needs_proc
+@needs_tasks
 def test_the_solver_stays_on_one_thread_in_a_worker(machine, monkeypatch):
     """HiGHS starts a thread for every other CPU unless told otherwise; a worker has one CPU."""
     pytest.importorskip("scipy")
@@ -715,12 +738,12 @@ def test_build_checks_wait_their_turn_and_all_run(
     shared = budget_module.Budget(4)
     assert shared.record["build_checks"] == most
     with shared.gate(lambda: _pool(shared)) as pool:
-        futures = [pool.submit(_check, str(tmp_path), 4, 0.3) for _ in range(4)]
+        futures = [pool.submit(_check, str(tmp_path), 4, 0.3, most) for _ in range(4)]
         intervals = [future.result(WAIT) for future in futures]
     assert len(intervals) == 4  # none skipped
-    # Four checks become ready together: they overlap unless the budget makes them take turns.
-    overlap = _most_at_once(intervals)
-    assert overlap == 1 if most == 1 else 1 < overlap <= most
+    # Four checks become ready together and each stays until ``most`` are inside: the throttle
+    # decides how many overlap.
+    assert _most_at_once(intervals) == most
 
 
 def test_a_slow_build_check_keeps_the_others_waiting(machine, tmp_path):
@@ -749,8 +772,8 @@ def test_a_worker_that_dies_in_a_build_check_frees_the_slot(machine, tmp_path):
     assert started <= ended <= later[0]
 
 
-def test_a_build_check_runs_at_once_in_a_process_no_budget_started(monkeypatch):
-    monkeypatch.setitem(budget_module._WORKER, "build_checks", None)
+def test_a_build_check_runs_at_once_in_a_process_no_budget_started():
+    assert budget_module._WORKER["build_checks"] is None
     ran = []
     with budget_module.build_check_slot():
         ran.append(True)
@@ -789,8 +812,10 @@ LABELS = ("a", "b", "c")
 
 def install(monkeypatch, pool, labels=LABELS, modelled=()):
     """The job fakes with ``pool`` as the driver's pool; ``modelled`` labels get
-    matrix-instruction libraries."""
+    matrix-instruction libraries. The fake forms stand for whoever owns the axes now: an
+    earlier test's owners must not have them probed again."""
     fakes.install(monkeypatch, labels=labels)
+    monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
     for row in coverage._MATRIX[ARCH]:
         for verdict in row["layouts"].values():
             verdict["origami_scoreable"] = row["type"] in modelled
@@ -829,16 +854,53 @@ def build(directory, **options):
         )
 
 
+def job_stages(timing):
+    """A job's or a library's stage record as two worker counts must agree on it:
+    ``stage_facts`` and, beside it, the processes each stage and the whole run started. The
+    synthesis stage of a job runs as many workers at once as the job has: that one count is
+    left out."""
+    found = stage_facts(timing)
+    for stage in found["stages"]:
+        if stage["stage"] == "synthesis":
+            del stage["workers"]
+    found["processes_started"] = [
+        *((stage["stage"], stage["processes_started"]) for stage in timing["stages"]),
+        ("total", timing["total"]["processes_started"]),
+    ]
+    return found
+
+
 def comparable(result, root):
     """A job without what two runs of one request may differ in: the worker count, the budget,
-    the elapsed time and the stage timing, the hashes of the files the workers wrote, which
-    hold times, and the freeze digest, which covers the job record that holds them."""
+    the elapsed time and what the stage timing measures, the hashes of the records and audits
+    the workers wrote, which name the job directory and the worker's process (``sealed`` checks
+    them against the files), and the freeze digest, which covers the job record."""
     job = json.loads(json.dumps(result, default=str).replace(str(root), "ROOT"))
-    for name in ("workers", "cpu_budget", "elapsed_s", "timing", "written"):
+    for name in ("workers", "cpu_budget", "elapsed_s"):
         del job[name]
+    job["timing"] = job_stages(job["timing"])
+    job["written"] = {
+        name: sha256 if name.endswith(".yaml") else "names its job directory and process"
+        for name, sha256 in job["written"].items()
+    }
     if "freeze" in job:
         del job["freeze"]["digest"]
     return job
+
+
+def sealed(result, directory, withdrawn=False):
+    """Check that every hash the job reports, and has in its record, is the hash of the file
+    its worker wrote, and return how many it reports. The logic files of a ``withdrawn`` job
+    have left their place."""
+    saved = json.loads((directory / "job" / "zero-shot-job.json").read_text())
+    assert saved["written"] == result["written"]
+    for name, sha256 in result["written"].items():
+        path = directory / "job" / name
+        if withdrawn and name.endswith(".yaml"):
+            assert not path.exists(), name
+        else:
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == sha256, name
+    return len(result["written"])
 
 
 def files(directory, processes=False):
@@ -883,6 +945,7 @@ def test_a_job_is_the_same_for_any_worker_count_and_completion_order(
         assert result["verdict"]["status"] == "complete", result["verdict"]
         assert result["workers"] == min(len(planned), workers or 8)
         assert [(row["type"], row["layout"]) for row in result["libraries"]] == planned
+        assert sealed(result, tmp_path / name) == 3 * len(planned)  # record, audit, library
         jobs[name] = (comparable(result, tmp_path / name), files(tmp_path / name))
     assert len(jobs["one"][1]) > 2 * len(planned)  # records, audits, libraries, scope, job
     for name in ("three", "eight", "default"):
@@ -976,25 +1039,60 @@ def test_builds_of_one_process_share_one_budget(tmp_path, monkeypatch, machine):
 
 def stub_worker(arch, label, layout, out_dir, deny, options):
     """A library worker for real worker processes: the fake's record, and a note of the
-    thread variables it runs with. The worker of the library ``DIES`` names dies."""
+    thread variables it was started with (None without /proc) and runs with, of when it ran,
+    and of the library it wrote, hashed here. The worker of the library ``DIES`` names dies;
+    the others end once ``TOGETHER`` of them have begun (after ``WAIT`` at most, so that
+    workers made to take turns still end and are seen not to overlap)."""
     if os.environ.get(DIES) == f"{label}/{layout}":
         os._exit(70)
+    directory, began = Path(out_dir).parent, time.monotonic()
+    (directory / f"began-{os.getpid()}").touch()
+    together, deadline = int(os.environ.get(TOGETHER, "1")), began + WAIT
+    while len(list(directory.glob("began-*"))) < together and time.monotonic() < deadline:
+        time.sleep(0.01)
     record = fakes.worker()(arch, label, layout, out_dir, deny, options)
     time.sleep(0.05)
-    _, running, throttled = _environment()
-    note = {"pid": os.getpid(), "running": running, "throttled": throttled}
-    (Path(out_dir).parent / f"worker-{label}-{layout}.json").write_text(json.dumps(note))
+    running, throttled = _running()
+    logic = Path(record["logic_file"])
+    note = {
+        "pid": os.getpid(),
+        "started": _started() if Path("/proc/self/environ").exists() else None,
+        "running": running,
+        "throttled": throttled,
+        "ran": [began, time.monotonic()],
+        "library": [
+            logic.relative_to(out_dir).as_posix(),
+            hashlib.sha256(logic.read_bytes()).hexdigest(),
+        ],
+    }
+    (directory / f"worker-{label}-{layout}.json").write_text(json.dumps(note))
     return record
 
 
-@needs_proc
+@needs_environ
 def test_a_job_on_real_worker_processes_is_the_same_for_one_and_three(
     tmp_path, monkeypatch, machine
 ):
+    """A caller that left its threads alone, and one that limited them as the driver CLI and
+    a library-free server do at start: each worker starts with the caller's variables, runs
+    limited either way, and the job is the same."""
     install(monkeypatch, ProcessPoolExecutor, labels=("a", "b"))
     monkeypatch.setattr(driver, "_worker", stub_worker)
+    for variable in budget_module.THREAD_VARIABLES:
+        monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setenv("OMP_NUM_THREADS", "7")
     jobs = {}
-    for name, workers in (("one", 1), ("three", 3)):
+    for name, workers, limited in (
+        ("one", 1, False),
+        ("three", 3, False),
+        ("one limited", 1, True),
+        ("three limited", 3, True),
+    ):
+        if limited:
+            for variable in budget_module.THREAD_VARIABLES:
+                monkeypatch.setenv(variable, "7")  # undone after the test
+            budget_module.limit_threads()
+        monkeypatch.setenv(TOGETHER, str(workers))
         (tmp_path / name).mkdir()
         result = build(tmp_path / name, workers=workers)
         assert result["verdict"]["status"] == "complete", result["verdict"]
@@ -1002,11 +1100,21 @@ def test_a_job_on_real_worker_processes_is_the_same_for_one_and_three(
         # Every library has a worker process of its own, none of them this one.
         assert len({note["pid"] for note in notes} - {os.getpid()}) == len(notes) == 8
         assert all(note["running"] == LIMITED and note["throttled"] for note in notes)
+        inherited = LIMITED if limited else {"OMP_NUM_THREADS": "7"}
+        assert all(note["started"] == inherited for note in notes)
+        # The first ``workers`` of them stayed until all had begun: as many ran at once as the
+        # job has workers, and never more.
+        assert _most_at_once([note["ran"] for note in notes]) == workers
+        assert sealed(result, tmp_path / name) == 3 * len(notes)
+        synthesis = next(s for s in result["timing"]["stages"] if s["stage"] == "synthesis")
+        assert synthesis["libraries"] == 8 and synthesis["workers"] == workers
+        counted = stages_module.launched() is not None  # not before Python 3.12
+        assert synthesis["processes_started"] == (8 if counted else None)
         jobs[name] = (comparable(result, tmp_path / name), files(tmp_path / name, processes=True))
-    assert jobs["three"] == jobs["one"]
+    for name in ("three", "one limited", "three limited"):
+        assert jobs[name] == jobs["one"], name
 
 
-@needs_proc
 def test_a_worker_that_dies_fails_its_own_library_for_any_worker_count(
     tmp_path, monkeypatch, machine
 ):
@@ -1015,6 +1123,7 @@ def test_a_worker_that_dies_fails_its_own_library_for_any_worker_count(
     install(monkeypatch, ProcessPoolExecutor, labels=("a", "b"))
     monkeypatch.setattr(driver, "_worker", stub_worker)
     monkeypatch.setenv(DIES, "a/NT")
+    planned = [(label, layout) for label in ("a", "b") for layout in coverage.LAYOUTS]
     jobs = {}
     for name, workers in (("one", 1), ("four", 4)):
         (tmp_path / name).mkdir()
@@ -1024,11 +1133,34 @@ def test_a_worker_that_dies_fails_its_own_library_for_any_worker_count(
         assert [found[:2] for found in failed] == [("a", "NT")], errors
         assert failed[0][2].startswith("worker: BrokenProcessPool")
         assert len(list((tmp_path / name).glob("worker-*.json"))) == 7  # the others all ran
-        jobs[name] = comparable(result, tmp_path / name)
+        # The seven report their record, audit and library; the dead worker reports nothing.
+        assert sealed(result, tmp_path / name, withdrawn=True) == 3 * 7
+        survivors = [task for task in planned if task != ("a", "NT")]
+        assert set(result["written"]) == {
+            found
+            for label, layout in survivors
+            for found in (
+                f"{label}/record_{layout}.json",
+                f"audit/{label}_{layout}.json",
+                f"{label}/{ARCH}_{layout}.yaml",
+            )
+        }
+        # Each library's hash is the one its worker took of the file before it was withdrawn.
+        notes = [json.loads(path.read_text()) for path in (tmp_path / name).glob("worker-*.json")]
+        libraries = {
+            found: sha256 for found, sha256 in result["written"].items() if "yaml" in found
+        }
+        assert libraries == dict(note["library"] for note in notes) and len(libraries) == 7
+        # The records and audits of the seven, the scope and the job record, as files.
+        documents = files(tmp_path / name, processes=True)
+        documents = {found: text for found, text in documents.items() if found.endswith(".json")}
+        reported = {f"job/{found}" for found in result["written"] if found.endswith(".json")}
+        assert set(documents) == reported | {"job/scope.json", "job/zero-shot-job.json"}
+        assert documents["job/scope.json"] == result["scope"]
+        jobs[name] = (comparable(result, tmp_path / name), documents)
     assert jobs["four"] == jobs["one"]
 
 
-@needs_proc
 def test_live_worker_processes_never_outnumber_the_slots_of_overlapping_builds(
     tmp_path, monkeypatch, machine
 ):
@@ -1087,7 +1219,7 @@ def test_the_server_option_is_the_operators(monkeypatch, capsys, machine):
     assert budget_module.WORKER_MEMORY_VARIABLE in capsys.readouterr().err
 
 
-def test_a_bad_setting_stops_a_build_before_discovery(tmp_path, monkeypatch, machine):
+def test_a_bad_setting_stops_a_build_before_anything_is_written(tmp_path, monkeypatch, machine):
     install(monkeypatch, threads())
     monkeypatch.setattr(coverage, "matrix", lambda *_: pytest.fail("discovery ran"))
     for bad in ({"workers": -1}, {"environ": "0"}):
@@ -1095,7 +1227,7 @@ def test_a_bad_setting_stops_a_build_before_discovery(tmp_path, monkeypatch, mac
             monkeypatch.setenv(budget_module.LIMIT_VARIABLE, bad.pop("environ"))
         with pytest.raises(ValueError, match="positive integer"):
             driver.build_all(ARCH, tmp_path / "job", **bad)
-    assert not list((tmp_path / "job").iterdir())
+    assert not (tmp_path / "job").exists()
 
 
 def test_every_build_of_a_server_draws_on_its_budget(tmp_path, monkeypatch, machine):
