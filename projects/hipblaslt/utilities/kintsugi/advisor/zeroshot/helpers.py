@@ -167,16 +167,23 @@ class HelperPool:
         for helper in running:
             self._send(helper, message)
 
-    def grow(self):
-        """Start the helpers that may run now and are not running, and return how many are.
+    def available(self):
+        """How many helpers ``grow`` would leave running now, without starting any: all of a
+        pool of a fixed size; of one that grows, those running and those it may start."""
+        if self._allowed is None:
+            return self.count
+        return max(len(self._helpers), min(self.count, self._allowed()))
 
-        A pool of a fixed size starts them all; one that grows, as many as ``allowed()`` says.
+    def grow(self):
+        """Start the helpers that may run now and are not running (``available``), and return
+        how many are running.
+
         Call it before work is divided among the helpers (blocks cut, a batch sent): ``map``
         uses the helpers that are running. HelperError if one does not start; the pool then
         takes no more work.
         """
         self._usable()
-        self._wanted = self.count if self._allowed is None else min(self.count, self._allowed())
+        self._wanted = self.available()
         if self._wanted > len(self._helpers):
             self._start()
         return len(self._helpers)

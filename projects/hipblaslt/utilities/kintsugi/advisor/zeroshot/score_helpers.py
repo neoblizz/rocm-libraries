@@ -38,13 +38,13 @@ _PROTOCOL = pickle.HIGHEST_PROTOCOL
 
 def split(synth, certificates, shapes):
     """Whether ``synth`` scores this request in blocks: the request is large and its pool
-    has a helper running, counting those it may start now (``HelperPool.grow``)."""
+    has helpers, counting those it may start now (``HelperPool.available``)."""
     return (
         synth.helpers is not None
         and len(certificates) > 1
         and len(shapes) >= SPLIT_SIZES
         and len(certificates) * len(shapes) >= SPLIT_PAIRS
-        and synth.helpers.grow() > 0
+        and synth.helpers.available() > 0
     )
 
 
@@ -66,6 +66,7 @@ def blocks(synth, certificates, shapes):
     inside an attribute's value is not detected.
     """
     pool, scorer = synth.helpers, synth.scorer
+    # The pool grows before the request is cut: the blocks are for the helpers that run.
     size = block_rows(len(certificates), len(shapes), pool.grow() + 1)
     rows = [(start, start + size) for start in range(0, len(certificates), size)]
     state = (type(synth), {name: getattr(synth, name) for name in VIEW}, recipe(scorer))

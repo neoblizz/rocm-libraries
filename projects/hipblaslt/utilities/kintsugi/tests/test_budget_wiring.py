@@ -801,9 +801,7 @@ def probes_at_once(log):
     return most
 
 
-def test_a_build_probes_on_the_slots_of_its_budget_and_a_count_caps_them(
-    tmp_path, monkeypatch, machine
-):
+def test_a_build_probes_on_the_slots_of_its_budget_within_its_cap(tmp_path, monkeypatch, machine):
     fakes.install(monkeypatch, arch=ARCH)
     log = stub_probes(tmp_path, monkeypatch)
     budgets, asked = {}, []
@@ -815,10 +813,17 @@ def test_a_build_probes_on_the_slots_of_its_budget_and_a_count_caps_them(
 
     monkeypatch.setattr(mx, "matrix", enumerate_cases)
     found = {}
-    for name, cpus, count, most in (
-        ("three", 3, None, 3),
-        ("capped", 6, 2, 2),
-        ("one", 1, None, 1),
+    # The budget's slots, the build's cap and a stated discovery count; then the most
+    # processes that probe the types and the forms, and the count the MX enumeration is
+    # given with the slots held while it runs.
+    for name, cpus, cap, count, types_most, forms_most, cases_asked in (
+        ("three", 3, None, None, 3, 3, (3, 3)),
+        ("capped", 6, 2, None, 2, 2, (2, 2)),
+        ("one", 1, None, None, 1, 1, (1, 1)),
+        # A count the caller states is the caller's own: no slot is held for it. With one,
+        # the types are probed in this process and the forms on the job's slots.
+        ("stated", 6, None, 2, 2, 2, (2, 0)),
+        ("stated one", 4, None, 1, 1, 4, (1, 0)),
     ):
         fresh(monkeypatch)
         monkeypatch.setattr(coverage, "_MX", {})
@@ -828,20 +833,22 @@ def test_a_build_probes_on_the_slots_of_its_budget_and_a_count_caps_them(
             tmp_path / name,
             progress=lambda _message: None,
             budget=shared,
+            workers=cap,
             discovery_workers=count,
             attestation=lambda: GUARDED,
         )
         started = entries(log)
         types = {e["pid"] for e in started if e["layout"] in stubs.LAYOUTS}
         forms = {e["pid"] for e in started if e["layout"] == "variants"}
-        # The types and the forms: in this process on one slot, else in probe processes,
-        # never more of them than the slots discovery may take.
-        assert types and forms and 1 <= probes_at_once(log) <= most, name
-        assert (types == {os.getpid()}) is (most == 1) and len(types) <= most, name
-        assert (forms == {os.getpid()}) is (most == 1) and len(forms) <= most, name
-        assert (os.getpid() in types | forms) is (most == 1), name
-        # The MX cases: enumerated once, with those slots held while it ran.
-        assert asked == [(most, most)], name
+        # In this process on one slot, else in probe processes: never more of them than the
+        # slots discovery may take.
+        assert types and 1 <= probes_at_once(log) <= types_most, name
+        assert (types == {os.getpid()}) is (types_most == 1) and len(types) <= types_most, name
+        assert (os.getpid() in types) is (types_most == 1), name
+        assert forms and (forms == {os.getpid()}) is (forms_most == 1), name
+        assert (os.getpid() in forms) is (forms_most == 1) and len(forms) <= forms_most, name
+        # The MX cases are enumerated once.
+        assert asked == [cases_asked], name
         asked.clear()
         log.unlink()
         with shared.slots() as free:  # discovery holds nothing once it is done
@@ -852,7 +859,7 @@ def test_a_build_probes_on_the_slots_of_its_budget_and_a_count_caps_them(
             [row["type"] for row in result["served_types"]],
             [(row["type"], row["layout"], row["outcome"]) for row in result["libraries"]],
         )
-    assert found["three"] == found["capped"] == found["one"]
+    assert all(job == found["one"] for job in found.values())
     assert found["one"][0] == {"status": "complete", "reasons": []} and found["one"][2] == SERVED
 
 

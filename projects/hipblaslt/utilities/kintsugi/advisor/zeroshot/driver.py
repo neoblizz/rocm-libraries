@@ -538,10 +538,10 @@ def build_all(
     The scope records the restriction and the gate follows it. ``stages``: a ``stages.Stages`` the
     caller started when the request arrived, so the job's ``timing`` counts from there (a new
     one if omitted).
-    ``discovery_workers``: the most processes that probe the types, the forms and the MX
-    cases when they are not known yet (1: in this process; see ``coverage.matrix``). They run
-    on free slots of ``budget``, every one of them by default, held only while probes run; the
-    job is the same for any count.
+    ``discovery_workers``: processes probing the types and the MX cases when they are not
+    known yet (1: in this process; see ``coverage.matrix``), and the forms if above 1 (else
+    the job's slots probe them). Omitted, the probes run on the free slots of ``budget``,
+    within ``workers``, held only while probes run. The job is the same for any count.
     """
     started = time.monotonic()
     stages = stages or stages_module.Stages()
@@ -560,8 +560,10 @@ def build_all(
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
-    # Probes run on the budget's slots, claimed only if they run; a count is a cap on them.
-    probes = functools.partial(budget.slots, discovery_workers)
+    # Probes run on the budget's slots, within the build's own cap, claimed only if they
+    # run. A count the caller states is the caller's: that many processes.
+    slots = functools.partial(budget.slots, limit)
+    probes = slots if discovery_workers is None else discovery_workers
     served, not_served = served_types(arch, progress, probes)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
@@ -578,8 +580,9 @@ def build_all(
             coverage.mx_matrix(arch, progress, probes), mx_scope, mx_cases
         )
     # The forms are probed before any library is written: if they cannot be probed, nothing
-    # is left behind.
-    variant_list = coverage.variant_rows(arch, progress, probes)
+    # is left behind. With one discovery worker stated, the job's slots probe them.
+    form_probes = slots if not callable(probes) and probes <= 1 else probes
+    variant_list = coverage.variant_rows(arch, progress, form_probes)
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     stages.lap("provenance")
     provenance = provenance_module.collect(

@@ -239,8 +239,9 @@ hand.
   count. Without a count every probe runs in the calling process. The count may be a function that
   returns a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it
   is called only when probes have to run, so a memoized or cached matrix claims nothing.
-- A build probes on its CPU budget (§3.11): `build_all` passes the budget's `slots` for the types, the
-  forms and the MX cases, and a stated `discovery_workers` caps what a claim takes. The MCP server states
+- A build probes on its CPU budget (§3.11): `build_all` passes the budget's `slots`, within its own cap
+  `workers`, for the types, the forms and the MX cases. A `discovery_workers` the caller states is that
+  many processes of the caller's own, as before; the driver CLI states none. The MCP server states
   its budget's `slots` around every tool call (`discovery.stated`), which every enumeration of that call
   that names no count then uses, so a call that has to enumerate waits for a slot and probes on the free
   ones, and a call whose answer is known takes none. Probe and helper processes set one thread for the
