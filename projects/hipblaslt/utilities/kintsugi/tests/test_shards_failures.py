@@ -113,10 +113,12 @@ def _parted(found):
     return found, verdicts
 
 
-def _same(result, expected):
+def _same(result, expected, but=()):
     """Check that the job of ``result`` is the job ``expected`` (``failures.comparable``),
-    first without the verdicts, then the verdicts: a failure says which part differs."""
+    first without the verdicts, then the verdicts: a failure says which part differs.
+    ``but``: names of files the job may hold beside those of ``expected``."""
     found, verdicts = _parted(failures.comparable(result))
+    found["files"] = [name for name in found["files"] if name not in but]
     wanted, wanted_verdicts = _parted(expected)
     assert found == wanted
     assert verdicts == wanted_verdicts
@@ -421,6 +423,8 @@ def test_a_host_that_is_told_to_stop_gives_back_libraries_that_do_not_listen(
         lambda: len(failures.held(notes, stopped.pid)) == 2, "the host to hold two libraries"
     )
     lost = failures.held(notes, stopped.pid)
+    heartbeat = job / "shards" / "hosts" / f"{_hosts(job)[stopped.pid]}.json"
+    before = json.loads(heartbeat.read_text())["beat"]
     os.kill(stopped.pid, signal.SIGTERM)
     outcomes = [job / "shards" / "outcome" / note["attempt"] for note in lost]
     failures.until(
@@ -429,6 +433,8 @@ def test_a_host_that_is_told_to_stop_gives_back_libraries_that_do_not_listen(
     for note in lost:  # by the host itself: no lease was waited for
         outcome = _outcome(job, note["attempt"])
         assert (outcome["state"], outcome["by"]) == ("dead", "host")
+    # A lease is four heartbeats: the host did not wait one out before it said so.
+    assert json.loads(heartbeat.read_text())["beat"] - before <= 2
     failures.kill(stopped)
     release.touch()
     result = _built(run.finish(build))
@@ -555,6 +561,13 @@ def _interrupted(tmp_path, run, notes, with_worker, cli=False, built=True):
     return job, steer, release, worker, build
 
 
+def _busy(build, result, job):
+    """Whether ``build`` was refused for a coordinator at work on ``job``."""
+    if build.returncode != failures.REFUSED:
+        return False
+    return "coordinator" in result["raised"][1].replace(str(job), "")
+
+
 def _resume(run, job, steer, before=None):
     """The build that resumes ``job`` after its coordinator was killed. It is started again
     while it is refused for a coordinator at work: a layer may hold a job for its dead
@@ -565,8 +578,7 @@ def _resume(run, job, steer, before=None):
         if before is not None:
             before()
         result = run.finish(build)
-        busy = build.returncode == failures.REFUSED and "coordinator" in result["raised"][1]
-        if not busy or time.monotonic() > deadline:
+        if not _busy(build, result, job) or time.monotonic() > deadline:
             return _built(result)
         time.sleep(0.5)
 
@@ -819,6 +831,47 @@ CHEATS = [
 UNNAMED = ("an unnamed file", "an unnamed link")  # the attempt may stand without the file
 
 
+def test_a_host_given_up_while_it_writes_the_outcome_of_a_record_cannot_publish_it(
+    tmp_path, run, notes, plain
+):
+    """A host is held where it writes the outcome of the first library it built, a record,
+    and is stopped there, as a suspended job is. After the lease the coordinator gives the
+    attempt up and the library is built again. Then the host wakes and goes on with that
+    write: the outcome stays the coordinator's, and the job holds the second build."""
+    go = tmp_path / "go"
+    steer = {"notes": str(notes)}
+    job = tmp_path / "shards" / "job"
+    zombie = run.host(job, steer=dict(steer, host={"pause": ["shards/outcome/", str(go)]}))
+    build = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S})
+    failures.until(
+        lambda: zombie.pid in failures.paused(notes), "the host to come to its first outcome"
+    )
+    (key,) = [
+        note["file"].split("/")[-1] for note in failures.pauses(notes) if note["pid"] == zombie.pid
+    ]
+    # The library returned its record: the host staged it, and its outcome is not written.
+    outcome = job / "shards" / "outcome" / key
+    assert (job / "shards" / "work" / key / "record.json").is_file() and not outcome.exists()
+    os.kill(zombie.pid, signal.SIGSTOP)
+    failures.until(lambda: failures.stopped(zombie.pid), "the host to stop")
+    go.touch()  # once it wakes it goes on to write that outcome
+    failures.until(outcome.exists, "the coordinator to give the attempt up")
+    given_up = outcome.read_bytes()
+    assert (_outcome(job, key)["state"], _outcome(job, key)["by"]) == ("dead", "coordinator")
+    os.kill(zombie.pid, signal.SIGCONT)
+    result = _built(run.finish(build))
+    zombie.wait(timeout=120)
+    assert outcome.read_bytes() == given_up
+    started = _started_once(job, notes, result)
+    name = next(note["library"] for note in started if note["attempt"] == key)
+    assert failures.ran(notes)[name] == 2
+    first, second = _attempts(result)[name]
+    assert (first["outcome"], second["outcome"]) == ("dead", "published")
+    assert first["host"] == _hosts(job)[zombie.pid] != second["host"]
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
 def _closed(build, result):
     """Whether a build failed closed: it raised ShardError, or its verdict is ``failed``."""
     assert build.returncode in (failures.BUILT, failures.REFUSED), result
@@ -904,18 +957,21 @@ def test_a_library_that_writes_into_the_job_itself_gets_nothing_into_it(
     steer = {"notes": str(notes), "trespass_first": ["a NT"]}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
-    result = _built(run.build(job, steer=steer, shards={"lease_s": 3600.0}))
+    result = _built(run.build(job, steer=steer, shards={"lease_s": 60.0}))
     worker.wait(timeout=120)
-    assert (notes / "trespassed-a-NT").exists()
+    (tried,) = failures.trespasses(notes)  # the synthesis did try to write it, once
+    planted = f"a/{failures.MARK}.txt"
+    assert os.path.basename(tried["file"]) == f"{failures.MARK}.txt"
+    assert tried["denied"] is None or not (job / planted).exists()
     found = _attempts(result)["a NT"]
     refused = _outcomes(found)[0] != "published"
     assert refused or _row(result, "a NT")["library_free"] is not True
     if refused:  # and built again: the job is the one in which nothing of the kind happened
         assert _outcomes(found)[-1] == "published"
         _started_once(job, notes, result)
-        _same(result, plain)
+        _same(result, plain, but=[planted])  # a file that was written may lie there, unsealed
         assert freeze.verify(job)["status"] == "verified"
-    assert f"a/{failures.MARK}.txt" not in _sealed(job)
+    assert planted not in _sealed(job)
 
 
 GARBLED = [
@@ -1307,6 +1363,11 @@ def test_a_coordinator_that_dies_while_it_publishes_a_library_is_resumed(
     lost = {note["library"] for note in failures.starts(notes) if note["session"] == build.pid}
     (first,) = failures.crashed(notes)
     assert (job / first).is_file() and not (job / "zero-shot-job.json").exists()
+    # One publication had begun: of the files its journal names, the first is in the job
+    # (and is the file after which the coordinator ended), or none is.
+    (journal,) = (job / "shards" / "published").glob("[0-9]*")
+    there = [name for name in json.loads(journal.read_text())["files"] if (job / name).exists()]
+    assert there == ([first] if crash == failures.PUBLICATION else [])
     result = _resume(run, job, steer, before=release.touch)
     worker.wait(timeout=120)
     _started_once(job, notes, result)
@@ -1334,6 +1395,11 @@ def test_a_coordinator_that_dies_before_its_tasks_are_complete_leaves_nothing_to
     assert not list((job / "shards" / "claims").glob("[0-9]*")) and failures.starts(notes) == []
     result = _resume(run, job, steer)
     worker.wait(timeout=120)
+    # Nor later: every claim is younger than the batch, by the clock of their filesystem.
+    complete = (job / "shards" / "batches" / "1.json").stat().st_mtime_ns
+    claims = list((job / "shards" / "claims").glob("[0-9]*"))
+    assert len(claims) == len(NAMES)
+    assert all(claim.stat().st_mtime_ns >= complete for claim in claims)
     _started_once(job, notes, result)
     assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
     assert all(_outcomes(entries) == ["published"] for entries in _attempts(result).values())
@@ -1379,8 +1445,12 @@ def test_an_outcome_that_can_never_be_written_is_given_up(tmp_path, run, notes, 
     failures.until(lambda: len(failures.held(notes, mute.pid)) == 2, "the host to hold two")
     release.touch()
     result = _built(run.finish(build, timeout=120.0))
-    mute.wait(timeout=120)
+    assert mute.wait(timeout=120) == 0
     (key,) = failures.garbled(notes)
+    given_up = _outcome(job, key)
+    # By the coordinator, of a host that went on renewing its heartbeat.
+    assert (given_up["state"], given_up["by"]) == ("dead", "coordinator")
+    assert "quiet" not in given_up
     started = _started_once(job, notes, result)
     name = next(note["library"] for note in started if note["attempt"] == key)
     assert failures.ran(notes) == {each: 1 + (each == name) for each in NAMES}
@@ -1426,7 +1496,7 @@ def test_a_link_an_attempt_kept_to_its_file_cannot_change_the_published_library(
     steer = {"notes": str(notes), "cheat_first": {"a NT": "a kept link"}}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
-    result = _built(run.build(job, steer=steer, shards={"lease_s": 3600.0}))
+    result = _built(run.build(job, steer=steer, shards={"lease_s": 60.0}))
     assert worker.wait(timeout=120) == 0
     (cheat,) = failures.cheats(notes)
     kept = job / "shards" / "work" / cheat["attempt"] / "kept.yaml"
@@ -1538,7 +1608,8 @@ def test_a_resume_does_not_hide_what_the_guard_of_a_cancelled_coordinator_record
     cancelled = run.finish(first)
     assert first.returncode == failures.CANCELLED, cancelled
     # Its own host said how it ended, and what the guard of its session had recorded.
-    said = json.loads((job / "shards" / "hosts" / f"{_hosts(job)[first.pid]}.json").read_text())
+    token = _hosts(job)[first.pid]
+    said = json.loads((job / "shards" / "hosts" / f"{token}.json").read_text())
     assert said["state"] != "working" and said["audit"]["violations"] >= 1, said
     # The eight it built; the two it held went on when their pool stopped them.
     by = {note["library"]: note["pid"] for note in failures.ended(notes)}
@@ -1553,22 +1624,25 @@ def test_a_resume_does_not_hide_what_the_guard_of_a_cancelled_coordinator_record
         ]
         known = _parted(plain)[1][0]["reasons"]
         more = [reason for reason in result["verdict"]["reasons"] if reason not in known]
-        assert not kept or any("library-free" in reason for reason in more), (kept, more)
+        named = [reason for reason in more if "library-free" in reason and token in reason]
+        assert not kept or named, (kept, more)
+        # The same verdict in the result, in the job record and in the freeze.
+        verdicts = _parted(failures.comparable(result))[1]
+        assert verdicts == [verdicts[0]] * 3
         assert freeze.verify(job)["status"] == "verified"
 
 
 def test_two_resumes_started_at_once_are_one_build(tmp_path, run, notes, plain):
-    """Both are held at their first task, each having found the stopped coordinator quiet,
-    and go on together."""
+    """Both are held where they write the file that makes the job theirs, each having
+    found the stopped coordinator quiet, and go on together."""
     job, steer, release, _, _ = _interrupted(tmp_path, run, notes, False)
     lost = {note["library"] for note in failures.held(notes)}  # with the hosts that held them
     go = tmp_path / "go"
-    both = dict(steer, host={"pause": ["shards/tasks/0.json", str(go)]})
+    both = dict(steer, host={"pause": ["shards/owner.1", str(go)]})
     resumed = {"lease_s": LEASE_S, "resume": True}
     builds = [run.coordinate(job, steer=both, shards=resumed) for _ in range(2)]
     failures.until(
-        lambda: len(failures.paused(notes)) == 2 or any(b.poll() is not None for b in builds),
-        "both resumes to come to their first task",
+        lambda: len(failures.paused(notes)) == 2, "both resumes to come to the file they take"
     )
     release.touch()
     go.touch()
@@ -1597,7 +1671,8 @@ def test_a_publication_that_takes_longer_than_the_lease_costs_no_healthy_attempt
     release, named, go = tmp_path / "release", tmp_path / "named", tmp_path / "go"
     steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
     job = tmp_path / "shards" / "job"
-    worker = run.host(job, cpus=len(NAMES), steer=steer)
+    small = {"KINTSUGI_WORKER_MEMORY_MB": "64"}  # twelve slots, whatever memory the node has
+    worker = run.host(job, cpus=len(NAMES), steer=steer, environment=small)
     stalls = {"stale": {"outcome": "always"}, "stall": [str(named), str(go)]}
     build = run.coordinate(
         job, steer=dict(steer, host=stalls), others=True, shards={"lease_s": LEASE_S}
@@ -1703,8 +1778,8 @@ def test_a_coordinator_that_slept_through_its_lease_at_its_job_record_leaves_one
     all along. Then the first coordinator wakes and can still make its one write. The job
     is never a mixed one that looks sealed: if its freeze verifies, one of the two builds
     ended built, the job is that build's and is the job of a build that was not disturbed,
-    and a build that had ended was not changed by the one that woke. Else nothing is
-    sealed, and the two builds did not both end built."""
+    and a build that had ended was not changed by the one that woke. Only where both
+    were about to write may nothing be sealed, and then the two did not both end built."""
     go, late = tmp_path / "go", tmp_path / "late"
     steer = {"notes": str(notes)}
     job = tmp_path / "shards" / "job"
@@ -1733,47 +1808,57 @@ def test_a_coordinator_that_slept_through_its_lease_at_its_job_record_leaves_one
             if build.poll() is None:
                 return build, None
             found = run.finish(build)
-            busy = build.returncode == failures.REFUSED and "coordinator" in found["raised"][1]
-            if not busy or time.monotonic() > deadline:
+            if not _busy(build, found, job) or time.monotonic() > deadline:
                 return build, found
             time.sleep(0.5)
 
     second, other = resumed()
+    contended = other is None  # the resume has the job and is about to write its record
     before = failures.snapshot(job) if other is not None and "raised" not in other else None
     os.kill(first.pid, signal.SIGCONT)
     woken = run.finish(first)
-    if other is None:
+    if contended:
         late.touch()
         other = run.finish(second)
+    # A build that does not end built says so as the layer does, not with another error.
+    for build, found in ((first, woken), (second, other)):
+        assert build.returncode in (failures.BUILT, failures.REFUSED), found.get("raised")
     built = [found for found in (woken, other) if "raised" not in found]
-    if freeze.verify(job)["status"] != "verified":
+    sealed = freeze.verify(job)["status"] == "verified"
+    if contended and not sealed:
         # Both wrote, which files alone cannot exclude: then the job has no seal.
         assert len(built) < 2
         return
-    assert len(built) == 1, (woken.get("raised"), other.get("raised"))
+    # Else the job is sealed, and is one build's: the first one's if no resume took it.
+    assert sealed and len(built) == 1, (woken.get("raised"), other.get("raised"))
+    (result,) = built
     if before is not None:  # the resume had ended: nothing of its job is written again
+        assert result is other
         after = failures.snapshot(job)
         assert {
             name: (before.get(name), after.get(name))
             for name in before.keys() | after.keys()
             if before.get(name) != after.get(name) and name.split("/")[0] != "shards"
         } == {}
-    (result,) = built
+    elif not contended:  # the resume was refused all along
+        assert result is woken
+    # The record in the job is the one that build wrote.
+    record = json.loads((job / "zero-shot-job.json").read_text())
+    assert (record["shards"], record["elapsed_s"]) == (result["shards"], result["elapsed_s"])
     _started_once(job, notes, result)
     assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
     _same(result, plain)
 
 
 def test_two_builds_started_at_once_in_one_directory_are_one_build(tmp_path, run, notes, plain):
-    """Both are held just before they write the plan, each having found the directory free,
-    and go on together (a build that is refused before that simply ends)."""
+    """Both are held where they write the file that makes the directory theirs, each having
+    found it free, and go on together."""
     go = tmp_path / "go"
-    steer = {"notes": str(notes), "host": {"pause": ["shards/plan.json", str(go)]}}
+    steer = {"notes": str(notes), "host": {"pause": ["shards/owner", str(go)]}}
     job = tmp_path / "shards" / "job"
     builds = [run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S}) for _ in range(2)]
     failures.until(
-        lambda: len(failures.paused(notes)) == 2 or any(b.poll() is not None for b in builds),
-        "both builds to come to their plan",
+        lambda: len(failures.paused(notes)) == 2, "both builds to come to the file they take"
     )
     go.touch()
     results = [run.finish(build) for build in builds]
@@ -1865,7 +1950,7 @@ def test_a_host_lends_its_spare_slots_and_the_job_is_the_one_built_without_helpe
     held = dict(steer, hold=dict.fromkeys(LAST, "before"), release=str(release))
     job = tmp_path / "shards" / "job"
     worker = run.host(job, cpus=8, steer=steer)
-    settings = {"labels": labels, "helpers": "spare", "shards": {"lease_s": 3600.0}}
+    settings = {"labels": labels, "helpers": "spare", "shards": {"lease_s": 60.0}}
     build = run.coordinate(job, steer=held, **settings)
     died = None
     if dies:
