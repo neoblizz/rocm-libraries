@@ -438,7 +438,8 @@ def _masked(value, root, path, patterns=VOLATILE):
     if path[-1] == "timing" and isinstance(value, dict) and "stages" in value:
         # a stage record: its facts are compared, what it measures is not
         facts = stage_facts(value)
-        if ("result", "workers") in patterns:  # across worker counts: the job's pool alone
+        # across worker counts: the pool of the job's synthesis stage alone
+        if ("result", "workers") in patterns and path[0] in ("result", "zero-shot-job.json"):
             for stage in facts["stages"]:
                 if stage["stage"] == "synthesis":
                     del stage["workers"]

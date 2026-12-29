@@ -3,7 +3,6 @@
 
 """Per-stage records (``kintsugi.stages/1``): what each stage measures and where it is kept."""
 
-import importlib.util
 import json
 import multiprocessing
 import os
@@ -148,20 +147,22 @@ def test_where_launches_cannot_be_counted_they_are_unknown_and_the_rest_remains(
         "recorder = stages.Stages('only')\n"
         "subprocess.run([sys.executable, '-c', 'pass'], check=True)\n"
         "recorder.close()\n"
-        "print(json.dumps([stages.launched(), recorder.record()]))\n"
+        "import importlib.util\n"  # asked of that interpreter, not of stages
+        "measures = importlib.util.find_spec('resource') is not None\n"
+        "print(json.dumps([stages.launched(), recorder.record(), measures]))\n"
     )
     done = subprocess.run(  # nosec B603: this interpreter, a fixed script
         [sys.executable, "-c", script], capture_output=True, text=True, check=True
     )
-    launched, record = json.loads(done.stdout.splitlines()[-1])
+    launched, record, measures = json.loads(done.stdout.splitlines()[-1])
     (stage,) = record["stages"]
     assert launched is None
     assert stage["processes_started"] is None and record["total"]["processes_started"] is None
     assert stage["wall_s"] > 0 and stage["stage"] == "only"
-    if importlib.util.find_spec("resource") is None:  # asked of the platform, not of stages
-        assert stage["children_cpu_s"] is None
-    else:
+    if measures:
         assert stage["children_cpu_s"] >= 0
+    else:
+        assert stage["children_cpu_s"] is None
 
 
 @counts_launches
@@ -201,17 +202,23 @@ def test_the_available_cpus_follow_the_allocation_not_only_the_affinity(monkeypa
 
 
 def test_without_tensilelite_the_record_holds_the_cpus_it_can_read():
+    # the machine's CPUs and the affinity are asked of the same interpreter that records
     script = (
-        "import json, sys\n"
+        "import json, os, sys\n"
         "sys.modules['tensilelite.Common.Parallel'] = None\n"
         "from kintsugi.advisor.zeroshot import stages\n"
-        "print(json.dumps(stages.Stages().record()['cpus']))\n"
+        "try:\n"
+        "    affinity = len(os.sched_getaffinity(0))\n"
+        "except (AttributeError, OSError):\n"
+        "    affinity = None\n"
+        "print(json.dumps([stages.Stages().record()['cpus'], os.cpu_count(), affinity]))\n"
     )
     done = subprocess.run(  # nosec B603: this interpreter, a fixed script
         [sys.executable, "-c", script], capture_output=True, text=True, check=True
     )
-    found = json.loads(done.stdout.splitlines()[-1])
-    assert found == {"machine": os.cpu_count(), "affinity": _affinity(), "available": None}
+    found, machine, affinity = json.loads(done.stdout.splitlines()[-1])
+    assert found == {"machine": machine, "affinity": affinity, "available": None}
+    assert machine is None or machine >= 1
 
 
 def test_without_the_resource_module_times_remain_and_the_rest_is_unknown():
