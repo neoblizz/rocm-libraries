@@ -573,8 +573,13 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
         lambda o, r: r.update(form={"name": "more"}),
         along=True,
     )
-    # What the build reads of a record is read before anything is made.
-    refused("is not one the build can read", lambda o, r: r.update(genes="none"), along=True)
+    # What the build reads of a record is read, as the kind it reads it as, before anything
+    # is made: a text where it reads an object, an object where it reads a list of them.
+    unread = "is not one the build can read"
+    refused(unread, lambda o, r: r.update(genes="none"), along=True)
+    refused(unread, lambda o, r: r.update(certificate="passed"), along=True)
+    refused(unread, lambda o, r: r.update(kernels={"solution_uid": "one"}), along=True)
+    refused(unread, lambda o, r: r.update(genes={"genes": {"a": "searched"}}), along=True)
     # What a record says of its audit is what the audit holds, and the audit is the audit
     # of a guard of this share's libraries: of its schema, with those roots.
     mine = "its audit is not the one its record is of"

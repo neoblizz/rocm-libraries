@@ -2065,7 +2065,9 @@ order of their names, that passes all of this, read and hashed before anything i
   writes, of a guard that allowed the share's tree and denied the job and every root the plan
   denies; and what a record says of its audit and of its helpers' audits (the process, the paths
   opened, the reads refused, whether the library is library-free) is what those documents hold;
-- what the build reads of a record for the job's rows (`driver._summary`) is read here;
+- what the build reads of a record once the job is made (its rows, the gate, the freeze) has the
+  kind it is read as, an object or a list of objects, and the job's row of it (`driver._summary`)
+  is made here once;
 - a file no record names lies where a library of the share leaves one: at the top of the tree, in
   the directory of one of the share's own libraries, or under the name of an audit of one. A name
   the build itself writes in the job (as a file or as a directory), a logic file at the top, and

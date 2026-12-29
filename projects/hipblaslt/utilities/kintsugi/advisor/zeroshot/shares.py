@@ -96,6 +96,21 @@ GUARD_AUDIT = "kintsugi.library-free-audit/1"  # what a guard writes
 # The keys of the record a worker returns for a library that raised (``driver._worker``);
 # it may hold ``sizes`` too, and what says that it is of an MX plan.
 FAILED = {"type", "layout", "outcome", "error", "timing", "library_free_audit", "log", "written"}
+# What the build reads of a record as an object, after the libraries are there: the job's
+# rows, the gate and the freeze (``driver._summary``, ``freeze``).
+OBJECTS = (
+    "always_on",
+    "certificate",
+    "form",
+    "genes",
+    "library_free_audit",
+    "mx",
+    "refusals",
+    "search",
+    "seeding",
+    "sizes",
+    "validation",
+)
 
 
 class ShareError(RuntimeError):
@@ -666,6 +681,20 @@ def _profile(arch, snapshot):
         except Exception:  # noqa: BLE001 - no scorer here that builds it
             _PROFILES[arch, text] = _sha256(text.encode())
     return _PROFILES[arch, text]
+
+
+def _readable(record):
+    """TypeError unless what the build reads of ``record`` once the job is made has the
+    kind it is read as: each of ``OBJECTS`` an object, the kernels a list of objects. A
+    build must not find that out after it made the job."""
+    for key in OBJECTS:
+        if record.get(key) is not None and type(record[key]) is not dict:
+            raise TypeError(f"{key} is no object")
+    kernels = record.get("kernels")
+    if kernels is not None and not (
+        isinstance(kernels, (list, tuple)) and all(type(kernel) is dict for kernel in kernels)
+    ):
+        raise TypeError("kernels is no list of objects")
 
 
 def _placed(record, plan):
@@ -1289,6 +1318,7 @@ class Merge(_Plan):
                 unaccounted = _accounted(said, documents[f"audit/{stem}.json"], helpers)
                 if unaccounted:
                     raise ShareError(unaccounted)
+                _readable(record)
                 driver._summary(record)  # what the build reads of a record, read here first
             except ShareError as error:
                 raise ShareError(f"{label} {layout}: {error}") from None
