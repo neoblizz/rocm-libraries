@@ -3911,7 +3911,9 @@ class Solution(collections.abc.Mapping):
       # Sub-dword types (fp8, int8, fp16, bf16) have correctness issues with flat
       # addressing: tail loop reload uses globalread_gpr_record not populated for
       # flat path, and edge/tail global reads produce wrong results.
-      if problemType["DataType"].numBytes() < 4:
+      # The kernel reads A and B as DataTypeA and DataTypeB, which can differ from DataType.
+      if problemType["DataType"].numBytes() < 4 \
+          or problemType["DataTypeA"].numBytes() < 4 or problemType["DataTypeB"].numBytes() < 4:
         reject(state, printRejectionReason, "BufferLoad=0 does not support sub-dword data types (flat addressing not validated)")
         return
       if state["TDMInst"]:
@@ -3931,6 +3933,14 @@ class Solution(collections.abc.Mapping):
       # stride by the low product, not the coordinate, and a mirrored summation index steps forward.
       if problemType["MirrorDimsA"] or problemType["MirrorDimsB"]:
         reject(state, printRejectionReason, "BufferLoad=0 does not support MirrorDims (the flat start offset of a mirrored index is wrong and the flat step is not negated)")
+        return
+      # A flat epilogue vector load takes a pair of 32-bit offset registers as its address: the
+      # vector's base pointer is never added and a null vector is not suppressed before the load.
+      if problemType["UseScaleAlphaVec"]:
+        reject(state, printRejectionReason, "BufferLoad=0 does not support UseScaleAlphaVec (flat loads have no vector base address and no null suppression)")
+        return
+      if problemType["UseScaleAB"] == "Vector":
+        reject(state, printRejectionReason, "BufferLoad=0 does not support UseScaleAB=Vector (flat loads have no vector base address and no null suppression)")
         return
 
     #These modes only work under certain conditions, apply them here:
