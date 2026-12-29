@@ -1242,7 +1242,10 @@ there (the mark, the freeze record, the list, the job record, `scope.json`, the 
 as it is written, and for the mark and the freeze record in two other spellings each (a directory that
 ignores case for every name lists one of them at most); a name that answers without being listed is a
 refusal (exit status 2), which says
-`its directory answers to names it does not list (case-insensitive lookups)`. In a directory that passes,
+`its directory answers to names it does not list (case-insensitive lookups)` and why: that the freeze's
+own check differs between interpreters there, where one of the two pattern names answers or the directory
+is found to ignore case; that case-sensitive lookups are required, where another fixed name answers (the
+freeze's check looks those up as the tool does, and does not read `scope.json`). In a directory that passes,
 each of those fixed names answers only if it is listed, so a lookup and a match against the listing are
 one question. The probe asks for these names and no others: a directory that folds case only for other
 names is not detected, and a job in it is compared, not refused. The names of sealed files come from the

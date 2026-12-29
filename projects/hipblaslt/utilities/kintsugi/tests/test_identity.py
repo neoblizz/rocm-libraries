@@ -11,6 +11,7 @@ No test depends on timing: a build proves how many libraries it ran at one time 
 each of them until that many have started (``gated``).
 """
 
+import contextlib
 import fcntl
 import hashlib
 import io
@@ -22,6 +23,7 @@ import stat
 import sys
 import threading
 import time
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -1636,22 +1638,88 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
                 identity.view(path)
     # Every fixed name of a job's directory is asked as it is written. Where only the list,
     # only the job record or only the scope is found whatever its case, a job that spells
-    # that name another way is refused and the sound job is viewed. In the case-sensitive
-    # directory of the tests such a job has lost that file, for both checks alike.
-    for fixed in (freeze.LIST, JOB, identity.SCOPE):
+    # that name another way is refused, by the view and by the command line, and the sound
+    # job is viewed. The freeze's check looks the list and the job record up as the tool
+    # does and does not read the scope, so the refusal says that case-sensitive lookups are
+    # required, not that that check differs between interpreters. In the case-sensitive
+    # directory of the tests such a job has lost that file: without its list or its job
+    # record the freeze verifies for neither check; the scope is not sealed, so both checks
+    # verify and the view alone misses it.
+    required = re.escape(
+        "its directory answers to names it does not list (case-insensitive lookups); "
+        "case-sensitive lookups are required, so this job is not compared"
+    )
+
+    def said(arguments):
+        """``(exit status, what the command line wrote to stderr)``."""
+        written = io.StringIO()
+        with contextlib.redirect_stderr(written):
+            status = identity.main(arguments)
+        return status, written.getvalue()
+
+    lost = ((freeze.LIST, "mismatch"), (JOB, "mismatch"), (identity.SCOPE, "verified"))
+    for fixed, status in lost:
         aliased = tmp_path / f"aliased {fixed}"
         shutil.copytree(job, aliased, symlinks=True)
         aliased.chmod(0o755)
         (aliased / fixed).rename(aliased / fixed.capitalize())
-        assert freeze.verify(aliased)["status"] == _checked(aliased)[0]["status"], fixed
+        assert freeze.verify(aliased)["status"] == _checked(aliased)[0]["status"] == status, fixed
         assert identity.main([str(aliased)]) == 2, fixed
         with monkeypatch.context() as patched:
             patched.setattr(os, "stat", whatever_its_case(stat_, (fixed,)))
             patched.setattr(os, "open", whatever_its_case(open_, (fixed,)))
             assert identity.digest(identity.view(job)) == digest, fixed
-            with pytest.raises(ValueError, match=refusal):
+            with pytest.raises(ValueError, match=required):
                 identity.view(aliased)
-            assert identity.main([str(aliased)]) == 2, fixed
+            status, written = said([str(aliased)])
+            assert status == 2 and re.search(required, written), fixed
+
+    # An alias need not be one of case. In a directory where two names are one name if they
+    # are the same text in compatibility form (simulated; full-width letters stand for the
+    # plain ones), a job is refused for each of its fixed names that is listed in the other
+    # form and so answers as it is written without being listed, with the reason that holds
+    # for that name. The sound job is viewed.
+    def wide(name):
+        return "".join(chr(ord(sign) + 0xFEE0) if "!" <= sign <= "~" else sign for sign in name)
+
+    def plain(name):
+        return unicodedata.normalize("NFKC", name)
+
+    def whatever_its_form(real):
+        """``real`` with a lookup below a directory's descriptor that finds a name by its
+        compatibility form."""
+
+        def call(path, *given, **named):
+            try:
+                return real(path, *given, **named)
+            except FileNotFoundError:
+                if isinstance(path, str) and "dir_fd" in named:
+                    for listed in os.listdir(named["dir_fd"]):
+                        if plain(listed) == plain(path):
+                            return real(listed, *given, **named)
+                raise
+
+        return call
+
+    assert len(identity._FIXED) == len(set(identity._FIXED)) == 7
+    for fixed in identity._FIXED:
+        assert plain(wide(fixed)) == fixed != wide(fixed)
+        other = tmp_path / f"another form of {fixed}"
+        shutil.copytree(job, other, symlinks=True)
+        other.chmod(0o755)
+        if fixed == identity.FORMS:  # the job has no form rows: an unsealed file of that name
+            (other / wide(fixed)).write_text("[]\n")
+        else:
+            (other / fixed).rename(other / wide(fixed))
+        reason = refusal if fixed in ("audit", identity.FORMS) else required
+        with monkeypatch.context() as patched:
+            patched.setattr(os, "stat", whatever_its_form(stat_))
+            patched.setattr(os, "open", whatever_its_form(open_))
+            assert identity.digest(identity.view(job)) == digest, fixed
+            with pytest.raises(ValueError, match=reason):
+                identity.view(other)
+            status, written = said([str(other)])
+            assert status == 2 and re.search(reason, written), fixed
 
     # The mark is read as the freeze reads it, in the encoding its Python reads text in. Two
     # bytes after the digest are a space in one encoding, no text in another and a letter in
