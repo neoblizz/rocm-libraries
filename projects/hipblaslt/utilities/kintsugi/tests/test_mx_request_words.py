@@ -66,8 +66,6 @@ def test_an_mx_type_word_before_no_swizzle_still_asks_for_mx():
         ("fp16 library with bias no gradient", {"bias": True, "gradient": False}),
         # "no longer" before a feature word is that feature's, like a bare "no".
         ("library for MXFP8 no longer swizzled", {"mx": True, "swizzle": False}),
-        # A limit on what follows ("no more than") is no negation of the feature before it.
-        ("fp16 library with bias no more than 8 kernels", {"bias": True}),
     ],
 )
 def test_a_no_before_the_next_feature_does_not_disable_the_one_before_it(
@@ -96,6 +94,11 @@ def test_a_no_before_the_next_feature_does_not_disable_the_one_before_it(
         # A completed negation stays one whatever follows it.
         ("library for MXFP8, swizzle no longer supported by this target", {"swizzle": False}),
         ("fp16 library, bias no longer needed here", {"bias": False}),
+        # Only a feature word takes the "no" from the feature before it: any other word
+        # leaves the reading as it was.
+        ("fp16 library, bias no longer necessary.", {"bias": False}),
+        ("fp16 library\nbias no\ntarget gfx1201", {"bias": False}),
+        ("fp16 library with bias no more than 8 kernels", {"bias": False}),
         ("fp8 library, no MXFP8", {"mx": False}),
         ("fp8 library without mx", {"mx": False}),
         ("fp8 library, MXFP8 off", {"mx": False}),
@@ -185,6 +188,18 @@ def test_an_assigned_swizzle_keeps_the_operands_the_description_names(assigned, 
     found, wanted = switches(stated, {"swizzle_a": value, "swizzle_b": value})
     assert not questions and found == wanted and "swizzle" not in stated
     assert read(f"fp8 library, {prose}") == (stated, [])
+
+
+def test_swizzle_after_a_colon_is_read_as_the_sentence_it_is():
+    # "name: words" is prose: its negations and its operands are the English reader's.
+    stated, questions = read("fp8 library, swizzle: not needed.")
+    assert not questions and switches(stated, {"swizzle": False}) == (
+        {"swizzle": (bool, False)},
+        {"swizzle": (bool, False)},
+    )
+    stated, questions = read("fp8 library, apply (swizzle: true) to both A and B.")
+    found, wanted = switches(stated, {"swizzle_a": True, "swizzle_b": True})
+    assert not questions and found == wanted and "swizzle" not in stated
 
 
 def test_an_assigned_swizzle_reads_the_operands_of_its_own_clause():
