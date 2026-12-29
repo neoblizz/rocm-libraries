@@ -201,7 +201,7 @@ def test_the_default_is_complete_and_says_where_every_entry_comes_from():
     stated = document["conditions"]
     assert all(len(entry["source"]) > 40 for entry in {**steps, **settings, **stated}.values())
     identity = methodology.default_identity()
-    assert identity["version"] == 3 and identity["sha256"] == methodology.canonical(document)
+    assert identity["version"] == 4 and identity["sha256"] == methodology.canonical(document)
 
 
 def test_the_default_is_one_copy_without_an_architecture_or_a_dataset():
@@ -1206,7 +1206,7 @@ def test_a_plan_whose_methodology_record_was_edited_is_never_read(tmp_path, monk
     shipped["settings"]["rotating_buffer"]["value"] = 1024
     monkeypatch.setattr(methodology, "_default_text", lambda: json.dumps(shipped))
     with pytest.raises(
-        evaluation.EvaluationError, match="issued under default methodology version 3"
+        evaluation.EvaluationError, match="issued under default methodology version 4"
     ):
         evaluation.check_plan(out, evaluation._verified(out)[1])
 
@@ -1239,11 +1239,51 @@ def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, mon
     assert found["derived"]["device"]["hbm_gbps"] == models.hardware(ARCH).hbm_gbps
     assert "overrides" not in found and "base" not in found
     promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    # The default leaves unstated the conditions no document gives a value for: its plan is
-    # diagnostic, and only that keeps the job from being eligible.
+    # The default holds a value for every condition a stock library admits: its plan is a
+    # promotion plan, and nothing keeps the job from being eligible.
+    assert plan["label"] == "promotion" and _stored(out)["diagnostic_reasons"] == []
+    assert promotion["eligible"] and promotion["blocking"] == []
+    assert promotion["gates"]["plan"]["status"] == "pass"
+    assert promotion["gates"]["plan"]["detail"].endswith(
+        "methodology: built-in default with overrides"
+    )
+
+
+def test_a_condition_without_a_value_alone_keeps_complete_results_from_promotion(
+    tmp_path, monkeypatch
+):
+    """The scenario of the test above with the default's condition values taken away."""
+    call = {
+        "settings": {"warmup_iterations": {"value": {"iterations_divided_by": 5}}},
+        "conditions": {
+            "alpha_host_scalar": None,
+            "padded_leading_dimensions": {"parameters": None},
+            "padded_batch_strides": {"parameters": None},
+        },
+    }
+    from kintsugi.advisor.zeroshot import attest
+
+    traced = {"status": "ok", "traced": True, "pid": 99, "comm": "strace"}
+    monkeypatch.setattr(attest, "tracer", lambda _path=None: traced)
+    server, job, out, plan = _planned(
+        tmp_path, monkeypatch, gates=BAR, bench_help=BENCH_HELP, methodology_overrides=call
+    )
+    assert attest.main([_trace(out, label=LABEL), "--job", str(out)]) == 0
+    assert plan["flags_validated"] is True
+    receipt = plan["plan_sha256"]
+    recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
+    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    # The conditions without a value make the plan diagnostic, and only that keeps the job
+    # from being eligible.
     reasons = _stored(out)["diagnostic_reasons"]
     assert plan["label"] == "diagnostic" and reasons
     assert all(reason.startswith("methodology: ") for reason in reasons), reasons
+    assert {reason.split(": ")[1] for reason in reasons} == {
+        "alpha_host_scalar",
+        "padded_leading_dimensions",
+        "padded_batch_strides",
+    }
     assert not promotion["eligible"] and promotion["blocking"] == ["plan"]
     assert promotion["gates"]["plan"]["detail"].endswith(
         "methodology: built-in default with overrides"

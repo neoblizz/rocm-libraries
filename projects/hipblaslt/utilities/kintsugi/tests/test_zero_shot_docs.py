@@ -355,7 +355,8 @@ def _named(module, written):
     return " ".join([module.rpartition(".")[2], *re.findall(r"^[a-z]+\b", written)])
 
 
-# The conditions the README says the default leaves unstated ("Evaluation methodology").
+# The conditions a default without its condition values cannot state (the README's
+# "Evaluation methodology").
 UNSTATED = {
     "alpha_host_scalar",
     "padded_leading_dimensions",
@@ -391,8 +392,59 @@ def test_the_runbook_plans_with_the_default_methodology_as_written(tmp_path, mon
     assert record["document"] == methodology_module.default() == shown["document"]
     assert plan["flags_validated"] is True
     assert plan["dataset"]["isolation"] == "proven" and plan["gates"]["document"] == json.loads(bar)
-    # The default leaves a few run-time conditions unstated, as the step says: the plan is
-    # diagnostic, and the command prints each reason.
+    # The default states every run-time condition of the job, as the step says: the plan is
+    # a promotion plan, and the command prints no reason. The host alpha and the paddings
+    # hold the values the default records a source for; the base cases time them, so each
+    # condition is excluded with its value.
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    kept = {
+        "alpha_host_scalar": {"alpha": 1},
+        "padded_leading_dimensions": {"padding": 0},
+        "padded_batch_strides": {"padding": 0},
+    }
+    stated = record["document"]["conditions"]
+    for name, parameters in kept.items():
+        assert stated[name]["parameters"] == parameters and stated[name]["status"] == "documented"
+        assert "product dashboard" in stated[name]["source"], name
+    # the workspace is the bench's default, which the dashboard's records do not hold
+    assert stated["workspace"]["parameters"] == {"workspace_bytes": 128 << 20}
+    assert stated["workspace"]["status"] == "inferred"
+    assert "bench's own default" in stated["workspace"]["source"]
+    libraries = plan["conditions"]["libraries"]
+    assert libraries
+    for library in libraries:
+        left = {}
+        for row in library["conditions"]:
+            # no condition a library admits is left without a case or a reason
+            timed = row["status"] == "planned" and row["cases"] >= 1 and "unstated" not in row
+            assert timed or (row["status"] == "excluded" and row["reason"]), row
+            if row["condition"] in kept:
+                left[row["condition"]] = (row["status"], row["evidence"])
+        # in every library, each of the three is excluded with its value
+        assert left == {
+            name: ("excluded", {"parameters": parameters}) for name, parameters in kept.items()
+        }, library["layout"]
+    assert not [entry for entry in plan["steps"]["timing"] if entry.get("condition") in kept]
+    lines = printed["evaluation plan"].splitlines()
+    assert lines[0] == f"promotion plan: {len(plan['steps']['timing'])} timing entries"
+    assert lines[1] == "methodology: built-in default"
+    assert lines[2:-1] == []
+    assert re.fullmatch(r"plan_sha256 [0-9a-f]{64}", lines[-1])
+    # Without those values (the step's --overrides option) the plan is diagnostic, and the
+    # command prints each reason.
+    (tmp_path / "removed").mkdir()
+    out, values, bar = _finished_job(tmp_path / "removed", monkeypatch, BENCH_HELP)
+    removed = {name: {"parameters": None} for name in kept if name != "alpha_host_scalar"}
+    overrides = tmp_path / "removed" / "overrides.json"
+    overrides.write_text(json.dumps({"conditions": {"alpha_host_scalar": None, **removed}}))
+    for module, written in step:
+        arguments = _filled(written, values)
+        if _named(module, written) != "challenge":
+            arguments += f" --overrides {overrides}"
+        assert entry(module)(shlex.split(arguments)) == 0, capsys.readouterr()
+        printed[_named(module, written)] = capsys.readouterr().out
+    plan = fakes.load(out / "evaluation/plan.json")
+    assert plan["methodology"]["source"] == "built-in default with overrides"
     reasons = plan["diagnostic_reasons"]
     assert plan["label"] == "diagnostic" and reasons
     assert all(reason.startswith("methodology: ") for reason in reasons), reasons
@@ -401,7 +453,7 @@ def test_the_runbook_plans_with_the_default_methodology_as_written(tmp_path, mon
     assert always <= named <= UNSTATED, reasons
     lines = printed["evaluation plan"].splitlines()
     assert lines[0] == f"diagnostic plan: {len(plan['steps']['timing'])} timing entries"
-    assert lines[1] == "methodology: built-in default"
+    assert lines[1] == "methodology: built-in default with overrides"
     assert lines[2:-1] == [f"diagnostic: {reason}" for reason in reasons]
     assert re.fullmatch(r"plan_sha256 [0-9a-f]{64}", lines[-1])
 
