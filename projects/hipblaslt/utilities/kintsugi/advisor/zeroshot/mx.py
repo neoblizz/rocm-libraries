@@ -1188,8 +1188,12 @@ def _root_cause(closed):
     order = dict(custom=0, writer=1, rule=2, persisting=3, isa=4, instruction=5, table=6)
     ranked = sorted(closed, key=lambda c: order[c["kind"]])
     seen = list(dict.fromkeys((c["format"], c["refusal"]) for c in ranked))
-    text = "; ".join(f"{fmt + ': ' if fmt else ''}{refusal}" for fmt, refusal in seen[:4])
-    more = f" (and {len(seen) - 4} more)" if len(seen) > 4 else ""
+    # The first four, and every requirement that persists once met: that one is the limit of
+    # a writer whose other rules the search met, so it is never among the "more".
+    persisting = {(c["format"], c["refusal"]) for c in ranked if c["kind"] == "persisting"}
+    shown = [entry for at, entry in enumerate(seen) if at < 4 or entry in persisting]
+    text = "; ".join(f"{fmt + ': ' if fmt else ''}{refusal}" for fmt, refusal in shown)
+    more = f" (and {len(seen) - len(shown)} more)" if len(seen) > len(shown) else ""
     first = ranked[0]
     return "excluded", first["kind"], f"{KINDS[first['kind']]}: {text}{more}", first["source"]
 

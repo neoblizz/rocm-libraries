@@ -344,6 +344,19 @@ def test_search_without_a_kernel_is_explained_or_stays_open():
     status, kind, reason, _ = mx._root_cause(search(wider)["closed"])
     assert (status, kind) == ("unexplained", None) and "repair limit" in reason
     assert mx._root_cause([])[0] == "unexplained"
+    # Writers closed by rules come first in the reason, four of them; a requirement that
+    # persists once met is named however many rules come before it.
+    rules = [
+        dict(at="generator", kind="rule", source="s", format="NoSwizzle", refusal=f"rule {n}")
+        for n in range(6)
+    ]
+    stuck = dict(rules[0], kind="persisting", refusal="width (still refused with VectorWidthA=8)")
+    status, kind, reason, _ = mx._root_cause(rules + [stuck])
+    assert (status, kind) == ("excluded", "rule")
+    shown = "rule 3; NoSwizzle: width (still refused with VectorWidthA=8) (and 2 more)"
+    assert reason.endswith(shown)
+    assert mx._root_cause(rules)[2].endswith("NoSwizzle: rule 3 (and 2 more)")
+    assert mx._root_cause(rules[:4])[2].endswith("NoSwizzle: rule 3")
 
 
 @needs_generator
@@ -416,6 +429,29 @@ def stages(arch, wanted):
     return found, found["stages"]
 
 
+def searched(attempts):
+    """The attempts of the kernel search among those of a generation stage. Each records its
+    scale format, its pinned parameters and the repairs that led to it. Any other attempt is
+    an instruction probe made before the search: the assembler asked for a scaled
+    instruction, or the instruction tables refusing a shape."""
+    from kintsugi.advisor.zeroshot import synth
+
+    fields = {"format", "pins", "rules"}
+    probes = next((at for at, a in enumerate(attempts) if fields & set(a)), len(attempts))
+    for attempt in attempts[:probes]:
+        scaled = attempt["kernel"].startswith("the scaled instruction of an MX block of")
+        listed = (
+            attempt["at"] == "generator"
+            and attempt["kernel"] == mx._describe(synth.mi_probe_genome(attempt["instruction"]))
+            and len(attempt["refusals"]) == 1
+            and coverage._TABLE_REFUSAL.search(attempt["refusals"][0])
+        )
+        assert scaled or listed, attempt
+    # From the first attempt of the search on, every attempt is one of the search.
+    assert all(fields <= set(a) for a in attempts[probes:]), attempts[probes:]
+    return attempts[probes:]
+
+
 @needs_generator
 @needs_scorer
 def test_gfx950_preswizzled_e8_32_fp8_is_served_only_with_scoring_evidence(
@@ -447,8 +483,14 @@ def test_gfx950_preswizzled_e8_32_fp8_is_served_only_with_scoring_evidence(
     monkeypatch.setattr(scoring, "capability", capability(), raising=False)
     found, stage = stages("gfx950", wanted)
     assert found["status"] == "served" and found["stage"] is None, found["reason"]
+    assert all(stage[name]["status"] == "pass" for name in mx.STAGES[:-1])
+    assert stage["generation"]["kernel"] == kernel  # probed anew: the same kernel
     assert stage["scoring"]["capability"]["mx"]["ranking_inputs"]["b_mx_block_size"] == 32
     assert mx.plan("gfx950", wanted)["case"] == mx.case_id(wanted)
+    # The served verdict itself holds the launch stage of its case, not run on the CPU.
+    assert stage["launch"]["status"] == "not_run"
+    assert "--scaleA 1001 --scaleB 1001" in stage["launch"]["command"]
+    assert "--a_type f8_r" in stage["launch"]["command"]
 
 
 @needs_generator
@@ -460,9 +502,24 @@ def test_gfx950_generation_refusals_name_the_generators_limit(ready):
     assert generation["kind"] == "writer"
     assert "Unsupported data types for MFMA instruction: A = F6, B = F6" in generation["reason"]
     assert generation["source"].startswith("Components/Subtile/Kernel.py:")
-    tried = [a for a in generation["attempts"] if a.get("format") and a["instruction"][2] == 128]
-    assert "MX requires UseSubtileImpl" in tried[0]["refusals"][0]
+    tried = [a for a in searched(generation["attempts"]) if a["instruction"][2] == 128]
+    assert all(a["format"] == "HostPreSwizzle" for a in tried)
+    assert "gfx950 MX requires UseSubtileImpl" in tried[0]["refusals"][0]
     assert ["subtile", "no-split"] in [a["rules"] for a in tried]  # each repair is an attempt
+    # A probe kernel starts from its writer's parameters with no repair, the main writer's
+    # from none. Every attempt of its line of repairs is kept, and the last one, repaired,
+    # states the real limit.
+    starts = [at for at, a in enumerate(tried) if not a["rules"]]
+    lines = [tried[at:end] for at, end in zip(starts, starts[1:] + [len(tried)])]
+    main = [line for line in lines if line[0]["pins"] == {"MXScaleFormat": "HostPreSwizzle"}]
+    assert main and main[0][0] is tried[0], [(a["pins"], a["rules"]) for a in tried]
+    for line in main:
+        assert line[-1]["rules"] == ["subtile", "no-split"], [a["rules"] for a in line]
+        assert any("Unsupported data types for MFMA" in r for r in line[-1]["refusals"]), line
+    # 'requires UseSubtileImpl' and 'Invalid MFMA configuration' were first fallback refusals:
+    # the reason leads with the limit that remains once the subtile rule is met.
+    assert "UseSubtileImpl" not in generation["reason"].split("instruction:")[0]
+    assert "Invalid MFMA" not in generation["reason"]
     # fp8 outside TN: the subtile path has no geometry for a free-dimension-contiguous operand.
     found, stage = stages("gfx950", case(F8, "NN", PRE, PRE))
     assert found["status"] == "excluded" and stage["generation"]["kind"] == "rule"
@@ -482,10 +539,11 @@ def test_gfx950_packed_scales_and_handwritten_formats_are_excluded_with_evidence
     assert found["status"] == "excluded" and found["stage"] == "generation"
     assert "NoSwizzle is not implemented for UseSubtileImpl=1" in reason
     assert "InMemorySwizzle: This arch does not support TDM" in reason
-    assert {a["format"] for a in stage["generation"]["attempts"] if a.get("format")} == {
-        "NoSwizzle",
-        "InMemorySwizzle",
-    }
+    # Every attempt of the search names its format; the instruction probes before it have none.
+    attempts = stage["generation"]["attempts"]
+    tried = searched(attempts)
+    assert {a["format"] for a in tried} == {"NoSwizzle", "InMemorySwizzle"}
+    assert all(a["kernel"] and a["instruction"] for a in attempts if a not in tried)
     found, stage = stages("gfx950", case("fp6->f32/f32", "TN", TILE, TILE, "tiled"))
     assert found["status"] == "excluded" and stage["generation"]["kind"] == "custom"
     assert "only implemented by handwritten" in found["reason"]
@@ -556,6 +614,151 @@ def test_gfx1250_generates_packed_forms_and_refuses_preswizzled(ready):
     found, stage = stages("gfx1250", case(F8, "TN", PACKED, None))
     assert stage["generation"]["kernel"]["pins"]["TDMInst"] == 3
     assert stage["loader"]["status"] == stage["publication"]["status"] == "pass"
+    # A tile-major operand with scales: the generator clamps the width its own rule asks for.
+    found, stage = stages("gfx1250", case(F8, "NN", PACKED, PACKED))
+    assert found["status"] == "excluded" and found["stage"] == "generation", found
+    assert "still refused with" in found["reason"], found["reason"]
+
+
+FORMS = [
+    ("gfx950", case(F8, "TN", PRE, PRE)),
+    ("gfx950", case("b8->f32/f32", "TN", PRE, PRE)),
+    ("gfx950", case("f8xb8->f32/f32", "TN", PRE, PRE)),
+    ("gfx950", case(F8, "TN", PRE, PRE, "swizzled", "swizzled")),
+    ("gfx950", case(FP4, "TN", PRE, PRE)),
+    ("gfx950", case(FP4, "NT", PRE, PRE)),
+    ("gfx950", case("f8xfp4->f32/f32", "TN", PRE, PRE)),
+    ("gfx1250", case(F8, "TN", PACKED, PACKED)),
+    ("gfx1250", case(F8, "TN", "VEC16_UE8M0_EXT", "VEC16_UE8M0_EXT")),
+    ("gfx1250", case(F8, "TN", "VEC128_UE8M0_EXT", "VEC128_UE8M0_EXT")),
+    ("gfx1250", case("fp6->f32/f32", "TN", PACKED, PACKED)),
+    ("gfx1250", case(FP4, "TN", "VEC16_UE5M3_EXT", "VEC16_UE5M3_EXT")),
+    ("gfx1250", case(FP4, "TN", "VEC32_UE5M3_EXT", "VEC32_UE5M3_EXT")),
+    ("gfx1250", case(FP4, "TN", "VEC16_UE4M3", "VEC16_UE4M3")),
+    ("gfx1250", case(FP4, "TN", "VEC32_UE4M3_EXT", "VEC32_UE4M3_EXT")),
+    ("gfx1250", case(F8, "TN", PACKED, None)),
+]
+
+
+@pytest.fixture(scope="session")
+def form_libraries(request, tmp_path_factory):
+    """``build(arch, wanted, ready)``: the verdict of a form, its plan, and the directory and
+    pending synthesis of its library (None without a plan).
+
+    One reduced synthesis takes minutes, so the forms of an architecture that this run
+    selected are probed and their libraries built side by side on first use, each library
+    in a process of its own. The verdict is the form's first one of the session: a probe
+    that failed is not probed again behind the test's back, and what was built for a test
+    that never asked for it is judged when the session ends.
+    """
+    from kintsugi.advisor.zeroshot import synth
+
+    selected = dict.fromkeys(
+        (item.callspec.params["arch"], item.callspec.params["wanted"])
+        for item in request.session.items
+        if getattr(item, "function", None)
+        is test_every_form_the_generator_supports_loads_and_passes_the_gate
+    )
+    if hasattr(request.config, "workerinput"):
+        selected = {}  # a pytest-xdist worker runs some of the items it collected: no prefetch
+    pools, built, asked = [], {}, set()
+
+    def build(arch, wanted, ready):
+        if (arch, wanted) in built:
+            asked.add((arch, wanted))
+            return built[arch, wanted]
+        ready(arch)
+        cases = [c for a, c in selected if a == arch and (a, c) not in built]
+        cases += [] if wanted in cases else [wanted]
+        verdicts = {c: mx.verdict(arch, c) for c in cases}
+        # A served verdict is kept by ``mx``: the plan is the one of that verdict.
+        plans = {
+            c: mx.plan(arch, c) for c, found in verdicts.items() if found["status"] == "served"
+        }
+        workers = int(os.environ.get(mx.WORKERS_ENV) or (os.cpu_count() or 2) // 3) or 1
+        pools.append(
+            ProcessPoolExecutor(
+                max_workers=min(workers, max(1, len(plans))),
+                mp_context=multiprocessing.get_context("spawn"),
+            )
+        )
+        for c, found in verdicts.items():
+            built[arch, c] = (found, None, None, None)
+            if c not in plans:
+                continue
+            directory = tmp_path_factory.mktemp(mx.tag(c.layout, mx.case_id(c))).resolve()
+            job = pools[-1].submit(
+                synth.synthesize,
+                arch,
+                c.label,
+                c.layout,
+                directory,
+                targets={"hole_rounds": 0},
+                generations=1,
+                offspring=8,
+                mx=plans[c],
+            )
+            built[arch, c] = (found, plans[c], directory, job)
+        asked.add((arch, wanted))
+        return built[arch, wanted]
+
+    yield build
+    unseen = {}
+    for (arch, c), (found, plan, directory, job) in built.items():
+        if (arch, c) in asked or (job and job.cancel()):
+            continue
+        try:
+            judge_form(arch, c, found, plan, directory, job)
+        except Exception as error:  # noqa: BLE001 - whatever the form's own test would show
+            unseen[f"{arch} {mx.case_id(c)}"] = error
+    for pool in pools:
+        pool.shutdown(wait=True, cancel_futures=True)
+    assert not unseen, unseen
+
+
+@needs_generator
+@needs_scorer
+@pytest.mark.parametrize("arch, wanted", FORMS, ids=[f"{a} {mx.case_id(c)}" for a, c in FORMS])
+def test_every_form_the_generator_supports_loads_and_passes_the_gate(
+    arch, wanted, ready, form_libraries
+):
+    """Each form's kernel loads through TensileLite's loader and passes the artifact gate. Where
+    the scorer can rank it, the synthesis path builds its library (a small search); where it
+    cannot, the case is a gap at the scoring stage and nothing else."""
+    judge_form(arch, wanted, *form_libraries(arch, wanted, ready))
+
+
+def judge_form(arch, wanted, found, plan, directory, job):
+    """What a form's verdict, plan and library must hold (``form_libraries``)."""
+    stage = found["stages"]
+    assert found["case"] == mx.case_id(wanted) and list(stage) == list(mx.STAGES)
+    for name in ("generation", "assembly", "loader", "publication"):
+        assert stage[name]["status"] == "pass", (name, stage[name])
+    if plan is None:
+        assert found["status"] == "gap" and found["stage"] == "scoring", found["reason"]
+        # The scorer build's limit, not the synthesis path's: that one starts from every form.
+        assert "synthesis" not in stage["scoring"]["reason"], found["reason"]
+        assert mx.plan(arch, wanted) is None
+        return
+    assert found["status"] == "served" and plan["case"] == mx.case_id(wanted)
+    assert plan == mx.plan(arch, wanted)
+    record = job.result()
+    assert record["outcome"] == "accepted", record.get("reason") or record["validation"]
+    assert record["build_check"]["status"] == "accepted" and record["mx"]["case"] == plan["case"]
+    # Every size the library is trained and judged on is on the case's lattice.
+    steps = [plan["lattice"][axis] for axis in "mnk"]
+    for split, sizes in record["sizes"]["splits"].items():
+        on_lattice = all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps))
+        assert on_lattice, split
+    assert mx.artifact_problem(arch, wanted, record["logic_file"], directory) is None
+    # The same file is no base library, and no library of another scale mode.
+    base = coverage.artifact_problem(
+        arch, wanted.label, wanted.layout, record["logic_file"], directory
+    )
+    assert "MXBlock" in base or "Swizzle" in base
+    other = wanted._replace(scale_a=PACKED, scale_b=PACKED)
+    if other != wanted and wanted.scale_b:
+        assert mx.artifact_problem(arch, other, record["logic_file"], directory)
 
 
 @needs_generator
@@ -860,6 +1063,35 @@ def test_launch_gives_a_bench_command_only_where_the_bench_can_make_the_request(
 # --- the artifact gate --------------------------------------------------------------------------
 
 
+def known_header(wanted):
+    """The header fields of a case written out from the typed-GEMM table and the scale modes,
+    apart from the problem type TensileLite derives for it."""
+    from tensilelite.Common.DataType import DataType
+
+    a, b, d, c = coverage.candidates()[wanted.label]["key"][:4]
+    fields = dict(
+        MacDataTypeA=DataType(a).value,
+        MacDataTypeB=DataType(b).value,
+        DataTypeA=DataType(a).value,
+        DataTypeB=DataType(b).value,
+        DestDataType=DataType(d).value,
+        ComputeDataType=DataType(c).value,
+        F32XdlMathOp=0,
+        TransposeA=wanted.layout[0] != "N",
+        TransposeB=wanted.layout[1] != "N",
+        UseScaleAB="",
+        UseScaleCD=False,
+    )
+    for side, scale, store in zip("AB", wanted[2:4], wanted[4:6]):
+        row = mx.modes().get(scale) or {"block": 0}
+        fields[f"MXBlock{side}"] = row["block"]
+        fields[f"MXBlockFree{side}"] = 1
+        if scale:
+            fields[f"DataTypeMXS{side}"] = DataType(row["scale"]).value
+        fields[f"SwizzleTensor{side}"] = store != "column"
+    return fields
+
+
 def logic_text(
     arch, wanted, uids=("0u0",), solutions=("HostPreSwizzle",), default="Auto", **override
 ):
@@ -869,6 +1101,9 @@ def logic_text(
     from kintsugi.advisor.zeroshot import axes, oracle
 
     ptype = axes.state(oracle.problem_type(mx.form_label(wanted), wanted.layout, False))
+    # The derived header says what the case's types, layout and scale modes say on their own.
+    known = known_header(wanted)
+    assert {key: ptype.get(key) for key in known} == known
     ptype.update(override)
     body = "".join(f"  {k}: {json.dumps(v)}\n" for k, v in ptype.items() if v is not None)
     layouts = [solutions[min(i, len(solutions) - 1)] for i in range(len(uids))] if solutions else []
@@ -905,6 +1140,32 @@ def test_gate_checks_mx_header_fields_and_every_solution_layout(tmp_path):
         )
 
     assert gate() is None
+    # What the accepted header must hold, spelled out for this case.
+    e8, f8 = DataType("E8").value, DataType("F8").value
+    assert known_header(wanted) == dict(
+        MacDataTypeA=f8,
+        MacDataTypeB=f8,
+        DataTypeA=f8,
+        DataTypeB=f8,
+        DestDataType=DataType("B").value,
+        ComputeDataType=DataType("S").value,
+        F32XdlMathOp=0,
+        TransposeA=True,
+        TransposeB=False,
+        UseScaleAB="",
+        UseScaleCD=False,
+        MXBlockA=32,
+        MXBlockB=32,
+        MXBlockFreeA=1,
+        MXBlockFreeB=1,
+        DataTypeMXSA=e8,
+        DataTypeMXSB=e8,
+        SwizzleTensorA=False,
+        SwizzleTensorB=False,
+    )
+    # A header whose types or layout are another case's is not this case's library.
+    assert gate(TransposeA=False) and gate(TransposeB=True)
+    assert gate(DataTypeB=DataType("B8").value, MacDataTypeB=DataType("B8").value)
     assert "MXBlockA" in gate(MXBlockA=16)
     assert "MXBlockB" in gate(MXBlockB=0)
     assert "DataTypeMXSA" in gate(DataTypeMXSA=DataType("E5M3").value)
@@ -1080,6 +1341,30 @@ def test_a_job_builds_lists_gates_and_freezes_its_mx_libraries(tmp_path, monkeyp
     # The same job without its MX library does not pass the gate.
     gate = coverage.report("gfx950", libraries=libraries[:4], types=scope, out_dir=where)
     assert not gate["passes"] and gate["reasons"] == [f"uncovered: MX {mx.case_id(served)}"]
+    # A job whose architecture has no MX case to serve builds no MX library and is complete.
+    seen.clear()
+    monkeypatch.setattr(coverage, "_MX", {"gfx950": {F8: ([], {})}})
+    with fakes.session(tmp_path) as active:
+        plain = driver.build_all(
+            "gfx950",
+            tmp_path / "plain",
+            types=[F8],
+            progress=lambda _m: None,
+            attestation=lambda: {"status": "guarded", "violations": len(active.violations)},
+        )
+    assert len(seen) == 4 and not any(plan for _, plan in seen)
+    assert plain["mx_libraries"] == [] and len(plain["libraries"]) == 4
+    assert plain["verdict"] == {"status": "complete", "reasons": []}, plain["verdict"]
+    assert plain["coverage"]["mx"]["required"] == [] and plain["freeze"]["libraries"] == 4
+    # The rows the gate is handed count, not the ones it would resolve: with the served case
+    # among them, the job without an MX library is incomplete.
+    there = Path(plain["out_dir"]).resolve()
+    gate = coverage.report(
+        "gfx950", rows, plain["libraries"], types=[F8], out_dir=there, mx_rows=found
+    )
+    assert not gate["passes"] and gate["reasons"] == [f"uncovered: MX {mx.case_id(served)}"]
+    gate = coverage.report("gfx950", rows, plain["libraries"], types=[F8], out_dir=there)
+    assert gate["passes"] and gate["mx"]["required"] == [], gate["reasons"]
 
 
 # --- the library-free guard -------------------------------------------------------------------

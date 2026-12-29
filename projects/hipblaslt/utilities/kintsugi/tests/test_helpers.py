@@ -20,10 +20,12 @@ import pytest
 from kintsugi.advisor import jobs
 from kintsugi.advisor.zeroshot import attest, coverage, driver, freeze, guard, helpers
 from kintsugi.advisor.zeroshot import oracle as oracle_module
+from kintsugi.advisor.zeroshot import stages as stages_module
 
 from . import helper_cases as cases
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
+from .parallel_harness import stage_facts
 from .test_zeroshot import needs_scorer
 
 ARCH = "gfx1201"
@@ -456,13 +458,16 @@ def _job(monkeypatch, fail=None, steps=1, after=None):
         generations=40,
         offspring=48,
     ):
+        recorder = stages_module.Stages("setup")  # as the real synthesis records its stages
         shared = cases.stub_oracle()
+        recorder.counting(lambda: {"derivations": shared.derived})
         if helpers is not None:
             shared.use_helpers(helpers)
             if fail.get(layout) == "setup":
                 helpers.install("broken", cases.broken)
                 helpers.map("broken", [1, 2])
         for step in range(steps):
+            recorder.lap("derive", round=step)
             progress(f"step {step}")
             kind = fail.get(layout)
             genomes = [{"x": 1 + 100 * step, "boom": kind == "boom", "die": kind == "die"}]
@@ -475,7 +480,9 @@ def _job(monkeypatch, fail=None, steps=1, after=None):
         text += "".join(f"- {{SolutionUID: {uid!r}}}\n" for uid in uids)
         logic = Path(out_dir) / f"{arch}_{layout}.yaml"
         logic.write_text(text)
+        recorder.close()
         return {
+            "timing": recorder.record(),
             "type": label,
             "layout": layout,
             "outcome": "accepted",
@@ -507,20 +514,44 @@ GUARDED = {"attestation": lambda: {"status": "guarded", "violations": 0}}
 
 def _saved(out):
     """The job record and the worker records as saved, without times, pids and audits, and
-    without the hashes of the files that hold them (``written``)."""
+    without the hashes of the files that hold them (``written``). Of the stage records, what
+    they measure is left out and the stages themselves stay (``stage_facts``)."""
     text = (out / "zero-shot-job.json").read_text().replace(str(out), "OUT")
     job = json.loads(text)
-    for volatile in ("elapsed_s", "freeze", "timing", "written"):
+    for volatile in ("elapsed_s", "freeze", "written"):
         job.pop(volatile, None)
+    job["timing"] = stage_facts(job["timing"])
     for row in job["libraries"]:
         row.pop("elapsed_s", None)
     records = {}
     for path in sorted(out.glob("*/record_*.json")):
         record = json.loads(path.read_text().replace(str(out), "OUT"))
-        for volatile in ("library_free_audit", "log", "timing"):
+        for volatile in ("library_free_audit", "log"):
             record.pop(volatile)
+        record["timing"] = stage_facts(record["timing"])
         records[path.name] = record
     return job, records
+
+
+def test_build_all_gives_every_library_its_helpers(tmp_path, monkeypatch):
+    fakes.install(monkeypatch)
+    plain, seen = fakes.Pool.worker, []
+
+    def worker(*arguments):
+        seen.append(arguments[-1])
+        return plain(*arguments)
+
+    monkeypatch.setattr(fakes.Pool, "worker", worker)
+    default = driver.build_all(ARCH, tmp_path / "default", **GUARDED)
+    assert len(seen) == len(default["libraries"]) == 4
+    assert not any("helpers" in options for options in seen) and "helpers" not in default["options"]
+    del seen[:]
+    shared = driver.build_all(ARCH, tmp_path / "shared", helpers=3, **GUARDED)
+    # every library's worker is given the count; the job's saved options hold the search only
+    assert len(seen) == len(shared["libraries"]) == 4
+    assert all(options["helpers"] == 3 for options in seen)
+    assert shared["options"] == default["options"]
+    assert shared["verdict"] == default["verdict"] and default["verdict"]["status"] == "complete"
 
 
 def test_a_job_and_its_saved_options_do_not_depend_on_the_helper_count(tmp_path, monkeypatch):
@@ -536,7 +567,26 @@ def test_a_job_and_its_saved_options_do_not_depend_on_the_helper_count(tmp_path,
     assert shared["options"] == plain["options"]
     replayed = driver.search_configuration(shared["options"])  # the saved options are a request
     assert {name: replayed[name] for name in shared["options"]} == shared["options"]
-    assert _saved(tmp_path / "plain") == _saved(tmp_path / "shared")
+    saved = _saved(tmp_path / "plain")
+    assert saved == _saved(tmp_path / "shared")
+    # the stages are compared, not left out: those of the job, sealed before its freeze
+    names = [stage["stage"] for stage in saved[0]["timing"]["stages"]]
+    assert names == ["discovery", "provenance", "synthesis", "gate"]
+    assert saved[0]["timing"]["stages"][2]["libraries"] == 4
+    # ... and those of each of the four libraries, with what each stage derived
+    assert sorted(saved[1]) == [f"record_{layout}.json" for layout in ("NN", "NT", "TN", "TT")]
+    for record in saved[1].values():
+        assert record["timing"]["stages"] == [
+            {"stage": "setup", "workers": 1, "native_processes_started": None, "derivations": 0},
+            {
+                "stage": "derive",
+                "workers": 1,
+                "round": 0,
+                "native_processes_started": None,
+                "derivations": record["generator_derivations"],
+            },
+        ]
+        assert record["timing"]["total"]["derivations"] == record["generator_derivations"] > 0
     # the job's solution UIDs are the files', library by library, and no two libraries share one
     uids = []
     for row in shared["libraries"]:
@@ -772,6 +822,8 @@ def test_helpers_derive_what_the_owner_derives_without_probing(monkeypatch):
     remote = next(c for c in shared.cache.values() if c.legal and c.solution is None)
     with pytest.raises(ValueError, match="no Solution to assemble"):
         shared.assembles(remote)
+    # the refusal derived nothing and generated no code
+    assert (shared.derived, shared.codegens) == (plain.derived, plain.codegens)
     assert 0 < len(local) < shared.derived == len(shared.cache)
 
     # what a helper is given is enough: its oracle never asks the assembler
@@ -826,8 +878,10 @@ def _library(out, label, layout, rounds, count):
     for uid in uids:
         assert text.count(str(uid)) == 1
         text = text.replace(str(uid), "UID")
-    for volatile in ("elapsed_s", "logic_file", "timing"):
+    for volatile in ("elapsed_s", "logic_file"):
         record.pop(volatile)
+    # the stages, their rounds and what each derived and scored stay; what they measure goes
+    record["timing"] = stage_facts(record["timing"])
     record["validation"].pop("sha256")  # covers the solution UIDs
     record["build_check"].pop("tail")  # the checker's progress bar prints a rate
     record = json.loads(json.dumps(record, default=str).replace(str(out), "OUT"))
@@ -848,6 +902,17 @@ def test_a_library_is_the_same_with_helpers(tmp_path, monkeypatch, label, layout
     shared, shared_logic, shared_uids = _library(tmp_path / "shared", label, layout, rounds, 2)
     plain, plain_logic, plain_uids = _library(tmp_path / "plain", label, layout, rounds, 0)
     assert plain["seeding"]["mode"] == mode and plain["generator_derivations"] > 30
+    # the stage record is part of what is compared: its stages, rounds and counters are there
+    stages = plain["timing"]["stages"]
+    assert [stage["stage"] for stage in stages][:5] == ["setup", "mode", "sizes", "seeds", "search"]
+    ids = [stage["round"] for stage in stages if stage["stage"] == "round"]
+    assert ids == list(range(len(plain["rounds"]))) and 1 <= len(ids) <= rounds + 1
+    total = plain["timing"]["total"]
+    derived = sum(stage["derivations"] for stage in stages)
+    assert derived == total["derivations"] == plain["generator_derivations"]
+    scored = sum(stage["scorer_calls"] for stage in stages)
+    assert scored == total["scorer_calls"] == plain["origami_calls"]
+    assert not {"wall_s", "cpu_s", "processes_started"} & set(stages[0])
     differ = sorted(key for key in set(plain) | set(shared) if plain.get(key) != shared.get(key))
     assert not differ
     assert shared_logic == plain_logic
