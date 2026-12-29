@@ -7,11 +7,12 @@
 Usage: mcp_client.py --out DIR (--request TEXT | --request-file FILE) [options] -- SERVER COMMAND...
 
 The client starts SERVER COMMAND (for example ``mcp-server.sh --work-dir DIR/work``) and asks
-``kintsugi_capabilities`` what the server can do. It sends the request, without the white space
-around it and with no structured override, to ``kintsugi_parse_request`` and
-``kintsugi_build_library``, polls ``kintsugi_job`` until the job ends, then calls each ``--then``
-tool for that job. Nothing of Kintsugi is imported: the library is produced only through the
-server's tools.
+``kintsugi_capabilities`` what the server can do. It prints the answer in words: the request
+modes the server offers, with the server's reason for one it does not, and its scoring backends.
+It sends the request, without the white space around it and with no structured override, to
+``kintsugi_parse_request`` and ``kintsugi_build_library``, polls ``kintsugi_job`` until the job
+ends, then calls each ``--then`` tool for that job. Nothing of Kintsugi is imported: the library
+is produced only through the server's tools.
 
 Before it builds, the client checks that the server offers every tool it will call, that each
 planned call fits the schema the tool advertises (argument names, required arguments and number
@@ -35,6 +36,7 @@ import math
 import re
 import subprocess
 import sys
+import textwrap
 import threading
 import time
 from pathlib import Path
@@ -55,6 +57,7 @@ RECORDS = {
     BUILD: "build-result.json",
 }
 BUILD_WAIT = 30  # seconds the build call waits, so that the job's ID is known early
+WIDTH = 116  # columns of a printed capability line; a longer one continues indented
 EXIT_WAIT = 120  # seconds the server gets to stop once its input is closed
 
 
@@ -438,6 +441,95 @@ def _latest(record):
     return last.get("message", "") if isinstance(last, dict) else ""
 
 
+def _text(value):
+    """A string of the server on one line, or None for anything else."""
+    return " ".join(value.split()) or None if isinstance(value, str) else None
+
+
+def _names(values):
+    """The strings of a list, joined by commas; an empty string for anything else."""
+    return ", ".join(filter(None, map(_text, values))) if isinstance(values, list) else ""
+
+
+def _availability(entry):
+    """True or False as a mode or backend states it, else None: nothing is read as "no"."""
+    stated = entry.get("available") if isinstance(entry, dict) else None
+    return stated if isinstance(stated, bool) else None
+
+
+def _reasons(entry):
+    """Why the server says a mode or backend is not available: only what its entry states."""
+    reasons = []
+    needs = _text(entry.get("needs"))
+    if needs:
+        reasons.append(f"it needs {needs}")
+    # The GPU backend: device nodes the server found, variables that hide GPUs, the bench.
+    if entry.get("device_nodes") == []:
+        reasons.append("no GPU device node")
+    masks = _names(entry.get("masked_by"))
+    if masks:
+        reasons.append(f"masked by {masks}")
+    if "bench" in entry and entry["bench"] is None:
+        source = _text(entry.get("bench_source"))
+        reasons.append("no bench program" + (f" ({source})" if source else ""))
+    return reasons
+
+
+def _unavailable(kind, name, entry):
+    """The lines for a mode or backend that is not available: one per reason the server gives."""
+    said = f"{kind}: {name} is not available"
+    return [f"{said}: {reason}" for reason in _reasons(entry)] or [said]
+
+
+def _offered(kind, entries):
+    """One line per stated fact about the server's modes or backends, the available ones first."""
+    entries = entries if isinstance(entries, dict) else {}
+    lines = []
+    for name, entry in sorted(entries.items(), key=lambda item: _availability(item[1]) is not True):
+        name, available = _text(name) or "(unnamed)", _availability(entry)
+        if available is True:
+            archs = _names(entry.get("archs"))
+            lines.append(f"{kind}: {name} is available" + (f" for {archs}" if archs else ""))
+        elif available is False:
+            lines += _unavailable(kind, name, entry)
+        elif isinstance(entry, dict) and _text(entry.get("resolves_to")):
+            lines.append(f"{kind}: {name} resolves to {_text(entry['resolves_to'])}")
+        else:
+            lines.append(f"{kind}: {name} is listed without an availability")
+        # A part that is off by itself, such as the GPU mode's graph edits without a scorer.
+        for part, inner in entry.items() if isinstance(entry, dict) else ():
+            if _availability(inner) is False:
+                lines += _unavailable(kind, f"{name} {_text(part) or '(unnamed)'}", inner)
+    return lines
+
+
+def _described(capabilities):
+    """What a server's capabilities say, as lines a person can read.
+
+    Modes are the kinds of request the server takes (``analytical``, ``gpu``, ``library``);
+    backends are what scores a kernel, such as Origami's analytical model. Only what the
+    document states is printed: a field it lacks is left out, never read as "no".
+    """
+    capabilities = capabilities if isinstance(capabilities, dict) else {}
+    tree = capabilities.get("logic_tree")
+    detail = _text(tree.get("detail")) if isinstance(tree, dict) else None
+    if capabilities.get("library_free") is True:
+        lines = ["capabilities: library-free" + (f": {detail}" if detail else "")]
+    elif capabilities.get("library_free") is False:
+        lines = ["capabilities: not library-free"]
+    else:
+        lines = ["capabilities: the server does not say it is library-free"]
+    lines += _offered("mode", capabilities.get("modes"))
+    lines += _offered("backend", capabilities.get("backends"))
+    note = _text(capabilities.get("note"))
+    if note:
+        lines.append(f"note: {note}")
+    wrap = textwrap.TextWrapper(
+        width=WIDTH, subsequent_indent="  ", break_long_words=False, break_on_hyphens=False
+    )
+    return [part for line in lines for part in wrap.wrap(line)]
+
+
 def _ask(what, questions):
     print(f"{what}: the server asks:")
     for question in questions:
@@ -470,12 +562,8 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     _save(out, RECORDS[CAPABILITIES], capabilities.document)
     modes = _object(capabilities, CAPABILITIES).get("modes")
     modes = modes if isinstance(modes, dict) else {}
-    available = {
-        name: mode.get("available") if isinstance(mode, dict) else None
-        for name, mode in modes.items()
-    }
-    print("capabilities: library_free", capabilities.document.get("library_free", False), available)
-    if available.get("library") is not True:
+    print("\n".join(_described(capabilities.document)))
+    if _availability(modes.get("library")) is not True:
         print(f"{CAPABILITIES}: library mode is not available: {json.dumps(modes.get('library'))}")
         return 1
 
