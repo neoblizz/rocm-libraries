@@ -673,9 +673,10 @@ def test_a_pool_that_fails_counts_what_was_checked_and_says_what_was_not():
     audit = _Audit()
     with _stating(2), coverage.window(cases.parse, 4) as ahead:
         ahead.pool, ahead.guard, ahead.count = Pool(), audit, 2
-        ahead.pending = {done: 10, late: 10, died: 10, queued: 10}
+        ahead.pending, ahead.unreported = {done: 10, late: 10, died: 10, queued: 10}, 4
         ahead.collect()
         assert ahead.pool is None and ahead.over and not ahead.pending and not ahead.answers
+        assert ahead.unreported == 1  # the parse that was being made when its process died
     unreported = [dict(coverage.UNREPORTED)]
     assert audit.counted == [
         (7, 2, ["a", "b"], [], None),  # the parse that was done
@@ -684,11 +685,35 @@ def test_a_pool_that_fails_counts_what_was_checked_and_says_what_was_not():
         # The parse done while the pool ended; a path its process already reported is
         # counted once for that process.
         (7, 2, ["c"], [], None),
-        # Each process may have checked more than came back: the audit is not clean.
+        # One parse did not report: each process may have checked more than came back,
+        # and the audit is not clean.
         (7, 0, [], unreported, None),
         (9, 0, [], unreported, None),
     ]
     assert ended == [{"wait": True, "cancel_futures": True}]
+
+
+def test_a_pool_that_fails_with_every_parse_reported_leaves_the_audit_clean():
+    from concurrent.futures.process import BrokenProcessPool
+
+    done, woken = concurrent.futures.Future(), concurrent.futures.Future()
+
+    class Pool:
+        _processes = {7: _process()}
+
+        def shutdown(self, **options):
+            pass
+
+    done.set_result((("a parser", b"pickled"), _audit(7, ["a"])))
+    woken.set_exception(BrokenProcessPool("a process died"))  # found by a wake-up call
+    audit = _Audit()
+    with _stating(2), coverage.window(cases.parse, 4) as ahead:
+        ahead.pool, ahead.guard, ahead.count = Pool(), audit, 2
+        ahead.pending, ahead.unreported = {done: 10, woken: None}, 1
+        ahead.collect()
+        assert ahead.pool is None and ahead.over and ahead.unreported == 0
+    # Nothing a guard checked is missing: the process is not complete, and no refusal.
+    assert audit.counted == [(7, 1, ["a"], [], None), (7, 0, [], [], False)]
 
 
 def test_a_call_that_fails_leaves_the_process_it_started_in_the_audit():

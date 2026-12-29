@@ -2349,10 +2349,10 @@ agree in the stages, their order, their facts and their counters, and differ in 
     error of a read is raised at its library's turn, and nothing is read after it. Leaving the
     stage waits for the parses being made and ends no process; a check process that dies ends
     the use of the others (the interpreter's pool ends them) and the loop goes on in place.
-    What such a pool's processes checked did not all come back, so the session's audit then
-    holds a refusal for each of them and is not clean: after a death in the gate the job's
-    verdict is failed for it; after one in the freeze, which follows the job record, the
-    session's audit file says so. Both
+    If a parse that was handed out had not reported by then, what the pool's processes checked
+    did not all come back: the session's audit then holds a refusal for each of them and is not
+    clean. After a death in the gate the job's verdict is failed for it; after one in the
+    freeze, which follows the job record, the session's audit file says so. Both
     stages keep `workers` 1, which counts library and probe processes: their check processes
     show in `processes_started` and `children_cpu_s`.
   - What the check processes rest on. No check process is started before the freeze's loop has

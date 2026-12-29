@@ -56,9 +56,10 @@ that rests on, and what is outside it:
 - Outside it: a change the comparison cannot see, such as another object under a name that
   a function of PyYAML uses, or code run during a parse that answers differently in another
   process. The gate or the freeze of such a build can then differ from the plain one.
-- A check process that dies, or cannot start, leaves the rest to the loop, and the
-  session's audit then holds a refusal for every check process of that loop: what they
-  checked did not all come back, so the audit is not clean. What the interpreter's own
+- A check process that dies, or cannot start, leaves the rest to the loop. If a parse that
+  was handed out had not reported by then, the session's audit holds a refusal for every
+  check process of that loop: what they checked did not all come back, so the audit is
+  not clean. What the interpreter's own
   process pool does not survive, this does not either: a process stopped, or killed while
   it sends, from outside; a host that cannot start a process or a thread.
 """
@@ -1677,7 +1678,8 @@ def window(parse, most):
     was made with more recursion depth than is left here, if its guard refused anything,
     if its process died or the job is cancelled. Leaving the block asks nothing more of
     the processes and waits for the parses being made; none is ended. A pool that fails
-    leaves a refusal for each of its processes in the session's audit (``UNREPORTED``).
+    while a parse it was handed has not reported leaves a refusal for each of its
+    processes in the session's audit (``UNREPORTED``).
     """
     found = _Window(parse, most)
     try:
@@ -1935,8 +1937,8 @@ def _nothing():
     """In a check process: nothing. Handing it out makes the pool look at its processes."""
 
 
-# What the session's audit holds for a process of a pool that failed: its guard checked a
-# parse, and what it checked did not come back.
+# What the session's audit holds for a process of a pool that failed while a parse it was
+# handed had not reported: a guard checked that parse, and what it checked did not come back.
 UNREPORTED = {
     "event": "check",
     "path": None,
@@ -1968,6 +1970,7 @@ class _Window:
         self.answers = {}  # future -> (room, the answer's fingerprint, pickled parse)
         self.started = {}  # pid -> process, of the processes that are in the session's audit
         self.counted = {}  # pid -> the paths of the process the session's audit has counted
+        self.unreported = 0  # parses handed out whose guard has not reported what it checked
 
     def __len__(self):
         return len(self.items)
@@ -2085,6 +2088,7 @@ class _Window:
         room = sys.getrecursionlimit() - _depth() - RESERVE
         if room < 1:
             return None
+        self.unreported += 1  # before the call: the pool may hold it although it fails
         return self.submit(room, _answer, self.rules, self.parse, data, room)
 
     def note(self, pool):
@@ -2100,6 +2104,7 @@ class _Window:
         """Count what the guard of a parse that is done checked, each path once for its
         process; the parse's answer, or None."""
         answer, audit = future.result()
+        self.unreported -= 1
         if self.guard is not None:
             counted = self.counted.setdefault(audit["pid"], set())
             paths = [path for path in audit["paths"] if path not in counted]
@@ -2118,6 +2123,8 @@ class _Window:
                 self.fail(future.exception())
                 return
             asked = self.pending.pop(future)
+            if future.cancelled() and asked not in (None, "parser"):
+                self.unreported -= 1  # it never reached a process
             if future.cancelled() or future.exception() is not None or asked is None:
                 continue
             if asked == "parser":
@@ -2169,9 +2176,10 @@ class _Window:
     def fail(self, error):
         """A process died, or none could start: nothing more is asked or taken of the
         pool. What the parses that are done by the pool's end checked is still counted.
-        A process of it may have checked a parse and not reported: each is recorded in the
-        session's audit as such a refusal, so that audit is not clean. What the pool's own
-        end raises changes nothing for the loop."""
+        If a parse that was handed out has not reported by then, a process of the pool
+        may have checked it: each process is recorded in the session's audit with such a
+        refusal, so that audit is not clean. What the pool's own end raises changes
+        nothing for the loop."""
         pool, self.pool, self.over = self.pool, None, True
         waiting, self.pending = self.pending, {}
         self.answers.clear()
@@ -2181,13 +2189,16 @@ class _Window:
         except Exception:  # noqa: BLE001 - the host is out of something
             pass
         for future, asked in waiting.items():
+            if asked is None or asked == "parser":
+                continue
             try:
-                done = future.done() and not future.cancelled() and future.exception() is None
-                if done and asked is not None and asked != "parser":
+                if future.cancelled():
+                    self.unreported -= 1  # it never reached a process
+                elif future.done() and future.exception() is None:
                     self.audited(future)
             except Exception:  # noqa: BLE001 - nothing of it can be counted
                 pass
-        if self.guard is not None:
+        if self.guard is not None and self.unreported > 0:
             for pid in self.started:
                 self.guard.absorb(pid, 0, [], [dict(UNREPORTED)])
         self.forget()
@@ -2209,7 +2220,8 @@ class _Window:
         if self.pool is None:
             return
         for future in [future for future in self.pending if future.cancel()]:
-            del self.pending[future]
+            if self.pending.pop(future) not in (None, "parser"):
+                self.unreported -= 1  # it never reached a process
         self.collect()
         while self.pool is not None and self.pending:
             self.wait()
