@@ -352,9 +352,10 @@ def test_mx_rows_that_name_no_case_or_repeat_one_are_not_counted_twice():
         "mx": {"TN": mx_cell(cases=1, not_requested=1)},
     }
     # The row has no cell of a plain transpose: it is in the MX grid only.
-    grid = table["text"][: table["text"].index("data type  MX TN           MX TT")]
-    assert not any(line.startswith("other ") for line in grid)
-    assert any(line.startswith("other ") for line in table["text"])
+    text = table["text"]
+    at = next(index for index, line in enumerate(text) if line.startswith("data type  MX TN"))
+    assert not any(line.startswith("other ") for line in text[:at])
+    assert text[at + 2].split(None, 1) == ["other", "1 not requested"]  # after m's line
 
 
 def test_mx_cases_of_a_record_without_a_required_list_follow_the_scope():
