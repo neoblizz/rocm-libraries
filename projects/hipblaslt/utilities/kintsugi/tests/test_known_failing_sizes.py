@@ -45,7 +45,7 @@ EARLIER_EXCLUDED = (
     "the probes, each round's adversarial sample and feedback, and the sizes a failed search "
     "had scored; a residual hole is never a fresh case"
 )
-EDITED = "the existing challenge set was edited: "
+EDITED = "the existing evaluation sizes were edited: "
 # What each manifest schema calls the known failing sizes: its id, the sample, the stratum,
 # the key of the counts and the sentence on what is excluded.
 TODAY = (challenge.SCHEMA, KNOWN_FAILING, KNOWN_FAILING, "known_failing_sizes", challenge.EXCLUDED)

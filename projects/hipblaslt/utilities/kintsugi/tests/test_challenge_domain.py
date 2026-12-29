@@ -225,14 +225,14 @@ def test_a_concurrent_draw_never_yields_a_second_set(tmp_path, monkeypatch, othe
 @pytest.mark.parametrize(
     "stored, words",
     [
-        ("another freeze", "the existing challenge set belongs to another freeze"),
-        ("another protocol", "the existing challenge uses a different sampling protocol"),
+        ("another freeze", "the existing evaluation sizes belong to another freeze"),
+        ("another protocol", "the existing evaluation sizes use a different sampling protocol"),
         (
             "no manifest object",
-            "the existing challenge set is unreadable: not a manifest and sizes",
+            "the existing evaluation sizes are unreadable: not a manifest and sizes",
         ),
-        ("a cut manifest", "the existing challenge set is unreadable: "),
-        ("no manifest", "the challenge set could not be published"),
+        ("a cut manifest", "the existing evaluation sizes are unreadable: "),
+        ("no manifest", "the evaluation sizes could not be published"),
     ],
 )
 def test_a_stored_set_that_is_not_this_draw_is_neither_served_nor_replaced(
@@ -271,7 +271,7 @@ def test_the_command_line_draws_once_and_then_checks_the_stored_set(tmp_path, mo
     assert challenge.main([str(tmp_path)]) == 1  # with other parameters: never redrawn
     refused = capsys.readouterr()
     assert refused.out == "" and refused.err == (
-        f"challenge: a challenge set exists with parameters {printed['parameters']}; it is "
+        f"challenge: evaluation sizes exist with parameters {printed['parameters']}; they are "
         "never redrawn\n"
     )
 

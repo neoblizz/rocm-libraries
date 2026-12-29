@@ -181,7 +181,7 @@ def _evidence(root, check):
                 "without them no size can be shown independent of the job's searches"
             ) from None
     if not domains:
-        raise ChallengeError("no frozen libraries to challenge")
+        raise ChallengeError("no frozen library to draw evaluation sizes for")
     return domains, reserved, failing, doubted
 
 
@@ -304,9 +304,11 @@ def _stored(out):
         manifest = json.loads((out / "manifest.json").read_text())
         sizes = json.loads((out / "sizes.json").read_text())
     except (OSError, ValueError) as error:
-        raise ChallengeError(f"the existing challenge set is unreadable: {error}") from None
+        raise ChallengeError(f"the existing evaluation sizes are unreadable: {error}") from None
     if not isinstance(manifest, dict) or not isinstance(sizes, list):
-        raise ChallengeError("the existing challenge set is unreadable: not a manifest and sizes")
+        raise ChallengeError(
+            "the existing evaluation sizes are unreadable: not a manifest and sizes"
+        )
     return manifest, sizes
 
 
@@ -376,15 +378,17 @@ def draw(job_dir, freeze_digest=None, **parameters):
         return {"status": "drawn", "manifest": manifest, "sizes": sizes, "dir": str(out)}
     stored = stored or _stored(out)  # a concurrent call published first
     if stored is None:
-        raise ChallengeError("the challenge set could not be published")
+        raise ChallengeError("the evaluation sizes could not be published")
     _same_request(stored[0], check, parameters)
     if _digest(stored[1]) != stored[0].get("sizes_sha256"):
-        raise ChallengeError("the existing challenge set was edited: sizes.json does not match")
+        raise ChallengeError("the existing evaluation sizes were edited: sizes.json does not match")
     # The stored files against what the writer of their schema published for this draw, as
     # canonical JSON: a name in the other schema's spelling, 11.0 for 11 or true for 1 is an
     # edit, and so is anything else that differs.
     if _exact(stored) != _exact(_published(manifest, sizes, stored[0]["schema"])):
-        raise ChallengeError("the existing challenge set was edited: not the set this freeze draws")
+        raise ChallengeError(
+            "the existing evaluation sizes were edited: not the set this freeze draws"
+        )
     # Today's names; the sha256 stays that of the sizes as they are stored.
     held = dict(manifest, sizes_sha256=stored[0]["sizes_sha256"])
     return {"status": "existing", "manifest": held, "sizes": sizes, "dir": str(out)}
@@ -392,20 +396,21 @@ def draw(job_dir, freeze_digest=None, **parameters):
 
 def _same_request(manifest, check, parameters):
     if manifest.get("schema") not in _schemas() or manifest.get("domain") != DOMAIN:
-        raise ChallengeError("the existing challenge uses a different sampling protocol")
+        raise ChallengeError("the existing evaluation sizes use a different sampling protocol")
     if manifest.get("freeze_digest") != check["digest"]:
-        raise ChallengeError("the existing challenge set belongs to another freeze")
+        raise ChallengeError("the existing evaluation sizes belong to another freeze")
     if manifest.get("parameters") != parameters:
         raise ChallengeError(
-            f"a challenge set exists with parameters {manifest.get('parameters')}; it is never "
-            "redrawn"
+            f"evaluation sizes exist with parameters {manifest.get('parameters')}; they are "
+            "never redrawn"
         )
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.challenge",
-        description="Draw (or verify) the sealed challenge set of a frozen zero-shot job.",
+        description="Draw (or verify) the evaluation sizes of a frozen zero-shot job; they are "
+        "fixed once drawn.",
     )
     parser.add_argument("dir")
     for name, value in DEFAULTS.items():

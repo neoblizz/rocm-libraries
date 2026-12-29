@@ -646,8 +646,24 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "job_id": _JOB_ID,
-                "draws": {"type": "integer", "minimum": 1, "maximum": 4096},
-                "per_stratum": {"type": "integer", "minimum": 0, "maximum": 64},
+                "draws": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096,
+                    "description": "How many sizes are drawn log-uniformly for each frozen "
+                    "library, inside the caps (default 64); duplicates and sizes the build "
+                    "scored are then left out",
+                },
+                "per_stratum": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 64,
+                    "description": "How many more are drawn for each frozen library in each "
+                    "class of sizes at the edges of its sampled range: tiny or skinny M or N, "
+                    "prime or unaligned sizes, long or short K, sizes large on one or more axes, "
+                    "batch counts near the compute-unit count, and K = 0 where the library "
+                    "takes it (default 4; 0 draws none)",
+                },
                 "max_mnk": {
                     "type": "integer",
                     "minimum": 1,
