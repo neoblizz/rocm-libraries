@@ -1106,7 +1106,14 @@ def build_all(
     if selection:
         # Synthesis may have dropped the epilogue a form was left to: plan again against the
         # headers of the accepted libraries and build what none of them admits.
-        built = coverage.accepted_headers(r for r in records if not r.get("mx_library"))
+        # In task order, not as they finished: the first library that admits a form serves it.
+        position = {task: index for index, task in enumerate(tasks)}
+        built = coverage.accepted_headers(
+            sorted(
+                (r for r in records if not r.get("mx_library")),
+                key=lambda r: position.get((r.get("type"), r.get("layout")), len(tasks)),
+            )
+        )
         again, served_by = coverage.plan_forms(probed, selection, in_scope, built)
         late = [task for task in again if task not in tasks]
         if late:
