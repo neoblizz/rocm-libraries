@@ -71,10 +71,11 @@ def __getattr__(name):
 
 
 # The request the runtime replays a tuning-cache overlay row for: host scalars alpha 1 and
-# beta 0, and C and D in the same memory (ValidatedOverlay::matchesProfile of the library's
-# TuningCacheStore.hpp; a test pins both to it). A measurement whose edit is to become an
-# overlay row makes that request; the sweep and the graph state it too, by choice. These
-# are the runtime's condition, not values of the evaluation methodology.
+# beta 0 that it holds as floats, and C and D in the same memory
+# (ValidatedOverlay::matchesProfile of the library's TuningCacheStore.hpp; a test pins both
+# to it). A measurement whose edit is to become an overlay row makes that request; the sweep
+# and the graph state it too, by choice. These are the runtime's condition, not values of
+# the evaluation methodology.
 OVERLAY_SCALARS = MappingProxyType({"alpha": 1, "beta": 0})
 OVERLAY_STORAGE = "--c_equal_d"
 OUTPUT = "result.jsonl"

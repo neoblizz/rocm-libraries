@@ -338,7 +338,7 @@ def test_the_tuning_commands_are_the_ones_they_were():
 
 def test_the_scalars_of_a_tuning_request_are_the_runtimes_overlay_profile():
     """Alpha 1, beta 0 and C in D's memory are no methodology values: the runtime replays a
-    tuning-cache overlay row for that request alone."""
+    tuning-cache overlay row for that request alone, where it holds the scalars as floats."""
     assert launch.OVERLAY_SCALARS == {"alpha": 1, "beta": 0}
     assert all(type(value) is int for value in launch.OVERLAY_SCALARS.values())
     assert launch.OVERLAY_STORAGE == "--c_equal_d"

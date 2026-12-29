@@ -130,14 +130,15 @@ not planned is an error. Without a selection, the queue takes legal removals fir
    row and the winning override is added.
 
 Unless `--bench-args` changes it, every launch states the plain request the runtime replays
-an overlay row for: host scalars alpha 1 and beta 0, and C in the memory of D. This timing is
-a tuning measurement with its own recipe, not the
-[evaluation methodology](#evaluation-methodology) of a zero-shot library. The two share the
-bench's names of the real types and the default workspace, the methodology's
-`workspace_bytes` (128 MiB, the bench's own default). With that budget the probe can select
-another incumbent than under a larger one, or fail to bind one that needs more, and an edit
-that needs more is recorded as an error or skipped: the size is counted in whole tiles and
-can pass 128 MiB below the runtime's cap. Raise `--workspace` to measure such an edit. MCP
+an overlay row for: host scalars alpha 1 and beta 0, and C in the memory of D (the runtime
+replays a row only where it holds the two scalars as floats). This timing is a tuning
+measurement with its own recipe, not the [evaluation methodology](#evaluation-methodology)
+of a zero-shot library. The two share the bench's names of the real types and the default
+workspace, the methodology's `workspace_bytes` (128 MiB, the bench's own default). With that
+budget the probe can select another incumbent than under a larger one, or fail to bind one
+that needs more, and an edit that needs more is recorded as an error or skipped: the
+workspace is allocated in whole tiles, so a split whose size fits the runtime's 128 MiB cap
+can still need more than a 128 MiB budget. Raise `--workspace` to measure such an edit. MCP
 mode `gpu` gives its sweep and its edits the default workspace, or the request's
 `workspace_bytes`. Its sweep states the same plain request by choice (the runtime asks it
 only of an overlay), with what the problem type adds, such as an alpha vector.
