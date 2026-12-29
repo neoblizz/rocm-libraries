@@ -145,6 +145,11 @@ def unrefused(compute, what):
 
 
 _REPORTED = {"events": 0, "paths": 0, "violations": 0}  # what this process's parent has counted
+_RESULTS = None  # in a probe process: the file it writes its answers to, opened at its start
+
+
+class _Written(collections.namedtuple("_Written", "pid offset length")):
+    """Where a probe process wrote an answer: its pid, and the bytes of its results file."""
 
 
 class _Refusals(list):
@@ -172,10 +177,12 @@ def _start(rules, journals, setup, args):
         os.setpgid(0, 0)  # whatever a probe starts joins the group, and is stopped with it
     from . import guard
 
+    global _RESULTS
     # Opened before the guard starts, and written through the handle: no audited open later.
     journal = open(os.path.join(journals, f"{os.getpid()}.jsonl"), "a", encoding="utf-8")
     journal.write(json.dumps({"started": os.getpid()}) + "\n")
     journal.flush()
+    _RESULTS = open(os.path.join(journals, f"{os.getpid()}.results"), "ab")
     active = guard.LibraryFree.recorded(*rules) if rules else guard.LibraryFree()
     active.violations = _Refusals(journal)
     active.__enter__()
@@ -206,7 +213,22 @@ def _probe(function, args):
         "violations": active.violations[_REPORTED["violations"] :],
     }
     _REPORTED.update(events=active.events, paths=len(paths), violations=len(active.violations))
-    return value, error, audit
+    return _written((value, error, audit))
+
+
+def _written(answer):
+    """In a probe process: ``answer`` written whole to the process's results file, and where
+    it is. What then goes through the executor is a few bytes, sent in one piece: a process
+    that is killed while it answers leaves no half message for the executor to wait on, and
+    an answer that was not written whole is never read. Without a results file (a probe run
+    in this process) the answer itself."""
+    if _RESULTS is None:
+        return answer
+    data = pickle.dumps(answer, pickle.HIGHEST_PROTOCOL)
+    offset = _RESULTS.seek(0, os.SEEK_END)
+    _RESULTS.write(data)
+    _RESULTS.flush()
+    return _Written(os.getpid(), offset, len(data))
 
 
 def adopt_preflight(arch, scorer):
@@ -259,15 +281,21 @@ class Probes:
         from . import coverage
 
         if kind is None:
-            self.pool.shutdown(wait=True)
+            try:
+                self.pool.shutdown(wait=True)
+            except BaseException:
+                self._close(complete=False)  # the journals go however the pool closes
+                raise
             self._close(complete=True)
             return False
-        self._stop()
-        # What the abandoned probes that did finish checked still belongs in the audit.
-        for future in list(self.unread):
-            if future.done() and not future.cancelled() and future.exception() is None:
-                self._count(future)
-        self._close(complete=False)
+        try:
+            self._stop()
+            # What the abandoned probes that did finish checked still belongs in the audit.
+            for future in list(self.unread):
+                if future.done() and not future.cancelled() and future.exception() is None:
+                    self._count(future)
+        finally:
+            self._close(complete=False)
         if issubclass(kind, BrokenProcessPool):
             raise coverage.ProbeDied(
                 f"a discovery probe process died before answering: {error}"[:400]
@@ -275,10 +303,13 @@ class Probes:
         return False
 
     def _stop(self):
-        """Drop the queued probes, kill each process with everything it started, and wait."""
+        """Drop the queued probes, kill each process with everything it started, and wait:
+        also for what a process that is already dead had started, which is not signalled."""
         groups = []
         for process in list((getattr(self.pool, "_processes", None) or {}).values()):
             if not process.is_alive():
+                if process.pid:
+                    groups.append(process.pid)  # its group's number may be another's: asked only
                 continue
             try:
                 os.killpg(process.pid, signal.SIGKILL)  # it leads its own group (``_start``)
@@ -303,6 +334,8 @@ class Probes:
         unreadable = {"event": "journal", "path": None, "reason": "an unreadable journal entry"}
         try:
             for name in sorted(os.listdir(self.journals)):
+                if not name.endswith(".jsonl"):  # a process's answers
+                    continue
                 pid, refusals = int(name.partition(".")[0]), []
                 with open(os.path.join(self.journals, name), encoding="utf-8") as journal:
                     for line in journal.read().splitlines()[1:]:
@@ -327,7 +360,14 @@ class Probes:
 
     def _count(self, future):
         """``(value, error, violations)`` of a finished probe, its audit counted here."""
-        value, error, audit = future.result()
+        answer = future.result()
+        if isinstance(answer, _Written):  # in its process's results file, written whole
+            path = os.path.join(self.journals, f"{answer.pid}.results")
+            with open(path, "rb") as results:
+                results.seek(answer.offset)
+                data = results.read(answer.length)
+            answer = pickle.loads(data)  # nosec B301 - written by this pool's own process
+        value, error, audit = answer
         self.unread.discard(future)
         pid, refused = audit["pid"], audit["violations"]
         self.counted[pid] = self.counted.get(pid, 0) + len(refused)

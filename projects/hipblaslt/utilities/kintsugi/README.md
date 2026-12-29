@@ -593,8 +593,10 @@ output: a configuration TensileLite accepts is taken as valid. Always-on setting
 `kintsugi_build_library`, or the server's `--always-on JSON`) pin solution parameters on every
 candidate or attach shipped epilogue patterns after selection.
 The builds of one server share a CPU budget (`--cpu-budget`): discovery probes, libraries and the
-helper processes lent to them each hold one of its slots (eleven helpers a library at most; a library
-with an exact helper count is charged as many of its slots as the budget has). Every library record and the job
+helper processes lent to them each hold one of its slots (eleven helpers a library at most, each
+lent until its library ends; a library with an exact helper count N is charged N + 1 slots or, if
+the budget has fewer, all it has). A tool a worker runs and waits for, such as the assembler or a
+build check, holds no slot of its own. Every library record and the job
 carry stage timings (`kintsugi.stages/1`, described under [stage records](KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze)).
 
 Three documents hold the details:

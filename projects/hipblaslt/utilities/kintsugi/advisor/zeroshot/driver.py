@@ -517,24 +517,42 @@ def _listed():
         return False
 
 
+def _running(group):
+    """Whether /proc lists a process of ``group`` that has not ended; one that has, and
+    waits to be collected, runs nothing."""
+    wanted = str(group).encode()
+    for name in os.listdir("/proc"):
+        if name.isdigit():
+            try:
+                with open(f"/proc/{name}/stat", "rb") as file:
+                    state = file.read().rpartition(b")")[2].split()  # state, parent, group
+            except OSError:
+                continue
+            if len(state) > 2 and state[2] == wanted and state[0] != b"Z":
+                return True
+    return False
+
+
 def _occupied(group):
-    """Whether a process is still in process group ``group``, whose leader has exited and
-    been waited for. Nothing is signalled. A process that has the leader's number now, or
-    one in the group that is not ours to signal, shows that the number is another's: it
-    is given out again only once the group it named is empty."""
-    if _listed() and os.path.exists(f"/proc/{group}"):
-        return False
+    """Whether a process still runs in process group ``group``, whose leader has exited and
+    been waited for. Nothing is signalled. Empty is what the kernel says is empty, or what
+    /proc shows: no process of the group that has not ended, in two looks, or a process
+    that has the leader's number, which is given out again only once the group it named is
+    empty. A query that is refused, with no /proc to look in, confirms nothing."""
     try:
         os.killpg(group, 0)  # asks only whether one is
-    except (ProcessLookupError, PermissionError):
+    except ProcessLookupError:
         return False
-    except OSError:
+    except OSError:  # refused: not confirmed empty
         pass
-    return True
-
-
-def _empty(group):
-    return not _occupied(group)
+    try:
+        if not _listed():
+            return True
+        if os.path.exists(f"/proc/{group}"):
+            return False
+        return _running(group) or _running(group)
+    except OSError:
+        return True
 
 
 class _Spawned:
@@ -583,11 +601,13 @@ class _Library:
     def left(self):
         """Once the executor has closed, or failed to: end the workers it left behind
         (RuntimeError if one does not end: nothing then confirms its exit). Then None if
-        the worker's group is empty, waiting ``GROUP_WAIT_S`` for it, else a function
-        that says whether it is empty now."""
+        the group each worker led is empty, waiting ``GROUP_WAIT_S`` for it, else a
+        function that says whether it is empty now. The group is the worker's own number,
+        known from its handle, so a report that cannot be read hides nothing."""
         for process in self._workers:
             if _alive(process):
                 process.terminate()
+        groups = set()
         for process in self._workers:
             if _alive(process):
                 process.join(WORKER_END_S)
@@ -596,17 +616,20 @@ class _Library:
                 process.join(WORKER_END_S)
             if _alive(process):
                 raise RuntimeError(f"a library worker (pid {process.pid}) did not end")
-        try:
-            group = self._group() if self._group is not None else 0
-        except (OSError, ValueError):
-            group = 0
-        if group <= 0 or not hasattr(os, "killpg"):
+            if process.pid:  # the group it led, if it got that far: no report is needed
+                groups.add(process.pid)
+            with contextlib.suppress(ValueError):
+                process.close()  # its descriptors go now, not when it is collected
+        with contextlib.suppress(OSError, ValueError):
+            if self._group is not None and self._group() > 0:
+                groups.add(self._group())
+        if not groups or not hasattr(os, "killpg"):
             return None
         deadline = time.monotonic() + GROUP_WAIT_S
-        while _occupied(group):
+        while any(map(_occupied, groups)):
             if time.monotonic() >= deadline:
-                return functools.partial(_empty, group)
-            time.sleep(0.02)
+                return lambda: not any(map(_occupied, groups))
+            time.sleep(0.05)
         return None
 
 
@@ -1043,7 +1066,7 @@ def build_all(
         "libraries": rows,
         "mx_libraries": mx_rows,
         "library_free": {
-            "worker_audits": len(audits),
+            "worker_audits": sum(1 for audit in audits if audit),  # those that exist
             "violations": sum(a.get("violations", 0) for a in audits),
             "all_library_free": audited,
             "audit_dir": str(out_dir / "audit"),
@@ -1147,9 +1170,9 @@ def main(argv=None):
         help="helper processes per library that derive candidates and score beside its worker. "
         f"{SPARE} (the default): the CPU slots no library waits for are lent to the running "
         f"libraries, {SPARE_MOST} each at most, until each ends, and the build never runs more "
-        "processes than it has slots. N: exactly N per library, which asks for N + 1 slots "
-        "and is charged as many of them as the build has: a count the slots cannot hold still "
-        "starts, on more CPUs than the build was given. "
+        "workers and helpers than it has slots (a tool a worker waits for holds none). "
+        "N: exactly N per library, which is charged N + 1 slots or, if the build has fewer, "
+        "all it has: such a count still starts, on more CPUs than the build was given. "
         "The libraries are the same either way",
     )
     parser.add_argument(

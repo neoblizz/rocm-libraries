@@ -858,11 +858,16 @@ class Handlers:
     def _probing(self):
         """A block in which whatever this thread has to enumerate (types, forms, MX cases)
         probes on the server's CPU budget: slots are held while probes run and by nothing
-        else, so a result that is already known takes none and waits for none."""
+        else, so a result that is already known takes none and waits for none. A server that
+        is stopping gives none: the wait for a slot ends with ``jobs.Cancelled``."""
         from ..advisor.zeroshot import discovery
 
         budget = getattr(self.server, "budget", None)
-        return discovery.stated(budget.slots if budget is not None else None)
+        if budget is None:
+            return discovery.stated(None)
+        stopping = getattr(self.server, "stopping", None)
+        cancelled = stopping.is_set if stopping is not None else None
+        return discovery.stated(lambda: budget.slots(None, cancelled))
 
     def _zero_shot_types(self, selection):
         """The verdicts for the fields the caller actually supplied."""
