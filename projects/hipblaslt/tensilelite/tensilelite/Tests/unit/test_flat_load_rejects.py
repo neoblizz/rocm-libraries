@@ -179,14 +179,17 @@ def test_flat_load_split_is_accepted_without_coalescing(gp_gfx950, gfx950_iim, a
 
 
 # ---------------------------------------------------------------------------
-# A mirrored index -> rejected. In a batched GEMM, 3 is the summation index, 0 the free index
-# of A and 1 the free index of B.
+# A mirrored index -> rejected, whatever its kind. In a batched GEMM, 3 is the summation index,
+# 0 the free index of A, 1 the free index of B and 2 the batch index.
 # ---------------------------------------------------------------------------
 _MIRRORED = {
     "summation-A": {"MirrorDimsA": [3]},
     "summation-B": {"MirrorDimsB": [3]},
     "free-A": {"MirrorDimsA": [0]},
     "free-B": {"MirrorDimsB": [1]},
+    # Past the validator, the flat offset of a mirrored batch index is an assertion in the writer.
+    "batch-A": {"MirrorDimsA": [2]},
+    "batch-B": {"MirrorDimsB": [2]},
 }
 
 
@@ -204,8 +207,9 @@ def test_mirrored_index_is_accepted_with_buffer_loads(gp_gfx950, gfx950_iim, ass
                        ProblemType=_MIRRORED[index])
     assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
     problem_type = sol["ProblemType"]
-    # What the cases call the summation index and the free indices.
-    assert (problem_type["IndexUnroll"], problem_type["IndicesFree"]) == (3, [0, 1])
+    # What the cases call the summation index, the free indices and the batch index.
+    assert problem_type["IndexUnroll"] == 3
+    assert (problem_type["IndicesFree"], problem_type["IndicesBatch"]) == ([0, 1], [2])
     ((key, mirrored),) = _MIRRORED[index].items()
     assert problem_type[key] == mirrored
 
