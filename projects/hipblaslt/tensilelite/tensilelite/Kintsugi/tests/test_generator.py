@@ -56,40 +56,54 @@ def test_an_activation_waits_for_the_holder_of_the_lock():
     assert not worker.is_alive()
 
 
-def test_a_session_and_a_toolchain_probe_under_the_lock_take_turns():
-    """Sessions and probes do not lock; callers that hold ``LOCK`` around them wait for the
-    session that has it, and both finish after it."""
-    inside, release, order = threading.Event(), threading.Event(), []
+def test_an_activation_and_its_toolchain_probe_wait_for_a_session_under_the_lock(monkeypatch):
+    """Sessions and probes do not lock; ``space.config`` holds ``LOCK`` around both. A second
+    session and an activation's real probe wait for the session that has the lock."""
+    from ..space import activate_config
+    from .space_cases import FIXTURES
+
+    real, order, failures = config.toolchain, [], []
+    inside, release, probing = threading.Event(), threading.Event(), threading.Event()
+
+    def gated(arch):
+        probing.set()
+        found = real(arch)
+        order.append("probe")
+        return found
+
+    monkeypatch.setattr(config, "toolchain", gated)
 
     def first():
         with generator.LOCK, generator.generator_state():
             inside.set()
-            assert release.wait(60)
+            if not release.wait(60):
+                failures.append("the holder was never released")
             order.append("first")
 
     def session():
-        with generator.LOCK, generator.generator_state():
+        with config._isolated():
             order.append("session")
 
-    def probe():
-        with generator.LOCK:
-            assembler, capabilities = logic_loader.toolchain("gfx942")
-        if assembler is not None and capabilities:
-            order.append("probe")
+    def activation():
+        try:
+            activate_config(FIXTURES / "config_gfx942.yaml", arch="gfx942", permutations=[0])
+        except Exception as error:  # surfaced below
+            failures.append(error)
 
-    threads = [threading.Thread(target=target, daemon=True) for target in (first, session, probe)]
+    threads = [threading.Thread(target=run, daemon=True) for run in (first, session, activation)]
     threads[0].start()
     assert inside.wait(60)
     for thread in threads[1:]:
         thread.start()
-    for thread in threads[1:]:
-        thread.join(0.5)
-        assert thread.is_alive()
+    # neither the session nor the probe starts while the first session has the lock
+    assert not probing.wait(1.0) and order == []
+    assert all(thread.is_alive() for thread in threads)
     release.set()
     for thread in threads:
         thread.join(120)
         assert not thread.is_alive()
-    assert order[0] == "first" and sorted(order[1:]) == ["probe", "session"]
+    assert not failures and probing.is_set()
+    assert order[0] == "first" and set(order[1:]) == {"probe", "session"}
 
 
 def test_the_holder_of_the_lock_may_nest_a_session_and_a_probe():
