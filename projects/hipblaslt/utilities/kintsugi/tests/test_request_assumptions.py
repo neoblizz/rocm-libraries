@@ -150,6 +150,8 @@ def test_the_split_workspace_is_counted_as_the_runtime_counts_it(monkeypatch):
     assert models.required_workspace(automatic, small, {}) == 0
 
 
+# The resolver binds the kernel with TensileLite's size mapping before it looks at the CU count.
+@pytest.mark.generator
 def test_an_automatic_split_that_cannot_be_resolved_gives_no_verdict():
     kernel = {"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4, "MacroTile0": 128, "MacroTile1": 128}
     with pytest.raises(models.ReplayUnavailable, match="automatic split unresolved"):
