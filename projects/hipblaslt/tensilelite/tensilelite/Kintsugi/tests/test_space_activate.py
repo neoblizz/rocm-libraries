@@ -554,9 +554,11 @@ def test_raw_rows_still_require_integer_sizes_and_valid_slots(logic_data, logic_
         activate(logic_file)
 
 
-def test_activation_refuses_unknown_input_formats(logic_file):
+def test_activation_refuses_unknown_input_formats(logic_file, tmp_path):
+    path = tmp_path / "library.csv"
+    path.write_bytes(logic_file.read_bytes())
     with pytest.raises(ValueError, match="YAML or JSON"):
-        activate(logic_file.with_suffix(".csv"))
+        activate(path)
 
 
 def test_rows_of_different_widths_keep_every_component(logic_data):

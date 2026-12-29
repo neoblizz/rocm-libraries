@@ -263,7 +263,10 @@ def test_layout_and_lds_limit_follow_the_logic_file(name, layout, limit):
 
 @pytest.mark.parametrize(
     "content, reason",
-    [("[]", "expected TensileLite library logic"), ("Solutions: [0]", "Solutions list of mappings")],
+    [
+        ("[]", "expected TensileLite library logic"),
+        ("Solutions: [0]", "Solutions list of mappings"),
+    ],
 )
 def test_malformed_stored_solutions_identify_the_input(tmp_path, content, reason):
     path = tmp_path / "bad.yaml"
@@ -291,7 +294,11 @@ def test_an_edit_updates_names_generated_by_library_creation(logic_file, logic_d
     entry = logic_data["Solutions"][0]
     entry.update(SolutionNameMin=original.name, KernelNameMin=original.kernelName)
     incumbent = Incumbent(
-        Library(logic_file, logic.solutions), logic.solutions[0], 0, entry, logic_data["DefaultSolution"]
+        Library(logic_file, logic.solutions),
+        logic.solutions[0],
+        0,
+        entry,
+        logic_data["DefaultSolution"],
     )
     verdict = incumbent.evaluate({"DepthU": 32})
     assert verdict["legal"]

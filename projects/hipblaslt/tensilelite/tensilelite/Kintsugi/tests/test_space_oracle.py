@@ -26,7 +26,15 @@ from ..space.schema import (
     value_key,
     witness_rows,
 )
-from .space_cases import ARCHITECTURES, FIXTURES, HHS, SHIPPED_SAMPLES, golden, incumbent_of, shipped
+from .space_cases import (
+    ARCHITECTURES,
+    FIXTURES,
+    HHS,
+    SHIPPED_SAMPLES,
+    golden,
+    incumbent_of,
+    shipped,
+)
 
 NO_REJECT = "NoReject suppresses the candidate's legality checks"
 STALE = (
