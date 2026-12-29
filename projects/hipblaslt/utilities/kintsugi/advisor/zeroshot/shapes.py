@@ -449,7 +449,7 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None):
                 # reason: what stops the first value left says nothing of them, so it is
                 # said of that value and those above it, not of the stratum.
                 first = index if FLOOR in domain else place
-                if first and excluded is not None:
+                if first and excluded is not None and name in excluded:
                     excluded[f"{name} >= {value}"] = excluded.pop(name)
                 break
             out += partners
