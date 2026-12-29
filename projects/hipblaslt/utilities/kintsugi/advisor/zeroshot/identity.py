@@ -42,6 +42,7 @@ ANY = "*"  # in a key path: any key or index
 RUN, ABSENT, HERE = "<run-dependent>", "<absent>", "<job>"
 MASKED, DROPPED, ORDINAL = "masked", "dropped", "order of first appearance"
 TIMELESS, UNBESIDE, UNHELPED = "time prefix removed", "siblings removed", "helper rows removed"
+BESIDE, LISTED = "relative to the job", "masked where the roots are listed"
 ROOTED = "job path replaced"
 LIMIT = 50  # differences ``compare`` lists
 
@@ -92,7 +93,25 @@ RUN_DEPENDENT = (
         (JOB,),
         ("library_free", "session", "deny_roots"),
         UNBESIDE,
-        "directories beside the job are denied: which ones stood there is the run's layout",
+        "every directory beside the job is denied: which ones stood there is the run's layout",
+    ),
+    Rule(
+        (JOB,),
+        ("library_free", "session", ("deny_roots", "allowed_roots"), ANY),
+        BESIDE,
+        "a root of the session's guard at or under the job's parent: where the job stands",
+    ),
+    Rule(
+        (JOB,),
+        ("library_free", "session", "audit_file"),
+        BESIDE,
+        "the session's audit: a server keeps it beside its jobs",
+    ),
+    Rule(
+        (JOB, FROZEN),
+        ("provenance", "server", "deny_roots"),
+        LISTED,
+        "a count that includes the job's neighbours; the session record lists the roots",
     ),
     Rule((JOB, FROZEN), ("provenance", "cwd"), MASKED, "where the session's process started"),
     Rule((LIBRARY,), ("library_free_audit", "pid"), MASKED, "the worker's process id"),
@@ -128,7 +147,7 @@ RUN_DEPENDENT = (
     Rule((ANY,), (), ROOTED, "the job directory's own path"),
 )
 
-_FINAL = (MASKED, DROPPED, ORDINAL)  # nothing under these is walked
+_FINAL = (MASKED, DROPPED, ORDINAL, LISTED)  # nothing under these is walked
 _GONE = object()
 _STAMP = re.compile(r"\s*\d+(?:\.\d+)?s ")  # "    12.3s " before a worker's progress message
 _PLAIN = re.compile(r"[A-Za-z_][\w-]*\Z")
@@ -179,16 +198,19 @@ class _Job:
     """What normalizing a job's documents needs: its directory as the records name it, and
     its SolutionUIDs in their order of first appearance."""
 
-    def __init__(self, given, recorded):
+    def __init__(self, given, job, sealed):
         # As recorded by the build, as given here and as resolved here: a job may be read
         # through a symbolic link, or after it was moved.
         roots = {os.path.abspath(given), os.path.realpath(given)}
-        if isinstance(recorded, str) and recorded:
-            roots.add(recorded)
+        if isinstance(job.get("out_dir"), str) and job["out_dir"]:
+            roots.add(job["out_dir"])
         self.root = Path(os.path.realpath(given))
-        self.beside = {os.path.dirname(root) for root in roots}
+        self.sealed = sealed  # {name: bytes} as the freeze check hashed them
+        self.parents = sorted({os.path.dirname(root) for root in roots}, key=len, reverse=True)
         longest = sorted(roots, key=len, reverse=True)
         self._roots = re.compile("(?:" + "|".join(map(re.escape, longest)) + r")(?![\w-])")
+        session = (job.get("library_free") or {}).get("session") or {}
+        self.lists_roots = isinstance(session.get("deny_roots"), list)
         self.order = {}
         self.name = None  # the document being normalized
 
@@ -220,8 +242,19 @@ class _Job:
         return [
             root
             for root in roots
-            if not (isinstance(root, str) and os.path.dirname(root) in self.beside)
+            if not (isinstance(root, str) and os.path.dirname(root) in self.parents)
         ]
+
+    def beside(self, path):
+        """A path at or under the job's parent directory, outside the job, from the job."""
+        if isinstance(path, str) and self.rooted(path) == path:
+            for parent in self.parents:
+                if len(parent) > 1 and (path == parent or path.startswith(parent + "/")):
+                    return f"{HERE}/..{path[len(parent):]}"
+        return path
+
+    def listed(self, count):
+        return RUN if self.lists_roots else count
 
     def unhelped(self, audit):
         """A ``library_free_audit`` without its helper rows, once each is accounted for."""
@@ -231,6 +264,10 @@ class _Job:
         problem = helpers.unaccounted(audit, owner)
         if problem:
             raise ValueError(f"{self.name}: {problem}")
+        for row in audit.get("helpers") or []:  # read from the job again: still the sealed bytes
+            name = f"audit/{helpers.audit_path(owner, row['helper']).name}"
+            if (self.root / name).read_bytes() != self.sealed.get(name):
+                raise ValueError(f"{self.name}: {name} is not the audit that was verified")
         kept = {k: v for k, v in audit.items() if k not in ("helpers", "helpers_expected")}
         if kept.get("helpers_failed") is None:  # set only when a helper failed
             kept.pop("helpers_failed", None)
@@ -259,7 +296,11 @@ class _Job:
             return found
         if isinstance(value, list):
             return [self._walk(item, kind, (*path, index)) for index, item in enumerate(value)]
-        return self.rooted(value) if isinstance(value, str) else value
+        if isinstance(value, str):
+            return self.rooted(value)
+        if value is None or isinstance(value, (bool, int, float)):
+            return value
+        return str(value)  # a YAML date, say: a view holds JSON values only
 
 
 _HOW = {
@@ -268,6 +309,8 @@ _HOW = {
     ORDINAL: _Job.ordinal,
     TIMELESS: _Job.timeless,
     UNBESIDE: _Job.unbeside,
+    BESIDE: _Job.beside,
+    LISTED: _Job.listed,
     UNHELPED: _Job.unhelped,
 }
 
@@ -315,9 +358,10 @@ def view(job_dir):
     """The canonical view of the finished job in ``job_dir``: ``{name in the job: document}``.
 
     ValueError, with the reason, for a directory without a job record, a freeze that does not
-    verify, a file that cannot be parsed, a library row without exactly one record, a record
-    whose audit is not sealed and clean (its helpers' too), and a published library whose
-    record, logic file and freeze entry do not list the same SolutionUIDs.
+    verify, a file that cannot be parsed, a ``scope.json`` that is not the job record's scope,
+    a library row without exactly one record, a record whose audit is not sealed and clean
+    (its helpers' too), and a published library whose record, logic file and freeze entry do
+    not list the same SolutionUIDs.
     """
     given = Path(job_dir)
     if not (given / JOB).is_file():
@@ -343,7 +387,7 @@ def _view(given):
     records = {name: found for name, found in documents.items() if _is_record(name)}
     if not isinstance(job, dict) or not all(isinstance(r, dict) for r in records.values()):
         raise ValueError(f"{given}: a record that is not a JSON object")
-    context = _Job(given, job.get("out_dir"))
+    context = _Job(given, job, files)
     # One record per row, in the planned order of the job's rows.
     by_library = {}
     for name, record in sorted(records.items()):
@@ -399,10 +443,13 @@ def _view(given):
                 context.add(uid, name)
     if not (root / SCOPE).is_file():
         raise ValueError(f"{given} has no {SCOPE}")
+    scope = _json(SCOPE, (root / SCOPE).read_bytes())
+    if scope != job.get("scope"):  # the one file of a view that the freeze does not seal
+        raise ValueError(f"{given}: {SCOPE} is not the scope the job record holds")
     found = {
         JOB: context.normalize(JOB, JOB, job),
         FROZEN: context.normalize(FROZEN, FROZEN, _json(FROZEN, sealed)),
-        SCOPE: context.normalize(SCOPE, SCOPE, _json(SCOPE, (root / SCOPE).read_bytes())),
+        SCOPE: context.normalize(SCOPE, SCOPE, scope),
     }
     if FORMS in documents:
         found[FORMS] = context.normalize(FORMS, FORMS, documents[FORMS])
@@ -414,7 +461,7 @@ def _view(given):
 
 
 def _canonical(value):
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
+    return json.dumps(value, sort_keys=True, separators=(",", ":"))
 
 
 def digest(view):
@@ -463,11 +510,16 @@ def _text(path):
     return text
 
 
-def _brief(value, length=200):
+def _brief(value, length=160):
+    """A value as a difference shows it: whole if short, else its start, length and sha256, so
+    that two long values never read the same."""
+    if not isinstance(value, (str, dict, list)):
+        return value
     text = value if isinstance(value, str) else _canonical(value)
     if len(text) <= length:
-        return value if not isinstance(value, (dict, list)) else text
-    return text[:length] + "..."
+        return text
+    sha = hashlib.sha256(text.encode()).hexdigest()[:12]
+    return f"{text[:length]}... ({len(text)} characters, sha256 {sha})"
 
 
 def _same(a, b):
@@ -558,11 +610,12 @@ def main(argv=None):
             result = {"digest": digest(found), "time_limited": time_limited(found)}
         else:
             result = compare(args.job_a, args.job_b, max(0, args.limit))
-    except ValueError as error:
-        print(f"identity: {error}", file=sys.stderr)
+    except Exception as error:  # noqa: BLE001 - exit 1 must only ever mean that two jobs differ
+        why = str(error) if isinstance(error, ValueError) else f"{type(error).__name__}: {error}"
+        print(f"identity: {why}", file=sys.stderr)
         return 2
     if args.job_b is None and args.view:
-        print(json.dumps(found, indent=1, sort_keys=True, default=str))
+        print(json.dumps(found, indent=1, sort_keys=True))
     elif args.json:
         print(json.dumps(result, indent=1))
     elif args.job_b is None:

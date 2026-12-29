@@ -1192,9 +1192,10 @@ Solution UID replaced by its order of first appearance in the job's planned libr
 names which kernel is compared. Only what the table `identity.RUN_DEPENDENT` lists, each entry with its
 reason, is normalized: wall and CPU times, memory, process ids and counts, worker and CPU counts, the
 hashes of files that hold UIDs or times, the helper rows of a library's audit (each listed helper is first
-checked against its clean audit), the time prefix of log lines, the hosts of a multi-host build and the
-job directory's own path. Derivation and scorer-call counters, stage names, provenance, search settings
-and the certificate stay. The contents of `audit/` follow the process layout and are not compared; each
+checked against its clean audit), the time prefix of log lines, the hosts of a multi-host build, the
+job directory's own path, and in the session's guard the directories that stood beside the job (the guard
+denies each of them). Derivation and scorer-call counters, stage names, provenance, search settings and
+the certificate stay. The contents of `audit/` follow the process layout and are not compared; each
 record's audit must be sealed and clean. A library whose minimum-cover solve stopped on its time limit
 (§3.8) is listed apart: what such a solve reports depends on the load of the machine in any build, and
 it is still compared. With one job the command prints the digest of its view.

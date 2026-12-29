@@ -34,6 +34,8 @@ HOWS = {
     identity.ORDINAL,
     identity.TIMELESS,
     identity.UNBESIDE,
+    identity.BESIDE,
+    identity.LISTED,
     identity.UNHELPED,
     identity.ROOTED,
 }
@@ -406,6 +408,88 @@ def test_hosts_sessions_and_neighbours_of_a_job_are_not_compared(built, tmp_path
     assert (result["differences"][0]["a"], result["differences"][0]["b"]) == (SHIPPED, "<absent>")
 
 
+def test_a_server_session_is_compared_from_where_its_job_stands(built, tmp_path):
+    reference = built(1)
+
+    def served(earlier):
+        """The session of a server whose work directory held ``earlier`` jobs when it started:
+        it keeps its audit beside the job, may read its work directory and denies those jobs."""
+
+        def edit(root, job):
+            work = root.parent
+            denied = [SHIPPED, str(work / "cache" / "old"), *(str(work / name) for name in earlier)]
+            job["library_free"]["session"] = {
+                "status": "guarded",
+                "violations": 0,
+                "pid": 5 + len(earlier),
+                "audit_file": str(work / "library-free-audit.json"),
+                "deny_roots": denied,
+                "allowed_roots": [str(work)],
+            }
+            job["provenance"]["server"]["deny_roots"] = 1 + len(earlier)
+
+        return edit
+
+    one = _edited(reference, tmp_path / "first" / "job", served(["library-1", "library-2"]))
+    two = _edited(reference, tmp_path / "second" / "work" / "job", served([]))
+    assert identity.compare(one, two)["identical"] is True
+    found = identity.view(one)[JOB]
+    assert found["library_free"]["session"] == {
+        "status": "guarded",
+        "violations": 0,
+        "pid": identity.RUN,
+        "audit_file": "<job>/../library-free-audit.json",
+        "deny_roots": [SHIPPED, "<job>/../cache/old"],
+        "allowed_roots": ["<job>/.."],
+    }
+    # The count of denied roots is masked only where the session lists the roots themselves.
+    assert found["provenance"]["server"]["deny_roots"] == identity.RUN
+
+    def counted(root, job):
+        job["provenance"]["server"]["deny_roots"] = 3
+
+    result = identity.compare(reference, _edited(reference, tmp_path / "counted", counted))
+    assert _places(result) == [
+        (FROZEN, None, "provenance.server.deny_roots"),
+        (JOB, None, "provenance.server.deny_roots"),
+    ]
+
+
+def test_a_view_holds_json_values_whatever_a_logic_file_holds(built, tmp_path):
+    def dated(root, job):
+        path = _logic(root)
+        path.write_text(path.read_text() + "Released: 2026-12-28\n7: seven\n")
+
+    one = _edited(built(1), tmp_path / "one", dated)
+    found = identity.view(one)
+    logic = found[_logic(one).relative_to(one).as_posix()]
+    assert logic["Released"] == "2026-12-28" and logic["7"] == "seven"
+    assert json.loads(json.dumps(found)) == found
+    assert identity.compare(one, _edited(built(1), tmp_path / "two", dated))["identical"] is True
+
+    def twice(root, job):  # two keys of a YAML mapping that would read the same in a view
+        dated(root, job)
+        path = _logic(root)
+        path.write_text(path.read_text() + "'7': again\n")
+
+    with pytest.raises(ValueError, match="two keys read '7'"):
+        identity.view(_edited(built(1), tmp_path / "twice", twice))
+
+
+def test_two_long_values_never_read_the_same(built, tmp_path):
+    def noted(tail):
+        def edit(root, job):
+            _rewrite(root / SECOND, lambda record: record.update(notes="x" * 400 + tail))
+
+        return edit
+
+    one = _edited(built(1), tmp_path / "one", noted("a"))
+    other = _edited(built(1), tmp_path / "other", noted("b"))
+    (item,) = identity.compare(one, other)["differences"]
+    assert (item["file"], item["path"]) == (SECOND, "notes")
+    assert item["a"] != item["b"] and len(item["a"]) < 250 and "401 characters" in item["a"]
+
+
 # --- jobs that are refused ---------------------------------------------------------------------
 
 
@@ -429,10 +513,34 @@ def test_a_job_whose_freeze_does_not_verify_is_refused(built, tmp_path, capsys):
     (unfrozen / freeze.MARK).unlink()
     with pytest.raises(ValueError, match="does not verify: no FROZEN"):
         identity.view(unfrozen)
-    for argv in ([str(job), str(edited)], [str(unfrozen)], [str(tmp_path / "empty"), str(job)]):
+    rescoped = tmp_path / "rescoped"  # the one file of a view that the freeze does not seal
+    shutil.copytree(job, rescoped, symlinks=True)
+    _rewrite(rescoped / identity.SCOPE, lambda scope: scope["types"].append("c"))
+    assert freeze.verify(rescoped)["status"] == "verified"
+    with pytest.raises(ValueError, match="scope.json is not the scope the job record holds"):
+        identity.view(rescoped)
+    refused = (
+        [str(job), str(edited)],
+        [str(unfrozen)],
+        [str(rescoped), str(job), "--json"],
+        [str(tmp_path / "empty"), str(job)],
+    )
+    for argv in refused:
         assert identity.main(argv) == 2
         printed = capsys.readouterr()
         assert printed.out == "" and printed.err.startswith("identity: ")
+
+
+def test_only_a_difference_exits_with_one(built, monkeypatch, capsys):
+    one, other = built(1), built(3)
+
+    def broken(job):
+        raise RuntimeError("an error the tool does not expect")
+
+    monkeypatch.setattr(identity, "view", broken)
+    assert identity.main([str(one), str(other)]) == 2
+    printed = capsys.readouterr()
+    assert printed.out == "" and printed.err.startswith("identity: RuntimeError: an error")
 
 
 def test_a_job_whose_audits_or_records_do_not_account_for_it_is_refused(built, tmp_path):
@@ -473,6 +581,9 @@ def test_a_job_whose_audits_or_records_do_not_account_for_it_is_refused(built, t
 def _everything(root, job):
     """A job in which every rule of ``RUN_DEPENDENT`` has something to normalize."""
     _scattered(root, job)
+    session = job["library_free"]["session"]
+    session["audit_file"] = str(root.parent / "library-free-audit.json")
+    session["allowed_roots"] = [str(root), str(root.parent)]
 
     def check(record):
         record["build_check"] = {"status": "accepted", "keep": 4, "tail": ["1/1 [00:00, 32it/s]"]}
