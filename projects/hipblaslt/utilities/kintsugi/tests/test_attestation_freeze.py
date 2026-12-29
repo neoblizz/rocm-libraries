@@ -9,6 +9,8 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -100,6 +102,17 @@ def _traced_on_disk(job_path):
     document["library_free"]["session"]["tracer"] = TRACER
     job_path.chmod(0o644)
     job_path.write_text(json.dumps(document))
+
+
+def _resigned(out, change):
+    """Edit the freeze record and sign it again, as whoever can write the job directory can."""
+    record, mark = out / freeze.RECORD, out / freeze.MARK
+    document = json.loads(record.read_text())
+    change(document)
+    for path in (record, mark):
+        path.chmod(0o644)
+    record.write_text(json.dumps(document))
+    mark.write_text(provenance.sha256_file(record) + "\n")
 
 
 # --- the external audit ----------------------------------------------------------------------
@@ -199,6 +212,39 @@ def test_an_audit_that_can_be_read_two_ways_is_not_loaded(tmp_path, monkeypatch)
     assert _gate(out)["status"] == "unavailable"
 
 
+@pytest.mark.parametrize(
+    "edit, problem",
+    [
+        (lambda stored: {"status": "passed"}, "no status or counts"),
+        (lambda stored: {"counts": dict(stored["counts"], unparsed=-1)}, "counts are missing"),
+    ],
+)
+def test_an_audit_without_a_status_or_its_counts_is_not_loaded(
+    tmp_path, monkeypatch, edit, problem
+):
+    digest, out, _ = _attested(tmp_path, monkeypatch)
+    stored = _stored(out)
+    _store(out, dict(stored, **edit(stored)))
+    reason = f"malformed external audit: {problem}"
+    assert attest.load(out, digest) == {"status": "unavailable", "reason": reason}
+    assert _gate(out) == {"status": "unavailable", "detail": reason}
+
+
+def test_a_path_is_shown_denied_only_by_worker_audits_that_can_be_read(tmp_path):
+    held, audits = tmp_path / "held", tmp_path / "audit"
+    audits.mkdir()
+    session = {"status": "guarded", "deny_roots": [str(held)], "allowed_roots": []}
+    job = {"library_free": {"session": session}}
+    (audits / "a_NN.json").write_text("{")  # cut off
+    (audits / "a_NT.json").write_text("[]")  # JSON, and no audit
+    unproven = (False, "the job has no worker audit")
+    assert attest.denied_to_synthesis(held / "suite.csv", tmp_path, job) == unproven
+    worker = {"denied_roots": [str(held)], "allowed_roots": []}
+    (audits / "a_TN.json").write_text(json.dumps(worker))
+    proven = (True, "refused by the session guard and all 1 worker guards")
+    assert attest.denied_to_synthesis(held / "suite.csv", tmp_path, job) == proven
+
+
 def test_a_trace_with_violations_cannot_be_recorded_as_clean(tmp_path, monkeypatch):
     denied = f'openat(AT_FDCWD, "{tmp_path}/denied/a.yaml", O_RDONLY) = 3'
     digest, out, _ = _attested(tmp_path, monkeypatch, extra=[denied], code=1)
@@ -279,6 +325,17 @@ def test_the_session_records_where_it_started(tmp_path, monkeypatch):
     assert Path(provenance.base()["cwd"]).samefile(tmp_path)
 
 
+def test_a_package_outside_a_checkout_has_no_commit_and_the_verdict_names_it(tmp_path):
+    git = tmp_path / "git"  # what git answers outside a checkout
+    git.write_text("#!/bin/sh\necho 'fatal: not a git repository' >&2\nexit 128\n")
+    git.chmod(0o755)
+    found = provenance.git_state(tmp_path, git=str(git))
+    reason = "git rev-parse: fatal: not a git repository"
+    assert found == {"status": "unavailable", "reason": reason}
+    recorded = dict(fakes.complete_provenance(), git=found)
+    assert provenance.missing(recorded) == [f"provenance git: {reason}"]
+
+
 def test_a_copy_of_the_job_carries_its_audit_and_trace(tmp_path, monkeypatch):
     digest, out, trace = _attested(tmp_path, monkeypatch)
     stored = _stored(out)
@@ -351,6 +408,63 @@ def test_a_failed_worker_is_bound_to_the_trace_too(tmp_path, monkeypatch, capsys
     assert "the worker of a TN (pid 4002) is not in the trace" in capsys.readouterr().err
     assert attest.main([str(_trace(out)), "--job", str(out)]) == 0
     assert _stored(out)["binding"]["workers"] == len(fakes.LAYOUTS)
+
+
+@pytest.mark.parametrize(
+    "record, content, words",
+    [
+        ("a/record_TN.json", "[]", "the worker record a/record_TN.json is not an object"),
+        ("a/record_TN.json", "{", "the frozen records cannot be read: "),
+        (freeze.JOB, "[]", "the frozen job record is not an object"),
+    ],
+)
+def test_attest_refuses_frozen_records_that_are_no_records(
+    tmp_path, monkeypatch, capsys, record, content, words
+):
+    """The freeze seals the bytes a worker reported, and whoever signs it again seals any job
+    record: the review reads what is sealed and refuses what is no record."""
+
+    def rewrite(out_dir, label, layout, written):
+        if layout == "TN" and record != freeze.JOB:  # the failed library: no file to reconcile
+            (out_dir / record).write_text(content)
+            fakes.rewrote(written, out_dir / record)
+
+    _, out = _build(tmp_path, monkeypatch, pids=WORKERS, overrides=FAILING, after=rewrite)
+    if record == freeze.JOB:
+        (out / record).chmod(0o644)
+        (out / record).write_text(content)
+        sealed = provenance.sha256_file(out / record)
+        _resigned(out, lambda document: document["job_record"].update(sha256=sealed))
+    assert freeze.verify(out)["status"] == "verified"
+    assert attest.main([str(_trace(out)), "--job", str(out)]) == 2
+    assert words in capsys.readouterr().err
+    assert not (out / attest.OUTPUT).exists()
+
+
+def test_attest_refuses_a_job_whose_guards_denied_no_root(tmp_path, monkeypatch, capsys):
+    """A server on an empty work directory that names no logic root denies no root, and its
+    workers none: the trace of such a job has nothing to be checked against."""
+    monkeypatch.delenv("KINTSUGI_DENY_PATHS", raising=False)
+    monkeypatch.setattr(attest, "tracer", lambda _path=None: TRACER)
+    fakes.install(monkeypatch, pids=WORKERS)
+    plain = fakes.Pool.worker
+
+    def no_root(arch, label, layout, out_dir, *rest):
+        record = plain(arch, label, layout, out_dir, *rest)
+        audit = Path(record["library_free_audit"]["file"])
+        audit.write_text(json.dumps(dict(json.loads(audit.read_text()), denied_roots=[])))
+        fakes.rewrote(record, audit)
+        return record
+
+    fakes.Pool.worker = no_root
+    with guard.LibraryFree(allowed_roots=[str(tmp_path)]):
+        job = fakes.server(tmp_path).handlers.call("kintsugi_build_library", dict(ALL))
+    out = Path(job["result"]["out_dir"])
+    assert job["result"]["freeze"]["status"] == "frozen"
+    assert job["result"]["library_free"]["session"]["deny_roots"] == []
+    assert attest.main([str(_trace(out)), "--job", str(out)]) == 2
+    assert "the job records no deny roots to check the trace against" in capsys.readouterr().err
+    assert not (out / attest.OUTPUT).exists()
 
 
 def test_the_review_reads_the_job_the_freeze_check_hashed(tmp_path, monkeypatch, capsys):
@@ -454,7 +568,7 @@ def test_the_freeze_seals_what_the_workers_reported_writing(tmp_path, monkeypatc
     for item in document["published"]:
         assert item["record_sha256"] == written[item["record"]]
         assert item["audit_sha256"] == written[item["audit"]]
-    assert document["job_record"]["sha256"] == freeze._sha(out / "zero-shot-job.json")
+    assert document["job_record"]["sha256"] == provenance.sha256_file(out / "zero-shot-job.json")
 
 
 def test_the_freeze_refuses_a_library_and_its_record_edited_together(tmp_path, monkeypatch):
@@ -463,7 +577,7 @@ def test_the_freeze_refuses_a_library_and_its_record_edited_together(tmp_path, m
             return
         logic = Path(record["logic_file"])
         logic.write_text(logic.read_text() + "# same header and solutions, other bytes\n")
-        validation = dict(record["validation"], sha256=freeze._sha(logic))
+        validation = dict(record["validation"], sha256=provenance.sha256_file(logic))
         stored = {name: value for name, value in record.items() if name != "written"}
         (logic.parent / "record_NT.json").write_text(
             json.dumps(dict(stored, validation=validation))
@@ -488,7 +602,7 @@ def test_the_freeze_lists_the_solutions_of_the_bytes_it_seals(tmp_path, monkeypa
         if rehash:
             path = logic.parent / "record_NT.json"
             stored = json.loads(path.read_text())
-            stored["validation"]["sha256"] = freeze._sha(logic)
+            stored["validation"]["sha256"] = provenance.sha256_file(logic)
             path.write_text(json.dumps(stored))
 
     def parsed_then_restored(data):
@@ -537,12 +651,76 @@ def test_the_freeze_refuses_records_and_audits_that_changed(tmp_path, monkeypatc
     assert reason == f"freeze: {expected[kind]}"
 
 
-def test_a_record_linked_into_a_frozen_job_fails_verification(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "kind, reason",
+    [
+        ("gone", "published file {file} is missing or outside {root}"),
+        ("another file", "a NT: the worker record names another logic file"),
+        ("no solutions", "a NT: unreadable record, audit or logic file: no Solutions list"),
+        ("one file twice", "two libraries of the job publish the same logic file"),
+    ],
+)
+def test_the_freeze_refuses_a_library_that_is_not_one_file_of_its_own(
+    tmp_path, monkeypatch, kind, reason
+):
+    names = {}
+
+    def edit(out_dir, label, layout, record):
+        if layout != "NT":
+            return
+        logic = Path(record["logic_file"])
+        stored = logic.parent / "record_NT.json"
+        names.update(file=logic, root=out_dir)
+        if kind == "gone":
+            logic.unlink()
+        elif kind == "no solutions":
+            logic.write_text(f"ArchitectureName: {ARCH}\n")
+        else:
+            # The record names the file of the NN library, which was built before this one.
+            other = json.loads((logic.parent / "record_NN.json").read_text())
+            changed = {"logic_file": other["logic_file"]}
+            if kind == "one file twice":  # with its digest and kernels, as the worker returns
+                changed.update(validation=other["validation"], kernels=other["kernels"])
+                record.update(changed)
+            stored.write_text(json.dumps(dict(json.loads(stored.read_text()), **changed)))
+
+    assert _refused(tmp_path, monkeypatch, edit) == "freeze: " + reason.format(**names)
+
+
+@pytest.mark.parametrize(
+    "change, detail",
+    [
+        ("record linked", "a/record_XX.json: a symbolic link"),
+        ("record added", "a/record_XX.json: not in the frozen records"),
+        ("record changed", "a/record_TT.json: content changed"),
+        ("list changed", "libraries.sha256 does not match its recorded digest"),
+        ("another schema", "unknown freeze schema 'kintsugi.zero-shot-freeze/0'"),
+        ("library unlisted", "the published libraries are not the frozen list"),
+    ],
+)
+def test_a_frozen_job_changed_after_the_freeze_fails_verification(
+    tmp_path, monkeypatch, change, detail
+):
     _, out = _build(tmp_path, monkeypatch)
+    assert freeze.verify(out)["status"] == "verified"
     (out / "a").chmod(0o755)
-    (out / "a" / "record_XX.json").symlink_to("record_TT.json")
+    record, listed = out / "a" / "record_TT.json", out / freeze.LIST
+    if change == "record linked":
+        (out / "a" / "record_XX.json").symlink_to("record_TT.json")
+    elif change == "record added":
+        (out / "a" / "record_XX.json").write_text("{}")
+    elif change == "record changed":
+        record.chmod(0o644)
+        record.write_text(record.read_text() + "\n")
+    elif change == "list changed":
+        listed.chmod(0o644)
+        listed.write_text("".join(listed.read_text().splitlines(True)[1:]))
+    elif change == "another schema":  # the last two: the record edited and signed again
+        _resigned(out, lambda document: document.update(schema="kintsugi.zero-shot-freeze/0"))
+    else:
+        _resigned(out, lambda document: document["published"].pop())
     found = freeze.verify(out)
-    assert found["status"] == "mismatch" and "a/record_XX.json: a symbolic link" in found["detail"]
+    assert found["status"] == "mismatch" and detail in found["detail"], found
 
 
 def test_the_freeze_refuses_a_worker_that_reports_no_hashes(tmp_path, monkeypatch):
@@ -585,10 +763,18 @@ def test_freeze_needs_the_digest_of_the_job_record(tmp_path, monkeypatch):
         freeze, "freeze", lambda out_dir, result, job_sha256=None: seal(out_dir, result)
     )
     assert "is not the record the build wrote" in _refused(tmp_path, monkeypatch)
+    # And the record itself: a directory without one is not frozen.
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(freeze.FreezeError, match="has no zero-shot-job.json"):
+        seal(empty, {})
+    assert list(empty.iterdir()) == []
 
 
 def test_a_worker_returns_the_hash_of_each_file_as_it_wrote_it(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import synth
+
+    monkeypatch.setenv("HIP_VISIBLE_DEVICES", "-1")  # the worker sets it, and for good
 
     def synthesize(arch, label, layout, directory, progress=None, **options):
         target = Path(directory) / f"{arch}_{layout}.yaml"
@@ -606,9 +792,49 @@ def test_a_worker_returns_the_hash_of_each_file_as_it_wrote_it(tmp_path, monkeyp
     record = driver._worker(ARCH, "f8->b8/f32", "NN", str(out), [], {})
     names = ["audit/f8_b8_f32_NN.json", "f8_b8_f32/gfx1201_NN.yaml", "f8_b8_f32/record_NN.json"]
     assert sorted(record["written"]) == names
-    assert record["written"] == {name: freeze._sha(out / name) for name in names}
+    assert record["written"] == {name: provenance.sha256_file(out / name) for name in names}
     assert "written" not in json.loads((out / names[2]).read_text())
     # A library that was not published has no logic file to report.
     monkeypatch.setattr(synth, "synthesize", lambda *_, **__: {"outcome": "failed"})
     record = driver._worker(ARCH, "a", "TT", str(out), [], {})
     assert sorted(record["written"]) == ["a/record_TT.json", "audit/a_TT.json"]
+
+
+# --- the commands of the runbook -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "module, arguments, code, said",
+    [
+        ("freeze", ["verify", "{job}"], 1, '"status": "not frozen"'),
+        ("challenge", ["{job}"], 1, "challenge: the job's freeze is not frozen"),
+        ("attest", ["{trace}", "--job", "{job}"], 2, "attest: the job's freeze is not frozen"),
+        (
+            "evaluation",
+            ["record", "{job}", "{job}", "--plan-sha256", "0"],
+            1,
+            "evaluation: the job's freeze is not frozen",
+        ),
+        ("promotion", ["{job}"], 1, '"eligible": false'),
+    ],
+)
+def test_each_command_of_the_runbook_exits_nonzero_for_a_directory_that_is_not_frozen(
+    tmp_path, module, arguments, code, said
+):
+    """Run as the runbook runs them, with ``python -m``: the exit status is the process's."""
+    job, trace = tmp_path / "job", tmp_path / "trace.txt"
+    job.mkdir()
+    trace.write_text("")
+    named = [argument.format(job=job, trace=trace) for argument in arguments]
+    environment = dict(os.environ, PYTHONPATH=os.pathsep.join(p for p in sys.path if p))
+    run = subprocess.run(
+        [sys.executable, "-m", f"kintsugi.advisor.zeroshot.{module}", *named],
+        capture_output=True,
+        text=True,
+        timeout=300,
+        env=environment,
+        check=False,
+    )
+    assert run.returncode == code, run.stderr[-2000:]
+    assert said in run.stdout + run.stderr
+    assert list(job.iterdir()) == []  # a refusal writes nothing
