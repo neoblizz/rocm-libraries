@@ -10,8 +10,9 @@ A methodology (``kintsugi.eval-methodology/2``) holds command templates (``steps
 entry names a ``source`` and a ``status``: documented, owner-instruction, inferred, or
 override (set by an override that gave no source). The default is
 ``default_methodology.json`` beside this module: the product team's hipblaslt-bench recipe, one
-copy for every architecture. It states the conditions whose arguments a document gives; a
-plan names the ones it leaves to an override. What depends on the architecture or the
+copy for every architecture. It states the conditions whose arguments a document gives, with
+the product dashboard's host alpha and paddings and the bench's default workspace; a plan
+names the ones it leaves to an override. What depends on the architecture or the
 problem (the bench's names of a problem's types, the iteration count of a case) is derived
 when a plan is rendered, and recorded there.
 
@@ -649,6 +650,14 @@ def _runner(executable):
     return RUNNERS.get(os.path.basename(executable))
 
 
+def runner_of(command):
+    """The known bench executable a command or its template runs (``RUNNERS``), or None."""
+    try:
+        return _runner(_split(_words(command))[2])
+    except EvaluationError:
+        return None
+
+
 def _meaning(runner, words, unset, assigned, settings):
     """What a template for a known executable gets wrong about that executable's options.
     ``settings``: the entries that passed their own checks."""
@@ -987,9 +996,11 @@ def _merge(base, patch, path, changes):
     return merged
 
 
-def check_overrides(overrides):
+def check_overrides(overrides, shipped=False):
     """EvaluationError unless ``overrides`` is a partial methodology of known steps, settings
-    and fields. Its values are checked once merged (``check``)."""
+    and fields. Its values are checked once merged (``check``). ``shipped``: they are laid
+    over the shipped default, whose conditions hold a value for every parameter: a parameter
+    name a condition does not take would leave that value in place, and is refused."""
     if not isinstance(overrides, dict):
         raise EvaluationError("overrides refused: give an object holding steps or settings")
     problems = []
@@ -1013,13 +1024,25 @@ def check_overrides(overrides):
                         f"{kind} {name}: unknown fields {extra}; an entry holds "
                         f"{', '.join(FIELDS[section])}"
                     )
+                given = entry.get("parameters")
+                if not shipped or section != "conditions" or known is None or given is None:
+                    continue
+                takes = (*known[name].parameters, *known[name].optional)
+                if not isinstance(given, dict):
+                    problems.append(f"{kind} {name}: parameters must be an object")
+                elif set(given) - set(takes):
+                    problems.append(
+                        f"{kind} {name}: unknown parameters {sorted(set(given) - set(takes))}; "
+                        f"it takes {', '.join(takes) or 'none'}"
+                    )
     if problems:
         raise EvaluationError("overrides refused: " + "; ".join(problems))
 
 
-def _apply(document, overrides, by):
-    """``(document with the overrides merged in, changes)``."""
-    check_overrides(overrides)
+def _apply(document, overrides, by, shipped=False):
+    """``(document with the overrides merged in, changes)``; ``shipped``: see
+    ``check_overrides``."""
+    check_overrides(overrides, shipped)
     changes = []
     merged = _merge(document, overrides, "", changes)
     for section, entries in overrides.items():
@@ -1079,7 +1102,7 @@ def resolve(layers=None):
         source = f"replacement ({base['by']})"
     overridden = []
     for layer in layers.get("overrides") or []:
-        document, changes = _apply(document, layer["document"], layer["by"])
+        document, changes = _apply(document, layer["document"], layer["by"], base is None)
         overridden += changes
     return {
         "sha256": canonical(document),
