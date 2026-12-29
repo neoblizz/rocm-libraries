@@ -568,7 +568,7 @@ def test_the_freeze_seals_what_the_workers_reported_writing(tmp_path, monkeypatc
     for item in document["published"]:
         assert item["record_sha256"] == written[item["record"]]
         assert item["audit_sha256"] == written[item["audit"]]
-    assert document["job_record"]["sha256"] == provenance.sha256_file(out / "zero-shot-job.json")
+    assert document["job_record"]["sha256"] == freeze._sha(out / "zero-shot-job.json")
 
 
 def test_the_freeze_refuses_a_library_and_its_record_edited_together(tmp_path, monkeypatch):
@@ -577,7 +577,7 @@ def test_the_freeze_refuses_a_library_and_its_record_edited_together(tmp_path, m
             return
         logic = Path(record["logic_file"])
         logic.write_text(logic.read_text() + "# same header and solutions, other bytes\n")
-        validation = dict(record["validation"], sha256=provenance.sha256_file(logic))
+        validation = dict(record["validation"], sha256=freeze._sha(logic))
         stored = {name: value for name, value in record.items() if name != "written"}
         (logic.parent / "record_NT.json").write_text(
             json.dumps(dict(stored, validation=validation))
@@ -602,7 +602,7 @@ def test_the_freeze_lists_the_solutions_of_the_bytes_it_seals(tmp_path, monkeypa
         if rehash:
             path = logic.parent / "record_NT.json"
             stored = json.loads(path.read_text())
-            stored["validation"]["sha256"] = provenance.sha256_file(logic)
+            stored["validation"]["sha256"] = freeze._sha(logic)
             path.write_text(json.dumps(stored))
 
     def parsed_then_restored(data):
@@ -687,10 +687,17 @@ def test_the_freeze_refuses_a_library_that_is_not_one_file_of_its_own(
     assert _refused(tmp_path, monkeypatch, edit) == "freeze: " + reason.format(**names)
 
 
+def test_a_record_linked_into_a_frozen_job_fails_verification(tmp_path, monkeypatch):
+    _, out = _build(tmp_path, monkeypatch)
+    (out / "a").chmod(0o755)
+    (out / "a" / "record_XX.json").symlink_to("record_TT.json")
+    found = freeze.verify(out)
+    assert found["status"] == "mismatch" and "a/record_XX.json: a symbolic link" in found["detail"]
+
+
 @pytest.mark.parametrize(
     "change, detail",
     [
-        ("record linked", "a/record_XX.json: a symbolic link"),
         ("record added", "a/record_XX.json: not in the frozen records"),
         ("record changed", "a/record_TT.json: content changed"),
         ("list changed", "libraries.sha256 does not match its recorded digest"),
@@ -705,9 +712,7 @@ def test_a_frozen_job_changed_after_the_freeze_fails_verification(
     assert freeze.verify(out)["status"] == "verified"
     (out / "a").chmod(0o755)
     record, listed = out / "a" / "record_TT.json", out / freeze.LIST
-    if change == "record linked":
-        (out / "a" / "record_XX.json").symlink_to("record_TT.json")
-    elif change == "record added":
+    if change == "record added":
         (out / "a" / "record_XX.json").write_text("{}")
     elif change == "record changed":
         record.chmod(0o644)
@@ -792,7 +797,7 @@ def test_a_worker_returns_the_hash_of_each_file_as_it_wrote_it(tmp_path, monkeyp
     record = driver._worker(ARCH, "f8->b8/f32", "NN", str(out), [], {})
     names = ["audit/f8_b8_f32_NN.json", "f8_b8_f32/gfx1201_NN.yaml", "f8_b8_f32/record_NN.json"]
     assert sorted(record["written"]) == names
-    assert record["written"] == {name: provenance.sha256_file(out / name) for name in names}
+    assert record["written"] == {name: freeze._sha(out / name) for name in names}
     assert "written" not in json.loads((out / names[2]).read_text())
     # A library that was not published has no logic file to report.
     monkeypatch.setattr(synth, "synthesize", lambda *_, **__: {"outcome": "failed"})

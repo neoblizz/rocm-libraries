@@ -544,8 +544,10 @@ def test_the_access_log_counts_each_path_and_no_descriptor(tmp_path, monkeypatch
     logic.write_text("x: 1\n")
     with guard.LibraryFree(allowed_roots=[tmp_path]) as active:
         descriptor = os.open(plain, os.O_RDONLY)
+        checked = active.events
         with open(descriptor) as handle:  # no path: it was checked when it was opened
             assert handle.read() == "ok"
+        assert active.events == checked
         with open(os.fsencode(plain)) as handle:  # a byte path is the same file
             assert handle.read() == "ok"
         assert logic.read_text() == "x: 1\n"
