@@ -93,6 +93,17 @@ def _derive(iim, assembler, capsys, **overrides):
     return sol, capsys.readouterr().out
 
 
+def _assert_kept(sol, buffer_load, problem_type=None):
+    """The derived state of a control still has the load form and every problem-type key the
+    control asked for. A data type is kept as a DataType, whose character is the upper-case name."""
+    assert sol["BufferLoad"] is buffer_load
+    for key, value in (problem_type or {}).items():
+        kept = sol["ProblemType"][key]
+        if hasattr(kept, "toChar"):
+            kept, value = kept.toChar(), value.upper()
+        assert kept == value, key
+
+
 def test_flat_load_base_is_accepted(gp_gfx950, gfx950_iim, assembler, capsys):
     """Without this the refusal tests below could all pass on a base that was
     rejected for an unrelated reason."""
@@ -128,6 +139,7 @@ def test_persistent_strategy_is_accepted_with_buffer_loads(gp_gfx950, gfx950_iim
                                                            policy):
     sol, out = _derive(gfx950_iim, assembler, capsys, BufferLoad=True, **policy)
     assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    _assert_kept(sol, True)
     assert sol["TileProcessingStrategy"] == policy["TileProcessingStrategy"]
     assert sol["WorkAssignment"] == policy["WorkAssignment"]
 
@@ -166,6 +178,8 @@ def test_coalesced_split_is_accepted_with_buffer_loads(gp_gfx950, gfx950_iim, as
     sol, out = _derive(gfx950_iim, assembler, capsys, BufferLoad=True, GlobalSplitU=split,
                        GlobalSplitUCoalesced=True)
     assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    _assert_kept(sol, True)
+    assert sol["GlobalSplitU"] == split
     assert sol["GlobalSplitUCoalesced"] is True
 
 
@@ -174,19 +188,23 @@ def test_flat_load_split_is_accepted_without_coalescing(gp_gfx950, gfx950_iim, a
                                                         split):
     sol, out = _derive(gfx950_iim, assembler, capsys, GlobalSplitU=split)
     assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    _assert_kept(sol, False)
     assert sol["GlobalSplitU"] == split
     assert sol["GlobalSplitUCoalesced"] is False
 
 
 # ---------------------------------------------------------------------------
-# A mirrored index -> rejected. In a batched GEMM, 3 is the summation index, 0 the free index
-# of A and 1 the free index of B.
+# A mirrored index -> rejected, whatever its kind. In a batched GEMM, 3 is the summation index,
+# 0 the free index of A, 1 the free index of B and 2 the batch index.
 # ---------------------------------------------------------------------------
 _MIRRORED = {
     "summation-A": {"MirrorDimsA": [3]},
     "summation-B": {"MirrorDimsB": [3]},
     "free-A": {"MirrorDimsA": [0]},
     "free-B": {"MirrorDimsB": [1]},
+    # Past the validator, the flat offset of a mirrored batch index is an assertion in the writer.
+    "batch-A": {"MirrorDimsA": [2]},
+    "batch-B": {"MirrorDimsB": [2]},
 }
 
 
@@ -204,10 +222,10 @@ def test_mirrored_index_is_accepted_with_buffer_loads(gp_gfx950, gfx950_iim, ass
                        ProblemType=_MIRRORED[index])
     assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
     problem_type = sol["ProblemType"]
-    # What the cases call the summation index and the free indices.
-    assert (problem_type["IndexUnroll"], problem_type["IndicesFree"]) == (3, [0, 1])
-    ((key, mirrored),) = _MIRRORED[index].items()
-    assert problem_type[key] == mirrored
+    # What the cases call the summation index, the free indices and the batch index.
+    assert problem_type["IndexUnroll"] == 3
+    assert (problem_type["IndicesFree"], problem_type["IndicesBatch"]) == ([0, 1], [2])
+    _assert_kept(sol, True, _MIRRORED[index])
 
 
 # ---------------------------------------------------------------------------
@@ -246,8 +264,7 @@ def test_scale_vector_is_accepted_with_buffer_loads(gp_gfx950, gfx950_iim, assem
     problem_type, _ = _SCALE_VECTORS[scale]
     sol, out = _derive(gfx950_iim, assembler, capsys, BufferLoad=True, ProblemType=problem_type)
     assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
-    ((key, value),) = problem_type.items()
-    assert sol["ProblemType"][key] == value
+    _assert_kept(sol, True, problem_type)
 
 
 @pytest.mark.parametrize("feature", list(_NO_VECTOR_LOAD))
@@ -257,9 +274,7 @@ def test_flat_load_accepts_epilogue_without_vector_load(gp_gfx950, gfx950_iim, a
     problem_type = _NO_VECTOR_LOAD[feature]
     sol, out = _derive(gfx950_iim, assembler, capsys, ProblemType=problem_type)
     assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
-    assert sol["BufferLoad"] is False
-    key, value = next(iter(problem_type.items()))
-    assert sol["ProblemType"][key] == value
+    _assert_kept(sol, False, problem_type)
 
 
 # ---------------------------------------------------------------------------
@@ -318,6 +333,8 @@ def test_sub_dword_reads_are_accepted_with_buffer_loads(gp_gfx950, gfx950_iim, a
     sol, out = _derive(gfx950_iim, assembler, capsys, BufferLoad=True, ProblemType=problem_type,
                        **solution)
     assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    _assert_kept(sol, True, problem_type)
+    assert sol["UseSubtileImpl"] is solution.get("UseSubtileImpl", False)
     # What makes the case: DataType has four bytes or more, a read type has fewer.
     num_bytes = [sol["ProblemType"][key].numBytes() for key in _READ_TYPES]
     assert num_bytes[0] >= 4 and min(num_bytes[1:]) < 4
@@ -329,7 +346,7 @@ def test_flat_load_accepts_reads_of_four_bytes_or_more(gp_gfx950, gfx950_iim, as
     problem_type, solution = _WIDE_READS[types]
     sol, out = _derive(gfx950_iim, assembler, capsys, ProblemType=problem_type, **solution)
     assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
-    assert sol["BufferLoad"] is False
+    _assert_kept(sol, False, problem_type)
     assert min(sol["ProblemType"][key].numBytes() for key in _READ_TYPES) >= 4
 
 
