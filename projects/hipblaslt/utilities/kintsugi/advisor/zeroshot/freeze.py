@@ -34,7 +34,8 @@ from .provenance import sha256_file as _sha
 SCHEMA = "kintsugi.zero-shot-freeze/1"
 LIST, RECORD, MARK = "libraries.sha256", "freeze.json", "FROZEN"
 JOB = "zero-shot-job.json"
-UNFROZEN = ("evaluation", "withdrawn-audit")  # evaluation outputs; quarantined, unpublished files
+# Evaluation outputs; quarantined, unpublished files; the transport of a sharded build.
+UNFROZEN = ("evaluation", "withdrawn-audit", "shards")
 FORMS = "coverage-forms.json"  # the probed form rows the job's gate was computed from
 LOGIC = (".yaml", ".yml")
 

@@ -236,6 +236,11 @@ def _review(root, data):
         raise AttestError(f"the frozen records cannot be read: {error}") from None
     if not isinstance(job, dict):
         raise AttestError("the frozen job record is not an object")
+    if job.get("shards") is not None:
+        raise AttestError(
+            "the job's libraries were built by the hosts of a sharded build: one trace of "
+            "the coordinator cannot show what they read"
+        )
     audits = {
         Path(name).name: found
         for name, found in workers.items()

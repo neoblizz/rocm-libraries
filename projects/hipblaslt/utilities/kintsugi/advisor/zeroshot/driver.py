@@ -29,6 +29,7 @@ from . import guard as guard_module
 from . import helpers as helpers_module
 from . import mx as mx_module
 from . import provenance as provenance_module
+from . import shards as shards_module
 from . import stages as stages_module
 
 # 2: problem-type labels, a recorded scope and out_dir; 3: verdict
@@ -77,18 +78,21 @@ def served_types(arch, progress=None, workers=1):
     return [r for r in rows if r["served"]], [r for r in rows if not r["served"]]
 
 
-def _guard(out_dir, deny, audit_path):
+def _guard(out_dir, deny, audit_path, stage=None):
     """A job process's guard: earlier jobs beside this one are denied, the job itself and the
-    package's own pattern digest (even when the package is a sibling) are not."""
+    package's own pattern digest (even when the package is a sibling) are not. An attempt of
+    a sharded build (``stage``: the tree it writes) is also denied the job's shard directory
+    outside that tree: the transport, and what other attempts wrote."""
     siblings = [
         path
         for path in guard_module.existing_children(Path(out_dir).parent, keep=[out_dir])
         if Path(path).is_dir()
     ]
     table = always_on_module.SHIPPED_FILE
+    private = [str(Path(out_dir) / shards_module.DIRECTORY)] if stage else []
     return guard_module.LibraryFree(
-        denied_roots=[*deny, *siblings],
-        allowed_roots=[out_dir, table, os.path.realpath(table)],
+        denied_roots=[*deny, *siblings, *private],
+        allowed_roots=[out_dir, table, os.path.realpath(table), *([stage] if stage else [])],
         log_path=audit_path,
     )
 
@@ -137,12 +141,25 @@ def _stopped():
     return _CANCELLED is not None and _CANCELLED.is_set()
 
 
+def _renamed(value, old, new):
+    """``value`` with every path under the directory ``old`` named under ``new`` instead."""
+    if isinstance(value, str):
+        return value.replace(old, new)
+    if isinstance(value, dict):
+        return {key: _renamed(item, old, new) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(_renamed(item, old, new) for item in value)
+    return value
+
+
 def _worker(arch, label, layout, out_dir, deny, options):
     """Synthesize one library in this process under its own guard; return its record.
 
     ``options["helpers"]`` is the number of helper processes that derive candidates and score
     beside this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
-    exits count in the library's ``library_free_audit``.
+    exits count in the library's ``library_free_audit``. ``options["stage"]`` (an attempt of a
+    sharded build) is the directory every file is written under instead of ``out_dir``, with
+    the names it has in the job; the record and ``written`` name the job's paths either way.
     """
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
     from . import axes, synth
@@ -154,14 +171,16 @@ def _worker(arch, label, layout, out_dir, deny, options):
     if form:
         # Resolved by the parent: this process has neither the probe rows nor the owners.
         axes.adopt(label, layout, axes.Form(**form))
-    directory = Path(out_dir) / slug(label)
+    stage = options.pop("stage", None)
+    root = Path(stage or out_dir)
+    directory = root / slug(label)
     directory.mkdir(parents=True, exist_ok=True)
     tag = _tag(layout, options.get("mx"))
-    audit_path = Path(out_dir) / "audit" / f"{slug(label)}_{tag}.json"
+    audit_path = root / "audit" / f"{slug(label)}_{tag}.json"
     log = []
     started = time.time()
     stages = stages_module.Stages()
-    guard = _guard(out_dir, deny, audit_path)
+    guard = _guard(out_dir, deny, audit_path, stage)
     options = dict(options)
     count, pool = options.pop("helpers", 0), None
     if count:
@@ -208,6 +227,8 @@ def _worker(arch, label, layout, out_dir, deny, options):
         record.setdefault("mx", {"case": options["mx"]["case"]})
         record["mx_library"] = not options["mx"]["base"]
     record_path = directory / f"record_{tag}.json"
+    if stage:
+        record = _renamed(record, str(root), str(out_dir))
     data = (json.dumps(record, indent=1, default=str) + "\n").encode()
     record_path.write_bytes(data)
     # For the parent only, not in the file: the sha256 of each file as this process wrote it.
@@ -218,7 +239,8 @@ def _worker(arch, label, layout, out_dir, deny, options):
         if helper.get("audit"):  # each helper sends the sha256 of the audit it wrote
             files[Path(helper["audit"]["file"])] = helper["audit"].get("sha256")
     record["written"] = {
-        path.relative_to(out_dir).as_posix(): sha256 for path, sha256 in files.items()
+        path.relative_to(root if path.is_relative_to(root) else out_dir).as_posix(): sha256
+        for path, sha256 in files.items()
     }
     return record
 
@@ -453,6 +475,7 @@ def build_all(
     variants=None,
     mx_cases=None,
     discovery_workers=1,
+    shards=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
@@ -483,6 +506,10 @@ def build_all(
     ``discovery_workers``: processes probing the types when they are not known yet (1: in
     this process; see ``coverage.matrix``), and the forms if above 1 (else the job's worker
     count probes them); the job is the same for any count.
+    ``shards``: settings of ``shards.Coordinator`` (a dict, possibly empty): the libraries are
+    then built by every host that works on ``out_dir`` (``shards.Host``), this process among
+    them unless ``local`` is false, and the job record gets a ``shards`` section; the
+    libraries and their records are those of a build without it.
     """
     started = time.monotonic()
     stages = stages or stages_module.Stages()
@@ -495,6 +522,20 @@ def build_all(
     out_dir.mkdir(parents=True, exist_ok=True)
     search = search_configuration(options)
     budget = budget or budget_module.Budget(workers)  # ValueError before discovery starts
+    queue = None
+    if shards is not None:
+        # ShardError before discovery: a finished job, another build's plan, no fingerprint.
+        queue = shards_module.Coordinator(
+            arch,
+            out_dir,
+            deny,
+            budget=budget,
+            limit=workers,
+            helpers=helpers,
+            cancelled=cancelled,
+            progress=progress,
+            **shards,
+        )
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
@@ -576,7 +617,8 @@ def build_all(
     records = []
 
     def run(batch):
-        with library_pool(budget, workers, cancelled, helpers) as submit:
+        pool = queue.batch() if queue else library_pool(budget, workers, cancelled, helpers)
+        with pool as submit:
             futures = {}
             ordered = budget_module.longest_first(batch, _expected_cost(served))
             for label, layout, *given in ordered:
@@ -610,17 +652,28 @@ def build_all(
                     f"{row['heldout_worst_regret']}, holes {row['residual_holes']}"
                 )
 
-    run(tasks + mx_tasks)
-    if selection:
-        # Synthesis may have dropped the epilogue a form was left to: plan again against the
-        # headers of the accepted libraries and build what none of them admits.
-        built = coverage.accepted_headers(r for r in records if not r.get("mx_library"))
-        again, served_by = coverage.plan_forms(probed, selection, in_scope, built)
-        late = [task for task in again if task not in tasks]
-        if late:
-            progress(f"zero-shot: {len(late)} form libraries no accepted library admits")
-            tasks += late
-            run(late)
+    try:
+        run(tasks + mx_tasks)
+        if selection:
+            # Synthesis may have dropped the epilogue a form was left to: plan again against
+            # the headers of the accepted libraries, in planned order (which library serves
+            # a form must not follow the order they finished in), and build what none admits.
+            planned = {task: index for index, task in enumerate(tasks)}
+            built = coverage.accepted_headers(
+                sorted(
+                    (r for r in records if not r.get("mx_library")),
+                    key=lambda r: planned.get((r["type"], r["layout"]), len(planned)),
+                )
+            )
+            again, served_by = coverage.plan_forms(probed, selection, in_scope, built)
+            late = [task for task in again if task not in tasks]
+            if late:
+                progress(f"zero-shot: {len(late)} form libraries no accepted library admits")
+                tasks += late
+                run(late)
+    finally:
+        if queue is not None:
+            queue.close()  # every host stops working on the job, however synthesis ended
     order = {task: index for index, task in enumerate(tasks)}
     order.update(
         {(t[0], t[1], t[2]["case"]): len(tasks) + index for index, t in enumerate(mx_tasks)}
@@ -757,6 +810,8 @@ def build_all(
         "cpu_budget": budget.record,
         "elapsed_s": round(time.monotonic() - started, 2),
     }
+    if queue is not None:
+        result["shards"] = queue.section()
     if request is not None:
         result["effective_request"] = dict(request, types=scope["types"])
     failed = [
@@ -814,6 +869,45 @@ def main(argv=None):
         "(default 0); the libraries are the same for any N",
     )
     parser.add_argument(
+        "--shards",
+        action="store_true",
+        help="build the libraries with every host that runs "
+        "'python -m kintsugi.advisor.zeroshot.shards work --job OUT' on the job directory, "
+        "which they must all mount at the same path; this process works too",
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="with --shards: continue the build that was stopped in --out during synthesis",
+    )
+    parser.add_argument(
+        "--shard-launch",
+        action="append",
+        default=[],
+        metavar="PREFIX",
+        help="with --shards: start a worker host with this command prefix, such as "
+        "'srun -N1 -n1 -c16' (repeatable); it is stopped with the job",
+    )
+    parser.add_argument(
+        "--shard-lease",
+        type=float,
+        metavar="SECONDS",
+        help=f"with --shards: a host that renews nothing for this long has lost its "
+        f"libraries (default {shards_module.LEASE_S:g})",
+    )
+    parser.add_argument(
+        "--shard-attempts",
+        type=int,
+        metavar="N",
+        help=f"with --shards: hosts a library is given to before it counts as a dead "
+        f"worker's (default {shards_module.ATTEMPTS})",
+    )
+    parser.add_argument(
+        "--mixed-cpus",
+        action="store_true",
+        help="with --shards: accept worker hosts of another CPU model (recorded in the job)",
+    )
+    parser.add_argument(
         "--pin",
         action="append",
         default=[],
@@ -831,7 +925,18 @@ def main(argv=None):
     args = parser.parse_args(argv)
     budget_module.limit_threads()  # this process and every worker and tool it starts
     out = Path(args.out)
-    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+    sharded = {
+        "resume": args.resume,
+        "launch": args.shard_launch,
+        "mixed_cpus": args.mixed_cpus,
+        **({} if args.shard_lease is None else {"lease_s": args.shard_lease}),
+        **({} if args.shard_attempts is None else {"attempts": args.shard_attempts}),
+    }
+    if not args.shards and (len(sharded) > 3 or any(sharded.values())):
+        parser.error(
+            "--resume, --shard-launch, --shard-lease, --shard-attempts and --mixed-cpus need --shards"
+        )
+    if not args.resume and out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")
     if args.helpers < 0:
         parser.error("--helpers must not be negative")
@@ -851,20 +956,27 @@ def main(argv=None):
     # The parent runs under the workers' rules, as an MCP session does under its guard.
     audit = out / "library-free-audit.json"
     guard = _guard(out, deny, audit)
-    with guard:
-        result = build_all(
-            args.arch,
-            out,
-            deny=deny,
-            workers=args.workers,
-            discovery_workers=args.workers or 1,
-            helpers=args.helpers,
-            types=args.types,
-            always_on=settings,
-            session=session,
-            attestation=lambda: attest_module.session(guard, audit),
-            variants=args.variants,
-        )
+    if args.shards and coverage._cache_dir() is None:
+        # Inside the job, so that a resumed coordinator does not probe the types again.
+        coverage.set_cache_dir(out / shards_module.DIRECTORY / "cache")
+    try:
+        with guard:
+            result = build_all(
+                args.arch,
+                out,
+                deny=deny,
+                workers=args.workers,
+                discovery_workers=args.workers or 1,
+                helpers=args.helpers,
+                types=args.types,
+                always_on=settings,
+                session=session,
+                attestation=lambda: attest_module.session(guard, audit),
+                variants=args.variants,
+                shards=sharded if args.shards else None,
+            )
+    except shards_module.ShardError as error:
+        parser.error(str(error))
     status = result["verdict"]["status"]
     built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
