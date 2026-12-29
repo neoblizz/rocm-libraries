@@ -917,15 +917,17 @@ def test_the_fingerprint_follows_what_the_generator_takes_from_its_environment(m
     assert stated() != stated(Tensile_ASM_COMPILER_LAUNCHER="ccache")
 
 
-def _one_real_library(tmp_path, monkeypatch, name):
+def _one_real_library(tmp_path, monkeypatch, name, arch=None):
     """One library of the real generator in a job directory named ``name``, built on one
     host and built as a share of two and merged: ``(merged, on one host)``, of each its
-    libraries' type, layout, outcome and whether it has a logic file."""
+    libraries' type, layout, outcome and whether it has a logic file. ``arch``: for
+    another architecture than that of ``test_budget_synthesis``."""
     from kintsugi.advisor.zeroshot import shares
 
     from .test_budget_synthesis import ARCH, LABEL, LAYOUTS
 
-    fakes.install(monkeypatch, labels=(LABEL,))
+    ARCH = arch or ARCH
+    fakes.install(monkeypatch, labels=(LABEL,), arch=ARCH)
     for layout, verdict in coverage._MATRIX[ARCH][0]["layouts"].items():
         verdict["origami_scoreable"] = True
         if layout != LAYOUTS[0]:
@@ -971,12 +973,17 @@ def test_a_job_named_like_a_directory_the_checker_skips_is_the_job_of_one_host(
 @needs_generator
 @needs_scorer
 def test_a_job_named_like_a_chip_of_the_architecture_is_the_job_of_one_host(tmp_path, monkeypatch):
-    """The build check reads the nearest directory named as the architecture with a chip
-    as the chip the logic file is for, and refuses a name that is not in its form. A job
-    directory of such a name is that directory on one host: so it is for a share."""
-    from .test_budget_synthesis import ARCH
+    """Where the generator tells the chips of an architecture apart, its build check takes
+    the nearest directory named as the architecture with a chip for the chip a logic file
+    is for, and refuses a name that is not in its form. A job directory of such a name is
+    that directory for a build on one host, whose library the check then refuses: so it is
+    for a share of the job."""
+    from tensilelite.Common.Architectures import GFX_CHIP_IDS, supportsChipIdPredicate
 
-    merged, single = _one_real_library(tmp_path, monkeypatch, f"{ARCH}_0f")
+    arch = next(name for name in sorted(GFX_CHIP_IDS) if supportsChipIdPredicate(name))
+    merged, single = _one_real_library(tmp_path, monkeypatch, f"{arch}_0f", arch)
+    (record,) = (tmp_path / "alone" / f"{arch}_0f").rglob("record_*.json")
+    assert json.loads(record.read_text())["build_check"]["chip_id_failures"] >= 1
     assert merged == single
 
 
