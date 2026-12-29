@@ -226,10 +226,12 @@ def test_without_tensilelite_the_record_holds_the_cpus_it_can_read():
 
 
 def test_a_platform_without_an_affinity_mask_or_a_launcher_keeps_what_it_can_tell():
-    # As on a platform that has neither: no mask to count, and one launch path not there.
+    # As on a platform that has neither, and no generator: no mask to count (TensileLite's
+    # own count reads the mask wherever it is not Windows), and one launch path not there.
     script = (
         "import json, os, subprocess, sys\n"
         "os.__dict__.pop('sched_getaffinity', None)\n"
+        "sys.modules['tensilelite.Common.Parallel'] = None\n"
         "sys.modules['multiprocessing.popen_forkserver'] = None\n"
         "from kintsugi.advisor.zeroshot import stages\n"
         "recorder = stages.Stages('two')\n"
@@ -243,8 +245,7 @@ def test_a_platform_without_an_affinity_mask_or_a_launcher_keeps_what_it_can_tel
         [sys.executable, "-c", script], capture_output=True, text=True, check=True
     )
     cpus, machine, record, can_count = json.loads(done.stdout.splitlines()[-1])
-    assert (cpus["affinity"], cpus["machine"]) == (None, machine)
-    assert record["cpus"]["affinity"] is None
+    assert cpus == record["cpus"] == {"machine": machine, "affinity": None, "available": None}
     # The launch paths that are there are still counted.
     assert record["stages"][0]["processes_started"] == (2 if can_count else None)
 
