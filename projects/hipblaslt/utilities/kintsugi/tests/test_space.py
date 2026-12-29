@@ -432,6 +432,8 @@ def grid_page(tmp_path_factory):
     return exported(tmp_path_factory.mktemp("grid"), shipped(GRID))
 
 
+@pytest.mark.resource
+@pytest.mark.slow
 def test_grid_page_stays_within_the_size_target(grid_page):
     """Every one of 8,192 witnesses and all 374,016 rows, well under 8 MB and the 20 MB cap."""
     page, summary = grid_page
