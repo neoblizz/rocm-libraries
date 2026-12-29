@@ -16,13 +16,20 @@ A logic file is compared as text, line by line, once its SolutionUIDs are replac
 in it is read as a number or a string, since TensileLite's loader and PyYAML read some
 scalars differently.
 
-The module compares what two verified freezes seal; it does not attest either job. A job is
-viewed only if its freeze verifies, from the bytes that check hashed, and only if its rows,
-records, published files and audits account for each other: one record and one sealed clean
-audit per row, one per helper a record lists, no other audit, and the same SolutionUIDs in a
-library's record, logic file and freeze entry. The audits' contents, ``evaluation/``,
-``withdrawn-audit/`` and ``shards/`` are not part of a view. A job is read against the build
-directory its record states, wherever it is read from. Nothing is written.
+The module compares what two verified freezes seal; it does not attest either job. It makes
+the checks of ``freeze.verified`` itself, on bytes it reads once each, without following a link
+and without waiting for the writer of a pipe, and compares those bytes: what is compared is
+what was verified. A job is viewed only if that check passes and its rows, records, published
+files and audits account for each other: one record and one sealed clean audit per row, one
+per helper a record lists, no other audit, and the same SolutionUIDs in a library's record,
+logic file and freeze entry. The audits' contents, ``evaluation/``, ``withdrawn-audit/`` and
+``shards/`` are not part of a view. A job is read against the build directory its record
+states, wherever it is read from. Nothing is written.
+
+The guard policy of a job's session (the roots it allowed and denied, where it kept its audit,
+how many roots it denied) is no result of the build: it names the job's own directory and
+what stood beside it. It is not in a view or a digest. ``compare`` reports it apart, compared
+as recorded: two builds in two directories are identical and their guard policies differ.
 
 Usage: ``python -m kintsugi.advisor.zeroshot.identity JOB_A [JOB_B] [--json]``. With two jobs:
 exit 0 if they are identical, 1 if they differ; with one, its digest. Exit 2 for a job that
@@ -32,6 +39,7 @@ cannot be viewed, and for any other error.
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import math
@@ -52,10 +60,9 @@ RUN, ABSENT, HERE = "<run-dependent>", "<absent>", "<job>"
 NONFINITE = "<non-finite>"  # the key of a float that JSON cannot hold: {NONFINITE: "nan"}
 MASKED, DROPPED, ORDINAL = "masked", "dropped", "order of first appearance"
 TIMELESS = "time prefix removed, job path replaced"
-TAIL = "progress output removed, the summary written from its counts"
-UNHELPED, LISTED = "helper rows removed", "masked where the roots are listed"
-UNBESIDE = "neighbours removed, a path of the job from the job, sorted"
-BESIDE = "from the job where it is around it, sorted"
+TAIL = "only the checker's counts kept"
+UNHELPED = "helper rows removed"
+APART = "not in a view: compared apart, as recorded (guard policy)"
 ROOTED, DERIVED = (
     "a generated path of the job, from the job",
     "checked against the rows, then masked",
@@ -110,31 +117,29 @@ RUN_DEPENDENT = (
     Rule((LIBRARY,), ("log", ANY), TIMELESS, "a progress line starts with its time"),
     Rule(
         (LIBRARY,),
-        ("build_check",),
+        ("build_check", "tail"),
         TAIL,
-        "the six output lines kept hold progress output that follows the time the check took",
+        "which progress output and warnings are among the six output lines kept follows the "
+        "load of the machine",
     ),
     Rule((JOB,), ("workers",), MASKED, "library processes the build ran at once"),
     Rule((JOB,), ("cpu_budget", _SLOTS), MASKED, "the CPU slots of the host and their bounds"),
     Rule((JOB,), ("shards",), DROPPED, "hosts and attempts of a multi-host build"),
-    # The session and the workers as processes, and where the job stood.
+    # The session and the workers as processes.
     Rule((JOB,), (*_SESSION, "pid"), MASKED, "the session's process id"),
     Rule((JOB,), (*_SESSION, "tracer", "pid"), MASKED, "its tracer's process id"),
-    Rule(
-        (JOB,),
-        (*_SESSION, "deny_roots"),
-        UNBESIDE,
-        "a session's guard denies what stood beside its job, or in its work directory: layout",
-    ),
-    Rule((JOB,), (*_SESSION, "allowed_roots"), BESIDE, "a server allows its work directory"),
-    Rule((JOB,), (*_SESSION, "audit_file"), BESIDE, "a server keeps its audit in that directory"),
+    Rule((JOB, FROZEN), ("provenance", "cwd"), MASKED, "where the session's process started"),
+    # The session's guard policy is no result of the build: it names the job's own directory
+    # and what stood beside it. It is not in a view; ``compare`` reports it apart.
+    Rule((JOB,), (*_SESSION, "deny_roots"), APART, "the roots the session's guard denied"),
+    Rule((JOB,), (*_SESSION, "allowed_roots"), APART, "the roots the session's guard allowed"),
+    Rule((JOB,), (*_SESSION, "audit_file"), APART, "where the session kept its audit"),
     Rule(
         (JOB, FROZEN),
         ("provenance", "server", "deny_roots"),
-        LISTED,
-        "a count that includes the job's neighbours; the session record lists the roots",
+        APART,
+        "how many roots the session denied",
     ),
-    Rule((JOB, FROZEN), ("provenance", "cwd"), MASKED, "where the session's process started"),
     Rule((LIBRARY,), ("library_free_audit", "pid"), MASKED, "the worker's process id"),
     Rule(
         (LIBRARY,),
@@ -184,30 +189,11 @@ RUN_DEPENDENT = (
     Rule((LIBRARY,), ("library_free_audit", "file"), ROOTED, "the worker's audit in the job"),
 )
 
-_FINAL = (
-    MASKED,
-    DROPPED,
-    ORDINAL,
-    LISTED,
-    UNBESIDE,
-    BESIDE,
-    DIAGNOSED,
-    TIMELESS,
-    DERIVED,
-    ROOTED,
-)
+_FINAL = (MASKED, DROPPED, ORDINAL, APART, TAIL, DIAGNOSED, TIMELESS, DERIVED, ROOTED)
 (_LOGIC_UID,) = (rule for rule in RUN_DEPENDENT if LOGIC in rule.where)
 _GONE = object()
 _STAMP = re.compile(r"\s*\d+(?:\.\d+)?s ")  # "    12.3s " before a worker's progress message
-# Progress output of the build check: tqdm's "100%|####| 1/1 [00:00<00:00, 32.76it/s]",
-# TensileLite's own "[####    ]  50%", "[########] 100% (0.3 secs elapsed)" and spinner, and
-# its "Validating library logic... 5s elapsed".
-_PROGRESS = re.compile(
-    r".*\d+%\|.*\|\s*\d+/\d+\s\[[^\]]*\]\s*\Z"
-    r"|\s*\[[^\]]*\]\s+\d+%(?: \([\d.]+ secs elapsed\))?\s*\Z"
-    r"|\s*Validating library logic\.\.\. \d+s elapsed\s*\Z"
-    r"|[\s|/\\*\x08-]*\Z"
-)
+_COUNT = re.compile(r"\s*(Total|Keep|Reject)\s+(\d+) solutions\s*\Z")  # the checker's summary
 # tempfile's name of the directory, inside a library's directory, that a library is checked in
 _STAGING = re.compile(re.escape(HERE) + r"(/[^/\s]+/\.staging-)[a-z0-9_]{8}(?![\w-])")
 _HELPER = re.compile(r"\bhelper \d+ \(pid \d+\)")
@@ -295,14 +281,7 @@ class _Job:
         self.recorded = recorded
         self._roots = re.compile(f"{_BEFORE}{re.escape(recorded)}{_REST}")
         self.job, self.documents, self.hashes = job, documents, hashes
-        session = (job.get("library_free") or {}).get("session")
-        session = session if isinstance(session, dict) else {}
-        self.lists_roots = isinstance(session.get("deny_roots"), list)
-        # The directory whose entries a session's guard denies by itself: the work directory
-        # a server allows around the job; for a session that allows no such directory, the
-        # job's parent.
-        allowed = [root for root in session.get("allowed_roots") or [] if isinstance(root, str)]
-        self.around = set(filter(self._levels, allowed)) or {os.path.dirname(recorded)}
+        self.check = None  # the build check of the record being normalized
         self.order = {}
         self.audits = set()  # the sealed audits a record of the job accounts for
         self.name = None  # the document being normalized
@@ -377,70 +356,25 @@ class _Job:
             raise ValueError(f"{self.name}: its detail is not the errors of its rows")
         return RUN
 
-    def tail(self, check):
-        """A build check with the lines kept of its output reduced to what they mean: the
-        summary, written from the counts the check recorded, and every other line that is
-        not progress output. Which of its last lines the six kept ones are follows how
-        often a progress bar was drawn, so a summary line among them is not compared."""
-        if not isinstance(check, dict) or not isinstance(check.get("tail"), list):
-            return check
-        keep, reject = check.get("keep"), check.get("reject")
-        summary = []
-        if type(keep) is int and type(reject) is int:  # as TensileLite prints them
-            total = f"Total  {keep + reject} solutions"
-            summary = [total, f"Keep   {keep} solutions", f"Reject {reject} solutions"]
-        said = {" ".join(line.split()) for line in summary}
-        other = [
-            self.embedded(line)
-            for line in check["tail"]
-            if not isinstance(line, str)
-            or not (_PROGRESS.match(line) or " ".join(line.split()) in said)
-        ]
-        return {**check, "tail": [*summary, *other]}
-
-    # --- the session's guard -------------------------------------------------------------------
-
-    def _levels(self, path):
-        """How many directories above the job ``path`` is, if it is one of them; else 0."""
-        levels, above = 0, self.recorded
-        while os.path.dirname(above) != above:
-            levels, above = levels + 1, os.path.dirname(above)
-            if above == path:
-                return levels
-        return 0
-
-    def _placed(self, path, around=True, file=False):
-        """A path of the session's guard, from the job if it is in the job or (``around``) is a
-        directory around it, at whatever depth (``file``: a file in one); else as it is."""
-        if not isinstance(path, str):
-            return path
-        if HERE in path:
-            raise ValueError(f"{self.name}: a path holds the placeholder {HERE!r}")
-        if self._inside(path):
-            return self._inside(path)
-        if around and self._levels(os.path.dirname(path) if file else path):
-            return f"{HERE}/.." + (f"/{os.path.basename(path)}" if file else "")
-        return path
-
-    def beside(self, value):
-        if isinstance(value, list):  # a set of roots, which the build sorted as it stood there
-            return sorted({self._placed(root) for root in value}, key=str)
-        return self._placed(value, file=True)
-
-    def unbeside(self, roots):
-        """Denied roots without the entries a guard denies by itself (``around``). A denied
-        directory around the job stays the path it is: which one it is decides what is denied."""
-        if not isinstance(roots, list):
-            return roots
-        kept = {
-            self._placed(root, around=False)
-            for root in roots
-            if not (isinstance(root, str) and os.path.dirname(root) in self.around)
-        }
-        return sorted(kept, key=str)
-
-    def listed(self, count):
-        return RUN if self.lists_roots else count
+    def tail(self, lines):
+        """Of the lines kept of a build check's output only the checker's counts, in a fixed
+        order: ``{"Total", "Keep", "Reject"}``. A count is the number on its line among the
+        kept ones; where they no longer hold that line, the count the check recorded
+        (``Total``: their sum, as the checker prints it). Every other line is left out:
+        progress output in any format, warnings, blank lines."""
+        if not isinstance(lines, list):
+            return lines
+        check = self.check if isinstance(self.check, dict) else {}
+        keep, reject = (
+            check.get(name) if type(check.get(name)) is int else None for name in ("keep", "reject")
+        )
+        counts = {"Keep": keep, "Reject": reject}
+        counts["Total"] = None if keep is None or reject is None else keep + reject
+        for line in lines:
+            said = _COUNT.match(line) if isinstance(line, str) else None
+            if said:
+                counts[said[1]] = int(said[2])
+        return {name: counts[name] for name in ("Total", "Keep", "Reject")}
 
     # --- audits --------------------------------------------------------------------------------
 
@@ -509,6 +443,7 @@ class _Job:
 
     def normalize(self, name, kind, document):
         self.name = name
+        self.check = document.get("build_check") if isinstance(document, dict) else None
         return self._walk(document, kind, ())
 
     def _walk(self, value, kind, path):
@@ -583,12 +518,10 @@ class _Job:
 _HOW = {
     MASKED: lambda job, value: RUN,
     DROPPED: lambda job, value: _GONE,
+    APART: lambda job, value: _GONE,
     ORDINAL: _Job.ordinal,
     TIMELESS: _Job.timeless,
     TAIL: _Job.tail,
-    UNBESIDE: _Job.unbeside,
-    BESIDE: _Job.beside,
-    LISTED: _Job.listed,
     UNHELPED: _Job.unhelped,
     DIAGNOSED: _Job.embedded,
     DERIVED: _Job.derived,
@@ -666,18 +599,15 @@ def _plain(name):
     return bool(parts) and "/".join(parts) == name and not {".", "..", "/"} & set(parts)
 
 
-def _within(root, name):
-    """The file ``name`` of the job in ``root``; ValueError unless the name is the one way to
-    write a relative path to a file inside it that is no link."""
-    if not _plain(name) or (root / name).resolve() != root / name or not (root / name).is_file():
-        raise ValueError(f"{name!r} is not a file of the job")
-    return root / name
-
-
 def _read(path):
     """The bytes of a regular file, opened without following a link and without waiting for
     the writer of a pipe; ValueError for anything else."""
-    fd = os.open(path, os.O_RDONLY | _OPEN)
+    try:
+        fd = os.open(os.fspath(path), os.O_RDONLY | _OPEN)
+    except OSError as error:
+        if error.errno == errno.ELOOP:  # a link in place of the file
+            raise ValueError(f"{path} is not a regular file") from None
+        raise
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise ValueError(f"{path} is not a regular file")
@@ -690,39 +620,115 @@ def _read(path):
         os.close(fd)
 
 
-def _regular(root):
-    """ValueError unless every file the freeze check opens in the job is a regular file of the
-    job that no link leads to: a pipe would be read for ever, a link leads elsewhere. These are
-    the freeze's own three files, the job record, the records, audits and form rows it finds,
-    and the logic files its list names. The names are checked before the freeze check reads,
-    not its open files: a file exchanged in between is not seen. (This module opens what it
-    reads itself without following a link or waiting, and checks what it opened.)"""
+def _logic_names(root, skipped):
+    """Every logic file under ``root`` outside the directories ``skipped``, as the freeze
+    finds them: by name and kind, without opening one."""
+    found = []
+    for path in root.rglob("*"):
+        parts = path.relative_to(root).parts
+        if parts[0] in skipped or parts[0].startswith(".staging-"):
+            continue
+        if path.suffix in freeze.LOGIC and path.is_file():
+            found.append(path.relative_to(root).as_posix())
+    return sorted(found)
 
-    def check(names):
-        for name in names:
-            try:
-                mode = os.lstat(root / name).st_mode
-            except FileNotFoundError:
-                continue  # the freeze check says what is missing
-            if not stat.S_ISREG(mode) or (root / name).resolve() != root / name:
-                raise ValueError(f"{root}: {name} is not a regular file of the job")
 
-    names = [freeze.MARK, FROZEN, freeze.LIST, JOB, SCOPE]
-    for pattern in ("*/record_*.json", "audit/*.json", FORMS):
-        names += sorted(path.relative_to(root).as_posix() for path in root.glob(pattern))
-    check(names)
+def _verified(root):
+    """``(check, files, logic files, freeze record)`` of the job in the resolved directory
+    ``root``: the checks of ``freeze.verified``, made here on bytes that are read once each,
+    without following a link and without waiting for a pipe's writer (``_read``), and kept,
+    so that what a view compares is what was verified. ``check`` holds the status and the
+    detail ``freeze.verify`` reports for the job and, of a verified one, the digest, the
+    verdict and the published entries; ``files`` the bytes of the job record and of every
+    record, audit and form-rows file by name; the logic files apart. A file that is exchanged
+    meanwhile gives a mismatch or an error, never a wait."""
+    nothing = ({}, {}, None)
+
+    def mismatch(detail):
+        return ({"status": "mismatch", "dir": str(root), "detail": detail}, *nothing)
+
+    def read(name):
+        try:
+            return _read(root / name)
+        except FileNotFoundError:
+            return None
+
+    def sha(data):
+        return hashlib.sha256(data).hexdigest()
+
+    files, logic = {}, {}
     try:
-        lines = _read(root / freeze.LIST).decode().splitlines()
-        sealed = json.loads(_read(root / FROZEN))
-    except (OSError, ValueError):
-        return  # the freeze check says what is missing or unreadable
-    listed = [line.split("  ", 1)[1] for line in lines if "  " in line]
-    for name in listed:
-        if not _plain(name):
-            raise ValueError(f"{root}: {freeze.LIST} names {name!r}, which is no file of the job")
-    check(listed)
-    if not isinstance(sealed, dict) or (sealed.get("job_record") or {}).get("file") != JOB:
-        raise ValueError(f"{root}: the freeze does not seal {JOB} as its job record")
+        mark = read(freeze.MARK)
+        if mark is None:
+            status = {"status": "not frozen", "dir": str(root)}
+            return ({**status, "detail": f"no {freeze.MARK} in {root}"}, *nothing)
+        digest = mark.decode().strip()
+        sealed = read(FROZEN)
+        if sealed is None or sha(sealed) != digest:
+            return mismatch(f"{FROZEN} does not match {freeze.MARK}")
+        document = json.loads(sealed)
+        if document.get("schema") != freeze.SCHEMA:
+            return mismatch(f"unknown freeze schema {document.get('schema')!r}")
+        listing = _read(root / freeze.LIST)
+        if sha(listing) != document["list_digest"]:
+            return mismatch(f"{freeze.LIST} does not match its recorded digest")
+        listed = {}
+        for line in listing.decode().splitlines():
+            digest_of, name = line.split("  ", 1)
+            listed[name] = digest_of
+        for name, wanted in sorted(listed.items()):
+            if not _plain(name):
+                return mismatch(f"{name!r} is not a file of the job")
+            logic[name] = read(name)
+            if logic[name] is None:
+                return mismatch(f"{name}: missing")
+            if sha(logic[name]) != wanted:
+                return mismatch(f"{name}: content changed")
+        job = document["job_record"]
+        if job["file"] != JOB:  # the one name this module takes for a job record
+            return mismatch(f"the freeze does not seal {JOB} as its job record")
+        files[JOB] = _read(root / JOB)
+        if sha(files[JOB]) != job["sha256"]:
+            return mismatch(f"{JOB}: content changed")
+        # A job built by several hosts holds their transport; a freeze that knows of such
+        # jobs leaves it out, and so does this check where that freeze is the tree's.
+        record = json.loads(files[JOB])
+        sharded = isinstance(record, dict) and record.get("shards") is not None
+        skipped = freeze.unfrozen(sharded) if hasattr(freeze, "unfrozen") else freeze.UNFROZEN
+        added = sorted(set(_logic_names(root, skipped)) - set(listed))
+        if added:
+            return mismatch(f"{added[0]}: not in the frozen list")
+        transport = skipped[len(freeze.UNFROZEN) :]
+        names = set()
+        for pattern in (LIBRARY, "audit/*.json", FORMS):
+            names |= {path.relative_to(root).as_posix() for path in root.glob(pattern)}
+        names = sorted(name for name in names if name.split("/")[0] not in transport)
+        for name in names:
+            if (root / name).resolve() != root / name:
+                raise ValueError(f"{name}: a symbolic link, not a file a worker wrote")
+        for name, wanted in sorted(document["records"].items()):
+            if name not in names:
+                return mismatch(f"{name}: missing")
+            files[name] = _read(root / name)
+            if sha(files[name]) != wanted:
+                return mismatch(f"{name}: content changed")
+        extra = sorted(set(names) - set(document["records"]))
+        if extra:
+            return mismatch(f"{extra[0]}: not in the frozen records")
+        published, mx_published = document["published"], document.get("mx_published") or []
+        if {item["file"]: item["sha256"] for item in published + mx_published} != listed:
+            return mismatch("the published libraries are not the frozen list")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return mismatch(f"{type(error).__name__}: {error}")
+    check = {
+        "status": "verified",
+        "dir": str(root),
+        "digest": digest,
+        "verdict": document.get("verdict"),
+        "published": published,
+        "mx_published": mx_published,
+    }
+    return check, files, logic, sealed
 
 
 def view(job_dir):
@@ -738,26 +744,35 @@ def view(job_dir):
     that no record lists; and a library whose record, logic file and freeze entry do not
     hold the same SolutionUIDs, each once.
     """
+    return _viewed(job_dir)[0]
+
+
+def guard_policy(job_dir):
+    """The guard policy the session of the job in ``job_dir`` recorded, as recorded:
+    ``{record: {key path: value}}`` for what ``RUN_DEPENDENT`` lists as compared apart, in
+    the job record and the freeze record. ValueError as ``view``."""
+    return _viewed(job_dir)[1]
+
+
+def _viewed(job_dir):
+    """``(view, guard policy)`` of the job in ``job_dir``."""
     given = Path(job_dir)
     try:
-        if not (given / JOB).is_file():
+        # Resolved once: a link that leads elsewhere afterwards changes nothing.
+        root = given.resolve()
+        if not (root / JOB).is_file():
             raise ValueError(f"{given} has no {JOB}")
-        _regular(given.resolve())
-        return _view(given)
+        return _view(given, root)
     except (OSError, LookupError, TypeError, AttributeError, RecursionError) as error:
         # A file that cannot be read, or a record of another shape: never a comparison.
         raise ValueError(f"{given}: {type(error).__name__}: {error}") from None
 
 
-def _view(given):
-    check, files = freeze.verified(given)
+def _view(given, root):
+    check, files, logic_files, sealed = _verified(root)
     if check["status"] != "verified":
         why = check.get("detail") or check["status"]
         raise ValueError(f"{given}: the freeze does not verify: {why}")
-    root = Path(check["dir"])
-    sealed = _read(root / FROZEN)
-    if hashlib.sha256(sealed).hexdigest() != check["digest"]:
-        raise ValueError(f"{given}: {FROZEN} is not the record that was verified")
     documents = {name: _json(name, data) for name, data in files.items()}
     hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
     job, frozen = documents[JOB], _json(FROZEN, sealed)
@@ -768,7 +783,7 @@ def _view(given):
     if (verdict or {}).get("status") not in VERDICTS or frozen.get("verdict") != verdict:
         raise ValueError(f"{given}: the job record does not hold the verdict the freeze sealed")
     # The one file of a view that the freeze does not seal: it must be the sealed scope.
-    scope = _json(SCOPE, _read(_within(root, SCOPE)))
+    scope = _json(SCOPE, _read(root / SCOPE))
     if not _equal(scope, job.get("scope")) or not _equal(scope, frozen.get("scope")):
         raise ValueError(f"{given}: {SCOPE} is not the scope the job and its freeze hold")
     forms = (job.get("coverage") or {}).get("variants") or {}
@@ -832,9 +847,7 @@ def _view(given):
                 or not len(listed) == record.get("kernel_count") == row.get("kernels") > 0
             ):
                 raise ValueError(f"{name}: the freeze entry, the row and the record disagree")
-            data = _read(_within(root, item["file"]))
-            if hashlib.sha256(data).hexdigest() != item["sha256"]:
-                raise ValueError(f"{item['file']}: not the file that was verified")
+            data = logic_files[item["file"]]  # the bytes the freeze check hashed
             in_file = _solution_uids(item["file"], data)
             for uid in in_file:
                 context.add(uid, item["file"])
@@ -864,7 +877,16 @@ def _view(given):
     orphan = sorted(n for n in files if n.startswith("audit/") and n not in context.audits)
     if orphan:
         raise ValueError(f"{orphan[0]}: an audit of no worker or helper the records list")
-    return found
+    # The guard policy, as recorded: what the rules leave out of the view.
+    policy = {}
+    for rule in RUN_DEPENDENT:
+        for where in rule.where if rule.how == APART else ():
+            value = {JOB: job, FROZEN: frozen}[where]
+            for key in rule.path:
+                value = value.get(key, _GONE) if isinstance(value, dict) else _GONE
+            if value is not _GONE:
+                policy.setdefault(where, {})[".".join(rule.path)] = value
+    return found, policy
 
 
 def _canonical(value):
@@ -962,20 +984,45 @@ def _differences(a, b, path=()):
         yield path, a, b
 
 
+def _apart(a, b):
+    """``{"equal", "differences"}`` of two guard policies (``guard_policy``), compared as
+    recorded. A difference names its record and key path; of two lists of roots, ``a`` and
+    ``b`` hold the entries the other job does not have (the lists themselves, if they differ
+    in order or repeats only); a job that does not record the place has no value."""
+    found = []
+    for name in sorted(a.keys() | b.keys()):
+        one, other = a.get(name, {}), b.get(name, {})
+        for path in sorted(one.keys() | other.keys()):
+            mine, theirs = one.get(path, _GONE), other.get(path, _GONE)
+            if _GONE not in (mine, theirs) and json.dumps(mine) == json.dumps(theirs):
+                continue
+            if isinstance(mine, list) and isinstance(theirs, list):
+                only = [e for e in mine if e not in theirs], [e for e in theirs if e not in mine]
+                mine, theirs = only if any(only) else (mine, theirs)
+            item = {"file": name, "path": path}
+            item.update({} if mine is _GONE else {"a": mine})
+            item.update({} if theirs is _GONE else {"b": theirs})
+            found.append(item)
+    return {"equal": not found, "differences": found}
+
+
 def compare(job_a, job_b, limit=LIMIT):
     """Whether two finished jobs are the same build: ``{"identical", "digests", "verdicts",
-    "differences", "difference_count", "time_limited", "normalized"}``.
+    "differences", "difference_count", "guard_policy", "time_limited", "normalized"}``.
 
     ``differences`` holds the first ``limit`` places the two views differ in: ``file``,
     ``path`` (a key path; the line, in a logic file), ``library`` if the place is one's
     (``library_b`` too, if it is another's in job B) and the values ``a`` and ``b``, of which
-    the job that does not have the place has none. ``time_limited`` lists the libraries of
-    either job whose minimum-cover solve stopped on its time limit (``time_limited``): they
-    are compared like everything else, and such a solve is a likely cause of a difference
-    there. ``normalized`` is ``RUN_DEPENDENT``. ValueError if either job cannot be viewed
-    (``view``).
+    the job that does not have the place has none. ``guard_policy`` compares what the two
+    sessions recorded of their guards (``guard_policy``), as recorded: it is information
+    about where and how the jobs were built, and no part of ``identical`` or of a digest.
+    ``time_limited`` lists the libraries of either job whose minimum-cover solve stopped on
+    its time limit (``time_limited``): they are compared like everything else, and such a
+    solve is a likely cause of a difference there. ``normalized`` is ``RUN_DEPENDENT``.
+    ValueError if either job cannot be viewed (``view``).
     """
-    views = [view(job_a), view(job_b)]
+    viewed = [_viewed(job_a), _viewed(job_b)]
+    views = [found for found, _ in viewed]
     digests = [digest(found) for found in views]
     owners = [_owners(found) for found in views]
     found, count = [], 0
@@ -1001,6 +1048,7 @@ def compare(job_a, job_b, limit=LIMIT):
         "verdicts": [each[JOB]["verdict"]["status"] for each in views],
         "differences": found,
         "difference_count": count,
+        "guard_policy": _apart(viewed[0][1], viewed[1][1]),
         "time_limited": [
             {"job": side, **item} for side, each in zip("ab", views) for item in time_limited(each)
         ],
@@ -1013,7 +1061,9 @@ def main(argv=None):
         prog="python -m kintsugi.advisor.zeroshot.identity",
         description="Compare two frozen zero-shot jobs (exit 0 and 'identical: DIGEST': the "
         "same build; exit 1 and 'different: ...': they differ), or print the digest of one. "
-        "Exit 2: a job cannot be viewed, or another error of this command.",
+        "Exit 2: a job cannot be viewed, or another error of this command. After the result "
+        "a line 'guard policy: equal' or 'guard policy: differs' compares what the two "
+        "sessions recorded of their guards: information, no part of the result or the status.",
         epilog="Python itself exits 1 if it cannot import the package: read the first word of "
         "the output, not the status alone. The output is valid JSON with --json and --view.",
     )
@@ -1057,11 +1107,12 @@ def main(argv=None):
 
 
 def _report(result):
-    """The lines a comparison prints: "identical" or "different" with the digests, then each
-    difference."""
+    """The lines a comparison prints: "identical" or "different" with the digests, each
+    difference, then the guard policy."""
     if result["identical"]:
-        return f"identical: {result['digests'][0]}"
-    lines = [f"different: {result['digests'][0]} {result['digests'][1]}"]
+        lines = [f"identical: {result['digests'][0]}"]
+    else:
+        lines = [f"different: {result['digests'][0]} {result['digests'][1]}"]
     for item in result["differences"]:
         library = " and ".join(item[name] for name in ("library", "library_b") if name in item)
         sides = " | ".join(repr(item[side]) if side in item else ABSENT for side in "ab")
@@ -1069,6 +1120,11 @@ def _report(result):
     more = result["difference_count"] - len(result["differences"])
     if more > 0:
         lines.append(f"  and {more} more")
+    policy = result["guard_policy"]
+    lines.append(f"guard policy: {'equal' if policy['equal'] else 'differs'}")
+    for item in policy["differences"]:
+        sides = " | ".join(repr(item[side]) if side in item else ABSENT for side in "ab")
+        lines.append(f"  {item['file']}: {item['path']}: {sides}")
     return "\n".join(lines)
 
 
