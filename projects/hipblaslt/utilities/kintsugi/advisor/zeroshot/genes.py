@@ -520,6 +520,9 @@ MODEL_PINNED = {
     "BufferStore off with a split)",
     "WorkGroupMapping": "a launch parameter (catalog facet launch): hipBLASLt can override it "
     "per request, so the stored value is the generator's default",
+    "SpaceFillingAlgo": "no space-filling order of the workgroups, the generator's default; a "
+    "library then stores WorkGroupMapping itself, the launch parameter above",
+    "SFCWGM": "the grids of a space-filling order; unused, because SpaceFillingAlgo names none",
     "WorkGroupMappingXCC": "the generator's default of 1; the automatic value needs "
     "persistent execution",
     "WorkGroupMappingXCCGroup": "automatic: the device's compute-unit count",
@@ -536,6 +539,10 @@ MODEL_PINNED = {
     "UseCustomMainLoopSchedule": "automatic: on where TensileLite has a custom schedule for "
     "the kernel, else off",
     "AdaptiveGemm": "the generator's default store blocks",
+    "AdaptiveGemmGSUA": "off, the generator's default: a kernel keeps one accumulation path. "
+    "The scorer reads it only to tell which kernels stay selectable under a uniform summation "
+    "order",
+    "MXScaleFormat": _FAMILIES["mx"],
     "TDMInst": _FAMILIES["tdm"],
     "TDMFuse": _FAMILIES["tdm"],
     "HalfPLR": "needs the tensor data mover (the generator refuses it without TDMInst); "
@@ -992,12 +999,12 @@ class Space:
             return [value for value in domain if value != here]
         found = []
         if item.step != "adjacent":
-            from tensilelite.Kintsugi.structure import _neighbors, structural_parameter
+            from tensilelite.Kintsugi.structure import neighbors, structural_parameter
 
         if item.step == "scale":
-            found = _neighbors(structural_parameter("DepthU"), here, self.arch)
+            found = neighbors(structural_parameter("DepthU"), here, self.arch)
         elif item.step == "group":
-            policy = _neighbors(structural_parameter("MIWaveGroup"), list(here), self.arch)
+            policy = neighbors(structural_parameter("MIWaveGroup"), list(here), self.arch)
             near = [(here[0] + da, here[1] + db) for da, db in ((-1, 0), (1, 0), (0, -1), (0, 1))]
             if item.select == "threads":  # the next registry grid along each side
                 near = []
@@ -1013,7 +1020,7 @@ class Space:
             axis = int(item.key[-1])
             other = self.get(genome, self.genes[item.key[:-1] + str(1 - axis)])
             pair = [here, other] if axis == 0 else [other, here]
-            policy = _neighbors(structural_parameter("MIWaveTile"), pair, self.arch)
+            policy = neighbors(structural_parameter("MIWaveTile"), pair, self.arch)
             found = [value[axis] for value in policy if value[1 - axis] == pair[1 - axis]]
             if domain is None:
                 found += [here - 1, here + 1]
