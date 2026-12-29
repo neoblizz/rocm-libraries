@@ -3,21 +3,30 @@
 """The addresses a kernel without buffer loads reads, measured on the CPU.
 
 A kernel with ``BufferLoad: False`` is the one that serves operands past 4 GiB of offsets.
-Most tests emit such a kernel for gfx950, trace one wave of it twice for the same request
-(flat_load_trace) and compare the two (flat_load_request): once with tight leading
-dimensions and packed batches, where every offset fits 32 bits, and once with the layout
-under test. The tested wave must read the elements of the reference wave and make every read
-of an element the reference makes, and no load of either may leave the matrix its work-group
-reads. A difference is a wrong address or a wrong lane mask. The other tests count the
-elements a whole launch reads.
+Most tests emit such a kernel for gfx950 and trace every wave of every work-group of a request
+twice (flat_load_trace): once with a small reference layout that has room behind its rows and
+columns, and once with the layout under test. The oracle is flat_load_request's:
+
+- a tested lane that is on reads the address its layout gives the (batch, column, row) the
+  reference lane reads, and is on in the reference; a reference lane that reads an element is
+  on in the tested wave; no load of either leaves the matrix its work-group reads;
+- the lanes that are on in the reference launch read every element of A and of B as often as
+  GEMM needs it, the tail included, each work-group one batch and the same K of both.
+
+A difference is a wrong address or a wrong lane mask. The other address tests check a whole
+launch of one layout alone. The last section holds diagnostics of the instrument and of the
+present shape of the generated code, apart from the address assertions.
 """
 
+import contextlib
+import io
 from itertools import product
 
 import pytest
 
 from emit_test_helpers import emit_asm
-from flat_load_request import Gemm, Matrix, differential, elements_read, split, trace, work_groups
+from flat_load_request import (Gemm, Matrix, differential, launch_problem, launch_traces, split, trace, wave_elements,
+                               work_groups)
 from flat_load_trace import Kernel
 
 pytestmark = pytest.mark.unit
@@ -34,8 +43,11 @@ _KERNELS = {
     "fp64 NN, coalesced split": {"GlobalSplitU": 4, "GlobalSplitUCoalesced": True},
     "fp64 NN, persistent": {"StreamK": 3},
 }
-# Kernels the flat path does not serve: Solution may refuse them.
-_REFUSABLE = ("fp64 NN, coalesced split", "fp64 NN, persistent")
+# Kernels the flat path does not serve, and why Solution refuses them where it does.
+_REFUSABLE = {
+    "fp64 NN, coalesced split": "BufferLoad=0 does not support GlobalSplitUCoalesced",
+    "fp64 NN, persistent": "BufferLoad=0 does not support a persistent TileProcessingStrategy",
+}
 _A, _B, _C, _D, _WORKSPACE = 0x100000001000, 0x500000002000, 0x900000003000, 0xD00000004000, 0xF00000005000
 
 
@@ -61,23 +73,28 @@ def _parameters(iim, data_type="d", depth_u=32, transpose_a=False, transpose_b=F
 
 @pytest.fixture(scope="module")
 def emitted(gp_gfx950, gfx950_iim, assembler):
-    """name -> (solution, kernel), each kernel emitted once; the kernel is None when Solution refuses it."""
+    """name -> (solution, kernel), each kernel emitted once. The kernel is None when Solution
+    refuses the parameters; ``refusals[name]`` is then what Solution printed."""
     cache = {}
 
     def emit(name):
         if name not in cache:
-            solution, text = emit_asm(gfx950_iim, assembler, _parameters(gfx950_iim, **_KERNELS[name]))
-            assert text is not None or name in _REFUSABLE, "Solution refuses %s" % name
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                solution, text = emit_asm(gfx950_iim, assembler, _parameters(gfx950_iim, **_KERNELS[name]))
+            assert text is not None or name in _REFUSABLE, "Solution refuses %s: %s" % (name, printed.getvalue())
             cache[name] = solution, None if text is None else Kernel(text)
+            emit.refusals[name] = printed.getvalue()
         return cache[name]
 
+    emit.refusals = {}
     return emit
 
 
 def _gemm(name, m, n, k, lda=None, ldb=None, stride_a=None, stride_b=None, room=0, **more):
-    """The request (m, n, k) for the kernel ``name``. Without more, the reference layout: leading
-    dimensions equal to the rows and batches packed. ``room`` adds spare rows and columns to A and
-    B, so that an element behind a matrix is not an element of the next column or batch."""
+    """The request (m, n, k) for the kernel ``name``. Without more, leading dimensions equal to
+    the rows and batches packed. ``room`` adds spare rows and columns to A and B, so that what
+    lies behind a matrix is not an element of the next column or batch."""
     transpose_a, transpose_b = (_KERNELS[name].get(key, False) for key in ("transpose_a", "transpose_b"))
     (rows_a, columns_a), (rows_b, columns_b) = ((k, m) if transpose_a else (m, k)), ((n, k) if transpose_b else (k, n))
     lda, ldb = lda or rows_a + room, ldb or rows_b + room
@@ -88,20 +105,31 @@ def _gemm(name, m, n, k, lda=None, ldb=None, stride_a=None, stride_b=None, room=
                 transpose_a=transpose_a, transpose_b=transpose_b, workspace=_WORKSPACE, **more)
 
 
-def _assert_same_reads(emitted, name, reference, tested, groups=(0,), waves=(0,), **options):
-    """The tested layout reads the elements the reference layout reads, in these work-groups (-1: the
-    last) and waves, and no wave leaves its matrices. Returns the reads of the reference."""
+def _reference(name, m, n, k, **more):
+    """The reference layout of a request: small, with a tile of room behind the rows and the
+    columns of A and B, so that each of its addresses names one (batch, column, row)."""
+    return _gemm(name, m, n, k, room=64, **more)
+
+
+def _assert_same_reads(emitted, name, tested, **options):
+    """Every wave of every work-group reads with ``tested`` what it reads with the reference
+    layout of the same request, no wave leaves its matrices, and the lanes that are on in the
+    reference launch read every element of A and of B, the tail included."""
     solution, kernel = emitted(name)
-    count, reads = work_groups(solution, reference), 0
-    assert count == work_groups(solution, tested)
-    for group in (group % count for group in groups):
-        for wave in waves:
-            problem, traces = differential(kernel, solution, reference, tested, group, wave, **options)
-            assert problem is None, "work-group %d of %d, wave %d: %s" % (group, count, wave, problem)
-            # The upper half of every 64-bit sum takes the carry of its own lower half.
-            assert traces[0].stray_carries == traces[1].stray_carries == []
-            reads += len(traces[0].reads)
-    return reads
+    reference = _reference(name, tested.m, tested.n, tested.k, batches=tested.batches, split=tested.split)
+    assert work_groups(solution, reference) == work_groups(solution, tested)
+    traces = {}
+    for group, wave in product(range(work_groups(solution, reference)), range(kernel.waves)):
+        problem, (traces[group, wave], _) = differential(kernel, solution, reference, tested, group, wave, **options)
+        assert problem is None, "work-group %d, wave %d: %s" % (group, wave, problem)
+    problem = launch_problem(kernel, solution, reference, traces)
+    assert problem is None, "the reference launch: %s" % problem
+
+
+def _assert_launch_reads_every_element(emitted, name, gemm):
+    solution, kernel = emitted(name)
+    problem = launch_problem(kernel, solution, gemm, launch_traces(kernel, solution, gemm))
+    assert problem is None, problem
 
 
 # ---- the start address -------------------------------------------------------------------------
@@ -113,19 +141,16 @@ def test_first_slab_of_every_wave(emitted, ld):
 
     The first address of every lane is the product of offset and stride in 64 bits: no step is used yet.
     """
-    reference, tested = _gemm("fp64 NN", 64, 64, 32), _gemm("fp64 NN", 64, 64, 32, lda=ld, ldb=ld)
-    assert _assert_same_reads(emitted, "fp64 NN", reference, tested, waves=range(4)) == 4 * 8
+    _assert_same_reads(emitted, "fp64 NN", _gemm("fp64 NN", 64, 64, 32, lda=ld, ldb=ld))
 
 
 def test_edge_tiles_shift_their_pointer(emitted):
     """fp64 NN, M = N = 70, K = 32: 2 x 2 tiles, the last of each dimension 6 wide; lda = ldb = 2^28 + 5.
 
-    The first and the last work-group read inside the matrix (the pointer shift of the edge tile) and
-    at the same elements as with small leading dimensions.
+    Every work-group reads inside the matrix (the pointer shift of the edge tile) and at the
+    elements it reads with small leading dimensions.
     """
-    reference = _gemm("fp64 NN", 70, 70, 32)
-    tested = _gemm("fp64 NN", 70, 70, 32, lda=(1 << 28) + 5, ldb=(1 << 28) + 5)
-    assert _assert_same_reads(emitted, "fp64 NN", reference, tested, groups=(0, -1), waves=range(4))
+    _assert_same_reads(emitted, "fp64 NN", _gemm("fp64 NN", 70, 70, 32, lda=(1 << 28) + 5, ldb=(1 << 28) + 5))
 
 
 @pytest.mark.parametrize("k", [64, 65])
@@ -136,13 +161,13 @@ def test_two_batches(emitted, k):
     The batch offset is a 64-bit product. With K = 65 the tail loop of each batch reads column
     64 of its own A and row 64 of its own B, and nothing of the other batch.
     """
-    reference = _gemm("fp64 NN", 64, 64, k, batches=2)
-    tested = _gemm("fp64 NN", 64, 64, k, batches=2, lda=1 << 23)
-    assert _assert_same_reads(emitted, "fp64 NN", reference, tested, groups=(0, -1), waves=(0, 3))
+    _assert_same_reads(emitted, "fp64 NN", _gemm("fp64 NN", 64, 64, k, batches=2, lda=1 << 23))
 
 
 def test_last_tile_of_a_matrix_of_2_to_the_32_rows(emitted):
     """fp64 NN, M = lda = 2^32 - 1, N = 64, K = 32: 2^26 tiles of M, the last one 63 rows high.
+    The largest leading dimension the host admits leaves no room; one slab without a tail
+    reads no padding.
 
     The row offset of a lane is work-group * 64 + its offset in the tile, in 32 bits. The last
     work-group reads rows 2^32 - 64 to 2^32 - 2 of the 32 columns of A, and all of B.
@@ -152,23 +177,24 @@ def test_last_tile_of_a_matrix_of_2_to_the_32_rows(emitted):
     solution, kernel = emitted("fp64 NN")
     last = work_groups(solution, gemm) - 1
     assert last == (1 << 26) - 1
-    counts = elements_read(kernel, solution, gemm, groups=[last])
-    assert set(counts["A"]) == set(product([0], range(32), range(m - 63, m)))
-    assert counts["B"] == dict.fromkeys(product([0], range(64), range(32)), 1)
+    counts = [wave_elements(kernel, gemm, trace(kernel, solution, gemm, last, wave)) for wave in range(kernel.waves)]
+    assert set().union(*(wave["A"] for wave in counts)) == set(product([0], range(32), range(m - 63, m)))
+    assert sum((wave["B"] for wave in counts), start=type(counts[0]["B"])()) == dict.fromkeys(
+        product([0], range(64), range(32)), 1)
 
 
 def test_pointer_array_batch(emitted):
-    """fp64 NN, M = N = 64, K = 65, two batches whose matrices lie 64 * 97 (A) and 65 * 96 (B)
-    elements apart: once a strided batch, once arrays of matrix pointers (argument type 3)
-    with a batch offset of 256 bytes.
+    """fp64 NN, M = N = 64, K = 65, three batches given as arrays of matrix pointers (argument
+    type 3) with a batch offset of 256 bytes. The matrices of an operand lie 2^28 + 64 bytes
+    times 0, 2 and 5 behind the first: no batch stride describes them, and the strides the
+    request states are those of packed batches.
 
-    Each work-group reads the matrix its batch's pointer names, at the elements the strided
-    batch reads, and nothing behind that matrix.
+    Each work-group reads the matrix the pointer of its batch names, at the elements the
+    strided reference batch reads. The first pointer plus a strided offset is elsewhere.
     """
-    layout = {"batches": 2, "stride_a": 64 * 97, "stride_b": 65 * 96}
-    reference = _gemm("fp64 NN", 64, 64, 65, **layout)
-    tested = _gemm("fp64 NN", 64, 64, 65, pointer_arrays=0x7E0000000000, batch_offset=256, **layout)
-    assert _assert_same_reads(emitted, "fp64 NN", reference, tested, groups=(0, -1), waves=(0, 3), lines=False)
+    tested = _gemm("fp64 NN", 64, 64, 65, batches=3, pointer_arrays=0x7E0000000000, pointer_gap=(1 << 28) + 64,
+                   batch_offset=256)
+    _assert_same_reads(emitted, "fp64 NN", tested, lines=False)
 
 
 # ---- the loop step -----------------------------------------------------------------------------
@@ -180,8 +206,7 @@ def test_plain_a_steps_by_its_leading_dimension(emitted, lda):
 
     The second slab of A is read one step behind the first, also when the step does not fit 32 bits.
     """
-    reference, tested = _gemm("fp64 NN", 64, 64, 64), _gemm("fp64 NN", 64, 64, 64, lda=lda)
-    assert _assert_same_reads(emitted, "fp64 NN", reference, tested, waves=range(4)) == 4 * 16
+    _assert_same_reads(emitted, "fp64 NN", _gemm("fp64 NN", 64, 64, 64, lda=lda))
 
 
 def test_plain_b_steps_by_bytes(emitted):
@@ -189,8 +214,7 @@ def test_plain_b_steps_by_bytes(emitted):
 
     K leads a plain B: its step is DepthU * 8 bytes whatever ldb is.
     """
-    reference, tested = _gemm("fp64 NN", 64, 64, 64), _gemm("fp64 NN", 64, 64, 64, ldb=(1 << 28) + 5)
-    assert _assert_same_reads(emitted, "fp64 NN", reference, tested, waves=(0, 3))
+    _assert_same_reads(emitted, "fp64 NN", _gemm("fp64 NN", 64, 64, 64, ldb=(1 << 28) + 5))
 
 
 @pytest.mark.parametrize("name, lds", [("fp64 TN", ("lda", "ldb")), ("fp64 TT", ("lda",))])
@@ -200,8 +224,7 @@ def test_transposed_a_steps_by_bytes(emitted, name, lds):
 
     An operand K leads steps by DepthU * 8 bytes whatever its leading dimension is.
     """
-    reference, tested = _gemm(name, 64, 64, 64), _gemm(name, 64, 64, 64, **dict.fromkeys(lds, (1 << 28) + 5))
-    assert _assert_same_reads(emitted, name, reference, tested, waves=range(4)) == 4 * 16
+    _assert_same_reads(emitted, name, _gemm(name, 64, 64, 64, **dict.fromkeys(lds, (1 << 28) + 5)))
 
 
 @pytest.mark.parametrize("name, operand", [("fp64 NT", "A"), ("fp64 NT", "B"), ("fp64 TT", "B")])
@@ -211,9 +234,7 @@ def test_transposed_b_steps_by_its_leading_dimension(emitted, name, operand):
 
     Such an operand steps by its leading dimension * DepthU * 8 = 2^32 + 256 bytes.
     """
-    reference = _gemm(name, 64, 64, 64)
-    tested = _gemm(name, 64, 64, 64, **{"ld" + operand.lower(): (1 << 24) + 1})
-    assert _assert_same_reads(emitted, name, reference, tested, waves=(0, 3))
+    _assert_same_reads(emitted, name, _gemm(name, 64, 64, 64, **{"ld" + operand.lower(): (1 << 24) + 1}))
 
 
 def test_single_precision_step(emitted):
@@ -222,8 +243,7 @@ def test_single_precision_step(emitted):
     The step of A is lda * 16 * 4 = 2^32 + 64 bytes.
     """
     name = "fp32 NN, split 1"
-    reference, tested = _gemm(name, 64, 64, 32), _gemm(name, 64, 64, 32, lda=(1 << 26) + 1)
-    assert _assert_same_reads(emitted, name, reference, tested, waves=(0, 3))
+    _assert_same_reads(emitted, name, _gemm(name, 64, 64, 32, lda=(1 << 26) + 1))
 
 
 def test_last_work_group_steps(emitted):
@@ -231,8 +251,7 @@ def test_last_work_group_steps(emitted):
 
     The edge tile, whose pointer is shifted, steps like the first tile.
     """
-    reference, tested = _gemm("fp64 NN", 70, 70, 64), _gemm("fp64 NN", 70, 70, 64, lda=(1 << 24) + 1)
-    assert _assert_same_reads(emitted, "fp64 NN", reference, tested, groups=(0, -1), waves=(0, 3))
+    _assert_same_reads(emitted, "fp64 NN", _gemm("fp64 NN", 70, 70, 64, lda=(1 << 24) + 1))
 
 
 # ---- the split ---------------------------------------------------------------------------------
@@ -245,9 +264,9 @@ def test_automatic_split_multiplies_the_step(emitted, lda):
 
     Each of the four work-groups reads its three slabs four slabs apart.
     """
-    reference, tested = _gemm("fp64 NN", 64, 64, 384), _gemm("fp64 NN", 64, 64, 384, lda=lda)
-    assert split(emitted("fp64 NN")[0], reference) == 4
-    assert _assert_same_reads(emitted, "fp64 NN", reference, tested, groups=range(4), waves=(0, 3)) == 8 * 24
+    tested = _gemm("fp64 NN", 64, 64, 384, lda=lda)
+    assert split(emitted("fp64 NN")[0], tested) == 4
+    _assert_same_reads(emitted, "fp64 NN", tested)
 
 
 @pytest.mark.parametrize("lda", [(1 << 22) - 1, 1 << 22])
@@ -256,10 +275,8 @@ def test_callers_split_multiplies_the_step(emitted, lda):
     splitK) in place of the automatic 2: two slabs for each work-group. The step is
     lda * 4 * DepthU * 8 bytes: 2^32 - 1024 for lda = 2^22 - 1 and 2^32 for 2^22.
     """
-    reference = _gemm("fp64 NN", 64, 64, 256, split=4)
-    tested = _gemm("fp64 NN", 64, 64, 256, split=4, lda=lda)
     assert split(emitted("fp64 NN")[0], _gemm("fp64 NN", 64, 64, 256)) == 2
-    assert _assert_same_reads(emitted, "fp64 NN", reference, tested, groups=(0, -1), waves=(0, 3)) == 4 * 16
+    _assert_same_reads(emitted, "fp64 NN", _gemm("fp64 NN", 64, 64, 256, split=4, lda=lda))
 
 
 def test_fixed_split_multiplies_the_step(emitted):
@@ -268,18 +285,19 @@ def test_fixed_split_multiplies_the_step(emitted):
     The host passes the kernel's own split: the step is lda * 4 * DepthU * 8 = 2^32 bytes.
     """
     name = "fp64 NN, split 4"
-    reference, tested = _gemm(name, 64, 64, 256), _gemm(name, 64, 64, 256, lda=1 << 22)
-    assert _assert_same_reads(emitted, name, reference, tested, groups=(0, -1), waves=(0, 3)) == 4 * 16
+    _assert_same_reads(emitted, name, _gemm(name, 64, 64, 256, lda=1 << 22))
 
 
-def test_split_remainder_and_empty_work_groups(emitted):
-    """fp64 NN, M = N = 64, K = 197, a caller's split of 4: six slabs and a tail of five. Two
-    work-groups read two slabs, two read one, and the one behind them reads the tail;
-    lda = 2^20, ldb tight: no step and no batch stride passes 2^32.
+@pytest.mark.parametrize("k", [197, 64])
+def test_split_remainder_and_empty_work_groups(emitted, k):
+    """fp64 NN, M = N = 64, a caller's split of 4; lda = 2^20, ldb tight: no step and no batch
+    stride passes 2^32.
+
+    K = 197 is six slabs and a tail of five: two work-groups read two slabs, two read one, and
+    the one behind them reads the tail. K = 64 is two slabs for four work-groups: two of them
+    read nothing.
     """
-    reference = _gemm("fp64 NN", 64, 64, 197, split=4)
-    tested = _gemm("fp64 NN", 64, 64, 197, split=4, lda=1 << 20)
-    assert _assert_same_reads(emitted, "fp64 NN", reference, tested, groups=range(4), waves=(0, 3))
+    _assert_same_reads(emitted, "fp64 NN", _gemm("fp64 NN", 64, 64, k, split=4, lda=1 << 20))
 
 
 # ---- the tail loop -----------------------------------------------------------------------------
@@ -292,8 +310,7 @@ def test_tail_loop_of_an_operand_a_free_size_leads(emitted, name, lds):
 
     The tail loop reads the last column of such an operand and masks the columns behind it.
     """
-    reference, tested = _gemm(name, 64, 64, 33), _gemm(name, 64, 64, 33, **dict.fromkeys(lds, 1 << 20))
-    assert _assert_same_reads(emitted, name, reference, tested, waves=range(4))
+    _assert_same_reads(emitted, name, _gemm(name, 64, 64, 33, **dict.fromkeys(lds, 1 << 20)))
 
 
 @pytest.mark.parametrize("name, operand", [("fp64 NN", "B"), ("fp64 TN", "A")])
@@ -304,8 +321,7 @@ def test_tail_loop_stays_inside_an_operand_the_summation_leads(emitted, name, op
     The tail loop reads a whole slab of 32 rows from row 32 on. Behind row 32 of the last
     column there is no element of the operand: those lanes are off.
     """
-    reference, tested = _gemm(name, 64, 64, 33), _gemm(name, 64, 64, 33, **{"ld" + operand.lower(): 64})
-    assert _assert_same_reads(emitted, name, reference, tested, waves=range(4))
+    _assert_same_reads(emitted, name, _gemm(name, 64, 64, 33, **{"ld" + operand.lower(): 64}))
 
 
 @pytest.mark.parametrize("name, m, n, k, batches, padding", [
@@ -320,12 +336,12 @@ def test_tail_loop_of_a_batch_stays_inside_its_matrix(emitted, name, m, n, k, ba
 
     The tail loop reads a whole slab. Behind the matrix of the work-group's own batch lie the
     padding and the next batch: every load, all of its bytes, stays inside that matrix, and no
-    load the packed reference makes inside it is masked.
+    load of an element is masked.
     """
-    reference = _gemm(name, m, n, k, batches=batches)
-    tested = _gemm(name, m, n, k, batches=batches, stride_a=reference.a.batch_stride + padding,
-                   stride_b=reference.b.batch_stride + padding)
-    assert _assert_same_reads(emitted, name, reference, tested, groups=range(batches), waves=range(4))
+    packed = _gemm(name, m, n, k, batches=batches)
+    tested = _gemm(name, m, n, k, batches=batches, stride_a=packed.a.batch_stride + padding,
+                   stride_b=packed.b.batch_stride + padding)
+    _assert_same_reads(emitted, name, tested)
 
 
 @pytest.mark.parametrize("name, k", [("fp64 NN", 33), ("fp32 NN, split 1", 17)])
@@ -333,23 +349,22 @@ def test_batches_at_one_address(emitted, name, k):
     """M = N = 64, K not a multiple of DepthU, three batches whose batch stride is 0 for A and B:
     every batch reads the same two matrices.
 
-    Each work-group reads what a packed batch reads, in the one matrix: the tail loop masks
-    none of its reads.
+    Each work-group reads what it reads of a batch of its own, in the one matrix: the tail loop
+    masks none of its elements.
     """
-    reference, tested = _gemm(name, 64, 64, k, batches=3), _gemm(name, 64, 64, k, batches=3, stride_a=0, stride_b=0)
-    assert _assert_same_reads(emitted, name, reference, tested, groups=range(3), waves=range(4))
+    _assert_same_reads(emitted, name, _gemm(name, 64, 64, k, batches=3, stride_a=0, stride_b=0))
 
 
 def test_tail_guard_with_a_batch_stride_past_32_bits(emitted):
     """fp64 TN, M = N = 64, K = 33, one batch; lda = ldb = 2^28: A and B each span 2^34 elements,
     and that batch stride reaches the kernel as 0 (the host passes strides as uint32).
 
-    K leads both operands, so no step is past 2^32: the tail loop alone is under test. It reads the
-    elements, with the lanes, of the reference.
+    K leads both operands, so no step is past 2^32: the tail loop alone is under test. It reads
+    the elements, with the lanes, of the reference.
     """
-    reference, tested = _gemm("fp64 TN", 64, 64, 33), _gemm("fp64 TN", 64, 64, 33, lda=1 << 28, ldb=1 << 28)
+    tested = _gemm("fp64 TN", 64, 64, 33, lda=1 << 28, ldb=1 << 28)
     assert tested.a.batch_stride == tested.b.batch_stride == 1 << 34
-    assert _assert_same_reads(emitted, "fp64 TN", reference, tested, waves=range(4))
+    _assert_same_reads(emitted, "fp64 TN", tested)
 
 
 def test_tail_guard_of_a_plain_a_past_32_bits(emitted):
@@ -358,9 +373,9 @@ def test_tail_guard_of_a_plain_a_past_32_bits(emitted):
     elements, a batch stride that reaches the kernel as its low 32 bits.
     """
     name = "fp32 NN, split 1"
-    reference, tested = _gemm(name, 64, 64, 81), _gemm(name, 64, 64, 81, lda=(1 << 26) - 64)
+    tested = _gemm(name, 64, 64, 81, lda=(1 << 26) - 64)
     assert tested.a.batch_stride >> 32 == 1
-    assert _assert_same_reads(emitted, name, reference, tested, waves=(0, 3))
+    _assert_same_reads(emitted, name, tested)
 
 
 @pytest.mark.parametrize("name", ["fp64 NN, DepthU 16", "fp32 NN, split 1"])
@@ -368,60 +383,60 @@ def test_tail_guard_without_a_batch_stride(emitted, name):
     """DepthU 16, M = 8, N = 1, K = 17, one batch, lda = 8, ldb = 17; the batch strides of A and B
     are 0, as for a caller that never set them (the layout's default).
 
-    One batch never uses its batch stride: the reads are those of the packed layout.
+    One batch never uses its batch stride: the reads are those of any other layout.
     """
-    reference, tested = _gemm(name, 8, 1, 17), _gemm(name, 8, 1, 17, stride_a=0, stride_b=0)
-    assert _assert_same_reads(emitted, name, reference, tested, waves=range(4))
+    _assert_same_reads(emitted, name, _gemm(name, 8, 1, 17, stride_a=0, stride_b=0))
 
 
-# ---- every element, once -----------------------------------------------------------------------
-
-def _miscounted(emitted, name, gemm, **times):
-    """The elements of A and B the launch does not read ``times`` often, the first of them with
-    their count: ((tensor, (batch, column, row), times read) ..., how many). The request has
-    room, so that a read behind a matrix (the tail loop reads whole slabs) counts for no element."""
-    solution, kernel = emitted(name)
-    counts, wrong = elements_read(kernel, solution, gemm), []
-    for tensor, expected in sorted(times.items()):
-        rows, columns = gemm.shape(tensor)
-        wrong += [(tensor, element, counts[tensor][element])
-                  for element in product(range(gemm.batches), range(columns), range(rows))
-                  if counts[tensor][element] != expected]
-    return tuple(wrong[:6]), len(wrong)
-
+# ---- a whole launch of one layout --------------------------------------------------------------
 
 @pytest.mark.parametrize("round_robin", [False, True])
 def test_the_split_work_groups_read_every_element_once(emitted, round_robin):
     """fp64 NN, M = 128, N = 64, K = 197, a caller's split of 4, with and without the round-robin
     mapping of work-groups: 2 tiles x 4 parts, six slabs and a tail of five.
 
-    The parts of a tile read disjoint slabs that together are all of K: every element of A is
-    read once (one tile of N) and every element of B twice (two tiles of M).
+    The parts of a tile read disjoint slabs that together are all of K, the same K of A and of
+    B: every element of A is read once (one tile of N) and every element of B twice (two tiles
+    of M).
     """
-    gemm = _gemm("fp64 NN", 128, 64, 197, split=4, split_round_robin=round_robin, room=32)
-    assert _miscounted(emitted, "fp64 NN", gemm, A=1, B=2) == ((), 0)
+    gemm = _reference("fp64 NN", 128, 64, 197, split=4, split_round_robin=round_robin)
+    _assert_launch_reads_every_element(emitted, "fp64 NN", gemm)
 
 
 def test_the_coalesced_split_reads_every_element_once(emitted):
     """fp64 NN with the fixed split 4 and GlobalSplitUCoalesced, M = N = 64, K = 197: each part
-    takes consecutive slabs. Either Solution refuses the kernel, or its parts read every
-    element of A and of B once."""
+    takes consecutive slabs. Either Solution refuses the kernel for what its flat start
+    ignores, or its parts read every element of A and of B once."""
     name = "fp64 NN, coalesced split"
-    if emitted(name)[1] is not None:
-        assert _miscounted(emitted, name, _gemm(name, 64, 64, 197, room=32), A=1, B=1) == ((), 0)
+    if emitted(name)[1] is None:
+        assert _REFUSABLE[name] in emitted.refusals[name]
+    else:
+        _assert_launch_reads_every_element(emitted, name, _reference(name, 64, 64, 197))
 
 
 def test_two_batches_of_several_tiles_read_every_element(emitted):
     """fp64 TN, M = 128, N = 192, K = 97 (the automatic split is 1 for 2 x 3 x 2 work-groups on
     64 compute units), two batches: every element of A is read once per tile of N and every
-    element of B once per tile of M, in its own batch, the last row of K by the tail loop."""
-    gemm = _gemm("fp64 TN", 128, 192, 97, batches=2, room=32)
+    element of B once per tile of M, by a work-group that reads A and B of the same batch, the
+    last row of K by the tail loop."""
+    gemm = _reference("fp64 TN", 128, 192, 97, batches=2)
     solution = emitted("fp64 TN")[0]
     assert (split(solution, gemm), work_groups(solution, gemm)) == (1, 12)
-    assert _miscounted(emitted, "fp64 TN", gemm, A=3, B=2) == ((), 0)
+    _assert_launch_reads_every_element(emitted, "fp64 TN", gemm)
 
 
-# ---- the instrument ----------------------------------------------------------------------------
+def test_a_persistent_kernel_without_buffer_loads(emitted):
+    """fp64 NN with StreamK 3. Either Solution refuses it for the split registers it would read,
+    or every register operand of its text names a symbol the text defines there (the assembler
+    refuses any other)."""
+    name = "fp64 NN, persistent"
+    if emitted(name)[1] is None:
+        assert _REFUSABLE[name] in emitted.refusals[name]
+    else:
+        assert emitted(name)[1].undefined == []
+
+
+# ---- diagnostics: the instrument, and the present shape of the generated code -------------------
 
 def _reads(emitted, name, gemm, group, wave, **options):
     solution, kernel = emitted(name)
@@ -433,43 +448,41 @@ def test_both_entries_of_the_kernel_agree(emitted):
     """fp64 NN, M = N = 200, K = 65, work-group 13 of 16. A loader that preloads the first
     arguments into SGPRs enters behind the compatibility prologue; the reads are the same."""
     gemm = _gemm("fp64 NN", 200, 200, 65, lda=1 << 20)
-    assert _reads(emitted, "fp64 NN", gemm, 13, 2)[1] == _reads(emitted, "fp64 NN", gemm, 13, 2, entry="preload")[1]
+    symbol, preload = (_reads(emitted, "fp64 NN", gemm, 13, 2, entry=entry)[1] for entry in ("symbol", "preload"))
+    assert symbol == preload and sum(sum(active) for _, _, active in symbol) > 64
 
 
 def test_the_trace_does_not_depend_on_how_the_reciprocal_rounds(emitted):
     """fp64 NN, M = N = 200, K = 384 (automatic split 4), every work-group of the 4 x 4 x 4. The
-    kernel divides work-group ids and loop counts through single and double reciprocals; the
-    lines it runs and the addresses it reads are the same whichever neighbour of 1/x the
-    hardware returns. No lane mask is written while a lane is off, so the trace does not rest
-    on what such a mask holds for that lane."""
+    kernel divides work-group ids and loop counts through reciprocals; the lines it runs and
+    the addresses it reads are the same whichever neighbour of 1/x the hardware returns. No
+    lane mask is written while a lane is off, so the trace does not rest on what such a mask
+    holds for that lane."""
     gemm = _gemm("fp64 NN", 200, 200, 384, lda=1 << 20)
     solution = emitted("fp64 NN")[0]
     assert (split(solution, gemm), work_groups(solution, gemm)) == (4, 64)
     for group in range(64):
         first, nearest = _reads(emitted, "fp64 NN", gemm, group, 1)
-        assert first.masks_under_partial_exec == 0 and {"v_rcp_iflag_f32", "v_rcp_f64"} <= set(first.mnemonics)
+        assert first.masks_under_partial_exec == 0 and any(any(active) for _, _, active in nearest)
         for rounding in ("below", "above"):
             other, reads = _reads(emitted, "fp64 NN", gemm, group, 1, reciprocal=rounding)
             assert (other.lines, reads) == (first.lines, nearest), (group, rounding)
 
 
 @pytest.mark.parametrize("name", [name for name in sorted(_KERNELS) if name not in _REFUSABLE])
-def test_the_upper_half_of_a_sum_takes_the_carry_of_its_lower_half(emitted, name):
+def test_no_instruction_writes_vcc_between_the_halves_of_an_address_sum(emitted, name):
     """M = N = 70, K = 2 * DepthU + 1, the last work-group, every wave: start addresses, a loop
-    step and the tail loop. The kernel schedules other instructions between v_add_co_u32 of the
-    lower half of an address and v_addc_co_u32 of its upper half: none of them writes VCC."""
+    step and the tail loop. A diagnostic of the code as it is generated now: where the upper
+    half of a 64-bit sum is a v_addc_co_u32, VCC still holds the carry of the v_add_co_u32 of
+    the register below it. A kernel that forms its sums another way needs another check."""
     solution, kernel = emitted(name)
     gemm = _gemm(name, 70, 70, 2 * solution["DepthU"] + 1, split=1)
     for wave in range(kernel.waves):
-        wave_trace = trace(kernel, solution, gemm, 3, wave)
-        assert wave_trace.mnemonics["v_addc_co_u32"] and wave_trace.stray_carries == []
+        assert trace(kernel, solution, gemm, 3, wave).stray_carries == []
 
 
-@pytest.mark.parametrize("name", sorted(_KERNELS))
+@pytest.mark.parametrize("name", [name for name in sorted(_KERNELS) if name not in _REFUSABLE])
 def test_a_kernel_defines_every_register_it_names(emitted, name):
     """A register operand names its register through ``.set`` symbols; the assembler refuses one
-    that is not defined where it is used. A kernel the flat path does not serve is either
-    refused by Solution or defines what it names."""
-    kernel = emitted(name)[1]
-    if kernel is not None:
-        assert kernel.undefined == []
+    that is not defined where it is used."""
+    assert emitted(name)[1].undefined == []

@@ -9,19 +9,28 @@ and sizes of the kernel's own metadata.
 Two oracles, neither with a model of the kernel's read pattern:
 
 - differential (``differential``): a wave is traced twice for the same sizes, once with a
-  reference layout and once with the layout under test (say, leading dimensions past 4 GiB of
-  offsets). Control flow depends on the sizes only, so both waves must run the same lines; a
-  tested lane must read the element the reference lane reads at that point, every read of an
-  element the reference makes the tested wave must make, and no load may leave the matrix its
+  small reference layout and once with the layout under test (say, leading dimensions past
+  4 GiB of offsets). The reference layout has room behind its rows and columns, so each of its
+  addresses names one (batch, column, row). A tested lane that is on must read the address the
+  tested layout gives that (batch, column, row) and be on in the reference; a reference lane
+  that reads an element must be on in the tested wave; no load may leave the matrix its
   work-group reads.
-- coverage (``elements_read``): the work-groups of a launch together read every element of A
-  and of B, and for whole tiles each element once per tile that needs it.
+- coverage (``launch_problem``): the lanes that are on in a whole launch read every element of
+  A and of B as often as GEMM needs it, each work-group one batch and the same K indices of
+  both operands. This is what tells a reference that is wrong itself.
+
+Known limits. The differential oracle takes control flow to depend on sizes alone and checks
+that by comparing the executed lines; a kernel with a path that legitimately depends on a
+stride needs another reference. Which operand a load reads is taken from the name of its
+address register (flat_load_trace). What a work-group writes is not traced, so that its A, B
+and D belong to one tile and batch is checked for A and B only.
 """
 
 import math
 import struct
 from collections import Counter
 from dataclasses import dataclass
+from itertools import product
 
 from flat_load_trace import M32, M64, UNKNOWN, trace_wave
 
@@ -56,9 +65,10 @@ class Gemm:
     workspace: int = 0                # where a split kernel writes its partial sums
     compute_units: int = 64           # of the device: sizes the automatic split, packed beside the mapping
     # A pointer-array batch: the address of the arrays that hold, for A, B, C and D, the address
-    # of each batch's matrix less ``batch_offset`` bytes. The matrices lie where a strided batch
-    # has them. 0: a strided batch.
+    # of each batch's matrix less ``batch_offset`` bytes. The matrices lie ``pointer_gap`` bytes
+    # times 0, 2, 5, 9, ... behind the first, unrelated to the batch stride. 0: a strided batch.
     pointer_arrays: int = 0
+    pointer_gap: int = 0
     batch_offset: int = 0
 
     def shape(self, tensor):
@@ -72,6 +82,8 @@ class Gemm:
 
     def first(self, tensor, batch, size):
         """Address of the first element of the matrix of ``batch``; ``size`` is the bytes of an element."""
+        if self.pointer_arrays:
+            return self.matrix(tensor).address + self.pointer_gap * (batch * (batch + 3) // 2)
         return self.matrix(tensor).address + size * self.matrix(tensor).batch_stride * batch
 
 
@@ -202,6 +214,23 @@ def matrix_elements(gemm, tensor):
     return 1 + (rows - 1) + (columns - 1) * gemm.matrix(tensor).ld
 
 
+def room(solution):
+    """Rows or columns a load may lie behind a matrix: a slab of the tail loop or a tile."""
+    return max(solution["DepthU"], solution["MacroTile0"], solution["MacroTile1"])
+
+
+def has_room(solution, gemm):
+    """Every address the kernel may form in this layout names one (batch, column, row): there is
+    ``room`` behind the rows of a matrix and, between strided batches, behind its columns."""
+    for tensor in ("A", "B"):
+        (rows, columns), matrix = gemm.shape(tensor), gemm.matrix(tensor)
+        strided = gemm.batches > 1 and not gemm.pointer_arrays
+        if matrix.ld < rows + room(solution) or (
+                strided and matrix.batch_stride < matrix.ld * (columns + room(solution))):
+            return False
+    return True
+
+
 def coordinate(gemm, tensor, address, size):
     """(batch, column, row) of the element of ``tensor`` at ``address``, by the layout of ``gemm``.
 
@@ -213,9 +242,9 @@ def coordinate(gemm, tensor, address, size):
     index, rest = divmod(address - matrix.address, size)
     batch = 0
     if gemm.pointer_arrays:
-        holds = [b for b in range(gemm.batches)
-                 if 0 <= index - matrix.batch_stride * b < matrix_elements(gemm, tensor)]
-        batch, index = (holds[0], index - matrix.batch_stride * holds[0]) if holds else (0, -1)
+        offsets = [address - gemm.first(tensor, b, size) for b in range(gemm.batches)]
+        holds = [b for b, offset in enumerate(offsets) if 0 <= offset < size * matrix_elements(gemm, tensor)]
+        batch, index = (holds[0], offsets[holds[0]] // size) if holds else (0, -1)
     elif gemm.batches > 1 and matrix.batch_stride and index >= 0:
         batch, index = divmod(index, matrix.batch_stride)
     if rest or index < 0:
@@ -229,46 +258,80 @@ def address(gemm, tensor, element, size):
     return gemm.first(tensor, batch, size) + size * (row + gemm.matrix(tensor).ld * column)
 
 
+def real(gemm, tensor, element):
+    """(batch, column, row) is an element of a matrix of ``tensor``, not padding behind its rows or columns."""
+    batch, column, row = element
+    rows, columns = gemm.shape(tensor)
+    return batch != "no element" and batch < gemm.batches and column < columns and row < rows
+
+
 def _where(read, lane):
     return "read %d, line %d: %s\n  operand %s, lane %d" % (read.index, read.line, read.text, read.tensor or "?", lane)
 
 
-def outside_matrix(kernel, gemm, trace):
-    """The first load of a lane that is on which is not inside the matrix the wave reads, as text;
-    None when all are.
+def wave_batches(kernel, gemm, trace):
+    """(problem as text or None, {tensor: batch}) for the loads of the lanes that are on.
 
     A work-group reads the matrices of one batch. Every load, all of its bytes, lies between the
     first and the last element of that matrix: what is behind it is padding, another batch or
-    not the caller's memory. The wave's matrix is the one that holds its first load.
+    not the caller's memory. The batch of the wave is the one whose matrix holds its first load.
     """
+    batches = {}
     for tensor in ("A", "B"):
         size = element_bytes(kernel, tensor)
         length = size * matrix_elements(gemm, tensor)
-        matrices = [gemm.first(tensor, batch, size) for batch in range(gemm.batches)]
-        mine = None
+        firsts = [gemm.first(tensor, batch, size) for batch in range(gemm.batches)]
         for read in trace.reads:
             for lane, (start, on) in enumerate(zip(read.addresses, read.active)):
                 if on and read.tensor == tensor:
-                    if mine is None:
-                        mine = next((first for first in matrices if first <= start <= first + length - read.nbytes),
-                                    matrices[0])
+                    if tensor not in batches:
+                        batches[tensor] = next((batch for batch, first in enumerate(firsts)
+                                                if first <= start <= first + length - read.nbytes), 0)
+                    mine = firsts[batches[tensor]]
                     if not mine <= start <= mine + length - read.nbytes:
                         return "%s\n  reads %d bytes at %#x, (batch, column, row) = %s; its matrix is %#x to %#x" % (
                             _where(read, lane), read.nbytes, start, coordinate(gemm, tensor, start, size),
-                            mine, mine + length)
+                            mine, mine + length), batches
     return next(("read %d, line %d names no operand: %s" % (read.index, read.line, read.text)
-                 for read in trace.reads if read.tensor not in ("A", "B")), None)
+                 for read in trace.reads if read.tensor not in ("A", "B")), None), batches
+
+
+def outside_matrix(kernel, gemm, trace):
+    """The first load of a lane that is on which is not inside the matrix the wave reads, as text;
+    None when all are."""
+    return wave_batches(kernel, gemm, trace)[0]
+
+
+def wave_elements(kernel, gemm, trace):
+    """{tensor: Counter of the elements (batch, column, row) the lanes that are on read}.
+
+    The layout must have room (``has_room``), or padding counts as an element. Padding inside
+    the matrix, which the tail loop reads with its slab, counts for nothing; a load that leaves
+    the matrix is not left out: it raises.
+    """
+    problem = outside_matrix(kernel, gemm, trace)
+    if problem:
+        raise AssertionError(problem)
+    counts = {"A": Counter(), "B": Counter()}
+    for read in trace.reads:
+        size = element_bytes(kernel, read.tensor)
+        for start, on in zip(read.addresses, read.active):
+            for byte in range(0, read.nbytes if on else 0, size):
+                element = coordinate(gemm, read.tensor, start + byte, size)
+                if real(gemm, read.tensor, element):
+                    counts[read.tensor][element] += 1
+    return counts
 
 
 def first_difference(kernel, reference, reference_trace, tested, tested_trace, lines=True):
     """How the tested wave departs from the reference wave, as text; None when it does not.
 
-    The element a tested lane reads is decoded with the tested layout; the reference lane must
-    read the address the reference layout gives that element. A lane that reads an element of
-    its matrix in the reference must be on in the tested wave. (Behind the rows or columns of
-    a matrix, where the tail loop reads whole slabs, the two layouts may mask differently:
-    ``outside_matrix`` bounds each.) ``lines`` False compares the reads alone, for two
-    requests that differ in more than their layout.
+    The reference layout has room, so the address of a reference lane names one
+    (batch, column, row): an element, or padding behind its matrix where the tail loop reads a
+    whole slab. A tested lane that is on must be on in the reference and read the address the
+    tested layout gives that (batch, column, row). A reference lane that reads an element must
+    be on in the tested wave. ``lines`` False compares the reads alone, for two requests that
+    differ in more than their layout.
     """
     if lines and reference_trace.lines != tested_trace.lines:
         step = next((i for i, (x, y) in enumerate(zip(reference_trace.lines, tested_trace.lines)) if x != y),
@@ -281,59 +344,91 @@ def first_difference(kernel, reference, reference_trace, tested, tested_trace, l
         if read.tensor not in ("A", "B"):
             return "read %d, line %d names no operand: %s" % (read.index, read.line, read.text)
         size = element_bytes(kernel, read.tensor)
-        rows, columns = reference.shape(read.tensor)
         for lane, (on, expected_on) in enumerate(zip(read.active, expected.active)):
             if not (on or expected_on):
                 continue
-            addresses = expected.addresses[lane], read.addresses[lane]
-            elements = [UNKNOWN if a is UNKNOWN else coordinate(gemm, read.tensor, a, size)
-                        for gemm, a in zip((reference, tested), addresses)]
-            if on:
-                batch, column, row = elements[1]
-                if tested.batches > 1 and not tested.pointer_arrays and not tested.matrix(read.tensor).batch_stride:
-                    batch = elements[0][0] if elements[0] is not UNKNOWN else 0   # batches at one address
-                same = (batch != "no element" and elements[1][0] != "no element"
-                        and address(reference, read.tensor, (batch, column, row), size) == addresses[0])
-            else:
-                batch, column, row = elements[0]
-                same = batch == "no element" or batch >= reference.batches or column >= columns or row >= rows
-            if not same:
-                return "%s\n  reference: %s\n  tested:    %s" % (_where(read, lane), *(
-                    "address %s, (batch, column, row) = %s, lane %s" % (
-                        a if a is UNKNOWN else "%#x" % a, e, "on" if lane_on else "off")
-                    for a, e, lane_on in zip(addresses, elements, (expected_on, on))))
+            there, here = expected.addresses[lane], read.addresses[lane]
+            element = ("no element", 0, 0) if there is UNKNOWN else coordinate(reference, read.tensor, there, size)
+            wanted = None if element[0] == "no element" else address(tested, read.tensor, element, size)
+            if on and expected_on and here == wanted:
+                continue
+            if expected_on and not on and not real(reference, read.tensor, element):
+                continue
+            return "%s\n  reference: address %s, (batch, column, row) = %s, lane %s\n" \
+                   "  tested:    address %s, lane %s; the tested layout has that (batch, column, row) at %s" % (
+                       _where(read, lane), there if there is UNKNOWN else "%#x" % there, element,
+                       "on" if expected_on else "off", here if here is UNKNOWN else "%#x" % here,
+                       "on" if on else "off", wanted if wanted is None else "%#x" % wanted)
     return None
 
 
-def elements_read(kernel, solution, gemm, groups=None, **options):
-    """How often a launch reads each element of A and of B: {tensor: Counter of (batch, column, row)},
-    over the lanes that are on in every wave of every work-group, or of ``groups``. Reads behind
-    a matrix are left out."""
+def launch_traces(kernel, solution, gemm, **options):
+    """{(work-group, wave): trace} of every wave of every work-group of the launch of ``gemm``."""
+    return {(group, wave): trace(kernel, solution, gemm, group, wave, **options)
+            for group in range(work_groups(solution, gemm)) for wave in range(kernel.waves)}
+
+
+def _span(indices):
+    return "%d to %d (%d)" % (min(indices), max(indices), len(indices)) if indices else "none"
+
+
+def launch_problem(kernel, solution, gemm, traces):
+    """What is wrong with the reads of a whole launch, as text; None when nothing is.
+
+    ``traces`` holds every wave of every work-group (``launch_traces``) and the layout has room
+    (``has_room``). Over the lanes that are on:
+    - no load leaves the matrix of the batch its wave reads, and none is left out for it;
+    - a work-group reads A and B of one batch, and the same K indices of both;
+    - together the work-groups read every element of A once for each tile of N and every
+      element of B once for each tile of M: exactly so for whole tiles, at least so with an
+      edge tile, whose shifted pointer reads elements again.
+    """
+    if not has_room(solution, gemm) or set(traces) != set(
+            product(range(work_groups(solution, gemm)), range(kernel.waves))):
+        raise ValueError("a layout with room and every wave of every work-group are needed")
     counts = {"A": Counter(), "B": Counter()}
-    for group in range(work_groups(solution, gemm)) if groups is None else groups:
+    for group in range(work_groups(solution, gemm)):
+        batches, indices = {"A": set(), "B": set()}, {"A": set(), "B": set()}
         for wave in range(kernel.waves):
-            for read in trace(kernel, solution, gemm, group, wave, **options).reads:
-                size = element_bytes(kernel, read.tensor)
-                rows, columns = gemm.shape(read.tensor)
-                for start, on in zip(read.addresses, read.active):
-                    for byte in range(0, read.nbytes if on else 0, size):
-                        batch, column, row = coordinate(gemm, read.tensor, start + byte, size)
-                        if batch != "no element" and batch < gemm.batches and column < columns and row < rows:
-                            counts[read.tensor][batch, column, row] += 1
-    return counts
+            problem, wave_batch = wave_batches(kernel, gemm, traces[group, wave])
+            if problem:
+                return "work-group %d, wave %d: %s" % (group, wave, problem)
+            for tensor, elements in wave_elements(kernel, gemm, traces[group, wave]).items():
+                counts[tensor].update(elements)
+                batches[tensor].update([wave_batch[tensor]] if tensor in wave_batch else [])
+                # The K index is the row where K leads the operand, else the column.
+                leads = gemm.transpose_a if tensor == "A" else not gemm.transpose_b
+                indices[tensor].update(element[2 if leads else 1] for element in elements)
+        if len(batches["A"] | batches["B"]) > 1:
+            return "work-group %d reads A of batch %s and B of batch %s" % (
+                group, sorted(batches["A"]), sorted(batches["B"]))
+        if indices["A"] != indices["B"]:
+            return "work-group %d reads the K indices %s of A and %s of B" % (
+                group, _span(indices["A"]), _span(indices["B"]))
+    whole = gemm.m % solution["MacroTile0"] == 0 and gemm.n % solution["MacroTile1"] == 0
+    other_tiles = {"A": -(-gemm.n // solution["MacroTile1"]), "B": -(-gemm.m // solution["MacroTile0"])}
+    for tensor, tiles_of_other in other_tiles.items():
+        matrices = len({gemm.first(tensor, batch, element_bytes(kernel, tensor)) for batch in range(gemm.batches)})
+        times = tiles_of_other * gemm.batches // matrices     # batches at one address read one matrix
+        rows, columns = gemm.shape(tensor)
+        for element in product(range(matrices), range(columns), range(rows)):
+            if counts[tensor][element] != times if whole else counts[tensor][element] < times:
+                return "%s (batch, column, row) = %s is read %d times, not %s%d" % (
+                    tensor, element, counts[tensor][element], "" if whole else "at least ", times)
+    return None
 
 
 def differential(kernel, solution, reference, tested, work_group=0, wave=0, lines=True, **options):
     """Trace one wave for ``reference`` and for ``tested``: (the first problem as text or None, the two traces).
 
-    No problem: the reference wave stays inside its matrices, the tested wave reads the elements
-    of the reference wave, and it stays inside its matrices too.
+    No problem: the tested wave reads what the reference wave reads (``first_difference``) and
+    neither leaves the matrix of its batch. The reference must have room (``has_room``).
     """
+    if not has_room(solution, reference):
+        raise ValueError("the reference layout needs room behind its rows and columns")
     traces = [trace(kernel, solution, gemm, work_group, wave, **options) for gemm in (reference, tested)]
-    problem = outside_matrix(kernel, reference, traces[0])
-    if problem:
-        return "the reference wave leaves its matrix: " + problem, traces
     problem = first_difference(kernel, reference, traces[0], tested, traces[1], lines)
-    if not problem and outside_matrix(kernel, tested, traces[1]):
-        problem = "the tested wave leaves its matrix: " + outside_matrix(kernel, tested, traces[1])
+    for name, gemm, wave_trace in zip(("reference", "tested"), (reference, tested), traces):
+        if not problem and outside_matrix(kernel, gemm, wave_trace):
+            problem = "the %s wave leaves its matrix: %s" % (name, outside_matrix(kernel, gemm, wave_trace))
     return problem, traces
