@@ -20,10 +20,13 @@ nothing confirms it within ``QUARANTINE_S`` they are lost: never given out again
 request they leave no room for fails instead of waiting.
 
 A rule of this module, for what a caller submits (a call's function and arguments) and sets
-(counts, limits, flags). The budget's own statements do not let go of it, call, compare, hash
-or convert it while the budget's lock is held: any of that can run code of the caller's (a
-finalizer, ``__bool__``, ``__eq__``), which may ask the budget and would wait for the lock for
-ever. So what a caller passes is checked and converted where the call enters, and a request
+(counts, limits, flags). While the budget's lock is held, the budget's own statements run no
+code of the caller's: they do not let go of a submitted object, call, compare, hash or convert
+it (a finalizer, ``__bool__`` or ``__eq__`` of the caller's may ask the budget, and would wait
+for the lock for ever). Counts, limits and flags are checked where a call enters to be plain
+``int`` and ``bool`` values: the arithmetic and the comparisons the budget does on those,
+under its lock as well, run no method of a caller's. So what a caller passes is checked and
+converted where the call enters, and a request
 taken out of a line, which holds the function and the arguments its caller submitted, is let
 go of after the lock is released. And in the normal course of starting a call no thread of
 the budget keeps the function or the arguments across a wait: the thread that starts requests
@@ -721,20 +724,23 @@ class Budget:
         with contextlib.suppress(Exception):
             start()
 
-    def _withdraw(self, claim):
-        """Drop the requests of ``claim`` that have not started; return ``(future, grant)``
-        of those of a gate. The requests are let go of here, outside the lock and before
-        the caller cancels anything: a request holds what its caller submitted, and a
-        finalizer of that may ask the budget."""
+    def _withdraw(self, claim, dropped=None):
+        """Drop the requests of ``claim`` that have not started. ``(future, grant)`` of those
+        of a gate are put in ``dropped``, the caller's list, before the line is detached:
+        whatever interrupts this thread after that, the caller has them. The requests are
+        let go of here, outside the lock and before the caller cancels anything: a request
+        holds what its caller submitted, and a finalizer of that may ask the budget."""
         with self._lock:
+            if dropped is not None:
+                dropped.extend((found[2], found[3]) for found in claim.waiting)
             requests = list(claim.waiting)  # kept past the lock: none is let go of under it
             claim.waiting.clear()
             if claim in self._claims:
                 self._claims.remove(claim)
-        self._look()  # first: what waited behind them may start before they are let go of
-        dropped = [(future, grant) for _, _, future, grant in requests if future is not None]
-        del requests
-        return dropped
+        try:
+            self._look()  # first: what waited behind them may start before they are let go of
+        finally:
+            del requests
 
     def _lending(self, claim, on):
         on = bool(on)  # the caller's value: read before the lock is taken
@@ -765,9 +771,13 @@ class Budget:
             if not open_:
                 return
             grant = min(open_, key=lambda found: found.slots + found.lent)
-            grant.lent += 1
-            grant.claim.held += 1
-            self._used += 1
+            before = grant.lent, grant.claim.held, self._used
+            after = grant.lent + 1, grant.claim.held + 1, self._used + 1  # nothing changed yet
+            try:
+                grant.lent, grant.claim.held, self._used = after
+            except BaseException:  # all three or none
+                grant.lent, grant.claim.held, self._used = before
+                raise
             try:
                 self._lent.write(grant.cell, grant.lent)
             except (OSError, ValueError):
@@ -1000,11 +1010,34 @@ class Gate:
         return False
 
     def withdraw(self):
-        """Cancel the calls that have not started, on this thread and in their order."""
-        for future, grant in self._budget._withdraw(self._claim):
-            future.cancel()
-            future.set_running_or_notify_cancel()  # tells wait() and as_completed()
-            grant.tell(None, None, None)  # its own thread has nothing to end
+        """Cancel the calls that have not started, on this thread and in their order.
+        Whatever interrupts this thread once they are recorded, an interrupt included, each
+        call that left the line is still cancelled, whoever waits for it told and its own
+        thread ended; what interrupted is raised after that."""
+        dropped, first = [], None
+        try:
+            self._budget._withdraw(self._claim, dropped)
+        finally:
+            for future, grant in dropped:
+                made = True
+                try:
+                    # Out of the line by now, or taken out here if an interrupt left it
+                    # there. Not if the starter has it meanwhile: then it is made.
+                    made = not self._budget._unrequest(grant)
+                    if not made:
+                        try:
+                            future.cancel()
+                        finally:  # though a callback of the caller's raised
+                            if future.cancel():
+                                future.set_running_or_notify_cancel()  # tells who waits
+                except BaseException as error:  # the other calls first
+                    if first is None:
+                        first = error
+                finally:
+                    if not made:
+                        grant.tell(None, None, None)  # its own thread has nothing to end
+            if first is not None:
+                raise first
 
     def lend(self, on=True):
         """Let the budget lend the running calls of this gate the slots nothing waits for

@@ -289,11 +289,12 @@ def _size(index, stratum):
     return {"m": index + 1, "n": 1, "k": 1, "batch": 1, "stratum": stratum, "regime": "r"}
 
 
-def _synthesize(monkeypatch, tmp_path, final_regret):
+def _synthesize(monkeypatch, tmp_path, final_regret, build_check=None):
     """``synth.synthesize`` over a Synthesis with a faked model: ``(record, calls)``.
 
     Every round split is clean, so the last round's certificate passes; the final test sample
-    has ``final_regret`` at every size. No generator and no scorer.
+    has ``final_regret`` at every size. No generator and no scorer. ``build_check`` is what
+    TensileLite's build-time check answers (by default it accepts).
     """
     calls = []
 
@@ -414,7 +415,8 @@ def _synthesize(monkeypatch, tmp_path, final_regret):
     monkeypatch.setattr(synth.always_on_module, "check_pins", lambda states, pins: None)
     monkeypatch.setattr(synth.advisor_library, "validate", lambda *_: {"status": "accepted"})
     monkeypatch.setattr(synth.advisor_library, "publish", publish)
-    monkeypatch.setattr(synth.oracle_module, "logic_check", lambda *_: {"status": "accepted"})
+    answer = {"status": "accepted"} if build_check is None else build_check
+    monkeypatch.setattr(synth.oracle_module, "logic_check", lambda *_: dict(answer))
     record = synth.synthesize("gfxX", LABEL, LAYOUT, tmp_path, progress=lambda _message: None)
     return record, calls
 
@@ -448,3 +450,16 @@ def test_synthesize_passes_the_certificate_when_the_final_test_passes(monkeypatc
     assert record["certificate"]["passes"] is True and record["certificate"]["reasons"] == []
     assert record["certificate"]["final_test"]["passes"]
     assert f"certificate {LABEL} {LAYOUT}: not passed" not in _job_reasons(record)
+
+
+def test_a_library_the_build_check_rejects_is_not_published(monkeypatch, tmp_path):
+    """TensileLite's build-time check has the last word: the loader accepts this library and
+    its certificate passes, the check rejects one solution, and no logic file is published."""
+    answer = {"status": "rejected", "keep": 0, "reject": 1, "chip_id_failures": 0}
+    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0, build_check=answer)
+    assert record["certificate"]["passes"] is True
+    assert record["build_check"] == answer
+    assert record["validation"] == {"status": "rejected", "reason": "build_check"}
+    assert record["outcome"] == "failed" and record["logic_file"] is None
+    assert list(tmp_path.glob("*.yaml")) == []
+    assert _job_reasons(record) == ["no library file was written"]
