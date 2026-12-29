@@ -6,6 +6,7 @@ records and job for any worker count. Stub probes run in real spawned processes;
 uses the real generator. CPU only."""
 
 import contextlib
+import copy
 import json
 import multiprocessing
 import os
@@ -505,6 +506,7 @@ def test_a_refused_read_fails_the_enumeration_for_any_worker_count(
         with pytest.raises(coverage.CoverageError, match=why["matrix"]):
             coverage.matrix(ARCH, workers=workers)
         assert coverage._MATRIX == {}
+        assert active.violations  # the matrix's own refusals are in the audit
         assert in_probe_processes(active.violations) is (workers == 2)
         monkeypatch.setattr(coverage, "_MATRIX", {ARCH: rows})
         counted, matrix_pool = len(active.violations), began()
@@ -580,7 +582,9 @@ def test_a_probe_process_that_dies_fails_the_enumeration(stubbed, monkeypatch):
         coverage.matrix(ARCH, workers=2)
     assert coverage._MATRIX == {}
     assert multiprocessing.active_children() == []
-    assert gone({entry["pid"] for entry in entries(stubbed)})
+    log = entries(stubbed)  # the probe that ends its process did start
+    assert any(entry["label"] == "dies" and entry["layout"] == "NN" for entry in log)
+    assert gone({entry["pid"] for entry in log})
 
 
 def test_a_probes_error_is_raised_as_the_serial_enumeration_raises_it(stubbed, monkeypatch):
@@ -831,6 +835,7 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
     ]
     expected[-1]["pins"] = {"NN": {"DepthU": 8}}
     unowned = "mx" not in axes.OWNERS
+    given = copy.deepcopy((rows, listed))  # what the enumeration is handed, to see it unchanged
     forms = {
         "a": {"NN": [amax], "TN": [amax, scale]},
         "b": {"NN": [grouped, amax]},
@@ -843,7 +848,8 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
         found = sorted(seen, key=lambda call: call[4][0][1]["type"])
         seen.clear()
         setup = (ARCH, {"available": True})
-        by_name = {item["type"]: item for item in rows}
+        assert (rows, listed) == given  # the matrix rows and the forms are only read
+        by_name = {item["type"]: item for item in given[0]}
         return found == [
             (
                 1,
