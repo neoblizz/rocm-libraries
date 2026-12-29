@@ -18,6 +18,9 @@ on this path, and its kernel then does not assemble or reads the wrong memory, s
 - a scale vector in the epilogue (``UseScaleAlphaVec``, ``UseScaleAB: "Vector"``): the flat
   vector load takes a pair of 32-bit offset registers as its address; the vector's base pointer
   is never added, and a null vector is not suppressed before the load.
+- reads of less than four bytes: the kernel reads A and B as ``DataTypeA`` and ``DataTypeB``,
+  which a problem type can set apart from ``DataType``; the refusal of sub-dword data types
+  holds for them too.
 
 Each refusal test turns one feature on in a flat-load kernel that is valid without it and
 asserts the specific reason, so a kernel refused earlier for another reason fails instead of
@@ -257,3 +260,84 @@ def test_flat_load_accepts_epilogue_without_vector_load(gp_gfx950, gfx950_iim, a
     assert sol["BufferLoad"] is False
     key, value = next(iter(problem_type.items()))
     assert sol["ProblemType"][key] == value
+
+
+# ---------------------------------------------------------------------------
+# Reads of less than four bytes -> rejected, also where DataType itself has four or more: the
+# kernel reads A and B as DataTypeA and DataTypeB, which default to the MAC types.
+# ---------------------------------------------------------------------------
+_FP64 = {"DataType": "d", "DestDataType": "d", "ComputeDataType": "d"}
+_HPA = {"ComputeDataType": "s", "HighPrecisionAccumulate": True}
+_MI_K16 = {"MatrixInstruction": [16, 16, 16, 1, 1, 2, 2, 2, 2], "DepthU": 32}
+
+# (problem type, solution parameters): DataType is fp32 unless named, A and / or B are narrower.
+_NARROW_READS = {
+    "A-h": ({"DataTypeA": "h"}, {}),
+    "B-h": ({"DataTypeB": "h"}, {}),
+    "AB-h": ({"DataTypeA": "h", "DataTypeB": "h"}, {}),
+    "AB-b": ({"DataTypeA": "b", "DataTypeB": "b"}, {}),
+    "AB-I8": ({"DataTypeA": "I8", "DataTypeB": "I8"}, {}),
+    "AB-F8": ({"DataTypeA": "F8", "DataTypeB": "F8"}, {}),
+    "fp64-AB-h": (dict(_FP64, DataTypeA="h", DataTypeB="h"), {"DepthU": 32}),
+    "mac-h": (dict(_HPA, MacDataTypeA="h", MacDataTypeB="h", DestDataType="s"), _MI_K16),
+    "mac-h-dest-h": (dict(_HPA, MacDataTypeA="h", MacDataTypeB="h", DestDataType="h"), _MI_K16),
+    "mac-b": (dict(_HPA, MacDataTypeA="b", MacDataTypeB="b", DestDataType="s"), _MI_K16),
+    "mac-F8": (dict(_HPA, MacDataTypeA="F8", MacDataTypeB="F8", DestDataType="s"), _MI_K16),
+    "mac-I8": ({"MacDataTypeA": "I8", "MacDataTypeB": "I8", "DestDataType": "I",
+                "ComputeDataType": "I", "HighPrecisionAccumulate": True}, _MI_K16),
+    # The subtile body has geometries for sub-dword A and B only, and no flat global read.
+    "subtile-AB-h": ({"DataTypeA": "h", "DataTypeB": "h", "TransposeA": True},
+                     {"UseSubtileImpl": True, "PrefetchLocalRead": 0, "ScheduleIterAlg": 3,
+                      "MatrixInstruction": [16, 16, 32, 1, 1, 4, 4, 2, 2], "DepthU": 64}),
+}
+
+# (problem type, solution parameters) whose reads all have four bytes or more; fp32 is the base.
+_WIDE_READS = {
+    "fp64": (_FP64, {"DepthU": 32}),
+    "complex-fp32": ({"DataType": "c", "DestDataType": "c", "ComputeDataType": "c"}, {}),
+    "complex-fp64": ({"DataType": "z", "DestDataType": "z", "ComputeDataType": "z"}, {}),
+    "AB-d": ({"DataTypeA": "d", "DataTypeB": "d"}, {}),
+    "fp64-AB-s": (dict(_FP64, DataTypeA="s", DataTypeB="s"), {"DepthU": 32}),
+}
+
+_READ_TYPES = ("DataType", "DataTypeA", "DataTypeB")
+
+
+@pytest.mark.parametrize("types", list(_NARROW_READS))
+def test_flat_load_rejects_sub_dword_reads(gp_gfx950, gfx950_iim, assembler, capsys, types):
+    problem_type, solution = _NARROW_READS[types]
+    sol, out = _derive(gfx950_iim, assembler, capsys, ProblemType=problem_type, **solution)
+    assert sol.get("Valid") is False
+    assert "BufferLoad=0 does not support sub-dword data types" in out
+
+
+@pytest.mark.parametrize("types", list(_NARROW_READS))
+def test_sub_dword_reads_are_accepted_with_buffer_loads(gp_gfx950, gfx950_iim, assembler, capsys,
+                                                        types):
+    problem_type, solution = _NARROW_READS[types]
+    sol, out = _derive(gfx950_iim, assembler, capsys, BufferLoad=True, ProblemType=problem_type,
+                       **solution)
+    assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    # What makes the case: DataType has four bytes or more, a read type has fewer.
+    num_bytes = [sol["ProblemType"][key].numBytes() for key in _READ_TYPES]
+    assert num_bytes[0] >= 4 and min(num_bytes[1:]) < 4
+
+
+@pytest.mark.parametrize("types", list(_WIDE_READS))
+def test_flat_load_accepts_reads_of_four_bytes_or_more(gp_gfx950, gfx950_iim, assembler, capsys,
+                                                       types):
+    problem_type, solution = _WIDE_READS[types]
+    sol, out = _derive(gfx950_iim, assembler, capsys, ProblemType=problem_type, **solution)
+    assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    assert sol["BufferLoad"] is False
+    assert min(sol["ProblemType"][key].numBytes() for key in _READ_TYPES) >= 4
+
+
+def test_flat_load_rejects_sub_dword_data_type_read_as_dwords(gp_gfx950, gfx950_iim, assembler,
+                                                              capsys):
+    """bf16 read as fp32: every read is a dword, but no flat kernel of a sub-dword DataType
+    has been validated, so it stays refused."""
+    problem_type = dict(_HPA, DataType="b", DestDataType="b", DataTypeA="s", DataTypeB="s")
+    sol, out = _derive(gfx950_iim, assembler, capsys, ProblemType=problem_type, **_MI_K16)
+    assert sol.get("Valid") is False
+    assert "BufferLoad=0 does not support sub-dword data types" in out
