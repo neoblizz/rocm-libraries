@@ -1812,6 +1812,7 @@ class Coordinator:
         for token in tokens:
             found, unread = {}, None
             while True:
+                _poke(self.files.hosts, self.token)  # its newest heartbeat, not a remembered one
                 try:
                     found, unread = _document(self.files.host(token)), None
                 except FileNotFoundError:
