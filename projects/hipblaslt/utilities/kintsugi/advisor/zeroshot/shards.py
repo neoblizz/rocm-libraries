@@ -101,6 +101,11 @@ class _Refused(ShardError):
     """A record outcome the coordinator does not publish."""
 
 
+class _Failed(ShardError):
+    """The queue cannot go on: a file it rests on cannot be read, or is not what a host or
+    the coordinator writes. The build ends with it, and no attempt is charged."""
+
+
 class _Stop(Exception):
     """Leaves a host's library pool so that its running libraries stop."""
 
@@ -240,19 +245,25 @@ def _publish(path, document):
             return False
 
 
-def _poke(directory, mark):
+def _fresh(directory, mark):
     """Change ``directory`` and change it back. The client of a network filesystem then asks
     its server again instead of answering from memory that a name is not there. The time of
-    the change by the filesystem's clock, or None."""
+    the change by the filesystem's clock. OSError if the directory cannot be changed: a
+    name not found after that may still be one that is only remembered as missing."""
     probe = Path(directory) / f".{mark}.{os.urandom(6).hex()}"
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(probe, flags, 0o600)  # a new file: no other one is removed
+    try:
+        return os.fstat(descriptor).st_mtime
+    finally:
+        os.close(descriptor)
+        os.unlink(probe)
+
+
+def _poke(directory, mark):
+    """``_fresh`` where a look that is not fresh only costs time: None if it failed."""
     with contextlib.suppress(OSError):
-        descriptor = os.open(probe, flags, 0o600)  # a new file: no other one is removed
-        try:
-            return os.fstat(descriptor).st_mtime
-        finally:
-            os.close(descriptor)
-            os.unlink(probe)
+        return _fresh(directory, mark)
     return None
 
 
@@ -464,6 +475,7 @@ class Host:
         self._lock = threading.Lock()
         self._live = {}  # (task, attempt) -> the future of its library
         self._nonces = {}  # every attempt this host ever went for -> the nonce of its claim
+        self._since = {}  # ... -> the heartbeat count from which on each one lists it
         self._unsure = set()  # those whose claim the filesystem gave no answer for
         self._late = {}  # attempt whose outcome could not be written -> since when
         self._reserved = set()  # attempts this host is taking: listed as running already
@@ -911,6 +923,10 @@ class Host:
             "attempt": attempt,
             "host": self.token,
             "nonce": nonce,
+            # The attempt is listed as running since before this was read (``_reserved``):
+            # a heartbeat with a higher count that does not list it says it ended. The one
+            # being written while this is read may not have it yet.
+            "beat": self._since.setdefault(key, self._beats + 1),
         }
         self._nonces[key] = nonce  # never another one, whatever the filesystem answers
         self._unsure.add(key)
@@ -1698,7 +1714,7 @@ class Coordinator:
             return
         outcomes = _names(self.files.outcomes, self.token)
         if leases:
-            _poke(self.files.claims, self.token)  # the claims are opened by their names
+            _fresh(self.files.claims, self.token)  # the claims are opened by their names
         beats = {}
         for task in tasks:
             if task.offer is not None:
@@ -1710,24 +1726,46 @@ class Coordinator:
             if leases and task.pending:
                 self._lease(task, beats)
 
-    def _lease(self, task, beats):
-        """Publish the current attempt of ``task`` dead once its host has not raised its
-        heartbeat count for the lease, counted from when this process first read the claim,
-        or has written two more heartbeats that do not list the attempt as running. Times
-        are taken when a file is read: a step that publishes can take long."""
+    def _claimed(self, task):
+        """The claim that took the current attempt of ``task``: of this plan, task and
+        attempt, with the host and the nonce that took it. None while none is to be seen.
+        _Failed for a file that holds no host to the attempt: no one could be charged for
+        it, and what its host builds could not be told from a retry. OSError if it cannot
+        be read now."""
         if task.claim is None:
+            path = self.files.claim(task.number, task.attempt)
             try:
-                task.claim = _document(self.files.claim(task.number, task.attempt))
+                claim = _document(path)
             except FileNotFoundError:
-                return  # no claim yet
-            except OSError:
-                if not self._lasting(task, "claim"):
-                    return  # not readable now
-                task.claim = {}  # nor for the whole lease: no host can renew it
-            except ShardError:
-                task.claim = {}  # no host can renew it
-            task.seen = time.monotonic()
-        host = task.claim.get("host")
+                return None
+            except ShardError as error:
+                raise _Failed(f"{path} is no claim a host wrote: {error}") from None
+            of = [claim.get(name) for name in ("plan", "task", "task_sha256", "attempt")]
+            named = all(type(claim.get(name)) is str and claim[name] for name in ("host", "nonce"))
+            if of != [self.digest, task.number, task.digest, task.attempt] or not named:
+                raise _Failed(f"{path} is no claim of this plan, task and attempt")
+            task.claim, task.seen = claim, time.monotonic()
+        return task.claim
+
+    def _lease(self, task, beats):
+        """Publish the current attempt of ``task`` dead once the host that claimed it has
+        not raised its heartbeat count for the lease, counted from when this process first
+        read the claim, or has written two more heartbeats, later than the one its claim
+        names, that do not list the attempt as running. Times are taken when a file is
+        read: a step that publishes can take long. An attempt without a claim that was
+        read is never given up: there is no host to charge it to."""
+        try:
+            claim = self._claimed(task)
+        except OSError as error:
+            if self._lasting(task, "claim"):
+                raise _Failed(
+                    f"the claim of attempt {task.number}.{task.attempt} cannot be read: {error}"
+                ) from None
+            return
+        task.trouble.pop("claim", None)
+        if claim is None:
+            return  # not taken
+        host = claim["host"]
         if host not in beats:
             began = time.monotonic()  # what is read may be older than this, never newer
             try:
@@ -1745,9 +1783,11 @@ class Coordinator:
             last = self._beats[host] = (None, ended)
         lease_s = self.plan["lease_s"]
         name, dropped = f"{task.number}.{task.attempt}", False
-        # A heartbeat read before the claim was, or an older one than was seen already,
-        # says nothing of the attempt.
+        # A heartbeat read before the claim was, an older one than was seen already, or one
+        # the host wrote before it listed the attempt says nothing of the attempt.
+        since = claim.get("beat") if type(claim.get("beat")) is int else -1
         current = type(beat) is int and beat >= (last[0] or 0) and read >= task.seen
+        current = current and beat > since
         if current and isinstance(live, list):
             if name in live:
                 task.unlisted = None
@@ -1783,29 +1823,42 @@ class Coordinator:
             _publish(self.files.outcome(task.number, task.attempt), document)
         except OSError as error:
             if self._lasting(task, "give up"):  # else the task would wait for ever
-                raise ShardError(f"attempt {name} cannot be given up: {error}") from None
+                raise _Failed(f"attempt {name} cannot be given up: {error}") from None
             return
         task.trouble.pop("give up", None)
         self._settle(task)  # the dead outcome, or the record its host published meanwhile
 
     def _settle(self, task):
-        """Act on the outcome of the current attempt of ``task``, if it has one."""
+        """Act on the outcome of the current attempt of ``task``, if it has one. The
+        outcome is held to the claim that took the attempt, and who took it is what that
+        claim says, never what an outcome says of itself."""
         attempt = task.attempt
-        entry = {"attempt": attempt}
-        fault = {}
+        name = f"{task.number}.{attempt}"
+        entry, fault = {"attempt": attempt}, {}
+        try:
+            claim = self._claimed(task)
+        except OSError as error:
+            if self._lasting(task, "claim"):
+                raise _Failed(f"the claim of attempt {name} cannot be read: {error}") from None
+            return
         try:
             outcome = _document(self.files.outcome(task.number, attempt))
-            entry["host"] = outcome.get("host")
-            if outcome.get("state") == "record":
-                record = self._accept(task, attempt, outcome)
+            if claim is None:
+                # A host writes its claim before its outcome: one that is not to be seen is
+                # asked for again, for the lease.
+                if self._lasting(task, "claim"):
+                    raise _Failed(f"attempt {name} has an outcome and no claim to be seen")
+                return
+            task.trouble.pop("claim", None)
+            entry["host"] = claim["host"]
+            self._valid(task, claim, outcome)
+            if outcome["state"] == "record":
+                record = self._accept(task, attempt, claim, outcome)
                 # What its host's guard had recorded when it published: sealed with the job.
                 task.attempts.append(dict(entry, outcome="published", guard=outcome.get("guard")))
                 task.pending = False
                 task.future.set_result(record)
                 return
-            of = (outcome.get("plan"), outcome.get("task"), outcome.get("attempt"))
-            if of != (self.digest, task.number, attempt):
-                raise _Refused("its outcome is not of this attempt")
             entry.update(outcome="dead", reason=str(outcome.get("reason"))[:TEXT])
             fault = outcome.get("error") if isinstance(outcome.get("error"), dict) else {}
         except FileNotFoundError as error:
@@ -1817,17 +1870,23 @@ class Coordinator:
             reason = f"a file of its record is missing: {error}"
             entry.update(outcome="refused", reason=reason[:TEXT])
         except OSError as error:
-            if task.claim is None or not self._lasting(task, "outcome"):
+            if claim is None or not self._lasting(task, "outcome"):
                 return  # not taken yet, or the filesystem may be late: looked at again
             entry.update(outcome="refused", reason=f"its files cannot be read: {error}"[:TEXT])
+        except _Failed:
+            raise
         except (ValueError, LookupError, TypeError, AttributeError, ShardError) as error:
-            entry.update(outcome="refused", reason=str(error)[:TEXT])
+            if claim is None:  # an outcome that cannot be parsed, and no claim to be seen
+                if self._lasting(task, "claim"):
+                    raise _Failed(f"attempt {name} has an outcome and no claim to be seen")
+                return
+            entry.update(host=claim["host"], outcome="refused", reason=str(error)[:TEXT])
         if entry["outcome"] == "refused":
             try:
                 self._retract(task, attempt)
             except OSError as error:
                 if self._lasting(task, "retract"):  # in the way of every retry: no offer
-                    raise ShardError(
+                    raise _Failed(
                         f"what attempt {attempt} of task {task.number} left in the job "
                         f"cannot be removed: {error}"
                     ) from None
@@ -1855,6 +1914,26 @@ class Coordinator:
         message = fault["message"] if "message" in fault else entry["reason"]
         task.future.set_exception(_raised(fault.get("type"), message))
 
+    def _valid(self, task, claim, outcome):
+        """_Refused unless ``outcome`` is one the current attempt of ``task`` can have: its
+        host's (a record, or its death) with the nonce of the claim, or the death this
+        coordinator declared of that host's attempt."""
+        bound = {
+            "plan": self.digest,
+            "task": task.number,
+            "task_sha256": task.digest,
+            "attempt": task.attempt,
+            "host": claim["host"],
+        }
+        if any(outcome.get(name) != value for name, value in bound.items()):
+            raise _Refused("its outcome is not of the claim that took the attempt")
+        by, state = outcome.get("by"), outcome.get("state")
+        if by == "host" and outcome.get("nonce") == claim["nonce"]:
+            if state not in ("record", "dead"):
+                raise _Refused("its outcome states neither a record nor a death")
+        elif by != "coordinator" or outcome.get("coordinator") != self.token or state != "dead":
+            raise _Refused("its outcome is not of the claim that took the attempt")
+
     def _offer(self, task):
         """Publish the offer of the current attempt of ``task``. An OSError leaves it to the
         next step: no host takes an attempt without its offer. ShardError if the file holds
@@ -1880,7 +1959,7 @@ class Coordinator:
         since = task.trouble.setdefault(what, time.monotonic())
         return time.monotonic() - since > self.plan["lease_s"]
 
-    def _accept(self, task, attempt, outcome):
+    def _accept(self, task, attempt, claim, outcome):
         """The record of a record outcome, after copying the files of its stage into the
         job. _Refused unless: the outcome and the record are of the claim that won the
         attempt (plan, task and its file, attempt, host, nonce); a host that is not this
@@ -1898,21 +1977,14 @@ class Coordinator:
         from . import coverage, driver
 
         stage = self.files.stage(task.number, attempt)
-        claim = _document(self.files.claim(task.number, attempt))
         bound = {
             "plan": self.digest,
             "task": task.number,
             "task_sha256": task.digest,
             "attempt": attempt,
-            "host": claim.get("host"),
-            "nonce": claim.get("nonce"),
+            "host": claim["host"],
+            "nonce": claim["nonce"],
         }
-        of = (claim.get("plan"), claim.get("task"), claim.get("task_sha256"), claim.get("attempt"))
-        wanted = (self.digest, task.number, task.digest, attempt)
-        if of != wanted or not bound["host"] or not bound["nonce"]:
-            raise _Refused("its claim is not of this plan")
-        if any(outcome.get(name) != value for name, value in bound.items()):
-            raise _Refused("its outcome is not of the claim that took the attempt")
         journal, noted = self.files.journal(task.number, attempt), None
         _poke(self.files.published, self.token)  # a journal there, not one remembered absent
         with contextlib.suppress(FileNotFoundError):

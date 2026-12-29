@@ -2102,7 +2102,7 @@ text, number, boolean or null does not go: the attempt ends with the value named
 | `tasks/<n>.json` | the coordinator | The arguments of `driver._worker` for task n. Numbers follow the start order (longest first) and count on over the batches of a build (late form libraries are a second batch) |
 | `batches/<b>.json` | the coordinator, when a batch is complete | The build's scope and the sha256 of each task file of the batch, in order. A host takes tasks of complete batches only |
 | `offers/<n>.<k>` | the coordinator | Attempt k > 1 of task n is open, with what ended attempt k - 1 |
-| `claims/<n>.<k>` | the host that takes the attempt | Its name and the nonce of this claim |
+| `claims/<n>.<k>` | the host that takes the attempt | Its name, the nonce of this claim and the heartbeat count from which on it lists the attempt as running |
 | `work/<n>.<k>/` | that host | The attempt's *stage*: `tree/`, the files of the library under the names they have in the job, and `record.json`, the record its worker returned |
 | `outcome/<n>.<k>` | that host, or the coordinator | How the attempt ended: `record`, or `dead` with the reason |
 | `published/<n>.<k>` | the coordinator | The journal of an accepted record: its claim and its files with their sha256, written before the first of them enters the job |
@@ -2166,9 +2166,15 @@ text, number, boolean or null does not go: the attempt ends with the value named
   stays where it is.
 - **Lease.** The coordinator publishes an attempt `dead` when its host has not raised its heartbeat
   count for `lease_s` (default 60 s), measured on the coordinator's clock from when it first read the
-  claim, or when two further heartbeats of the host do not list the attempt as running. No clocks are
-  compared between hosts, and a time is taken when a file is read. A host lists an attempt as running
-  from before it writes the claim. Death is declared only by winning the outcome's link: a record the
+  claim, or when two heartbeats of the host, later than the one its claim names, do not list the
+  attempt as running. No clocks are compared between hosts, and a time is taken when a file is read.
+  A host lists an attempt as running from before it writes the claim, and the claim says from which
+  heartbeat on. An attempt is given up, refused or offered again only against the claim that took
+  it: who took it is what the claim says (an outcome that names another host, another nonce or no
+  state an attempt can end in is refused, and the job's history names the host of the claim), and
+  a claim that cannot be read for the lease, or a file there that is no claim of the plan, ends the
+  build with an error instead of charging an attempt to no one.
+  Death is declared only by winning the outcome's link: a record the
   host published first stands. A host that renewed nothing for half the lease stops its libraries and
   exits; an attempt declared dead while its host lives is left to finish, its outcome loses, and what
   it wrote stays in its stage. A worker that is stopped (SIGTERM, as a scheduler sends before it kills)
@@ -2177,7 +2183,7 @@ text, number, boolean or null does not go: the attempt ends with the value named
   coordinator's own host waits for its libraries, as a build on one host does. Trouble is bounded by
   the lease, per attempt and per thing that fails: an outcome that cannot be written is given up by
   its host (it stops listing the attempt, and the coordinator offers the task again), a claim that
-  cannot be read is treated as one no host renews, a record that cannot be read is refused, a host
+  cannot be read ends the build, a record that cannot be read is refused, a host
   that cannot read a batch or an offer, or write a claim, ends, and a death the coordinator cannot
   write ends the build with an error instead of a wait. The coordinator's own host is told the end of
   the build in its process, never by a file; if it ends for any other reason while the build goes on

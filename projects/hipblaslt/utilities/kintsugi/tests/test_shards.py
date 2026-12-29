@@ -361,6 +361,135 @@ def test_one_reading_of_a_heartbeat_is_no_silence_however_long_the_step_takes(
     queue.close("stopped")
 
 
+def test_a_heartbeat_from_before_the_claim_says_nothing_of_the_attempt(tmp_path, monkeypatch):
+    """A claim names the heartbeat count from which on its host lists the attempt: only
+    two later ones without it say that the host dropped it."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    queue = shards.Coordinator(harness.ARCH, job, lease_s=cases.LEASE_S)
+    queue._submit(harness.ARCH, "a", "NN", job, [], {})
+    (task,) = queue._tasks
+    key = (task.number, 1)
+    host = shards.Host(job)
+    assert host.refusal(host.plan(0)) is None
+    host._tasks[task.number] = task.digest
+    host._beat("working")  # one it wrote before it went for the attempt
+    assert host._claim(*key) is True
+    assert shards._document(job / "shards" / "claims" / "0.1")["beat"] == 2
+    gone = job / "shards" / "outcome" / "0.1"
+    for count in (2, 3, 4):  # the attempt is listed in none of them: it never ran
+        host._beat("working")
+        assert shards._document(host.files.host(host.token))["beat"] == count
+        queue._lease(task, {})
+        assert not gone.exists(), count  # 2 is no later one; 3 is the first, 4 not two more
+    host._beat("working")
+    queue._lease(task, {})
+    declared = shards._document(gone)
+    assert declared["host"] == host.token and "does not run it" in declared["reason"]
+    queue.close("stopped")
+
+
+def test_an_attempt_is_charged_only_to_a_claim_that_was_read(tmp_path, monkeypatch):
+    """Claims that cannot be read end the build with an error after the lease. No attempt
+    is given up or offered again on the strength of a claim no one saw."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    read = shards._document
+
+    def unread(path, *limit):
+        if os.path.basename(os.path.dirname(path)) == "claims":
+            raise OSError(errno.EIO, "the server does not answer", str(path))
+        return read(path, *limit)
+
+    monkeypatch.setattr(shards, "_document", unread)
+    with pytest.raises(shards.ShardError, match="the claim of attempt .* cannot be read"):
+        cases.build(job, lease_s=2.0)
+    monkeypatch.setattr(shards, "_document", read)
+    outcomes = [read(path) for path in (job / "shards" / "outcome").iterdir()]
+    assert outcomes and all(outcome["by"] == "host" for outcome in outcomes)
+    assert not list((job / "shards" / "offers").iterdir())
+    assert not (job / "zero-shot-job.json").exists()
+
+
+def test_a_file_that_is_no_claim_ends_the_build(tmp_path, monkeypatch):
+    """No host can be held to it, and what its writer builds could not be told from a retry."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    claim, garbled = shards.Host._claim, []
+
+    def garble(self, task, attempt):
+        if garbled:
+            return claim(self, task, attempt)
+        garbled.append((task, attempt))
+        self._nonces[task, attempt] = "0" * 32
+        self.files.claim(task, attempt).write_text("not json")
+        return True  # as a host that believes what it wrote
+
+    monkeypatch.setattr(shards.Host, "_claim", garble)
+    with pytest.raises(shards.ShardError, match="is no claim a host wrote"):
+        cases.build(job, lease_s=4.0)
+    assert not (job / "zero-shot-job.json").exists()
+
+
+def test_who_took_an_attempt_is_what_its_claim_says(tmp_path, monkeypatch, plain):
+    """An outcome that names another host than its claim is refused, and the sealed
+    history names the host of the claim: no host is named by what an outcome says."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    publish, forged = shards._publish, []
+
+    def forge(path, document):
+        if path.parent.name == "outcome" and document.get("state") == "record" and not forged:
+            task = job / "shards" / "tasks" / f"{document['task']}.json"
+            if shards._document(task, shards.MAX_RECORD)["type"] == "a":  # one that is accepted
+                forged.append(path.name)
+                document = dict(document, host="host-0123456789abcdef")
+        return publish(path, document)
+
+    monkeypatch.setattr(shards, "_publish", forge)
+    result = cases.build(job)
+    rows = {f"{row['task']}.1": row["attempts"] for row in result["shards"]["tasks"]}
+    first, second = rows[forged[0]]
+    (own,) = (host["host"] for host in result["shards"]["hosts"])
+    assert (first["outcome"], second["outcome"]) == ("refused", "published")
+    assert first["host"] == second["host"] == own
+    assert "not of the claim that took the attempt" in first["reason"]
+    assert cases.comparable(result) == plain
+
+
+def test_an_outcome_is_held_to_its_claim_whatever_it_says_it_is(tmp_path, monkeypatch):
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    queue = shards.Coordinator(harness.ARCH, job)
+    queue._submit(harness.ARCH, "a", "NN", job, [], {})
+    (task,) = queue._tasks
+    claim = {"host": "host-0123456789abcdef", "nonce": "1" * 32}
+    bound = {
+        "plan": queue.digest,
+        "task": task.number,
+        "task_sha256": task.digest,
+        "attempt": 1,
+        "host": claim["host"],
+    }
+    mine = dict(bound, by="host", nonce=claim["nonce"])
+    for state in ("record", "dead"):
+        queue._valid(task, claim, dict(mine, state=state))
+    queue._valid(task, claim, dict(bound, by="coordinator", coordinator=queue.token, state="dead"))
+    for wrong in (
+        dict(mine, state="closed"),
+        dict(mine, state="dead", nonce="2" * 32),
+        dict(mine, state="dead", host="host-fedcba9876543210"),
+        dict(mine, state="dead", task_sha256="0" * 64),
+        dict(mine, state="dead", attempt=2),
+        dict(bound, state="dead"),
+        dict(bound, by="coordinator", coordinator="coordinator-0123456789abcdef", state="dead"),
+        dict(bound, by="coordinator", coordinator=queue.token, state="record"),
+    ):
+        with pytest.raises(shards._Refused):
+            queue._valid(task, claim, wrong)
+    queue.close("stopped")
+
+
 # --- records that are not believed -------------------------------------------------------------
 
 
