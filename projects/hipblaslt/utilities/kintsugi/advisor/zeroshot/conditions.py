@@ -29,9 +29,10 @@ No bench flag is built in. The methodology gives the arguments of a condition; t
 rendered command makes the client issue is then derived from that command and the client's
 own defaults (``request_of``) and must be the condition and nothing else (``check_case``).
 The dispatch replay reads the same derived request. A condition whose parameters the
-shipped default methodology keeps at the client's default request (``BASE``) is excluded
-by the plan (``left_to_base``) when the library's base cases issue that request: they time
-it. A base case that does not issue that request leaves the condition planned and named.
+shipped default methodology keeps at the client's default request (``BASE``, read from the
+client's option table) is excluded by the plan (``left_to_base``) when the library's base
+cases issue that request: they time it. A base case that does not issue that request leaves
+the condition planned and named.
 """
 
 from __future__ import annotations
@@ -207,9 +208,11 @@ MODEL_FIELDS = (
     + tuple(f"stride_{operand}" for operand in OPERANDS)
     + ("workspace_bytes",)
 )
-# The value of each parameter in the client's default request: no padding, alpha 1 and the
-# default of --workspace, copied from SOURCES["bench"] (an expression there; a test pins it).
-BASE = {"padding": 0, "alpha": 1, "workspace_bytes": 128 << 20}
+# The default of --workspace as the client's option table writes it: the size of its tuning
+# mode when that mode is on, else a product of integers. A timing command clears the mode.
+WORKSPACE_DEFAULT = re.compile(
+    r"tuningEnv && tuningMaxWorkSpace \? atoi\(tuningMaxWorkSpace\) : (\d+(?: \* \d+)*)"
+)
 
 
 class CatalogError(RuntimeError):
@@ -394,7 +397,8 @@ def bench_options():
     """``{option: {line, flag, list, type, short, default, help}}``: every entry of every
     option group of the benchmark client. ``flag``: it takes no value. ``list``: it holds
     every value it is given. ``type``: the C++ type of its value, if it has one. ``short``:
-    its one-letter spelling, if any. ``default``: its literal default, if any."""
+    its one-letter spelling, if any. ``default``: its literal default, if any.
+    ``expression``: a default that is no literal, as written on one line."""
     text, code = _text("bench"), _code("bench")
     out = {}
     for group in re.finditer(r"\badd_options\(\)", code):
@@ -410,10 +414,12 @@ def bench_options():
                 raise CatalogError(
                     f"{SOURCES['bench']}:{_line(text, position)}: an option without a name"
                 )
-            default = re.search(r"default_value\(", bare)
+            default, expression = re.search(r"default_value\(", bare), None
             if default:
                 close = _closing(bare, default.end() - 1, "bench", "()")
-                default = _literal(entry[default.end() : close])
+                written = entry[default.end() : close]
+                default = _literal(written)
+                expression = " ".join(written.split()) if default is None else None
             out[name.group(1)] = {
                 "line": _line(text, position),
                 # The client's parser sets a value<bool> without reading a word, and
@@ -424,6 +430,7 @@ def bench_options():
                 "type": (re.search(r"\bvalue(?:Vec)?\s*<\s*([\w:]+)\s*>", bare) or [None, None])[1],
                 "short": name.group(2),
                 "default": default,
+                "expression": expression,
                 "help": "".join(re.findall(r'"((?:\\.|[^"\\])*)"', entry)[1:]),
             }
             position = end + 1
@@ -440,6 +447,37 @@ def _listed(option):
     """The values an option's help lists after its last colon."""
     listed = bench_options()[option]["help"].split(":")[-1].split("(")[0]
     return re.findall(r"[A-Za-z0-9_]+", listed)
+
+
+@functools.lru_cache(maxsize=None)
+def client_defaults():
+    """The value of each parameter in the client's default request (``BASE``), read from its
+    option table: no padding, which is the packed layout, the default of ``--alpha`` and the
+    default of ``--workspace`` outside the tuning mode. CatalogError if the table gives one
+    of them another way."""
+    options = bench_options()
+    alpha = options.get("alpha", {}).get("default")
+    if type(alpha) not in (int, float) or not math.isfinite(alpha):
+        raise CatalogError(f"{SOURCES['bench']}: --alpha has no numeric default")
+    workspace = options.get("workspace", {})
+    size = workspace.get("default")
+    if type(size) is not int:
+        written = WORKSPACE_DEFAULT.fullmatch(workspace.get("expression") or "")
+        if not written:
+            raise CatalogError(f"{SOURCES['bench']}: the default of --workspace changed")
+        size = math.prod(int(factor) for factor in written[1].split("*"))
+    return {
+        "padding": 0,
+        "alpha": int(alpha) if alpha == int(alpha) else alpha,
+        "workspace_bytes": size,
+    }
+
+
+def __getattr__(name):
+    # BASE is read on use: importing this module reads no source.
+    if name == "BASE":
+        return dict(client_defaults())
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 @functools.lru_cache(maxsize=None)
@@ -1516,7 +1554,7 @@ def _default(condition, name, value):
     """Whether a parameter holds its value in the client's default request (``BASE``): an
     integer; the alpha may be written as a real number."""
     kinds = (int, float) if name in condition.optional else (int,)
-    return type(value) in kinds and value == BASE.get(name)
+    return type(value) in kinds and value == client_defaults().get(name)
 
 
 def binding(condition, entry, given=None):
@@ -1695,6 +1733,7 @@ def clear_cache():
         alpha_modes,
         stride_assertions,
         bench_options,
+        client_defaults,
         bench_activations,
         client_layout,
         client_parser,

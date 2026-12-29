@@ -35,6 +35,7 @@ from .. import scheduler
 from . import corpus, engine, library
 from .models import ideal_us
 from .spec import TYPE_CHARS
+from .zeroshot import methodology
 
 TYPE_FIELDS = (
     "DataType",
@@ -257,13 +258,16 @@ def sweep(
     compute_units=None,
     device="0",
     timeout=SWEEP_TIMEOUT,
-    workspace=256 << 20,
+    workspace=None,
 ):
     """Time every installed kernel for one size.
 
-    Returns the command, the record count, the usable records fastest first (``ok``) and the
-    rejected ones counted by reason. Raises RuntimeError when the bench exits nonzero.
+    ``workspace`` None is the evaluation methodology's default. Returns the command, the
+    record count, the usable records fastest first (``ok``) and the rejected ones counted by
+    reason. Raises RuntimeError when the bench exits nonzero.
     """
+    if workspace is None:
+        workspace = methodology.default_parameter("workspace", "workspace_bytes")
     with tempfile.TemporaryDirectory(prefix="kintsugi-sweep-") as scratch:
         output = Path(scratch) / "sweep.jsonl"
         command = [

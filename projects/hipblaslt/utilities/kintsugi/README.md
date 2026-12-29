@@ -806,7 +806,7 @@ Repeating `--report` keeps each report and graph apart in one JSON array.
 | `--devices LIST`, `--max-workers N` | `benchmark`, `run` | GPU indices (`0,2` or `all`; default: every idle GPU) and the worker cap |
 | `--repeats N` | `benchmark`, `run` | Timing pairs per edit (default 5, minimum 2) |
 | `--noise-floor-pct PCT`, `--max-spread-pct PCT` | `benchmark`, `run` | Minimum median change (default 1) and maximum spread of either series (default 5) |
-| `--workspace BYTES`, `--timeout SECONDS` | `benchmark`, `run` | Workspace (default 268435456, 256 MiB) and limit per bench process (default 60) |
+| `--workspace BYTES`, `--timeout SECONDS` | `benchmark`, `run` | Workspace (default 134217728, 128 MiB: the `workspace_bytes` of the [evaluation methodology](#evaluation-methodology)) and limit per bench process (default 60) |
 | `--launch-retries N` | `benchmark`, `run` | Relaunches per process killed by a signal (default 2) |
 | `--receipts DIR`, `--retry-interrupted`, `--retry-errors` | `benchmark`, `run` | Save and reuse each edit's result; restart interrupted or failed edits from the probe |
 | `--overlay NEW.csv` | `export`, `run` | Write measured wins to a new cache CSV |

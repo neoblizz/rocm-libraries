@@ -943,6 +943,12 @@ def default_identity():
     }
 
 
+def default_parameter(condition, name):
+    """A parameter of a condition in the shipped default: the one default of that input, for
+    every command Kintsugi builds."""
+    return default()["conditions"][condition]["parameters"][name]
+
+
 def parse(data, what="the document"):
     """The JSON object in ``data`` (UTF-8 bytes); EvaluationError unless it is one object
     without a repeated key or a non-finite number (``schema.decode``). A repeated key would
