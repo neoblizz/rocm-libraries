@@ -14,6 +14,7 @@ import json
 import multiprocessing
 import os
 import re
+import signal
 import sys
 import threading
 import time
@@ -594,7 +595,9 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
 
     Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
     ``cancelled()``, read twice a second, has turned true. The thread that reads it sets the
-    workers' event and nothing else; ``submit.stopped()`` says whether it is set. The
+    workers' event and nothing else; ``submit.stopped()`` says whether it has seen the
+    cancellation (a flag of this process: reading it takes no lock, unlike the workers'
+    event, in whose lock an interrupt could leave the caller). The
     libraries still queued when the block is left are cancelled by the thread that leaves
     it, as always: their callbacks run on that thread and must not block on what it holds
     or on another library of the pool. So a caller that waits for its futures inside the
@@ -634,8 +637,16 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
         arguments = (arch, label, layout, str(out_dir), list(deny), mine)
         return pool.submit(_worker, *arguments, slots=slots, most=most)
 
-    with budget.gate(executor, limit) as pool, _relay(cancelled, stop):
-        submit.lend, submit.stopped = pool.lend, stop.is_set
+    halted = threading.Event()
+
+    def seen():  # what the watching thread reads: the caller's flag goes up with the workers'
+        if cancelled():
+            halted.set()
+            return True
+        return False
+
+    with budget.gate(executor, limit) as pool, _relay(cancelled and seen, stop):
+        submit.lend, submit.stopped = pool.lend, halted.is_set
         yield submit
 
 
@@ -707,7 +718,13 @@ def build_all(
     library holds itself, each only while it has work (``library_pool``). The libraries and
     their records do not depend on it. ``cancelled``: a callable
     read twice a second; once true, unstarted libraries are skipped, running ones stop with
-    their helpers, and ``jobs.Cancelled`` is raised. ``options``: see
+    their helpers, and ``jobs.Cancelled`` is raised. A caller on the main thread that leaves
+    the interpreter's own handling of an interrupt in place can be interrupted in the middle
+    of the standard library's wait for the libraries (``as_completed`` installs its waiter
+    under the futures' locks, without a rollback) or of this build's clean-up: a library can
+    then stay charged and the build not end. The command takes its interrupts as a flag
+    instead and hands it in here (``_interrupts``); such a caller should do the same.
+    ``options``: see
     ``search_configuration``. ``always_on``: see ``always_on.parse``; omitted, the build is
     unchanged. ``session``: ``provenance.base`` taken before a guard started (collected here if
     omitted); ``probe``: the scorer probe of ``arch``; ``attestation``: returns the session's
@@ -1034,6 +1051,42 @@ def build_all(
     return result
 
 
+@contextlib.contextmanager
+def _interrupts():
+    """Take the interrupts of the main thread (Ctrl-C) as a flag while the block runs, instead
+    of a ``KeyboardInterrupt`` raised wherever that thread happens to be: inside a lock of
+    the standard library's, or in the middle of the build's own clean-up, which it could
+    leave half done. Yields ``interrupted()``, which a build takes as its ``cancelled``: the
+    build then ends as for any cancellation. When the block has ended, and so the build's
+    clean-up, ``KeyboardInterrupt`` is raised if an interrupt came.
+
+    A second interrupt puts the handler back that was there before: a third one raises at
+    once, as without this. In a thread that is not the main one nothing is changed (no
+    interrupt is delivered there): None is yielded."""
+    noted, ended = [], None
+
+    def note(signum, frame):
+        if noted:
+            signal.signal(signal.SIGINT, previous)
+        noted.append(signum)
+
+    try:
+        previous = signal.signal(signal.SIGINT, note)
+    except ValueError:  # not the main thread
+        yield None
+        return
+    try:
+        yield lambda: bool(noted)
+    except Cancelled as error:  # the build's answer to the flag
+        if not noted:
+            raise
+        ended = error
+    finally:
+        signal.signal(signal.SIGINT, previous)
+    if noted:
+        raise KeyboardInterrupt from ended
+
+
 def _helpers_argument(text):
     """The value of ``--helpers``: a count or ``SPARE``."""
     if text == SPARE:
@@ -1126,7 +1179,8 @@ def main(argv=None):
     # The parent runs under the workers' rules, as an MCP session does under its guard.
     audit = out / "library-free-audit.json"
     guard = _guard(out, deny, audit)
-    with guard:
+    # An interrupt cancels the build like any caller's flag, and is raised once it has ended.
+    with guard, _interrupts() as interrupted:
         result = build_all(
             args.arch,
             out,
@@ -1139,6 +1193,7 @@ def main(argv=None):
             session=session,
             attestation=lambda: attest_module.session(guard, audit),
             variants=args.variants,
+            cancelled=interrupted,
         )
     status = result["verdict"]["status"]
     built = result["libraries"] + result["mx_libraries"]
