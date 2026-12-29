@@ -823,20 +823,25 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   helpers, which still asks one request at a time, and they take the answers: the census, the domains
   and the counters are the same. A helper assembles a kernel with the function it derives with: it
   derives the genome again for its `Solution`, which no counter counts, and returns
-  `Oracle.assembles`'s verdict, or the failure of the tool or its files it met. The library's process
-  assembles such a kernel again itself, in the order asked: a failure of the moment passes, and one
-  that stays is the library's own. Batches are derived in another order than one request at a time,
-  so `Oracle.in_order` then puts the certificates the probe cached in the order of the requests made
-  one at a time: the floor of the size domain reads the kernels an oracle derived in the order of its
-  cache. A batch that fails in the library's process is no answer: the probe is asked again one
-  request at a time by that process alone, from the oracle and the space as they were, so it fails
-  with the error, and after the derivations, of a library without helpers. Where only the tool or its
-  files had failed and the probe asked that way meets no failure, it stands, and the library goes on
-  with its helpers. `Synthesis.add` has the kernels of a batch that carry a fragile value assembled
-  as one batch too. `tests/test_probe_batches.py` compares the batched probe with the one-at-a-time
-  probe on a stub generator that takes it through every outcome and fails it, on pools of a fixed
-  size and pools that grow, and the gene space and a library with and without helpers on
-  TensileLite's.
+  `Oracle.assembles`'s verdict. A helper's assembly attempt can only give an answer or no answer; a
+  helper's failure is never the library's. What no helper answered, the library's own process
+  assembles itself, once per kernel, in the order asked, after the batch, with every helper idle;
+  what that attempt raises is the library's failure, exactly as the one attempt of a library without
+  helpers. So a library with helpers ends as the library without helpers ends, given the same
+  outcomes of the library process's own tool attempts. Batches are derived in another order than one
+  request at a time, so `Oracle.in_order` then puts the certificates the probe cached in the order of
+  the requests made one at a time: the floor of the size domain reads the kernels an oracle derived
+  in the order of its cache. A probe that fails while it is answered in batches has derived more than
+  a probe asked one request at a time: it is asked again that way by the library's process alone,
+  from the oracle and the space as they were and with the attempts that process has made kept, so it
+  fails with the error, and after the derivations, of a library without helpers. `Synthesis.add` has
+  the kernels of a batch that carry a fragile value assembled as one batch too, under the same rule.
+  Two limits follow. The helpers are alive during the probe, so where a process limit leaves no room
+  for the assembler beside them the probe fails, where a library without helpers might have had
+  room. And a tool that fails in the library's own attempt fails the library, with helpers as
+  without. `tests/test_probe_batches.py` compares the batched probe with the one-at-a-time probe on a
+  stub generator that takes it through every outcome and fails it, on pools of a fixed size and
+  pools that grow, and the gene space and a library with and without helpers on TensileLite's.
 - The helpers also score (`score_helpers.py`). `Synthesis._utility` cuts a request of at least 4,000
   (kernel, size) pairs and 32 sizes into blocks of whole kernels. The helpers and the library's process
   score the blocks with `Synthesis._score`, and the rows (latency, admitted, utility and the launchable

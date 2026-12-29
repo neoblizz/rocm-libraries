@@ -509,15 +509,17 @@ class Synthesis:
         """``Space.probe`` of this search's space: asked one request at a time or, with
         helpers, answered in batches on them.
 
-        A batch that fails in this process is no answer (``HelperPool.map`` has this process
-        meet the failure a helper reports). The probe is then asked again one request at a
-        time by this process alone, with the oracle and the space as they were before it: it
-        fails with the error, and after the derivations, of a library without helpers. An
-        error that way of asking does not meet stands as it was raised, with one exception:
-        where the tool or its files failed for the batches only (``oracle.UNASSEMBLED``), the
-        probe stands as this process asked it, and the library goes on with its helpers if
-        their pool still takes work. A failure of the helpers themselves and the end of the
-        job are not asked again.
+        Its kernels are assembled under the contract of ``Oracle.assemble_many``: a helper
+        gives an answer or none, and what no helper answered this process assembles itself.
+        Its own attempt at a kernel, one for the whole probe, is the library's verdict or the
+        library's failure, as the one attempt of a library without helpers.
+
+        A probe that fails while it is answered in batches has derived more than a probe
+        asked one request at a time derives before the same failure. So it is asked again
+        that way by this process alone, with the oracle and the space as they were before it
+        and with the attempts this process has made kept (none is made twice): it fails with
+        the error, and after the derivations, of a library without helpers. A failure of the
+        helpers themselves and the end of the job are not asked again.
         """
         oracle, space = self.oracle, self.space
         if self.helpers is None:
@@ -526,6 +528,22 @@ class Synthesis:
         start, counters = len(oracle.cache), (oracle.derived, oracle.codegens)
         census, companions = dict(space.census), dict(space.companions)
         instruction = self.instruction if self.mode == "mi" else None
+        mine = {}  # kernel -> what this process's own attempt at it said, or raised
+
+        def assembles(certificate):
+            """This process's own attempt at a kernel: one, asked for it once or again."""
+            key = oracle_module.genome_key(certificate.genome)
+            if key not in mine:
+                counts = oracle.derived, oracle.codegens
+                try:
+                    mine[key] = self._assembles(certificate), None
+                except (Exception, SystemExit) as error:
+                    mine[key] = None, error
+                oracle.derived, oracle.codegens = counts  # assembling counts nothing
+            verdict, error = mine[key]
+            if error is not None:
+                raise error
+            return verdict
 
         def settle(genomes):
             """What the batches derived, in the order a probe that asks one request at a
@@ -536,28 +554,18 @@ class Synthesis:
             space.probe(
                 references,
                 self._derive,
-                self._assembles,
+                assembles,
                 wider=wider,
                 settle=settle,
-                many=self._assemble_many,
+                many=lambda certificates: oracle.assemble_many(certificates, assembles),
             )
         except (helpers_module.HelperError, Cancelled):
             raise
-        except (Exception, SystemExit) as error:  # an exit of the generator fails like an error
-            pool = oracle.rewind(start, counters)
+        except (Exception, SystemExit):  # an exit of the generator fails like an error
+            oracle.rewind(start, counters)
             space.census, space.companions = census, companions
-            space.probe(references, self._derive, self._assembles, wider=wider)
-            if not isinstance(error, oracle_module.UNASSEMBLED):
-                raise
-            self.progress(
-                f"{self.label} {self.layout}: the assembler failed while the feature probe was "
-                f"answered in batches ({error}); asked again one request at a time, it did not"
-            )
-            if pool is not None:
-                try:
-                    oracle.use_helpers(pool)
-                except helpers_module.HelperError:
-                    raise error from None
+            space.probe(references, self._derive, assembles, wider=wider)
+            raise
 
     def audit_pins(self, references=2, sizes=32, names=None, isolate=False):
         """``genes.audit_pins`` on this target: every other value of each pinned parameter on
