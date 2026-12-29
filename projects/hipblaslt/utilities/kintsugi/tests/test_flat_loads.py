@@ -267,6 +267,7 @@ def _floor_search(steps, least_depth, derives, layout="NN", **fields):
     fake.kernel_floor = lambda: floor
     fake.derives_without = lambda name: True
     fake.piecemeal = lambda: False
+    fake.loads = lambda certificate: True
     fake.far_kernel = lambda: Synthesis.far_kernel(fake)
     fake.far_record = lambda: Synthesis.far_record(fake)
     for name, value in fields.items():
@@ -302,6 +303,16 @@ def test_the_far_limits_are_those_of_one_kernel_the_generator_derives():
     assert Synthesis.far_record(search)["kernel"]["genome"] == dict(deep, du=4)
     search = _floor_search([narrow, deep], 4, lambda g: 4 if g["wt0"] == 4 else 8, layout="TN")
     assert Synthesis.far_record(search)["kernel"]["genome"] == dict(narrow, du=8)  # K by tile
+    # a depth whose kernel the library loader invalidates is no kernel of a library: the next
+    refused = lambda certificate: certificate.state["DepthU"] != 8  # noqa: E731
+    search = _floor_search([narrow], 4, lambda g: 8, loads=refused)
+    assert Synthesis.far_record(search)["kernel"]["genome"] == dict(narrow, du=9)
+    assert search.asked_for == [4, 5, 6, 7, 8, 9]
+    # the tiles of a family the search has no kernel of are not asked
+    search = _floor_search([wide, narrow], 4, lambda g: 4)
+    search.kernel_floor()["evidence"]["families"][0]["unsearched"] = "no latency in the profile"
+    assert Synthesis.far_record(search) is None and search.asked_for == []
+    assert search._no_far == "no buffer-load kernel to take the offsets from"
     # no flat loads, and why: the generator's answer for the published type, a planned type
     # it refuses as a whole, no reference kernel, no derived tile
     refusing = _floor_search([wide], 4, lambda g: 4, derives_without=lambda name: False)
@@ -646,7 +657,7 @@ def test_the_family_holds_the_far_kernel_and_its_narrow_form_for_each_size():
     # flat-load parent of each size: what the smallest tile stores, a flat-load kernel of
     # either size stores
     tile = lambda g: (g["wt0"], g["wt1"], g["wg0"], g["wg1"], g["du"])  # noqa: E731
-    smallest = [g for g in seeded if g.get("far") and tile(g) == tile(parents[0])]
+    smallest = [g for g in seeded if g.get("far") and tile(g) == tile(parents[0]) and not g["sk"]]
     assert sorted((g["far"], g["grvw"]) for g in smallest) == [
         ("k", 0),
         ("k", 1),
@@ -655,16 +666,29 @@ def test_the_family_holds_the_far_kernel_and_its_narrow_form_for_each_size():
     ]
     assert all(genome["pgr"] == 1 for genome in seeded if genome.get("far"))
     usual = fake.space.feature_seeds(parents)
-    assert seeded[: len(usual)] == usual and len(seeded) == len(usual) + 4
-    # and a seed as it is, with buffer loads: the kernel every size up to the limits is left to
-    assert parents[0] in seeded[len(usual) :] and dict(parents[0], grvw=1) in seeded[len(usual) :]
+    extra = seeded[len(usual) :]
+    assert seeded[: len(usual)] == usual and all(tile(g) == tile(parents[0]) for g in extra)
+    assert len(extra) == len({repr(sorted(g.items())) for g in extra}) <= 24
+    # that kernel is a seed as it is, with buffer loads: every size up to the limits is left
+    # to it. And each of these in every Stream-K mode the target takes: a persistent kernel
+    # launches on a grid the host refuses, and a far size is where a grid is large
+    assert fake.space.domains["sk"] == (0, 3, 4, 5)
+    for read in (0, 1):
+        for mode in (0, 3, 4, 5):
+            usual_loads = dict(parents[0], grvw=read, sk=mode)
+            assert usual_loads in seeded, (read, mode)
+            for size in ("m", "k"):
+                assert dict(usual_loads, far=size, pgr=1) in seeded, (read, mode, size)
+    assert parents[0] in extra and dict(parents[0], grvw=1) in extra
     # a kernel derived only with a narrower read as asked has no wide form of its own; one
     # that reads the narrowest already is its own narrow form
     reads = {"GlobalReadVectorWidthA": 1}
+    narrow = dict(parents[0], grvw=1)
+    forms = [narrow, *(dict(narrow, sk=mode) for mode in (3, 4, 5))]
     fake, parents = search(bias=False, **{"with": reads})
-    assert Synthesis.floor_parents(fake) == [dict(parents[0], grvw=1)]
+    assert Synthesis.floor_parents(fake) == forms
     fake.far_record = lambda: {"kernel": {"genome": dict(parents[0], grvw=1)}}
-    assert Synthesis.floor_parents(fake) == [dict(parents[0], grvw=1)]
+    assert Synthesis.floor_parents(fake) == forms
     # a target that takes no flat loads is seeded as its space says, and asks for no kernel
     fake, parents = search(bias=True)
     assert Synthesis.feature_seeds(fake) == fake.space.feature_seeds(parents)
@@ -672,24 +696,39 @@ def test_the_family_holds_the_far_kernel_and_its_narrow_form_for_each_size():
 
 
 @needs_generator
-def test_far_strata_no_flat_load_kernel_is_searched_for_fail_the_certificate():
+def test_flat_loads_are_searched_exactly_where_the_size_domain_counts_on_them():
     from kintsugi.advisor.zeroshot import genes
     from kintsugi.advisor.zeroshot.synth import Synthesis
 
-    record = {"above": {"m": 1}}
-    fake = SimpleNamespace(space=None, far_record=lambda: record)
-    assert Synthesis.far_unsearched(fake) is None  # nothing is opened yet
-    # the size domain counts on flat-load kernels and the probe of the gene took none
-    fake.space = _probed(genes, "mi", bias=True)
-    assert Synthesis.far_unsearched(fake) == (
-        "its far strata count on flat-load kernels, and the probe of the gene took none "
-        "(the target takes no other value)"
-    )
-    # no far strata, or a gene that is searched: nothing to say
-    fake.far_record = lambda: None
-    assert Synthesis.far_unsearched(fake) is None
-    fake.space, fake.far_record = _probed(genes, "mi", bias=False), lambda: record
-    assert Synthesis.far_unsearched(fake) is None
+    def search(bias, record, why=None):
+        fake = SimpleNamespace(space=_probed(genes, "mi", bias), _far=record, _no_far=why)
+        fake.far_record = lambda: fake._far
+        return fake
+
+    record = {"above": {"m": 1000, "k": 2000}}
+    # before the space is open the record stands as the floor gives it
+    unopened = SimpleNamespace(space=None, far_record=lambda: record, _far=record)
+    assert Synthesis.settle_far(unopened) is record
+    # the gene keeps the sizes that have a limit
+    fake = search(False, record)
+    assert Synthesis.settle_far(fake) is record and fake.space.domains["far"] == (0, "m", "k")
+    fake = search(False, {"above": {"k": 2000}})
+    assert Synthesis.settle_far(fake) is fake._far and fake.space.domains["far"] == (0, "k")
+    assert "far" in fake.space.active()
+    # a library that holds no flat-load kernel: the gene the probe took is withdrawn, for why
+    why = "published as Cijk_Ailk_Bljk_S_B_Bias: " + BIAS
+    fake = search(False, None, why)
+    assert Synthesis.settle_far(fake) is None
+    assert fake.space.domains["far"] == (0,) and fake.space.inactive["far"] == why
+    assert fake.space.census["far"]["m"]["reason"] == why
+    fake = search(False, None)
+    assert Synthesis.settle_far(fake) is None
+    assert fake.space.inactive["far"] == "no size it is for has a limit"
+    # a probe that took none: no flat-load kernel, so no record and no far stratum
+    fake = search(True, record)
+    assert Synthesis.settle_far(fake) is None and fake._far is None
+    assert fake._no_far == "the target takes no other value"
+    assert fake.space.census["far"]["m"]["reason"] == BIAS  # the census keeps the generator's words
 
 
 # --- vector libraries: arithmetic-intensity bands ---------------------------------------------------
@@ -984,7 +1023,6 @@ def test_a_library_published_with_a_bias_keeps_it_and_holds_no_flat_load_kernel(
     assert entry["searched"] is False and entry["domain"] == [0] and "predicate" not in entry
     assert entry["why_not"] == f"published as {record['problem_type']}: {BIAS}"
     assert "far" not in record["sizes"] and "far" not in record["certificate"]["domain"]
-    assert not any("far strata" in why for why in record["certificate"]["reasons"])
     assert not any(name.startswith("far_") for name in record["sizes"]["strata"])
     assert set(entry["probe"]) == {"m", "k"}
     for probe in entry["probe"].values():

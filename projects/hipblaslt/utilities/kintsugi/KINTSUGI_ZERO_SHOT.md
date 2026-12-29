@@ -1837,9 +1837,7 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
    with a problem type for which TensileLite answers the buffer question otherwise than for the
    type the floor was asked of. `certificate.floor_published` holds the published type's own
    answers and words, and is `None` when the library is published as the type asked. The job
-   then lists what that domain leaves out as unverified (§3.1). A domain with far strata (§3.4)
-   whose gene `far` the probe did not take fails the same way (`Synthesis.far_unsearched`): its
-   far sizes have no kernel to search.
+   then lists what that domain leaves out as unverified (§3.1).
 5. **Stop labels:**
 
    | Label | Condition |
@@ -2968,7 +2966,7 @@ synchronously, which takes minutes on gfx1201.
     `no_kernel_reason`;
   - flat loads: in `genes.py` the gene `far` (`Gene.beside`, `Gene.confined`, `Space.withdraw`);
     in `synth.py` `far_sizes`, `leading_sizes`, `leading_free`, `far_kernel`, `far_record`,
-    `far_unsearched`, `piecemeal`, `confined`, `stray_loads`; in `shapes.py` `with_far` and the
+    `settle_far`, `piecemeal`, `confined`, `stray_loads`; in `shapes.py` `with_far` and the
     far strata of `boundary_strata`;
   - `select.py`, `scoring.py`, `shapes.py`, `guard.py`.
 - `advisor/models.py`: `Roofline`, `ideal_us`, the hardware tables.
