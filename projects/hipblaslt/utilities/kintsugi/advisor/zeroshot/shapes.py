@@ -42,6 +42,9 @@ EPILOGUE_ONLY = "epilogue_only"
 FLOOR = "floor"
 # How ``outside_reason`` starts the reason of a size every floor kernel refuses.
 NO_KERNEL = "no kernel: "
+# Before such a reason where the library's certificate found the floor not to hold: the
+# size may have a kernel. The job's gate, the challenge and the evaluation word it alike.
+UNVERIFIED = "unverified: "
 FAR = "far"
 # The far strata: the Halton streams of the first (each takes two: past its limit, at it),
 # and the share of a stratum that sits at the limit itself, one size in ``FAR_EDGE``.
@@ -140,9 +143,12 @@ def outside_reason(shape, domain):
     kernel refuses (``no_kernel_reason``), and nothing else. A positive size below a lower
     bound the floor raised is one of the latter: its reason is the floor's.
     """
+    # The box is read first: of a recorded domain that is no object it raises the TypeError
+    # the readers of records take for a record without a domain.
+    box = domain["box"]
     floor, below = domain.get(FLOOR), None
     for axis in AXES:
-        lo, hi = domain["box"][axis]
+        lo, hi = box[axis]
         value = shape.get(axis)
         if axis == "k" and type(value) is int and value == 0 and EPILOGUE_ONLY in domain:
             continue
@@ -256,7 +262,7 @@ def floored(domain, floor):
     result[FLOOR] = copy.deepcopy(floor)
     for axis, value in least.items():
         result["box"][axis][0] = value
-    reason = outside_reason(_corner(result), result)
+    reason = _no_size(result)
     if reason:
         raise ValueError(f"the kernel floor leaves no size in the domain ({reason})")
     return result
@@ -295,6 +301,16 @@ def _corner(domain):
     return {axis: domain["box"][axis][0] for axis in AXES}
 
 
+def _no_size(domain):
+    """Why a domain holds no size at all, or None. Its least size may not fit while the
+    epilogue of that size does (K = 0: A and B are empty): the domain then holds that."""
+    corner = _corner(domain)
+    reason = outside_reason(corner, domain)
+    if reason and EPILOGUE_ONLY in domain and outside_reason({**corner, "k": 0}, domain) is None:
+        return None
+    return reason
+
+
 def _project(domain):
     """The ceiling of each axis with the other sizes at 1, of a domain without a floor."""
     unit = dict.fromkeys(AXES, 1)
@@ -317,8 +333,8 @@ def capped(domain, **caps):
         raise ValueError("the caps cannot hold a 1x1x1 GEMM")
     for axis, (_, high) in _project(plain)["box"].items():
         result["box"][axis][1] = high
-    corner = _corner(result)
-    if outside_reason(corner, result):
+    if _no_size(result):
+        corner = _corner(result)
         least = "x".join(str(corner[axis]) for axis in "mnk")
         raise ValueError(f"the caps cannot hold a {least} GEMM")
     return result
@@ -348,15 +364,30 @@ def _sample(sampler, count, low, high, domain, stratum, adjust=None):
 
 
 def sobol(count, seed, domain, stratum="sobol"):
-    """Scrambled log-uniform proposals over all four axes, conditioned on the joint limits."""
+    """Scrambled log-uniform proposals over all four axes, conditioned on the joint limits.
+
+    The box of a domain with a floor keeps the ceilings of the domain without it, which
+    the raised least sizes of the other axes may not reach. Its proposals end where each
+    axis does beside those least sizes: every positive size of the domain lies below, and
+    one with no positive size (its epilogues are all it holds) has nothing to draw here.
+    """
     from scipy.stats import qmc
 
     low, high = zip(*(domain["box"][axis] for axis in AXES))
+    if FLOOR in domain:
+        corner = _corner(domain)
+        if outside_reason(corner, domain):
+            return []
+        high = [_upper(domain, corner, axis, limit) for axis, limit in zip(AXES, high)]
     return _sample(qmc.Sobol(d=4, scramble=True, seed=seed), count, low, high, domain, stratum)
 
 
 def _is_prime(value):
     return all(value % p for p in range(2, math.isqrt(value) + 1))
+
+
+def _least_prime(low):
+    return next(value for value in itertools.count(low) if _is_prime(value))
 
 
 def _prime(high, rng, low=2):
@@ -385,7 +416,7 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None, far=False):
     k = box["k"][1]
     cus = domain["compute_units"]
 
-    def draw(name, offset, low, high, adjust=None, *, count=per_stratum):
+    def draw(name, offset, low, high, adjust=None, *, count=per_stratum, at=None):
         literal = dict(zip(AXES, low))
         # A corner below the least size a kernel reads moves up to it: the stratum is kept.
         low = [max(value, box[axis][0]) for axis, value in zip(AXES, low)]
@@ -394,12 +425,27 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None, far=False):
                 excluded[name] = outside_reason(literal, domain)
             return []
         minimum = dict(zip(AXES, low))
+        if at and FLOOR in domain:
+            # Beside a floor the stratum is judged where ``adjust`` puts its sizes (``at``:
+            # K = 0 of the epilogue). The ceilings are not those of its raised least sizes,
+            # so limits taken at K = 1 would stop short of sizes the stratum holds.
+            minimum.update(at)
         reason = outside_reason(minimum, domain)
         if reason:
+            if FLOOR in domain:
+                # The stratum starts at the least sizes the floor raised. Where the corner
+                # it starts at without the floor fits the domain without it, the floor alone
+                # keeps the stratum out, and the reason is the floor's, not a cap's.
+                origin = {**literal, **(at or {})}
+                if outside_reason(origin, unfloored(domain)) is None:
+                    reason = outside_reason(origin, domain) or reason
             if excluded is not None:
                 excluded[name] = reason
             return []
-        limits = [_upper(domain, minimum, axis, hi) for axis, hi in zip(AXES, high)]
+        limits = [
+            hi if axis in (at or ()) and FLOOR in domain else _upper(domain, minimum, axis, hi)
+            for axis, hi in zip(AXES, high)
+        ]
         sampler = qmc.Halton(d=4, scramble=True, seed=seed + offset)
         try:
             return _sample(sampler, count, low, limits, domain, name, adjust)
@@ -427,7 +473,11 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None, far=False):
             count = len(range(place, per_stratum, len(kept)))
             partners = draw(name, 100 + 2 * index + axis, low, high, count=count)
             if not partners:
-                if place and excluded is not None:
+                # The values a floor passed over are named one by one, each with its own
+                # reason: what stops the first value left says nothing of them, so it is
+                # said of that value and those above it, not of the stratum.
+                first = index if FLOOR in domain else place
+                if first and excluded is not None and name in excluded:
                     excluded[f"{name} >= {value}"] = excluded.pop(name)
                 break
             out += partners
@@ -437,18 +487,38 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None, far=False):
         16383, math.isqrt(8 * memory["budget_bytes"] // sum(memory["element_bits"].values()))
     )
 
-    # The primes of a side whose least size a floor raised start there and end where that
-    # side does beside the least primes of the others: the common ceiling may lie below.
-    corner = {axis: max(2, box[axis][0]) for axis in ("m", "n", "k")}
-    corner["batch"] = box["batch"][0]
-    spans = {axis: (2, prime_max) for axis in corner if axis != "batch"}
-    for axis in spans:
-        if box[axis][0] > 1:
-            spans[axis] = (box[axis][0], _upper(domain, corner, axis, 16383))
+    sides = ("m", "n", "k")
+    floored_ = FLOOR in domain
+    # Without a floor the sides range over what the memory holds, the common ceiling; a side
+    # whose box starts above 1 ranges from there to where it ends beside the others' least.
+    spans = {axis: (2, prime_max) for axis in sides}
+    if not floored_:
+        corner = {axis: max(2, box[axis][0]) for axis in sides}
+        corner["batch"] = box["batch"][0]
+        for axis in sides:
+            if box[axis][0] > 1:
+                spans[axis] = (box[axis][0], _upper(domain, corner, axis, 16383))
+    # A least size of 2 that a floor raised takes no prime from a side; one above 2 does.
+    raised = [axis for axis in sides if floored_ and box[axis][0] > 2]
 
     def primes(shape):
-        for axis, (low, high) in spans.items():
-            shape[axis] = _prime(high, rng, low)
+        if not raised:
+            # No floor, or one that takes no prime from a side: the calls a domain without
+            # a floor makes, so the stratum runs out of proposals only where that one does.
+            for axis, (low, high) in spans.items():
+                shape[axis] = _prime(high, rng, low)
+            return
+        # The common ceiling may lie below a raised least size, and ceilings the sides reach
+        # one at a time they do not reach together. So the primes are drawn one after
+        # another: each from its least size up to where its side ends beside the primes
+        # drawn before it and the least primes of the sides still to come (at most 16383 for
+        # a raised side, the common ceiling for another). Every triple then fits whenever
+        # the least one does.
+        size = {axis: _least_prime(max(2, box[axis][0])) for axis in sides}
+        size["batch"] = shape["batch"]
+        for axis in sides:
+            high = _upper(domain, size, axis, 16383 if axis in raised else prime_max)
+            size[axis] = shape[axis] = _prime(high, rng, max(2, box[axis][0]))
 
     def odd(shape):
         for axis in ("m", "n", "k"):
@@ -483,6 +553,7 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None, far=False):
             (1, 1, 1, 1),
             (LARGE_EDGE["m"], LARGE_EDGE["n"], 1, cus),
             lambda shape: shape.update(k=0),
+            at={"k": 0},
         )
     elif excluded is not None:
         excluded[EPILOGUE_ONLY] = "the recorded domain has no K = 0"

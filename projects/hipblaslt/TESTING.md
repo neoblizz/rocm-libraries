@@ -728,6 +728,7 @@ the C++ build and test.
 | AddressSanitizer build and tests | **No** | Component team | See [Sanitizer Coverage](#sanitizer-coverage) for the hipBLASLt ASAN lane's schedule and draft opt-in |
 | JIT build and tests (gfx942 / gfx950) | Yes, when a JIT path is touched | Component team / CI | Enforced by the `Component CI: hipBLASLt JIT` lane (`.github/workflows/component-ci-hipblaslt-jit.yml`, checks named `JIT (gfx942)` and `JIT (gfx950)`), which rolls up to the required `Component CI Summary`. It builds the host library with JIT on, runs the `jit-cpu` tests with every GPU hidden and the `jit-gpu` tests on one GPU runner per architecture, then builds without JIT and runs that build's `jit-cpu` tests. `component_ci.py` selects it from the changed paths, and a manual Component CI run includes it. A fork pull request skips the GPU jobs. Reproduce a failure locally from [clients/tests/jit/README.md](clients/tests/jit/README.md) |
 | Code coverage floor and ratchet (TensileLite) | Yes, when `tensilelite/` is touched | Component team / CI | Enforced by the `Component CI: TensileLite coverage` lane, which rolls up to the required `Component CI Summary`. Floors move up only, on the honor system |
+| Kintsugi CPU suites | No | Component team / CI | [Component CI: Kintsugi](../../.github/workflows/component-ci-kintsugi.yml) tests changes to either Kintsugi tree. Read the lane directly. It is outside the required `Component CI Summary`. |
 | Formatting and lint (`pre-commit`) | Yes | CI / DevOps | Maintain hooks |
 | Sensitive-word scan (the Math CI job named `static-analysis`) | Yes | CI / DevOps | Gating, but it is a disclosure gate rather than code analysis |
 | Code-quality static analysis (C++) | No | Unowned | **Nothing runs.** No clang-tidy or cppcheck configuration exists for hipBLASLt, and CodeQL does not cover C++ |
@@ -772,6 +773,10 @@ tracked as a gap.
 
 **Informational.** Worth reading, cannot block a merge.
 
+- Kintsugi runs the utility without rocisa, then tests both trees with rocisa, origami-score
+  and headless Chromium. The fast job runs timing and memory checks serially before other
+  tests. The slow job runs the longer builds separately. See the
+  [CPU commands](tensilelite/tensilelite/Kintsugi/README.md#cpu-workloads-and-coverage).
 - The hipBLASLt ASAN and TheRock Multi-Arch CI ASAN lanes. See
   [Sanitizer Coverage](#sanitizer-coverage) for triggers and draft opt-in.
 - The characterization-versus-unit coverage summary card
@@ -881,6 +886,7 @@ fraction of the C++ library's lines.
 | Scope | Tool | Measured in | Enforced |
 | --- | --- | --- | --- |
 | hipBLASLt C++ library | `HIPBLASLT_ENABLE_COVERAGE=ON` build, `make coverage` (Clang source-based coverage, reported with `llvm-cov`) | Math CI `codecov` job, gfx950 only, on every pull request | No. Codecov shows an 80% project target for the `hipBLASLt` flag, but the check is not required |
+| Kintsugi Python sources across both trees | `utilities/kintsugi/scripts/run-tests.sh --coverage` from `projects/hipblaslt` | Manual Component CI run on Linux CPU. Tests with timing and memory limits run without tracing. | The job requires more than 95% of statements and more than 95% of branch exits before rounding. The job is informational for merge. |
 
 **How the number is produced.** The Math CI `codecov` job builds hipBLASLt for gfx950 with
 `HIPBLASLT_ENABLE_COVERAGE=ON`, runs `make coverage` with `GTEST_FILTER='*smoke*:*pre_checkin*'`

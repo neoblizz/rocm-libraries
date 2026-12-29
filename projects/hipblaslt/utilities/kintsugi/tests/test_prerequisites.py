@@ -309,7 +309,9 @@ def test_rocisa_imports_again_after_the_run_ends():
     target = f"kintsugi/tests/test_prerequisites.py::{test_the_markers_are_declared.__name__}"
     # The two trees alone: rocisa is then the sources of the checkout, unless it is installed.
     environment = dict(os.environ, PYTHONPATH=os.pathsep.join([str(UTILITIES), str(GENERATOR)]))
-    environment.pop("PYTEST_ADDOPTS", None)
+    # This single marker check has its own selection, independent of the outer CI job.
+    for name in ("PYTEST_ADDOPTS", prerequisites.REQUIRE, prerequisites.NO_SKIP):
+        environment.pop(name, None)
     done = subprocess.run(
         [sys.executable, "-B", "-c", script, target],
         cwd=UTILITIES,

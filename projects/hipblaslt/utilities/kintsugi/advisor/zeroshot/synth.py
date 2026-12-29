@@ -37,6 +37,7 @@ roofline model and chosen under the runtime's real fallback order, and the resul
 from __future__ import annotations
 
 import dataclasses
+import json
 import math
 import random
 import tempfile
@@ -162,6 +163,18 @@ def alternatives(instruction):
         for tile in (2, 1, 4)
         for du in (depth, 2 * depth)
     ]
+
+
+# The verdict on an instruction shape TensileLite derives and Origami cannot rank.
+UNRANKED = "legal; Origami's profile has no such instruction"
+
+
+def final_refusal(why, by_assembler):
+    """Whether the refusal of an instruction shape's first kernel ends the shape: the
+    generator's does by its instruction tables, the assembler's when it is of the instruction
+    itself. The same words from the other one refuse that kernel only."""
+    refusal = coverage._ISA_REFUSAL if by_assembler else coverage._TABLE_REFUSAL
+    return bool(refusal.search(why))
 
 
 def mi_probe(instruction):
@@ -318,8 +331,11 @@ class Synthesis:
     seeds = ()  # the genomes a search starts from, once known: the floor asks them too
     # Matrix-instruction shapes TensileLite derives that choose_mode could not use.
     unranked = ()
+    # What choose_mode made of each shape it probed, as ``_usable`` words a verdict.
+    mode_verdicts = {}
     post_selection = ()  # the epilogue patterns attached to the kernels after selection
     _floor = False  # floor.derive of this library, or None; False until it is asked
+    _floor_oracle = None  # the oracle the floor was asked of: the published type's
     # What the library's flat-load kernels rest on (``far_record``), or None; False until it
     # is asked. ``_no_far``: why it holds none.
     _far = False
@@ -471,12 +487,11 @@ class Synthesis:
             + self.params(seed_genomes("mac")[:24], None)
         )
 
-    def params(self, genomes, instruction, search=False, reads=None):
+    def params(self, genomes, instruction, search=False):
         """Tuning parameters of ``genomes`` (MAC ones without ``instruction``), pins set.
 
         ``search`` leaves out the pins that do not shape the search (``genes.shadow``): what a
-        target takes is probed as the unpinned search would see it. ``reads``: the narrowest
-        reads a narrow-read genome asks for (``narrow_reads``), while the floor is asked.
+        target takes is probed as the unpinned search would see it.
         """
         held = dict(self.pins)
         for name in gene_module.shadow(held) if search else ():
@@ -488,7 +503,7 @@ class Synthesis:
             item = always_on_module.pin(item, pins)
             if instruction is not None and genome.get("grvw") and self.types is not None:
                 # After the pins: a pinned read width is the wide read, which this one narrows.
-                item.update(self.narrow_reads(genome["grvw"], reads, genome.get("mi")))
+                item.update(self.narrow_reads(genome["grvw"]))
             out.append(item)
         return out
 
@@ -517,10 +532,7 @@ class Synthesis:
         if result["status"] != "ok":
             return {"status": "scorer refused", "reason": str(result["detail"])[:160]}
         if not result.get("mi_known"):
-            return {
-                "status": "unranked",
-                "reason": "legal; Origami's profile has no such instruction",
-            }
+            return {"status": "unranked", "reason": UNRANKED}
         return {"status": "legal"}
 
     def open_space(self, references=8):
@@ -685,15 +697,17 @@ class Synthesis:
                 return True
         return False
 
-    def _assembles(self, certificate):
-        """``oracle.assembles`` of a certificate. One a helper derived carries no Solution: it
-        is derived again here, without counting the derivation twice."""
+    def _assembles(self, certificate, oracle=None):
+        """``oracle.assembles`` of a certificate (of this search's oracle without one). One
+        a helper derived carries no Solution: it is derived again here, without counting the
+        derivation twice."""
+        oracle = oracle or self.oracle
         if certificate.solution is None:
-            counts = self.oracle.derived, self.oracle.codegens
-            with self.oracle._generator():
-                certificate = self.oracle._derive(certificate.genome)
-            self.oracle.derived, self.oracle.codegens = counts
-        return self.oracle.assembles(certificate)
+            counts = oracle.derived, oracle.codegens
+            with oracle._generator():
+                certificate = oracle._derive(certificate.genome)
+            oracle.derived, oracle.codegens = counts
+        return oracle.assembles(certificate)
 
     def blind(self):
         """Where the cost model could not tell kernels apart: classes with more than one member
@@ -737,80 +751,54 @@ class Synthesis:
             shape["ideal_us"] = models.ideal_us(shape, self.types, self.device)
         return shapes
 
-    def shape_kernel(self, shape, verdict):
-        """``(genome, refused)`` for an instruction shape whose probe kernel TensileLite
-        refused or the assembler did not take (``verdict`` of ``_usable``): another kernel of
-        the shape that derives and assembles, among the mode probe's own and those the
-        coverage probe tries (``alternatives``), and ``{reason: count}`` of the kernels
-        refused. No genome: TensileLite has no kernel of the shape among them. A refusal by
-        its instruction tables, or of the instruction itself by the assembler, is final, and
-        no other kernel is asked."""
-        refused = {verdict["reason"]: 1}
-        final = coverage._TABLE_REFUSAL if verdict["status"] == "refused" else coverage._ISA_REFUSAL
-        if final.search(verdict["reason"]):
-            return None, refused
-        asked = mi_probe_genome(shape)
-        genomes = [self.probe_genome(shape), *alternatives(shape)]
-        genomes = [g for i, g in enumerate(genomes) if g != asked and g not in genomes[:i]]
-        found = self.oracle.derive_many(self.params(genomes, shape, search=True))
-        for genome, certificate in zip(genomes, found):
-            if certificate.legal:
-                why = self._assembles(certificate)
-            else:
-                why = str(certificate.reasons[:1])[:160]
-            if why is None:
-                return genome, refused
-            refused[why] = refused.get(why, 0) + 1
-        return None, refused
-
     def floor_families(self):
-        """``(references, unsearched, discarded)``: a kernel to start from for each kernel
-        family TensileLite may derive for this library, ``{shape: why}`` of the families the
-        search has no kernel of, and ``{shape: {reason: count}}`` of the instruction shapes
-        that are no family, with what the generator or the assembler said.
+        """The kernel families the floor asks about, the search's own first: for each its
+        ``instruction`` shape (none for vector kernels), the ``kernels`` to try in order (the
+        mode probe's own, then those the coverage probe tries, ``alternatives``), why the
+        search has no kernel of it (``unsearched``, in the words of the verdict the search
+        has of the shape: the open space's, else the mode probe's; ``unsearched_probe`` where
+        the verdict is one of the probe kernel), and ``foreign`` for a matrix-instruction
+        shape of a vector library. Nothing is derived here, and which of the families
+        TensileLite derives is not decided here: the floor asks, of the problem type the
+        library is published with."""
 
-        A matrix-instruction library has a family per instruction shape TensileLite derives
-        and the assembler takes, whether Origami can rank it or not: a size only an unranked
-        shape serves has a kernel, and stays in the domain. A shape is no family when the
-        generator's instruction tables refuse it, or when every kernel of it the coverage
-        probe tries is refused (``shape_kernel``). A vector library has the one family of
-        its seeds; where TensileLite derives a matrix-instruction shape for its type, the
-        vector kernels do not bound those kernels, and no floor is claimed (no references).
-        """
-        references, unsearched, discarded = [], {}, {}
-        # The verdicts the open space already has; else each shape is tried here.
+        def kernels(shape, first):
+            genomes = [first, self.probe_genome(shape), *alternatives(shape)]
+            return [genome for index, genome in enumerate(genomes) if genome not in genomes[:index]]
+
+        vector = self.mode != "mi"
+        if vector:
+            families = [{"instruction": None, "kernels": seed_genomes("mac")[:24]}]
+        else:
+            own = kernels(self.instruction, self.probe_genome(self.instruction))
+            families = [{"instruction": list(self.instruction), "kernels": own}]
         census = (self.space.census.get("mi") if self.space is not None else None) or {}
         shapes = [*self.unranked, *self.mode_shapes()]
-        shapes += coverage.mi_shapes(coverage.fields(self.label)) if self.mode == "mi" else []
+        shapes += coverage.mi_shapes(coverage.fields(self.label))  # also beside an MX plan's
         for index, shape in enumerate(shapes):
             if shape == self.instruction or shape in shapes[:index]:
                 continue
-            verdict = census.get(str(shape)) or self._usable(shape)
-            genome, why = mi_probe_genome(shape), verdict.get("reason")
-            if verdict["status"] in ("refused", "not assembled"):
-                genome, refused = self.shape_kernel(shape, verdict)
-                if genome is None:
-                    discarded[str(shape)] = refused
-                    continue
-                why = (
-                    f"the probe kernel of the shape is {verdict['status']} ({why}); another "
-                    "kernel of it derives"
-                )
-            references.append(dict(genome, mi=list(shape)))
-            if verdict["status"] != "legal":
-                unsearched[tuple(shape)] = why
-        if self.mode == "mi":
-            return [self.probe_genome(self.instruction), *references], unsearched, discarded
-        if references:
-            shapes = ", ".join(str(genome["mi"]) for genome in references)
-            # A note, not a certificate reason: a library without a floor failed nothing.
-            self.notes.append(
-                "no floor of the size domain is claimed: TensileLite derives "
-                f"matrix-instruction kernels the search cannot use ({shapes}), and the "
-                "vector kernels do not bound them"
-            )
-            return [], {}, discarded
-        return seed_genomes("mac")[:24], {}, discarded
+            # The standard probe first, then the one the MX stages assembled, then the rest.
+            tried = [dict(g, mi=list(shape)) for g in kernels(shape, mi_probe_genome(shape))]
+            family = {"instruction": list(shape), "kernels": tried}
+            if vector:
+                family["foreign"] = True
+            else:
+                # What the search made of the shape says why it has no kernel of it; whether
+                # TensileLite derives one for the published type is the floor's to ask.
+                verdict = census.get(str(shape)) or self.mode_verdicts.get(str(shape))
+                if verdict is None:
+                    family["unsearched"] = "the search has not tried the shape"
+                elif verdict["status"] in ("refused", "not assembled"):
+                    family["unsearched"] = (
+                        f"the probe kernel of the shape is {verdict['status']} "
+                        f"({verdict.get('reason')})"
+                    )
+                    family["unsearched_probe"] = True
+                elif verdict["status"] != "legal":
+                    family["unsearched"] = verdict.get("reason")
+            families.append(family)
+        return families
 
     def published_oracle(self):
         """The oracle of the problem type the library is to be published with: the search's
@@ -841,26 +829,63 @@ class Synthesis:
         if self.mode is None:
             return None
         if self._floor is False:
-            references, unsearched, discarded = self.floor_families()
-            self._floor = None
-            if references:
-                self._floor = floor_module.derive(
-                    self,
-                    references,
-                    self.published_oracle(),
-                    self.seeds or None,
-                    unsearched,
-                    discarded,
-                )
+            self._floor, oracle = None, self.published_oracle()
+            self._floor_oracle = oracle
+            self._floor = floor_module.derive(
+                self,
+                self.floor_families(),
+                oracle,
+                self.seeds or None,
+                assembles=lambda certificate: self._assembles(certificate, oracle),
+                final=final_refusal,
+                notes=self.notes,
+                known=self.known_kernels(),
+            )
         return self._floor
+
+    def known_kernels(self):
+        """Every kernel the oracle the floor is asked of and the search's own have derived
+        (``derived_kernels``), as ``floor.Known``: each with the assembler of the oracle it
+        came from, and whether that is the floor's. A kernel of the search's type is not one
+        of the published type; it counts all the same, which can only bring the floor down.
+        Assembling one whose oracle kept no solution derives it again there to assemble it:
+        that asks the generator nothing new, and is no request of the floor."""
+        known, oracles = [], [self._floor_oracle or self.oracle]
+        oracles += [self.oracle] if self.oracle is not oracles[0] else []
+        for oracle in oracles:
+            mine = oracle is oracles[0]
+
+            def judge(certificate, oracle=oracle):
+                return self._assembles(certificate, oracle)
+
+            known += [
+                floor_module.Known(shape, kept, judge, mine)
+                for shape, kept in self.derived_kernels(oracle)
+            ]
+        return known
+
+    def derived_kernels(self, oracle=None):
+        """``(instruction shape, certificate)`` of every kernel ``oracle`` has derived, the
+        search's own without one: whoever asked for it and whether or not it was scored,
+        a vector kernel with no shape. An oracle keeps each answer it gave (its cache), so
+        no place that derives can be left out."""
+        return [
+            (list(certificate.genome.get("MatrixInstruction") or ())[:4], certificate)
+            for certificate in (oracle or self.oracle).cache.values()
+            if certificate.legal
+        ]
 
     def derives_without(self, name):
         """Whether TensileLite derives a kernel of this library that carries ``name``
-        (``BufferLoad`` or ``BufferStore``) false, for the problem type it is published with.
-        This is the probe the size domain rests on, so a seed family that asks here cannot
-        disagree with the domain. False where nothing is known."""
+        (``BufferLoad`` or ``BufferStore``) false, for the problem type it is published with:
+        whether the oracle of that type derived one, in the requests the floor of the size
+        domain rests on or before them. It speaks only where a floor is claimed: without one
+        (before the mode is chosen, no kernel of the search's own family, a vector library
+        whose type has a matrix-instruction kernel) nothing is known here, and it says
+        False. The floor's own flag is also off for such a kernel of the search's type,
+        where that is another one: the cautious side for a size, and no answer to this."""
         floor = self.kernel_floor()
-        return floor is not None and not floor_module.least(floor)[name]
+        return floor is not None and bool(floor["evidence"][name].get("without"))
 
     def floor_least(self):
         """The least each field takes over the floor kernels (``floor.least``), or None: what
@@ -869,35 +894,83 @@ class Synthesis:
         floor = self.kernel_floor()
         return None if floor is None else floor_module.least(floor)
 
+    def resolved_type(self, oracle):
+        """The resolved ProblemType fields of an oracle's problem type, as a logic file
+        carries them. They tell two types apart where TensileLite gives both one name (two
+        modes of UseScaleAlphaVec are both ``SAV``)."""
+        if oracle is self.oracle:
+            return self.logic_type
+        return oracle_module.logic(self.arch, oracle, [])[0]["ProblemType"]
+
     def floor_published(self, oracle):
         """None for a library published as the problem type its floor was asked of (and
         without a floor). The floor is asked of the type planned before the search; a
         pattern TensileLite refused afterwards leaves the library with another type
         (``oracle``), of which nothing was asked: what the floor leaves out is then not
-        established, and ``drift`` says so. No part of the floor is asked again."""
+        established, and ``drift`` says so. No part of the floor is asked again. The two
+        types are compared by their resolved fields; their names are for the reader."""
         floor = self._floor or None
         if floor is None:
             return None
-        asked = floor["evidence"].get("asked_of")
-        if oracle.problem_name == asked:
+        asked, published = floor["evidence"].get("asked_type") or {}, self.resolved_type(oracle)
+        canonical = lambda fields: json.dumps(fields, sort_keys=True, default=str)  # noqa: E731
+        # A field only one of the two carries differs, whatever its value: none is no value.
+        differs = sorted(
+            name
+            for name in {*asked, *published}
+            if (name in asked) != (name in published)
+            or canonical(asked[name]) != canonical(published[name])
+        )
+        if not differs:
             return None
+        name = floor["evidence"].get("asked_of")
         return {
-            "asked_of": asked,
+            "asked_of": name,
             "published_as": oracle.problem_name,
+            "differs": differs,
             "drift": (
-                f"the size domain's floor was asked of {asked}; the library is published as "
-                f"{oracle.problem_name}, of which it was not asked: the sizes left out are "
-                "not established for the published type"
+                f"the size domain's floor was asked of {name}; the library is published as "
+                f"{oracle.problem_name}, which differs from it in {', '.join(differs)} and "
+                "of which nothing was asked: the sizes left out are not established for "
+                "the published type"
             ),
         }
 
     def floor_breaches(self, written=()):
-        """What the kernels of this search assert below its floor (``floor.breaches``), and
-        the certificates ``written`` in their place: an attachment derives them again."""
+        """What the kernels derived for this library assert below its floor
+        (``floor.breaches``): every kernel its search's oracle and the floor's own derived,
+        scored or not (``known_kernels``), and the certificates ``written`` in place of the
+        selected ones, which an attachment derives again. As when the floor was built, a
+        kernel is judged by itself: one below the floor that the assembler refuses is none,
+        scored or not, and a note keeps every such refusal; only where the assembler does
+        not have the instruction of a shape is every kernel of the shape none. What is
+        written is a kernel."""
         floor = self._floor or None
         if floor is None:
             return []
-        states = [certificate.state for certificate in (*self.kernels, *written)]
+        unbuilt = floor["evidence"].get("unbuilt") or ()
+        judge = lambda certificate: self._assembles(certificate)  # noqa: E731
+        derived = [*floor_module.counted(unbuilt, self.known_kernels())]
+        derived += [floor_module.Known((), certificate, judge) for certificate in self.kernels]
+        seen, states, refused = set(), [], {}
+        for kernel in derived:
+            certificate = kernel.certificate
+            if id(certificate) in seen:
+                continue
+            seen.add(id(certificate))
+            if floor_module.breaches(floor, [certificate.state]):
+                why = kernel.assembles(certificate)
+                if why is not None:  # the first 300 characters of each refusal, with its count
+                    refused[why[:300]] = refused.get(why[:300], 0) + 1
+                    continue
+            states.append(certificate.state)
+        if refused:
+            words = "; ".join(f"{why} ({count})" for why, count in sorted(refused.items()))
+            self.notes.append(
+                f"{sum(refused.values())} derived kernels below the floor of the size domain "
+                f"are no kernels: the assembler does not take them ({words})"
+            )
+        states += [certificate.state for certificate in written]
         return floor_module.breaches(floor, states)
 
     def make_sizes(self):
@@ -1013,20 +1086,12 @@ class Synthesis:
         leading = [index for index, lead in ((0, not trans_a), (1, trans_b)) if lead] or [0, 1]
         return {index: width for index in leading}
 
-    def narrow_reads(self, width, least=None, shape=None):
+    def narrow_reads(self, width):
         """The global read widths of a narrow-read genome: ``width`` elements of each operand,
-        raised to the narrowest read TensileLite derives for it where the floor has asked
-        (``least``; the floor's for the genome's own family once it is known, ``shape``
-        being its instruction: the search then holds what its size domain promises and asks
-        no read its family refuses), else to a whole number of bytes (a read of one 4-bit
-        element is half a byte, which TensileLite refuses)."""
-        if least is None:
-            least = floor_module.family_reads(self._floor, shape) if self._floor else {}
+        raised to a whole number of bytes (a read of one 4-bit element is half a byte, which
+        TensileLite refuses)."""
         out = {}
         for name, char in zip(READ_WIDTHS, (self.types.a, self.types.b)):
-            if type(least.get(name)) is int:
-                out[name] = max(width, least[name])
-                continue
             # The fewest elements that fill whole bytes: 1 of 8 bits or more, 2 of 4, 4 of 6.
             group = 8 // math.gcd(8, int(8 * models.TYPE_BYTES.get(char, 1)))
             out[name] = -(-width // group) * group
@@ -1360,19 +1425,14 @@ class Synthesis:
             if name not in free and seen.get(name) != pinned
         ]
 
-    def requests(self, genomes, reads=None):
+    def requests(self, genomes):
         """``(genomes, parameters)`` as ``add`` asks the generator for them: the shaping pins
         on the genomes, and the size gate on a narrow-read kernel. The floor asks the seeds
         through this, so what it was told of them is what the search derives."""
         shaping = {k: v for k, v in self.pins.items() if k not in gene_module.shadow(self.pins)}
         if shaping:
             genomes = [gene_module.pinned_genome(g, shaping) for g in genomes]
-        instruction = self.instruction if self.mode == "mi" else None
-        # A search asks as it always did; only the floor's seed passes name the reads.
-        if reads is None:
-            params = self.params(genomes, instruction)
-        else:
-            params = self.params(genomes, instruction, reads=reads)
+        params = self.params(genomes, self.instruction if self.mode == "mi" else None)
         if self.mode == "mi":
             for genome, item in zip(genomes, params):
                 if genome.get("grvw"):
@@ -1457,19 +1517,22 @@ class Synthesis:
         The first four shapes are tried first; then every other shape TensileLite's tables list
         for the MAC types (``coverage.mi_shapes``). The first legal shape Origami models wins.
         """
-        tried, self.unranked = [], []
+        tried, self.unranked, self.mode_verdicts = [], [], {}
         for instruction in self.mode_shapes():
+            verdict = self.mode_verdicts[str(instruction)] = {"status": "legal"}
             certificate = self.oracle.derive(
                 self.params([self.probe_genome(instruction)], instruction)[0]
             )
             if not certificate.legal:
                 tried.append(f"{instruction}: {str(certificate.reasons[:1])[:160]}")
+                verdict.update(status="refused", reason=str(certificate.reasons[:1])[:160])
                 continue
             self.observed[shape_module.key(MODE_PROBE)] = None
             stored, shape = self._stored(certificate), dict(MODE_PROBE)
             result = self.scorer.probe(stored, shape)
             if result["status"] != "ok":
                 tried.append(f"{instruction}: legal, but Origami: {result['detail']}")
+                verdict.update(status="scorer refused", reason=str(result["detail"])[:160])
                 self.unranked.append(instruction)
                 continue
             given = self.scorer.inputs(stored, shape)["problem"]
@@ -1486,6 +1549,7 @@ class Synthesis:
                 f"{instruction}: TensileLite derives it, but Origami's {self.arch} profile has "
                 f"no such instruction for {given['mi_dtype']} (placeholder latency): not used"
             )
+            verdict.update(status="unranked", reason=UNRANKED)
             self.unranked.append(instruction)
         self.mode = "mac"
         return {"mode": "mac", "matrix_instruction": None, "refused": tried}
