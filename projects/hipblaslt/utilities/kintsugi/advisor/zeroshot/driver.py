@@ -103,6 +103,7 @@ def _guard(out_dir, deny, audit_path):
 
 
 _CANCELLED = None  # in a library worker: the event its job sets when it is cancelled
+_UNLED = None  # in a library worker: why it leads no reported process group, if it should
 
 
 def _start_worker(cancelled, initializer=None, initargs=(), started=None):
@@ -110,14 +111,20 @@ def _start_worker(cancelled, initializer=None, initargs=(), started=None):
     ``initializer``, if any.
 
     With ``started`` (a worker of ``library_pool``) the process first leads a process group
-    of its own, which its helpers and tools join, and reports it with ``started(group)``.
-    If it can do neither it fails here, before anything of the library has run: what a
-    worker that dies leaves behind is watched through that group (``_Library``).
+    of its own, which its helpers and tools join, and reports it with ``started(group)``:
+    what a worker that dies leaves behind is watched through that group (``_Library``). If
+    it can do neither, the failure is kept for ``_worker``, which raises it before anything
+    of the library runs. It is not raised here: a worker that ended before it took its call
+    could leave that call unread in the executor's pipe.
     """
-    global _CANCELLED
+    global _CANCELLED, _UNLED
+    _UNLED = None
     if started is not None and multiprocessing.parent_process() is not None:
-        os.setpgid(0, 0)
-        started(os.getpid())
+        try:
+            os.setpgid(0, 0)
+            started(os.getpid())
+        except Exception as error:  # no process groups here, not allowed, not reported
+            _UNLED = error
     _CANCELLED = cancelled
     if initializer is not None:
         initializer(*initargs)
@@ -172,6 +179,10 @@ def _worker(arch, label, layout, out_dir, deny, options):
     a helper and grows to the slots the budget lends this process (``budget.lent``); a library
     lent none has the record and the audit of one without helpers.
     """
+    if _UNLED is not None:  # no helper and no tool of a worker that cannot be watched
+        raise RuntimeError(
+            f"the library's worker leads no process group: {type(_UNLED).__name__}: {_UNLED}"
+        )
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
     from . import axes, synth
 
@@ -453,57 +464,19 @@ GROUP_WAIT_S = 10.0  # how long closing a library waits for what its worker left
 WORKER_END_S = 5.0  # how long a worker its executor left behind is given to end, twice
 
 
-def _listed():
-    """Whether /proc lists the processes this one sees: its own entry is there."""
-    try:
-        return os.readlink("/proc/self") == str(os.getpid())
-    except OSError:
-        return False
-
-
-def _running(group):
-    """Whether /proc lists a process of ``group`` that has not ended (one that has, and waits
-    to be collected, runs nothing). None if it lists none and an entry could not be read or
-    understood: such a process may be one of the group."""
-    wanted, known = str(group).encode(), True
-    for name in os.listdir("/proc"):
-        if name.isdigit():
-            try:
-                with open(f"/proc/{name}/stat", "rb") as file:
-                    state = file.read().rpartition(b")")[2].split()  # state, parent, group
-            except (FileNotFoundError, ProcessLookupError):
-                continue  # gone since it was listed
-            except OSError:
-                known = False
-                continue
-            if len(state) < 3:
-                known = False
-            elif state[2] == wanted and state[0] != b"Z":
-                return True
-    return False if known else None
-
-
 def _occupied(group):
-    """Whether a process still runs in process group ``group``, whose leader has exited and
-    been waited for. Nothing is signalled. Empty is what the kernel says is empty, or what
-    /proc shows: a process that has the leader's number, which is given out again only once
-    the group it named is empty, or two looks in which every entry was read and none is a
-    process of the group that has not ended. A query that is refused with no /proc to look
-    in, and a look that could not read an entry, confirm nothing."""
+    """Whether process group ``group``, whose leader has exited and been waited for, is not
+    known to be empty. It is empty only if the kernel says that no such group exists. A
+    query that succeeds, is refused or fails otherwise confirms nothing: a process of the
+    group may run, hidden or stopped by someone else, or the number may be another group's
+    by now. Nothing is signalled."""
     try:
         os.killpg(group, 0)  # asks only whether one is
     except ProcessLookupError:
         return False
-    except OSError:  # refused: not confirmed empty
-        pass
-    try:
-        if not _listed():
-            return True
-        if os.path.exists(f"/proc/{group}"):
-            return False
-        return _running(group) is not False or _running(group) is not False
     except OSError:
-        return True
+        pass
+    return True
 
 
 class _Spawned:
@@ -533,7 +506,7 @@ class _Library:
     one that died end with it (``helpers._end_with_owner``), and a tool one of them ran
     ends by itself. ``left`` tells the budget what still is, and the slots stay charged
     until it is gone. Nothing in the group is signalled: its number may be another's by
-    then. A worker without a report never ran anything of its library (it fails at start).
+    then. A worker that leads no group runs nothing of its library (``_worker`` raises).
     """
 
     def __init__(self, pool, group=None, workers=None):
@@ -571,10 +544,11 @@ class _Library:
                 raise RuntimeError(f"a library worker (pid {process.pid}) did not end")
             if process.pid:  # the group it led, if it got that far: no report is needed
                 groups.add(process.pid)
-            # Its descriptors go with the handle. Before Python 3.11 closing one can fail
-            # another thread that is starting a process (it walks the live children without
-            # a check), so there the handle is only let go, for the collector.
-            if sys.version_info >= (3, 11):
+            # Its descriptors go with the handle. Before Python 3.12 closing one can fail
+            # another thread that is starting a process: the clean-up of finished children
+            # that every start runs was made safe against it after 3.11.0. There the handle
+            # is only let go, for the collector.
+            if sys.version_info >= (3, 12):
                 with contextlib.suppress(ValueError):
                     process.close()
         del self._workers[:]
@@ -620,9 +594,12 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
 
     Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
     ``cancelled()``, read twice a second, has turned true; the libraries that have not
-    started by then are cancelled. A library's slots are free once its worker has exited
-    and nothing is left of what it started; until then they stay charged to the budget,
-    which does not hold up the block (``_Library``).
+    started by then are cancelled, and so is one submitted after that. Callbacks of a
+    library's future that is cancelled this way run on the thread that withdraws it (the
+    one that leaves the block, or the one that watches ``cancelled``); they must not block
+    on what that thread holds or on another library of the pool. A library's slots are free
+    once its worker has exited and nothing is left of what it started; until then they stay
+    charged to the budget, which does not hold up the block (``_Library``).
     """
     slots = helper_slots(helpers)
     most = SPARE_MOST if helpers == SPARE else 0

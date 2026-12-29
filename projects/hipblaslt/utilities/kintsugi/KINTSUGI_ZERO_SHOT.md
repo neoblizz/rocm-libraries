@@ -1944,7 +1944,8 @@ beside the budget, as before. The tools a worker runs and waits for (the assembl
 hold no slot of their own: the worker waits meanwhile, and the build checks take turns (below).
 
 A worker leads a process group of its own, which it reports as it starts; one that cannot (not
-allowed, no process groups on the platform) fails there, before anything of its library has run. A
+allowed, no process groups on the platform) fails as it takes its library, before anything of it has
+run. A
 helper watches its worker: it ends within half a second of it, unless it is stopped or held in
 native code. When a worker has exited, its slots are free once that group is empty. If something is
 still in it after ten seconds (a tool the worker had started, a helper that could not end itself), the
@@ -1953,12 +1954,12 @@ other library or helper is started on them, the build does not wait for them, an
 free when the group is seen empty. They are watched from before the outcome is handed over, so
 nothing the outcome sets off can hold them. The group is the worker's own number, which the build
 knows from its handle of the worker. Nothing in it is signalled, since the number may be another's
-by then. Empty is what the kernel says is empty; or, where /proc lists the build's own processes, a
-group of which no process that has not ended is listed, or whose number a process now has, which
-happens only once the group is empty. A query that is refused confirms nothing. After 1,000 s
-quarantined slots count as lost, whether or not what holds them still runs: they are not given
-out again in this process, and a request they leave no room for fails instead of waiting. A
-cancelled build withdraws the libraries it has not started, so it does not wait for such slots.
+by then. The group is empty when the kernel says that no such group exists. A query that succeeds
+or is refused confirms nothing: a process of the group that someone else stopped or hides, and a
+number that has gone to another group, keep the slots charged. After 1,000 s quarantined slots count
+as lost, whether or not what holds them still runs: they are not given out again in this process,
+and a request they leave no room for fails instead of waiting. A cancelled build withdraws the
+libraries it has not started, so it does not wait for such slots.
 
 The executor's close confirms that a worker has exited. If the close fails, or a worker was spawned
 and never given its library (the executor's own thread could not start), the build ends that worker
@@ -1969,11 +1970,11 @@ library's executor, settles its slots and then hands its outcome to the build: a
 free, or quarantined, before its outcome is handed over, and the end of one library waits neither
 for a thread nor for another library.
 
-A pool whose block ends, and a build that is cancelled, cancel the libraries that have not started
-as `Executor.shutdown(cancel_futures=True)` of the standard library does: what a caller attached to
-a library's future with `add_done_callback` runs while that future is cancelled. Such a callback may
-ask the budget for slots; it must not wait for another library of the same pool, which is cancelled
-after it or beside it.
+A pool whose block ends, and a build that is cancelled, cancel the libraries that have not started,
+one after the other, on the thread that leaves the block or that watches the cancellation, as leaving
+the block always did. What a caller attached to such a library's future with `add_done_callback` runs
+on that thread as the future is cancelled: it must not block on what that thread holds or on another
+library of the pool. A library submitted after that is cancelled as it is submitted.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
