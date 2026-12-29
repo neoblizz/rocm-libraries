@@ -234,7 +234,7 @@ marks) is described in [DESIGN.md](DESIGN.md).
 - A column's footer counts the values an accepted kernel binds. A value only requested is drawn
   but not counted.
 - The selected kernel's moves are listed: legal, refused, normalized, indeterminate or a released
-  companion. Choosing a certified move bends the lit path to the values it reaches and shows its
+  companion. Choosing a legal move bends the lit path to the values it reaches and shows its
   recipe with a copy button. The `Rules` overlay, off by default, lists the rules that name a
   focused field or explain a focused refusal.
 
@@ -264,7 +264,7 @@ python3 -m kintsugi space slice --logic "$logic" --slot 0 --fields DepthU,1LDSBu
   If the generator refuses it, the request is refused with a type message and no rule.
 - A request whose checks were bypassed, whose derivation raised an unexplained exception, or
   whose retyped value the generator accepted or normalized is **indeterminate**.
-- Every pin is kept exactly as typed: an answer never certifies a request other than the one
+- Every pin is kept exactly as typed: an answer never stands for a request other than the one
   asked.
 - A slice has one to three axes and at most 4096 cells. A cell outside its field's registered
   domain is `unprobed`; a slice is `closed` only when every axis covers its domain and every cell
@@ -511,7 +511,7 @@ never runs one; a request that both asks for and rules out a GPU gets a question
   with no input type named) tries the input types in the architecture's logic.
   FP32, FP64, TF32, FP16, BF16, INT8, FP8, BF8, the two mixed 8-bit pairs, FP6, BF6 and FP4 are
   each tried as a one-type request would be. `kintsugi_parse_request` lists the types it will
-  build and why the others are not served; when it serves none, it asks why instead of
+  build and why the others are not supported; when none is supported, it asks why instead of
   recommending a build. Each library goes in its own subdirectory. A stated budget covers the
   whole job: each type gets an even share of what is left when it starts. Without one, each type
   gets the default. With backend `auto`, a type whose pool Origami scored completely without
@@ -530,16 +530,16 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_rank_kernels` | Ranks the pool for sizes with an analytical backend; writes no logic file |
 | `kintsugi_optimize_gemm` | Runs mode `gpu` or `analytical` as a job |
 | `kintsugi_build_library` | Runs mode `library` as a job |
-| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage, MX cases included; `variants` adds the forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient and more) |
+| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, checks that job's coverage, MX cases included; `variants` adds the forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient and more) |
 | `kintsugi_freeze_check` | Recomputes every hash of a zero-shot job's freeze |
-| `kintsugi_challenge_sizes` | Draws the sealed challenge set of a frozen job from its freeze hash |
+| `kintsugi_challenge_sizes` | Draws the evaluation sizes of a frozen job from its freeze hash |
 | `kintsugi_evaluation_methodology` | Shows the evaluation methodology a plan would use (the shipped default with the server's and the given changes) and where each entry comes from; plans nothing |
 | `kintsugi_evaluation_plan` | Publishes the GPU evaluation plan of a frozen job, once, from the default methodology, overrides of it or a replacement, and returns its `plan_sha256` |
-| `kintsugi_record_evaluation` | Stores GPU results as an ingest, checks every ingest against the plan and replays the dispatch on the CPU |
-| `kintsugi_promotion_check` | Says whether a frozen job is eligible for promotion, re-deriving every check (advisory) |
+| `kintsugi_record_evaluation` | Stores GPU results as a result set, checks every result set against the plan and replays the dispatch on the CPU |
+| `kintsugi_promotion_check` | Says whether a frozen job passes the acceptance check, re-deriving every check (advisory) |
 | `kintsugi_job` | Returns a job's state, progress and result |
 
-Each tool's inputs, and what it returns or refuses on a library-free server, are in the
+Each tool's inputs, and what it returns or refuses on a server that reads no existing logic, are in the
 [zero-shot design document](KINTSUGI_ZERO_SHOT.md#82-tools).
 
 A job-starting tool and `kintsugi_job` return a job record: its ID, state, progress and, once the
@@ -554,7 +554,7 @@ completed advisor result are `kintsugi.advisor/1` documents that name their `bac
 The prompts `optimize-gemm` and `build-library` start the two conversations. When the client
 closes stdin, requests in flight get a short grace period, then running jobs are cancelled.
 
-### Scripts for a library-free build
+### Scripts for a build that reads no existing logic
 
 Two scripts run a zero-shot build from a source checkout; the benchmarks package does not
 install them, and each lists its options with `--help`.
@@ -578,19 +578,19 @@ install them, and each lists its options with `--help`.
 
 ### Zero-shot libraries
 
-On a library-free server (`--library-free`) a library build is zero-shot: Kintsugi reads no logic
+On a server that reads no existing logic (`--library-free`) a library build is zero-shot: Kintsugi reads no logic
 tree and no built library, and synthesizes the kernels from TensileLite's generator and Origami.
 The data types are enumerated, not chosen: every entry of TensileLite's typed-GEMM table is probed
 on the target in every layout, each (type, layout) gets a verdict (`served`, `gap`,
-`inconclusive`, `excluded` or `error`), and every served one is built. With `variants`, a build
+`inconclusive`, `excluded` or `error`), and every supported one is built. With `variants`, a build
 also makes the forms it is asked for: what a request can carry on top of a type, such as scaled
-or converted inputs. The build gates itself
+or converted inputs. The build checks itself
 against that matrix, computes a verdict (`checks_passed`, `checks_failed` or `failed`, which the job state
 follows) and freezes what it published. The tools after the build (`kintsugi_freeze_check`,
 `kintsugi_challenge_sizes`, `kintsugi_evaluation_plan`, `kintsugi_record_evaluation` and
 `kintsugi_promotion_check`) verify the freeze, then plan, record and check a GPU evaluation that
 runs outside the server. Each refuses when its precondition fails, and none tests a kernel's
-output: a configuration TensileLite accepts is taken as valid. Always-on settings (`always_on` of
+output: a configuration TensileLite accepts is taken as valid. Required settings (`always_on` of
 `kintsugi_build_library`, or the server's `--always-on JSON`) pin solution parameters on every
 candidate or attach shipped epilogue patterns after selection.
 The builds of one server share a CPU budget (`--cpu-budget`). Every library record and the job
@@ -600,8 +600,8 @@ Three documents hold the details:
 
 | Document | Owns |
 | --- | --- |
-| [KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHOT.md) | Design and reference: how a library is synthesized and what its numbers mean, the coverage verdicts and the gate, what the code, the MCP and the operator each enforce, the [always-on settings](KINTSUGI_ZERO_SHOT.md#61-always-on-settings), each tool's inputs, and the limitations |
-| [KINTSUGI_ZERO_SHOT_RUNBOOK.md](KINTSUGI_ZERO_SHOT_RUNBOOK.md) | The commands, in order: prerequisites, the traced library-free build, the trace review, the evaluation plan, recording the results and the promotion check |
+| [KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHOT.md) | Design and reference: how a library is synthesized and what its numbers mean, the coverage verdicts and the coverage check, what the code, the MCP and the operator each enforce, the [required settings](KINTSUGI_ZERO_SHOT.md#61-required-settings), each tool's inputs, and the limitations |
+| [KINTSUGI_ZERO_SHOT_RUNBOOK.md](KINTSUGI_ZERO_SHOT_RUNBOOK.md) | The commands, in order: prerequisites, the traced build that reads no existing logic, the trace review, the evaluation plan, recording the results and the acceptance check |
 | [KINTSUGI_ZERO_SHOT_HISTORY.md](KINTSUGI_ZERO_SHOT_HISTORY.md) | The earlier runs and what their evaluations measured, review findings and their resolutions, test results, commits and records |
 
 This README owns what those documents link back to: the server's [options](#options), the
@@ -629,7 +629,7 @@ document states it) or `override` (set by an override that gave no source).
 | `library_dirs` | `evaluation/libraries/zero-shot` and `evaluation/libraries/baseline` | inferred | The library directory each side's command names, relative to the job directory. The two sides of a case differ in nothing else |
 | `load_evidence` | a description | inferred | What each side's run records of the library it loads: one launch with `HIPBLASLT_LOG_LEVEL=4`, whose log names the directory, and the digests of that directory |
 | `uid_capture` | a description | documented | Where the launched SolutionUID comes from: the lines `print_kernel_info` adds |
-| `condition_sizes` | `1` | inferred | On at most how many of a library's fresh challenge sizes each run-time condition is timed; fewer when fewer fit, and the plan's condition catalog holds each count. No document says; one is the least that shows which kernel serves a condition and how fast |
+| `condition_sizes` | `1` | inferred | On at most how many of a library's fresh evaluation sizes each run-time condition is timed; fewer when fewer fit, and the plan's condition catalog holds each count. No document says; one is the least that shows which kernel serves a condition and how fast |
 | `aggregation` | `geomean` | documented | Per case the baseline's time over the zero-shot time; across the fresh cases the geometric mean |
 
 The timing command also holds alpha 1, beta 0 and the heuristic's first solution (the product
@@ -742,8 +742,8 @@ hipblaslt-kintsugi mcp --library-free --evaluation-overrides overrides.json
   layers aside, and the plan says so (`not_applied`). The `methodology` and `plan` commands of
   the evaluation CLI take an overrides file or a replacement too (see its help).
 - **Files.** A methodology or overrides file holds one JSON object; `null`, a list or a repeated
-  key is refused. A library-free server reads its two files once its deny rules exist, inside
-  the session audit: a file under a denied root, directly or through a link, stops the server.
+  key is refused. A server that reads no existing logic reads its two files once its deny rules exist, inside
+  the file-read audit of the session: a file under a denied root, directly or through a link, stops the server.
 - **The record.** `plan.json` holds the effective document, its sha256, its source (`built-in
   default`, `built-in default with overrides`, `replacement (call)`, ...), the layers it was
   resolved from, every overridden value with who changed it (`overridden`: path, from, to)
@@ -831,7 +831,7 @@ Repeating `--report` keeps each report and graph apart in one JSON array.
 | `--reads` | `space evidence`, `export` | Attach the fields each kernel's derivation read |
 | `--score-origami`, `--origami DIR`, `--compare BASE:TRIAL[:ROW]` | `space evidence`, `export` | Forecast ordered comparisons of the first file's slots with the native Origami module (default: beside `origami-score`) |
 | `--work-dir DIR`, `--logic-root DIR`, `--bench PATH`, `--wait SECONDS` | `mcp` | Job and output directory (default `kintsugi-mcp`), logic tree, GPU-mode bench and tool wait (default 50) |
-| `--always-on JSON` | `mcp` | Always-on settings of every zero-shot build of the session (needs `--library-free`), such as `{"in_process": {"StreamK": 3}, "post_selection": "shipped"}` |
+| `--always-on JSON` | `mcp` | Required settings of every zero-shot build of the session (needs `--library-free`), such as `{"in_process": {"StreamK": 3}, "post_selection": "shipped"}` |
 | `--library-free` | `mcp` | Never read a logic tree or built library: library builds synthesize kernels zero-shot from TensileLite's generator and Origami, under an audit hook that refuses and records such reads (default: `KINTSUGI_LIBRARY_FREE`) |
 | `--require-masks`, `--no-require-masks` | `mcp` | Refuse to start unless `HIP_`, `ROCR_` and `CUDA_VISIBLE_DEVICES` are all `-1` (default: on with `--library-free`) |
 | `--cpu-budget N` | `mcp` | The most CPUs the zero-shot builds of the server use together, one per library being synthesized (default: `KINTSUGI_CPU_BUDGET`, else every CPU the process may use, within its Slurm allocation and its memory) |
@@ -856,7 +856,7 @@ evidence binds only to the kernels of logic files.
 | `kintsugi.structural-edit/1` | The verdict of `patch`: legality and reasons, companions, changed fields and quantities, and the diff with its checksum |
 | `kintsugi.graph/2` | The [optimization graph](#the-graph-as-json) |
 | `kintsugi.space/1` | Catalog, witnesses, evidence and query answers ([contract](../../tensilelite/tensilelite/Kintsugi/README.md)) |
-| `kintsugi.space-parity/1` | Per stratum and library type: reloads checked, disagreements, shortfalls and the gate |
+| `kintsugi.space-parity/1` | Per stratum and library type: reloads checked, disagreements, shortfalls and whether the check passed |
 | `kintsugi.space-export/1` | The summary `space export` prints: page size, the 20 MB cap and the files on the page |
 | `kintsugi.advisor/1` | An MCP ranking or completed advisor result: context, pool, backend, evidence, choice or coverage, written file and its validation, and assumptions |
 | `kintsugi.structure-edits/1` | One edit per legal candidate of a `kintsugi.structure/1` plan and exact row; the scorer adapter sends it as `optgraph.edits/1` |
@@ -869,16 +869,16 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 
 | Schema | Contents |
 | --- | --- |
-| `kintsugi.type-coverage/3` | Coverage summary by type and layout, the forms counted per class, plus the job gate when requested |
+| `kintsugi.type-coverage/3` | Coverage summary by type and layout, the forms counted per class, plus the job's coverage check when requested |
 | `kintsugi.coverage-cache/2` | Cached matrix or variant rows with their key and digest (`--coverage-cache`) |
 | `kintsugi.mx-coverage/2` | The MX part of a coverage report (`mx`): case counts, failing cases and exclusions by reason; also the cached verdicts of one type's MX cases |
-| `kintsugi.zero-shot/1` | One library's search and size counts, with kernels, certificate and logic path when available |
-| `kintsugi.zero-shot-job/4` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1`, `kintsugi.zero-shot-job/2` and `kintsugi.zero-shot-job/3`; every reader takes the names of an earlier record (`names.py`) |
-| `kintsugi.zero-shot-provenance/1` | What built a job: sources, TensileLite, scorer, toolchain, search constants and always-on settings |
+| `kintsugi.zero-shot/1` | One library's search and size counts, with kernels, selection check and logic path when available |
+| `kintsugi.zero-shot-job/4` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the coverage check still reads `kintsugi.zero-shot-job/1`, `kintsugi.zero-shot-job/2` and `kintsugi.zero-shot-job/3`; every reader takes the names of an earlier record (`names.py`) |
+| `kintsugi.zero-shot-provenance/1` | What built a job: sources, TensileLite, scorer, toolchain, search constants and required settings |
 | `kintsugi.always-on/1` | `shipped_patterns.json`: a survey of the epilogue patterns shipped logic carries per architecture and data types |
-| `kintsugi.library-free-audit/1` | Paths checked by Python's audit hook in a library-free session, including attempts it denied (`library-free-audit.json`) |
+| `kintsugi.library-free-audit/1` | Paths checked by Python's audit hook in a session that reads no existing logic, including attempts it denied (`library-free-audit.json`) |
 | `kintsugi.zero-shot-freeze/1` | `freeze.json`: digests of the published libraries, the job record and each library's record and audit |
-| `kintsugi.challenge-manifest/3` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/2`, the architecture and the freeze's list digest |
+| `kintsugi.challenge-manifest/3` | The evaluation sizes of a frozen job; its seed hashes `kintsugi.challenge/2`, the architecture and the freeze's list digest |
 | `kintsugi.eval-methodology/2` | The steps and settings of an evaluation, each with a source and a status: the shipped default, an overridden copy of it or a replacement |
 | `kintsugi.eval-plan/4` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/2` document that it records with its source and overridden values, with optional acceptance criteria |
 | `kintsugi.acceptance-criteria/1` | The speedups an evaluation must reach (`min_speedup`, `min_geomean_speedup`, `max_slower_fraction`), registered with the plan before anything is measured |
@@ -921,7 +921,7 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_OPERAND_BUDGET_BYTES` | Device memory, in bytes, that the operands of a zero-shot size may use. Required while the scorer reports no device memory |
 | `KINTSUGI_LOGIC_ROOT` | The MCP server's logic tree when `--logic-root` is not given (default: this checkout's) |
 | `KINTSUGI_BENCH` | The MCP server's `hipblaslt-bench` when `--bench` is not given (default: on `PATH`) |
-| `KINTSUGI_LIBRARY_FREE` | Any value but empty or `0` starts the MCP server library-free (`--library-free`) |
+| `KINTSUGI_LIBRARY_FREE` | Any value but empty or `0` makes the MCP server read no existing logic (`--library-free`) |
 | `KINTSUGI_CPU_BUDGET` | The most CPUs zero-shot builds use together (`--cpu-budget`; also caps the worker count of the zero-shot driver CLI) |
 | `KINTSUGI_WORKER_MEMORY_MB` | Memory budgeted per zero-shot worker process when the CPU budget is capped by memory (default 512) |
 | `KINTSUGI_COVERAGE_CACHE` | Directory of the on-disk zero-shot coverage matrix (`--coverage-cache`) |
@@ -929,7 +929,7 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_EVALUATION_ROOT` | Directories (`:`-separated) the MCP evaluation tools may read results and datasets from (`--evaluation-root`) |
 | `KINTSUGI_EVALUATION_METHODOLOGY` | A JSON file with the MCP server's own evaluation methodology, instead of the shipped default (`--evaluation-methodology`) |
 | `KINTSUGI_EVALUATION_OVERRIDES` | A JSON file with the entries the MCP server changes in its evaluation methodology (`--evaluation-overrides`) |
-| `KINTSUGI_DENY_PATHS` | More directories (`:`-separated) a library-free run must never read, such as earlier output trees |
+| `KINTSUGI_DENY_PATHS` | More directories (`:`-separated) a build that reads no existing logic must never read, such as earlier output trees |
 | `KINTSUGI_WORK_DIR` | The MCP server's work directory when `--work-dir` is not given (default: `kintsugi-mcp`) |
 | `KINTSUGI_CACHE_DIR` | Where the advisor caches its logic-file index (default: `XDG_CACHE_HOME`, else `~/.cache`) |
 | `KINTSUGI_CHROMIUM` | A Chromium executable that enables the optional browser tests |
