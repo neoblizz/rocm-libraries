@@ -74,7 +74,8 @@ MAX_DOCUMENT_BYTES = 1 << 20
 INT32_MAX = 2**31 - 1
 WORD = re.compile(r"[A-Za-z0-9_@%+=:,./{}-]+")
 OPTION = re.compile(r"--?[A-Za-z][\w-]*")
-NUMBER = re.compile(r"-[0-9.]+(?:e-?[0-9]+)?")
+# A negative number, as the value of an option: it is no option name (-1, -.5, -1E+2).
+NUMBER = re.compile(r"-(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 ASSIGNMENT = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(.*)")
 
 
@@ -498,8 +499,8 @@ SETTINGS = {
         _value(lambda v: _text(v) or v is True, "true or a description of the capture"),
         placeholders=(),
     ),
-    # How many challenge sizes each run-time condition of a library is timed on, and how a
-    # result reports the request the client issued.
+    # At most how many challenge sizes each run-time condition of a library is timed on, and
+    # how a result reports the request the client issued.
     "condition_sizes": Setting(
         _value(lambda v: _count(v, 1), "a positive integer"), required=False, placeholders=()
     ),
@@ -549,6 +550,13 @@ class Runner:
     limits: dict  # placeholder -> (lowest, highest) count the executable holds
     types: dict  # storage or compute -> TensileLite type -> the executable's names of it
     unset: dict  # variable that must be cleared -> what it changes when set
+    legacy: dict  # an earlier spelling the executable still reads -> the option it means
+    library: str  # the variable of its environment that names the library directory it loads
+
+    def spelled(self, words):
+        """``words`` with each earlier spelling replaced by the option it means, as the
+        executable rewrites its arguments before it reads them."""
+        return [self.legacy.get(word, word) for word in words]
 
     @property
     def arity(self):
@@ -631,6 +639,8 @@ BENCH = Runner(
         "HIPBLASLT_TUNING_FILE": "with it the bench flushes the instruction cache without "
         "its flag"
     },
+    legacy={"--batch": "--batch_count"},  # fix_batch of clients/bench/src/client.cpp
+    library="HIPBLASLT_TENSILE_LIBPATH",  # read by the library's tensile_host.cpp
 )
 RUNNERS = {"hipblaslt-bench": BENCH}
 
@@ -708,6 +718,7 @@ def _inspect(words, capture):
     except EvaluationError as error:
         return [], [str(error)], []
     runner = _runner(executable)
+    arguments = runner.spelled(arguments) if runner else arguments
     # Another executable's help may use another layout: only a known one's arity is read.
     arity = {**capture.arity, **runner.arity} if runner else {}
     options, problems = _options(arguments, arity, strict=runner is not None)
@@ -844,7 +855,9 @@ def check(document, help_text=None):
         if step.per_case:
             runner = _runner(executable)  # of the command a condition's arguments join
         if _runner(executable):
-            found += _meaning(_runner(executable), words, unset, assigned, valid)
+            found += _meaning(
+                _runner(executable), _runner(executable).spelled(words), unset, assigned, valid
+            )
         words, odd = _emitted(words, valid)
         emitted[name], wrong, missing = _inspect(words, capture)
         absent.update(missing)
@@ -867,8 +880,18 @@ def check(document, help_text=None):
         if unknown or "condition" in used:
             problems.append(f"condition {name}: unknown placeholders {sorted(unknown)}")
         arity = {**capture.arity, **runner.arity} if runner else {}
-        options, wrong = _options(words, arity, strict=runner is not None)
-        absent.update(o for o in options if not capture.holds(o, listed=runner is not None))
+        words = runner.spelled(words) if runner else words
+        # Whether the capture lists an option is checked on the commands a plan renders: a
+        # condition no library admits emits nothing.
+        _, wrong = _options(words, arity, strict=runner is not None)
+        carried = {**runner.options, **runner.switches} if runner else {}
+        # The case and the settings are the timing command's: a condition that restated one
+        # would run another experiment than the plan records.
+        wrong += [
+            f"{word} carries {carried[word]} of the timing command: a condition does not state it"
+            for word in words
+            if word in carried
+        ]
         problems += [f"condition {name}: {problem}" for problem in wrong]
     if problems:
         raise EvaluationError("methodology refused: " + "; ".join(problems))
