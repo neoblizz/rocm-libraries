@@ -46,7 +46,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import axes
+from . import axes, names
 from . import stages as stages_module
 
 # 3: every ProblemType key classified; forms per layout and class
@@ -1392,6 +1392,12 @@ def variant_rows(arch, progress=None, workers=1):
 # --- jobs ----------------------------------------------------------------------------------
 
 
+def _job(record):
+    """The job record in ``record``, which is one or the answer of an MCP job that holds one
+    (``result``), under today's names."""
+    return names.current("job", record.get("result", record) if isinstance(record, dict) else None)
+
+
 def load_job(record, job_dir=None):
     """``(libraries, scope, out_dir, notes)`` of a zero-shot job record; JobError if malformed.
 
@@ -1400,7 +1406,7 @@ def load_job(record, job_dir=None):
     against the whole architecture. The job's MX libraries (``mx_libraries``: rows that name
     their ``mx`` case) follow the base ones.
     """
-    job = record.get("result", record) if isinstance(record, dict) else None
+    job = _job(record)
     if not isinstance(job, dict) or job.get("source") != "zero-shot":
         raise JobError("not a zero-shot job record")
     schema = job.get("schema")
@@ -1448,7 +1454,7 @@ def load_job(record, job_dir=None):
 
 def job_forms(record):
     """The ``form_selection`` a job record's scope names, or None."""
-    job = record.get("result", record) if isinstance(record, dict) else None
+    job = _job(record)
     scope = job.get("scope") if isinstance(job, dict) else None
     return form_selection(scope.get("variants")) if isinstance(scope, dict) else None
 
@@ -1457,7 +1463,7 @@ def job_mx_cases(record):
     """The MX restriction a job record's scope names (``mx.scope_cases``), or None; JobError
     if it is not two lists of case ids, or not the one its effective request records."""
     absent = object()  # a key that is there and null is not a key that is not there
-    job = record.get("result", record) if isinstance(record, dict) else None
+    job = _job(record)
     scope = job.get("scope") if isinstance(job, dict) else None
     found = scope.get("mx_cases", absent) if isinstance(scope, dict) else absent
     stated = isinstance(job, dict) and "effective_request" in job
@@ -2042,7 +2048,7 @@ def main(argv=None):
         if args.job:
             with open(args.job) as handle:
                 record = json.load(handle)
-            job = record.get("result", record) if isinstance(record, dict) else {}
+            job = _job(record)
             if not isinstance(job, dict) or job.get("arch") != args.arch:
                 raise JobError(
                     f"--job is for {job.get('arch') if isinstance(job, dict) else None}, not {args.arch}"

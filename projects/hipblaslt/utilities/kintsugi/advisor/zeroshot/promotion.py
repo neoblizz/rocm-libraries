@@ -29,7 +29,7 @@ from ...schema import decode
 from . import attest, driver
 from . import evaluation as evaluation_module
 from . import freeze as freeze_module
-from . import records
+from . import names, records
 
 SCHEMA = "kintsugi.promotion-check/2"
 AFTER_FREEZE = (
@@ -187,6 +187,7 @@ def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
         frozen.get("detail") or frozen["status"],
     )
     job = _read(root / freeze_module.JOB) if frozen["status"] == "verified" else None
+    job = names.current("job", job)
     if job is None:
         gates.update({name: _gate("unavailable", "no verified freeze") for name in AFTER_FREEZE})
     else:
