@@ -249,7 +249,9 @@ FLAKY = dict.fromkeys(["batches", "claims", "offers", "outcome", "tasks"], "flak
 
 
 @pytest.mark.parametrize(
-    "stale, lease_s", [({}, 3600.0), (FLAKY, LEASE_S)], ids=["listed", "flaky-listings"]
+    "stale, lease_s",
+    [({}, 3600.0), (FLAKY, LEASE_S), ({"offers": "always"}, LEASE_S)],
+    ids=["listed", "flaky-listings", "no-listing-of-offers"],
 )
 def test_a_library_process_that_dies_once_is_started_again_and_nothing_else_is(
     tmp_path, run, notes, plain, stale, lease_s
@@ -257,7 +259,9 @@ def test_a_library_process_that_dies_once_is_started_again_and_nothing_else_is(
     """``listed``: no lease runs out while the test waits (an hour), so only the host of the
     dead process can have said that it died, and a build that waited for a lease would not
     end in time. ``flaky-listings``: in every process every other listing of a shard
-    directory is empty, as a stale one is: listings only find work sooner."""
+    directory is empty, as a stale one is: listings only find work sooner.
+    ``no-listing-of-offers``: no process ever sees a name in the directory of the offers,
+    so the second attempt is found by opening the offer by its name, or not at all."""
     steer = {"notes": str(notes), "die_first": ["a TN"], "host": {"stale": stale}}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
