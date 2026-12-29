@@ -441,6 +441,9 @@ def test_a_job_is_merged_only_from_whole_shares_of_its_own_plan(tmp_path, stub, 
         f"attempt {nonce}" in " ".join(told) for nonce in before
     )
     assert any("share 2: 'a-copy-by-hand' is no attempt of a share" in note for note in notes)
+    # A progress note starts with what it is about, not with the name of the kind of build.
+    assert all(note.startswith("share 2: ") for note in told)
+    assert not any(note.startswith("zero-shot") for note in notes)
     assert "a-copy-by-hand" not in json.dumps(result["shards"])
     assert "file-read audit: share 2 states no session audit" in result["verdict"]["reasons"]
     assert not any("share 1" in reason for reason in result["verdict"]["reasons"])
@@ -1003,6 +1006,9 @@ def test_a_share_shares_no_cache_and_writes_no_outcome_a_merge_could_not_take(
     driver.build_all(harness.ARCH, job, workers=2, progress=progress, shares=part)
     said = [note for note, _, _ in seen if "do not use the coverage cache" in note]
     assert len(said) == 1 and f"{coverage.CACHE_ENV} is ignored" in said[0]
+    assert said[0].startswith("a share and a merge do not use the coverage cache: ")
+    assert [note for note, _, _ in seen if re.fullmatch(r"share 1/1 builds [1-9]\d* of them", note)]
+    assert not any(note.startswith("zero-shot") for note, _, _ in seen)
     assert {(cache, variable) for _, cache, variable in seen} == {(None, None)}
     assert part.uncached == str(tmp_path / "cache") and not part.building
     assert (coverage._cache_dir(), os.environ[coverage.CACHE_ENV]) == configured
@@ -1349,6 +1355,16 @@ def test_a_share_and_a_merge_probe_within_the_cpu_budget(tmp_path, monkeypatch):
     del asked[:]
     driver.build_all(
         harness.ARCH, tmp_path / "plain", progress=lambda _: None, attestation=lambda: GUARDED
+    )
+    # The forms of a build that made its own budget take that budget's CPUs.
+    assert ("variant_rows", 2) in asked and ("mx_matrix", None) in asked
+    del asked[:]
+    driver.build_all(
+        harness.ARCH,
+        tmp_path / "given",
+        progress=lambda _: None,
+        attestation=lambda: GUARDED,
+        budget=budget.Budget(),
     )
     assert ("variant_rows", 32) in asked and ("mx_matrix", None) in asked  # as it was
 

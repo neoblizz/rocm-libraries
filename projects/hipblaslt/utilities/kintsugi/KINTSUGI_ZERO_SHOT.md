@@ -280,21 +280,27 @@ hand.
   guard with the session's rules; what its guard checked is counted in the session's audit
   (`child_processes`), and a refused read or a dead process fails the enumeration. Rows are placed by
   table and layout position, so the matrix, the variants and their cache records are the same for any
-  count. The default is 1: every probe in the calling process. The count may be a function that returns
-  a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it is
-  called only when probes have to run, so a memoized or cached matrix claims nothing.
+  count. The default of `matrix` is 1: every probe in the calling process; what a build probes with is
+  in §3.11 (Probes). The count may be a function that returns a context manager yielding it
+  (`discovery.held`), which is how a CPU budget lends its slots: it is called only when probes have to
+  run, so a memoized or cached matrix claims nothing.
 - Failures leave nothing behind, whatever the count. A probe turns a read the read guard
   refuses into a verdict, so an enumeration during which the guard refused a read ends in
   `CoverageError` and is neither kept nor cached. A probe process journals each refusal as it happens:
   it reaches the session's audit even if the process dies or is stopped, and the audit lists every
   process that started with whether its report is complete. An error or a cancelled job kills each
   probe process with everything it had started (its process group); the wait for a probe reports
-  every 30 s, which is where a cancelled job stops.
+  every 30 s, which is where a cancelled job stops. One thing can stay behind: if the pool's own
+  close fails while a probe process may still write its journal, the journals are kept in their
+  temporary directory instead of being read and removed, every process's report is marked
+  incomplete, and the session's audit holds a failure that names the directory.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
-  without a job record. Each type's forms still run in a process of their own, and one that dies is
-  still isolated down to the form that killed it; that process is now a probe process like the
-  matrix's (the rules of the session's read guard, journalled refusals, stopped with what it started), and a
-  cancelled job stops the forms at the next report.
+  without a job record. A type's forms run in probe processes of their own, one per layout (a
+  layout of more than 150 probes in several; a type of at most 16 probes, and any type where one
+  process runs at a time, in one), each a probe process like the matrix's (the rules of the
+  session's read guard, journalled refusals, stopped with what it started). If one of a type's
+  processes dies, the type's forms run again in one process, which is still isolated down to the
+  form that killed it. A cancelled job stops the forms at the next report.
 
 **Every other ProblemType key** (`axes.py`). The typed-GEMM table fixes only the types. Each of the 68
 keys of TensileLite's `Problem._defaultProblemType`, and each of the 5 further config keys `ProblemType`
@@ -359,10 +365,15 @@ The label grammar accepts any enumerated key, so any combination can be named, p
   the rule) or `unresolved` (no kernel assembled in the probe's search and nothing refused the
   form; the first reason is kept). Where one of a form's alternative parameter sets assembled, the
   row records it per layout (`pins`).
-- `variants(arch, rows, workers)` lists the forms in the calling process and probes each type in a
-  process of its own, under a read guard, so a registered owner's forms are probed in every
-  mode. A form whose probe kills TensileLite's generator is isolated and `unresolved` alone. The
-  rows are cached like the matrix, keyed also by the registered owners.
+- `variants(arch, rows, workers)` lists the forms in the calling process and probes them in
+  processes of their own, `workers` at a time, under a read guard, so a registered owner's
+  forms are probed in every mode. A type is probed in pieces, one process each: one layout, or an
+  even part of a layout of more than 150 probes; a type of at most 16 probes whole, and with one
+  worker every type whole. Every type's next piece starts before any type's one after, so the
+  enumeration does not wait for the type with the most to probe. If a piece's process dies, the
+  type is probed again whole, where a form whose probe kills TensileLite's generator is isolated
+  and `unresolved` alone. The rows are those of one process per type for any count. They are
+  cached like the matrix, keyed also by the registered owners.
 
 **MX block scaling and 4-/6-bit inputs** (`mx.py`).
 
@@ -2490,6 +2501,18 @@ module lists what a caller would have to supply for that.
 - **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
   a time per 24 CPUs of the budget. A check waits for its turn as long as it takes and none is skipped;
   the slot of a worker that died is free at once (a byte-range lock the kernel releases).
+- **Probes.** The types, the forms and the MX cases are probed before any library starts, outside
+  the budget's slots unless their count is a function that claims them (§3.1). A stated count is the
+  most of them at once, as it is: `--workers N` on the driver CLI for all three,
+  `build_all(workers=N)` for the forms and the MX cases, `discovery_workers=N` for the types and,
+  above 1, the forms, before `workers`. Without a count the types are probed in the calling process
+  and the MX cases as `mx.matrix` chooses (`KINTSUGI_MX_WORKERS`, else a third of the machine's
+  CPUs). The forms take the CPUs of the budget when the build made that budget itself (the driver
+  CLI, a direct call), not a third of the machine's, of which an allocation can be a small part. A
+  build on a budget it was given (a server's) keeps the third: the CPUs of that budget are other
+  builds' too. A share and a merge (§3.12) probe with no count above the CPUs of their budget,
+  stated or not. What a job builds is the same for any count; the `workers` and `cpu_budget` it
+  records follow a stated count.
 - **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound).
   `workers` is the libraries that run at once when each holds one slot; with an exact helper count
   fewer do (four libraries on four slots with one helper each run two at a time), which the build's
@@ -2618,15 +2641,17 @@ driver --arch ARCH --out JOB --merge-shares N   # once, anywhere the shares can 
 In Python a share is `part = shares.Share(JOB, K, N)`, `part.reserve()`,
 `build_all(ARCH, JOB, shares=part)`, `part.finish()`; the merge is
 `build_all(ARCH, JOB, shares=shares.Merge(JOB, N))`. Only the command runs the session under a
-guard and gives `finish` its audit: a share built without one is merged, and the job's verdict then
-says that this share states no file-read audit of the session, so the checks of such a job never pass. A share or a
-merge is run in a process of its own, as the command is.
+guard and gives `finish` its audit: a share built without one is merged, and the checks of such a
+job never pass: its verdict says that this share states no file-read audit of the session, or,
+where no logic file is left in the job, that none was written (a verdict `failed`, given before
+the sessions are looked at). A share or a merge is run in a process of its own, as the command is.
 
 **A share** is an ordinary build on one host. It runs discovery and plans the whole job, as any
 build does: every library of the first pass (the base types, the forms planned before synthesis,
 the MX cases) in start order, longest first. The libraries are dealt like cards, library i of that
-order to share `i mod N + 1`, so every share holds long and short ones, and the share builds its
-own with the ordinary pool, workers, helpers and guards. It writes into a directory of its own,
+order (counted from 0) to share `i mod N + 1`, which spreads the long ones over the shares (with
+fewer libraries than shares a share holds none and still writes its outcome), and the share builds
+its own with the ordinary pool, workers, helpers and guards. It writes into a directory of its own,
 `JOB.shares/K-of-N/<attempt>/` (16 hex digits), made by one exclusive `mkdir` below real
 directories (never through a link), and nothing beside it. Its libraries are staged under
 `tree/<the job's own name>/`: the generator's logic check reads the names of the directories above
@@ -2698,8 +2723,12 @@ order of their names, that passes all of this, read and hashed before anything i
   setting out is refused;
 - every audit, parsed from the bytes that were hashed (no key twice), is the document a guard
   writes, of a guard that allowed the share's tree and denied the job and every root the plan
-  denies; and what a record says of its audit and of its helpers' audits (the process, the paths
-  opened, the reads refused, whether the library read no existing logic) is what those documents hold;
+  denies; and what a record says of its audit and of its helpers' audits is held to those
+  documents: the process of each, how many paths it opened and how many reads it was refused, and
+  what each helper sent of its own audit. Whether the library read no existing logic, the record
+  may deny where every document is clean (its helper pool knows what they do not show: a helper
+  that was not given all that was installed); it may not affirm it where a document holds a
+  refused read or a helper did not end well;
 - what the build reads of a record once the job is made (its rows, the coverage check, the freeze) has the
   kind it is read as, an object or a list of objects, and the job's row of it (`driver._summary`)
   is made here once;
@@ -2732,7 +2761,9 @@ problem-type coverage check, the job record, the freeze and its verification.
   why an attempt was passed over is told while the job is merged. Nothing of `JOB.shares` is
   inside JOB, so the freeze is unchanged, and the audits in JOB name the job's own paths.
 - **The verdict** counts the session of every share beside the merge's own: a share without a
-  file-read audit of the session, or one whose audit holds a refused read, is a reason. That a registered dataset was withheld from the build
+  file-read audit of the session, or one whose audit holds a refused read, is a reason in every
+  verdict that reaches the sessions (a job in which no logic file is left is `failed` before them,
+  as on one host). That a registered dataset was withheld from the build
   (`attest.denied_to_synthesis`) is not proven for a merged job: the guards of the shares' sessions
   are not in it.
 - **The fingerprint** (`shares.fingerprint`) states what a record depends on besides its task: the
@@ -2781,11 +2812,7 @@ problem-type coverage check, the job record, the freeze and its verification.
 in parallel and the merge once more. Rows a long-lived Python process already holds in memory
 (probed, or read from a cache earlier) are used by a share or a merge run in that process, as by
 any build of it: the command is a process of its own. Every host must resolve JOB to the same path:
-records name the job by it. The late form libraries are built by the merge alone. The merge hands
-the built libraries to the planning of the late forms in plan order; a build on one host hands
-them in the order they finished, so where two built libraries could both admit a form, which
-one serves it there can depend on which finished first (`driver.build_all`: the records are
-collected with `as_completed` and passed to `coverage.accepted_headers` as they are). A merge
+records name the job by it. The late form libraries are built by the merge alone. A merge
 whose command did not end with its verdict line (it failed, or was stopped) may leave JOB behind:
 part of a job, or a job that is frozen and verifies but whose command wrote the file-read audit of its session
 after that. In either case remove JOB and merge again; the shares are not changed by a merge. A
@@ -3239,6 +3266,23 @@ read in two passes:
 A type is one whole word in both passes and as a field: `f32_c` is the complex type, and
 `f8_fnuz_r` and `fp8` differ. An 8-bit float named without an encoding takes the encoding the
 target computes (`coverage.fp8_encodings`).
+
+A description may also name a problem type by its label, as a job writes it
+(`f8xb8->f16/f32`), with or without blanks around the arrow, which may also be the one
+character `→` (U+2192). A label of the typed-GEMM table
+states all four types with the 8-bit encodings it names, selects the libraries of that type
+and of no other type through a form, and the words it joins are not read as types of their
+own. Any other word that touches an arrow gets a question, as do two labels and a type the
+rest of the text gives another value; a bare `fp8` beside a label is the label's encoding of
+it, and TF32 math restates the label that computes in TF32 but is no output type. An arrow
+between blanks that joins no label is left to the sentence. A pair may have blanks around its
+`x` (`f8 x b8->f16/f32`); anything else that a sign (`x`, `×`, `*`, `-`, `+`, `&`, `/`) joins
+to the input of a label gets a question, never the row of that input alone, and so does a
+type that a comma, `and` or `or` lists before it without a role. The words of a
+label are accepted as values of the type fields, and `f32c` and `f64c` read as `f32_c` and
+`f64_c` do there and in a zero-shot sentence. Beside a label, `b8`, `f8n` and `b8n` are read
+as `bf8`, `f8_fnuz` and `bf8_fnuz` are, so one that contradicts the label is asked about; in
+a text without a label they are values of a type field only.
 
 | Effect | Fields |
 |---|---|
