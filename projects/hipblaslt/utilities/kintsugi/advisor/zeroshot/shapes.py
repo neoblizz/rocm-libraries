@@ -362,10 +362,6 @@ def _is_prime(value):
     return all(value % p for p in range(2, math.isqrt(value) + 1))
 
 
-def _least_prime(low):
-    return next(value for value in itertools.count(low) if _is_prime(value))
-
-
 def _prime(high, rng, low=2):
     """A random prime in [low, high]; ValueError if a raised ``low`` leaves none."""
     if low > 2 and not any(map(_is_prime, range(low, high + 1))):
@@ -448,25 +444,21 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None):
         16383, math.isqrt(8 * memory["budget_bytes"] // sum(memory["element_bits"].values()))
     )
 
+    # The primes of a side range over what the memory holds, the common ceiling, as they do
+    # without a floor: a least size of 2 takes no prime from that range. A least size above
+    # 2 does, and the common ceiling may lie below it: the primes of such a side start at
+    # that size and end where the side does beside the least primes of the others.
     sides = ("m", "n", "k")
-    raised = [axis for axis in sides if box[axis][0] > 1]
+    corner = {axis: max(2, box[axis][0]) for axis in sides}
+    corner["batch"] = box["batch"][0]
+    spans = {axis: (2, prime_max) for axis in sides}
+    for axis in sides:
+        if box[axis][0] > 2:
+            spans[axis] = (box[axis][0], _upper(domain, corner, axis, 16383))
 
     def primes(shape):
-        if not raised:
-            for axis in sides:
-                shape[axis] = _prime(prime_max, rng)
-            return
-        # Beside a least size a floor raised, the common ceiling may lie below that size,
-        # and ceilings the sides reach one at a time they do not reach together. So the
-        # primes are drawn one after another: each from its least size up to where its side
-        # ends beside the primes drawn before it and the least primes of the sides still
-        # to come (at most 16383 for a raised side, the common ceiling for another). Every
-        # triple then fits whenever the least one does.
-        size = {axis: _least_prime(max(2, box[axis][0])) for axis in sides}
-        size["batch"] = shape["batch"]
-        for axis in sides:
-            high = _upper(domain, size, axis, 16383 if axis in raised else prime_max)
-            size[axis] = shape[axis] = _prime(high, rng, max(2, box[axis][0]))
+        for axis, (low, high) in spans.items():
+            shape[axis] = _prime(high, rng, low)
 
     def odd(shape):
         for axis in ("m", "n", "k"):

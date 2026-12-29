@@ -481,61 +481,61 @@ def test_a_domain_with_no_positive_size_draws_no_log_uniform_size():
     }
 
 
-# --- the primes of sides that do not reach their ceilings together ----------------------------
+# --- the primes beside a least size of two ----------------------------------------------------
 
 
-def test_the_primes_beside_a_raised_least_size_are_drawn_to_fit_together():
-    """Two 4-bit operands, both least reads 2, 256 KiB and a product cap of 65,536. The
-    common ceiling of the stratum is 228; M and N alone reach 16,383. Drawn apart, hardly a
-    triple fits the cap; drawn one after another, each within what the others leave, all do."""
+def _primes(domain, excluded, count=32):
+    sample = shapes.boundary_strata(3, count, domain, excluded=excluded)
+    return [shapes.key(s) for s in sample if s["stratum"] == "prime"]
+
+
+def test_a_least_size_of_two_leaves_the_primes_their_common_ceiling():
+    """Two 4-bit operands, both least reads 2, 256 KiB and a product cap of 65,536. A least
+    size of 2 takes no prime from a side, so the three sides range over what the memory
+    holds (228) as they do without the floor, and the stratum is the one of the domain
+    without it. Ranges past that ceiling (16,383 beside the least sizes) would fit the cap
+    in too few proposals."""
     types = _types("F4", "F4")
+    plain = shapes.capped(_domain(types=types, budget=256 << 10), max_mnk=65536)
     floored = _domain(_floor(BOTH, types=types), types=types, budget=256 << 10)
     domain = shapes.capped(floored, max_mnk=65536)
     assert [domain["box"][axis][0] for axis in shapes.AXES] == [2, 2, 1, 1]
+    corner = {"m": 2, "n": 2, "k": 2, "batch": 1}
+    assert shapes._upper(domain, corner, "m", 16383) == 16383
     fitting = [k for k in range(2, 229) if shapes._is_prime(k)]
     assert len(fitting) == 49 and all(
-        shapes.outside_reason({"m": 2, "n": 2, "k": k, "batch": 1}, domain) is None for k in fitting
+        shapes.outside_reason(dict(corner, k=k), domain) is None for k in fitting
     )
+    before, after = {}, {}
+    old, new = _primes(plain, before), _primes(domain, after)
+    assert "prime" not in after and "prime" not in before
+    assert new == old and len(new) > 16
+    assert all(shapes._is_prime(value) and value <= 228 for size in new for value in size[:3])
+    assert all(shapes.outside_reason(dict(zip(shapes.AXES, size)), domain) is None for size in new)
+    # Where the stratum of the domain without the floor runs out of proposals, or cannot
+    # hold its least size, so does this one, by the same name and for the same reason.
+    for cap in (8, 7):
+        before, after = {}, {}
+        assert _primes(shapes.capped(floored, max_mnk=cap), after) == []
+        assert (
+            _primes(shapes.capped(_domain(types=types, budget=256 << 10), max_mnk=cap), before)
+            == []
+        )
+        assert after["prime"] == before["prime"]
+    assert before["prime"] == "exceeds the max_mnk cap"
+
+
+def test_a_least_size_above_two_draws_its_primes_past_the_common_ceiling():
+    """A least N of 32 beside a least M of 2, 20,480 bytes: the common ceiling is 61. M and K
+    keep it; the primes of N start at 37 and run past it, to where N ends beside M and K of 2."""
+    domain = _domain(_floor({A: 2, B: 32}), budget=20480)
+    assert [domain["box"][axis][0] for axis in shapes.AXES] == [2, 32, 1, 1]
     excluded = {}
-    sample = shapes.boundary_strata(3, 32, domain, excluded=excluded)
-    primes = [s for s in sample if s["stratum"] == "prime"]
-    assert "prime" not in excluded and len(primes) > 24
-    assert all(shapes._is_prime(s[axis]) for s in primes for axis in "mnk")
-    assert all(shapes.outside_reason(s, domain) is None for s in primes)
-    assert all(s["m"] * s["n"] * s["k"] <= 65536 for s in primes)
-    # M is drawn first, up to what it reaches beside the least primes of N and K; K keeps
-    # the common ceiling.
-    assert max(s["m"] for s in primes) > 228 >= max(s["k"] for s in primes)
-    # Where one triple fits, it is the stratum.
-    only = shapes.capped(floored, max_mnk=8)
-    sample = shapes.boundary_strata(3, 32, only, excluded=excluded)
-    assert [shapes.key(s) for s in sample if s["stratum"] == "prime"] == [(2, 2, 2, 1)]
-    # Where the least primes do not fit together, no triple does, and the stratum says so.
-    none = shapes.capped(floored, max_mnk=7)
-    excluded = {}
-    sample = shapes.boundary_strata(3, 32, none, excluded=excluded)
-    assert not [s for s in sample if s["stratum"] == "prime"]
-    assert excluded["prime"] == "exceeds the max_mnk cap"
-
-
-def test_every_prime_proposal_beside_a_raised_least_size_fits(monkeypatch):
-    """The draws that reach the stratum are the first it proposed: none is thrown away."""
-    types = _types("F4", "F4")
-    floored = _domain(_floor(BOTH, types=types), types=types, budget=256 << 10)
-    domain = shapes.capped(floored, max_mnk=65536)
-    proposed, real = [], shapes.outside_reason
-
-    def judged(shape, found):
-        if shape.get("stratum") == "prime":
-            proposed.append((shapes.key(shape), real(shape, found)))
-        return real(shape, found)
-
-    with monkeypatch.context() as patch:
-        patch.setattr(shapes, "outside_reason", judged)
-        sample = shapes.boundary_strata(3, 32, domain, excluded={})
-    assert len(proposed) == 32 and not any(reason for _, reason in proposed)
-    drawn = [shapes.key(s) for s in sample if s["stratum"] == "prime"]
-    assert drawn == list(dict.fromkeys(size for size, _ in proposed))
+    primes = _primes(domain, excluded)
+    assert "prime" not in excluded and len(primes) > 16
+    assert all(shapes._is_prime(value) for size in primes for value in size[:3])
+    assert max(max(m, k) for m, n, k, _ in primes) <= 61
+    assert min(n for _, n, _, _ in primes) >= 37 and max(n for _, n, _, _ in primes) > 61
 
 
 # --- a failed floor in the challenge ----------------------------------------------------------
