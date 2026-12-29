@@ -418,7 +418,7 @@ def test_an_error_of_a_read_is_raised_at_its_turn_and_ends_the_reading(tmp_path,
     assert serial[:2] == (["0.yaml", "1.yaml", "2.yaml", "3.yaml"], ["0.yaml", "1.yaml", "2.yaml"])
     # With check processes: the same reads, the same items judged before the same error.
     assert run(2) == serial and run(6) == serial
-    assert made == [True] * 6
+    assert made == [False] * 3 + [True] * 6
 
 
 @pooled
@@ -591,7 +591,7 @@ def test_a_parse_made_under_another_limit_on_digits_is_not_taken(tmp_path, made)
         assert "640" in serial and run(2) == serial
     finally:
         sys.set_int_max_str_digits(limit)
-    assert made == [True, True, False]
+    assert made == [True, True, False, False]  # by check processes; then here, twice
 
 
 @pooled
@@ -755,7 +755,7 @@ def test_a_clean_loop_opens_every_file_once_with_or_without_check_processes(tmp_
         if workers:
             assert active.children and all(c["complete"] for c in active.children.values())
     assert opened[0] == opened[1] and set(opened[0].values()) == {1}
-    assert made == [True] * 6
+    assert made == [False] * 6 + [True] * 6
 
 
 @pooled
@@ -1293,7 +1293,7 @@ def test_the_solutions_of_an_mx_library_are_judged_the_same(tmp_path, monkeypatc
     # The readable files with plain solutions were parsed by a check process. The one that
     # is no YAML is parsed again here, for its words; the set is this process's own; the
     # files that could not be read to their end were handed to no process.
-    assert made == [True, True, False, True, True, False, True, False, False] * 2
+    assert made == [False] * 9 + [True, True, False, True, True, False, True, False, False] * 2
 
 
 class _Handle:
@@ -1424,14 +1424,12 @@ def test_the_mx_gate_without_check_processes_reads_as_it_always_did(tmp_path, mo
     # process; rows that cannot be counted): no file is read ahead of its library's turn
     # or further than the parser asks, and the gate is the plain one.
     monkeypatch.setattr(mx, "_solutions_read", lambda *_: pytest.fail("a file was read ahead"))
+    section = mx.section(ARCH, found, libraries, None, root)
     with _no_pool(monkeypatch):
         with _stating(1):
             assert coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found) == plain
         with _stating(4):
-            rows = iter(libraries)
-            assert mx.section(ARCH, found, rows, None, root) == mx.section(
-                ARCH, found, libraries, None, root
-            )
+            assert mx.section(ARCH, found, iter(libraries), None, root) == section
             monkeypatch.setattr(coverage, "POOLED_PYTHON", (99, 0))
             assert coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found) == plain
 
