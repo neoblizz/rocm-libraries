@@ -325,6 +325,9 @@ def test_what_a_dead_host_was_building_is_built_again_by_another(
         assert not published & {p.stat().st_ino for p in tree.rglob("*") if p.is_file()}
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
+    # The host that said no last word is in the sealed record as lost.
+    listed = {host["host"]: host for host in sealed["shards"]["hosts"]}
+    assert (listed[token]["state"], listed[token]["published"]) == ("lost", built)
 
 
 @pytest.mark.parametrize("every", [False, True], ids=["the-host", "every-process"])
@@ -544,6 +547,10 @@ def test_a_killed_coordinator_resumes_and_starts_no_finished_library_again(
     assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
+    # The killed coordinator's own host said no last word: the sealed record lists it as lost.
+    listed = {host["host"]: host for host in result["shards"]["hosts"]}
+    gone = listed[_hosts(job)[dead.pid]]
+    assert (gone["state"], gone["published"]) == ("lost", built)
 
 
 REQUESTS = {
