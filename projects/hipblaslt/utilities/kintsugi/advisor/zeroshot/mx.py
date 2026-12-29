@@ -1909,31 +1909,35 @@ def matrix(arch, only=None, progress=None, workers=None):
             max_workers=min(workers, len(missing)), mp_context=context
         ) as pool:
             jobs = {label: pool.submit(_pooled, arch, label, cache_dir, rules) for label in missing}
-            # A failure is raised once the audit of every process that answered is counted:
-            # the first refused probe, else the first error. No label after it is kept.
-            refused, failed = [], []
-            for done, (label, job) in enumerate(jobs.items(), 1):
-                try:
+            counted = set()  # the labels whose process's audit is counted in ``active``
+
+            def count_audit(label, audit):
+                if audit:
+                    active.violations.extend(audit["violations"])
+                    for path, count in audit["accessed"].items():
+                        active.accessed[path] = active.accessed.get(path, 0) + count
+                counted.add(label)
+
+            try:
+                for done, (label, job) in enumerate(jobs.items(), 1):
                     found, audit = job.result()
-                    if audit:
-                        active.violations.extend(audit["violations"])
-                        for path, count in audit["accessed"].items():
-                            active.accessed[path] = active.accessed.get(path, 0) + count
+                    count_audit(label, audit)
                     if found is None:
-                        refused.append(
-                            coverage.CoverageError(
-                                f"the MX probe of {label} read a path the library-free guard "
-                                f"denies: {audit['violations'][-1]['path']}"
-                            )
+                        raise coverage.CoverageError(
+                            f"the MX probe of {label} read a path the library-free guard "
+                            f"denies: {audit['violations'][-1]['path']}"
                         )
-                    elif not (refused or failed):
-                        memo[label] = found
-                        if progress:
-                            progress(f"MX cases of {label} on {arch} ({done}/{len(missing)})")
-                except BaseException as error:  # noqa: BLE001 - raised after the loop
-                    failed.append(error)
-            if refused or failed:
-                raise (refused or failed)[0]
+                    memo[label] = found
+                    if progress:
+                        progress(f"MX cases of {label} on {arch} ({done}/{len(missing)})")
+            except BaseException:
+                # The pool waits for its other processes when the block is left. What each
+                # one that answers checked is counted first: its rows are not used, but its
+                # audit is the session's all the same.
+                for label, job in jobs.items():
+                    if label not in counted and not job.cancelled() and job.exception() is None:
+                        count_audit(label, job.result()[1])
+                raise
     else:
         for label in missing:
             if progress:
