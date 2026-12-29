@@ -370,6 +370,8 @@ def test_a_floor_without_its_asked_type_is_no_verified_floor(monkeypatch, tmp_pa
     assert driver.UNASKED_FLOOR.startswith("size domain: ")
     # A library without a floor has none to ask of anything.
     record["certificate"]["domain"] = _domain()
+    record["sizes"].update(_domain())
+    del record["sizes"][shapes.FLOOR]
     assert "floor_failures" not in driver._summary(record)
 
 
@@ -444,3 +446,36 @@ def test_a_floor_without_a_certificates_verdict_is_no_verified_floor(monkeypatch
     assert driver.UNVOUCHED_FLOOR.startswith("size domain: ")
     # Without a floor there is nothing to vouch for, with a certificate or without one.
     assert driver.floor_failures({"type": pair[0], "layout": pair[1], "outcome": "failed"}) == []
+
+
+def test_a_certificate_vouches_only_for_the_floor_the_sizes_were_sampled_with(
+    monkeypatch, tmp_path
+):
+    """The evaluation reads the floor of the sampled sizes, the row the certificate's. A
+    passing certificate says nothing of a sampled floor that is not its own, by its JSON,
+    or that does not name the type it was asked of: every reader says so."""
+    record, found = _complete(monkeypatch, tmp_path)
+    pair = (record["type"], record["layout"])
+    sampled, certified = record["sizes"][shapes.FLOOR], record["certificate"]["domain"]
+    assert sampled == certified[shapes.FLOOR] and sampled is not certified[shapes.FLOOR]
+    assert driver.floor_failures(record) == []
+    # The asked type gone from the sampled floor alone.
+    asked = sampled["evidence"].pop("asked_type")
+    reasons = [driver.UNLIKE_FLOORS, driver.UNASKED_FLOOR]
+    assert _readings(record, tmp_path) == _unverified(pair, found, reasons)
+    sampled["evidence"]["asked_type"] = asked
+    assert driver.floor_failures(record) == []
+    # A 1 where the certificate's floor has ``true``: equal to ``==``, another floor to the
+    # predicates, which read ``true`` only.
+    sampled["kernels"][0]["BufferLoad"] = 1
+    assert sampled == certified[shapes.FLOOR]
+    assert _readings(record, tmp_path) == _unverified(pair, found, [driver.UNLIKE_FLOORS])
+    sampled["kernels"][0]["BufferLoad"] = True
+    # A floor in one of the two only.
+    for holder in (record["sizes"], certified):
+        kept = holder.pop(shapes.FLOOR)
+        assert _readings(record, tmp_path) == _unverified(pair, found, [driver.UNLIKE_FLOORS])
+        holder[shapes.FLOOR] = kept
+    assert _readings(record, tmp_path)["row"] == [] and driver.UNLIKE_FLOORS.startswith(
+        "size domain: "
+    )

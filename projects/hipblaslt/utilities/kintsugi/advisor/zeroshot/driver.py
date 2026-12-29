@@ -35,7 +35,8 @@ from . import stages as stages_module
 SCHEMA = "kintsugi.zero-shot-job/3"
 VERDICT_STATES = {"complete": "succeeded", "incomplete": "incomplete", "failed": "failed"}
 # Why a recorded floor is not verified although its certificate lists no failure of it: it
-# does not say which problem type it was asked of; no certificate verdict is recorded with it.
+# does not say which problem type it was asked of; no certificate verdict is recorded with
+# it; the sizes were sampled with another floor than the certificate's.
 UNASKED_FLOOR = (
     "size domain: the floor does not record the problem type it was asked of "
     "(evidence.asked_type): what it leaves out is not verified for the published type"
@@ -44,7 +45,11 @@ UNVOUCHED_FLOOR = (
     "size domain: no certificate with a verdict is recorded with the floor: nothing vouches "
     "for the sizes it leaves out"
 )
-UNVOUCHED = (UNASKED_FLOOR, UNVOUCHED_FLOOR)
+UNLIKE_FLOORS = (
+    "size domain: the floor the sizes were sampled with is not the floor of the certificate's "
+    "domain: the certificate does not vouch for what the samples left out"
+)
+UNVOUCHED = (UNASKED_FLOOR, UNVOUCHED_FLOOR, UNLIKE_FLOORS)
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
 
 
@@ -252,11 +257,14 @@ def floor_failures(record):
 
     The one verdict of every reader of a recorded floor: the job's row (``_summary``) and
     through it the gate and ``coverage.no_kernel``, the challenge, and the evaluation's
-    disclosure. A floor is verified only when its certificate is there with its verdict and
-    lists no failure of the floor (a kernel derived below it, a published type that answers
-    otherwise), and the floor names the problem type it was asked of
+    disclosure. A floor is recorded twice, with the sizes a search sampled and in its
+    certificate's domain. It is verified only when the certificate is there with its verdict
+    and lists no failure of the floor (a kernel derived below it, a published type that
+    answers otherwise), the two recorded floors are one by their JSON (the predicates read
+    ``true``, which ``==`` takes a 1 for), and each names the problem type it was asked of
     (``evidence.asked_type``). Anything else is a reason here: an empty list of failures
-    is no verdict without a certificate that gave one.
+    is no verdict without a certificate that gave one, and a certificate vouches only for
+    the floor it holds.
     """
     certificate = record.get("certificate") or {}
     reasons = certificate.get("reasons") or []
@@ -269,9 +277,14 @@ def floor_failures(record):
         return failures
     if type(certificate.get("passes")) is not bool:
         failures.append(UNVOUCHED_FLOOR)
+    twice = isinstance(record.get("sizes"), dict) and isinstance(certificate.get("domain"), dict)
+    if twice and json.dumps(sampled, sort_keys=True) != json.dumps(certified, sort_keys=True):
+        failures.append(UNLIKE_FLOORS)
     # A floor is held to the problem type the library is published with by the type it was
     # asked of: one that does not record that type cannot be.
-    if certified and not (certified.get("evidence") or {}).get("asked_type"):
+    if not all(
+        (floor.get("evidence") or {}).get("asked_type") for floor in (sampled, certified) if floor
+    ):
         failures.append(UNASKED_FLOOR)
     return failures
 

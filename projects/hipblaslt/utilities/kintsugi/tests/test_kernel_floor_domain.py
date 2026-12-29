@@ -762,3 +762,27 @@ def test_a_floor_whose_certificate_gives_no_verdict_is_disclosed_as_unverified(t
             "rows": 1,
             "floors": [{"type": LABEL, "layout": "NT", "reasons": [driver.UNVOUCHED_FLOOR]}],
         }
+
+
+def test_a_sampled_floor_that_is_not_the_certificates_is_disclosed_as_unverified(tmp_path):
+    """The asked type is gone from the floor of NT's sampled sizes; its certificate passes
+    and holds the typed floor. The disclosure judges rows by the sampled floor, which that
+    certificate does not vouch for."""
+
+    def untyped(layout, record):
+        if layout == "NT":
+            del record["sizes"][shapes.FLOOR]["evidence"]["asked_type"]
+
+    found = _disclosed(tmp_path, [], edit=untyped)
+    assert found["reasons"]["unverified: no kernel: BufferStoreOffsetLimitCheck"] == 1
+    assert found["reasons"]["no kernel: BufferStoreOffsetLimitCheck"] == 1  # TN holds
+    assert found["unverified"] == {
+        "rows": 1,
+        "floors": [
+            {
+                "type": LABEL,
+                "layout": "NT",
+                "reasons": [driver.UNLIKE_FLOORS, driver.UNASKED_FLOOR],
+            }
+        ],
+    }
