@@ -251,7 +251,7 @@ def test_the_reference_devices_are_the_data_file():
 def test_every_origami_architecture_is_classified(arch, monkeypatch):
     monkeypatch.delenv(scoring.DEVICE_ENV, raising=False)
     probe = scoring.probe_native(arch=arch)
-    reported = probe["runtime_profile"]
+    reported = probe["device_profile"]
     if recorded(arch) is None:
         assert not probe["available"]
         assert arch in probe["detail"] and "no device record" in probe["detail"]
@@ -259,7 +259,7 @@ def test_every_origami_architecture_is_classified(arch, monkeypatch):
     else:
         assert probe["available"] and probe["detail"] == ""
         exact = recorded(arch)["kind"] == "properties"
-        assert reported["status"] == ("reported" if exact else "nominal")
+        assert reported["status"] == ("matches_runtime" if exact else "nominal")
         assert reported["hardware"]["N_CU"] > 0 and reported["device"]["arch"] == arch
         assert reported["policy"] == {
             "uniform_summation_order": bool(handle_order(arch)),
@@ -317,9 +317,9 @@ def test_the_probe_says_why_a_profile_is_unavailable(tmp_path, monkeypatch):
     monkeypatch.setenv(scoring.DEVICE_ENV, str(path))
     given = scoring.probe_native(arch=without)
     assert given["available"], given["detail"]
-    assert given["runtime_profile"]["status"] == "reported"
-    assert given["runtime_profile"]["device"]["multiProcessorCount"] == 48
-    assert scoring.DEVICE_ENV in given["runtime_profile"]["source"]
+    assert given["device_profile"]["status"] == "matches_runtime"
+    assert given["device_profile"]["device"]["multiProcessorCount"] == 48
+    assert scoring.DEVICE_ENV in given["device_profile"]["source"]
     # A stated device is never replaced by a reference one.
     other = next(arch for arch in ARCHS if recorded(arch) is not None)
     assert "0 device records of " + other in scoring.probe_native(arch=other)["detail"]
@@ -970,7 +970,7 @@ def test_the_driver_passes_one_profile_to_every_worker(tmp_path, monkeypatch):
         },
     }
     provenance = fakes.complete_provenance()
-    provenance["scorer"]["probe"] = {"runtime_profile": resolved}
+    provenance["scorer"]["probe"] = {"device_profile": resolved}
     monkeypatch.setattr(driver.provenance_module, "collect", lambda arch, **_: provenance)
     result = driver.build_all("gfx1201", tmp_path / "job", progress=lambda _m: None)
     snapshot = {

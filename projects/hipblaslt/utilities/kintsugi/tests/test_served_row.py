@@ -45,12 +45,12 @@ def kernel(layout, instruction):
 
 
 def mi(label, layout):
-    return verdict(label, layout, "served", "", origami_scoreable=True, **kernel(layout, OWN))
+    return verdict(label, layout, "served", "", ranked_by_origami=True, **kernel(layout, OWN))
 
 
 def mac(label, layout):
     why = "no matrix instruction that Origami models for this type; MAC kernels"
-    return verdict(label, layout, "served", why, origami_scoreable=False, **kernel(layout, None))
+    return verdict(label, layout, "served", why, ranked_by_origami=False, **kernel(layout, None))
 
 
 def inherited(nn, layout):
@@ -99,7 +99,7 @@ def outside_nn(label, kind, served):
 def layout_verdicts(verdicts):
     """What a row keeps of each layout."""
     return {
-        layout: {key: v[key] for key in ("status", "reason", "origami_scoreable") if key in v}
+        layout: {key: v[key] for key in ("status", "reason", "ranked_by_origami") if key in v}
         for layout, v in verdicts.items()
     }
 
@@ -119,7 +119,7 @@ def test_a_row_served_outside_nn_has_the_details_of_its_first_served_layout(kind
     assert row["served"] is True and row["layout"] is None
     assert row["layouts"] == layout_verdicts(verdicts)
     # How the type is served: every detail is TN's, none is NN's.
-    assert row.get("origami_scoreable") is first["origami_scoreable"]
+    assert row.get("ranked_by_origami") is first["ranked_by_origami"]
     assert row.get("kernel_family") == first["kernel_family"]
     details = {key: value for key, value in row.items() if key not in SUMMARY}
     assert details == {key: value for key, value in first.items() if key not in SUMMARY}
@@ -224,7 +224,7 @@ def test_discovery_gives_a_row_served_outside_nn_and_the_cache_returns_it(
     coverage.set_cache_dir(tmp_path / "cache")
     first = coverage.matrix(ARCH)
     assert first == [coverage._row(FP16, verdicts)] and probes == list(LAYOUTS)
-    assert first[0].get("origami_scoreable") is True
+    assert first[0].get("ranked_by_origami") is True
     assert first[0].get("kernel_family") == verdicts["TN"]["kernel_family"]
     monkeypatch.setattr(coverage, "_MATRIX", {})
     again = coverage.matrix(ARCH)
@@ -352,7 +352,7 @@ def test_a_row_has_the_matrix_instruction_a_served_layout_uses(case):
     verdicts, source = mixed(FP32, case)
     source, scored = verdicts[source], case != "MAC alone"
     row = coverage._row(FP32, verdicts)
-    assert row.get("origami_scoreable") is scored
+    assert row.get("ranked_by_origami") is scored
     assert row["kernel_family"]["matrix_instruction"] == (OWN if scored else None)
     details = {key: value for key, value in row.items() if key not in SUMMARY}
     assert details == {key: value for key, value in source.items() if key not in SUMMARY}
@@ -410,7 +410,7 @@ AGREEING = {
     ],
     "no flag in the layout verdicts": lambda: [
         fakes.row(BF16),
-        dict(fakes.row(FP32), origami_scoreable=False),
+        dict(fakes.row(FP32), ranked_by_origami=False),
     ],
 }
 
@@ -422,5 +422,5 @@ def test_the_preview_follows_the_row_s_flag_where_the_served_layouts_agree(serve
     types = _parse(server, **EVERY)["data_types"]
     assert types["served"] == [BF16, FP32]
     # As before: the types whose row is not Origami-scoreable.
-    unranked = [r["type"] for r in rows if not r["origami_scoreable"]]
+    unranked = [r["type"] for r in rows if not r["ranked_by_origami"]]
     assert types["not_ranked_by_origami"] == unranked == [FP32]

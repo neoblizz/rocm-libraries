@@ -405,15 +405,15 @@ def _probe_kernel(module, found):
 def probe_native(executable=None, *, arch):
     """Whether the scorer's native module can serve zero-shot synthesis on ``arch``, by calling it.
 
-    Returns ``{"available", "module", "detail", "runtime_profile"}``. ``detail`` says why not,
+    Returns ``{"available", "module", "detail", "device_profile"}``. ``detail`` says why not,
     for this architecture: no scorer, a module that predates device profiles, an architecture
     Origami does not name, no device record, a record Origami cannot build, or no matrix
-    instruction to rank. ``runtime_profile`` is what the module reports about the profile.
+    instruction to rank. ``device_profile`` is what the module reports about the profile.
     """
     unavailable = {
         "available": False,
         "module": None,
-        "runtime_profile": {"status": "unknown", "detail": "no scorer module"},
+        "device_profile": {"status": "unknown", "detail": "no scorer module"},
     }
     try:
         module, path = native_module(executable)
@@ -423,7 +423,7 @@ def probe_native(executable=None, *, arch):
     try:
         found = profile(module, arch)
     except Exception as error:  # noqa: BLE001 - the per-architecture reason
-        return dict(unavailable, module=path, detail=f"{arch}: {error}", runtime_profile=reported)
+        return dict(unavailable, module=path, detail=f"{arch}: {error}", device_profile=reported)
     try:
         probe = _probe_kernel(module, found)
         if probe is None:
@@ -433,13 +433,13 @@ def probe_native(executable=None, *, arch):
             found.native, problem_type, kernel, {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
         )
     except Exception as error:  # noqa: BLE001 - reported, never raised
-        return dict(unavailable, module=path, detail=f"{arch}: {error}", runtime_profile=reported)
+        return dict(unavailable, module=path, detail=f"{arch}: {error}", device_profile=reported)
     ok = result.get("status") == "ok" and result.get("mi_known") is True
     return {
         "available": bool(ok),
         "module": path,
         "detail": "" if ok else f"{arch}: rank_latency of a {name} kernel returned {result}",
-        "runtime_profile": reported,
+        "device_profile": reported,
     }
 
 
@@ -453,20 +453,22 @@ def probe_all(executable=None):
 
 
 def runtime_profile(module, arch):
-    """What the module says about the profile it ranks ``arch`` with, as a job records it.
+    """What the module says about the profile it ranks ``arch`` with, as a job records it
+    (``device_profile``).
 
-    ``status`` is ``reported`` for a profile built as the runtime builds it, from device
-    properties; ``nominal`` for a model of the architecture without them, which claims no
-    runtime parity; ``unknown`` when the module does not say or has no profile (``detail``
-    says why). A reported or nominal profile carries the device record, its hash, the derived
-    hardware and the launch policy.
+    ``status`` is ``matches_runtime`` for a profile built as the runtime builds it, from
+    device properties; ``nominal`` for a model of the architecture without them, which claims
+    no runtime parity; ``unknown`` when the module does not say or has no profile (``detail``
+    says why). From a module with the ``profile`` call, a ``matches_runtime`` or ``nominal``
+    profile carries the device record, its hash, the derived hardware and the launch policy;
+    a module without it gives ``status`` and ``source`` alone.
     """
     report = getattr(module, "runtime_profile_source", None)
     if report is None:
         return {"status": "unknown", "detail": "the scorer does not report its profile source"}
     if not hasattr(module, "profile"):
         try:
-            return {"status": "reported", "source": str(report(arch))}
+            return {"status": "matches_runtime", "source": str(report(arch))}
         except Exception as error:  # noqa: BLE001 - reported, never raised
             return {"status": "unknown", "detail": f"runtime_profile_source failed: {error}"}
     try:
@@ -477,7 +479,7 @@ def runtime_profile(module, arch):
     record = found.device
     origin = "the scorer's reference record" if found.reference else DEVICE_ENV
     return {
-        "status": "reported" if found.exact else "nominal",
+        "status": "matches_runtime" if found.exact else "nominal",
         "source": f"{source.get('constructor')} over {record.get('name') or 'a device record'} "
         f"({origin}): {record.get('source', 'no source stated')}",
         "kind": record.get("kind"),

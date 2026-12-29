@@ -116,7 +116,7 @@ def test_a_worker_that_dies_after_publishing_leaves_no_library(tmp_path, monkeyp
     assert result["verdict"] == {"status": "failed", "reasons": ["no logic file was written"]}
     assert result["timing"]["freeze_check"] == "skipped"
     assert "freeze" not in result and not (root / "FROZEN").exists()
-    assert result["library_free"]["all_library_free"] is False
+    assert result["file_read_audit"]["all_clean"] is False
 
 
 def test_a_worker_that_dies_fails_the_same_libraries_for_any_worker_count(tmp_path, monkeypatch):
@@ -196,7 +196,7 @@ def test_a_failed_helper_fails_its_library_the_same_for_any_helper_count(tmp_pat
         assert failed == [("a", "NT"), ("b", "TN")]
         assert result["verdict"]["status"] == "checks_failed"
         assert result["freeze"]["libraries"] == 6
-        assert result["library_free"]["all_library_free"] is True  # the failed ones are audited
+        assert result["file_read_audit"]["all_clean"] is True  # the failed ones are audited
     root = tmp_path / "w4h4" / "job"
     assert reference["audits"] == sorted(
         f"{label}_{layout}.json" for label in labels for layout in LAYOUTS

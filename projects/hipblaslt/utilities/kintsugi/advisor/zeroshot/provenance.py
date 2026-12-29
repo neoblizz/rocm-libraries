@@ -121,7 +121,7 @@ def server_mode(library_free, deny_roots=()):
         exists = os.path.exists(node)
         nodes[node] = {"exists": exists, "accessible": exists and os.access(node, os.R_OK)}
     return {
-        "library_free": bool(library_free),
+        "no_existing_logic": bool(library_free),
         "deny_roots": len([root for root in deny_roots if root]),
         "device_masks": {name: os.environ.get(name) for name in DEVICE_MASKS},
         "device_nodes": nodes,

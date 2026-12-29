@@ -902,7 +902,7 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.zero-shot-job/4` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1`, `kintsugi.zero-shot-job/2` and `kintsugi.zero-shot-job/3`; every reader takes the names of an earlier record (`names.py`) |
 | `kintsugi.zero-shot-provenance/1` | What built a job: sources, TensileLite, scorer, toolchain, search constants and always-on settings |
 | `kintsugi.always-on/1` | `shipped_patterns.json`: a survey of the epilogue patterns shipped logic carries per architecture and data types |
-| `kintsugi.library-free-audit/1` | Paths checked by Python's audit hook in a library-free session, including attempts it denied (`library-free-audit.json`) |
+| `kintsugi.file-read-audit/1` | Paths checked by Python's audit hook in a session that reads no existing logic, including attempts it denied (`library-free-audit.json`); formerly `kintsugi.library-free-audit/1`, which every reader still takes (`names.py`) |
 | `kintsugi.zero-shot-freeze/1` | `freeze.json`: digests of the published libraries, the job record and each library's record and audit |
 | `kintsugi.challenge-manifest/4` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/2`, the architecture and the freeze's list digest. A set published as `kintsugi.challenge-manifest/3`, which has an earlier name for the known failing sizes, still verifies and is read under today's names |
 | `kintsugi.eval-methodology/2` | The steps and settings of an evaluation, each with a source and a status: the shipped default, an overridden copy of it or a replacement |

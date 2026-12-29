@@ -681,7 +681,7 @@ def test_a_job_passes_settings_to_workers_and_reports_unmet_patterns(tmp_path, m
             "type": label,
             "layout": layout,
             "outcome": "built",
-            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+            "file_read_audit": {"file": str(audit), "clean": True, "violations": 0},
         }
         if "always_on" not in options:
             return dict(record, logic_file=write_logic(out_dir, arch, label, layout))
@@ -816,7 +816,7 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys)
             "reason": reason,
             "refusals": {"Stream-K refused for this type": 1680, "other": 2},
             "always_on": options["always_on"],
-            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+            "file_read_audit": {"file": str(audit), "clean": True, "violations": 0},
         }
 
     class Pool:

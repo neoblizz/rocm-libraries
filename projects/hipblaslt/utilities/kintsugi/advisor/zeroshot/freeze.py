@@ -142,10 +142,10 @@ def _reconcile(root, row):
         or "the kernel counts of the row, the worker record and its kernel list differ",
         sorted(in_file, key=repr) == sorted(uids, key=repr)
         or "the logic file's solutions are not the worker record's kernels",
-        (audit.get("library_free") is True and not audit.get("violations"))
-        or "the worker's library-free audit is not clean",
-        helpers.unaccounted(record.get("library_free_audit") or {}, audit_path) is None
-        or "a helper's library-free audit is missing or not clean",
+        (audit.get("clean") is True and not audit.get("violations"))
+        or "the worker's file-read audit is not clean",
+        helpers.unaccounted(record.get("file_read_audit") or {}, audit_path) is None
+        or "a helper's file-read audit is missing or not clean",
     )
     for problem in checks:
         if problem is not True:

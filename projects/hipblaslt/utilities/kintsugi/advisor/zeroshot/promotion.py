@@ -158,13 +158,13 @@ def _result_gates(root, plan_sha256, ingest_sha256):
 def profile_gate(profile, parity_passed):
     """The runtime-profile gate, from the profile a job recorded (``scoring.runtime_profile``).
 
-    Only a ``reported`` profile, built from device properties as the runtime builds it, claims
-    runtime parity and passes this gate by itself. Any other status (``nominal``, ``unknown``)
-    passes once the parity replay passed and is unavailable until then. The replay is a gate
-    of its own (``parity``): promotion needs it to pass whatever the profile.
+    Only a ``matches_runtime`` profile, built from device properties as the runtime builds it,
+    claims runtime parity and passes this gate by itself. Any other status (``nominal``,
+    ``unknown``) passes once the parity replay passed and is unavailable until then. The replay
+    is a gate of its own (``parity``): promotion needs it to pass whatever the profile.
     """
     status = profile.get("status") or "unknown"
-    if status == "reported":
+    if status == "matches_runtime":
         return _gate("pass", profile.get("source", ""))
     if parity_passed:
         return _gate("pass", f"{status} profile; the parity replay passed")
@@ -214,7 +214,7 @@ def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
             gates.update(found)
             gates.update(_result_gates(root, plan_sha256, ingest_sha256))
         profile = (((job.get("provenance") or {}).get("scorer") or {}).get("probe") or {}).get(
-            "runtime_profile"
+            "device_profile"
         ) or {}
         gates["runtime_profile"] = profile_gate(profile, gates["parity"]["status"] == "pass")
         dataset = (plan or {}).get("dataset")

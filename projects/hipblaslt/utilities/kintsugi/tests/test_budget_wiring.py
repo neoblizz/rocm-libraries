@@ -1699,7 +1699,7 @@ def test_a_pool_without_a_helper_computes_in_its_owner_or_refuses():
 
 def test_the_audit_of_a_pool_that_grew_lists_the_helpers_that_started(tmp_path):
     owner = guard.LibraryFree(allowed_roots=[tmp_path], log_path=tmp_path / "audit" / "a_NN.json")
-    summary = {"file": str(owner.log_path), "violations": 0, "library_free": True}
+    summary = {"file": str(owner.log_path), "violations": 0, "clean": True}
     note = tmp_path / "note.txt"
     note.write_text("abc")
 
@@ -1760,8 +1760,8 @@ def test_a_helper_that_does_not_start_fails_the_pool_which_is_not_clean(monkeypa
     # is audited, and the pool is not clean.
     assert report["expected"] == 2 and [row["exit"] for row in report["helpers"]] == [0]
     assert "helper 2 did not start" in report["failed"] and report["clean"] is False
-    audit = helpers.fold({"violations": 0, "library_free": True}, report)
-    assert audit["library_free"] is False and audit["helpers_expected"] == 2
+    audit = helpers.fold({"violations": 0, "clean": True}, report)
+    assert audit["clean"] is False and audit["helpers_expected"] == 2
     # The handle of a helper that was joined is let go, and closed from Python 3.12 on;
     # the helper keeps its pid, not the handle.
     if sys.version_info >= (3, 12):
@@ -2008,23 +2008,23 @@ def test_a_spare_library_runs_the_helpers_it_is_lent_and_has_the_plain_audit_wit
     alone = driver._worker("stub", "a->a/a", "NT", str(out), [], {"helpers": driver.SPARE})
     assert isinstance(seen[1]["helpers"], helpers.HelperPool)
     assert alone["outcome"] == "built" and alone["digests"] == plain["digests"]
-    assert sorted(alone["library_free_audit"]) == sorted(plain["library_free_audit"])
+    assert sorted(alone["file_read_audit"]) == sorted(plain["file_read_audit"])
     assert sorted(alone["written"]) == sorted(n.replace("NN", "NT") for n in plain["written"])
     names = sorted(path.name for path in (out / "audit").iterdir())
     assert names == ["a_a_a_NN.json", "a_a_a_NT.json"]
     # Lent two: they derive beside the worker and are in its audit.
     monkeypatch.setitem(budget_module._WORKER, "lent", lambda: 2)
     record = driver._worker("stub", "a->a/a", "TN", str(out), [], {"helpers": driver.SPARE})
-    audit = record["library_free_audit"]
+    audit = record["file_read_audit"]
     assert record["outcome"] == "built" and record["digests"] == plain["digests"]
     assert audit["helpers_expected"] == 2 and audit["helpers_failed"] is None
-    assert [row["exit"] for row in audit["helpers"]] == [0, 0] and audit["library_free"] is True
+    assert [row["exit"] for row in audit["helpers"]] == [0, 0] and audit["clean"] is True
     assert helpers.unaccounted(audit) is None
     assert sum(".helper-" in name for name in record["written"]) == 2
     # Lent more than a library can use: it runs the most a library is lent.
     monkeypatch.setitem(budget_module._WORKER, "lent", lambda: 99)
     record = driver._worker("stub", "a->a/a", "TT", str(out), [], {"helpers": driver.SPARE})
-    assert record["library_free_audit"]["helpers_expected"] == driver.SPARE_MOST
+    assert record["file_read_audit"]["helpers_expected"] == driver.SPARE_MOST
     assert record["digests"] == plain["digests"]
 
 
@@ -2056,7 +2056,7 @@ def without_helpers(found):
     frozen. Returns it with those rows, by record."""
     found, rows = copy.deepcopy(found), {}
     for name, document in found.items():
-        audit = document.get("library_free_audit") if isinstance(document, dict) else None
+        audit = document.get("file_read_audit") if isinstance(document, dict) else None
         if audit and "helpers" in audit:
             rows[name] = [audit.pop(key) for key in ("helpers_expected", "helpers")]
             rows[name].append(audit.pop("helpers_failed"))
@@ -2185,7 +2185,7 @@ def test_spare_slots_become_helpers_and_every_slot_is_used(tmp_path, monkeypatch
     assert len(spans(root, helper=False)) == 4 and len(spans(root, helper=True)) >= 4
     assert most_alive(spans(root)) == 8
     records = [json.loads(path.read_text()) for path in sorted(root.glob("*/record_*.json"))]
-    lent = [record["library_free_audit"]["helpers_expected"] for record in records]
+    lent = [record["file_read_audit"]["helpers_expected"] for record in records]
     assert all(1 <= count <= driver.SPARE_MOST for count in lent)
     with shared.slots() as free:  # every slot is back
         assert free == 8
@@ -2236,8 +2236,8 @@ def test_a_worker_that_dies_takes_its_helpers_with_it_before_its_slots_are_free(
         assert pids and gone(pids), name
         rows = {row["layout"]: row for row in result["libraries"]}
         assert rows["NT"]["error"].startswith("worker: "), name
-        assert result["library_free"]["all_library_free"] is False, name
-        assert result["library_free"]["worker_audits"] == 3, name  # the audits that exist
+        assert result["file_read_audit"]["all_clean"] is False, name
+        assert result["file_read_audit"]["worker_audits"] == 3, name  # the audits that exist
         saved = sorted(path.name for path in Path(result["out_dir"]).glob("b/record_*.json"))
         assert saved == ["record_NN.json", "record_TN.json", "record_TT.json"], name
         with shared.slots() as free:
@@ -2306,17 +2306,17 @@ def test_a_late_helper_that_dies_fails_its_library_as_one_of_an_exact_count_does
         failed = records.pop("record_NT.json")
         assert failed["outcome"] == "failed", name
         assert failed["error"].startswith("HelperError: helper 1"), name
-        audit = failed["library_free_audit"]
+        audit = failed["file_read_audit"]
         # "died while computing", or "is gone" if it died before the next call was sent
         assert "helper 1 (pid" in audit["helpers_failed"], name
-        assert audit["library_free"] is False and audit["helpers"][0]["exit"] == 70, name
+        assert audit["clean"] is False and audit["helpers"][0]["exit"] == 70, name
         # Its own library only: the others ended as they do beside a library that fails.
         for record in records.values():
             assert record["outcome"] == "built", name
-            assert record["library_free_audit"]["library_free"] is True, name
-            assert record["library_free_audit"]["helpers_failed"] is None, name
+            assert record["file_read_audit"]["clean"] is True, name
+            assert record["file_read_audit"]["helpers_failed"] is None, name
         # A helper that left no clean audit withdraws the job, as it always has.
-        assert result["library_free"]["all_library_free"] is False, name
+        assert result["file_read_audit"]["all_clean"] is False, name
         assert result["verdict"]["status"] == "failed", name
         outcomes[name] = sorted((row["layout"], row["outcome"]) for row in result["libraries"])
         with shared.slots() as free:

@@ -986,7 +986,7 @@ def install(monkeypatch, pool, labels=LABELS, modelled=()):
     monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
     for row in coverage._MATRIX[ARCH]:
         for verdict in row["layouts"].values():
-            verdict["origami_scoreable"] = row["type"] in modelled
+            verdict["ranked_by_origami"] = row["type"] in modelled
     monkeypatch.setattr(driver, "ProcessPoolExecutor", pool)
 
 
@@ -1088,7 +1088,7 @@ def files(directory, processes=False):
             if processes and path.parent.name == "audit":
                 del content["pid"]
             elif processes and path.name.startswith("record_"):
-                del content["library_free_audit"]["pid"]
+                del content["file_read_audit"]["pid"]
             found[name] = content
         else:
             found[name] = text

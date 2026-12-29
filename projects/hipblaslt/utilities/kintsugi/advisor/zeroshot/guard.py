@@ -164,7 +164,7 @@ class LibraryFree:
     def __enter__(self):
         with _LOCK:
             if _STATE["guard"] is not None:
-                raise RuntimeError("a library-free guard is already active in this process")
+                raise RuntimeError("a file-read guard is already active in this process")
             if not _STATE["installed"]:
                 sys.addaudithook(_dispatch)
                 _STATE["installed"] = True
@@ -210,7 +210,7 @@ class LibraryFree:
         yaml_files = sorted(path for path in self.accessed if path.endswith((".yaml", ".yml")))
         children = [self.children[pid] for pid in sorted(self.children)]
         return {
-            "schema": "kintsugi.library-free-audit/1",
+            "schema": "kintsugi.file-read-audit/1",
             "mechanism": "PEP 578 audit hook on open, os.listdir, os.scandir, os.walk, "
             "glob.glob, shutil.copyfile, shutil.copytree and os.rename",
             "denied_roots": self.denied,
@@ -224,7 +224,7 @@ class LibraryFree:
             "distinct_paths": len(self.accessed),
             "violations": self.violations,
             "yaml_files_opened": yaml_files,
-            "library_free": not self.violations,
+            "clean": not self.violations,
             # Processes whose own guard reported here; their numbers are in the totals above.
             **({"child_processes": children} if children else {}),
         }

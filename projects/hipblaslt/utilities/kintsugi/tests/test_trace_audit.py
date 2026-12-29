@@ -532,7 +532,7 @@ def test_the_guard_refuses_to_list_copy_or_move_a_denied_path(
     path = str(tmp_path / refused)
     reason = f"inside the denied library root {earlier}"
     assert active.violations == [{"event": event, "path": path, "reason": reason}]
-    assert active.accessed[path] == 1 and active.report()["library_free"] is False
+    assert active.accessed[path] == 1 and active.report()["clean"] is False
     assert sorted(p.name for p in earlier.iterdir()) == ["lib.yaml"]
     assert sorted(p.name for p in mine.iterdir()) == ["mine.yaml"]
 
@@ -553,6 +553,6 @@ def test_the_access_log_counts_each_path_and_no_descriptor(tmp_path, monkeypatch
         assert logic.read_text() == "x: 1\n"
     assert active.accessed[str(plain)] == 2 and active.accessed[str(logic)] == 1
     report = active.report()
-    assert report["yaml_files_opened"] == [str(logic)] and report["library_free"] is True
+    assert report["yaml_files_opened"] == [str(logic)] and report["clean"] is True
     assert report["events_checked"] == sum(active.accessed.values())
     assert report["distinct_paths"] == len(active.accessed)

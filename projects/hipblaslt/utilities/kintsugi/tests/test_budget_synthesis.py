@@ -29,7 +29,7 @@ LAYOUTS = ("NN", "TN")
 # the file that holds them. Of the stage timing only what it measures may differ
 # (``job_stages``): the stages, their rounds, their counts and the processes
 # they started are compared.
-VOLATILE = ("elapsed_s", "log", "library_free_audit", "logic_file")
+VOLATILE = ("elapsed_s", "log", "file_read_audit", "logic_file")
 
 
 def library(directory, layout):
@@ -49,8 +49,8 @@ def library(directory, layout):
         del solution["SolutionUID"]
     for kernel in record["kernels"]:
         del kernel["solution_uid"]
-    audit = record["library_free_audit"]
-    assert audit["library_free"] is True and audit["violations"] == 0
+    audit = record["file_read_audit"]
+    assert audit["clean"] is True and audit["violations"] == 0
     times = json.loads(Path(audit["file"]).read_text())
     for name in VOLATILE:
         del record[name]
@@ -67,7 +67,7 @@ def test_real_libraries_are_the_same_built_alone_and_side_by_side(tmp_path, monk
     fakes.install(monkeypatch, labels=(LABEL,))
     monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})  # the fake forms are the owners' now
     for layout, verdict in coverage._MATRIX[ARCH][0]["layouts"].items():
-        verdict["origami_scoreable"] = True
+        verdict["ranked_by_origami"] = True
         if layout not in LAYOUTS:
             verdict["status"] = "excluded"
     monkeypatch.setattr(driver, "ProcessPoolExecutor", ProcessPoolExecutor)
