@@ -38,6 +38,7 @@ then the job is merged. Nothing waits for anything, so there is no lease, heartb
 
 from __future__ import annotations
 
+import collections
 import contextlib
 import errno
 import hashlib
@@ -60,6 +61,10 @@ ATTEMPT = re.compile(r"[0-9a-f]{16}")  # the name ``Share.reserve`` gives an att
 MOST = 1 << 28  # bytes of a file of a share
 MOST_OUTCOME = 1 << 24  # bytes of an outcome: it lists files, and holds none
 ROOM = 1024  # bytes of path a library writes below the tree of its share, at most
+CHUNK = 32  # files of a share that one check process of a merge reads and hashes in one go
+# What a file counts for where a merge asks for check processes (``coverage.POOLED_BYTES``):
+# reading or copying one takes about as long as parsing that much.
+COUNTED = 1 << 12
 # No link is followed, and what is not a regular file (a pipe) is opened without waiting.
 _READ = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
 _INTO = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_DIRECTORY", 0)
@@ -486,9 +491,27 @@ class _Reached:
 
     def _known(self, path, descriptor):
         status = os.fstat(descriptor)
-        identity = (status.st_dev, status.st_ino)
-        if self._seen.setdefault(str(path), identity) != identity:
-            raise OSError(errno.ESTALE, "another directory is in its place", str(path))
+        self.known({str(path): (status.st_dev, status.st_ino)})
+
+    def known(self, seen):
+        """Hold ``seen``, ``{path: (device, inode)}`` of directories entered (by a check
+        process of the merge too, ``seen_by``), to what was entered first: OSError for one
+        that is another directory now."""
+        for path, identity in seen.items():
+            if self._seen.setdefault(path, tuple(identity)) != tuple(identity):
+                raise OSError(errno.ESTALE, "another directory is in its place", path)
+
+    def seen_by(self, steps):
+        """``{path: (device, inode)}`` of the directories entered so far on the way to
+        ``steps`` below the anchor and below it: what a check process that reads there
+        starts from (``_beyond``)."""
+        root = str(Path(self.anchor, *steps))
+        above = {str(path) for path in [Path(root), *Path(root).parents]}
+        return {
+            path: identity
+            for path, identity in self._seen.items()
+            if path in above or path.startswith(root + os.sep)
+        }
 
 
 def _longest():
@@ -785,12 +808,96 @@ def _unplanned(record, spec, arch):
     return None
 
 
-def _written(arch, job, record):
+def _stored(record):
+    """The sha256 of the record file that a library whose worker returned ``record``
+    writes."""
+    text = {key: value for key, value in record.items() if key != "written"}
+    return _sha256((json.dumps(text, indent=1, default=str) + "\n").encode())
+
+
+def _parsed(data):
+    """``(record, sha256)`` of the bytes of a record a share holds: the record as its
+    worker returned it, under today's names, and ``_stored`` of it (None where that
+    raises: the check that goes on with the record then says why, in the record's turn)."""
+    from . import coverage
+    from . import names as names_module
+
+    text = json.loads(data, object_pairs_hook=_object)
+    record = names_module.current("library", coverage._decode(text))
+    try:
+        return record, _stored(record)
+    except Exception:  # noqa: BLE001 - raised where the check writes the record down itself
+        return record, None
+
+
+def _beyond(anchor, steps, seen):
+    """``(reached, steps)`` of a share's directory in a check process of its merge: reached
+    from ``anchor`` as the merge reaches it, and held to the directories the merge had
+    entered when it handed the work out (``seen``, ``_Reached.seen_by``)."""
+    reached = _Reached(anchor)
+    reached.known(seen)
+    return reached, steps
+
+
+def _read(data):
+    """What the check of a merge makes of some files of a share, for a check process to
+    make beside it (``coverage.window``). ``data``: ``(anchor, steps, seen, names)``, the
+    share's directory (``_beyond``) and ``[name, kind]`` of files of it. ``(found,
+    entered)``: for each file, in order, ``(sha256, kept)``, the sha256 of its bytes and,
+    of the same bytes, ``_parsed`` for a record (kind ``"record"``), the bytes themselves
+    for a file the check reads on (``"kept"``), else None; and the directories this
+    process entered, for the merge to hold to its own. A file that cannot be read and a
+    record that cannot be decoded raise: the check then reads these files itself and says
+    why, in each one's turn."""
+    anchor, steps, seen, names = data
+    place, found = _beyond(anchor, steps, seen), []
+    for name, kind in names:
+        content = _staged(place, name)
+        kept = _parsed(content) if kind == "record" else content if kind == "kept" else None
+        found.append((_sha256(content), kept))
+    return found, {path: list(identity) for path, identity in place[0]._seen.items()}
+
+
+def _copy(data, ours=False):
+    """Copy some files of a share's tree into the job, each only with the bytes the
+    merge states for it: what a merge has a check process do beside it
+    (``coverage.window``), or does itself. ``data``: ``(anchor, steps, seen, inside, job,
+    files)``, the share's directory (``_beyond``), where its tree holds the job's files,
+    the job, and ``[name, sha256]`` of the files in the order they are copied. ``(count,
+    problem)``: the files copied, and why the next one was not: ``"changed"`` (it cannot
+    be read, or is not those bytes), ``"exists"`` (the job holds a file of that name, and
+    none is written in place of a file), else None. ``ours``: a check process was asked
+    to copy these files and did not answer; a file the job holds is then taken if it
+    holds those bytes, and is ``"partial"`` if it does not."""
+    anchor, steps, seen, inside, job, files = data
+    place = _beyond(anchor, steps, seen)
+    for count, (name, sha256) in enumerate(files):
+        try:
+            content = _staged(place, inside + name)
+        except ShareError:
+            return count, "changed"
+        if _sha256(content) != sha256:
+            return count, "changed"
+        target = Path(job, name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with open(target, "xb") as file:  # never in place of a file
+                file.write(content)
+        except FileExistsError:
+            if not ours:
+                return count, "exists"
+            if _sha256(target.read_bytes()) != sha256:
+                return count, "partial"
+    return len(files), None
+
+
+def _written(arch, job, record, stored=None):
     """``{name: sha256}`` of the files the library of ``record`` wrote, by their names in
     the job. ShareError unless they are exactly the files such a library writes (its
     record, its audit, its numbered helpers' audits and, if it has one, its logic file in
     its own directory), each with a sha256, the record is the record file, and the logic
-    file and the helpers' audits are the ones the record itself states."""
+    file and the helpers' audits are the ones the record itself states. ``stored``:
+    ``_stored(record)`` where a check process made it (``_parsed``)."""
     from . import driver, freeze
 
     written = record.get("written")
@@ -833,9 +940,7 @@ def _written(arch, job, record):
     for name, sha256 in stated.items():
         if written[name] != sha256:
             raise ShareError(f"{name} is not the file its record states")
-    text = {key: value for key, value in record.items() if key != "written"}
-    data = (json.dumps(text, indent=1, default=str) + "\n").encode()
-    if _sha256(data) != written[f"{folder}/record_{tag}.json"]:
+    if (stored or _stored(record)) != written[f"{folder}/record_{tag}.json"]:
         raise ShareError("its record is not the record file it wrote")
     return written
 
@@ -1173,13 +1278,85 @@ class Merge(_Plan):
     """The merge of a job's shares: what ``driver.build_all(shares=...)`` takes instead of
     building the libraries of its first pass. ``mixed_cpus``: shares built on another CPU
     model are taken (recorded). ``owned``: called once this merge has made the job.
-    ``notes``: what ``check`` passed over and why, for the build's progress output."""
+    ``notes``: what ``check`` passed over and why, for the build's progress output.
+
+    Where the build states check processes (``coverage.checking``), they do the work of
+    ``check`` and of ``take`` that is the same whoever does it, on the build's CPU slots
+    (``coverage.window``): they read and hash the files of a share and decode its records
+    ahead of the share ``check`` has reached, and copy the files of a library ahead of the
+    one ``take`` has reached, each file only with the sha256 this process hands them. This
+    process takes every file, record and library in the order it always did, compares and
+    decides; what a check process did not make, it makes itself. What is refused, and
+    what the job holds, do not depend on them."""
 
     def __init__(self, job, shares, mixed_cpus=False, owned=None):
         super().__init__(job, shares)
         self.mixed_cpus, self.owned, self._taken, self.notes = bool(mixed_cpus), owned, None, []
+        self._made = {}  # of the attempt being checked: what check processes read of it
         if os.path.lexists(self.job):  # before anything is read
             raise ShareError(f"{self.job} exists: a job is made once, by one merge of its shares")
+
+    def _beside(self):
+        """For each share in turn, ``(nonce, made)``: its first complete attempt (None: it
+        has none) and ``{name: (sha256, kept)}`` of the files of that attempt which check
+        processes read beside ``check`` (``_read``), ``{}`` where none did. The reading runs
+        ahead of the share ``check`` has reached, one item per check process
+        (``coverage.window``): a record is an item, and so are ``CHUNK`` other files."""
+        from . import coverage
+
+        if not coverage.stated():  # no check process: nothing is listed or read ahead
+            for share in range(1, self.shares + 1):
+                yield None, {}
+            return
+        inside = f"{TREE}/{self.job.name}/"
+        first, items = {}, []
+        for share in range(1, self.shares + 1):
+            notes, self.notes = self.notes, []  # ``check`` lists the attempts, and says so
+            try:
+                first[share] = next(iter(self._attempts(share)), None)
+            finally:
+                self.notes = notes
+            if first[share] is None:
+                continue
+            place = self._steps(share, first[share])
+            try:
+                there = _held(place)
+            except OSError:
+                continue  # said when the attempt is checked
+            itself, chunk = there.pop(OUTCOME, (None, None, 0)), []
+            for name in sorted(name for name, inode in there.items() if inode[:2] != itself[:2]):
+                if name.startswith(f"{RECORDS}/"):
+                    items.append((share, place, [[name, "record"]]))
+                    continue
+                keep = name == AUDIT or name.startswith(f"{inside}audit/")  # as ``_attempt``
+                chunk.append([name, "kept" if keep else None])
+                if len(chunk) == CHUNK:
+                    items.append((share, place, chunk))
+                    chunk = []
+            if chunk:
+                items.append((share, place, chunk))
+        left = collections.Counter(share for share, _, _ in items)
+        made, ahead_of = {share: {} for share in first}, iter(items)
+        with coverage.window(_read, len(items)) as ahead:
+            for share in range(1, self.shares + 1):
+                while left[share]:  # until every item of this share was taken
+                    item = next(ahead_of, None)
+                    if item is not None:
+                        owner, (reached, steps), names = item
+                        ahead.reading(COUNTED * len(names))
+                        data = (str(reached.anchor), steps, reached.seen_by(steps), names)
+                        ahead.add((owner, names), data)
+                    if item is None or ahead.full():
+                        (owner, names), answer = ahead.next()
+                        left[owner] -= 1
+                        if answer:
+                            found, entered = answer[0]
+                            try:
+                                self._reached.known(entered)
+                            except OSError:
+                                continue  # read again, and refused, when the attempt is checked
+                            made[owner].update(zip((name for name, _ in names), found))
+                yield first[share], made.pop(share)
 
     def _attempt(self, share, nonce):
         """One complete attempt, checked whole against this merge's own plan: of this job,
@@ -1258,8 +1435,9 @@ class Merge(_Plan):
                 raise ShareError(f"{name} is in the share, and its outcome does not list it")
             if name not in there:
                 raise ShareError(f"{name} is listed in its outcome and is not in the share")
-            content = _staged(place, name)
-            if _sha256(content) != files[name]["sha256"]:
+            # As a check process read it beside this check (``_beside``), else read here.
+            sha256, content = self._made.pop(name, None) or (None, _staged(place, name))
+            if (sha256 or _sha256(content)) != files[name]["sha256"]:
                 raise ShareError(f"{name} is not the bytes its outcome states")
             if name == AUDIT or name.startswith((f"{RECORDS}/", f"{inside}audit/")):
                 kept[name] = content
@@ -1270,8 +1448,12 @@ class Merge(_Plan):
             (label, layout), spec = self.tasks[number], self._specs[number]
             plan = spec.get("mx")
             try:
-                text = json.loads(kept.pop(f"{RECORDS}/{number}.json"), object_pairs_hook=_object)
-                record = names_module.current("library", coverage._decode(text))
+                read, stored = kept.pop(f"{RECORDS}/{number}.json"), None
+                if type(read) is tuple:  # as a check process decoded it (``_parsed``)
+                    record, stored = read
+                else:
+                    text = json.loads(read, object_pairs_hook=_object)
+                    record = names_module.current("library", coverage._decode(text))
             except (KeyError, ValueError):
                 raise ShareError(f"the record of its library {number} cannot be read") from None
             # The plan says which library it is, and whether it is an MX library.
@@ -1293,7 +1475,7 @@ class Merge(_Plan):
                 found.append((number, record, {}))
                 continue
             try:
-                written = _written(self.arch, self.job, record)
+                written = _written(self.arch, self.job, record, stored)
                 for name, sha256 in written.items():
                     entry = files.get(inside + name)
                     if entry is None or entry["sha256"] != sha256 or not entry["published"]:
@@ -1457,7 +1639,16 @@ class Merge(_Plan):
         has as a directory. Nothing is created. ShareError names every share that has
         none, with the reason: those are the shares to build again."""
         self._uncached()
-        taken, again, self.notes = {}, [], []
+        self.notes = []
+        with contextlib.closing(self._beside()) as beside:
+            try:
+                self._checked(beside)
+            finally:
+                self._made = {}
+
+    def _checked(self, beside):
+        """``check``, with what check processes read of each share beside it (``_beside``)."""
+        taken, again = {}, []
         files, folders = {}, {}  # of what the shares taken so far bring: whose each is
 
         def clash(names):
@@ -1475,7 +1666,9 @@ class Merge(_Plan):
 
         for share in range(1, self.shares + 1):
             passed, complete = [], self._attempts(share)
+            nonce, made = next(beside)
             for name in complete:
+                self._made = made if name == nonce else {}  # of that attempt, and no other
                 try:
                     found = self._attempt(share, name)
                     names = {n for _, _, written in found["libraries"] for n in written}
@@ -1536,38 +1729,58 @@ class Merge(_Plan):
         what else the trees hold, and return the records in plan order. A file enters the
         job only with the bytes the share's outcome states: it is hashed as it is copied,
         and a share that changed since it was checked ends the merge (ShareError; the job
-        directory then holds part of a job and is to be removed)."""
+        directory then holds part of a job and is to be removed). Check processes copy
+        ahead of the library taken here (``_copy``, ``coverage.window``); the libraries,
+        and then what else the trees hold, are taken in that order all the same, and the
+        first that could not be copied ends the merge, whatever became of a later one:
+        only what the job holds of the ones after it differs then."""
+        from . import coverage
+
         inside = f"{TREE}/{self.job.name}/"
-
-        def copy(share, place, name, sha256):
-            try:
-                data = _staged(place, inside + name)
-            except ShareError:
-                data = None
-            if data is None or _sha256(data) != sha256:
-                raise ShareError(
-                    f"{name} of share {share} changed while the job was merged: remove "
-                    f"{self.job} and merge again"
-                )
-            target = self.job / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with open(target, "xb") as file:  # never in place of a file
-                file.write(data)
-
         by_task = {
             number: (share, found["place"], record, written)
             for share, found in self._taken.items()
             for number, record, written in found["libraries"]
         }
-        records = []
-        for number in range(len(self.tasks)):
-            share, place, record, written = by_task[number]
-            for name, sha256 in sorted(written.items()):
-                copy(share, place, name, sha256)
-            records.append(record)
-        for share, found in sorted(self._taken.items()):
-            for name, sha256 in sorted(found["left"].items()):
-                copy(share, found["place"], name, sha256)
+        # What is copied, in the order it always was: each library's files, then each tree's rest.
+        copies = [by_task[number] for number in range(len(self.tasks))]
+        copies += [
+            (share, found["place"], None, found["left"])
+            for share, found in sorted(self._taken.items())
+        ]
+        records, ahead_of, taken = [], iter(copies), 0
+        with coverage.window(_copy, len(copies)) as ahead:
+            while taken < len(copies):
+                item = next(ahead_of, None)
+                if item is not None:
+                    share, (reached, steps), record, written = item
+                    files = [[name, sha256] for name, sha256 in sorted(written.items())]
+                    seen = reached.seen_by(steps)
+                    data = (str(reached.anchor), steps, seen, inside, str(self.job), files)
+                    ahead.reading(COUNTED * len(files))
+                    # Whether a check process is asked: one that does not answer may have copied.
+                    asked = ahead.pool is not None
+                    ahead.add((share, record, data, asked), data if files else None)
+                if item is None or ahead.full():
+                    (share, record, data, asked), made = ahead.next()
+                    count, problem = made[0] if made else _copy(data, asked)
+                    if problem is not None:
+                        name = data[5][count][0]
+                        if problem == "exists":
+                            target = str(self.job / name)
+                            raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), target)
+                        if problem == "partial":
+                            raise ShareError(
+                                f"{name} was not written whole by a process of this merge that "
+                                f"ended: remove {self.job} and merge again"
+                            )
+                        raise ShareError(
+                            f"{name} of share {share} changed while the job was merged: remove "
+                            f"{self.job} and merge again"
+                        )
+                    taken += 1
+                    if record is not None:
+                        records.append(record)
         return records
 
     def section(self):
