@@ -135,6 +135,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `provenance.py` | What built a job: commit, source, scorer and toolchain hashes, the fixed targets and the search settings |
 | `freeze.py` | Reconciles each published file with its worker's record and audit, seals the job (`libraries.sha256`, `freeze.json`, `FROZEN`) and verifies a freeze |
 | `attest.py` | The session record of a job, and the review of an external `strace` log bound to the job's freeze |
+| `identity.py` | Whether two frozen jobs are the same build: the canonical view of a job (each Solution UID by its order of first appearance, only the listed run-dependent keys normalized), its digest, the comparison and a CLI (§3.4) |
 | `challenge.py` | The challenge set drawn from the freeze |
 | `evaluation.py` | The evaluation plan from a methodology, the stored result ingests, their review and the CPU replay of the dispatch |
 | `promotion.py` | The advisory promotion check |
@@ -1182,6 +1183,22 @@ TensileLite, Origami build, Python dependencies and worker count, the ordered ge
 repeat. Solution UIDs include time and 24 random bits, so file hashes and the challenge seed derived
 from them can change between builds.
 
+Whether two frozen jobs are the same build is therefore not a comparison of bytes.
+`python -m kintsugi.advisor.zeroshot.identity JOB_A JOB_B` (`identity.py`) answers it: exit 0 if they are
+identical, 1 with the libraries and key paths that differ, 2 if a job cannot be read. It requires both
+freezes to verify and reads the bytes that check hashed. It compares the job record, every library record,
+the scope, the gate's form rows, the freeze record and every published logic file, parsed, with each
+Solution UID replaced by its order of first appearance in the job's planned library order, so which row
+names which kernel is compared. Only what the table `identity.RUN_DEPENDENT` lists, each entry with its
+reason, is normalized: wall and CPU times, memory, process ids and counts, worker and CPU counts, the
+hashes of files that hold UIDs or times, the helper rows of a library's audit (each listed helper is first
+checked against its clean audit), the time prefix of log lines, the hosts of a multi-host build and the
+job directory's own path. Derivation and scorer-call counters, stage names, provenance, search settings
+and the certificate stay. The contents of `audit/` follow the process layout and are not compared; each
+record's audit must be sealed and clean. A library whose minimum-cover solve stopped on its time limit
+(§3.8) is listed apart: what such a solve reports depends on the load of the machine in any build, and
+it is still compared. With one job the command prints the digest of its view.
+
 ### 3.5 Scoring: Origami, roofline and runtime dispatch
 
 **Ideal time and utility** (`models.ideal_us`, `Synthesis._utility`):
@@ -1896,7 +1913,8 @@ outnumber the slots and a worker that dies fails its own library only.
   a time per 24 CPUs of the budget. A check waits for its turn as long as it takes and none is skipped;
   the slot of a worker that died is free at once (a byte-range lock the kernel releases).
 - **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
-  changes a library: the same request gives the same records for any number of slots.
+  changes a library: the same request gives the same records for any number of slots. `identity.py`
+  compares two finished jobs on exactly that (§3.4).
 
 The runs in the table below used the earlier rule, `min(tasks, cpu_count // 3)`: 8 workers on the build
 workstation.
@@ -2671,6 +2689,7 @@ synchronously, which takes minutes on gfx1201.
   - `provenance.py`: `base`, `collect`, `missing`; `freeze.py`: `freeze`, `verify`; `attest.py`:
     `session`, `attest`, `load`; `challenge.py`: `draw`; `evaluation.py`: `plan`, `record`, `review`,
     `parity`; `promotion.py`: `check`;
+  - `identity.py`: `RUN_DEPENDENT`, `view`, `digest`, `compare`, `time_limited`, CLI `main`;
   - `select.py`, `scoring.py`, `shapes.py`, `guard.py`.
 - `advisor/models.py`: `Roofline`, `ideal_us`, the hardware tables.
 - `advisor/library.py` (`validate`, `publish`), `advisor/jobs.py` (job states, limits), `advisor/spec.py`
