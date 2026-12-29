@@ -380,13 +380,15 @@ _NEGATION = (
     r"unable|lack(?:ing)?|instead\s+of|rather\s+than|avoid(?:ing)?)(?![a-z0-9])"
 )
 _NEG = _NEGATION + r"\s+(?:an?\s+|any\s+|the\s+|use\s+|using\s+|need\s+|want\s+)?"
-# Negations that follow a feature: "bias disabled", "gradient off", "bias: no". A bare "no"
-# before another word of the clause negates that word instead ("mxfp8 no swizzle"), unless
-# the word only joins what follows ("bias no on this target").
+# Negations that follow a feature: "bias disabled", "gradient off", "bias: no", "swizzle no
+# longer allowed", "bias no more" (not the limit "no more than"). Any other bare "no" before
+# another word of the clause negates that word instead ("mxfp8 no swizzle"), unless the word
+# only joins what follows ("bias no on this target").
 _JOINING = r"(?:on|for|at|in|with|and|or|to)(?![a-z0-9])"
 _POST_NEG = (
-    r"\s*(?:(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|0|not\s+(?:needed|required|used|"
-    rf"wanted|enabled))|(?:is\s+|=\s*|:\s*)no|no(?!\s+(?!{_JOINING})[a-z0-9]))(?![a-z0-9])"
+    r"\s*(?:(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|0|no\s+(?:longer|more(?!\s+than))|"
+    r"not\s+(?:needed|required|used|wanted|enabled))|(?:is\s+|=\s*|:\s*)no|"
+    rf"no(?!\s+(?!{_JOINING})[a-z0-9]))(?![a-z0-9])"
 )
 _WORD_NUMBERS = {
     "a": 1,
@@ -621,8 +623,8 @@ _READERS = {
     },
     **dict.fromkeys(problem_words.LAYOUT_FLAGS, _transposed),
 }
-# The names a description can assign: the fields, and "swizzle" (either operand), which only
-# a description states.
+# The names a description can assign: the fields, and "swizzle", which only a description
+# states (either operand, or both: ``_swizzle_names``).
 _ASSIGNABLE = {**_READERS, "swizzle": _boolean}
 _KEYS = {key.lower(): key for key in problem_words.WORDS}
 _OPTIONS = {
@@ -835,6 +837,14 @@ def _apply(stated, request):
             extra[target] = value
 
 
+def _swizzle_names(low):
+    """The fields a swizzle stated without an operand sets: both operands' when the
+    description names them together ("A/B swizzle", "swizzled inputs"), else either's."""
+    if re.search(r"\ba\s*(?:/|and|&)\s*b\b|swizzled inputs\b", low):
+        return ("swizzle_a", "swizzle_b")
+    return ("swizzle",)
+
+
 def _read_problem_fields(low, request, roles, questions):
     """Keep even selectors which have no equivalent in the shipped-library GemmSpec."""
     spec = request.spec
@@ -858,10 +868,9 @@ def _read_problem_fields(low, request, roles, questions):
             extra["scale_ab_mode"] = (mode[1] or mode[2]).title()
     swizzle = _flag(low, r"(?:pre[ -]?)?swizzl(?:ed?|ing)", "swizzle", questions)
     if swizzle is not None:
-        if re.search(r"\ba\s*(?:/|and|&)\s*b\b|swizzled inputs\b", low):
-            extra.update(swizzle_a=swizzle, swizzle_b=swizzle)
-        elif not ("swizzle_a" in extra or "swizzle_b" in extra):
-            extra["swizzle"] = swizzle
+        names = _swizzle_names(low)
+        if len(names) > 1 or not ("swizzle_a" in extra or "swizzle_b" in extra):
+            extra.update(dict.fromkeys(names, swizzle))
     mx = _flag(low, problem_words.MX, "mx", questions)
     extra.update(problem_words.mx_fields(low, mx))
     for key, values in problem_words.VALUES.items():
@@ -904,6 +913,10 @@ def _read(text, request, *, zero_shot=False, properties=()):
     request.text = text
     plain, stated = _selectors(text, request, zero_shot, properties)
     low = " " + plain.lower().replace("\n", " ") + " "
+    if "swizzle" in stated:  # assigned: the operands the description names, as for the prose
+        values = stated.pop("swizzle")
+        for name in _swizzle_names(low):
+            stated.setdefault(name, []).extend(values)
     spec = request.spec
     notes = request.assumptions
     conflicts = request.questions if zero_shot else None
