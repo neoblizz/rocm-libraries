@@ -587,16 +587,19 @@ argument names no type or case.
 - **Sizes without a kernel.** Each library row carries `no_kernel`: what its size domain leaves out
   (§3.4), with the rule and TensileLite's words. The gate result lists them per accepted library
   under `no_kernel`. It is information and fails nothing. That list holds only the libraries
-  whose certificate found the floor to hold. A row whose certificate did not (§3.10: a kernel
-  derived below the floor, or a library published as another problem type than the floor was
-  asked of) also carries `floor_failures`, the certificate's `size domain:` reasons, and the
-  gate lists what that domain leaves out under `no_kernel_unverified`, each library with those
-  `reasons`: such a size may have a kernel. The gate's `passes` does not change; the failed
-  certificate fails the job's verdict.
+  whose floor is verified (§3.10). A row whose floor is not (a kernel derived below the floor, a
+  library published as another problem type than the floor was asked of, or a record that does
+  not prove the floor) also carries `floor_failures`, the `size domain:` reasons of that
+  verdict, and the gate lists what that domain leaves out under `no_kernel_unverified`, each
+  library with those `reasons`: such a size may have a kernel. The gate's `passes` does not
+  change; in the row a floor that is not verified fails the certificate (`certificate_passes`
+  false), which fails the job's verdict.
   A row whose record holds a floor states that verdict itself as `floor_verified` (true only when
-  `driver.floor_failures` finds nothing against the recorded floor), the gate lists under
-  `no_kernel` only rows that state it true, and every other row with such sizes, one written
-  before rows stated it included, is listed under `no_kernel_unverified`.
+  `driver.floor_failures` finds nothing against the recorded floor). The gate lists under
+  `no_kernel` only a row in the form a job writes for a verified floor, `floor_verified` true
+  and no `floor_failures`; every other row with such sizes, one written before rows stated a
+  verdict included, is listed under `no_kernel_unverified`, with its `floor_failures` or, where
+  it holds no list of them, with the reason that it states no verdict.
 - **In the build.** `outcome = accepted` only if every library is accepted **and** the gate passes.
   Otherwise it is `partial`, or `failed` when no logic file was written. The build computes the gate
   itself.
@@ -1170,10 +1173,15 @@ sizes a kernel serves, such as K = 0 beside a raised N. `shapes.outside_reason` 
 implementation of the predicates (`models.runtime_predicates`). A domain with a floor refuses
 what the same domain without it refuses, for the same reason (a size above an upper end of the
 box, or past the API's index limits, has the box's reason), and what every floor kernel refuses,
-and nothing else. In the prime stratum a side whose lower bound was raised draws its prime from
-that bound up to where the side ends beside the least primes of the other sides; the other
-sides, and every side of a domain without a floor, keep the stratum's common ceiling and the
-same draws of the random generator. `sizes.floor.no_kernel` lists the sizes left
+and nothing else. In the prime stratum a floor that raises no least size above 2 changes
+nothing: 2 is the least prime, so every side keeps the stratum's common ceiling
+(⌊√(8 × budget / (bits_A + bits_B + bits_D))⌋, the side of a cube that fills the memory budget,
+at most 16,383) and the draws of the random generator, as in a domain without a floor. Where a
+least size is above 2, the primes are drawn one side after another, each from its least size up
+to where its side ends beside the primes already drawn and the least primes of the sides still
+to come (at most 16,383 for a side whose least size is above 2, the common ceiling for
+another), so every triple fits whenever the least one does.
+`sizes.floor.no_kernel` lists the sizes left
 out in plain words: a leading size below the narrowest read, and the one offset condition the
 domain applies (every floor kernel fails a 32-bit buffer offset check, the load of A or B or the
 store of D). Each entry has its rule, TensileLite's own words for why no kernel asserts less,
@@ -1219,6 +1227,10 @@ widths and allocation rule. Neither source measures the target's free memory.
 
 **Sampling.** Scrambled, seeded Sobol points propose M, N, K and batch. Each coordinate maps to
 `round(exp(log(lo) + u × (log(hi) − log(lo))))`, giving each octave equal weight before rounding.
+`lo` and `hi` are the ends of the axis in `sizes.box`, but beside a floor `hi` is where the axis
+ends with the other sizes at their least: the box keeps the upper ends of the domain without the
+floor, which those least sizes may not reach. A domain with a floor whose least size does not
+fit (only its epilogues do) has no such draw.
 The sampler rejects proposals outside the joint limits. Acceptance and deduplication change the
 marginal distribution of each axis.
 
@@ -1229,6 +1241,13 @@ only some tiny values fit, the record names the first excluded value. A stratum 
 corner is below the least size a kernel reads is drawn from that size instead (the primes of
 `prime` from the first prime at or above it), and a tiny value below it is named (`tiny_n = 1`)
 and passed over: the stratum keeps its count on the other values.
+If the first value left is itself excluded, the tail is named from it (`tiny_n >= 4`) and not as
+the whole stratum, because the values passed over have their own reason. Where the corner a
+stratum starts at beside the floor exceeds a limit that the stratum's own corner fits without
+the floor, the floor alone keeps the stratum out, and its recorded reason is the floor's
+(`no kernel: <predicate>`), not the limit's. Beside a floor the `epilogue_only` stratum is
+judged, and its ranges are taken, at K = 0, where its sizes are: A and B are empty there, so it
+reaches sizes that the least positive size beside a raised M or N would cut off.
 
 | Strata | Proposed sizes |
 |---|---|
@@ -1319,6 +1338,10 @@ those kept, and the reason for a stratum the domain or a cap makes infeasible. W
 caps `large_m_n`, `large_m_k` and `large_n_k` are infeasible, because one operand alone has more
 than 2³⁰ elements there. Raise `max_elements` to challenge them. A pair with no fresh case
 prevents the draw.
+For a library whose floor is not verified (§3.10), each reason in `strata` that is the floor's
+(`no kernel: ...`) starts with `unverified: `, and the manifest names the library with why its
+floor is not verified under `unverified_floors`, a key only such a job has: what that floor
+leaves out was not drawn and may have a kernel.
 
 The set is published by one directory rename. Every later call recomputes the manifest and the
 ordered sizes from the freeze and returns the stored set only if both are identical, so an edited
@@ -2044,11 +2067,12 @@ as much as round 0.
      headers), the layout, and M, N, K and batch, as far as the dataset has them; rows whose type is
      not identified are counted. A library whose record states no domain is named, its rows are
      counted as `domain_unknown`, and the plan is `diagnostic`. A row outside for want of a kernel
-     (`no kernel: <predicate>`, §3.4), by the floor of a library whose certificate found that floor
-     not to hold (§3.10), is counted under its reason with `unverified: ` before it, and
-     `outside_domain.unverified` gives the number of such rows and each such library with its
-     certificate's `size domain:` reasons: the row may have a kernel. Every other reason, and every
-     library whose floor holds, is disclosed as without it. No row is stored; rows without
+     (`no kernel: <predicate>`, §3.4), by the floor of a library whose floor is not verified
+     (§3.10), is counted under its reason with `unverified: ` before it, and
+     `outside_domain.unverified` gives the number of such rows and each such library with the
+     `size domain:` reasons of that verdict: the row may have a kernel. Every other reason, and every
+     library whose floor is verified, is disclosed without it, but for the two rows named below.
+     No row is stored; rows without
      integer sizes are counted as `unparsed`. A dataset that cannot be read is refused; one above 64 MiB is
      registered without counts and the plan says so.
      A row is counted as outside only when every domain read for it leaves it out: one that any
