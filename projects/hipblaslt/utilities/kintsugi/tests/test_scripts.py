@@ -757,6 +757,28 @@ STUCK = {"code": -32603, "message": "stuck"}
         # No server, or a line that is no message.
         ({"kintsugi_job": [{"exit": 3}]}, 3, "job: library-1 running", "no reply to tools/call"),
         ({"kintsugi_job": [{"line": "a diagnostic"}]}, 0, "", "not a message: 'a diagnostic"),
+        # An answer about another job, or an error flag on a job that did not fail.
+        (
+            {"kintsugi_job": [{"document": OTHER, "failed": True}]},
+            0,
+            "",
+            "kintsugi_job answered for job library-2, not library-1",
+        ),
+        ({"kintsugi_job": [{"document": OTHER}]}, 0, "", "answered for job library-2"),
+        (
+            {"kintsugi_job": [{"document": {**JOB, "state": "succeeded"}, "failed": True}]},
+            0,
+            "",
+            "kintsugi_job failed",
+        ),
+        ({"kintsugi_job": [{"document": {**JOB, "state": None}}]}, 0, "", "kintsugi_job failed"),
+        (
+            {"kintsugi_freeze_check": [{"document": {"job_id": "library-2", "verified": True}}]},
+            0,
+            "result: COMPLETE",
+            "kintsugi_freeze_check answered for job library-2, not library-1",
+        ),
+        # A line that is JSON but no message.
         ({"kintsugi_job": [{"line": "[1, 2]"}]}, 0, "", "not a message: '[1, 2]"),
         # A server that stops reading: the next request cannot be sent.
         (
@@ -778,27 +800,6 @@ STUCK = {"code": -32603, "message": "stuck"}
             0,
             "kintsugi_freeze_check: the server asks:\n  - Which freeze?",
             "",
-        ),
-        # An answer about another job, or an error flag on a job that did not fail.
-        (
-            {"kintsugi_job": [{"document": OTHER, "failed": True}]},
-            0,
-            "",
-            "kintsugi_job answered for job library-2, not library-1",
-        ),
-        ({"kintsugi_job": [{"document": OTHER}]}, 0, "", "answered for job library-2"),
-        (
-            {"kintsugi_job": [{"document": {**JOB, "state": "succeeded"}, "failed": True}]},
-            0,
-            "",
-            "kintsugi_job failed",
-        ),
-        ({"kintsugi_job": [{"document": {**JOB, "state": None}}]}, 0, "", "kintsugi_job failed"),
-        (
-            {"kintsugi_freeze_check": [{"document": {"job_id": "library-2", "verified": True}}]},
-            0,
-            "result: COMPLETE",
-            "kintsugi_freeze_check answered for job library-2, not library-1",
         ),
     ],
 )
