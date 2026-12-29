@@ -109,21 +109,22 @@ def test_the_digest_of_an_entry_is_that_of_its_rows_as_text_in_their_order(
         assert record["rows_sha256"] == ordered == coverage._payload_digest(record["rows"])
 
 
-def test_an_entry_with_the_digest_that_ignores_key_order_is_of_an_earlier_schema(
-    fake, monkeypatch  # noqa: F811 - the fixture
+@pytest.mark.parametrize("digest", ["over the rows with their keys sorted", "today's"])
+def test_an_entry_of_the_schema_whose_digest_ignored_key_order_is_probed_again(
+    fake, monkeypatch, digest  # noqa: F811 - the fixture
 ):
-    """What the cache wrote before the digest followed the order is not read as today's."""
+    """The schema says what ``rows_sha256`` covers. An entry of the earlier one is not read as
+    today's: neither as that schema wrote it, nor with today's digest under the earlier id."""
     calls, _, cache = fake
     first = coverage.matrix(ARCH)
     (path,) = files(cache)
     stored = path.read_text()
 
     def earlier(record):
-        canonical = json.dumps(record["rows"], sort_keys=True, separators=(",", ":"))
-        record.update(
-            schema="kintsugi.coverage-cache/2",
-            rows_sha256=hashlib.sha256(canonical.encode()).hexdigest(),
-        )
+        record["schema"] = "kintsugi.coverage-cache/2"
+        if digest != "today's":
+            canonical = json.dumps(record["rows"], sort_keys=True, separators=(",", ":"))
+            record["rows_sha256"] = hashlib.sha256(canonical.encode()).hexdigest()
 
     rewrite(path, earlier, sign=False)
     monkeypatch.setattr(coverage, "_MATRIX", {})
