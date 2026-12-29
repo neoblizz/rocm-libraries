@@ -89,6 +89,7 @@ LEASE_S = 60.0  # a host that renews nothing for this long has lost its attempts
 ATTEMPTS = 2  # times a task is given to a host before it is a dead worker's
 PLAN_WAIT_S = 3600.0  # how long a host waits for the coordinator to publish the plan
 STOP_WAIT_S = 30.0  # how long a closing coordinator waits for the workers it launched
+GRACE_S = 15.0  # at most: how long a host leaves a library beyond its share to the others
 MAX_FILE = 1 << 20  # bytes of a plan, claim, offer, outcome or heartbeat
 MAX_RECORD = 1 << 28  # bytes of a task, a batch or a returned record
 TEXT = 2000  # characters of a reason or an error text in a shard file
@@ -486,6 +487,13 @@ class Host:
         self._probed = 0.0  # when the offers were last asked for by their names
         self._tasks = {}  # task -> the sha256 of its file, from the complete batches
         self._batches = 0  # complete batches read so far
+        self._ranges = []  # (first task, tasks) of each of them
+        self._taken = set()  # the tasks this host claimed
+        self._open_since = {}  # attempt that no host has claimed -> since when this one saw it
+        self._peers = {}  # other host -> (its heartbeat count, when it rose here, its slots)
+        self._looked = None  # when the other hosts' heartbeats were last read
+        self._registered = False  # it said that it waits for the plan
+        self._said = set()  # the batches, by their first task, it said it has its share of
         self._stop = threading.Event()  # the running libraries must stop
         self._quit = threading.Event()  # this host stops working
         self._closing = threading.Event()  # the job closed, told in this process
@@ -514,9 +522,23 @@ class Host:
             if self.files.closed.exists():
                 self._why = "the job closed before it had a plan"
                 return None
+            self._register()
             if time.monotonic() >= deadline or self._told() or self._quit.wait(1.0):
                 self._why = self._why or f"no plan appeared in {self.files.root}"
                 return None
+
+    def _register(self):
+        """Say, while this host waits for the plan, that it is there and how many slots it
+        has: the hosts that see the plan first then leave it its share (``_due``). Only in
+        a shard directory the coordinator has made; one that cannot be written is no
+        matter, the host is counted once it works."""
+        with contextlib.suppress(OSError, ShardError):
+            _owned(self.files.root)
+            with contextlib.suppress(FileExistsError):
+                os.mkdir(self.files.hosts, 0o700)
+            _owned(self.files.hosts)
+            self._beat("waiting")
+            self._registered = True
 
     @property
     def why(self):
@@ -601,6 +623,9 @@ class Host:
         if plan is None:
             self.say(self._why)
             self.status = self.status or 2  # 4 if it was stopped while it waited
+            if self._registered:  # no other host leaves it a share any longer
+                with contextlib.suppress(OSError, ShardError):
+                    self._beat("stopped", self._why)
             return self.status
         if self._digest is None:
             self._digest = _sha256(_read(self.files.plan))
@@ -655,14 +680,17 @@ class Host:
         _poke(self.files.root, self.token)
         return self.files.closed.exists()
 
+    def _own(self):
+        """The CPU slots this host works on."""
+        return min(self.limit or self.budget.cpus, self.budget.cpus)
+
     def _slots(self):
         """``(slots, each)``: the CPU slots this host works on, and those a library of the
         plan asks for (``driver.helper_slots``: its own, and one for each of an exact helper
         count)."""
         from . import driver
 
-        slots = min(self.limit or self.budget.cpus, self.budget.cpus)
-        return slots, driver.helper_slots(self._plan.get("helpers") or 0)
+        return self._own(), driver.helper_slots(self._plan.get("helpers") or 0)
 
     def _capacity(self):
         """Libraries this host starts at once."""
@@ -772,6 +800,8 @@ class Host:
                 if self._told() or self._stop.is_set() or self._closing.is_set():
                     break  # told to stop meanwhile: nothing more is taken
                 key = (task, attempt)
+                if not self._due(key):
+                    continue  # another host's share, for now
                 with self._lock:
                     # Listed as running from before its claim exists: reading its task and
                     # starting it can take longer than two heartbeats on a slow filesystem.
@@ -786,6 +816,7 @@ class Host:
                         self._lasting(f"claim {task}.{attempt}", why)
                         break  # the filesystem is late: looked at again
                     self._trouble.pop(f"claim {task}.{attempt}", None)
+                    self._taken.add(task)
                     if self._told() or self._stop.is_set() or self._closing.is_set():
                         # Not started: told to stop, or the job closed, while it was taken.
                         self._dead(key, f"stopped by its host: {self._why or 'the job closed'}")
@@ -838,6 +869,7 @@ class Host:
                 break
             self._trouble.pop("batch", None)
             self._tasks.update({first + index: digest for index, digest in enumerate(digests)})
+            self._ranges.append((first, len(digests)))
             self._batches += 1
         offered = self._offers
         for name in _names(self.files.offers, self.token):
@@ -855,11 +887,81 @@ class Host:
                     offered[task], following = following, following + 1
         claimed = {_key(name) for name in _names(self.files.claims, self.token)}
         latest = [(task, offered.get(task, 1)) for task in sorted(self._tasks)]
-        return [
+        found = [
             key
             for key in latest
             if key in self._unsure or (key not in claimed and key not in self._nonces)
         ]
+        now = time.monotonic()
+        self._open_since = {key: self._open_since.get(key, now) for key in found}
+        return found
+
+    def _others(self):
+        """The CPU slots of the other hosts that are there: those whose heartbeat says that
+        they wait or work and whose count this host saw rise within the lease, by its own
+        clock (a host seen for the first time counts from then). The heartbeats are read
+        again after the grace; a listing that shows none leaves this host alone, which
+        then takes what it has slots for."""
+        now, lease_s = time.monotonic(), self._plan["lease_s"]
+        if self._looked is None or now - self._looked >= min(lease_s / 4, GRACE_S):
+            self._looked = now
+            for name in _names(self.files.hosts, self.token):
+                token = name[: -len(".json")]
+                if not name.endswith(".json") or name.endswith(".audit.json"):
+                    continue
+                if token == self.token:
+                    continue
+                try:
+                    found = _document(self.files.hosts / name)
+                except (OSError, ShardError):
+                    continue  # not to be read now: as it was last seen
+                beat, slots = found.get("beat"), found.get("slots")
+                if (
+                    found.get("state") not in ("waiting", "working")
+                    or type(beat) is not int
+                    or type(slots) is not int
+                    or slots < 1
+                ):
+                    self._peers.pop(token, None)  # it ended, or says nothing to count on
+                    continue
+                last = self._peers.get(token)
+                rose = now if last is None or beat > last[0] else last[1]
+                self._peers[token] = (beat, rose, slots)
+        return sum(slots for _, rose, slots in self._peers.values() if now - rose <= lease_s)
+
+    def _due(self, key):
+        """Whether this host may go for the attempt ``key`` now. With the plan's ``share``
+        a host takes of each batch its share of the tasks, by the slots of the hosts that
+        are there (``_others``), rounded up; beyond that it takes an attempt no host has
+        claimed since this one first saw it open, the grace ago (a quarter of the lease,
+        ``GRACE_S`` at most): the share of a host that died or never came. A task it took
+        before, a second attempt and a claim the filesystem gave no answer for are its
+        own to take at once."""
+        task, attempt = key
+        if not self._plan.get("share") or attempt > 1 or task in self._taken:
+            return True
+        if key in self._unsure:
+            return True
+        now, grace = time.monotonic(), min(self._plan["lease_s"] / 4, GRACE_S)
+        if now - self._open_since.get(key, now) > grace:
+            return True
+        first, count = next(
+            ((first, count) for first, count in self._ranges if first <= task < first + count),
+            (task, 1),
+        )
+        taken = sum(first <= mine < first + count for mine in self._taken)
+        own = self._own()
+        slots = own + self._others()
+        if taken < math.ceil(count * own / slots):
+            return True
+        if first not in self._said:
+            self._said.add(first)
+            self.say(
+                f"took its share, {taken} of the {count} libraries from task {first} on, by "
+                f"its {own} of the {slots} slots of the hosts that are there: it leaves the "
+                f"others to them for {grace:g} s"
+            )
+        return False
 
     def _lasting(self, what, why):
         """ShardError once ``what`` has failed for the whole lease without a success
@@ -1020,6 +1122,7 @@ class Host:
             "pid": os.getpid(),
             "local": self.local,
             "cpus": self.budget.cpus,
+            "slots": self._own(),
             "beat": self._beats,
             "state": state,
             "live": live,
@@ -1232,7 +1335,9 @@ class Coordinator:
     ``helpers``, ``cancelled`` and ``progress`` are the build's. ``lease_s``: see
     ``LEASE_S``; ``attempts``: see ``ATTEMPTS``; ``resume``: continue the build stopped in
     ``job``; ``launch``: command prefixes, each started with the worker command appended and
-    stopped with the build; ``mixed_cpus``: hosts of another CPU model may work (recorded).
+    stopped with the build; ``mixed_cpus``: hosts of another CPU model may work (recorded);
+    ``share``: each host takes its share of a batch's libraries (``Host._due``), else as
+    many as it has slots for, first come first served.
 
     ShardError, before anything is written: a job that has a job record, a plan without
     ``resume`` or none with it, another build's plan, a coordinator at work on the job, a
@@ -1258,6 +1363,7 @@ class Coordinator:
         resume=False,
         launch=(),
         mixed_cpus=False,
+        share=True,
         search=None,
     ):
         if type(lease_s) not in (int, float) or not math.isfinite(lease_s) or lease_s <= 0:
@@ -1290,6 +1396,7 @@ class Coordinator:
                     "lease_s": float(lease_s),
                     "attempts": attempts,
                     "helpers": helpers,
+                    "share": bool(share),
                     # What every library is searched with: a resume with other settings is
                     # another build before it compares a task.
                     "search": search,

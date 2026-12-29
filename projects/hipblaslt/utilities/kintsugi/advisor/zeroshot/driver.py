@@ -1193,6 +1193,13 @@ def main(argv=None):
         help="with --shards: accept worker hosts of another CPU model (recorded in the job)",
     )
     parser.add_argument(
+        "--shard-first-come",
+        action="store_true",
+        help="with --shards: every host takes as many libraries as it has slots for, first "
+        "come first served (default: each takes its share of the libraries, by the slots "
+        "of the hosts that are there, and lends its other slots to them)",
+    )
+    parser.add_argument(
         "--pin",
         action="append",
         default=[],
@@ -1217,11 +1224,12 @@ def main(argv=None):
         "mixed_cpus": args.mixed_cpus,
         **({} if args.shard_lease is None else {"lease_s": args.shard_lease}),
         **({} if args.shard_attempts is None else {"attempts": args.shard_attempts}),
+        **({"share": False} if args.shard_first_come else {}),
     }
     if not args.shards and (len(sharded) > 3 or any(sharded.values())):
         parser.error(
-            "--resume, --shard-launch, --shard-lease, --shard-attempts and --mixed-cpus "
-            "need --shards"
+            "--resume, --shard-launch, --shard-lease, --shard-attempts, --mixed-cpus and "
+            "--shard-first-come need --shards"
         )
     if not args.resume and out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")
