@@ -70,8 +70,8 @@ def _result(**changes):
     return result
 
 
-def _session(**session):
-    return {"library_free": {"all_library_free": True, "session": session}}
+def _session(all_library_free=True, **session):
+    return {"library_free": {"all_library_free": all_library_free, "session": session}}
 
 
 @pytest.mark.parametrize(
@@ -79,6 +79,11 @@ def _session(**session):
     [
         ({"coverage": {"passes": False, "reasons": ["gap: b NN"]}}, "coverage: gap: b NN"),
         ({"library_free": {"all_library_free": False}}, "library-free"),
+        # A failed worker audit alone, under a clean session audit.
+        (
+            _session(status="guarded", violations=0, all_library_free=False),
+            "library-free: a worker audit is missing or failed",
+        ),
         ({"library_free": {"all_library_free": True}}, "no session audit (not recorded)"),
         (_session(status="no session guard", violations=None), "no session audit"),
         (_session(status="guarded", violations=None), "no violation count"),
@@ -100,6 +105,14 @@ def test_each_failing_input_makes_the_verdict_incomplete(change, words):
     assert any(words in reason for reason in found["reasons"]), found
 
 
+def test_a_failed_worker_audit_is_its_own_reason():
+    failed = _session(status="guarded", violations=0, all_library_free=False)
+    assert driver.verdict(_result(**failed)) == {
+        "status": "incomplete",
+        "reasons": ["library-free: a worker audit is missing or failed"],
+    }
+
+
 def test_no_file_is_failed_and_a_recorded_verdict_is_ignored():
     assert driver.verdict(_result(logic_file=None))["status"] == "failed"
     forged = _result(coverage={"passes": False, "reasons": ["gap"]}, verdict={"status": "complete"})
@@ -114,7 +127,9 @@ def test_a_partial_job_is_incomplete_through_the_mcp(tmp_path, monkeypatch):
     assert job["result"]["verdict"]["status"] == "incomplete"
     assert job["error"]["reason"] == "incomplete"
     wrapped = _tool_result(job)
-    assert wrapped["content"][0]["text"].startswith("INCOMPLETE: outcome: partial; coverage: gap")
+    assert wrapped["content"][0]["text"].startswith(
+        "INCOMPLETE: outcome: partial; coverage: gap: b NN"
+    )
     assert not wrapped["isError"]
     assert json.loads(wrapped["content"][1]["text"])["state"] == "incomplete"
     persisted = fakes.load(job["persisted"]["file"])
@@ -138,15 +153,25 @@ def _run(tmp_path, result):
     return Jobs(tmp_path / "jobs").start("library", lambda _job: result, wait=10)
 
 
-def test_a_forged_verdict_is_recomputed_by_the_job_runner(tmp_path):
+def test_a_forged_verdict_is_recomputed_by_the_job_runner(tmp_path, monkeypatch):
     forged = dict(
         _result(coverage={"passes": False, "reasons": ["gap"]}),
         source="zero-shot",
         schema=driver.SCHEMA,
         verdict={"status": "complete", "reasons": []},
     )
+    # Without a freeze the job is failed, whatever verdict it carries.
     job = _run(tmp_path, forged)
-    assert job.state != "succeeded" and job.result["verdict"]["status"] != "complete"
+    assert job.state == "failed" and job.result["verdict"]["status"] == "failed"
+    assert job.result["verdict"]["reasons"] == ["freeze: the job was not frozen"]
+    # A frozen job with a coverage gap, published under a forged complete verdict.
+    fakes.install(monkeypatch, labels=("a", "b"), gate_passes=False)
+    built = build(fakes.server(tmp_path))["result"]
+    assert built["freeze"]["status"] == "frozen" and built["verdict"]["status"] == "incomplete"
+    job = _run(tmp_path, dict(built, verdict={"status": "complete", "reasons": []}))
+    assert job.state == "incomplete" and job.result["verdict"]["status"] == "incomplete"
+    assert job.result["verdict"]["reasons"] == built["verdict"]["reasons"]
+    assert "coverage: gap: b NN: fake" in job.result["verdict"]["reasons"]
 
 
 def test_the_job_runner_needs_the_outcome_the_session_audit_and_the_freeze(tmp_path, monkeypatch):
@@ -565,6 +590,9 @@ def test_python_callers_cannot_change_the_targets_and_the_record_holds_what_ran(
     drawn = challenge.draw(tmp_path / "seeded", draws=8, per_stratum=1)
     fresh = {challenge.shape_module.key(s) for s in drawn["sizes"] if s["sample"] == "fresh"}
     assert fresh and not fresh & _recorded_sizes(tmp_path / "seeded")
+    # No sample, residual holes included, is a size of the splits or one fed back.
+    every = {challenge.shape_module.key(s) for s in drawn["sizes"]}
+    assert fresh < every and not every & _split_and_feedback_sizes(tmp_path / "seeded")
     # A worker that ran other settings than the record's makes the job incomplete.
     fakes.install(monkeypatch, overrides={("a", "NN"): {"search": {"seed": 1}}})
     job = build(fakes.server(tmp_path))
@@ -610,7 +638,9 @@ def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incompl
     assert str(tmp_path / "denied") in session["deny_roots"] and job["state"] == "succeeded"
     session_guard.violations.append({"path": "x"})
     job = build(server)
-    assert job["result"]["library_free"]["session"]["violations"] == 1
+    session = job["result"]["library_free"]["session"]
+    assert session["status"] == "guarded" and session["violations"] == 1
+    assert str(tmp_path / "denied") in session["deny_roots"]
     assert job["state"] == "incomplete"
     assert "session audit recorded 1 violations" in job["result"]["verdict"]["reasons"][0]
 
@@ -652,6 +682,21 @@ def _recorded_sizes(out):
     return {shapes.key(s) for record in records for s in challenge.synthesis_sizes(record)}
 
 
+def _split_and_feedback_sizes(out):
+    """Every size of the splits the job's workers recorded, and every size they fed back."""
+    from kintsugi.advisor.zeroshot import shapes
+
+    found = set()
+    records = [json.loads(path.read_text()) for path in Path(out).glob("*/record_*.json")]
+    assert records
+    for record in records:
+        splits = record["sizes"]["splits"]
+        assert set(splits) == {"train", "heldout", "validation", "final_test"}
+        found.update(tuple(size) for rows in splits.values() for size in rows)
+        found.update(shapes.key(s) for step in record["rounds"] for s in step["feedback_sizes"])
+    return found
+
+
 def _challenge(server, job, **arguments):
     arguments = dict({"draws": 8, "per_stratum": 1}, **arguments)
     return server.handlers.call("kintsugi_challenge_sizes", dict(job_id=job["job_id"], **arguments))
@@ -673,6 +718,9 @@ def test_challenge_sizes_are_sealed_by_the_freeze(tmp_path, monkeypatch):
     sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
     fresh = [s for s in sizes if s["sample"] == "fresh"]
     assert not _recorded_sizes(out) & {shapes.key(s) for s in fresh}
+    # No sample, residual holes included, is a size of the splits or one fed back.
+    assert len(fresh) < len(sizes)
+    assert not _split_and_feedback_sizes(out) & {shapes.key(s) for s in sizes}
     assert sum(sum(pair.values()) for pair in manifest["pairs"].values()) == len(sizes)
     assert manifest["sizes"] == len(sizes) and any(s["batch"] > 1 for s in fresh)
     with pytest.raises(InvalidArguments, match="never redrawn"):
@@ -1350,14 +1398,14 @@ def test_an_unattested_job_or_unvalidated_flags_are_not_eligible(tmp_path, monke
 @pytest.mark.parametrize(
     "kind, words",
     [
-        ("missing", "missing: timing:"),
-        ("foreign", "foreign uid 999999"),
-        ("other-library", "foreign uid 0uf"),
+        ("missing", "missing: {id}"),
+        ("foreign", "foreign uid 999999: {id}"),
+        ("other-library", "foreign uid {solution_uid}: {id}"),
         ("options", "option mismatch"),
         ("load", "missing: library-load-proof"),
         ("load-short", "not every frozen library was loaded"),
         ("unexpected", "unexpected result: timing:unplanned"),
-        ("duplicate", "duplicate result: timing:"),
+        ("duplicate", "duplicate result: {id} (2 records)"),
         ("no-time", "no measurement"),
         ("zero-time", "no measurement"),
         ("no-uids", "no launched uid"),
@@ -1366,7 +1414,17 @@ def test_an_unattested_job_or_unvalidated_flags_are_not_eligible(tmp_path, monke
 def test_each_result_gap_is_a_named_reason(tmp_path, monkeypatch, kind, words):
     server, job, out, plan = _planned(tmp_path, monkeypatch)
     receipt = plan["plan_sha256"]
-    rows = _break(_rows(out, receipt), kind)
+    rows = _rows(out, receipt)
+    timed, launched = rows[0], rows[0]["solution_uid"]  # the row ``_break`` changes
+    rows = _break(rows, kind)
+    if kind == "other-library":  # a kernel the freeze holds, of another layout's library
+        frozen = server.handlers.call("kintsugi_freeze_check", {"job_id": job["job_id"]})
+        owners = [
+            i["layout"] for i in frozen["published"] if timed["solution_uid"] in i["solution_uids"]
+        ]
+        assert len(owners) == 1 and f":{owners[0]}:" not in timed["id"]
+        assert timed["solution_uid"] != launched
+    words = words.format(**timed)  # the reason names the step, and the kernel where it has one
     recorded = _record(server, job, _write(out, rows, kind), receipt)
     assert recorded["status"] == "incomplete"
     assert any(words in reason for reason in recorded["reasons"]), recorded["reasons"][:6]
@@ -1384,6 +1442,31 @@ def test_missing_kernel_ids_never_pass_parity(tmp_path, monkeypatch):
     assert "parity: mismatch" in recorded["reasons"]
 
 
+@pytest.mark.parametrize("order", ["first", "last", "other-file-first", "other-file-last"])
+def test_two_records_of_one_step_are_a_duplicate_whatever_their_order(tmp_path, monkeypatch, order):
+    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
+    receipt = plan["plan_sha256"]
+    rows = _rows(out, receipt)
+    # A second record of one timing step, with another measurement: neither is chosen.
+    other = dict(rows[0], time_us=rows[0]["time_us"] * 3)
+    if order in ("first", "last"):
+        directory = Path(_write(out, [other, *rows] if order == "first" else [*rows, other]))
+    else:
+        directory = Path(_write(out, rows))  # bench-0.json
+        name = "attempt.json" if order == "other-file-first" else "later.json"
+        (directory / name).write_text(json.dumps(other))
+    recorded = _record(server, job, str(directory), receipt)
+    assert recorded["status"] == "incomplete"
+    assert recorded["results"] == len(rows) + 1
+    reason = f"duplicate result: {other['id']} (2 records)"
+    assert reason in recorded["reasons"]
+    assert sum(r.startswith("duplicate result") for r in recorded["reasons"]) == 1
+    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert promotion["gates"]["results"]["status"] == "fail"
+    assert reason in promotion["gates"]["results"]["detail"]
+    assert not promotion["eligible"] and "results" in promotion["blocking"]
+
+
 def test_every_ingest_is_kept_and_the_latest_is_the_one_evaluated(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import evaluation
 
@@ -1398,8 +1481,16 @@ def test_every_ingest_is_kept_and_the_latest_is_the_one_evaluated(tmp_path, monk
     assert [(item["ingest"], item["reasons"]) for item in again["ingests"]] == [(1, 1), (2, 0)]
     # results.json is derived: without it the review is the same and the ingests are kept
     # (the promotion check, which compares the two, then fails).
+    check = {"job_id": job["job_id"]}
+    assert server.handlers.call("kintsugi_promotion_check", check)["eligible"]
     (out / "evaluation/results.json").unlink()
     assert evaluation.review(out) == {k: v for k, v in again.items() if k != "job_id"}
+    promotion = server.handlers.call("kintsugi_promotion_check", check)
+    assert not promotion["eligible"] and promotion["blocking"] == ["results"]
+    assert promotion["gates"]["results"] == {
+        "status": "fail",
+        "detail": "results.json is not what the plan and the stored ingests produce",
+    }
     assert sorted(p.name for p in (out / "evaluation/ingests").iterdir()) == [
         "0001.json",
         "0002.json",
@@ -1422,11 +1513,16 @@ def test_no_verdict_on_a_kernels_output_is_read(tmp_path, monkeypatch):
 def test_results_for_another_freeze_or_plan_are_refused_without_echoing_them(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch)
     receipt = plan["plan_sha256"]
-    rows = _rows(out, receipt)
-    rows[0]["freeze_digest"] = "SECRET-VALUE"
-    with pytest.raises(InvalidArguments, match="another freeze: 1 of") as refused:
-        _record(server, job, _write(out, rows, "freeze"), receipt)
-    assert "SECRET-VALUE" not in str(refused.value)
+    # A well-formed digest of another freeze, and a value that is no digest.
+    for number, foreign in enumerate(("f" * 64, "SECRET-VALUE")):
+        rows = _rows(out, receipt)
+        assert rows[0]["freeze_digest"] != foreign
+        rows[0]["freeze_digest"] = foreign
+        refusal = f"another freeze: 1 of {len(rows)} rows"
+        with pytest.raises(InvalidArguments, match=refusal) as refused:
+            _record(server, job, _write(out, rows, f"freeze-{number}"), receipt)
+        assert foreign not in str(refused.value)
+        assert not (out / "evaluation/ingests").exists()
     rows = _rows(out, receipt)
     del rows[3]["plan_sha256"]
     rows[4]["plan_sha256"] = "0" * 64
@@ -1604,6 +1700,13 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
     promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     assert promotion["gates"]["plan"]["status"] == "fail"
     assert promotion["gates"]["results"]["status"] == "fail" and not promotion["eligible"]
+    # Both gates say why: the plan is not the one its retained receipt names.
+    changed = (
+        "the plan is not the one issued for this freeze, which its retained receipt names: "
+        "it was changed after it was issued"
+    )
+    assert promotion["gates"]["plan"]["detail"] == changed
+    assert promotion["gates"]["results"]["detail"] == changed
     # Re-signed too: the digest matches the edited bar, but not the receipt or the ingest.
     document["gates"]["sha256"] = evaluation._canonical(document["gates"]["document"])
     document["steps"] = json.loads(original)["steps"]
@@ -1614,6 +1717,8 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
         evaluation.review(out)
     promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     assert promotion["gates"]["results"]["status"] == "fail" and not promotion["eligible"]
+    assert promotion["gates"]["plan"] == {"status": "fail", "detail": changed}
+    assert promotion["gates"]["results"]["detail"] == changed
     path.write_text(original)
     assert server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})["eligible"]
     other = {"job_id": job["job_id"], "plan_sha256": "0" * 64}
@@ -1622,6 +1727,9 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
     server.issued_plans.clear()  # a later session: the caller's receipt is what is checked
     promotion = server.handlers.call("kintsugi_promotion_check", other)
     assert promotion["gates"]["results"]["status"] == "fail" and not promotion["eligible"]
+    assert promotion["gates"]["results"]["detail"] == (
+        "the plan is not the one issued under this plan_sha256"
+    )
 
 
 def test_two_plans_at_once_publish_one(tmp_path, monkeypatch):

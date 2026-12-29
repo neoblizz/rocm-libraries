@@ -89,6 +89,17 @@ def test_candidates_are_tensilelite_typed_gemm_table_and_tf32():
 
 
 @needs_generator
+def test_mixed_input_labels_keep_each_operand_in_its_position():
+    candidates = coverage.candidates()
+    mixed = {"fp4xf8->f16/f32": ["F4", "F8", "H", "S"], "bf6xb8->bf16/f32": ["B6", "B8", "B", "S"]}
+    for label, key in mixed.items():
+        assert candidates[label]["key"] == key
+        fields = candidates[label]["fields"]
+        assert (fields["DataType"], fields["DataTypeB"]) == (key[0], key[1])
+        assert (fields["DestDataType"], fields["ComputeDataType"]) == (key[2], key[3])
+
+
+@needs_generator
 def test_labels_for_a_request_keep_stated_output_and_compute():
     labels = coverage.labels_for("F8")
     assert {"f8->f32/f32", "f8->f16/f32", "f8->bf16/f32", "f8->f8/f32", "f8->b8/f32"} <= set(labels)
