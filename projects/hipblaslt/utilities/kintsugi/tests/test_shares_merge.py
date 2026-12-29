@@ -22,6 +22,7 @@ from . import parallel_harness as harness
 from . import test_forms as forms
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
+from .test_zeroshot import needs_scorer
 
 LABELS = ("a", harness.REFUSE_ALL, "b")  # 12 libraries; every "refused" one fails
 HOST = {
@@ -491,6 +492,18 @@ def test_the_fingerprint_states_every_part_and_none_may_be_missing(tmp_path, mon
     assert shares._package_digest() != before
     (package / "data" / "table.json").write_text("[]")
     assert shares._package_digest([package / "job.shares"]) != before
+
+
+@needs_generator
+@needs_scorer
+def test_a_host_with_the_generator_and_the_scorer_states_every_part_of_itself():
+    """The function itself with nothing replaced: what a share and a merge ask of a host."""
+    from .test_budget_synthesis import ARCH
+
+    found = shares.fingerprint(ARCH)
+    assert sorted(name for name, value in found.items() if value is None) == []
+    assert found == shares.fingerprint(ARCH)
+    assert found["toolchain"]["status"] == "ok" and len(found["compiler"]["sha256"]) == 64
 
 
 # --- the command line --------------------------------------------------------------------------
