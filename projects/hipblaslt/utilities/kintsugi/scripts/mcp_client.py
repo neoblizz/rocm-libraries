@@ -12,7 +12,7 @@ around it and with no structured override, to ``kintsugi_parse_request`` and
 ``kintsugi_build_library``, polls ``kintsugi_job`` until the job ends, then calls each ``--then``
 tool for that job. Nothing of Kintsugi is imported: the library is produced only through the
 server's tools. When the job ends the client prints the support table of its record (what was
-built for each data type and transpose), then how the job ended.
+built for each data type and transA/transB), then how the job ended.
 
 Before it builds, the client checks that the server offers every tool it will call, that each
 planned call fits the schema the tool advertises (argument names, required arguments and number

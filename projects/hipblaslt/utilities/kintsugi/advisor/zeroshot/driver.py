@@ -896,7 +896,7 @@ def build_all(
         "elapsed_s": round(time.monotonic() - started, 2),
     }
     # What the job built per data type and transpose, for the end summary and the MCP result.
-    result[support_module.KEY] = support_module.matrix(result)
+    result[support_module.KEY] = support_module.matrix(result, coverage.matrix(arch))
     if request is not None:
         result["effective_request"] = dict(request, types=scope["types"])
     failed = [

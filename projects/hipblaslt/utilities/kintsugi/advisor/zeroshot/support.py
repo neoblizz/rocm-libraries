@@ -6,13 +6,16 @@
 One row per data type of TensileLite's typed-GEMM table, written ``input->output/compute``
 (``f8xb8``: A is f8 and B is b8; ``xf32``: TF32 math), and one cell per transpose pair
 (transA transB: NN NT TN TT, and NC CN TC CT CC of a complex type). A cell is one of
-``STATES``. A data type with MX cases (a block scale mode or a swizzled storage order on A
-or B) also has one MX cell per transpose that counts the libraries of those cases.
+``STATES``: whether the job has a library for it, and if not, whether it could have one. A
+data type with MX cases (a block scale mode or a swizzled storage order on A or B) also has
+one MX cell per transpose that counts the libraries of those cases.
 
-``matrix`` reads nothing but a job record, so it gives the table of a record written before
-the table existed too. ``driver.build_all`` stores it in the record as ``support_matrix``;
-``lines`` is its text, which the record carries as ``text``. The table holds no path and no
-time: two builds of one request have the same one.
+``driver.build_all`` stores the table in the job record as ``support_matrix``; ``lines`` is
+its text, which the record carries as ``text``. The table holds no path and no time: two
+builds of one request have the same one. ``matrix`` also gives the table of a record written
+before the table existed, from the record alone: such a record lists the data types of its
+request and the unsupported ones, so the supported data types that a narrower request left
+out are missing from that table.
 
 Usage: ``python -m kintsugi.advisor.zeroshot.support JOB [--json]`` prints the table of a job
 directory, of its ``zero-shot-job.json`` or of a saved ``kintsugi_job`` answer.
@@ -31,47 +34,65 @@ LAYOUTS = ("NN", "NT", "TN", "TT", "NC", "CN", "TC", "CT", "CC")
 PLAIN_LAYOUTS = LAYOUTS[:4]
 # What a cell says, in the order a reader asks: is there a library, could there be one.
 STATES = {
-    "certified": "a library was written, TensileLite's loader accepts it, and it passed its "
-    "certificate",
-    "built": "a library was written and TensileLite's loader accepts it; it did not pass its "
-    "certificate",
-    "failed": "requested and supported, but the job has no accepted library file for it",
-    "not_requested": "TensileLite supports it on the architecture; the request left it out",
-    "not_supported": "TensileLite generates no kernel for it on the architecture, or the "
-    "hipBLASLt API cannot request it",
-    "undetermined": "the support check did not settle whether TensileLite has a kernel for it",
+    "passed": "a library was built, TensileLite's loader accepts it, and its selection check "
+    "passed",
+    "built": "a library was built and TensileLite's loader accepts it; its selection check did "
+    "not pass",
+    "failed": "requested and supported, but the job has no built library for it",
+    "not_requested": "supported on the architecture; the request left it out",
+    "not_supported": "the hipBLASLt API cannot request it, or TensileLite or the architecture "
+    "has no kernel for it",
+    "not_buildable": "TensileLite writes a kernel that assembles, but Kintsugi cannot build a "
+    "library from it",
+    "undetermined": "no kernel assembled and nothing explains why",
+    "check_error": "the support check itself failed",
 }
-WRITTEN = ("certified", "built")
+# Printed below the states when a cell names the check.
+SELECTION_CHECK = (
+    "selection check: on sizes that were not used to choose a library's kernels, the kernel "
+    "hipBLASLt would select from it stays within the throughput-loss limits of the best "
+    "kernel generated (an Origami model forecast, not a measurement)"
+)
+BUILT = ("passed", "built")  # the states of a cell with a library
+# The state of a (data type, transpose) without a library, by its problem-type status.
+UNBUILT = {"excluded": "not_supported", "gap": "not_buildable", "error": "check_error"}
+# The lists of an MX gate whose cases are neither supported nor not supported, and their state.
+MX_UNBUILT = {"gaps": "not_buildable", "inconclusive": "undetermined", "errors": "check_error"}
 _PLAIN_MX = "none+none column/column"  # the tail of an MX case id that is the base problem
-WIDTH = 100  # of a wrapped list in the text
+WIDTH = 100  # columns of a wrapped line of the text
 
 
 def _library_state(row, rejected):
-    """``certified``, ``built`` or ``failed`` of a library row of the job. ``rejected``: the
-    job's gate found a problem with the file, so the gate does not count the library."""
-    if row.get("outcome") != "accepted" or not row.get("logic_file") or rejected:
+    """``passed``, ``built`` or ``failed`` of a library row of the job. ``rejected``: the
+    job's coverage check found a problem with the file, so it does not count the library.
+
+    The row's outcome and selection check are read under the names the driver writes now
+    (``accepted``, ``certificate_passes``) and under the ones they are being renamed to
+    (``built``, ``selection_check_passed``): the table is the same whichever lands first."""
+    if row.get("outcome") not in ("built", "accepted") or not row.get("logic_file") or rejected:
         return "failed"
-    return "certified" if row.get("certificate_passes") is True else "built"
+    passed = row.get("selection_check_passed", row.get("certificate_passes"))
+    return "passed" if passed is True else "built"
 
 
 def _library_cell(row, rejected=False):
     state = _library_state(row, rejected)
-    return (
-        {"state": state, "kernels": row.get("kernels") or 0}
-        if state in WRITTEN
-        else {"state": state}
-    )
+    if state not in BUILT:
+        return {"state": state}
+    return {"state": state, "kernels": row.get("kernels") or 0}
 
 
 def _probed_state(status, requested):
-    """The state of a (data type, transpose) without a library, from its coverage status."""
-    if status == "served":
+    """The state of a (data type, transpose) without a library, from its problem-type status
+    (``served`` or, as it is being renamed, ``supported``); a status without a state of its
+    own is undetermined."""
+    if status in ("supported", "served"):
         return "failed" if requested else "not_requested"
-    return "not_supported" if status == "excluded" else "undetermined"
+    return UNBUILT.get(status, "undetermined")
 
 
 def _problems(entries, name):
-    """The ``name`` of each entry of a gate's uncovered list that states a problem."""
+    """The ``name`` of each entry of a check's uncovered list that states a problem."""
     return {
         tuple(entry[key] for key in name)
         for entry in entries or ()
@@ -86,8 +107,11 @@ def _mx_parts(case):
 
 
 def _mx_cells(job, gate, in_scope):
-    """``{data type: {transpose: cell}}`` of the job's MX cases: per transpose, how many
-    cases TensileLite supports and how many of them have a library."""
+    """``{data type: {transpose: cell}}`` of the job's MX cases. Per transpose: ``cases``,
+    how many TensileLite supports; of those, how many have a library (``built``, of which
+    ``passed`` the selection check, with ``kernels`` in all), ``failed`` or were
+    ``not_requested``; and apart from them, how many the support check left ``not_buildable``,
+    ``undetermined`` or with a ``check_error``."""
     mx = gate.get("mx") if isinstance(gate.get("mx"), dict) else {}
     required = mx.get("required")
     required = set(required) if isinstance(required, list) else None
@@ -99,11 +123,11 @@ def _mx_cells(job, gate, in_scope):
             layout,
             {
                 "cases": 0,
-                "certified": 0,
+                "passed": 0,
                 "built": 0,
                 "failed": 0,
                 "not_requested": 0,
-                "undetermined": 0,
+                **dict.fromkeys(MX_UNBUILT.values(), 0),
                 "kernels": 0,
             },
         )
@@ -117,9 +141,9 @@ def _mx_cells(job, gate, in_scope):
         found = cell(parts[0], parts[1])
         state = _library_state(row, row["mx"] in rejected)
         found["cases"] += 1
-        if state in WRITTEN:
+        if state in BUILT:
             found["built"] += 1
-            found["certified"] += state == "certified"
+            found["passed"] += state == "passed"
             found["kernels"] += row.get("kernels") or 0
         else:
             found["failed"] += 1
@@ -132,23 +156,28 @@ def _mx_cells(job, gate, in_scope):
         found["cases"] += 1
         wanted = case in required if required is not None else in_scope(parts[0])
         found["failed" if wanted else "not_requested"] += 1
-    for name in ("gaps", "inconclusive", "errors"):
+    for name, state in MX_UNBUILT.items():
         for entry in mx.get(name) or ():
             parts = _mx_parts(entry.get("case") if isinstance(entry, dict) else None)
             if parts is not None and parts[2] != _PLAIN_MX:
-                cell(parts[0], parts[1])["undetermined"] += 1
+                cell(parts[0], parts[1])[state] += 1
     return cells
 
 
-def matrix(job):
-    """The support table of a zero-shot job record, from the record alone.
+def matrix(job, probed=None):
+    """The support table of a zero-shot job record.
 
-    ``rows`` holds every data type the job's coverage lists, the supported ones first, each in
-    TensileLite's table order, then one row per problem-type variant the job built a library
+    ``probed``: every problem-type row of the architecture (``coverage.matrix``), which a
+    build has; omitted, the rows the record holds (``served_types``, which are those of its
+    request, and ``not_served``).
+
+    ``rows`` holds every data type of ``probed``, those with a supported transpose first, each
+    in TensileLite's table order, then one row per problem-type variant the job built a library
     of (``data type+Key=value``: only the transposes with a library of its own have a cell).
-    A row no transpose of which is supported carries the ``reason``; a single unsupported or
-    undetermined cell of another row carries its own. ``libraries`` counts the job's
-    libraries, MX ones included. ``text`` is ``lines`` of the table.
+    A row no transpose of which is supported carries the ``reason``; in any other row a cell
+    that is not supported, not buildable, undetermined or a check error carries its own.
+    ``libraries`` counts the job's libraries, MX ones included. ``text`` is ``lines`` of the
+    table.
     """
     scope = job.get("scope") if isinstance(job.get("scope"), dict) else {}
     names = None if scope.get("all_types") or not scope.get("types") else set(scope["types"])
@@ -164,9 +193,11 @@ def matrix(job):
     for row in job.get("libraries") or ():
         libraries.setdefault((row.get("type"), row.get("layout")), row)
     mx_cells = _mx_cells(job, gate, in_scope)
+    if probed is None:
+        probed = [*(job.get("served_types") or ()), *(job.get("not_served") or ())]
     rows = []
-    for probed in [*(job.get("served_types") or ()), *(job.get("not_served") or ())]:
-        label, verdicts = probed.get("type"), probed.get("layouts") or {}
+    for found in sorted(probed, key=lambda row: not _supported(row)):  # stable: table order
+        label, verdicts = found.get("type"), found.get("layouts") or {}
         cells = {}
         for layout in sorted(verdicts, key=_column):
             verdict = verdicts[layout] if isinstance(verdicts[layout], dict) else {}
@@ -176,12 +207,12 @@ def matrix(job):
                 continue
             state = _probed_state(verdict.get("status"), in_scope(label))
             cells[layout] = {"state": state}
-            if state in ("not_supported", "undetermined") and verdict.get("reason"):
+            if state not in ("failed", "not_requested") and verdict.get("reason"):
                 cells[layout]["reason"] = verdict["reason"]
         row = {"data_type": label, "cells": cells}
         if cells and all(cell["state"] == "not_supported" for cell in cells.values()):
             # One reason for the row: its own, which is that of its first such transpose.
-            row["reason"] = probed.get("reason") or next(iter(cells.values())).get("reason", "")
+            row["reason"] = found.get("reason") or next(iter(cells.values())).get("reason", "")
             for cell in cells.values():
                 cell.pop("reason", None)
         if label in mx_cells:
@@ -213,24 +244,33 @@ def matrix(job):
     return table
 
 
+def _supported(row):
+    """Whether a problem-type row has a supported transpose."""
+    verdicts = row.get("layouts") or {}
+    return any(
+        isinstance(verdict, dict) and verdict.get("status") in ("supported", "served")
+        for verdict in verdicts.values()
+    )
+
+
 def _column(layout):
     return LAYOUTS.index(layout) if layout in LAYOUTS else len(LAYOUTS)
 
 
 def _counts(rows):
-    """How many libraries the rows hold: requested, written (``built``, the certified ones
-    included), certified and failed, and the kernels of the written ones."""
-    counts = {"requested": 0, "built": 0, "certified": 0, "failed": 0, "kernels": 0}
+    """How many libraries the rows hold: ``requested``, ``built`` (those that passed their
+    selection check included), ``passed`` and ``failed``, and the kernels of the built ones."""
+    counts = {"requested": 0, "built": 0, "passed": 0, "failed": 0, "kernels": 0}
     for row in rows:
         for cell in row["cells"].values():
-            if cell["state"] in WRITTEN:
+            if cell["state"] in BUILT:
                 counts["built"] += 1
-                counts["certified"] += cell["state"] == "certified"
+                counts["passed"] += cell["state"] == "passed"
                 counts["kernels"] += cell["kernels"]
             elif cell["state"] == "failed":
                 counts["failed"] += 1
         for cell in (row.get("mx") or {}).values():
-            for name in ("built", "certified", "failed", "kernels"):
+            for name in ("built", "passed", "failed", "kernels"):
                 counts[name] += cell[name]
     counts["requested"] = counts["built"] + counts["failed"]
     return counts
@@ -253,25 +293,27 @@ def _cell_text(cell):
 
 
 def _mx_state(cell):
-    """The one state an MX cell is shown with: ``certified`` when every library written for
-    its cases is, else ``built`` when one was written, else what its cases without one are."""
+    """The one state an MX cell is shown with: ``passed`` when every library built for its
+    cases passed its selection check, else ``built`` when one was built, else what its cases
+    without a library are; None for a cell that only has cases the support check left open."""
     if cell["built"]:
-        return "certified" if cell["certified"] == cell["built"] else "built"
-    return next((name for name in ("failed", "not_requested") if cell[name]), "undetermined")
+        return "passed" if cell["passed"] == cell["built"] else "built"
+    return next((name for name in ("failed", "not_requested") if cell[name]), None)
 
 
 def _mx_text(cell):
     """``built 5/7 (350)``: 5 of the 7 cases TensileLite supports have a library, of 350
-    kernels in all. Cases whose support check did not settle are counted apart."""
+    kernels in all. The cases the support check left open follow, each kind with its count."""
     if cell is None:
         return "-"
-    state = _mx_state(cell)
-    if state == "undetermined":
-        return f"{cell['undetermined']} undetermined"
-    text = f"{state.replace('_', ' ')} {cell['built']}/{cell['cases']}"
-    if cell["built"]:
-        text += f" ({cell['kernels']})"
-    return text + (f", {cell['undetermined']} undetermined" if cell["undetermined"] else "")
+    state, parts = _mx_state(cell), []
+    if state is not None:
+        text = f"{state.replace('_', ' ')} {cell['built']}/{cell['cases']}"
+        parts.append(text + (f" ({cell['kernels']})" if cell["built"] else ""))
+    parts += [
+        f"{cell[name]} {name.replace('_', ' ')}" for name in MX_UNBUILT.values() if cell[name]
+    ]
+    return ", ".join(parts)
 
 
 def _grid(first, columns, rows):
@@ -294,7 +336,7 @@ def lines(table):
     arch, counts, rows = table.get("arch") or "job", table["libraries"], table["rows"]
     out = [
         f"{arch}: {counts['built']} of {counts['requested']} libraries built "
-        f"({counts['certified']} certified), {counts['failed']} failed; "
+        f"({counts['passed']} passed the selection check), {counts['failed']} failed; "
         f"{counts['kernels']} kernels"
     ]
     unsupported = [row["data_type"] for row in rows if "reason" in row and "mx" not in row]
@@ -332,17 +374,19 @@ def lines(table):
         )
     if unsupported:
         out += _wrapped(
-            f"Not supported by TensileLite on {arch} in any transpose ({len(unsupported)} data "
-            "types): " + ", ".join(unsupported)
+            f"Not supported on {arch} in any transpose ({len(unsupported)} data types): "
+            + ", ".join(unsupported)
         )
     used = {cell["state"] for row in shown for cell in row["cells"].values()}
-    used |= {_mx_state(cell) for row in scaled for cell in row["mx"].values()}
-    used |= {
-        "undetermined" for row in scaled for cell in row["mx"].values() if cell["undetermined"]
-    }
+    for cell in (cell for row in scaled for cell in row["mx"].values()):
+        used |= {_mx_state(cell), *(name for name in MX_UNBUILT.values() if cell[name])}
+    if unsupported:
+        used.add("not_supported")
     for state, meaning in table["states"].items():
         if state in used:
             out += _wrapped(f"{state.replace('_', ' ')}: {meaning}")
+    if used & set(BUILT):
+        out += _wrapped(SELECTION_CHECK)
     if any(row["cells"].get(layout) is None for row in shown for layout in plain):
         out.append("-: a problem-type variant without a library of its own for this transpose")
     return out

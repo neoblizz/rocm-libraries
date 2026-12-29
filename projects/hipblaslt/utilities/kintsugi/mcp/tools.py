@@ -97,10 +97,6 @@ whose precondition fails is refused, never skipped:
 7. kintsugi_promotion_check: advisory; it re-derives every check, and promotes and installs
    nothing. Report a failed or unavailable gate as blocking, never as passed.
 kintsugi_type_coverage with the job_id gives the covered, uncovered and excluded lists.
-The result of a finished build holds support_matrix: per data type (input->output/compute) and
-transpose, whether a library was built or certified and with how many kernels, failed, was not
-requested or is not supported by TensileLite, with the MX cases counted per transpose. Show its
-text lines to the person as they are.
 
 Workflow: call kintsugi_capabilities first, then kintsugi_parse_request on the person's words.
 If it returns questions, ask them; never invent an architecture, data type or mode. Long work runs
