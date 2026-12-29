@@ -879,6 +879,29 @@ def test_a_record_that_must_not_be_believed_is_not_published(tmp_path, run, note
         assert not failures.produced(notes, cheat["attempt"]) & failures.published_uids(job)
 
 
+def test_a_library_that_writes_into_the_job_itself_gets_nothing_into_it(
+    tmp_path, run, notes, plain
+):
+    """The first process of one library writes a file into the job, outside its stage, while
+    its guard watches, as a mistaken path in a synthesis would. The file is not part of the
+    published tree: that attempt is not published, or the build fails closed as one whose
+    library was not library-free does."""
+    steer = {"notes": str(notes), "trespass_first": ["a NT"]}
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    build = run.coordinate(job, steer=steer, shards={"lease_s": 3600.0})
+    result = run.finish(build)
+    worker.wait(timeout=120)
+    assert (notes / "trespassed-a-NT").exists()
+    if not _closed(build, result):
+        found = _attempts(result)["a NT"]
+        assert _outcomes(found)[0] != "published" and _outcomes(found)[-1] == "published"
+        _started_once(job, notes, result)
+        _same(result, plain)
+        assert freeze.verify(job)["status"] == "verified"
+    assert failures.tainted(job) == []
+
+
 GARBLED = [
     ("outcome", "not json"),
     ("outcome", "duplicate keys"),

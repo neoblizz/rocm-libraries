@@ -38,7 +38,8 @@ from . import parallel_harness as harness
 from . import shard_cases as cases
 
 # JSON, see ``worker`` and ``_inject``: {"notes": directory, "die_first": [library],
-# "die_one": true, "hold": {library: "before" | "after" | "deaf"}, "release": file,
+# "die_one": true, "trespass_first": [library],
+# "hold": {library: "before" | "after" | "deaf"}, "release": file,
 # "cheat_first": {library: how}, "host": {"stale": {directory: "always" | "flaky"},
 # "garble": [file, how], "unreadable": true, "crash": file, "violate": file, "cached": true,
 # "lookups": "noted", "pause": [file, release], "manifest": "real", "reads": {part: value}}}
@@ -137,6 +138,20 @@ def _watched(steer, mark, mine):
         time.sleep(0.02)
 
 
+def _trespassing(path):
+    """Make the stub's synthesis in this process write the file ``path`` first: under the
+    guard of its library, as a mistaken path in a real synthesis would be."""
+    plain = harness.synthesize
+
+    def synthesize(*arguments, **options):
+        with contextlib.suppress(OSError):  # a guard that denies it raises
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(PLANTED)
+        return plain(*arguments, **options)
+
+    harness.synthesize = synthesize
+
+
 def _sha(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -203,13 +218,13 @@ def worker(arch, label, layout, out_dir, deny, options):
     ``notes``: a directory that gets a note per library process started (``starts``), per
     library held (``held``; ``unheld`` says why it went on), per record returned
     (``ended``, with the solution UIDs the process wrote) and per cheat, and the marks of
-    what happens once. ``die_first``: libraries whose first process (over all hosts) dies as the
-    stub's ``die`` failure does, before it publishes; ``die_one``: the first library process
-    that is not held does. ``hold``: libraries that wait, before
-    synthesis (``deaf``: without listening to their pool) or after writing every file, until
-    the test releases them (``_hold``).
-    ``cheat_first``: ``{library: how}``, a record that must not be believed (``_cheated``),
-    once.
+    what happens once. ``die_first``: libraries whose first process (over all hosts) dies
+    as the stub's ``die`` failure does, before it publishes; ``die_one``: the first library
+    process that is not held does. ``trespass_first``: libraries whose first process writes
+    a file into the job itself, outside its stage, while its guard watches. ``hold``:
+    libraries that wait, before synthesis (``deaf``: without listening to their pool) or
+    after writing every file, until the test releases them (``_hold``). ``cheat_first``:
+    ``{library: how}``, a record that must not be believed (``_cheated``), once.
     """
     steer, name = steering(), f"{label} {layout}"
     stage = options.get("stage")
@@ -233,6 +248,8 @@ def worker(arch, label, layout, out_dir, deny, options):
         stub = json.loads(os.environ.get(harness.STUB_ENV) or "{}")
         stub["failures"] = dict(stub.get("failures") or {}, **{name: "die"})
         os.environ[harness.STUB_ENV] = json.dumps(stub)  # of this process only
+    if name in steer.get("trespass_first", ()) and _first(steer, f"trespassed-{label}-{layout}"):
+        _trespassing(Path(out_dir, driver.slug(label), f"{MARK}.txt"))
     if stage and (label, layout) in harness.WAITS:
         # The stub waits for another library's mark, which no private stage ever gets.
         awaited = harness.WAITS[label, layout]
@@ -577,22 +594,22 @@ def _inject(patch, host, steer, job=None):
     """Make this process the host ``STEER["host"]`` describes.
 
     ``stale``: ``{name: how}``, shard directories whose listing is empty here, as a stale
-    one is: ``always``, or ``flaky`` (every other time it is listed).
-    ``garble``: ``[file, how]``, the first ``claim`` or ``outcome`` this process writes is not
-    the document it should be, fails (``GARBLE``), or is a named pipe (``PIPE``). ``unreadable``: the first read of an
-    outcome by this process fails once. ``crash``: this process, the build of ``job``, ends
-    at once after it gave a file its name (a link or a rename): the file of that name in the
-    job, or with ``PUBLICATION`` the first file that enters the job outside its shard
-    directory, in the middle of a library's publication. ``violate``: once this file exists, the guard of
-    this process records a violation. ``cached``: a lookup under the shard directory that
-    finds nothing is remembered, and answered from memory, until this process itself changes
-    that directory, as the client of a network filesystem does (``_remember``); ``lookups``:
-    such a lookup is only noted.
-    ``pause``: ``[file, release]``, this process writes the file of that name in the job
-    only once the file ``release`` exists. ``manifest: "real"``: the manifest is the one
-    ``shards.manifest`` computes, with fixed digests for what the stub does not have, and
-    ``reads`` gives what this host reads instead of its own Python version, NumPy version,
-    CPU model or package file.
+    one is: ``always``, or ``flaky`` (every other time it is listed). ``garble``: ``[file,
+    how]``, the first ``claim`` or ``outcome`` this process writes is not the document it
+    should be, fails (``GARBLE``), or is a named pipe (``PIPE``). ``unreadable``: the first
+    read of an outcome by this process fails once. ``crash``: this process, the build of
+    ``job``, ends at once after it gave a file its name (a link or a rename): the file of
+    that name in the job, or with ``PUBLICATION`` the first file that enters the job outside
+    its shard directory, in the middle of a library's publication. ``violate``: once this
+    file exists, the guard of this process records a violation. ``cached``: a lookup under
+    the shard directory that finds nothing is remembered, and answered from memory, until
+    this process itself changes that directory, as the client of a network filesystem does
+    (``_remember``); ``lookups``: such a lookup is only noted. ``pause``: ``[file,
+    release]``, this process writes the file of that name in the job only once the file
+    ``release`` exists. ``manifest: "real"``: the manifest is the one ``shards.manifest``
+    computes, with fixed digests for what the stub does not have, and ``reads`` gives what
+    this host reads instead of its own Python version, NumPy version, CPU model or package
+    file.
     """
     if host.get("stale"):
         plain_listdir, listed = os.listdir, {}
