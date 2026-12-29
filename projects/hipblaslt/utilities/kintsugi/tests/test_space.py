@@ -72,21 +72,33 @@ def test_reader_checks_a_document_without_the_generator(document):
     found = reader.support(rows, pins, profile="logic-load", context=section["context"]["id"])
     assert [row["slot"] for row in found] == [0, 1]
     assert reader.light(again, 0)["witness"]["id"] == section["ids"][0]
-    for change in (
-        lambda d: d.update(schema="kintsugi.graph/2"),
-        lambda d: d.update(edges=[]),
-        lambda d: d["witnesses"][0].update(outcome={}),
-        lambda d: d["witnesses"][0].update(scope="sampled"),
-        lambda d: d["witnesses"][0]["columns"].update({"solution/NotAField": {}}),
+    for change, message in (
+        (lambda d: d.update(schema="kintsugi.graph/2"), "not a kintsugi.space/1"),
+        (lambda d: d.update(edges=[]), "expected the sections"),
+        (lambda d: d["witnesses"][0].update(outcome={}), "'outcome' is not part of the space"),
+        (lambda d: d["witnesses"][0].update(scope="sampled"), "names its scope"),
+        (
+            lambda d: d["witnesses"][0]["columns"].update({"solution/NotAField": {}}),
+            "solution/NotAField has no field in the catalog",
+        ),
         # A witness is a complete assignment: a document without its columns is refused.
-        lambda d: d["witnesses"][0].update(columns={}),
-        lambda d: d["witnesses"][0]["columns"].pop("derived/MacroTile0"),
-        lambda d: d["witnesses"][0]["rows"].update(slot=""),
-        lambda d: d["witnesses"][0]["attestation"].update(type_mismatches=3),
+        (
+            lambda d: d["witnesses"][0].update(columns={}),
+            "every witness requests a field that has a default",
+        ),
+        (
+            lambda d: d["witnesses"][0]["columns"].pop("derived/MacroTile0"),
+            "the witness identifiers do not match the columns",
+        ),
+        (lambda d: d["witnesses"][0]["rows"].update(slot=""), "one slot per row"),
+        (
+            lambda d: d["witnesses"][0]["attestation"].update(type_mismatches=3),
+            "the type-mismatch count names its slots",
+        ),
     ):
         broken = deepcopy(document)
         change(broken)
-        with pytest.raises(SchemaError):
+        with pytest.raises(SchemaError, match=message):
             reader.load(encode(broken))
     with pytest.raises(SchemaError, match="duplicate"):
         reader.load(b'{"schema": 1, "schema": 2}')
@@ -367,7 +379,7 @@ def test_existing_graph_commands_are_untouched():
     assert args.command == "graph"
     args = arguments(["run", "--logic", "l.yaml", "--html", "g.html", "--dry-run"])
     assert args.html == Path("g.html")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="unrecognized arguments: --legacy-graph"):
         arguments(["run", "--logic", "l.yaml", "--legacy-graph"])
     viewer = Path(space_html.__file__).with_name("viewer")
     assert {path.name for path in viewer.iterdir()} == {
@@ -410,6 +422,26 @@ def test_installed_launcher_reports_a_missing_generator(tmp_path):
         assert "requires the TensileLite generator" in decode(result.stdout)["error"]
 
 
+@pytest.mark.parametrize(
+    "module, arguments",
+    [
+        ("catalog", ("catalog", "--arch", "gfx942")),
+        ("activate", ("light", "--logic", "logic.yaml", "--slot", 0)),
+        ("config", ("region", "--config", "config.yaml", "--arch", "gfx942")),
+        ("query", ("why", "--logic", "logic.yaml", "--slot", 0, "--set", "DepthU=32")),
+        ("parity", ("parity", "--logic", "logic.yaml")),
+    ],
+)
+def test_every_space_command_names_the_generator_it_lacks(capsys, monkeypatch, module, arguments):
+    """Without the generator's part of the space a command is a usage error, never a traceback."""
+    monkeypatch.setitem(sys.modules, f"tensilelite.Kintsugi.space.{module}", None)
+    code, out, err = cli(capsys, "space", *arguments)
+    assert (code, out) == (2, "")
+    assert err.startswith(
+        "hipblaslt-kintsugi: The parameter space requires the TensileLite generator"
+    )
+
+
 def test_unchecked_and_unreadable_rows_reach_the_page(tmp_path):
     requires_generator()
     page, summary = exported(tmp_path, shipped(BYPASS), shipped(RANGE))
@@ -424,6 +456,13 @@ def test_unchecked_and_unreadable_rows_reach_the_page(tmp_path):
     assert str(BYPASS_SLOT) in spaces[0]["unchecked"]
     assert "IndexOrder" in spaces[1]["rows"]["cause"]
     assert len({space["context"]["id"] for space in spaces}) == 2
+    # An unchecked declaration is a witness of nothing: 55 accepted witnesses, not 57.
+    document = activated(shipped(BYPASS), tmp_path)
+    section = document["witnesses"][0]
+    accepted = reader.support(
+        reader.rows(document), [], profile="logic-load", context=section["context"]["id"]
+    )
+    assert (len(accepted), section["slots"]) == (55, 57)
 
 
 @pytest.fixture(scope="module")
@@ -432,6 +471,8 @@ def grid_page(tmp_path_factory):
     return exported(tmp_path_factory.mktemp("grid"), shipped(GRID))
 
 
+@pytest.mark.resource
+@pytest.mark.slow
 def test_grid_page_stays_within_the_size_target(grid_page):
     """Every one of 8,192 witnesses and all 374,016 rows, well under 8 MB and the 20 MB cap."""
     page, summary = grid_page
