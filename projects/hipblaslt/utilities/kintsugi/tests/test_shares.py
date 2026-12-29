@@ -1508,3 +1508,87 @@ def test_a_record_that_leaves_out_how_its_library_was_built_is_not_merged(tmp_pa
     _shared(run, job, 2)
     _restated(_attempt(job, 1, 2), lambda record: record.pop(field))
     _refused(run, job, 2, names=[1])
+
+
+# --- the scenarios of the review of the second form -----------------------------------------------
+
+RESTATED = {
+    # A library of no MX case that its record calls one: the job would count it as such.
+    "a-base-library-called-an-mx-one": lambda record: record.update(mx_library=True),
+    # A clean audit beside a record that says the guard refused seven reads.
+    "another-count-than-its-audit-s": lambda record: record["library_free_audit"].update(
+        violations=7, library_free=False
+    ),
+    # A text where the rest of the build reads an object.
+    "a-certificate-that-is-no-object": lambda record: record.update(certificate="passed"),
+}
+
+
+@pytest.mark.parametrize("what", list(RESTATED))
+def test_a_record_that_is_not_what_a_worker_returns_is_refused_before_the_job_is_made(
+    tmp_path, run, what
+):
+    """The record of an accepted library of the first share is changed, and its record file
+    and every sha256 that states it follow. The merge takes no such record: it refuses the
+    share, and does so before it makes the job, not while it writes it."""
+    job = tmp_path / "job"
+    _shared(run, job, 2)
+    _restated(_attempt(job, 1, 2), RESTATED[what])
+    _refused(run, job, 2, names=[1])
+
+
+OWN_NAMES = [
+    "scope.json",
+    "zero-shot-job.json",
+    "library-free-audit.json",
+    "withdrawn-audit/a.yaml",
+]
+
+
+@pytest.mark.parametrize("name", OWN_NAMES)
+def test_a_share_that_holds_a_file_under_a_name_the_build_writes_itself_is_not_merged(
+    tmp_path, run, name
+):
+    """Beside its libraries the first share holds a file under a name the build itself
+    writes into a job, and its outcome lists that file as it lists every other. No library
+    leaves such a file: the share is refused, and no job is made of it."""
+    job = tmp_path / "job"
+    _shared(run, job, 2)
+    attempt = _attempt(job, 1, 2)
+    top = _one(attempt, "record_*.json").parent.parent  # where the job's own files would be
+    planted = top / name
+    planted.parent.mkdir(exist_ok=True)
+    planted.write_text("{}\n")
+    listed = {"sha256": hashlib.sha256(planted.read_bytes()).hexdigest(), "published": False}
+    _edited(
+        attempt,
+        lambda document: document["files"].update(
+            {planted.relative_to(attempt).as_posix(): listed}
+        ),
+    )
+    _refused(run, job, 2, names=[1])
+
+
+def test_what_is_no_attempt_in_the_directory_of_a_share_is_neither_read_nor_named(
+    tmp_path, run, notes, single
+):
+    """Beside its one attempt the directory of the first share holds a file with the name
+    of an attempt, and a directory of another name that holds an outcome. Neither is an
+    attempt: the merge opens nothing in that directory, counts one attempt, names nothing
+    it passed over, and makes the job of one host."""
+    _, status, expected = single
+    job = tmp_path / "job"
+    _shared(run, job, 2)
+    place = cases.shares(job) / "1-of-2"
+    (place / ("0" * 16)).write_text("no directory\n")
+    other = place / "a name that is no attempt's"
+    other.mkdir()
+    (other / cases.OUTCOME).write_text("{}\n")
+    merge = run.start(_merge(job, 2), steer={"notes": str(notes), "watch": [str(other)]})
+    assert run.finish(merge) == status, cases.said(merge.log)
+    assert cases.watched(notes) == []
+    part = _part(job, 1)
+    assert part["complete"] == 1 and part["passed_over"] == []
+    assert other.name not in json.dumps(cases.record(job)["shards"])
+    assert cases.comparable(job) == expected
+    assert freeze.verify(job)["status"] == "verified"
