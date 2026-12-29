@@ -329,8 +329,16 @@ class Spawned:
         return process
 
 
-_COUNTED = []  # the budgets that hold slots for a plain worker count now, one entry a block
+_COUNTED = []  # (budget, claim) of every ``Budget.slots`` block that holds slots now
 _COUNTED_LOCK = threading.Lock()
+
+
+def holding():
+    """The ``Budget.slots`` blocks of this process that hold slots now, each as a mark that
+    is this block's alone: for code that has to tell later whether a block it ran in is
+    still open."""
+    with _COUNTED_LOCK:
+        return [claim for _, claim in _COUNTED]
 
 
 def quarantine(slots, gone):
@@ -349,7 +357,7 @@ def quarantine(slots, gone):
     if type(slots) is not int or slots < 1:
         raise ValueError("slots must be a positive integer")
     with _COUNTED_LOCK:
-        budgets = list(dict.fromkeys(_COUNTED))
+        budgets = list(dict.fromkeys(budget for budget, _ in _COUNTED))
     for budget in budgets:
         budget._charge(slots, gone)
     return bool(budgets)
@@ -594,13 +602,14 @@ class Budget:
                 raise Cancelled("the job was cancelled")
             if claim.error is not None:  # the request can never start
                 raise claim.error
+            block = (self, claim)
             with _COUNTED_LOCK:
-                _COUNTED.append(self)  # ``quarantine`` charges the budgets it finds here
+                _COUNTED.append(block)  # ``quarantine`` charges the budgets it finds here
             try:
                 yield claim.held
             finally:
                 with _COUNTED_LOCK:
-                    _COUNTED.remove(self)
+                    _COUNTED.remove(block)
         finally:
             try:
                 self._withdraw(claim)

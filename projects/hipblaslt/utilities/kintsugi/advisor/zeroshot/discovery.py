@@ -247,6 +247,27 @@ def adopt_preflight(arch, scorer):
         coverage._SCORER[arch] = scorer
 
 
+_LEFT = threading.local()  # what the pools this thread stopped left, with the blocks open then
+
+
+def _beside():
+    """What pools this thread stopped earlier left running (``Probes.left``) and is still
+    there, while a ``Budget.slots`` block that held slots then still does: a pool this
+    thread started now would run beside it, on the slot it still uses. Types are probed on
+    threads that take one after another (``coverage.variants``): the thread whose probe
+    process left a tool running must not start the next type's beside it. Once the block
+    has ended, the budget's charge keeps the slot from being given out."""
+    from . import budget
+
+    found, now = getattr(_LEFT, "found", []), budget.holding()
+    found[:] = [
+        (process, blocks)
+        for process, blocks in found
+        if any(block is mark for block in blocks for mark in now) and not _gone(process)
+    ]
+    return [process for process, _ in found]
+
+
 def _gone(process):
     """Whether a probe process a pool started has ended, by the pool's own handle of it,
     and the process group it led is gone, by the kernel's word (``budget.occupied``)."""
@@ -270,15 +291,22 @@ class Probes:
     be gone, by the kernel's word alone (``budget.occupied``), and for each that is not it
     has a CPU budget that holds slots for a worker count charge one slot until it is
     (``budget.quarantine``). A pool whose process died and left something running fails
-    with a ``CoverageError`` that is no ``ProbeDied``: nothing probes again beside it.
+    with a ``CoverageError`` that is no ``ProbeDied``: nothing probes again beside it. And
+    the thread that stopped it starts no other pool, with the same error, while that is
+    still there and the enumeration still holds its slots (``_beside``).
     The processes are spawned: a script that probes this way needs the ``__main__`` guard.
     """
 
     def __init__(self, workers, setup=None, args=()):
         import multiprocessing
 
-        from . import budget, guard
+        from . import budget, coverage, guard
 
+        if _beside():  # before anything is made: no directory, no process
+            raise coverage.CoverageError(
+                "a discovery probe process left something running when its pool stopped: "
+                "no other is started beside it"
+            )
         # The processes this pool starts, whatever its executor still knows of them.
         self.spawned = budget.Spawned(multiprocessing.get_context("spawn"))
         self.guard = guard.active()
@@ -366,6 +394,10 @@ class Probes:
                 self.left = [process for process in started if not _gone(process)]
                 for process in self.left:
                     budget.quarantine(1, functools.partial(_gone, process))
+                if self.left:  # for this thread's next pool (``_beside``)
+                    blocks = budget.holding()
+                    _LEFT.found = getattr(_LEFT, "found", [])
+                    _LEFT.found += [(process, blocks) for process in self.left]
 
     def _close(self, complete):
         """Count what the journals hold that no result reported: the refusals, and the

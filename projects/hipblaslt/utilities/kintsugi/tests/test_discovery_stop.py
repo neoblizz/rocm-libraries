@@ -160,6 +160,57 @@ def test_a_form_probe_that_died_with_a_tool_running_is_not_probed_again_beside_i
         end.touch()
 
 
+@needs_groups
+def test_a_thread_whose_pool_left_a_tool_running_starts_no_pool_beside_it(
+    tmp_path, monkeypatch, machine
+):
+    """Types are probed on threads that take one type after another (``coverage.variants``).
+    The thread whose probe process died with a tool running starts no other beside it while
+    the enumeration holds its slots; other threads and later enumerations are not held up."""
+    monkeypatch.setattr(discovery, "STOP_WAIT_S", 0.3)
+    shared, noted, end = budget_module.Budget(2), tmp_path / "noted", tmp_path / "end"
+    noted.mkdir()
+    source = tmp_path / "source.s"
+    source.write_text("a kernel's assembly source")
+
+    def one_type(*call):  # as a type's forms are probed: a pool of one process
+        return discovery.each(1, cases.step, [call])
+
+    def reads(_index=None):
+        return one_type("reads", str(source), str(noted), False)
+
+    try:
+        with shared.slots() as held:
+            assert held == 2
+            with pytest.raises(coverage.CoverageError):
+                one_type("leaves", str(noted), str(end))
+            ((dead, tool),) = tools(noted).items()
+            assert gone({dead}) and not gone({tool}) and shared.quarantined == 1
+            # The next type on this thread would be probed beside the tool: its pool is
+            # refused before a process, or anything else, is made for it.
+            before = set(os.listdir(noted))
+            with pytest.raises(coverage.CoverageError, match="no other is started beside it"):
+                reads()
+            assert set(os.listdir(noted)) == before
+            assert multiprocessing.active_children() == []
+            # Another thread of the enumeration probes its type on its own slot.
+            running, results, errors = threads(1, reads)
+            running[0].join(WAIT)
+            assert not running[0].is_alive() and errors == [None]
+            assert results[0] != [os.getpid()] and len(results[0]) == 1
+        # The enumeration has ended: a later one on this thread is not refused. The budget
+        # withholds the slot the tool runs on.
+        with shared.slots() as free:
+            assert free == 1 and not gone({tool})
+            assert len(reads()) == 1
+        end.touch()  # the tool ends: this thread probes on every slot again
+        until(lambda: shared.quarantined == 0)
+        with shared.slots() as free:
+            assert free == 2 and len(reads()) == 1
+    finally:
+        end.touch()
+
+
 class Process:
     """Stands for a probe process its pool started: dead, alive, or never started (no pid)."""
 
