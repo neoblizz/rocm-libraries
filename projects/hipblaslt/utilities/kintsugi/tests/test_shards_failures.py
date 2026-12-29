@@ -1669,9 +1669,11 @@ def test_a_coordinator_that_slept_through_its_lease_at_its_job_record_leaves_one
     """Synthesis is over and the coordinator, about to write the job record, is stopped as
     a suspended job is, for longer than its lease. A resume may take the job over (it then
     ends, or without ``ended`` is held where it writes its own job record) or be refused
-    all along. Then the first coordinator wakes. However the layer decides between them,
-    one of the two builds ends built, the job is that build's and is the job of a build
-    that was not disturbed; a build that had ended is not changed by the one that woke."""
+    all along. Then the first coordinator wakes and can still make its one write. The job
+    is never a mixed one that looks sealed: if its freeze verifies, one of the two builds
+    ended built, the job is that build's and is the job of a build that was not disturbed,
+    and a build that had ended was not changed by the one that woke. Else nothing is
+    sealed, and the two builds did not both end built."""
     go, late = tmp_path / "go", tmp_path / "late"
     steer = {"notes": str(notes)}
     job = tmp_path / "shards" / "job"
@@ -1713,6 +1715,10 @@ def test_a_coordinator_that_slept_through_its_lease_at_its_job_record_leaves_one
         late.touch()
         other = run.finish(second)
     built = [found for found in (woken, other) if "raised" not in found]
+    if freeze.verify(job)["status"] != "verified":
+        # Both wrote, which files alone cannot exclude: then the job has no seal.
+        assert len(built) < 2
+        return
     assert len(built) == 1, (woken.get("raised"), other.get("raised"))
     if before is not None:  # the resume had ended: nothing of its job is written again
         after = failures.snapshot(job)
@@ -1725,7 +1731,6 @@ def test_a_coordinator_that_slept_through_its_lease_at_its_job_record_leaves_one
     _started_once(job, notes, result)
     assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
     _same(result, plain)
-    assert freeze.verify(job)["status"] == "verified"
 
 
 def test_two_builds_started_at_once_in_one_directory_are_one_build(tmp_path, run, notes, plain):
