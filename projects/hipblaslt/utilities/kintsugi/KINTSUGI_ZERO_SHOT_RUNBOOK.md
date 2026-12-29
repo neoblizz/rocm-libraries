@@ -1,6 +1,6 @@
 # Kintsugi zero-shot Origami libraries: runbook
 
-The commands to build a zero-shot library for an architecture, review its isolation, and plan,
+The commands to build a zero-shot library for an architecture, review its isolation using the file-read audits and the external trace, and plan,
 record and check its GPU evaluation. [KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHOT.md) explains what
 each step does and why; [KINTSUGI_ZERO_SHOT_HISTORY.md](KINTSUGI_ZERO_SHOT_HISTORY.md) records the
 earlier runs.
@@ -9,11 +9,11 @@ earlier runs.
 |---|---|---|
 | 0 to 2 | Prerequisites, per-architecture code, the scorer | CPU |
 | 3 | Probe coverage | CPU, command line |
-| 4, 5 | Start the server library-free under `strace`, build over stdio, stop the server | CPU, MCP |
+| 4, 5 | Start the server without existing logic under `strace`, build over stdio, stop the server | CPU, MCP |
 | 6, 7 | Check the records, review the trace, verify the freeze | CPU, command line |
-| 8, 9 | Write the promotion bar, draw the challenge set, publish the plan (once) | CPU, command line |
+| 8, 9 | Write the acceptance criteria, draw the evaluation sizes, publish the plan (once) | CPU, command line |
 | 10 | Run the plan | GPU, outside Kintsugi |
-| 11 | Record the results, check promotion | CPU, command line |
+| 11 | Record the results, run the acceptance check | CPU, command line |
 
 From step 6 on, the runbook uses the command-line form of each check, not the MCP tool of the same
 name (`kintsugi_freeze_check`, `kintsugi_evaluation_sizes`, `kintsugi_evaluation_plan`,
@@ -29,7 +29,7 @@ Paths are relative to `projects/hipblaslt/utilities/kintsugi/` unless they say o
 
 An earlier, longer runbook that is not in this repository predates
 some corrections here: it names a capability key the server never returns (`origami.zero_shot_native`)
-and estimates the required libraries as "served types × 4", which ignores complex layouts. Use the
+and estimates the required libraries as "supported types × 4", which ignores complex layouts. Use the
 capability fields and `coverage.covered` below instead.
 
 ---
@@ -55,13 +55,13 @@ capability fields and `coverage.covered` below instead.
   binding or in Python: the profile follows from Origami and a device record.
 - A device record of the target, kind `properties`, with the fields HIP reports on it ([design §3.5][d-3.5]). Pass it
   with `KINTSUGI_DEVICE_PROPERTIES`, or add it to `shared/origami/edit_delta/devices.json` and rebuild.
-  With a nominal record, or none, there is **no runtime parity**: `device_profile.status` reads
+  With a nominal record, or none, the profile **does not claim to be the runtime's**: `device_profile.status` reads
   `nominal` or `unknown`, and the acceptance check's `device_profile` check passes only with a
-  passing parity replay. A job needs that replay in any case (the `kernel_match` check); a
+  passing replay of the kernel selection. A job needs that replay in any case (the `kernel_match` check); a
   `matches_runtime` profile only passes its own check without it.
 - If the handle's summation-order default changes for the arch, the record's `uniformSummationOrder`
   (a test holds the reference records to the handle's rule).
-- Nothing per arch in the tests: the parity and profile tests walk the architectures the scorer names.
+- Nothing per arch in the tests: the profile and runtime-pick tests (`tests/test_profiles.py`) walk the architectures the scorer names.
 - Arch-specific items to check: wave64; MFMA shapes per type; FNUZ fp8 on gfx942; XCD count and
   `WorkGroupMappingXCC`; LDS rate (`LDS_BYTES_PER_CLOCK`); fp32/fp64 becoming MI and Origami-scoreable;
   chip-ID predicates (gfx950); the logic directory layout.
@@ -85,12 +85,12 @@ python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH --variants --output pr
 ```
 
 Exit 0 means complete, 1 incomplete, 2 no verdict (cannot enumerate, broken toolchain). Resolve every
-gap, inconclusive and error by fixing the scorer profile, widening the search or fixing TensileLite.
+type that is not buildable, undetermined or a check error by fixing the scorer profile, widening the search or fixing TensileLite.
 **Never exclude a type by hand.**
 
 ---
 
-## Step 4. Start the server library-free
+## Step 4. Start the server without existing logic
 
 The environment is set by the operator. The server checks
 only the three device masks (it refuses to start otherwise); the deny paths, the hidden device node
@@ -113,10 +113,10 @@ export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data
   (`-qq` drops the exit lines): `attest` uses them to tie each worker to the server. Write it with
   `-o`; `-y` prints descriptor paths, which resolve relative opens and expose links. The filter the
   earlier runs used (`-f -qq -e trace=%file`) cannot be attested.
-- Evaluation data must be under a deny path here for its isolation to be provable later (step 9).
+- Evaluation data must be under a deny path here for the plan to show later that the build was denied it (step 9).
 - `kintsugi/scripts/mcp-server.sh --trace TRACE --hide-device NODE --work-dir FRESH_DIR/work` is this
   command, from any directory: it sets the masks and `PYTHONPATH` (the rocisa build from
-  `KINTSUGI_ROCISA`), starts the server library-free under that `strace`, and covers each NODE that
+  `KINTSUGI_ROCISA`), starts the server so that it reads no existing logic, under that `strace`, and covers each NODE that
   exists. `KINTSUGI_SCORER` and `KINTSUGI_DENY_PATHS` stay the operator's.
 
 ---
@@ -131,8 +131,8 @@ The exchange is newline-delimited JSON-RPC:
 → {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"kintsugi_capabilities","arguments":{"arch":"ARCH"}}}
    check: no_existing_logic == true, modes.library.available == true,
           modes.library.origami_ranking["ARCH"].available == true (its device_profile.status
-          is "matches_runtime", "nominal" or "unknown"; promotion always needs a passing parity replay,
-          and only "matches_runtime" passes the runtime-profile gate without one)
+          is "matches_runtime", "nominal" or "unknown"; the acceptance check always needs a passing
+          kernel match, and only "matches_runtime" passes its device_profile check without one)
 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kintsugi_parse_request","arguments":{"description":"<the request, with ARCH>"}}}
    check: ready == true, source == "zero-shot", data_types, coverage.passes, effective_request
 → {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"kintsugi_build_library","arguments":{"description":"<the same text>","wait_seconds":30},"_meta":{"progressToken":"build"}}}
@@ -227,7 +227,7 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
   or `KINTSUGI_CPU_BUDGET`. Each bounds the libraries and the probes of discovery of a share and of
   the merge.
 - A share prints `SHARE K/N: ... outcome sha256 ...` and exits with 0 when it is complete, every
-  library of it was built and its session audit holds no refused read, with 1 when it is
+  library of it was built and the file-read audit of its session holds no refused read, with 1 when it is
   complete but a library failed or its session refused a read, with 2 when it refused to start or
   to write its outcome (the reason is printed; an attempt whose outcome was refused is dead), and
   leaves no `outcome.json` when it was stopped: then run that share again. Nothing of an attempt
@@ -242,13 +242,13 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
   that exists. A merge is finished when its command printed the verdict line (`CHECKS PASSED`,
   `CHECKS FAILED` or `FAILED: N libraries in <out_dir> ...`) and exited. If it failed or was stopped
   before that and left an `<out_dir>`, remove it (make it writable first if it was frozen) and merge
-  again, whatever it holds: a frozen job whose command did not end may lack its session audit. A
+  again, whatever it holds: a frozen job whose command did not end may lack the file-read audit of its session. A
   merge changes nothing in the shares.
 - Only a directory `<out_dir>.shares/K-of-N/<16 hex digits>` with an `outcome.json` is an attempt
   of a share. A copy under another name, a link, or a directory without an outcome is not read; the
   merge says so. Do not copy or rename attempts: build the share again.
 - The merge checks every file of every share against the share's outcome and against its own
-  plan, and reads each share's session audit itself. What it cannot know is whether a whole
+  plan, and reads the file-read audit of each share's session itself. What it cannot know is whether a whole
   attempt was replaced by another consistent one: the `outcome sha256` each share printed is in
   the job's `shards` section (`outcome_sha256`) to compare.
 - Each share runs discovery, and so does the merge, without a coverage cache: N shares pay for
@@ -258,8 +258,8 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
   such a job with one built on a single CPU model before relying on it.
 - The job is checked with steps 6 and 7 like any other, except for the trace review: `attest`
   refuses a job made from shares, since one trace cannot cover the processes that built them.
-  External attestation, and so promotion through it (step 11), is not available for such a job
-  yet, and dataset isolation is not proven for it. Each share's own session audit is in its
+  The external audit, and so an acceptance check that passes with it (step 11), is not available for such a job
+  yet, and it is not proven that a registered dataset was withheld from its build. The file-read audit of each share's own session is in its
   directory, and the job's `shards` section holds its sha256.
 
 ---
@@ -272,12 +272,12 @@ Four records exist and are different things:
 |---|---|---|
 | `<job dir>/job.json` (under `--work-dir`; also the default `out_dir`) | the server's job manager | job state, error and the driver result |
 | `<out_dir>/zero-shot-job.json` | `driver.build_all` | scope, outcome, coverage, per-library rows, audit counts, the support table (`support_matrix`) |
-| `<out_dir>/<type>/record_<layout>.json` | each worker | the synthesis record and certificate of one library |
+| `<out_dir>/<type>/record_<layout>.json` | each worker | the synthesis record and selection check of one library |
 | `build-result.json` | the client | the final `kintsugi_job` answer |
 
 Then:
 
-- Re-gate offline: `python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH --job <out_dir>/zero-shot-job.json --variants --output report.json`.
+- Check coverage again offline: `python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH --job <out_dir>/zero-shot-job.json --variants --output report.json`.
   Exit 1 is incomplete coverage, exit 2 no verdict.
 - Review the external trace once the server has exited:
   `python3 -m kintsugi.advisor.zeroshot.attest TRACE --job <out_dir>`.
@@ -285,7 +285,7 @@ Then:
   job record and every worker, failed ones included; an unreadable line or unresolvable path is
   `inconclusive`. Relative paths are resolved from the directory the server started in, which the
   job records (`provenance.cwd`). It keeps a gzip copy of the trace in `<out_dir>/evaluation/`,
-  which the promotion check reviews again. The worker audits
+  which the acceptance check reviews again. The file-read audits of the workers
   are checked by the build (a bad one withdraws every library) and again by the freeze; the server
   audit `library-free-audit.json` closes with the session, and each job records its violation count.
   That audit and that count include the processes a discovery probed in.
@@ -295,14 +295,14 @@ Then:
   holds them, and a line that is cut off makes it `inconclusive`. A clean review lets the
   `external_audit` check of `kintsugi_acceptance_check` pass in that session. The review above,
   after the server has exited, covers the whole trace and replaces that record.
-- A failed gate is frozen with its incomplete verdict, or the job is rebuilt.
+- If the coverage check fails, the job is frozen with a verdict of checks failed, or the job is rebuilt.
 
 ---
 
 ## Step 7. Verify the freeze
 
 The freeze ([design §3.11][d-3.11]) is the build's last step and needs no action: the sha256 of each published
-logic file and of the list, the job record with the seed, the targets, the source commit and the scorer
+logic file and of the list, the job record with the seed, the limits, the source commit and the scorer
 hashes, a `FROZEN` marker, and read-only modes in place. `kintsugi_freeze_check` recomputes it in the
 build's session; afterwards the command line does:
 
@@ -340,7 +340,7 @@ below). The numbers here only show the form:
 
 ---
 
-## Step 9. Draw the challenge set and publish the plan
+## Step 9. Draw the evaluation sizes and publish the plan
 
 The commands run after the server has exited, in the environment of step 4. The last two refuse a
 job whose freeze does not verify:
@@ -357,8 +357,8 @@ python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> \
   single entries of it (such as `{"settings": {"icache_flush": {"value": true}}}`) and
   `--methodology` with a file replaces it; give `evaluation plan` the same option, and the plan
   records which one it used.
-- `challenge` draws the challenge set of this freeze, once, into `<out_dir>/evaluation/challenge/`,
-  and prints its manifest. The seed is a hash of the architecture and of the digest of the frozen
+- `challenge` draws the set of evaluation sizes for this freeze once, writes it to `<out_dir>/evaluation/challenge/`,
+  and prints the set's manifest. The seed is a hash of the architecture and of the digest of the frozen
   library list, and the fresh draws leave out every size a search of the job gave its scorer. It
   refuses a library whose synthesis sizes are not in the freeze and caps that would leave a library
   without a fresh case; run again, it checks the stored set and never redraws it.
@@ -374,7 +374,7 @@ python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> \
 - `criteria.json` holds the acceptance criteria of step 8.
 - `--dataset` registers an external dataset as held out; leave it out when there is none. The file
   must have been under a deny path during synthesis (step 4). Registration records its sha256 and
-  whether the session guard and every worker guard refused it; none of its cases is planned or
+  whether the session's read guard and every worker's refused it; none of its cases is planned or
   checked. A server cannot register it, because it never reads a path it is denied.
 - **The plan is published once.** `<out_dir>/evaluation/plan.json` is never replaced and a second
   `plan` command is refused, so the methodology options, the help capture, the criteria and the
@@ -391,7 +391,7 @@ python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> \
   a strided batch, and the plan's row says so); a base case that does not issue the
   library's base request is a `diagnostic:` line of its own, and the conditions are then
   named too. The README's "Evaluation methodology" section lists the values and how an
-  override times another one. Nothing in a diagnostic plan is promotable.
+  override times another one. A job evaluated under a diagnostic plan cannot pass the acceptance check.
 
 ---
 
@@ -416,7 +416,7 @@ and `steps.library_load_proof`.
 
 ---
 
-## Step 11. Record the results and check promotion
+## Step 11. Record the results and run the acceptance check
 
 Both commands need the `plan_sha256` of step 9 and run on the CPU, in the environment of step 4
 (the replay of the kernel selection ranks with the scorer of step 2):
@@ -441,7 +441,7 @@ python3 -P -m kintsugi.advisor.zeroshot.acceptance <out_dir> --plan-sha256 <plan
   dispatch yet. Until it has one, `baseline_kernel_match` is unavailable: `record` prints
   `checks_failed` with that reason, and the acceptance check lists `baseline_kernel_match` as
   unavailable, which is not a pass.
-- `acceptance` is advisory and re-derives everything: the freeze, the verdict, the coverage gate,
+- `acceptance` is advisory and re-derives everything: the freeze, the verdict, the problem-type coverage check,
   the trace review of step 6, the plan, the results, the kernel match and the acceptance criteria.
   The two digests hold it to the plan that was published and the result set that was recorded. It
   prints each check as pass, fail or unavailable (exit 0 only when every check passes) and changes
@@ -459,7 +459,7 @@ TensileLite generator source (for example `Solution.py`) invalidates them. Regen
 space CLI (`python -m tensilelite.Kintsugi.space …`) and `KINTSUGI_UPDATE_GOLDENS=1`.
 
 [d-1.1]: KINTSUGI_ZERO_SHOT.md#11-goal
-[d-1.4]: KINTSUGI_ZERO_SHOT.md#14-what-accepted-does-and-does-not-mean
+[d-1.4]: KINTSUGI_ZERO_SHOT.md#14-what-built-does-and-does-not-mean
 [d-3.11]: KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze
 [d-3.12]: KINTSUGI_ZERO_SHOT.md#312-a-job-built-as-shares-sharespy
 [d-3.5]: KINTSUGI_ZERO_SHOT.md#35-scoring-origami-roofline-and-runtime-dispatch

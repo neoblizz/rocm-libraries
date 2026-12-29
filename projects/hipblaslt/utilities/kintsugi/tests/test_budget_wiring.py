@@ -2392,7 +2392,7 @@ def test_the_cli_and_the_mcp_build_lend_spare_slots_by_default(
 
     def build_all(arch, out_dir, **options):
         seen.append(options)
-        return {"arch": arch, "outcome": "built", "always_on": {}}
+        return {"arch": arch, "outcome": "built", "required_settings": {}}
 
     def stop(arch, out_dir, **options):
         seen.append(options)
