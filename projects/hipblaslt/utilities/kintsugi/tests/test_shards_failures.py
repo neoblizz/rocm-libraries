@@ -1368,6 +1368,47 @@ def test_a_link_an_attempt_kept_to_its_file_cannot_change_the_published_library(
     _same(result, plain)
 
 
+def test_a_resume_does_not_hide_what_the_guard_of_the_stopped_coordinator_recorded(
+    tmp_path, run, notes, plain
+):
+    """The guard of a coordinator's session records a violation; its own host then builds two
+    more libraries, which enter the job, and the coordinator is killed. The build that
+    resumes the job has a clean session of its own: those two libraries are built again, or
+    they are a reason in the verdict."""
+    release, now = tmp_path / "release", tmp_path / "violate"
+    steer = {"notes": str(notes), "hold": dict.fromkeys(LAST, "before"), "release": str(release)}
+    job = tmp_path / "shards" / "job"
+    violating = dict(steer, host={"violate": str(now)})
+    first = run.coordinate(job, steer=violating, shards={"lease_s": LEASE_S})
+    failures.until(
+        lambda: len(failures.held(notes, first.pid)) == 2
+        and all(_record(job, name).is_file() for name in set(NAMES) - set(LAST)),
+        "the coordinator's own host to hold two libraries after it built eight",
+    )
+    now.touch()
+    failures.until((notes / "violated-host").exists, "the guard of the session to record it")
+    held = failures.held(notes, first.pid)
+    late = {note["library"]: note["pid"] for note in held}
+    for name in late:  # they go on under a session whose guard has recorded a violation
+        (tmp_path / f"release-{name.replace(' ', '-')}").touch()
+    failures.until(
+        lambda: all(_record(job, name).is_file() for name in late)
+        and len(failures.held(notes, first.pid)) == 4,
+        "the two libraries to be published and the last two to be held",
+    )
+    failures.kill(first)
+    result = _resume(run, job, steer, before=release.touch)
+    _started_once(job, notes, result)
+    again = all(
+        json.loads(_record(job, name).read_text())["library_free_audit"]["pid"] != pid
+        for name, pid in late.items()
+    )
+    known = _parted(plain)[1][0]["reasons"]
+    more = [reason for reason in result["verdict"]["reasons"] if reason not in known]
+    assert again or any("library-free" in reason for reason in more), more
+    assert freeze.verify(job)["status"] == "verified"
+
+
 def test_two_resumes_started_at_once_are_one_build(tmp_path, run, notes, plain):
     """Both are held at their first task, each having found the stopped coordinator quiet,
     and go on together."""
