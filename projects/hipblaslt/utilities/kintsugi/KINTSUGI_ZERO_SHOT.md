@@ -2767,9 +2767,8 @@ between blanks that joins no label is left to the sentence. A pair may have blan
 to the input of a label gets a question, never the row of that input alone, and so does a
 type that a comma, `and` or `or` lists before it without a role. The words of a
 label are accepted as values of the type fields, and `f32c` and `f64c` read as `f32_c` and
-`f64_c` do there and in a zero-shot sentence. Beside a label, `b8`, `f8n` and `b8n` are read
-as `bf8`, `f8_fnuz` and `bf8_fnuz` are, so one that contradicts the label is asked about; in
-a text without a label they are values of a type field only.
+`f64_c` do there and in a zero-shot sentence, where `b8`, `f8n` and `b8n` are read as `bf8`,
+`f8_fnuz` and `bf8_fnuz` are, beside a label and without one.
 
 | Effect | Fields |
 |---|---|

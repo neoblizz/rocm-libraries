@@ -447,10 +447,9 @@ def test_an_8_bit_word_of_a_label_beside_a_label_is_not_dropped(server, word, ch
     agreeing = parse(server, description=f"{sentence(own)} That is {word} inputs, --a_type {word}")
     assert agreeing["ready"] and served(agreeing) == [own], agreeing.get("questions")
     assert spec.type_char(word) == char
-    # A text without a label reads the word as before: not at all.
+    # A zero-shot text without a label reads the word too.
     alone = read(description=f"library for {ARCH} with {word} inputs")
-    assert alone.spec.a is None and any("Which input data type" in q for q in alone.questions)
-    assert not any("two values" in q or "unambiguous" in q for q in alone.questions)
+    assert alone.spec.a == char and alone.questions == []
 
 
 def test_a_word_that_is_no_type_beside_a_label_is_ignored_as_before(server):
@@ -460,6 +459,27 @@ def test_a_word_that_is_no_type_beside_a_label_is_ignored_as_before(server):
     for word in ("f8n_fnuz", "b8n_fnuz", "b8x", "q8"):
         parsed = parse(server, description=f"{sentence(OCP)} tag {word}")
         assert parsed["ready"] and served(parsed) == [OCP], (word, parsed.get("questions"))
+
+
+@pytest.mark.parametrize("word,char", [("b8", "B8"), ("f8n", "F8N"), ("b8n", "B8N")])
+def test_an_8_bit_word_of_a_label_is_a_word_of_a_zero_shot_sentence(server, word, char):
+    text = f"library for {ARCH} with {word} inputs and bf16 output"
+    prose = read(description=text)
+    assert (prose.spec.a, prose.spec.d) == (char, "B") and prose.questions == []
+    wanted = [
+        label
+        for label, item in coverage.candidates().items()
+        if tuple(item["key"][:3]) == (char, char, "B")
+    ]
+    parsed = parse(server, description=text)
+    assert wanted and parsed["ready"] and served(parsed) == wanted, parsed.get("questions")
+    # The words of a label with a word for its arrow are asked about: never another type.
+    worded = parse(server, description=f"library for {ARCH} {word} to f32/f32")
+    assert not worded["ready"] and served(worded) == []
+    assert any("no unambiguous role" in q for q in worded["questions"])
+    # A request that is not zero-shot reads its sentence with the words it had.
+    plain = spec.parse_text(f"library for {ARCH} with {word} inputs")
+    assert plain.spec.a is None and any("Which input data type" in q for q in plain.questions)
 
 
 # --- what is read as before ----------------------------------------------------------------------

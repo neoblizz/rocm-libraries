@@ -142,9 +142,9 @@ _TYPE_PATTERN = (
     + r")(?:_fnuz)?(?:_r)?"
 )
 _ZERO_SHOT_TYPE_PATTERN = "(?:" + "|".join(_LABEL_WORDS) + "|" + _TYPE_PATTERN[3:]
-# Beside a label of a zero-shot description, the 8-bit floats as the labels spell them are read
-# too, so that none is dropped; in any other text they stay values of a type field only. The
-# FNUZ ones hold their encoding and take no _fnuz.
+# In a zero-shot description, the 8-bit floats as the labels spell them are read too, beside a
+# label and without one; a request that is not zero-shot keeps them as values of a type field
+# only. The FNUZ ones hold their encoding and take no _fnuz.
 _BESIDE_LABEL_TYPE_PATTERN = (
     rf"(?:(?:f8n|b8n)(?:_r)?|b8(?:_fnuz)?(?:_r)?|{_ZERO_SHOT_TYPE_PATTERN})"
 )
@@ -594,7 +594,7 @@ def _type_roles(low, questions=None, beside_label=False):
             r"\bhalf(?=\s+an?\s+(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)\b)", " ", low
         )
     type_spelling = _TYPE_PATTERN if questions is None else _ZERO_SHOT_TYPE_PATTERN
-    if beside_label:
+    if beside_label or questions is not None:  # every zero-shot text, with or without a label
         type_spelling = _BESIDE_LABEL_TYPE_PATTERN
     mentions = [
         (found.start(1), found.end(1), type_char(found.group(1)))
