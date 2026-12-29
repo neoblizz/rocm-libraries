@@ -399,6 +399,26 @@ def runtime_predicates(solution, problem, problem_type, types, *, stream_k=False
     if solution.get("_GlobalAccumulation") not in (None, "None") and not stream_k:
         if split not in (-1, 0, 1) and k < split * MIN_K_FOR_GSU:
             return f"GlobalSplitUCheckMinK {split}x{MIN_K_FOR_GSU}"
+    beyond = offset_limit(solution, problem, problem_type, types)
+    if beyond is not None:
+        return beyond
+    per_element = solution.get("_WorkspaceSizePerElemC")
+    if type(per_element) in (int, float) and per_element > 0 and split > 1:
+        if m * n * batch * per_element * split > MAX_GSU_WORKSPACE:
+            return WORKSPACE_CAP
+    return request_predicates(solution, problem, problem_type, types, stream_k=stream_k)
+
+
+def offset_limit(solution, problem, problem_type, types):
+    """The 32-bit buffer offset predicate a kernel fails at a size (``BufferLoadOffsetLimitCheck``
+    of A or B, ``BufferStoreOffsetLimitCheck``), or None: whatever else the kernel asserts, it
+    cannot address the operands of a size it fails here."""
+    m, n, k = problem["m"], problem["n"], problem["k"]
+    trans_a, trans_b = bool(problem_type.get("TransposeA")), bool(problem_type.get("TransposeB"))
+    tlua, tlub = not trans_a, trans_b
+    width_a, width_b = _int(solution, "GlobalReadVectorWidthA", 1), _int(
+        solution, "GlobalReadVectorWidthB", 1
+    )
     tile0, tile1, depth = (_int(solution, name) for name in ("MacroTile0", "MacroTile1", "DepthU"))
     a_bytes, b_bytes = TYPE_BYTES.get(types.a, 2), TYPE_BYTES.get(types.b, 2)
     d_bytes = TYPE_BYTES.get(types.d, 2)
@@ -425,11 +445,7 @@ def runtime_predicates(solution, problem, problem_type, types, *, stream_k=False
         ldd = problem.get("ldd")
         if (m if ldd is None else ldd) * min(tile1, n) * d_bytes >= BUFFER_STORE_LIMIT:
             return "BufferStoreOffsetLimitCheck"
-    per_element = solution.get("_WorkspaceSizePerElemC")
-    if type(per_element) in (int, float) and per_element > 0 and split > 1:
-        if m * n * batch * per_element * split > MAX_GSU_WORKSPACE:
-            return WORKSPACE_CAP
-    return request_predicates(solution, problem, problem_type, types, stream_k=stream_k)
+    return None
 
 
 # What the size model takes a request to be when it names only its sizes. A certificate is a

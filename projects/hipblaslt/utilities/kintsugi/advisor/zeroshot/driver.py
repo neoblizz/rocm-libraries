@@ -34,6 +34,39 @@ from . import stages as stages_module
 # 2: problem-type labels, a recorded scope and out_dir; 3: verdict
 SCHEMA = "kintsugi.zero-shot-job/3"
 VERDICT_STATES = {"complete": "succeeded", "incomplete": "incomplete", "failed": "failed"}
+# Why a recorded floor is not verified (``floor_failures``) where no reason of its
+# certificate says so: one for each condition of that proof a record can fail in silence.
+UNVOUCHED_FLOOR = (
+    "size domain: no certificate with a verdict is recorded with the floor: nothing vouches "
+    "for the sizes it leaves out"
+)
+UNLISTED_REASONS = (
+    "size domain: the certificate does not carry its reasons (reasons, a list): nothing "
+    "says that it found no failure of the floor"
+)
+UNCHECKED_BREACHES = (
+    "size domain: the certificate does not carry the result of the floor's breach check "
+    "(floor_breaches, a list): nothing says that no kernel was derived below the floor"
+)
+UNCHECKED_PUBLISHED = (
+    "size domain: the certificate does not carry the result of the floor's published-type "
+    "check (floor_published, null or an object): nothing says that the floor is the "
+    "published type's"
+)
+PUBLISHED_ELSEWHERE = (
+    "size domain: the certificate names a published problem type (floor_published): the "
+    "library is published as another type than the floor was asked of, and the sizes left "
+    "out are not established for it"
+)
+UNLIKE_FLOORS = (
+    "size domain: the floor the sizes were sampled with is not the floor of the certificate's "
+    "domain: the certificate does not vouch for what the samples left out"
+)
+UNASKED_FLOOR = (
+    "size domain: the floor does not record the problem type it was asked of "
+    "(evidence.asked_type): what it leaves out is not verified for the published type"
+)
+UNREADABLE_FLOOR = "size domain: the certificate cannot be read ({})"
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
 
 
@@ -228,12 +261,124 @@ def _tag(layout, plan):
     return mx_module.tag(layout, None if not plan or plan.get("base") else plan["case"])
 
 
+def _recorded_floors(record):
+    """``{"sampled": floor, "certified": floor}``: the floor recorded with the sizes a search
+    sampled and the one of its certificate's domain, each named only where it is there."""
+    certificate = record.get("certificate")
+    holders = {
+        "sampled": record.get("sizes"),
+        "certified": certificate.get("domain") if isinstance(certificate, dict) else None,
+    }
+    return {
+        name: holder["floor"]  # shapes.FLOOR
+        for name, holder in holders.items()
+        if isinstance(holder, dict) and "floor" in holder
+    }
+
+
+def _names_its_type(floor):
+    """Whether a recorded floor says which problem type it was asked of: its resolved
+    fields, a mapping that is not empty (``evidence.asked_type``)."""
+    evidence = floor.get("evidence") if isinstance(floor, dict) else None
+    asked = evidence.get("asked_type") if isinstance(evidence, dict) else None
+    return isinstance(asked, dict) and bool(asked)
+
+
+def floor_failures(record):
+    """Why the floor of a record's size domain is not verified, as reasons that start with
+    ``size domain:``; empty when it is, and for a record with neither a floor nor a failure.
+
+    The one verdict of every reader of a recorded floor: the job's row (``_summary``, which
+    states it as ``floor_verified``) and through it the gate and ``coverage.no_kernel``, the
+    challenge, and the evaluation's disclosure. It is a proof, not a search for failures: a
+    recorded floor is verified only when every condition below holds, by type and by value.
+    Anything else is a reason here, a record that cannot be read for them included.
+
+    1. The certificate is an object and states a verdict (``passes``, a boolean).
+    2. It carries its ``reasons``, a list, and none is one of the size domain.
+    3. It carries the result of each check of the floor as the synthesis records it, and
+       both are clean: ``floor_breaches`` is a list and empty (no kernel derived below the
+       floor); ``floor_published`` is null (the library is published as the type the floor
+       was asked of: an object there names another type, whatever else it holds).
+    4. Its domain holds the floor, and a record with its sampled sizes holds the same floor
+       with them: one by their JSON (the predicates read ``true``, which ``==`` takes a 1
+       for).
+    5. Each recorded floor names the problem type it was asked of (``evidence.asked_type``,
+       a mapping that is not empty).
+
+    Tamper-evidence of a record is the freeze's and the attestation's (their digests), not
+    this function's: it fails closed on what is missing, mistyped or unlike between the two
+    copies of a floor, and does not look for a record edited alike in both.
+    """
+    try:
+        return _floor_failures(record)
+    except Exception as error:  # noqa: BLE001 - whatever is wrong with it, it verifies nothing
+        return [UNREADABLE_FLOOR.format(type(error).__name__)]
+
+
+def _floor_failures(record):
+    certificate = record.get("certificate")
+    held = certificate if isinstance(certificate, dict) else {}
+    reasons = held.get("reasons")
+    failures = [
+        why
+        for why in (reasons if isinstance(reasons, list) else ())
+        if why.startswith("size domain:")
+    ]
+
+    def fails(why):
+        if why not in failures:
+            failures.append(why)
+
+    # What the two checks recorded is a failure by itself, whatever the reasons say of it.
+    breaches, published = held.get("floor_breaches"), held.get("floor_published")
+    for breach in breaches if isinstance(breaches, list) else ():
+        fails(f"size domain: {breach}")
+    if isinstance(published, dict):
+        drift = published.get("drift")
+        fails(f"size domain: {drift}" if isinstance(drift, str) and drift else PUBLISHED_ELSEWHERE)
+    floors = _recorded_floors(record)
+    if not floors:
+        return failures  # no floor on record: nothing is claimed of sizes without a kernel
+    if type(held.get("passes")) is not bool:
+        return [*failures, UNVOUCHED_FLOOR]
+    if not isinstance(reasons, list):
+        failures.append(UNLISTED_REASONS)
+    if not isinstance(breaches, list):
+        failures.append(UNCHECKED_BREACHES)
+    if "floor_published" not in held or not (published is None or isinstance(published, dict)):
+        failures.append(UNCHECKED_PUBLISHED)
+    # A certificate vouches for the floor its domain holds. The sizes of the record, where
+    # it has them, were sampled with that floor, or the certificate says nothing of them.
+    texts = {json.dumps(floor, sort_keys=True, default=str) for floor in floors.values()}
+    sampled = "sampled" in floors or "sizes" not in record
+    if "certified" not in floors or not sampled or len(texts) > 1:
+        failures.append(UNLIKE_FLOORS)
+    if not all(map(_names_its_type, floors.values())):
+        failures.append(UNASKED_FLOOR)
+    return failures
+
+
+def _left_out(floors):
+    """What the recorded floors say the domain leaves out (``no_kernel``): the list of the
+    certificate's floor, or that of the sampled sizes' where the certificate's states none.
+    It is never dropped while a recorded floor states it."""
+    for name in ("certified", "sampled"):
+        floor = floors.get(name)
+        if isinstance(floor, dict) and floor.get("no_kernel") is not None:
+            return floor["no_kernel"]
+    return None
+
+
 def _summary(record):
-    certificate = record.get("certificate") or {}
+    certificate = record.get("certificate")
+    certificate = certificate if isinstance(certificate, dict) else {}
     settings = record.get("always_on") or {}
     post = settings.get("post") or {}
     refusals = record.get("refusals") or {}  # set only when every seed was refused
     genes = record.get("genes") or {}
+    floors = _recorded_floors(record)
+    failed = floor_failures(record)
     return {
         "type": record.get("type"),
         "layout": record.get("layout"),
@@ -250,11 +395,21 @@ def _summary(record):
         "origami_scoreable": (
             (record.get("seeding") or {}).get("mode") == "mi" if record.get("seeding") else None
         ),
-        "certificate_passes": certificate.get("passes"),
+        # A floor that is not verified fails the certificate here, whatever it says itself.
+        "certificate_passes": False if failed else certificate.get("passes"),
         "heldout_worst_regret": certificate.get("heldout_worst"),
         "heldout_p95_regret": certificate.get("heldout_p95"),
         "adversarial_worst_regret": certificate.get("adversarial_worst"),
         "residual_holes": certificate.get("residual_holes"),
+        # the sizes the hipBLASLt API accepts and no kernel of the library serves, by rule,
+        # as the floor itself records them
+        "no_kernel": _left_out(floors),
+        # Of a record with a floor, or with a failure of one: whether ``floor_failures``
+        # proves the floor. Only true says that the sizes above have no kernel; a reader
+        # takes a row that does not say it for one whose floor is not verified.
+        **({"floor_verified": not failed} if floors or failed else {}),
+        # Only with a floor that is not verified: why the sizes above may have a kernel.
+        **({"floor_failures": failed} if failed else {}),
         "logic_file": record.get("logic_file"),
         "validation": (record.get("validation") or {}).get("status"),
         "library_free": (record.get("library_free_audit") or {}).get("library_free"),
