@@ -12,14 +12,16 @@ does for a record written today.
 
 import copy
 import json
+from types import MappingProxyType
 
 import pytest
-from kintsugi.advisor.zeroshot import always_on, coverage, driver, identity, names
+from kintsugi.advisor.zeroshot import always_on, coverage, driver, identity, mx, names, provenance
 
 from .advisor_cases import needs_generator
 from .test_coverage import _job, library, row, write_logic
 from .test_identity import FIRST, JOB, _edited, _rewrite, built  # noqa: F401 - built: a fixture
 from .test_mechanized import _result
+from .test_mx import F8, PRE, case, mx_row, write_mx
 
 TODAY = {"kernel_parameters": {"StreamK": 3}, "epilogue": ["Activation", "UseScaleAB"]}
 BEFORE = {"in_process": {"StreamK": 3}, "post_selection": ["Activation", "UseScaleAB"]}
@@ -90,6 +92,10 @@ def test_settings_under_the_earlier_keys_parse_to_the_same_settings():
         ({"post_selection": "Activation"}, "epilogue is 'shipped' or a list"),
         ({"post_selection": ["BiasDataTypeList"]}, "feature BiasDataTypeList needs UseBias"),
         ({"post_selection": {"UseBias": False}}, "epilogue is 'shipped' or a list"),
+        # A value that is no JSON is refused as any other, under either name of its key.
+        ({"post_selection": MappingProxyType({"UseBias": False})}, "'shipped' or a list"),
+        ({"epilogue": MappingProxyType({"UseBias": False})}, "'shipped' or a list"),
+        ({"in_process": MappingProxyType({"StreamK": 3})}, "kernel_parameters is a mapping of"),
         # One setting under both of its names is not chosen between: it is refused.
         ({"in_process": {"StreamK": 3}, "kernel_parameters": {"StreamK": 3}}, "settings takes"),
         ({"post_selection": [], "epilogue": ["UseBias"]}, "required_settings takes"),
@@ -153,6 +159,20 @@ def test_a_job_record_and_its_freeze_with_the_earlier_names_read_as_todays():
     assert names.current("freeze", frozen) == frozen
 
 
+def test_the_build_record_holds_a_mapping_of_settings_under_todays_keys(monkeypatch):
+    """``provenance.collect`` takes the settings as they write themselves or as a mapping."""
+    monkeypatch.setattr(provenance, "scorer", lambda probe: {"status": "ok"})
+    monkeypatch.setattr(provenance, "toolchain", lambda arch: {"status": "ok"})
+    session = {"git": {"status": "ok"}}
+    for given in (BEFORE, TODAY, always_on.parse(BEFORE)):
+        kept = copy.deepcopy(given)
+        record = provenance.collect("gfxX", session=session, probe=object(), settings=given)
+        assert record["required_settings"] == TODAY and given == kept
+        assert "always_on" not in record and record["arch"] == "gfxX"
+    none = provenance.collect("gfxX", session=session, probe=object())
+    assert none["required_settings"] == {} and session == {"git": {"status": "ok"}}
+
+
 @pytest.mark.parametrize(
     "unmet", [[], [{"type": "a", "layout": "NN", "refused": {"UseBias": "shipped ..."}}]]
 )
@@ -211,6 +231,36 @@ def test_a_job_with_the_earlier_names_gets_the_same_coverage_answer(tmp_path, mo
     refused = answer("unrequired", unrequired)[1]["uncovered"]
     assert len(refused) == len(coverage.LAYOUTS)
     assert all("not requested by the job's required settings" in u["problem"] for u in refused)
+    # A caller of the gate itself may give the settings with the earlier keys, beside
+    # today's rows.
+    gates = [
+        coverage.report("gfxX", libraries=copy.deepcopy(rows), out_dir=out, always_on=settings)
+        for settings in ({"epilogue": sorted(fields)}, {"post_selection": sorted(fields)})
+    ]
+    assert gates[0] == gates[1] and gates[0]["uncovered"] == []
+    assert len(gates[0]["covered"]) == len(coverage.LAYOUTS)
+
+
+@needs_generator
+def test_the_mx_gate_reads_a_callers_settings_under_the_earlier_keys(tmp_path, monkeypatch):
+    wanted = case(F8, "TN", PRE, PRE)
+    root = tmp_path.resolve()
+    logic = write_mx(root, "gfx950", wanted, UseScaleAB="Scalar")
+    attached = {"UseScaleAB": "Scalar"}
+    shipped = {"fields": {"UseScaleAB": attached}, "refused": {}}
+    monkeypatch.setattr(always_on, "plan", lambda arch, key, names: shipped)
+    found = {F8: ([mx_row(wanted)], {})}
+    name = mx.case_id(wanted)
+    built_row = dict(type=F8, layout="TN", mx=name, outcome="accepted", logic_file=logic)
+    libraries = [dict(built_row, required_settings={"fields": attached})]
+
+    def gate(settings):
+        return mx.section("gfx950", found, copy.deepcopy(libraries), [F8], root, settings)
+
+    today, before = gate({"epilogue": ["UseScaleAB"]}), gate({"post_selection": ["UseScaleAB"]})
+    assert today == before and today["covered"] == [name]
+    unrequired = gate({"kernel_parameters": {}, "epilogue": []})
+    assert unrequired["covered"] == [] and "not requested" in unrequired["uncovered"][0]["problem"]
 
 
 # --- two builds ------------------------------------------------------------------------------

@@ -107,7 +107,11 @@ def parse(value):
         return AlwaysOn()
     if isinstance(value, AlwaysOn):
         return value
-    value = names_module.current("required_settings", value)
+    if isinstance(value, dict):
+        # Only the keys are read under today's names: the values are checked below as they
+        # were given, whatever they are.
+        today = names_module.current("required_settings", {key: key for key in value})
+        value = {name: value[key] for name, key in today.items()}
     if not isinstance(value, dict) or set(value) - {"kernel_parameters", "epilogue"}:
         raise AlwaysOnError(
             "required_settings takes {'kernel_parameters': {...}, 'epilogue': [...]}"

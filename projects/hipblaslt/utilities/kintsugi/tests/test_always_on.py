@@ -806,9 +806,7 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys)
     monkeypatch.setattr(coverage, "_MATRIX", {"gfxX": [row(label, "served")]})
     monkeypatch.setattr(coverage, "_MX", {"gfxX": {}})
     monkeypatch.setattr(coverage, "_VARIANTS", {"gfxX": []})
-    reason = (
-        "TensileLite refused every starting kernel with the required kernel parameters StreamK=3"
-    )
+    reason = "TensileLite refused every seed genome with the required kernel parameters StreamK=3"
 
     def worker(arch, label, layout, out_dir, deny, options):
         audit = Path(out_dir) / "audit" / f"{layout}.json"

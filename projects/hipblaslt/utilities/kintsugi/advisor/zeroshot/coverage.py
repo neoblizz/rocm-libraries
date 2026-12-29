@@ -1718,6 +1718,7 @@ def report(
     are. ``mx_cases``: the MX restriction of the job's scope (``mx.scope_cases``); the cases
     it excludes are outside the gate, and the architecture is then not complete.
     """
+    always_on = names.current("required_settings", always_on)
     mx_rows = mx_matrix(arch) if mx_rows is None else mx_rows
     rows = matrix(arch) if rows is None else rows
     if types is not None:

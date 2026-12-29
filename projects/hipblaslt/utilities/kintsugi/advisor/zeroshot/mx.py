@@ -45,6 +45,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import coverage
+from . import names as names_module
 
 SCHEMA = "kintsugi.mx-coverage/2"
 STAGES = ("api", "generation", "assembly", "scoring", "loader", "publication", "launch")
@@ -2006,6 +2007,7 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
     scope, so they neither need a library nor fail the job, and a library of one is refused.
     The counts and ``complete`` are the architecture's whatever the scope.
     """
+    always_on = names_module.current("required_settings", always_on)
     outside = set((cases or {}).get("excluded") or ())
     scoped = {label: v for label, v in found.items() if types is None or label in types}
     rows = [row for label in found for row in found[label][0]]
