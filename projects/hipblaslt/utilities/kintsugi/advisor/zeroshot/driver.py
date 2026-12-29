@@ -1330,9 +1330,9 @@ def main(argv=None):
         "--read-only-cache",
         action="store_true",
         help="plan from a prepared coverage cache or stop: an entry is taken only as --prepare "
-        "published it, nothing is probed and nothing is written, and the directory stays "
-        "byte for byte as it was. Without an entry for this toolchain and these sources the "
-        "command names what is missing and makes nothing",
+        "published it, what the cache lacks is not probed, and the directory stays byte for "
+        "byte as it was. Without an entry for this toolchain and these sources the command "
+        "names what is missing and makes nothing",
     )
     parser.add_argument(
         "--prepare",

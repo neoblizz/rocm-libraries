@@ -259,27 +259,42 @@ hand.
 - **A prepared cache.** The cache directory holds the matrix, the form rows and, per type, the MX cases,
   each under the key of the architecture, the toolchain, the generator, the Kintsugi sources, the scorer
   module and its device profile with the operand memory setting: an entry of another key is a miss. The
-  record of a type's MX cases also carries the digest of its rows as they were probed (a tuple is no
-  list there): it is written only if it reads back to that digest, and is a miss otherwise. The driver
-  takes the directory as `--coverage-cache DIR` (default `KINTSUGI_COVERAGE_CACHE`), and
+  record of a type's MX cases also carries the digest of its rows as they were probed (a tuple is no list
+  there): it is written only if it reads back to that digest, and is a miss otherwise. The driver takes
+  the directory as `--coverage-cache DIR` (default `KINTSUGI_COVERAGE_CACHE`) for the length of the
+  command, and
   `python3 -m kintsugi.advisor.zeroshot.driver --arch A --coverage-cache DIR --prepare [--workers N]`
-  fills it and builds nothing (`coverage.prepare`). It probes what the directory does not hold, under a
-  guard with the rules of a build's session, and writes nothing while it probes. Once the probes have
-  ended without a read that the guard refused, it publishes each missing entry whole, reads it back as a
-  build would, and exits 0 only if every entry is there and equal to what was probed. A matrix with a
-  tool failure is not published, nor are the form rows, which are probed in the layouts it serves, nor
-  a type's MX cases with one; where the cache already holds such a matrix, or form rows without their
-  matrix, the step names the file to remove. After a refused read nothing is published, and the step
-  runs once in a process, so that what it publishes is what one process probed under one key. With
-  `--read-only-cache` (`coverage.set_cache_dir(path, read_only=True)`) a build reads the entries and
-  creates or replaces nothing in the directory, not even the directory: what the cache does not hold it
-  names in its progress, probes for itself and does not keep, and the MX probe processes it starts are
-  given no cache. So any number of builds, on any hosts, can plan from one prepared cache, and each plans
-  from the rows it would have probed: the job is the same (`tests/test_prepared_cache.py`). The cache and
-  the job must not lie inside one another, and the cache must lie apart from the job's parent directory:
-  what stands beside a job is an earlier job to the build's guard, so every read of it would be refused.
-  The driver refuses such a directory, when the command names it or reads it only, before it makes
-  anything. A build that gives none of these options uses the environment's cache as before.
+  fills it and builds nothing (`coverage.prepare`). It probes what the directory does not hold as a
+  prepare step publishes it, under a guard with the rules of a build's session, and writes nothing while
+  it probes: each record is kept in memory at the point where a build would have stored it. It publishes
+  the records once the probes have ended, the guard has refused no read, and the key, the form owners and
+  the cache settings are those the probes started under: each entry whole, with a mark (`prepared`, the
+  digest of its rows in the order they were probed). It removes nothing. It then reads each entry back as
+  a reader takes it and exits 0 only if every entry is there and equal to what was probed. Rows with a
+  tool failure are not published: a matrix with one, the form rows probed from it (they are probed in the
+  layouts it serves), form rows whose own probe the toolchain failed or whose probe process died, and a
+  type's MX cases with one. An entry that a build stored has no mark: the step probes it again and
+  replaces it. After a refused read nothing is published and what the process holds of the probes is
+  forgotten. The step runs once in a process, and only in one that holds nothing of the architecture's
+  probes, so that what it publishes is what one process probed under one key; the MX cases are probed in
+  no more processes than a build starts for them. Run it with the toolchain and the sources of the
+  builds.
+- **A cache that is only read.** With `--read-only-cache`
+  (`coverage.set_cache_dir(path, read_only=True)`) a build plans from a prepared cache or stops. It takes
+  an entry only with the prepare step's mark and with its rows in the order they were probed, reads it
+  from a regular file without waiting, creates or replaces nothing in the directory, not even the
+  directory, and probes nothing in its place. Where the cache has no entry for its toolchain and sources,
+  the driver names what is missing (the matrix, the form rows, the MX cases of a type) before it makes
+  anything, and an entry that is refused when it is read stops the build there (`CoverageError`). So the
+  builds of one job, on any hosts, plan from the same rows, those one prepare step probed, or none of
+  them plans: the job is the same as a probing build's (`tests/test_prepared_cache.py`). What a build
+  derives beside these three it still derives itself: the kernel plan of a base library with a 4- or
+  6-bit input. The cache and the job must not lie inside one another, and the cache must lie apart from
+  the job's parent directory: what stands beside a job is an earlier job to the build's guard, so every
+  read of it would be refused. A temporary directory (`TMPDIR`) must not lie inside a cache that is only
+  read. The driver refuses each of these, when the command names the cache or reads it only, before it
+  makes anything, and it then judges the job directory where its path leads. A build that gives none of
+  these options uses the environment's cache as before: it probes what the cache lacks and keeps it.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. Each type's forms still run in a process of their own, and one that dies is
   still isolated down to the form that killed it; that process is now a probe process like the
@@ -2579,7 +2594,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 
 | Step | Where it lives now | Notes |
 |---|---|---|
-| Type enumeration, all served types | **Code** (`coverage.matrix`, `build_all(types=None)`) | The MCP passes `types=None` for an unrestricted all-types request and explicit labels for a subset; the agent cannot pass a type list. The matrix can be cached on disk (`--coverage-cache`), keyed by arch, toolchain, generator, sources and scorer; a cached matrix is used only if its digest matches and it holds every label and layout of the table with well-formed verdicts. The driver's `--prepare` fills the cache with the matrix, the forms and the MX cases and checks that each reads back as probed; `--read-only-cache` reads it and never writes it (§3.1) |
+| Type enumeration, all served types | **Code** (`coverage.matrix`, `build_all(types=None)`) | The MCP passes `types=None` for an unrestricted all-types request and explicit labels for a subset; the agent cannot pass a type list. The matrix can be cached on disk (`--coverage-cache`), keyed by arch, toolchain, generator, sources and scorer; a cached matrix is used only if its digest matches and it holds every label and layout of the table with well-formed verdicts. The driver's `--prepare` fills the cache with the matrix, the forms and the MX cases and checks that each reads back as probed; with `--read-only-cache` a build plans from it or stops, and neither probes nor writes (§3.1) |
 | Request constraints | **MCP** (`_zero_shot_plan` in parse and build) | Structured or prose. A field must select a supported build or prompt a question. The MCP records the constraints in `effective_request` and `scope` (§8.2). Parse and build return the same `effective_request` and no pool/80 %/600 s defaults; the build seals it in the frozen job record |
 | Scorer check | **MCP** (`capabilities.modes.library.origami_ranking`, per arch) | Every arch Origami names without `arch`, each with its own reason when it has no profile; `runtime_profile` is `reported` for device properties, `nominal` for a nominal record, else `unknown`. A build refuses an arch whose probe fails |
 | Refusal of logic-tree tools | **MCP** (`_refuse_library_free`) | `find_logic`, `rank_kernels`, `optimize_gemm` |

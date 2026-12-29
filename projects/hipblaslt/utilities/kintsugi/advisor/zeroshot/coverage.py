@@ -1102,8 +1102,8 @@ def unprepared(arch, what):
         f"the coverage cache {_cache_dir()} is read only and holds no {what} of {arch} that "
         "this process can use: no entry under its key (the architecture, toolchain, generator, "
         "Kintsugi sources, scorer and device profile), or one that no prepare step published. "
-        "Nothing is probed. Prepare the cache again with this toolchain and these sources "
-        "(the driver's --prepare), then build"
+        "Nothing is probed in its place. Prepare the cache again with this toolchain and these "
+        "sources (the driver's --prepare), then build"
     )
 
 
