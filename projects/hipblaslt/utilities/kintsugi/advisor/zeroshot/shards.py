@@ -490,6 +490,7 @@ class Host:
         self._quit = threading.Event()  # this host stops working
         self._closing = threading.Event()  # the job closed, told in this process
         self._ended = threading.Event()
+        self._signalled = None  # why a signal asked this host to stop, until it has
         self._orphaned = False  # the coordinator went quiet: nothing new is claimed
         self._unreachable = False  # no heartbeat could be written: the directory is not trusted
         self._why = None
@@ -513,7 +514,7 @@ class Host:
             if self.files.closed.exists():
                 self._why = "the job closed before it had a plan"
                 return None
-            if time.monotonic() >= deadline or self._quit.wait(1.0):
+            if time.monotonic() >= deadline or self._told() or self._quit.wait(1.0):
                 self._why = self._why or f"no plan appeared in {self.files.root}"
                 return None
 
@@ -563,6 +564,18 @@ class Host:
         return None
 
     # --- working -----------------------------------------------------------------------------
+
+    def terminate(self, why="terminated"):
+        """Ask this host to stop, from a signal handler: nothing is done here that takes a
+        lock (an event's lock may be held by the thread the handler interrupts); the host
+        stops at its next look (``_told``)."""
+        self._signalled = why
+
+    def _told(self):
+        """Stop if a signal asked for it; whether this host is stopping."""
+        if self._signalled and not self._quit.is_set():
+            self.stop(self._signalled)
+        return self._quit.is_set()
 
     def stop(self, why="stopped"):
         """Stop working: the running libraries stop and are published dead."""
@@ -738,7 +751,7 @@ class Host:
                 self._late.pop(key, None)
                 with self._lock:
                     del self._live[key]
-            if self._stop.is_set() or self._over():
+            if self._told() or self._stop.is_set() or self._over():
                 return
             summary = _guard_summary()
             if summary["violations"] and not self.local:
@@ -756,7 +769,7 @@ class Host:
                     return
                 free = 0  # what runs is finished: its outcomes stay for a resume
             for task, attempt in self._open() if free > 0 else ():
-                if self._stop.is_set() or self._quit.is_set():
+                if self._told() or self._stop.is_set() or self._closing.is_set():
                     break  # told to stop meanwhile: nothing more is taken
                 key = (task, attempt)
                 with self._lock:
@@ -766,14 +779,16 @@ class Host:
                 try:
                     try:
                         if not self._claim(task, attempt):
-                            self._trouble.pop("claim", None)
+                            self._trouble.pop(f"claim {task}.{attempt}", None)
                             continue
                     except OSError as error:
-                        self._lasting("claim", f"no claim can be written: {error}")
+                        why = f"the claim of {task}.{attempt} cannot be written: {error}"
+                        self._lasting(f"claim {task}.{attempt}", why)
                         break  # the filesystem is late: looked at again
-                    self._trouble.pop("claim", None)
-                    if self._stop.is_set() or self._quit.is_set():
-                        self._dead(key, f"stopped by its host: {self._why}")  # not started
+                    self._trouble.pop(f"claim {task}.{attempt}", None)
+                    if self._told() or self._stop.is_set() or self._closing.is_set():
+                        # Not started: told to stop, or the job closed, while it was taken.
+                        self._dead(key, f"stopped by its host: {self._why or 'the job closed'}")
                         break
                     try:
                         stage = self.files.stage(task, attempt)
@@ -834,7 +849,7 @@ class Host:
             self._probed = time.monotonic()
             for task in self._tasks:
                 following = offered.get(task, 1) + 1
-                while following <= self._plan["attempts"] and (task, following) not in self._void:
+                while (task, following) not in self._void:
                     if not self.files.offer(task, following).exists():
                         break
                     offered[task], following = following, following + 1
@@ -1122,13 +1137,14 @@ def _taken(files, token, number):
     """Whether the job has passed from its coordinator ``number`` (0 began it; ``token``)
     to another: the file a resume takes it over with exists and is not this coordinator's
     own claim to the job record, or the one after that claim exists. Those files are made
-    once, exclusively, and never change: a heartbeat can be overwritten by a late writer."""
+    once, exclusively, and never change: a heartbeat can be overwritten by a late writer.
+    OSError where one of them cannot be read: no answer is no leave to go on."""
     _poke(files.root, token)  # a name looked up before it existed may be remembered
     for following in (number + 1, number + 2):
         try:
             found = _document(files.takeover(following))
-        except OSError:
-            return False  # none, or not to be read now: asked again
+        except FileNotFoundError:
+            return False
         except ShardError:
             return True
         if found.get("sealed") != token:
@@ -1140,10 +1156,10 @@ def _heartbeat(files, token, number, period, state):
     """Renew a coordinator's heartbeat until ``state["stop"]`` is set, or until the job has
     passed to another coordinator: ``state["superseded"]`` then says so."""
     while not state["stop"].wait(period):
-        if _taken(files, token, number):
-            state["superseded"] = True
-            return
-        with contextlib.suppress(OSError):
+        with contextlib.suppress(OSError):  # no answer, no heartbeat: asked again
+            if _taken(files, token, number):
+                state["superseded"] = True
+                return
             _pulse(files.coordinator, state)
 
 
@@ -1165,6 +1181,8 @@ class _Task:
         self.claim = self.seen = self.unlisted = None
         self.trouble = {}
         self.offer = None  # the offer of the current attempt while it is not published
+        self.unwritten = None  # its file's document while a resume has not written it yet
+        self.planned = bool(plan)  # whether its library has an MX plan
 
     def row(self):
         return {
@@ -1240,6 +1258,7 @@ class Coordinator:
         resume=False,
         launch=(),
         mixed_cpus=False,
+        search=None,
     ):
         if type(lease_s) not in (int, float) or not math.isfinite(lease_s) or lease_s <= 0:
             raise ValueError("the shard lease must be a positive number of seconds")
@@ -1271,6 +1290,9 @@ class Coordinator:
                     "lease_s": float(lease_s),
                     "attempts": attempts,
                     "helpers": helpers,
+                    # What every library is searched with: a resume with other settings is
+                    # another build before it compares a task.
+                    "search": search,
                 }
             )
         )
@@ -1366,8 +1388,11 @@ class Coordinator:
             # Before anything else is done as its coordinator: the file names this one.
             _pulse(self.files.coordinator, self._state)
             if self._resume:
-                # A coordinator taken for stopped may have written the job record since.
+                # A coordinator taken for stopped may have written the job record since, or
+                # another resume have taken the job while this one was held up.
                 startable(self.files.job, True)
+                if _taken(self.files, self.token, self._resumes):
+                    raise ShardError(f"{self.files.job} has a coordinator at work")
             self._state["mine"] = True
         except OSError as error:
             raise ShardError(f"{self.files.job} cannot be made this build's: {error}") from None
@@ -1398,9 +1423,15 @@ class Coordinator:
         own = {was["host"]} if isinstance(was.get("host"), str) else set()
         with contextlib.suppress(OSError, ShardError):
             closed = _document(self.files.closed)
-            # It stopped, and said so: the coordinator the heartbeat names, no earlier one.
-            # After "built" it may be merging.
-            if closed.get("reason") != "built" and closed.get("coordinator") == was.get("token"):
+            newest = (
+                self.files.takeover(self._resumes - 1) if self._resumes > 1 else self.files.owner
+            )
+            holder = _document(newest)
+            # It stopped, and said so: the coordinator that has the job by the newest owner
+            # file and that the heartbeat names, no earlier one. After "built" it may be
+            # merging.
+            said = closed.get("reason") != "built" and closed.get("coordinator") == was.get("token")
+            if said and was.get("token") in (holder.get("coordinator"), holder.get("sealed")):
                 return own
         deadline, read = time.monotonic() + lease_s / 2, False
         while time.monotonic() < deadline or not read:
@@ -1519,12 +1550,22 @@ class Coordinator:
                 "mx": plan["case"] if plan and not plan.get("base") else None,
                 "arguments": _encoded(arguments, f"the task of {label} {layout}"),
             }
-            if not _publish(self.files.task(number), document):
-                raise ShardError(
-                    f"{self.files.job} holds the plan of another build: its task {number} "
-                    f"is not {label} {layout} with these options"
-                )
+            other = ShardError(
+                f"{self.files.job} holds the plan of another build: its task {number} "
+                f"is not {label} {layout} with these options"
+            )
+            unwritten = None
+            if self._resume and not self._state["mine"]:
+                # Read only: a resume writes nothing before the job is its own (``_seal``).
+                try:
+                    if _read(self.files.task(number), MAX_RECORD) != _data(document):
+                        raise other
+                except FileNotFoundError:
+                    unwritten = document
+            elif not _publish(self.files.task(number), document):
+                raise other
             task = _Task(number, label, layout, plan, future, _sha256(_data(document)))
+            task.unwritten = unwritten
             if self._stopped or self._failure is not None:
                 task.pending = False
                 future.cancel()
@@ -1568,18 +1609,35 @@ class Coordinator:
                 "first": mine[0].number,
                 "tasks": [task.digest for task in mine],
             }
-            if not _publish(self.files.batch(self._batch + 1), document):
-                raise ShardError(
-                    f"{self.files.job} holds the plan of another build: its batch "
-                    f"{self._batch + 1} is not these {len(mine)} libraries in this scope"
-                )
+            other = ShardError(
+                f"{self.files.job} holds the plan of another build: its batch "
+                f"{self._batch + 1} is not these {len(mine)} libraries in this scope"
+            )
+            path, stored = self.files.batch(self._batch + 1), False
+            if self._resume and not self._state["mine"]:
+                # Read only, as its tasks were: nothing is written before the job is taken.
+                try:
+                    stored = _read(path, MAX_RECORD) == _data(document)
+                    if not stored:
+                        raise other
+                except FileNotFoundError:
+                    pass
+                for task in mine:
+                    self._replay(task)
+                self._own_it()  # its first batch is the stored one, or completes it
+            for task in mine:
+                if task.unwritten is not None and not _publish(
+                    self.files.task(task.number), task.unwritten
+                ):
+                    raise other
+                task.unwritten = None
+            if not stored and not _publish(path, document):
+                raise other
             self._batch += 1
             if self._resume:
-                for task in mine:
-                    self._replay(task)  # reads only: refused before the job is taken
-            if not self._state["mine"]:
-                self._own_it()  # a resumed build: its first batch is the stored one
-            if self._resume:
+                if self._batch > 1:
+                    for task in mine:
+                        self._replay(task)
                 self._tidy(mine)
             for task in mine:
                 task.batch = self._batch
@@ -1596,11 +1654,12 @@ class Coordinator:
         """Remove the copies a coordinator that stopped while it published left beside
         their places: only a coordinator makes them, and the job is this one's now."""
         places = {self.files.job / task.slug for task in tasks}
-        for directory in places | {self.files.job / "audit"}:
-            with contextlib.suppress(OSError):
-                for path in list(directory.glob(".*.part")):
-                    with contextlib.suppress(OSError):
-                        path.unlink()
+        for directory in places | {self.files.job / "audit", self.files.job}:
+            for pattern in (".*.part", ".coordinator-*"):  # copies, and what asked anew
+                with contextlib.suppress(OSError):
+                    for path in list(directory.glob(pattern)):
+                        with contextlib.suppress(OSError):
+                            path.unlink()
 
     def _replay(self, task):
         """Take up a task of a resumed build at its latest offered attempt, with what the
@@ -1678,6 +1737,13 @@ class Coordinator:
             superseded = _Superseded(f"another coordinator took {self.files.job} over")
         self._state["closed"] = True
         built = reason is None and bool(tasks) and not unfinished
+        if built and superseded is None and self._state["mine"]:
+            try:
+                self._mine(True)  # the merge changes the job: asked anew before it begins
+            except _Superseded as error:
+                superseded = error
+            except OSError:
+                pass  # no answer now: the shard section asks again before the record
         if superseded is not None or not built:
             self.finish()  # else the build goes on to its job record, and so does the heartbeat
         if superseded is None and self._state["mine"]:
@@ -1773,6 +1839,15 @@ class Coordinator:
                         raise _Superseded(
                             f"{self.files.job} has another coordinator's job record"
                         ) from None
+                except OSError:
+                    # The link may have been made and its answer lost, or the clean-up
+                    # after it failed: the record is there with these bytes, or it is not.
+                    try:
+                        made = record.read_bytes() == data
+                    except OSError:
+                        made = False
+                    if not made:
+                        raise
                 with contextlib.suppress(OSError):  # as a build on one host leaves it
                     scope = os.stat(self.files.job / "scope.json")
                     os.chmod(record, stat.S_IMODE(scope.st_mode))
@@ -1949,15 +2024,17 @@ class Coordinator:
             began = time.monotonic()  # what is read may be older than this, never newer
             try:
                 found = _document(self.files.host(host))
-                beats[host] = (found.get("beat"), found.get("live"), began)
+                beats[host] = (found.get("beat"), found.get("live"), began, time.monotonic())
             except (OSError, ShardError, TypeError):
-                beats[host] = (None, None, began)
-        beat, live, read = beats[host]
+                beats[host] = (None, None, began, time.monotonic())
+        beat, live, read, ended = beats[host]
         last = self._beats.get(host)
+        # A new count was there when its reading ended; silence is measured up to when a
+        # reading began.
         if type(beat) is int and (last is None or last[0] is None or beat > last[0]):
-            last = self._beats[host] = (beat, read)
+            last = self._beats[host] = (beat, ended)
         elif last is None:
-            last = self._beats[host] = (None, read)
+            last = self._beats[host] = (None, ended)
         lease_s = self.plan["lease_s"]
         name, dropped = f"{task.number}.{task.attempt}", False
         # A heartbeat read before the claim was, or an older one than was seen already,
@@ -2035,8 +2112,8 @@ class Coordinator:
             reason = f"a file of its record is missing: {error}"
             entry.update(outcome="refused", reason=reason[:TEXT])
         except OSError as error:
-            if not self._lasting(task, "outcome"):
-                return  # the filesystem may be late: looked at again
+            if task.claim is None or not self._lasting(task, "outcome"):
+                return  # not taken yet, or the filesystem may be late: looked at again
             entry.update(outcome="refused", reason=f"its files cannot be read: {error}"[:TEXT])
         except (ValueError, LookupError, TypeError, AttributeError, ShardError) as error:
             if isinstance(error, _Superseded):
@@ -2135,6 +2212,7 @@ class Coordinator:
         if any(outcome.get(name) != value for name, value in bound.items()):
             raise _Refused("its outcome is not of the claim that took the attempt")
         journal, noted = self.files.journal(task.number, attempt), None
+        _poke(self.files.published, self.token)  # a journal there, not one remembered absent
         with contextlib.suppress(FileNotFoundError):
             # A coordinator of this job began to publish the attempt before this one.
             noted = _document(journal, MAX_RECORD)
@@ -2175,6 +2253,13 @@ class Coordinator:
             summary = driver._summary(record)  # what the merge reads of it first
             if type(summary["kernels"]) not in (int, type(None)):
                 raise TypeError("its kernel count is no number")
+            kernels = record.get("kernels")
+            if kernels is not None and not (
+                type(kernels) is list and all(type(kernel) is dict for kernel in kernels)
+            ):
+                raise TypeError("its kernels are no list of records")
+            if not task.planned and (record.get("mx") or record.get("mx_library")):
+                raise TypeError("it states an MX case its task does not have")
         except Exception as error:  # noqa: BLE001 - whatever a malformed record raises
             why = f"its record cannot be merged: {type(error).__name__}: {error}"
             raise _Refused(why[:TEXT]) from None
@@ -2193,7 +2278,9 @@ class Coordinator:
         if noted is not None and noted.get("files") != written:
             raise _Refused("another publication of the attempt is recorded")
         tree, targets = stage / "tree", {name: self.files.job / name for name in written}
-        _poke(stage, self.token)  # a tree looked up before it existed may be remembered
+        # Asked anew: a name looked up before it existed, or after it went, may be remembered.
+        for place in {stage, *(target.parent for target in targets.values())}:
+            _poke(place, self.token)
         try:
             os.lstat(tree)  # an error that is not its absence is tried again
             staged = True
@@ -2207,9 +2294,11 @@ class Coordinator:
                 if os.path.lexists(target):
                     if target.is_symlink() or _hash(target) != written[name]:
                         raise _Refused(f"{name} is not the file that was published")
-                elif not (withdrawn / target.name).is_file():
-                    gone = str(target)
-                    raise FileNotFoundError(errno.ENOENT, "a published file is gone", gone)
+                else:
+                    moved = withdrawn / target.name
+                    if not moved.is_file() or moved.is_symlink() or _hash(moved) != written[name]:
+                        gone = str(target)
+                        raise FileNotFoundError(errno.ENOENT, "a published file is gone", gone)
             return record
         for name, target in targets.items():
             if os.path.lexists(target):
@@ -2260,6 +2349,7 @@ class Coordinator:
         """Remove from the job what the publication of a refused attempt left there: the
         files its journal names that hold the bytes it names. Its task is offered again
         only then."""
+        _poke(self.files.published, self.token)
         try:
             noted = _document(self.files.journal(task.number, attempt), MAX_RECORD)
         except (FileNotFoundError, ShardError):
@@ -2269,6 +2359,7 @@ class Coordinator:
             if Path(str(name)).is_absolute() or ".." in Path(str(name)).parts:
                 continue
             target = self.files.job / str(name)
+            _poke(target.parent, self.token)  # what is there, not what is remembered
             if target.is_file() and not target.is_symlink() and _hash(target) == sha256:
                 self._fence()  # before each: hashing takes time
                 target.unlink()
@@ -2455,7 +2546,7 @@ def _work(args):
         budget_module.Budget(args.cpus),
         say=lambda message: print(f"shards: {message}", file=sys.stderr, flush=True),
     )
-    signal.signal(signal.SIGTERM, lambda *_: host.stop("terminated"))
+    signal.signal(signal.SIGTERM, lambda *_: host.terminate())
     plan = host.plan()
     misplaced = None if plan is None else host.misplaced(plan)
     if plan is None or misplaced:

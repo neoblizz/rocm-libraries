@@ -460,13 +460,15 @@ def _withdraw_unreported(out_dir, quarantine, records, sharded=False):
     reported = {
         Path(record["logic_file"]).resolve() for record in records if record.get("logic_file")
     }
-    for path in sorted(out_dir.rglob("*")):
-        relative = path.relative_to(out_dir)
-        skipped = freeze_module.unfrozen(sharded)
-        if relative.parts[0] in skipped or path.suffix not in freeze_module.LOGIC:
-            continue
-        if path.is_file() and path.resolve() not in reported:
-            path.rename(quarantine / "__".join(relative.parts))
+    skipped = freeze_module.unfrozen(sharded)
+    for top in sorted(out_dir.iterdir()):
+        if top.name in skipped:
+            continue  # not entered
+        for path in sorted([top, *top.rglob("*")] if top.is_dir() else [top]):
+            if path.suffix not in freeze_module.LOGIC:
+                continue
+            if path.is_file() and path.resolve() not in reported:
+                path.rename(quarantine / "__".join(path.relative_to(out_dir).parts))
 
 
 def _narrow_plan(arch, cases, label, layout):
@@ -764,6 +766,7 @@ def build_all(
             helpers=helpers,
             cancelled=cancelled,
             progress=progress,
+            search=search,
             **shards,
         )
     options = {name: search[name] for name in SEARCH_OPTIONS}
@@ -967,6 +970,14 @@ def build_all(
         and helpers_module.unaccounted(a) is None
         for a in audits
     )
+    if audited and queue is not None:
+        # A build resumed after its coordinator withdrew the libraries stays withdrawn.
+        audited = not any(
+            record.get("logic_file")
+            and not Path(record["logic_file"]).is_file()
+            and (out_dir / "withdrawn-audit" / Path(record["logic_file"]).name).is_file()
+            for record in records
+        )
     if not audited:
         # A missing or failed audit withdraws every library of the job: nothing is published
         # whose synthesis cannot be shown library-free.

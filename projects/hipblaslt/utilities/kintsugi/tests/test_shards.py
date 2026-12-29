@@ -29,6 +29,9 @@ from . import zeroshot_fakes as fakes
 from .test_budget_wiring import without_helpers
 
 LABELS = cases.LABELS  # 12 libraries; every "refused" one fails
+# What ``cases.build`` passes a coordinator besides its own settings: one made by hand to
+# resume such a build must have the same plan.
+SAME = {"lease_s": cases.LEASE_S, "search": driver.search_configuration()}
 LAYOUTS = ("NN", "NT", "TN", "TT")
 NAMES = [f"{label} {layout}" for label in LABELS for layout in LAYOUTS]
 
@@ -345,7 +348,7 @@ def test_one_reading_of_a_heartbeat_is_no_silence_however_long_the_step_takes(
     assert host._claim(*key) is True
     host._live[key] = Future()  # a library that runs
     host._beat("working")
-    queue = shards.Coordinator(harness.ARCH, job, lease_s=cases.LEASE_S, resume=True)
+    queue = shards.Coordinator(harness.ARCH, job, resume=True, **SAME)
     digest = hashlib.sha256((job / "shards" / "tasks" / f"{key[0]}.json").read_bytes())
     task = shards._Task(key[0], "a", "NN", None, Future(), digest.hexdigest())
     beats = {}
@@ -481,8 +484,12 @@ def test_cancelling_the_build_stops_the_libraries_of_every_host(tmp_path, monkey
     cases.steer(monkeypatch, hang=NAMES)  # every library runs until it is stopped
     job = tmp_path / "shards" / "job"
     worker = hosts(job)
+    deadline = shards.time.monotonic() + 120  # cancelled in any case: no library ever ends
     with pytest.raises(Cancelled):
-        cases.build(job, cancelled=lambda: len(cases.claims(job)) == 4)  # two hosts, two each
+        cases.build(  # two hosts, two each
+            job,
+            cancelled=lambda: len(cases.claims(job)) == 4 or shards.time.monotonic() > deadline,
+        )
     assert worker.wait(timeout=120) == 0
     assert json.loads((job / "shards" / "closed").read_text())["reason"] == "cancelled"
     assert not (job / "zero-shot-job.json").exists()
@@ -520,7 +527,7 @@ def test_a_stopped_build_resumes_and_builds_no_published_library_again(
             driver.build_all(
                 harness.ARCH, job, types=["a"], progress=lambda _: None, shards=resumed
             )
-        with pytest.raises(shards.ShardError, match="plan of another build: its task 0 is not"):
+        with pytest.raises(shards.ShardError, match="plan of another build: search differ"):
             driver.build_all(
                 harness.ARCH, job, options={"seed": 7}, progress=lambda _: None, shards=resumed
             )
@@ -564,7 +571,7 @@ def test_a_resume_is_held_to_the_scope_the_stopped_build_wrote(tmp_path, monkeyp
         cases.build(job, cancelled=lambda: True)
     (job / "shards" / "batches" / "1.json").unlink()  # as if it had stopped before that
     scope = json.loads((job / "scope.json").read_text())
-    resumed = shards.Coordinator(harness.ARCH, job, lease_s=cases.LEASE_S, resume=True)
+    resumed = shards.Coordinator(harness.ARCH, job, resume=True, **SAME)
     with pytest.raises(shards.ShardError, match="its scope differs"):
         resumed.scope(dict(scope, types=scope["types"][:1]))
     resumed.scope(scope)
@@ -576,7 +583,7 @@ def test_a_resume_that_plans_no_library_takes_no_job_and_writes_no_record(tmp_pa
     job = tmp_path / "shards" / "job"
     with pytest.raises(Cancelled):
         cases.build(job, cancelled=lambda: True)  # the plan and one complete batch
-    resumed = shards.Coordinator(harness.ARCH, job, lease_s=cases.LEASE_S, resume=True)
+    resumed = shards.Coordinator(harness.ARCH, job, resume=True, **SAME)
     resumed.scope(json.loads((job / "scope.json").read_text()))
     with resumed.batch() as submit:
         submit.lend()  # its discovery planned nothing
@@ -791,7 +798,7 @@ def test_two_resumes_that_begin_at_once_in_one_directory_are_one(tmp_path, monke
     job = tmp_path / "shards" / "job"
     with pytest.raises(Cancelled):
         cases.build(job, cancelled=lambda: True)
-    settings = {"lease_s": cases.LEASE_S, "resume": True}
+    settings = dict(SAME, resume=True)
     # Both find a coordinator that stopped; the job is the one's that takes it first.
     first = shards.Coordinator(harness.ARCH, job, **settings)
     second = shards.Coordinator(harness.ARCH, job, **settings)
