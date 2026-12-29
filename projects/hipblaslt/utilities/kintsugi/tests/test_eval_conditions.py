@@ -285,6 +285,24 @@ def test_a_timing_command_must_state_the_batch_of_each_case(tmp_path, monkeypatc
     assert any(r.startswith(f"methodology: padded_batch_strides: {words}") for r in reasons)
 
 
+def test_a_timing_command_that_renders_two_cases_alike_is_refused(tmp_path, monkeypatch):
+    # a second hole the last round left, at the size of the first in a batch of two: without
+    # the batch count the two cases are one command
+    rounds = fakes.shape_record("some-arch")["rounds"]
+    rounds[-1]["worst_holes"].append(dict(fakes.HOLE, batch=2))
+    command = TIMING.replace(" --batch_count {batch}", "")
+    hole = f"{LABEL}:NN:{fakes.HOLE['m']}x{fakes.HOLE['n']}x{fakes.HOLE['k']}"
+    refusal = f"the timing command does not tell {hole}x1 from {hole}x2: it must select each one"
+    with pytest.raises(InvalidArguments, match=re.escape(refusal)):
+        _plan(
+            tmp_path,
+            monkeypatch,
+            overrides={(LABEL, "NN"): {"rounds": rounds}},
+            changes={"steps__timing__command": command},
+        )
+    assert not list(tmp_path.rglob("plan.json"))
+
+
 @pytest.mark.generator
 def test_a_base_command_may_state_the_client_defaults(tmp_path, monkeypatch):
     command = TIMING.replace("{condition}", "--beta 0 --alpha 1 {condition}")
@@ -325,6 +343,35 @@ def test_a_batched_condition_may_state_the_strided_mode(tmp_path, monkeypatch):
         # mode 0 is the base request's: only the strides are the condition
         assert set(entry["request"]) == {f"stride_{o}" for o in "abcd"}
         assert entry["request"]["stride_a"] > size["m"] * size["k"]
+
+
+@pytest.mark.generator
+def test_a_batched_condition_no_drawn_size_fits_is_named_and_has_no_case(tmp_path, monkeypatch):
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
+    # caps that hold one GEMM, 1x1x1 in a single matrix: no drawn size is batched
+    _challenge(server, job, max_elements=3)
+    sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
+    assert {size["layout"] for size in sizes} == set(fakes.LAYOUTS)
+    assert {size["batch"] for size in sizes} == {1}
+    plan = _plan_call(server, job, gates=BAR)
+    unfit = [f"no challenge size of {LABEL} {layout} fits it" for layout in fakes.LAYOUTS]
+    assert plan["label"] == "diagnostic"
+    assert plan["diagnostic_reasons"] == [
+        f"methodology: padded_batch_strides: {reason}" for reason in unfit
+    ]
+    document = _document(out)
+    timed = {e.get("condition") for e in document["steps"]["timing"]}
+    assert "beta" in timed and "padded_batch_strides" not in timed
+    rows = [
+        next(r for r in library["conditions"] if r["condition"] == "padded_batch_strides")
+        for library in document["conditions"]["libraries"]
+    ]
+    assert [(row["status"], row["cases"], row["unstated"]) for row in rows] == [
+        ("planned", 0, [reason]) for reason in unfit
+    ]
+    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert gate["gates"]["plan"]["status"] == "fail" and not gate["eligible"]
+    assert all(reason in gate["gates"]["plan"]["detail"] for reason in unfit)
 
 
 @pytest.mark.parametrize(
@@ -1074,6 +1121,15 @@ def test_an_unreadable_dataset_is_refused_and_a_large_one_is_not_read(tmp_path, 
     with pytest.raises(InvalidArguments, match="dataset: rows unreadable"):
         _with_dataset(tmp_path, monkeypatch, "[1, 2", name="broken.json")
     assert not list(tmp_path.rglob("plan.json"))
+    # above the read limit the same rows are never read: the file is registered, not refused
+    monkeypatch.setattr(evaluation, "MAX_DISCLOSED_BYTES", 4)
+    (tmp_path / "large").mkdir()
+    plan, _ = _with_dataset(tmp_path / "large", monkeypatch, "[1, 2", name="broken.json")
+    assert plan["dataset"]["bytes"] == 5 and plan["dataset"]["disclosure"] == {
+        "status": "undisclosed",
+        "reason": "the dataset is larger than 4 bytes: its rows are not read",
+        "gaps": ["dataset: the dataset is larger than 4 bytes: its rows are not read"],
+    }
 
 
 @pytest.mark.generator
