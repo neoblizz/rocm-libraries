@@ -75,6 +75,7 @@ def probes(monkeypatch):
     monkeypatch.setattr(mx, "api", api)
     monkeypatch.setattr(mx, "verdict", probe)
     monkeypatch.setattr(mx, "_MATRIX", {})
+    # set_cache_dir has no undo: both of its settings are put back after the test.
     monkeypatch.setattr(coverage, "CACHE_DIR", None)
     monkeypatch.setattr(coverage, "_CACHE_DIR_SET", False)
     monkeypatch.delenv(coverage.CACHE_ENV, raising=False)
@@ -115,7 +116,7 @@ def test_the_command_prints_the_counts_and_failures_of_the_report_it_writes(
 ):
     served, gap, unexplained, failed = (case(F8, op, PRE, PRE) for op in ("TN", "NN", "NT", "TT"))
     ruled = [case(F8, op, PRE, PRE, "swizzled") for op in ("TN", "TT")]
-    custom = case(F8, "TN", PRE, PRE, "swizzled", "swizzled")
+    custom = case(F8, "TN", PRE, PRE, "column", "swizzled")  # listed before the two above
     no_kernel = "the generator has no kernel for a swizzled A"
     by_hand = "only a hand-written kernel reads this layout"
     probes.answers[served] = verdict(served)
@@ -126,7 +127,8 @@ def test_the_command_prints_the_counts_and_failures_of_the_report_it_writes(
     probes.answers[custom] = verdict(custom, "excluded", "assembly", by_hand, kind="custom")
     cases = len(list(mx.cases(only=(F8,))))
     groups = [f"  excluded x2 at generation: {no_kernel}", f"  excluded x1 at assembly: {by_hand}"]
-    # Every case the API accepts is served or ruled out with its evidence: complete.
+    # Every case the API accepts is served or ruled out with its evidence: complete. The
+    # larger group of excluded cases comes first.
     out = tmp_path / "mx.json"
     assert mx.main(["--arch", ARCH, "--type", F8, "--output", str(out)]) == 0
     assert capsys.readouterr().out.splitlines() == [
@@ -236,15 +238,18 @@ def test_verdicts_are_probed_once_and_read_back_equal_from_the_cache(
         [probes.answers[plain]],
     ]
     assert said == [] and list(found) == [F8, FP4]
-    # With another cache directory nothing is cached: the listing says which types it probes.
-    coverage.set_cache_dir(tmp_path / "empty")
+    # The records are those of the shipped API tables. With other tables the types are probed
+    # again, the listing says which, and each gets a record of its own.
+    tables = tmp_path / "mx_api.json"
+    tables.write_text(mx.API_FILE.read_text() + "\n")
+    monkeypatch.setattr(mx, "API_FILE", tables)
     monkeypatch.setattr(mx, "_MATRIX", {})
     assert mx.matrix(ARCH, only=[F8, FP4], progress=said.append, workers=1) == found
     assert said == [
         "probing the MX cases of f8->bf16/f32 on gfxX",
         "probing the MX cases of fp4->f32/f32 on gfxX",
     ]
-    assert probes.probed == [gap, served, plain] * 2
+    assert probes.probed == [gap, served, plain] * 2 and len(list(cache.iterdir())) == 4
 
 
 @needs_generator
