@@ -571,7 +571,12 @@ install them, and each lists its options with `--help`.
   the answers is the caller's. It polls `kintsugi_job` until the job ends, then calls the tools
   it was given for that job, such as `kintsugi_freeze_check`. It keeps every message of the
   session and each answer as a file, in a directory that holds no earlier session, stops at a
-  question, and exits 0 only when the job succeeded and every later tool answered.
+  question, and exits 0 only when the job succeeded and every later tool answered. When the
+  job ends it prints the support table of the job record (`result.support_matrix.text`): per
+  data type (`input->output/compute`) and transpose (NN NT TN TT, and NC CN TC CT CC of a
+  complex type), whether a library was built, with how many kernels and whether its selection
+  check passed, or it failed, was not requested, or is not supported, and per transpose how
+  many of the MX cases have a library. The line that says how the job ended follows it.
 
 [KINTSUGI_ZERO_SHOT_RUNBOOK.md](KINTSUGI_ZERO_SHOT_RUNBOOK.md) (steps 4 and 5) shows both in a run.
 
@@ -593,7 +598,11 @@ output: a configuration TensileLite accepts is taken as valid. Required settings
 (`required_settings` of `kintsugi_build_library`, or the server's `--required-settings JSON`) fix
 solution parameters on every kernel (`kernel_parameters`) or attach shipped epilogue features
 after the kernels are chosen (`epilogue`).
-The builds of one server share a CPU budget (`--cpu-budget`). Every library record and the job
+The builds of one server share a CPU budget (`--cpu-budget`): libraries and the helper processes
+lent to them each hold one of its slots (eleven helpers a library at most, each lent until its
+library ends; a library with an exact helper count N is charged N + 1 slots or, if the budget has
+fewer, all it has). A tool a worker runs and waits for, such as the assembler or a build check,
+holds no slot of its own. Every library record and the job
 carry stage timings (`kintsugi.stages/1`, described under [stage records](KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze)).
 
 Three documents hold the details:
@@ -834,7 +843,7 @@ Repeating `--report` keeps each report and graph apart in one JSON array.
 | `--required-settings JSON` | `mcp` | What every library of every zero-shot build of the session must have (needs `--no-existing-logic`), such as `{"kernel_parameters": {"StreamK": 3}, "epilogue": "shipped"}` |
 | `--no-existing-logic` | `mcp` | Never read a logic tree or a built library that already exists: library builds are zero-shot, with kernels written by TensileLite's generator and chosen by Origami's model, under a file-read audit that refuses and records such reads (default: `KINTSUGI_NO_EXISTING_LOGIC`) |
 | `--require-masks`, `--no-require-masks` | `mcp` | Refuse to start unless `HIP_`, `ROCR_` and `CUDA_VISIBLE_DEVICES` are all `-1` (default: on with `--no-existing-logic`) |
-| `--cpu-budget N` | `mcp` | The most CPUs the zero-shot builds of the server use together, one per library being synthesized (default: `KINTSUGI_CPU_BUDGET`, else every CPU the process may use, within its Slurm allocation and its memory) |
+| `--cpu-budget N` | `mcp` | The most CPUs the zero-shot builds of the server use together, one per process: a library being synthesized or a helper lent to one (default: `KINTSUGI_CPU_BUDGET`, else every CPU the process may use, within its Slurm allocation and its memory) |
 | `--coverage-cache DIR` | `mcp` | Keep the zero-shot problem-type matrix on disk, keyed by architecture, toolchain, generator, sources and scorer (default: `KINTSUGI_COVERAGE_CACHE`, else none) |
 | `--evaluation-root DIR` | `mcp` | A directory, besides the work directory, the evaluation tools may read results and datasets from; repeatable (default: `KINTSUGI_EVALUATION_ROOT`) |
 | `--evaluation-methodology FILE`, `--evaluation-overrides FILE` | `mcp` | The server's own evaluation methodology instead of the shipped default, and entries to change in it (JSON; defaults: `KINTSUGI_EVALUATION_METHODOLOGY`, `KINTSUGI_EVALUATION_OVERRIDES`); a tool call can override further |
@@ -913,7 +922,7 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_BENCH` | The MCP server's `hipblaslt-bench` when `--bench` is not given (default: on `PATH`) |
 | `KINTSUGI_NO_EXISTING_LOGIC` | Any value but empty or `0` starts the MCP server so that it reads no existing logic (`--no-existing-logic`) |
 | `KINTSUGI_LIBRARY_FREE` | The former name of `KINTSUGI_NO_EXISTING_LOGIC`, still read |
-| `KINTSUGI_CPU_BUDGET` | The most CPUs zero-shot builds use together (`--cpu-budget`; also caps the worker count of the zero-shot driver CLI) |
+| `KINTSUGI_CPU_BUDGET` | The most CPUs zero-shot builds use together (`--cpu-budget`; also caps the CPU slots of the zero-shot driver CLI) |
 | `KINTSUGI_WORKER_MEMORY_MB` | Memory budgeted per zero-shot worker process when the CPU budget is capped by memory (default 512) |
 | `KINTSUGI_COVERAGE_CACHE` | Directory of the on-disk zero-shot coverage matrix (`--coverage-cache`) |
 | `KINTSUGI_MX_WORKERS` | Processes that probe the MX cases of an architecture (default: a third of the CPUs) |
