@@ -256,6 +256,8 @@ def test_every_request_property_is_effective_or_gets_a_question(server, name):
     assert parsed["ready"] and job["state"] == "succeeded", job
     result = job["result"]
     expected = spec.type_char(value) if name in spec.TYPE_FIELDS else value
+    if name == "always_on":  # recorded with today's names of the keys of its settings
+        expected = {"kernel_parameters": value["in_process"], "epilogue": value["post_selection"]}
     assert parsed["effective_request"] == result["effective_request"]
     assert result["effective_request"]["constraints"][name] == expected
     assert result["scope"]["constraints"][name] == expected
@@ -269,10 +271,9 @@ def test_every_request_property_is_effective_or_gets_a_question(server, name):
             storage = FIELDS[row["type"]]
             key = {"a_type": "DataTypeA", "b_type": "DataTypeB"}[name]
             assert storage.get(key, storage["DataType"]) == expected
-    if name == "always_on":  # recorded under today's names of the section and its keys
-        recorded = {"kernel_parameters": value["in_process"], "epilogue": value["post_selection"]}
-        assert result["options"]["required_settings"] == recorded
-        assert "always_on" not in result["options"]
+    if name == "always_on":  # the job's own sections have today's name for them too
+        assert result["options"]["required_settings"] == expected
+        assert "always_on" not in result["options"] and "always_on" not in result
     agrees(result)
 
 
