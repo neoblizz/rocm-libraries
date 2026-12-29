@@ -437,7 +437,9 @@ class Synthesis:
         )
         if not certificate.legal:
             return {"status": "refused", "reason": str(certificate.reasons[:1])[:160]}
-        why = self._assembles(certificate)
+        # With helpers a certificate may be one a helper derived, without its Solution.
+        assembles = self.oracle.assembles if self.helpers is None else self._assembles
+        why = assembles(certificate)
         if why is not None:
             return {"status": "not assembled", "reason": why}
         result = self.scorer.probe(runtime_fields(self._stored(certificate)), dict(MODE_PROBE))
@@ -488,7 +490,7 @@ class Synthesis:
 
     def _probe_space(self, references, wider):
         """``Space.probe`` of this search's space: asked one request at a time or, with
-        helpers, answered in batches (``_probing``).
+        helpers, answered in batches on them.
 
         A batch that fails in this process is no answer. The probe is then asked again one
         request at a time by this process alone, with the oracle and the space as they were
@@ -496,14 +498,28 @@ class Synthesis:
         helpers. An error that way of asking does not meet stands as it was raised. A failure
         of the helpers themselves and the end of the job are not asked again.
         """
-        if self.helpers is None:
-            self.space.probe(references, self._derive, self._assembles, wider=wider)
-            return
         oracle, space = self.oracle, self.space
+        if self.helpers is None:
+            space.probe(references, self._derive, oracle.assembles, wider=wider)
+            return
         start, counters = len(oracle.cache), (oracle.derived, oracle.codegens)
         census, companions = dict(space.census), dict(space.companions)
+        instruction = self.instruction if self.mode == "mi" else None
+
+        def settle(genomes):
+            """What the batches derived, in the order a probe that asks one request at a
+            time caches it."""
+            oracle.in_order(start, self.params(genomes, instruction, search=True))
+
         try:
-            space.probe(references, *self._probing(), wider=wider)
+            space.probe(
+                references,
+                self._derive,
+                self._assembles,
+                wider=wider,
+                settle=settle,
+                many=self._assemble_many,
+            )
         except (helpers_module.HelperError, Cancelled):
             raise
         except Exception:
@@ -511,26 +527,6 @@ class Synthesis:
             space.census, space.companions = census, companions
             space.probe(references, self._derive, self._assembles, wider=wider)
             raise
-
-    def _probing(self):
-        """``(derive, assembles)`` for a ``Space.probe`` answered in batches. They carry what
-        lets the probe ask that way: ``assembles.many`` has kernels assembled side by side,
-        and ``derive.settle`` puts what the batches derived in the order a probe that asks one
-        request at a time caches it (``Oracle.in_order``)."""
-        start = len(self.oracle.cache)
-        instruction = self.instruction if self.mode == "mi" else None
-
-        def derive(genomes):
-            return self._derive(genomes)
-
-        def assembles(certificate):
-            return self._assembles(certificate)
-
-        derive.settle = lambda genomes: self.oracle.in_order(
-            start, self.params(genomes, instruction, search=True)
-        )
-        assembles.many = self._assemble_many
-        return derive, assembles
 
     def audit_pins(self, references=2, sizes=32, names=None, isolate=False):
         """``genes.audit_pins`` on this target: every other value of each pinned parameter on

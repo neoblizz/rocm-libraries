@@ -1186,7 +1186,7 @@ class Space:
 
     # --- what the target takes -------------------------------------------------------------------
 
-    def probe(self, references, derive, assembles=None, wider=()):
+    def probe(self, references, derive, assembles=None, wider=(), *, settle=None, many=None):
         """Narrow each feature gene to the values the target takes, by asking TensileLite.
 
         Each value is requested on the ``references`` genomes; ``derive(genomes)`` returns their
@@ -1199,18 +1199,19 @@ class Space:
         A value some carriers assemble with and others do not is ``fragile``: TensileLite
         generates code the assembler refuses, so each kernel that carries it is assembled.
 
-        ``derive.settle`` and ``assembles.many``, where the callables carry them, have the
-        requests answered side by side. Those a loop below is certain to make are answered
-        before it as one batch, one ``derive`` of all their genomes and one
-        ``assembles.many(certificates)`` of all their kernels, and the loop takes the answers:
-        what is asked, answered and kept is what the loops alone ask, answer and keep. A batch
-        is derived in another order than one request at a time, so ``derive.settle(genomes)``
-        is told the order the loops make their requests in.
+        With ``settle`` the requests are answered side by side. Those a loop below is certain
+        to make are answered before it as one batch, one ``derive`` of all their genomes and
+        one assembly of all their kernels (``many(certificates)``, the verdicts in order; one
+        ``assembles`` each without it), and the loop takes the answers: what is asked,
+        answered and kept is what the loops alone ask, answer and keep. A batch is derived in
+        another order than one request at a time, so ``settle(genomes)`` is told the order
+        the loops make their requests in. ``derive`` must then return the same certificate
+        for a genome each time it is asked.
         """
         digests = {}
         self.fragile = set()
-        settle = getattr(derive, "settle", None)
-        ready = {}  # request -> its entry and fragile values, answered ahead of the loops
+        # request -> the entries and fragile values answered ahead for it, first asked first
+        ready = {}
         order, placed = [], set()  # the genomes in the order the loops ask for them
 
         def named(item, value, companions, pool):
@@ -1221,9 +1222,10 @@ class Space:
 
         def together(requests):
             """Answer ``requests`` (the arguments of ``ask``) ahead of the loop that makes
-            them: their genomes derived as one batch, then their kernels assembled as one."""
+            them: their genomes derived as one batch, then their kernels assembled as one.
+            Returns their entries."""
             if not requests:
-                return
+                return []
             for *_, pool in requests:
                 if id(pool) not in digests:
                     digests[id(pool)] = [c.digest for c in derive(pool)]
@@ -1234,14 +1236,16 @@ class Space:
                 wanted = []  # the kernels the requests have assembled, in their order
                 for request, certificates in zip(requests, derived):
                     answer(*request, wanted.append, certificates)
-                many = getattr(assembles, "many", None)
                 said = many(wanted) if many else [assembles(c) for c in wanted]
                 verdicts = dict(zip(map(id, wanted), said))
             judge = assembles and (lambda certificate: verdicts[id(certificate)])
+            entries = []
             for request, certificates in zip(requests, derived):
                 held, self.fragile = self.fragile, set()
-                ready[named(*request)] = (answer(*request, judge, certificates), self.fragile)
+                entries.append(answer(*request, judge, certificates))
+                ready.setdefault(named(*request), []).append((entries[-1], self.fragile))
                 self.fragile = held
+            return entries
 
         def ask(item, value, companions=(), pool=references):
             request = (item, value, companions, pool)
@@ -1250,9 +1254,9 @@ class Space:
                     placed.add(id(pool))
                     order.extend(pool)
                 order.extend(tried(*request))
-            if named(*request) not in ready:
+            if not ready.get(named(*request)):
                 return answer(*request)
-            entry, fragile = ready.pop(named(*request))
+            entry, fragile = ready[named(*request)].pop(0)
             self.fragile |= fragile
             return entry
 
@@ -1358,11 +1362,10 @@ class Space:
             chains = [chain for chain in chains if chain[2]]
             while chains:
                 requests = [(self.genes[key], value, cs[0], fewer) for key, value, cs in chains]
-                together(requests)
                 chains = [
                     (key, value, companions[1:])
-                    for (key, value, companions), request in zip(chains, requests)
-                    if companions[1:] and ready[named(*request)][0]["status"] != "legal"
+                    for (key, value, companions), entry in zip(chains, together(requests))
+                    if companions[1:] and entry["status"] != "legal"
                 ]
         for key in probed:
             for value in self.domains[key]:
