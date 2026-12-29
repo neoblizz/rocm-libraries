@@ -344,6 +344,19 @@ def test_search_without_a_kernel_is_explained_or_stays_open():
     status, kind, reason, _ = mx._root_cause(search(wider)["closed"])
     assert (status, kind) == ("unexplained", None) and "repair limit" in reason
     assert mx._root_cause([])[0] == "unexplained"
+    # Writers closed by rules come first in the reason, four of them; a requirement that
+    # persists once met is named however many rules come before it.
+    rules = [
+        dict(at="generator", kind="rule", source="s", format="NoSwizzle", refusal=f"rule {n}")
+        for n in range(6)
+    ]
+    stuck = dict(rules[0], kind="persisting", refusal="width (still refused with VectorWidthA=8)")
+    status, kind, reason, _ = mx._root_cause(rules + [stuck])
+    assert (status, kind) == ("excluded", "rule")
+    shown = "rule 3; NoSwizzle: width (still refused with VectorWidthA=8) (and 2 more)"
+    assert reason.endswith(shown)
+    assert mx._root_cause(rules)[2].endswith("NoSwizzle: rule 3 (and 2 more)")
+    assert mx._root_cause(rules[:4])[2].endswith("NoSwizzle: rule 3")
 
 
 @needs_generator
