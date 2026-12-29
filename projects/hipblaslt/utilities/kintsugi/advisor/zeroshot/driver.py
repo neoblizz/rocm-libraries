@@ -453,9 +453,9 @@ GROUP_WAIT_S = 10.0  # the most a library's slots wait for what its worker left 
 class _Library:
     """The executor of one library's worker. Closing it also waits until nothing is left in
     the worker's process group: nothing is after a worker that returned; the helpers of one
-    that died are ended by the kernel with it (``helpers._end_with_owner``), and a tool one
-    of them ran ends by itself. The library's slots are free only then, or after
-    ``GROUP_WAIT_S``. Nothing is signalled: the group's number may be another's by then."""
+    that died end with it (``helpers._end_with_owner``), and a tool one of them ran ends by
+    itself. The library's slots are free only then, or after ``GROUP_WAIT_S``. Nothing is
+    signalled: the group's number may be another's by then."""
 
     def __init__(self, pool):
         self._pool, self._group = pool, None

@@ -270,8 +270,19 @@ def test_a_gates_limit_of_zero_is_no_limit_and_a_bad_one_is_refused(machine):
     for bad in (-1, 1.5, True, "x"):
         with pytest.raises(ValueError, match="worker limit"):
             shared.gate(ThreadPoolExecutor, bad)
+        with pytest.raises(ValueError, match="worker limit"):
+            with shared.slots(bad):
+                pass
     assert budget_module.cap(None) is None and budget_module.cap(0) is None
     assert budget_module.cap(4) == 4
+    with shared.gate(ThreadPoolExecutor) as pool:
+        for bad in (0, 1.5, True):  # a call holds whole slots
+            with pytest.raises(ValueError, match="slots must be a positive integer"):
+                pool.submit(int, 1, slots=bad)
+        with pytest.raises(ValueError, match="most must be a non-negative integer"):
+            pool.submit(int, 1, most=1.5)
+    with shared.slots() as free:
+        assert free == 3
 
 
 def test_a_cell_that_cannot_be_made_or_written_costs_only_the_lending(machine, monkeypatch):
@@ -388,11 +399,16 @@ def test_a_calls_slots_are_free_when_its_future_is_done(machine):
         registered.set()
         assert isinstance(future.exception(WAIT), OSError)
         until(lambda: seen == [1, 1])
+
     # One executor with one thread for every call: the callback of a call that ended must
     # not hold that thread while it waits for the slot the next call runs on.
+    def after_the_next(_future):
+        calls.wait_started(3)  # "c" holds the slot, on the executor's one thread
+        then(_future)
+
     with ThreadPoolExecutor(1) as executor, shared.gate(executor) as pool:
         first = pool.submit(calls.run, "b")
-        first.add_done_callback(then)
+        first.add_done_callback(after_the_next)
         second = pool.submit(calls.run, "c")
         calls.wait_started(2)
         calls.release("b")
@@ -663,6 +679,16 @@ def test_a_call_that_fails_everywhere_fails_with_the_owners_own_error():
     # The helper that reported it is in the pool's report, and ended cleanly.
     assert "failed: ZeroDivisionError" in report["failed"] and report["clean"]
     assert report["failed"].startswith("helper ")
+    # Two arguments fail, each in its own way: the error is the first one's, as when one
+    # process computes them in order, although the owner starts with the last.
+    with helpers.HelperPool(2) as pool:
+        pool.install("divide", cases.divide, 12)
+        with pytest.raises(ZeroDivisionError):
+            pool.map("divide", [1, 0, 2, 3, 4, 6, "x"], local=lambda divisor: 12 // divisor)
+    with helpers.HelperPool(1, allowed=lambda: 0) as pool:
+        pool.install("divide", cases.divide, 12)
+        with pytest.raises(ZeroDivisionError):
+            pool.map("divide", [1, 0, 2, "x"], local=lambda divisor: 12 // divisor)
     # Without a function of its own the owner has only the helper's word.
     with helpers.HelperPool(1) as pool:
         pool.install("divide", cases.divide, 12)
@@ -903,10 +929,12 @@ def test_a_job_is_the_same_for_any_helper_mode_and_budget(tmp_path, monkeypatch,
     assert len(rows) == 8 and [r["outcome"] for r in rows.values()].count("accepted") == 7
     # The library fails with the generator's error, whoever derived: no helper is named.
     assert rows["b", "NT"]["error"] == "RuntimeError: stub: the derivation failed"
-    reference, none = without_helpers(harness.comparable(results["alone"]))
+    # The budgets differ: the worker count and the budget are left out, nothing else is
+    # (the stages of the job and of every library, with what each derived, are compared).
+    reference, none = without_helpers(harness.comparable(results["alone"], across_workers=True))
     assert none == {}
     for name, (mode, cpus) in builds.items():
-        found, rows = without_helpers(harness.comparable(results[name]))
+        found, rows = without_helpers(harness.comparable(results[name], across_workers=True))
         assert found == reference, name
         # The helper rows, compared apart: every helper a library lists ended cleanly, a
         # count gave every library that many, and no library was lent more than its most.
@@ -947,7 +975,8 @@ def test_spare_slots_become_helpers_and_every_slot_is_used(tmp_path, monkeypatch
         assert free == 8
     # The job is the one that libraries without helpers give, helper rows apart.
     alone = job(tmp_path, monkeypatch, "alone", budget_module.Budget(4), 0, labels=("b",))
-    assert without_helpers(harness.comparable(result))[0] == harness.comparable(alone)
+    view = without_helpers(harness.comparable(result, across_workers=True))[0]
+    assert view == harness.comparable(alone, across_workers=True)
     # More libraries than slots: a library is lent a slot only when none waits for it.
     result = job(tmp_path, monkeypatch, "many", budget_module.Budget(3), driver.SPARE)
     root = Path(result["out_dir"])

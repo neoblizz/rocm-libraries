@@ -821,8 +821,7 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   job's). Once it is set, a build that waits for a slot to probe on stops waiting, a library not yet
   started is skipped, a running one stops at its next progress message or derivation batch, stops its
   helpers and waits for them, and `build_all` raises. A worker closes its pool however it ends. The
-  helpers of a worker that died are ended with it, and its slots wait for them (§3.11); a helper whose
-  owner disappears where the kernel does not end it exits at its next message.
+  helpers of a worker that died end within half a second of it, and its slots wait for them (§3.11).
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
@@ -1925,10 +1924,10 @@ as much as round 0.
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
 outnumber the slots and a worker that dies fails its own library only. A slot is one live process of
 any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot) or a
-discovery probe (§3.1). A worker leads a process group of its own, and the kernel ends a helper whose
-worker is gone (the parent-death signal of Linux; elsewhere a helper stops at its next message). When
-a worker has exited, its slots are free once that group is empty, or after ten seconds; nothing is
-signalled by number. A library's slots are free before its outcome is handed to the build.
+discovery probe (§3.1). A worker leads a process group of its own, and a helper watches its worker:
+it ends within half a second of it, whatever it is computing. When a worker has exited, its slots are
+free once that group is empty, or after ten seconds; nothing is signalled by number. A library's slots
+are free before its outcome is handed to the build.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
