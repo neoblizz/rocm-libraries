@@ -49,6 +49,7 @@ from .. import library as advisor_library
 from .. import models
 from . import always_on as always_on_module
 from . import axes, coverage
+from . import floor as floor_module
 from . import genes as gene_module
 from . import launch as launch_module
 from . import oracle as oracle_module
@@ -215,6 +216,9 @@ class Synthesis:
     lattice = {}
     form = None  # the form a variant label names; a base label has none
     types = None  # models.Types of the problem type, once the oracle has resolved it
+    mode = None  # ``mi`` or ``mac``, once choose_mode has run
+    post_selection = ()  # the epilogue patterns attached to the kernels after selection
+    _floor = False  # floor.derive of this library, or None; False until it is asked
 
     def __init__(
         self,
@@ -230,9 +234,12 @@ class Synthesis:
         mx=None,
         observed=None,
         profile=None,
+        post_selection=(),
     ):
         """``profile``: the job's recorded device and launch policy (``Profile.snapshot``);
-        omitted, the scorer resolves them here."""
+        omitted, the scorer resolves them here. ``post_selection``: the epilogue patterns the
+        library is published with (``always_on``), which the search itself does not carry."""
+        self.post_selection = tuple(post_selection)
         # Every size given to the scorer, in order: what the challenge must never reuse.
         self.observed = {} if observed is None else observed
         self.arch, self.label, self.layout = arch, label, layout
@@ -581,8 +588,88 @@ class Synthesis:
             shape["ideal_us"] = models.ideal_us(shape, self.types, self.device)
         return shapes
 
+    def floor_references(self):
+        """The kernels the floor starts from: the probe kernel of every instruction shape the
+        search can use, or the first seeds of a vector library."""
+        if self.mode != "mi":
+            return seed_genomes("mac")[:24]
+        found = [self.probe_genome(self.instruction)]
+        for shape in coverage.mi_shapes(coverage.fields(self.label)):
+            if shape != self.instruction and self._usable(shape)["status"] == "legal":
+                found.append(dict(mi_probe_genome(shape), mi=list(shape)))
+        return found
+
+    def published_oracle(self):
+        """The oracle of the problem type the library is to be published with: the search's
+        own, or its type with the post-selection patterns shipped logic carries
+        (``always_on.plan``). Which of them TensileLite takes is known only once the kernels
+        are chosen: ``floor_drift`` checks the type that was published."""
+        if not self.post_selection:
+            return self.oracle
+        key = always_on_module.type_key(self.oracle.problem.state)
+        fields = always_on_module.plan(self.arch, key, self.post_selection)["fields"]
+        if not fields:
+            return self.oracle
+        ptype = dict(self.oracle.requested_type)
+        for pattern in fields.values():
+            ptype.update(pattern)
+        toolchain = (self.oracle.assembler, self.oracle.capabilities)
+        try:
+            return type(self.oracle)(self.arch, ptype, toolchain=toolchain)
+        except oracle_module.ProblemRefused:
+            return self.oracle
+
+    def kernel_floor(self):
+        """The least any kernel TensileLite derives for this library asserts of a size
+        (``floor.derive``), asked once the mode is chosen. None before that, and for a
+        library without a legal reference kernel: nothing is then known or claimed."""
+        if self.mode is None:
+            return None
+        if self._floor is False:
+            self._floor = floor_module.derive(
+                self, self.floor_references(), self.published_oracle()
+            )
+        return self._floor
+
+    def derives_without(self, name):
+        """Whether TensileLite derives a kernel of this library that carries ``name``
+        (``BufferLoad`` or ``BufferStore``) false, for the problem type it is published with.
+        This is the probe the size domain rests on, so a seed family that asks here cannot
+        disagree with the domain. False where nothing is known."""
+        floor = self.kernel_floor()
+        return floor is not None and not floor["kernel"][name]
+
+    def floor_drift(self, oracle):
+        """Why the floor does not hold for the problem type a library was published with
+        (``oracle``), or None. The buffers were asked of the type planned before the search;
+        a pattern TensileLite refused afterwards leaves another type, which is asked again."""
+        floor = self._floor or None
+        if floor is None:
+            return None
+        asked = floor["evidence"]["BufferLoad"]["asked_of"]
+        if oracle.problem_name == asked:
+            return None
+        found = floor_module.buffers(self, floor["evidence"]["references"], oracle)
+        moved = [name for name, off in found.items() if off == floor["kernel"][name]]
+        if not moved:
+            return None
+        return (
+            f"the size domain's floor was asked of {asked}; the library is published as "
+            f"{oracle.problem_name}, where TensileLite answers otherwise for "
+            f"{' and '.join(moved)}: the sizes left out are not those of the published type"
+        )
+
+    def floor_breaches(self):
+        """What the kernels of this search assert below its floor (``floor.breaches``)."""
+        floor = self._floor or None
+        if floor is None:
+            return []
+        return floor_module.breaches(floor, [certificate.state for certificate in self.kernels])
+
     def make_sizes(self):
         self.excluded_strata = {}
+        # The sizes no kernel of the library serves leave its domain before any is drawn.
+        self.domain = shape_module.floored(self.domain, self.kernel_floor())
         splits = split_sizes(self.seed, self.domain, self.excluded_strata)
         self.train = self._annotate(splits["train"])
         self.heldout = self._annotate(splits["heldout"])
@@ -692,10 +779,14 @@ class Synthesis:
 
     def narrow_reads(self, width):
         """The global read widths of a narrow-read genome: ``width`` elements of each operand,
-        raised to a whole number of bytes (a read of one 4-bit element is half a byte, which
-        TensileLite refuses)."""
-        out = {}
+        raised to the narrowest read TensileLite derives for it where the floor has asked
+        (the search then holds what its size domain promises), else to a whole number of
+        bytes (a read of one 4-bit element is half a byte, which TensileLite refuses)."""
+        out, least = {}, (self._floor or {}).get("kernel", {})
         for name, char in zip(READ_WIDTHS, (self.types.a, self.types.b)):
+            if type(least.get(name)) is int:
+                out[name] = max(width, least[name])
+                continue
             # The fewest elements that fill whole bytes: 1 of 8 bits or more, 2 of 4, 4 of 6.
             group = 8 // math.gcd(8, int(8 * models.TYPE_BYTES.get(char, 1)))
             out[name] = -(-width // group) * group
@@ -1496,6 +1587,7 @@ def _synthesize(
         mx=mx,
         observed=observed,
         profile=profile,
+        post_selection=settings.post_selection,
     )
     record = {
         "schema": SCHEMA,
@@ -1815,6 +1907,9 @@ def _synthesize(
             record["epilogue"] = bool(attached["attached"])
     if settings.in_process:
         record["always_on"]["pins_verified"] = len(rows)
+    # The floor holds for the type the library is written with, and no kernel undercut it.
+    floor_reasons = [synth.floor_drift(oracle or synth.oracle), *synth.floor_breaches()]
+    floor_reasons = [f"size domain: {why}" for why in floor_reasons if why]
     # write and load with TensileLite's own library creation path
     written = certificates or selected
     withdrawn = []
@@ -1891,12 +1986,14 @@ def _synthesize(
     unresolved = launch_module.unresolved_reason(synth.launch)
     if unresolved:
         reasons.append(unresolved)
+    reasons += floor_reasons
     record["certificate"] = {
         "domain": synth.domain,
         "passes": final.get("stop") == "certificate passes"
         and final_test["passes"]
         and not unresolved
-        and not withdrawn,
+        and not withdrawn
+        and not floor_reasons,
         "reasons": reasons,
         "stop": final.get("stop"),
         "regret_of": "the kernel the runtime dispatches (runtime-parity Origami order)",

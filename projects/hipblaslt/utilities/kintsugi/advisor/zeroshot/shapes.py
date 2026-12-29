@@ -6,6 +6,10 @@
 Scrambled Sobol and Halton points propose sizes in log M, N, K and batch. The same domain
 limits apply to those proposals, local refinement and the post-freeze challenge. K = 0 is a
 stratum of its own: the runtime still dispatches a kernel for the epilogue.
+
+A library's domain may carry a floor (``floor.derive``): the least any kernel TensileLite derives
+for it asserts of a size. A size the floor refuses is accepted by the hipBLASLt API and served
+by no kernel, so it is outside the domain, for the generator's reason.
 """
 
 from __future__ import annotations
@@ -34,6 +38,9 @@ LARGE = {
     for beyond in itertools.combinations(AXES, count)
 }
 EPILOGUE_ONLY = "epilogue_only"
+FLOOR = "floor"
+# The operand whose global read bounds each output size, when its leading size is free.
+READS = {"m": "GlobalReadVectorWidthA", "n": "GlobalReadVectorWidthB"}
 STRATA = (
     "tiny_m",
     "tiny_n",
@@ -89,15 +96,39 @@ def operand_bytes(shape, domain):
     )
 
 
+def no_kernel_reason(shape, floor):
+    """The predicate of a floor's kernel that refuses a packed problem, or None: every kernel
+    of the library asserts at least as much, so none serves a size refused here."""
+    types = models.Types(**floor["types"])
+    return models.runtime_predicates(floor["kernel"], shape, floor["problem_type"], types)
+
+
+def least_sizes(floor):
+    """``{axis: least}`` of M and N: the smallest size the reads of a floor's kernel admit."""
+    types, unit, out = models.Types(**floor["types"]), dict.fromkeys(AXES, 1), {}
+    for axis, name in READS.items():
+        reads = {name: floor["kernel"][name]} if name in floor["kernel"] else {}
+        value = 1
+        while models.runtime_predicates(reads, {**unit, axis: value}, floor["problem_type"], types):
+            value += 1
+        out[axis] = value
+    return out
+
+
 def outside_reason(shape, domain):
     """Why a packed problem is outside a live or recorded domain, or None if it fits."""
+    floor, below = domain.get(FLOOR), None
     for axis in AXES:
         lo, hi = domain["box"][axis]
         value = shape.get(axis)
         if axis == "k" and type(value) is int and value == 0 and EPILOGUE_ONLY in domain:
             continue
         if type(value) is not int or not lo <= value <= hi:
-            return f"{axis} outside [{lo}, {hi}]"
+            if floor is None or type(value) is not int or not 0 < value < lo:
+                return f"{axis} outside [{lo}, {hi}]"
+            # Inside the API's limits and below the least size a kernel reads: the floor
+            # names the rule once the other limits hold.
+            below = below or f"{axis} outside [{lo}, {hi}]"
     m, n, k, batch = key(shape)
     if batch > 1 and max(m * k, k * n, m * n) > domain["index"]["stride_max"]:
         return "packed batch stride exceeds the kernel index limit"
@@ -107,7 +138,11 @@ def outside_reason(shape, domain):
         used = batch * (m * n * k if name == "max_mnk" else m * k + k * n + m * n)
         if used > value:
             return f"exceeds the {name} cap"
-    return None
+    if floor is not None:
+        refused = no_kernel_reason(shape, floor)
+        if refused:
+            return f"no kernel: {refused}"
+    return below
 
 
 def _upper(domain, minimum, axis, high):
@@ -122,11 +157,12 @@ def _upper(domain, minimum, axis, high):
     return lo
 
 
-def domain(arch, label, *, profile=None):
+def domain(arch, label, *, profile=None, floor=None):
     """JSON-ready sampling limits for a coverage label or resolved storage ``models.Types``.
 
     Each interval is the projection onto one axis. Use ``outside_reason`` for joint limits.
     Pass the scorer's selected profile in synthesis. A request can query it by arch and label.
+    ``floor`` (``floor.derive``) leaves out the sizes no kernel of the library serves.
     """
     if isinstance(label, str):
         from . import coverage
@@ -172,13 +208,42 @@ def domain(arch, label, *, profile=None):
     }
     if outside_reason(dict.fromkeys(AXES, 1), result):
         raise ValueError("operand budget cannot hold a 1x1x1 GEMM")
+    return floored(_project(result), floor)
+
+
+def floored(domain, floor):
+    """``domain`` without the sizes a floor's kernel refuses, with the floor recorded in it.
+
+    The narrowest read of an operand whose leading size is free raises that axis's lower
+    bound; the buffer offset limits are joint and stay with ``outside_reason``. A floor that
+    asserts nothing leaves the domain as it is: no key, the same samples.
+    """
+    if not floor:
+        return domain
+    least = least_sizes(floor)
+    if max(least.values()) == 1 and not any(
+        floor["kernel"].get(name) is True for name in ("BufferLoad", "BufferStore")
+    ):
+        return domain
+    result = copy.deepcopy(domain)
+    result[FLOOR] = copy.deepcopy(floor)
+    for axis, value in least.items():
+        result["box"][axis][0] = value
+    reason = outside_reason(_corner(result), result)
+    if reason:
+        raise ValueError(f"the kernel floor leaves no size in the domain ({reason})")
     return _project(result)
 
 
+def _corner(domain):
+    """The least size on every axis."""
+    return {axis: domain["box"][axis][0] for axis in AXES}
+
+
 def _project(domain):
-    unit = dict.fromkeys(AXES, 1)
+    corner = _corner(domain)
     for axis in AXES:
-        domain["box"][axis][1] = _upper(domain, unit, axis, domain["box"][axis][1])
+        domain["box"][axis][1] = _upper(domain, corner, axis, domain["box"][axis][1])
     return domain
 
 
@@ -190,8 +255,10 @@ def capped(domain, **caps):
         raise ValueError(f"unknown caps {sorted(unknown)}")
     result = copy.deepcopy(domain)
     result["caps"] = caps
-    if outside_reason(dict.fromkeys(AXES, 1), result):
-        raise ValueError("the caps cannot hold a 1x1x1 GEMM")
+    corner = _corner(result)
+    if outside_reason(corner, result):
+        least = "x".join(str(corner[axis]) for axis in "mnk")
+        raise ValueError(f"the caps cannot hold a {least} GEMM")
     return _project(result)
 
 
@@ -246,6 +313,13 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None):
     cus = domain["compute_units"]
 
     def draw(name, offset, low, high, adjust=None, *, count=per_stratum):
+        literal = dict(zip(AXES, low))
+        # A corner below the least size a kernel reads moves up to it: the stratum is kept.
+        low = [max(value, box[axis][0]) for axis, value in zip(AXES, low)]
+        if adjust is None and any(least > limit for least, limit in zip(low, high)):
+            if excluded is not None:  # every size of the stratum is below the domain
+                excluded[name] = outside_reason(literal, domain)
+            return []
         minimum = dict(zip(AXES, low))
         reason = outside_reason(minimum, domain)
         if reason:
@@ -264,14 +338,23 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None):
 
     tiny = (1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33)
     for axis, name in enumerate(("tiny_m", "tiny_n")):
+        # A value no kernel reads is named and left out; the stratum keeps its count on the
+        # values that are left, each with the draws of its own place in the list.
+        kept = []
+        for index, value in enumerate(tiny):
+            if value >= box[AXES[axis]][0]:
+                kept.append((index, value))
+            elif excluded is not None:
+                corner = dict(zip(AXES, (64, 64, 64, 1)), **{AXES[axis]: value})
+                excluded[f"{name} = {value}"] = outside_reason(corner, domain)
         # Condition the partner sizes on the actual tiny dimension before testing the budget.
-        for index, value in enumerate(tiny[:per_stratum]):
+        for place, (index, value) in enumerate(kept[:per_stratum]):
             low, high = [64, 64, 64, 1], [32768, 32768, 32768, cus]
             low[axis] = high[axis] = value
-            count = len(range(index, per_stratum, len(tiny)))
+            count = len(range(place, per_stratum, len(kept)))
             partners = draw(name, 100 + 2 * index + axis, low, high, count=count)
             if not partners:
-                if index and excluded is not None:
+                if place and excluded is not None:
                     excluded[f"{name} >= {value}"] = excluded.pop(name)
                 break
             out += partners
