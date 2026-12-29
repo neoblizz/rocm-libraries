@@ -1,0 +1,125 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""What the budget-wiring tests run in spawned processes: a stub library that derives on the
+helper pool its worker gives it, and what a worker of a budget's gate reads.
+
+A spawned process imports this module by name. Tests steer the stub through ``STUB`` (JSON),
+which the processes inherit:
+
+- ``meet``: ``[directory, count]``. Every library and every helper notes itself in the
+  directory, and a library goes on only once ``count`` processes are noted (or ``PATIENCE``
+  has passed): they are then all alive together.
+- ``die``: ``"label layout"`` of the library one of whose helpers ends while it derives.
+"""
+
+import json
+import os
+import time
+
+from kintsugi.advisor.zeroshot import budget as budget_module
+from kintsugi.advisor.zeroshot import stages as stages_module
+from kintsugi.advisor.zeroshot import synth
+
+from . import parallel_harness as harness
+
+STUB = "BUDGET_WIRING_STUB"
+PATIENCE = 60.0  # seconds a process waits for the others before it goes on without them
+ISA_DATA = "the stub's ISA data"
+
+
+def steering():
+    return json.loads(os.environ.get(STUB) or "{}")
+
+
+def note(directory):
+    """Note this process in ``directory``."""
+    with open(os.path.join(directory, str(os.getpid())), "w"):
+        pass
+
+
+def wait(condition):
+    """Whether ``condition()`` turned true within ``PATIENCE``."""
+    deadline = time.monotonic() + PATIENCE
+    while not condition():
+        if time.monotonic() > deadline:
+            return False
+        time.sleep(0.02)
+    return True
+
+
+class Oracle(harness.StubOracle):
+    """The harness's stub generator with what a helper pool hands its helpers
+    (``Oracle.use_helpers``): a toolchain and ISA data, here two names. A helper builds its
+    own from them, and notes itself when the test has the processes meet."""
+
+    def _setup(self):
+        super()._setup()
+        self.assembler, self.capabilities = self._toolchain or ("the stub's assembler", {})
+        self._isa_data = ISA_DATA
+        meet = steering().get("meet")
+        if meet and self._toolchain is not None:  # built in a helper, from its library's
+            note(meet[0])
+
+    @staticmethod
+    def _load_isa(data):
+        if data != ISA_DATA:
+            raise RuntimeError("the helper was not given its library's ISA data")
+
+
+def synthesize(
+    arch,
+    label,
+    layout,
+    out_dir,
+    *,
+    progress=print,
+    helpers=None,
+    targets=None,
+    seed=20261225,
+    generations=40,
+    offspring=48,
+    taken_uids=(),
+    always_on=None,
+    stages=None,
+):
+    """``harness.synthesize`` deriving on ``helpers``, the pool of the library's worker, as
+    ``synth.synthesize`` does: the stub generator behind ``Oracle.derive_many``."""
+    stages = stages or stages_module.Stages()
+    stages.lap("setup")
+    oracle = Oracle(arch, {"label": label, "layout": layout})
+    if helpers is not None:
+        oracle.use_helpers(helpers)
+    found = steering()
+    if found.get("meet"):
+        directory, count = found["meet"]
+        note(directory)
+
+        def met():
+            if helpers is not None:
+                helpers.grow()  # starts the helpers this library has been lent by now
+            return len(os.listdir(directory)) >= count
+
+        wait(met)
+    if found.get("die") == f"{label} {layout}":
+        if not wait(lambda: helpers.grow() > 0):
+            raise RuntimeError("stub: the library was lent no helper")
+        # The first of a batch goes to a helper: it ends that process.
+        poison = {"a": harness.DIE, "b": 1, "pad": 0}
+        oracle.derive_many([poison] + [{"a": 1, "b": b, "pad": 0} for b in range(1, 9)])
+    return harness._synthesize(
+        oracle, arch, label, layout, out_dir, targets, seed, generations, offspring, stages
+    )
+
+
+def worker(arch, label, layout, out_dir, deny, options):
+    """``driver._worker`` with the stub synthesis above, in the process that runs it."""
+    synth.synthesize = synthesize
+    return harness.REAL_WORKER(arch, label, layout, out_dir, deny, options)
+
+
+def lent_at_least(wanted):
+    """In a worker of a budget's gate: what the budget lends its call, read once that is
+    ``wanted`` or ``PATIENCE`` has passed."""
+    wait(lambda: budget_module.lent() >= wanted)
+    return budget_module.lent()

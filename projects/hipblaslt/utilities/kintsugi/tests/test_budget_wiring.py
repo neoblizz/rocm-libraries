@@ -1,0 +1,1028 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""One CPU budget for everything a zero-shot build runs: discovery probes on its slots, spare
+slots lent to running libraries as helper processes, and the same job whatever was lent.
+
+The budget's accounting is tested on threads, the helper pool on real helper processes with
+the stub generator and scorer, and jobs on real library workers with their helpers
+(``budget_wiring_cases``). No generator, scorer or GPU."""
+
+import contextlib
+import copy
+import json
+import multiprocessing
+import os
+import threading
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import pytest
+from kintsugi.advisor.zeroshot import budget as budget_module
+from kintsugi.advisor.zeroshot import (
+    coverage,
+    discovery,
+    driver,
+    guard,
+    helpers,
+    mx,
+    provenance,
+    score_helpers,
+    scoring,
+)
+from kintsugi.mcp.server import Server
+
+from . import budget_wiring_cases as cases
+from . import discovery_stubs as stubs
+from . import helper_cases
+from . import parallel_harness as harness
+from . import score_cases
+from . import zeroshot_fakes as fakes
+from .test_budget import WAIT, Calls
+from .test_discovery import entries, fresh, threads, until
+
+ARCH = "gfxX"  # the stub probes' target
+GUARDED = {"status": "guarded", "violations": 0}
+SERVED = ["slow-served", "served", "mixed", "served-2", "served-3"]  # of the stub probes
+
+
+@pytest.fixture
+def machine(monkeypatch):
+    """A machine with 8 usable CPUs, plenty of memory and descriptors and no operator or Slurm
+    setting."""
+    monkeypatch.setattr(budget_module, "_available", lambda: 8)
+    monkeypatch.setattr(budget_module, "_memory_mb", lambda environ: 1 << 20)
+    monkeypatch.setattr(budget_module, "_files", lambda: None)
+    for name in (budget_module.LIMIT_VARIABLE, budget_module.WORKER_MEMORY_VARIABLE):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("SLURM_JOB_ID", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def what_a_worker_is_lent_stays_in_its_test(monkeypatch):
+    """A job test's pool of threads runs a worker's initializer in this process."""
+    monkeypatch.setitem(budget_module._WORKER, "lent", budget_module._WORKER["lent"])
+
+
+# --- the budget lends its free slots ---------------------------------------------------------
+
+
+def owned(made):
+    """A gate's executor factory, a thread for each call, that keeps what the budget hands
+    the executor of each call: the reader of the slots it is lent, None for a call that
+    takes none."""
+
+    def make(lent=None):
+        made.append(lent)
+        return ThreadPoolExecutor(1)
+
+    return make
+
+
+def test_free_slots_are_lent_once_the_owner_says_so_to_the_calls_that_hold_the_fewest(machine):
+    calls, shared, made = Calls(), budget_module.Budget(6), []
+    with shared.gate(owned(made)) as pool:
+        futures = [pool.submit(calls.run, name, most=3) for name in "ab"]
+        calls.wait_started(2)
+        assert [lent() for lent in made] == [0, 0]  # more may still be submitted
+        pool.lend()
+        assert [lent() for lent in made] == [2, 2] and shared._used == 6
+        # A call submitted now waits for one to end, takes the first slot that frees, and
+        # is lent the others: it holds fewer than the call that still runs.
+        late = pool.submit(calls.run, "c", most=3)
+        assert not late.running() and calls.started == ["a", "b"]
+        calls.release("a")
+        assert futures[0].result(WAIT) == "a"
+        assert calls.wait_started(3)[2] == "c"
+        until(lambda: made[2]() == 2)
+        assert made[1]() == 2 and shared._used == 6
+        calls.release("b", "c")
+        assert [future.result(WAIT) for future in (*futures, late)] == list("abc")
+    with shared.slots() as free:  # every slot came back, the lent ones with their calls
+        assert free == 6
+
+
+def test_a_waiting_request_stops_lending_and_takes_the_slots_that_free(machine):
+    calls, shared, made = Calls(), budget_module.Budget(6), []
+    with shared.gate(owned(made)) as pool:
+        first = [pool.submit(calls.run, name, most=3) for name in "ab"]
+        calls.wait_started(2)
+        wide = pool.submit(calls.run, "wide", slots=5)  # four are free: it waits
+        pool.lend()
+        assert [lent() for lent in made] == [0, 0]  # the free slots are the waiting call's
+        calls.release("a")
+        assert calls.wait_started(3)[2] == "wide"
+        assert made[1]() == 0 and shared._used == 6  # b holds its one slot, wide five
+        calls.release("wide")
+        assert wide.result(WAIT) == "wide"
+        until(lambda: made[1]() == 3)  # nothing waits any more: b is lent up to its most
+        assert shared._used == 4
+        calls.release("b")
+        assert [future.result(WAIT) for future in first] == list("ab")
+    assert made[2] is None  # a call without a most has no reader: it is lent nothing
+
+
+def test_lending_stays_within_a_gates_limit_and_a_calls_most(machine):
+    calls, shared, made = Calls(), budget_module.Budget(8), []
+    with shared.gate(owned(made), 3) as pool:
+        futures = [pool.submit(calls.run, name, most=3) for name in "ab"]
+        calls.wait_started(2)
+        pool.lend()
+        assert [lent() for lent in made] == [1, 0]  # the gate may hold three slots
+        with shared.slots() as rest:
+            assert rest == 5
+        calls.release("a", "b")
+        assert [future.result(WAIT) for future in futures] == list("ab")
+    made.clear()
+    with shared.gate(owned(made)) as pool:
+        alone = pool.submit(calls.run, "c", most=2)
+        calls.wait_started(3)
+        pool.lend()
+        assert made[0]() == 2  # its most, with five slots free
+        with shared.slots() as rest:
+            assert rest == 5
+        calls.release("c")
+        assert alone.result(WAIT) == "c"
+
+
+def test_lending_stops_while_the_owner_has_more_to_submit(machine):
+    calls, shared, made = Calls(), budget_module.Budget(6), []
+    with shared.gate(owned(made)) as pool:
+        first = pool.submit(calls.run, "a", most=2)
+        calls.wait_started(1)
+        pool.lend()
+        assert made[0]() == 2
+        pool.lend(False)  # more is coming: what is free stays free for it
+        second = pool.submit(calls.run, "b", most=2)
+        calls.wait_started(2)
+        assert [lent() for lent in made] == [2, 0] and shared._used == 4
+        pool.lend()
+        assert [lent() for lent in made] == [2, 2] and shared._used == 6
+        calls.release("a", "b")
+        assert [first.result(WAIT), second.result(WAIT)] == ["a", "b"]
+
+
+def test_a_slots_request_waits_for_a_lent_call_to_end_and_takes_what_it_frees(machine):
+    calls, shared, made = Calls(), budget_module.Budget(4), []
+    with shared.gate(owned(made)) as pool:
+        futures = [pool.submit(calls.run, name, most=3) for name in "ab"]
+        calls.wait_started(2)
+        pool.lend()
+        assert [lent() for lent in made] == [1, 1]
+        granted, leave = [], threading.Event()
+
+        def probing():
+            with shared.slots() as count:
+                granted.append(count)
+                leave.wait(WAIT)
+
+        thread = threading.Thread(target=probing)
+        thread.start()
+        until(lambda: len(shared._claims) == 1)  # it waits: every slot is held
+        calls.release("a")
+        until(lambda: granted)
+        # Both slots the call freed, taken together before any could be lent again.
+        assert granted == [2] and made[1]() == 1 and shared._used == 4
+        leave.set()
+        thread.join(WAIT)
+        until(lambda: made[1]() == 3)  # free again: lent to the call that still runs
+        calls.release("b")
+        assert [future.result(WAIT) for future in futures] == list("ab")
+
+
+def test_a_cancelled_gate_and_a_failed_start_give_back_every_slot(machine):
+    calls, shared, made, waiting = Calls(), budget_module.Budget(4), [], []
+
+    def leave():
+        with pytest.raises(RuntimeError, match="stop"), shared.gate(owned(made)) as pool:
+            pool.submit(calls.run, "running", most=3)
+            calls.wait_started(1)
+            pool.lend()
+            waiting.append(pool.submit(calls.run, "waiting", slots=4))
+            raise RuntimeError("stop")
+
+    thread = threading.Thread(target=leave)
+    thread.start()
+    until(lambda: waiting and waiting[0].cancelled())
+    thread.join(0.2)
+    assert thread.is_alive() and made[0]() == 3  # the block waits for the call it lent to
+    calls.release("running")
+    thread.join(WAIT)
+    assert not thread.is_alive() and calls.started == ["running"]
+    with shared.slots() as free:
+        assert free == 4
+
+    def broken(lent=None):
+        raise OSError("no process")
+
+    with shared.gate(broken) as pool:
+        pool.lend()
+        futures = [pool.submit(print, index, most=2) for index in range(6)]
+        assert all(isinstance(future.exception(WAIT), OSError) for future in futures)
+    with shared.slots() as free:
+        assert free == 4
+    # Every call that may be lent slots gets a reader, however many came before it.
+    made.clear()
+    with shared.gate(owned(made)) as pool:
+        pool.lend()
+        futures = [pool.submit(int, index, most=1) for index in range(40)]
+        assert [future.result(WAIT) for future in futures] == list(range(40))
+    assert len(made) == 40 and None not in made
+    with shared.slots() as free:
+        assert free == 4
+
+
+def test_only_a_gate_that_makes_its_executors_lends(machine):
+    shared = budget_module.Budget(2)
+    with ThreadPoolExecutor(1) as executor, shared.gate(executor) as pool:
+        with pytest.raises(ValueError, match="makes an executor for each call"):
+            pool.submit(int, 1, most=1)
+        pool.lend()  # nothing it could lend to
+        assert pool.submit(int, 3).result(WAIT) == 3
+
+
+def test_a_worker_process_reads_what_its_call_is_lent(machine):
+    shared = budget_module.Budget(3)
+    context = multiprocessing.get_context("spawn")
+
+    def own(lent=None):
+        return ProcessPoolExecutor(max_workers=1, mp_context=context, **shared.pool_options(lent))
+
+    assert budget_module.lent() == 0  # no budget started this process
+    with shared.gate(own) as pool:
+        plain = pool.submit(cases.lent_at_least, 0)
+        borrower = pool.submit(cases.lent_at_least, 2, most=5)
+        pool.lend()
+        assert plain.result(WAIT) == 0  # a call without a most is lent nothing
+        assert borrower.result(WAIT) == 2  # the free slot, then the one the other call freed
+    with shared.slots() as free:
+        assert free == 3
+
+
+def test_the_entry_points_raise_the_descriptor_limit_to_what_the_cpus_need(monkeypatch):
+    resource = pytest.importorskip("resource")
+    limits, raised = {}, []
+    monkeypatch.setattr(resource, "getrlimit", lambda _which: limits["now"])
+    monkeypatch.setattr(resource, "setrlimit", lambda _which, value: raised.append(value))
+    monkeypatch.setattr(budget_module, "_available", lambda: 512)
+    needed = budget_module.RESERVED_FILES + 512 * budget_module.WORKER_FILES
+    unlimited = resource.RLIM_INFINITY
+    for now, expected in (
+        ((1024, 1 << 20), [(needed, 1 << 20)]),  # what a worker on each of 512 CPUs holds open
+        ((1024, 4096), [(4096, 4096)]),  # the hard limit at most
+        ((1024, unlimited), [(needed, unlimited)]),
+        ((needed, 1 << 20), []),  # enough already
+        ((unlimited, unlimited), []),
+    ):
+        limits["now"] = now
+        raised.clear()
+        budget_module.raise_file_limit()
+        assert raised == expected, now
+    # The rule is the same: under the raised limit the descriptors allow every CPU a worker.
+    limits["now"] = (needed, 1 << 20)
+    assert budget_module._files() == 512
+    limits["now"] = (1024, 1 << 20)
+    assert budget_module._files() == 112
+
+    def refused(_which, _value):
+        raise ValueError("not allowed")
+
+    monkeypatch.setattr(resource, "setrlimit", refused)
+    budget_module.raise_file_limit()  # a limit that cannot be raised stays as it is
+
+
+# --- a helper pool that grows ----------------------------------------------------------------
+
+
+def view(certificates):
+    return [(c.legal, c.reasons, c.state, c.digest, c.genome) for c in certificates]
+
+
+def test_a_pool_that_grows_derives_what_a_library_without_helpers_derives():
+    batches = [
+        [{"x": x, "sleep": 0.01 if x < 6 else 0.0} for x in range(1, 25)],
+        [{"x": x} for x in range(20, 45)] + [{"x": 4}, {"x": 9}],
+        [{"x": x} for x in range(40, 70)] + [{"x": 11, "twin": True}],
+    ]
+    plain = helper_cases.stub_oracle()
+    expected = [view(plain.derive_many(batch)) for batch in batches]
+    lent = {"now": 0}
+    pool = helpers.HelperPool(4, allowed=lambda: lent["now"])
+    try:
+        shared = helper_cases.stub_oracle()
+        shared.use_helpers(pool)
+        found = [view(shared.derive_many(batches[0]))]
+        assert pool.report()["helpers"] == []  # lent nothing yet: derived in this process
+        lent["now"] = 2
+        found.append(view(shared.derive_many(batches[1])))
+        assert len(pool.report()["helpers"]) == 2
+        lent["now"] = 9  # more than the pool may ever run
+        found.append(view(shared.derive_many(batches[2])))
+        assert len(pool.report()["helpers"]) == 4
+        lent["now"] = 0
+        assert pool.grow() == 4  # none stops before the pool closes
+    finally:
+        report = pool.close()
+    assert found == expected
+    assert (shared.derived, shared.codegens) == (plain.derived, plain.codegens)
+    assert list(shared.cache) == list(plain.cache)
+    # The late helpers were set up from the library's toolchain and ISA data (the stub
+    # refuses to derive otherwise), and helpers derived: such a certificate has no Solution.
+    assert any(c.legal and c.solution is None for c in shared.cache.values())
+    assert report["clean"] and report["expected"] == 4 and report["failed"] is None
+    assert [row["exit"] for row in report["helpers"]] == [0, 0, 0, 0]
+
+
+def test_the_stub_harness_derives_the_same_record_on_a_pool_that_grows():
+    batches = harness.stub_batches()
+    expected = harness.derivation_record(harness.StubOracle("stub", {"x": 1}), batches)
+    grows = iter([0, 1, 1, 3])
+    pool = helpers.HelperPool(3, allowed=lambda: next(grows, 3))
+    try:
+        shared = cases.Oracle("stub", {"x": 1})
+        shared.use_helpers(pool)
+        assert harness.derivation_record(shared, batches) == expected
+    finally:
+        report = pool.close()
+    assert report["clean"] and report["expected"] == len(report["helpers"]) == 3
+
+
+def test_a_late_helper_is_given_the_latest_install_of_each_name():
+    lent = {"now": 1}
+    with helpers.HelperPool(3, allowed=lambda: lent["now"]) as pool:
+        pool.install("echo", helper_cases.echo, 2)
+        pool.install("other", helper_cases.echo, 10)
+        assert pool.report()["helpers"] == []  # a pool that grows starts none by itself
+        assert pool.grow() == 1
+        first = pool.map("echo", range(6))
+        pool.install("echo", helper_cases.echo, 5)  # again: only this one counts from now
+        lent["now"] = 3
+        assert pool.grow() == 3
+        echoed = pool.map("echo", range(30))
+        other = pool.map("other", range(30))
+        pids = {row["pid"] for row in pool.report()["helpers"]}
+    assert [value for value, _ in first] == [2 * value for value in range(6)]
+    assert [value for value, _ in echoed] == [5 * value for value in range(30)]
+    assert [value for value, _ in other] == [10 * value for value in range(30)]
+    # every helper took part, the two that started after the installs included
+    assert len(pids) == 3 and {pid for _, pid in echoed} == {pid for _, pid in other} == pids
+
+
+def test_a_pool_without_a_helper_computes_in_its_owner_or_refuses():
+    pool = helpers.HelperPool(2, allowed=lambda: 0)
+    pool.install("echo", helper_cases.echo, 3)
+    assert pool.grow() == 0
+    assert pool.map("echo", range(5), local=lambda value: 3 * value) == [0, 3, 6, 9, 12]
+    with pytest.raises(helpers.HelperError, match="no helper is running"):
+        pool.map("echo", range(5))
+    assert pool.map("echo", [7], local=lambda value: 3 * value) == [21]  # still usable
+    assert pool.close() == {"expected": 0, "helpers": [], "failed": None, "clean": True}
+
+
+def test_the_audit_of_a_pool_that_grew_lists_the_helpers_that_started(tmp_path):
+    owner = guard.LibraryFree(allowed_roots=[tmp_path], log_path=tmp_path / "audit" / "a_NN.json")
+    summary = {"file": str(owner.log_path), "violations": 0, "library_free": True}
+    note = tmp_path / "note.txt"
+    note.write_text("abc")
+
+    def size(path):
+        return len(Path(path).read_bytes())
+
+    lent = {"now": 0}
+    pool = helpers.HelperPool(3, guard=owner, allowed=lambda: lent["now"])
+    pool.install("size", helper_cases.reader)
+    assert pool.map("size", [str(note)] * 3, local=size) == [3, 3, 3]
+    assert not (tmp_path / "audit").exists()
+    lent["now"] = 2
+    assert pool.grow() == 2
+    assert pool.map("size", [str(note)] * 8, local=size) == [3] * 8
+    report = pool.close()
+    assert report["expected"] == 2 and report["clean"] and report["failed"] is None
+    names = sorted(path.name for path in (tmp_path / "audit").iterdir())
+    assert names == ["a_NN.helper-1.json", "a_NN.helper-2.json"]
+    audit = helpers.fold(dict(summary), report)
+    assert audit["helpers_expected"] == 2 and helpers.unaccounted(audit) is None
+
+
+def test_a_helper_that_does_not_start_fails_the_pool_and_the_others_stay_audited(monkeypatch):
+    spawn, made = multiprocessing.get_context("spawn"), []
+
+    class Context:
+        Pipe = staticmethod(spawn.Pipe)
+
+        @staticmethod
+        def Process(**options):
+            process = spawn.Process(**options)
+            if made:  # the second helper
+
+                def refuse():
+                    raise OSError("no more processes")
+
+                process.start = refuse
+            made.append(process)
+            return process
+
+    monkeypatch.setattr(multiprocessing, "get_context", lambda _method: Context)
+    lent = {"now": 1}
+    pool = helpers.HelperPool(3, allowed=lambda: lent["now"])
+    pool.install("echo", helper_cases.echo, 2)
+    assert pool.grow() == 1
+    lent["now"] = 3
+    with pytest.raises(helpers.HelperError, match="helper 2 did not start: no more processes"):
+        pool.grow()
+    with pytest.raises(helpers.HelperError, match="takes no more work"):
+        pool.map("echo", [1, 2], local=lambda value: value)
+    report = pool.close()
+    assert len(made) == 2  # the third was not tried
+    assert report["expected"] == 1 and [row["exit"] for row in report["helpers"]] == [0]
+    assert "helper 2 did not start" in report["failed"] and report["clean"]
+
+
+# --- scoring on a pool that grows ------------------------------------------------------------
+
+TILES = [1, 9, 2, 14, 3, 6, 20, 5, 11, 4, 8, 17, 0, 13, 7, 12, 10, 15, 16, 19, 18, 21, 22]
+
+
+@pytest.fixture
+def every_request(monkeypatch):
+    """Split every request, in blocks of about forty pairs."""
+    monkeypatch.setattr(score_helpers, "SPLIT_PAIRS", 0)
+    monkeypatch.setattr(score_helpers, "SPLIT_SIZES", 0)
+    monkeypatch.setattr(score_helpers, "MIN_BLOCK_PAIRS", 40)
+
+
+def scored(synthesis, between=lambda: None):
+    """What scoring four successive requests leaves behind: each one's arrays and launchable
+    pairs, then the refusal counts in the order their reasons first appeared, the launch
+    counts, the sizes seen in their order and the scorer's call count. ``between`` runs
+    after each request."""
+    kernels = score_cases.kernels(TILES)
+    requests = [
+        (kernels, score_cases.sizes(37)),
+        (kernels[5:], score_cases.sizes(11, offset=4)),
+        (kernels[::-1], score_cases.sizes(37)),
+        (kernels[3:], score_cases.sizes(50, offset=2)),
+    ]
+    arrays = []
+    for chosen, sizes in requests:
+        found = synthesis._utility(chosen, sizes)
+        arrays.append((*found, synthesis._launchable(found[1])))
+        between()
+    kept = (
+        list(synthesis.refusals.items()),
+        dict(synthesis.launch["kernel_sizes"]),
+        list(synthesis.observed),
+        synthesis.scorer.calls,
+    )
+    return arrays, kept
+
+
+def same_arrays(left, right):
+    return len(left) == len(right) and all(
+        a.dtype == b.dtype and a.shape == b.shape and np.array_equal(a, b)
+        for a, b in zip(left, right)
+    )
+
+
+def test_scoring_is_the_same_on_a_pool_that_grows_between_requests(every_request):
+    expected, kept = scored(score_cases.StubSynthesis())
+    lent = {"now": 0}
+    pool = helpers.HelperPool(4, allowed=lambda: lent["now"])
+    started = []
+
+    def lend_more():
+        started.append(len(pool.report()["helpers"]))
+        lent["now"] += 2
+
+    try:
+        found, found_kept = scored(score_cases.StubSynthesis(pool), lend_more)
+    finally:
+        report = pool.close()
+    assert all(same_arrays(a, b) for a, b in zip(found, expected))
+    assert found_kept == kept  # counts, and the order reasons and sizes first appeared in
+    # in this process first, then on two helpers, then on four: the blocks follow the pool
+    assert started == [0, 2, 4, 4]
+    assert report["clean"] and report["expected"] == 4 and report["failed"] is None
+
+
+def fallback(pool):
+    """A fallback selection over kernels Origami rejects: several greedy steps."""
+    rng = np.random.default_rng(7)
+    stub = score_cases.StubSynthesis(pool)
+    stub.kernels = score_cases.kernels(TILES)
+    stub.train = score_cases.sizes(60)
+    shape = (len(stub.kernels), len(stub.train))
+    stub.lat = np.full(shape, np.inf)
+    stub.lat[:, :6] = rng.random((shape[0], 6))  # the sizes Origami does score
+    stub.adm = rng.random(shape) < 0.4
+    efficiency = np.where(stub.adm, rng.random(shape), 0.0)
+    chosen, _, trace, served = stub.choose_fallback(list(range(shape[0])), efficiency)
+    return chosen, trace, served
+
+
+def test_the_fallback_selection_is_the_same_on_a_pool_that_grows_between_steps(every_request):
+    chosen, trace, served = fallback(None)
+    assert len(chosen) > 3
+    # A step of the selection asks once how many helpers may run: none for the first, then
+    # one, then three. The trial function is installed once, at the first step with a helper.
+    grows = iter([0, 1])
+    pool = helpers.HelperPool(3, allowed=lambda: next(grows, 3))
+    try:
+        found = fallback(pool)
+    finally:
+        report = pool.close()
+    assert found[0] == chosen and found[1] == trace and np.array_equal(found[2], served)
+    assert report["clean"] and report["expected"] == 3 and report["failed"] is None
+
+
+# --- a library's worker ----------------------------------------------------------------------
+
+
+def stub_synthesis(monkeypatch, seen):
+    """Replace ``synth.synthesize`` with one that derives a stub batch through its helpers."""
+    from kintsugi.advisor.zeroshot import synth
+
+    def synthesize(arch, label, layout, out_dir, *, progress, **options):
+        seen.append(options)
+        shared = helper_cases.stub_oracle()
+        if "helpers" in options:
+            shared.use_helpers(options["helpers"])
+        found = shared.derive_many([{"x": x} for x in range(1, 30)])
+        progress("derived")
+        return {"type": label, "layout": layout, "outcome": "accepted", "digests": view(found)}
+
+    monkeypatch.setattr(synth, "synthesize", synthesize)
+
+
+def test_a_spare_library_runs_the_helpers_it_is_lent_and_has_the_plain_audit_with_none(
+    tmp_path, monkeypatch
+):
+    seen = []
+    stub_synthesis(monkeypatch, seen)
+    out = tmp_path / "job"
+    plain = driver._worker("stub", "a->a/a", "NN", str(out), [], {})
+    assert "helpers" not in seen[0]
+    # Lent nothing: a pool without a helper, the record and the audit of a library alone.
+    monkeypatch.setitem(budget_module._WORKER, "lent", lambda: 0)
+    alone = driver._worker("stub", "a->a/a", "NT", str(out), [], {"helpers": driver.SPARE})
+    assert isinstance(seen[1]["helpers"], helpers.HelperPool)
+    assert alone["outcome"] == "accepted" and alone["digests"] == plain["digests"]
+    assert sorted(alone["library_free_audit"]) == sorted(plain["library_free_audit"])
+    assert sorted(alone["written"]) == sorted(n.replace("NN", "NT") for n in plain["written"])
+    names = sorted(path.name for path in (out / "audit").iterdir())
+    assert names == ["a_a_a_NN.json", "a_a_a_NT.json"]
+    # Lent two: they derive beside the worker and are in its audit.
+    monkeypatch.setitem(budget_module._WORKER, "lent", lambda: 2)
+    record = driver._worker("stub", "a->a/a", "TN", str(out), [], {"helpers": driver.SPARE})
+    audit = record["library_free_audit"]
+    assert record["outcome"] == "accepted" and record["digests"] == plain["digests"]
+    assert audit["helpers_expected"] == 2 and audit["helpers_failed"] is None
+    assert [row["exit"] for row in audit["helpers"]] == [0, 0] and audit["library_free"] is True
+    assert helpers.unaccounted(audit) is None
+    assert sum(".helper-" in name for name in record["written"]) == 2
+    # Lent more than a library can use: it runs the most a library is lent.
+    monkeypatch.setitem(budget_module._WORKER, "lent", lambda: 99)
+    record = driver._worker("stub", "a->a/a", "TT", str(out), [], {"helpers": driver.SPARE})
+    assert record["library_free_audit"]["helpers_expected"] == driver.SPARE_MOST
+    assert record["digests"] == plain["digests"]
+
+
+# --- jobs on real library workers and helpers ------------------------------------------------
+
+LABELS = ("a", "b")  # eight libraries
+
+
+def job(tmp_path, monkeypatch, name, shared, mode=0, steering=None, labels=LABELS, **options):
+    """A job of the stub libraries of ``labels`` on the budget ``shared``, each library in a
+    worker process of its own with the helpers of ``mode`` (``build_all``'s ``helpers``)."""
+    harness.install(monkeypatch, labels)
+    monkeypatch.setattr(driver, "_worker", cases.worker)
+    monkeypatch.setenv(cases.STUB, json.dumps(steering or {}))
+    return driver.build_all(
+        harness.ARCH,
+        tmp_path / name / "job",
+        helpers=mode,
+        budget=shared,
+        progress=lambda _message: None,
+        attestation=lambda: GUARDED,
+        **options,
+    )
+
+
+def without_helpers(found):
+    """``harness.comparable`` of a job without what says how many helpers each library ran:
+    the helper rows of its audits, and the helper audit files among the files written and
+    frozen. Returns it with those rows, by record."""
+    found, rows = copy.deepcopy(found), {}
+    for name, document in found.items():
+        audit = document.get("library_free_audit") if isinstance(document, dict) else None
+        if audit and "helpers" in audit:
+            rows[name] = [audit.pop(key) for key in ("helpers_expected", "helpers")]
+            rows[name].append(audit.pop("helpers_failed"))
+    for name, part in (
+        ("result", "written"),
+        ("zero-shot-job.json", "written"),
+        ("freeze.json", "records"),
+    ):
+        if part in found.get(name, {}):
+            kept = {key: value for key, value in found[name][part].items() if ".helper-" not in key}
+            found[name][part] = kept
+    found["audits"] = [name for name in found["audits"] if ".helper-" not in name]
+    return found, rows
+
+
+def spans(root, helper=None):
+    """When each process of a job was under its guard, from the audit it wrote: ``(started,
+    stopped)`` of every library worker and every helper, or of the one kind."""
+    return [
+        (audit["started"], audit["stopped"])
+        for path, audit in (
+            (path, json.loads(path.read_text())) for path in sorted((root / "audit").glob("*.json"))
+        )
+        if helper is None or (".helper-" in path.name) is helper
+    ]
+
+
+def most_alive(intervals):
+    """The most of ``intervals`` that overlap."""
+    edges = [(start, 1) for start, _ in intervals] + [(stop, -1) for _, stop in intervals]
+    alive = most = 0
+    for _, step in sorted(edges):
+        alive += step
+        most = max(most, alive)
+    return most
+
+
+def test_a_job_is_the_same_for_any_helper_mode_and_budget(tmp_path, monkeypatch, machine):
+    builds = {
+        "alone": (0, 3),
+        "two each": (2, 6),
+        "spare, two slots": (driver.SPARE, 2),
+        "spare, eight slots": (driver.SPARE, 8),
+    }
+    results = {
+        name: job(tmp_path, monkeypatch, name, budget_module.Budget(cpus), mode)
+        for name, (mode, cpus) in builds.items()
+    }
+    assert results["alone"]["verdict"]["status"] == "complete"
+    assert len(results["alone"]["libraries"]) == 8
+    reference, none = without_helpers(harness.comparable(results["alone"]))
+    assert none == {}
+    for name, (mode, cpus) in builds.items():
+        found, rows = without_helpers(harness.comparable(results[name]))
+        assert found == reference, name
+        # The helper rows, compared apart: every helper a library lists ended cleanly, a
+        # count gave every library that many, and no library was lent more than its most.
+        for expected, listed, failed in rows.values():
+            assert expected == len(listed) and failed is None, name
+            assert [row["exit"] for row in listed] == [0] * expected, name
+            assert 1 <= expected <= driver.SPARE_MOST, name
+        if mode == 2:
+            assert len(rows) == 8 and all(expected == 2 for expected, _, _ in rows.values())
+        # live processes, libraries and helpers together, never outnumbered the slots
+        assert most_alive(spans(Path(results[name]["out_dir"]))) <= cpus, name
+        assert results[name]["options"] == results["alone"]["options"]
+
+
+def test_spare_slots_become_helpers_and_every_slot_is_used(tmp_path, monkeypatch, machine):
+    meet = tmp_path / "meet"
+    meet.mkdir()
+    shared = budget_module.Budget(8)
+    steering = {"meet": [str(meet), 8]}
+    result = job(tmp_path, monkeypatch, "few", shared, driver.SPARE, steering, labels=("b",))
+    root = Path(result["out_dir"])
+    assert result["verdict"]["status"] == "complete" and len(result["libraries"]) == 4
+    # Four libraries on eight slots: each was lent one, and the eight processes were alive
+    # together, by the time each was under its guard. A library that outlives another is
+    # lent the slots that one frees: never more than eight processes for all that.
+    assert len(os.listdir(meet)) >= 8
+    assert len(spans(root, helper=False)) == 4 and len(spans(root, helper=True)) >= 4
+    assert most_alive(spans(root)) == 8
+    records = [json.loads(path.read_text()) for path in sorted(root.glob("*/record_*.json"))]
+    lent = [record["library_free_audit"]["helpers_expected"] for record in records]
+    assert all(1 <= count <= driver.SPARE_MOST for count in lent)
+    with shared.slots() as free:  # every slot is back
+        assert free == 8
+    # More libraries than slots: a library is lent a slot only when none waits for it.
+    result = job(tmp_path, monkeypatch, "many", budget_module.Budget(3), driver.SPARE)
+    root = Path(result["out_dir"])
+    assert result["verdict"]["status"] == "complete" and len(result["libraries"]) == 8
+    assert most_alive(spans(root)) <= 3 and len(spans(root, helper=False)) == 8
+
+
+def test_an_exact_helper_count_holds_its_slots_and_is_refused_beyond_the_budget(
+    tmp_path, monkeypatch, machine
+):
+    result = job(tmp_path, monkeypatch, "pairs", budget_module.Budget(4), 1, labels=("a",))
+    root = Path(result["out_dir"])
+    assert result["verdict"]["status"] == "complete"
+    # Each library holds two slots, for itself and its helper: two libraries at a time.
+    assert len(spans(root, helper=True)) == len(spans(root, helper=False)) == 4
+    assert most_alive(spans(root, helper=False)) <= 2 and most_alive(spans(root)) <= 4
+    for name, mode, options in (("five", 4, {}), ("capped", 2, {"workers": 2})):
+        with pytest.raises(ValueError, match="helpers must leave a library within its CPUs"):
+            job(tmp_path, monkeypatch, name, budget_module.Budget(4), mode, **options)
+        assert not (tmp_path / name).exists()  # refused before anything is written
+    with pytest.raises(ValueError, match="helpers must be"):
+        job(tmp_path, monkeypatch, "word", budget_module.Budget(4), "all")
+    assert not (tmp_path / "word").exists()
+    shared = budget_module.Budget(4)
+    with pytest.raises(ValueError, match="the budget grants 4"):
+        with driver.library_pool(shared, helpers=4):
+            pass
+    assert driver.helper_slots(3, shared) == 4 and driver.helper_slots(driver.SPARE, shared) == 1
+
+
+def test_a_late_helper_that_dies_fails_its_library_as_one_of_an_exact_count_does(
+    tmp_path, monkeypatch, machine
+):
+    outcomes = {}
+    for name, mode in (("exact", 1), ("spare", driver.SPARE)):
+        shared = budget_module.Budget(8)
+        result = job(tmp_path, monkeypatch, name, shared, mode, {"die": "a NT"}, labels=("a",))
+        root = Path(result["out_dir"])
+        records = {
+            path.name: json.loads(path.read_text()) for path in sorted(root.glob("a/record_*.json"))
+        }
+        failed = records.pop("record_NT.json")
+        assert failed["outcome"] == "failed", name
+        assert failed["error"].startswith("HelperError: helper 1"), name
+        audit = failed["library_free_audit"]
+        assert "died while computing" in audit["helpers_failed"], name
+        assert audit["library_free"] is False and audit["helpers"][0]["exit"] == 70, name
+        # Its own library only: the others ended as they do beside a library that fails.
+        for record in records.values():
+            assert record["outcome"] == "accepted", name
+            assert record["library_free_audit"]["library_free"] is True, name
+            assert record["library_free_audit"]["helpers_failed"] is None, name
+        # A helper that left no clean audit withdraws the job, as it always has.
+        assert result["library_free"]["all_library_free"] is False, name
+        assert result["verdict"]["status"] == "failed", name
+        outcomes[name] = sorted((row["layout"], row["outcome"]) for row in result["libraries"])
+        with shared.slots() as free:
+            assert free == 8, name
+    assert outcomes["spare"] == outcomes["exact"]
+
+
+# --- discovery on the budget -----------------------------------------------------------------
+
+
+def stub_probes(tmp_path, monkeypatch):
+    """``coverage`` with the stub probes and nothing known yet; returns the stubs' call log."""
+    log = tmp_path / "probes.log"
+    monkeypatch.setenv(stubs.LOG, str(log))
+    for name in (stubs.OPEN, stubs.OPEN_FOR, stubs.WORKERS):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(coverage, "candidates", stubs.candidates)
+    monkeypatch.setattr(coverage, "layouts", stubs.layouts)
+    monkeypatch.setattr(coverage, "probe", stubs.probe)
+    monkeypatch.setattr(coverage, "_same_kernel", stubs.same_kernel)
+    monkeypatch.setattr(coverage, "variants", stubs.variants)
+    monkeypatch.setattr(coverage, "preflight", lambda arch: None)
+    monkeypatch.setattr(coverage, "_SCORER", {})
+    monkeypatch.setattr(coverage, "CACHE_DIR", None)
+    monkeypatch.setattr(coverage, "_CACHE_DIR_SET", True)
+    fresh(monkeypatch)
+    return log
+
+
+def probes_at_once(log):
+    """The most stub probes of the matrix that ran at the same time."""
+    edges = [
+        (entry["at"], -1 if entry.get("ended") else 1)
+        for entry in entries(log) + entries(log, True)
+        if entry["layout"] in stubs.LAYOUTS
+    ]
+    running = most = 0
+    for _, step in sorted(edges):
+        running += step
+        most = max(most, running)
+    return most
+
+
+def test_a_build_probes_on_the_slots_of_its_budget_and_a_count_caps_them(
+    tmp_path, monkeypatch, machine
+):
+    fakes.install(monkeypatch, arch=ARCH)
+    log = stub_probes(tmp_path, monkeypatch)
+    budgets, asked = {}, []
+
+    class Cases:
+        """The MX enumeration: the count it is given, and the slots held meanwhile."""
+
+        @staticmethod
+        def matrix(arch, progress=None, workers=None):
+            asked.append((workers, budgets["now"]._used))
+            return {}
+
+    monkeypatch.setattr(coverage, "mx_module", lambda: Cases)
+    found = {}
+    for name, cpus, count, most in (
+        ("three", 3, None, 3),
+        ("capped", 6, 2, 2),
+        ("one", 1, None, 1),
+    ):
+        fresh(monkeypatch)
+        monkeypatch.setattr(coverage, "_MX", {})
+        shared = budgets["now"] = budget_module.Budget(cpus)
+        result = driver.build_all(
+            ARCH,
+            tmp_path / name,
+            progress=lambda _message: None,
+            budget=shared,
+            discovery_workers=count,
+            attestation=lambda: GUARDED,
+        )
+        started = entries(log)
+        types = {e["pid"] for e in started if e["layout"] in stubs.LAYOUTS}
+        forms = {e["pid"] for e in started if e["layout"] == "variants"}
+        # The types and the forms: in this process on one slot, else in probe processes,
+        # never more of them than the slots discovery may take.
+        assert types and forms and 1 <= probes_at_once(log) <= most, name
+        assert (types == {os.getpid()}) is (most == 1) and len(types) <= most, name
+        assert (forms == {os.getpid()}) is (most == 1) and len(forms) <= most, name
+        assert (os.getpid() in types | forms) is (most == 1), name
+        # The MX cases: enumerated once, with those slots held while it ran.
+        assert asked == [(most, most)], name
+        asked.clear()
+        log.unlink()
+        with shared.slots() as free:  # discovery holds nothing once it is done
+            assert free == cpus
+        found[name] = (
+            result["verdict"],
+            result["scope"],
+            [row["type"] for row in result["served_types"]],
+            [(row["type"], row["layout"], row["outcome"]) for row in result["libraries"]],
+        )
+    assert found["three"] == found["capped"] == found["one"]
+    assert found["one"][0] == {"status": "complete", "reasons": []} and found["one"][2] == SERVED
+
+
+def test_a_known_result_takes_no_slot_while_every_slot_is_held(tmp_path, monkeypatch, machine):
+    fakes.install(monkeypatch, arch=ARCH)
+    log = stub_probes(tmp_path, monkeypatch)
+    shared = budget_module.Budget(2)
+    rows = coverage.matrix(ARCH, workers=shared.slots)
+    forms = coverage.variant_rows(ARCH, workers=shared.slots)
+    assert os.getpid() not in {entry["pid"] for entry in entries(log)}  # probed on two slots
+    log.unlink()
+    answers = []
+
+    def known():
+        answers.append(coverage.matrix(ARCH, workers=shared.slots))
+        answers.append(coverage.variant_rows(ARCH, workers=shared.slots))
+        answers.append(coverage.mx_matrix(ARCH, workers=shared.slots))
+        with discovery.stated(shared.slots):
+            answers.append(driver.served_types(ARCH)[0])
+
+    with shared.slots() as held:
+        assert held == 2
+        thread = threading.Thread(target=known)
+        thread.start()
+        thread.join(WAIT)
+        assert not thread.is_alive()  # none of them waited for a slot
+    assert answers == [rows, forms, {}, [row for row in rows if row["served"]]]
+    assert not log.exists()
+
+
+def test_a_stated_worker_count_is_its_threads_and_ends_with_its_block():
+    claimed = []
+
+    @contextlib.contextmanager
+    def slots():
+        claimed.append(True)
+        yield 5
+
+    def count(workers=None):
+        with discovery.held(workers) as found:
+            return found
+
+    assert count() is None and count(2) == 2
+    with discovery.stated(slots):
+        assert count() == 5 and count(3) == 3  # a count the caller names is the caller's
+        elsewhere = []
+        thread = threading.Thread(target=lambda: elsewhere.append(count()))
+        thread.start()
+        thread.join(WAIT)
+        assert elsewhere == [None]  # another thread states its own
+        with discovery.stated(4):
+            assert count() == 4
+        assert count() == 5
+    assert count() is None and len(claimed) == 2
+
+
+REQUEST = "an Origami library of every data type for {}"
+
+
+def test_mcp_calls_enumerate_on_the_servers_budget(tmp_path, monkeypatch, machine):
+    first, second = "gfx1201", "gfx1100"
+    fakes.install(monkeypatch, arch=first)
+    log = stub_probes(tmp_path, monkeypatch)
+    monkeypatch.setattr(coverage, "_MX", {first: {}, second: {}})
+    with fakes.session(tmp_path):
+        server = fakes.server(tmp_path, cpu_budget=3)
+
+        def parse(arch):
+            arguments = {"description": REQUEST.format(arch), "mode": "library"}
+            return server.handlers.call("kintsugi_parse_request", arguments)
+
+        # Two calls that both have to enumerate: in probe processes, on the three slots of
+        # the server between them.
+        running, results, errors = threads(2, lambda index: parse((first, second)[index]))
+        for thread in running:
+            thread.join(2 * WAIT)
+        assert errors == [None, None] and not any(thread.is_alive() for thread in running)
+        assert [result["data_types"]["served"] for result in results] == [SERVED, SERVED]
+        started = entries(log)
+        assert started and os.getpid() not in {entry["pid"] for entry in started}
+        assert 2 <= probes_at_once(log) <= 3
+        log.unlink()
+        # What is known by now is answered while every slot is held, without a probe.
+        with server.budget.slots() as held:
+            assert held == 3
+            running, results, errors = threads(1, lambda _index: parse(first))
+            running[0].join(WAIT)
+            assert not running[0].is_alive() and errors == [None]
+        assert results[0]["data_types"]["served"] == SERVED and not log.exists()
+
+
+def test_the_base_plan_of_a_narrow_type_is_read_from_the_discovered_cases(monkeypatch):
+    label, layout = "f4->f32/f32", "TN"
+    case = mx.plain_case(label, layout)
+    kernel = {"pins": {"DepthU": 8}, "instruction": [16, 16, 4, 1], "probe": {}, "lattice": {}}
+
+    def row(status, found=kernel, name=mx.case_id(case)):
+        return {"case": name, "status": status, "stages": {"generation": {"kernel": found}}}
+
+    monkeypatch.setattr(mx, "plan", lambda arch, wanted: ("probed again", arch, wanted))
+    other = mx.case_id(mx.plain_case(label, "NN"))
+    known = {label: ([row("served", name=other), row("served")], {})}
+    plan = driver._narrow_plan(ARCH, known, label, layout)
+    assert plan == mx._plan(case, kernel) and plan["base"] and plan["case"] == mx.case_id(case)
+    # Without a served row of the case, the generator is asked, as it was before.
+    for cases_ in (
+        {},
+        {label: ([row("served", name=other)], {})},
+        {label: ([row("gap")], {})},
+        {label: ([row("served", found=None)], {})},
+        {label: ([{"case": mx.case_id(case), "status": "served"}], {})},
+    ):
+        assert driver._narrow_plan(ARCH, cases_, label, layout) == ("probed again", ARCH, case)
+
+
+# --- the entry points ------------------------------------------------------------------------
+
+
+def test_the_cli_and_the_mcp_build_lend_spare_slots_by_default(
+    tmp_path, monkeypatch, capsys, machine
+):
+    seen = []
+
+    def build_all(arch, out_dir, **options):
+        seen.append(options)
+        return {"arch": arch, "outcome": "accepted", "always_on": {}}
+
+    def stop(arch, out_dir, **options):
+        seen.append(options)
+        raise SystemExit(7)
+
+    monkeypatch.setattr(driver, "build_all", stop)
+    monkeypatch.setattr(
+        provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])}
+    )
+    for index, (arguments, mode) in enumerate(
+        (
+            ([], driver.SPARE),
+            (["--helpers", "spare"], driver.SPARE),
+            (["--helpers", "3", "--workers", "5"], 3),
+            (["--helpers", "0"], 0),
+        )
+    ):
+        with pytest.raises(SystemExit) as stopped:
+            driver.main(["--arch", ARCH, "--out", str(tmp_path / f"job{index}"), *arguments])
+        assert stopped.value.code == 7 and seen[-1]["helpers"] == mode
+        assert "discovery_workers" not in seen[-1]  # probes draw on the budget
+    assert seen[2]["workers"] == 5 and seen[0]["workers"] is None
+    for arguments, words in (
+        (["--helpers", "some"], "a count or spare"),
+        (["--helpers", "8"], "the budget grants 8"),  # nine processes on eight CPUs
+        (["--helpers", "2", "--workers", "2"], "the budget grants 2"),
+        (["--workers", "-1"], "worker limit"),
+    ):
+        with pytest.raises(SystemExit):
+            driver.main(["--arch", ARCH, "--out", str(tmp_path / "refused"), *arguments])
+        assert words in capsys.readouterr().err
+        assert not (tmp_path / "refused").exists() and len(seen) == 4
+
+    monkeypatch.setattr(driver, "build_all", build_all)
+    monkeypatch.setattr(scoring, "probe_native", fakes.probe(True))
+    (tmp_path / "work").mkdir()
+    server = Server(tmp_path / "work", library_free=True)
+    monkeypatch.setattr(
+        server.handlers, "_zero_shot_types", lambda *_a, **_k: ([{"type": "f16->f16/f32"}], [])
+    )
+    request = {"description": "an Origami library of fp16 for gfx1201", "wait_seconds": 30}
+    built = server.handlers.call("kintsugi_build_library", request)
+    assert built["state"] == "succeeded", built
+    assert seen[-1]["helpers"] == driver.SPARE and seen[-1]["budget"] is server.budget
