@@ -586,7 +586,7 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     refused("does not list the files of the share", lambda o, r: o.pop("files") and None)
     refused("does not list the files of the share", lambda o, r: o["files"].update(more="0" * 64))
     refused(
-        "does not mark exactly the files its records name",
+        f"{re.escape(_in(part, name))} is not in the share as its record names it",
         lambda o, r: o["files"][_in(part, name)].update(published=False),
     )
     refused(
