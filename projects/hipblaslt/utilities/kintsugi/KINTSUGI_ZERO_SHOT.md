@@ -94,8 +94,8 @@ MCP request ─► kintsugi_parse_request ─► kintsugi_build_library (server 
                 Oracle (TensileLite derive + codegen) → epilogue probe → choose_mode (MI or MAC)
                 → make_sizes (train / unseen / validation / final test) → seeds (starting kernels) → MAP-Elites → shortlist
                 → choose (MI: Saturate → refine;  MAC: fallback greedy → optional AI bands)
-                → rounds 0..hole_rounds: dispatched throughput loss (unseen, train) → hunt (worst-case search) → verdict
-                                          → stop, or feed the failing sizes back → focused MAP-Elites → choose
+                → rounds 0..extra_rounds: dispatched throughput loss (unseen, train) → worst_case_search → verdict
+                                           → stop, or feed the failing sizes back → focused MAP-Elites → choose
                 → bounds (online bound, MILP minimum cover) → write logic
                 → validate staged copy + `tensilelite logic --check-all` → publish
         ├─ worker file-read audits: any missing or unclean one → every library moved to withdrawn-audit/
@@ -1937,7 +1937,7 @@ iteration:
    This is a simple heuristic reweighting toward failing groups, in the spirit of DRO.
 3. **Before adding**, stop when either:
    - the best weighted gain is ≤ 1e-12 ("no kernel improves any size"); or
-   - no regime fails **and** the unweighted mean gain of the best candidate is < `flat` = 1e-3.
+   - no regime fails **and** the unweighted mean gain of the best candidate is < `min_gain` = 1e-3.
 4. Otherwise add `argmax_k Σ_x w'_x max(0, E[k,x] − f_x)`, an eager argmax.
 
 For fixed nonnegative weights this marginal is nonnegative and cannot increase as S grows, which gives
@@ -1964,8 +1964,8 @@ against 1–12 in the 12-25 baseline.
     kernel per band that maximize Σ E. A heuristic post-pass then repairs duplicate kernels across bands;
     the logged `train_mean` is the pre-repair optimum.
   - **Eligible** band counts have routing worst ≤ fallback worst + 1e-9. Among them, the fewest bands
-    within `flat` of the best eligible **routing** mean are chosen.
-  - Bands are used only if that mean beats the fallback order's by **strictly** more than `flat`. Both
+    within `min_gain` of the best eligible **routing** mean are chosen.
+  - Bands are used only if that mean beats the fallback order's by **strictly** more than `min_gain`. Both
     interval endpoints of a band are inclusive.
   - The 24-band limit is a local cap of this route; there is still no global kernel-count cap.
   - **Outcome:** used in some libraries. Run 6 fp32 TT used **2 bands** (edge AI 15.8749): routing
@@ -2038,7 +2038,7 @@ had 140, 143 and 143. For fp16 NN the record shows the split: the greedy Saturat
 kernels (10 above the optimum), and refinement added only 2. There, most of the gap came from the
 greedy floor cover, not from refinement.
 
-### 3.9 The worst-case search (`Synthesis.hunt`)
+### 3.9 The worst-case search (`Synthesis.worst_case_search`)
 
 1. Draw 4,096 Sobol sizes (seed + 104729 + |train|), excluding unseen and routing sizes.
 2. Score the selected set by **dispatched** throughput loss against the shortlist's best kernel.
@@ -3585,7 +3585,7 @@ synchronously, which takes minutes on gfx1201.
   - `helpers.py`: `HelperPool` (`install`, `grow`, `available`, `map`, `close`), `fold`;
   - `score_helpers.py`: `split`, `blocks`, `Trials`, `SPLIT_PAIRS`;
   - `synth.py`: `DEFAULT_LIMITS`, `choose_mode`, `open_space`, `settle`, `make_sizes`, `map_elites`,
-    `choose`, `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;
+    `choose`, `choose_fallback`, `choose_bands`, `worst_case_search`, `synthesize`;
   - `always_on.py`: `parse`, `merge`, `from_cli`, `pin`, `check_pins`, `evidence`, `plan`, `attach`,
     `survey`; data `shipped_patterns.json`;
   - `driver.py`: `build_all(always_on=)`, CLI `main`;
