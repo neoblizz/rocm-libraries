@@ -18,11 +18,13 @@ are built from as well:
   and masks every tail read, the ones the result needs included. One batch is
   batch 0, so its stride drops out.
 * The end must not lie past the matrix either. The tail loop issues the reads
-  of a whole DepthU slab, and the slices at or past K lie past the matrix: inside
-  ``leading dimension * columns`` when the leading dimension exceeds the rows,
-  and inside the tensor in a batch that is not the last. Behind an end that far
-  out, a read can reach memory the caller does not own, and a wide load can
-  start below the end and run past it.
+  of a whole DepthU slab, the slices at or past K included. For an operand its
+  tile index leads those are whole columns behind the last one. For an operand K
+  leads they are the rows K.. of every column: inside the matrix in the earlier
+  columns, behind it in the last. A slice behind the matrix can still lie inside
+  ``leading dimension * columns`` or, in a batch that is not the last, inside
+  the tensor: behind an end that far out a read can reach memory the caller does
+  not own, and a wide load can start below the end and run past it.
 
 The tests emit the end computation, run the emitted instructions through a
 one-lane emulator of just the opcodes it uses, and compare the 64-bit result
@@ -430,9 +432,12 @@ def _wide_tail_loads(rows, k, ld, batchStride, batch, depthU, width):
     the work group of ``batch``, for an operand its tile index leads.
 
     The tail loads the whole DepthU slab that holds the slices after the last full slab,
-    ``width`` elements along the tile dimension per load; a load never crosses the last row
-    (graShift moves it back to end there).
+    ``width`` elements along the tile dimension per load. graShift moves a load back to end
+    at the last row, which takes ``width`` rows: with fewer its unsigned ``rows - width``
+    wraps and the loads run past the rows. Selection keeps such a request from the kernel
+    (test_selection_requires_the_rows_of_a_wide_load).
     """
+    assert rows >= width, "a request the kernel is not selected for"
     slab = k // depthU * depthU
     firstRows = sorted({min(row, rows - width) for row in range(0, rows, width)})
     return [(l, batch * batchStride + row + l * ld) for l in range(slab, slab + depthU) for row in firstRows]
@@ -447,8 +452,9 @@ def _wide_tail_loads(rows, k, ld, batchStride, batch, depthU, width):
 ])
 @pytest.mark.parametrize("layout, tc", [("NN", "A"), ("NT", "B")], ids=["plain-A", "transposed-B"])
 def test_a_wide_tail_load_starts_past_the_end_or_ends_below_it(layout, tc, req, depthU, width):
-    """With a leading dimension of at least the rows, in every batch: a load of a slice below K
-    lies below the end, and a load of a slice at or past K starts at or past it."""
+    """With a leading dimension of at least the rows and rows of at least the load width, in
+    every batch: a load of a slice below K lies below the end, and a load of a slice at or past K
+    starts at or past it."""
     problemType = _problem_type(layout)
     (tileIndex, rows, _), (_, k, ld), (_, _, batchStride) = _dimensions(problemType, tc, req)
     assert tileIndex == problemType["Index01" + tc] and k == req.k and ld >= rows
@@ -494,7 +500,7 @@ def _flat_params(iim, layout):
 
 @pytest.fixture(scope="module")
 def flat_kernels(gp_gfx950, gfx950_iim, assembler):
-    """{layout: (problem type, assembly text)}"""
+    """{layout: (solution, assembly text)}"""
     from emit_test_helpers import emit_asm
 
     kernels = {}
@@ -502,7 +508,7 @@ def flat_kernels(gp_gfx950, gfx950_iim, assembler):
         sol, asm = emit_asm(gfx950_iim, assembler, _flat_params(gfx950_iim, layout))
         assert asm is not None, f"the {layout} kernel was rejected"
         assert not sol["BufferLoad"] and not sol["NoTailLoop"]
-        kernels[layout] = (sol["ProblemType"], asm)
+        kernels[layout] = (sol, asm)
     return kernels
 
 
@@ -564,7 +570,8 @@ def _kernel_end(problemType, asm, tc, req, batch):
 @pytest.mark.parametrize("tc", ["A", "B"])
 @pytest.mark.parametrize("layout", KERNEL_LAYOUTS)
 def test_kernel_guard_ends_one_past_the_last_element_of_the_work_groups_matrix(flat_kernels, layout, tc):
-    problemType, asm = flat_kernels[layout]
+    solution, asm = flat_kernels[layout]
+    problemType = solution["ProblemType"]
     wrong = []
     for req in _requests():
         if req.first != 1:
@@ -581,8 +588,8 @@ def test_kernel_guard_ends_one_past_the_last_element_of_the_work_groups_matrix(f
                                         if layout in KERNEL_LAYOUTS and elementBytes == 8))
 def test_kernel_guard_end_of_a_request(flat_kernels, case):
     layout, tc, _, req, batch, want = CASES[case]
-    problemType, asm = flat_kernels[layout]
-    assert _kernel_end(problemType, asm, tc, req, batch) - BASE == want
+    solution, asm = flat_kernels[layout]
+    assert _kernel_end(solution["ProblemType"], asm, tc, req, batch) - BASE == want
 
 
 @pytest.mark.parametrize("tc", ["A", "B"])
@@ -590,7 +597,8 @@ def test_kernel_guard_end_of_a_request(flat_kernels, case):
 def test_kernel_guard_takes_the_batch_of_its_work_group(flat_kernels, layout, tc):
     """The guard multiplies the batch stride by the work group's batch index, as the read
     addresses do, and does not read the batch count."""
-    problemType, asm = flat_kernels[layout]
+    solution, asm = flat_kernels[layout]
+    problemType = solution["ProblemType"]
     symbols, lines, _, _ = _guard(asm, tc)
     batchCount = symbols["sgprSizesFree"] + 2
     batchStride = ("s", symbols["sgprStrides" + tc] + 1, 1)
@@ -606,3 +614,33 @@ def test_kernel_guard_takes_the_batch_of_its_work_group(flat_kernels, layout, tc
             if batchStride in sources:
                 byBatchStride.append(sources)
     assert byBatchStride and all(workGroup in sources for sources in byBatchStride)
+
+
+@pytest.mark.parametrize("tc", ["A", "B"])
+@pytest.mark.parametrize("layout", KERNEL_LAYOUTS)
+def test_selection_requires_the_rows_of_a_wide_load(flat_kernels, layout, tc):
+    """A load of an operand its tile index leads is as wide as the kernel's read vector, and
+    graShift clamps its first row to ``rows - width``, unsigned: with fewer rows than the width
+    nothing is clamped and the loads leave the matrix. The library keeps such a request from
+    the kernel: LeadingFree0SizesGreaterOrEqual (M, for A) and LeadingFree1SizesGreaterOrEqual
+    (N, for B) hold the read vector width of an operand its tile index leads, else 1."""
+    from tensilelite.Common import INDEX_CHARS
+    from tensilelite.Contractions import ProblemPredicate, ProblemType as LibraryProblemType
+
+    solution, asm = flat_kernels[layout]
+    problemType = solution["ProblemType"]
+    width = solution["GlobalReadVectorWidth" + tc] if problemType["TLU" + tc] else 1
+    # The kernel's tail loads are that wide: the address moves on by as many elements.
+    address = rf"v\[vgprGlobalReadAddr{tc}\+0\+0\]"
+    step = re.search(rf"^v_add_co_u32 {address}, vcc, {address}, (\d+)",
+                     asm.split(f"/* Tail global read {tc} */")[1], re.M)
+    assert int(step.group(1)) == 8 * width
+    # Its shift clamps the tile offset to the rows minus that width.
+    tile = INDEX_CHARS[problemType["Index01" + tc]]
+    assert re.search(rf"^s_sub_u32 s\d+, s\[sgprSize{tile}\], {width}\s+// edge = ", asm, re.M)
+    # And the library selects the kernel only for at least that many rows.
+    predicates = ProblemPredicate.CompoundPredicates(
+        getattr(solution, "_state", solution), LibraryProblemType.FromOriginalState(problemType.state))
+    minimum = {predicate.tag: predicate.value for predicate in predicates}
+    assert minimum["LeadingFree%uSizesGreaterOrEqual" % "AB".index(tc)] == width
+    assert width > 1 or not problemType["TLU" + tc]
