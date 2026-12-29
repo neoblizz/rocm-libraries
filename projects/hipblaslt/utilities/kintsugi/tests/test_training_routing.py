@@ -12,7 +12,6 @@ generator or a scorer, and with ``RuntimeScorer.picks`` over kernels TensileLite
 """
 
 import copy
-import sys
 import types
 
 import numpy as np
@@ -293,7 +292,7 @@ def test_the_replay_dispatches_the_same_with_the_runtime_scorers_pick(scenario, 
         built.append(_real_search())
         return built[-1]
 
-    monkeypatch.setattr(sys.modules[__name__], "_search", search)
+    monkeypatch.setitem(globals(), "_search", search)
     scenario()
     assert built and all(type(found.scorer).__name__ == "RuntimeScorer" for found in built)
 
