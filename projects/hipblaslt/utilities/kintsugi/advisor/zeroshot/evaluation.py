@@ -291,7 +291,7 @@ def _build(root, check, job, layers, *, help_text, acknowledge, acceptance_crite
         check_criteria(names.current("criteria", acceptance_criteria))
     verdict = check.get("verdict") or {}
     label = ACCEPTANCE
-    if verdict.get("status") != "complete":
+    if verdict.get("status") != "checks_passed":
         if acknowledge != verdict.get("reasons"):
             raise EvaluationError(
                 f"the freeze is {verdict.get('status')}: acknowledge must equal its verdict "
@@ -537,8 +537,8 @@ def _planned_conditions(
             reason = (
                 None
                 if pair in covered
-                else "the library is frozen but outside the coverage gate's covered set "
-                f"(outcome {row.get('outcome')}, loader {row.get('validation')})"
+                else "the library is frozen but the problem-type coverage check does not count it as covered "
+                f"(outcome {row.get('outcome')}, loader check {row.get('loader_check')})"
             )
             libraries[pair] = (*_library(root / item["file"]), reason)
     except EvaluationError as error:  # a frozen library without a readable header

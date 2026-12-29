@@ -390,13 +390,14 @@ def operator_methodology(options, guard=None):
 
 
 def _verdict_line(document):
-    """``COMPLETE``, ``INCOMPLETE: reasons`` or ``FAILED: reasons`` of a finished zero-shot job."""
+    """``CHECKS PASSED``, ``CHECKS FAILED: reasons`` or ``FAILED: reasons`` of a finished
+    zero-shot job."""
     job = document.get("result") if isinstance(document, dict) else None
     verdict = job.get("verdict") if isinstance(job, dict) else None
     if not isinstance(verdict, dict) or document.get("state") == "running":
         return None
     reasons = "; ".join(verdict.get("reasons") or [])
-    return verdict["status"].upper() + (f": {reasons}" if reasons else "")
+    return str(verdict["status"]).upper().replace("_", " ") + (f": {reasons}" if reasons else "")
 
 
 def _tool_result(document, *, error=False):

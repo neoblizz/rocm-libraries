@@ -37,7 +37,7 @@ capability fields and `coverage.covered` below instead.
 - ROCm compiler and assembler for the target (`--offload-arch` must accept it).
 - A rocisa build, a Python 3.11 or later (for `-P`) with NumPy, SciPy 1.9 or later (HiGHS for `milp`)
   and PyYAML (the `zeroshot` extra of `pyproject.toml`), and nanobind for the scorer.
-- A Git checkout of the sources: the job records its commit, and without one the verdict is `incomplete`.
+- A Git checkout of the sources: the job records its commit, and without one the verdict is `checks_failed`.
 - `PYTHONPATH` covering `projects/hipblaslt/utilities`, `projects/hipblaslt/tensilelite` and the rocisa
   build directory, run from `projects/hipblaslt/utilities` with `python3 -P`.
 - Record the compiler version, the Python dependency versions, the source commit, and the sha256 of the
@@ -151,7 +151,7 @@ The exchange is newline-delimited JSON-RPC:
   tool error (`result.isError == true`), and a normal answer containing `needs_input` (a question, not
   an error). Send the exact prose; add no structured overrides.
 - The job state follows the verdict ([design §1.4][d-1.4]): `succeeded` only for a complete, frozen job. The first
-  text block of the reply is `COMPLETE`, `INCOMPLETE: reasons` or `FAILED: reasons`; report it verbatim.
+  text block of the reply is `CHECKS PASSED`, `CHECKS FAILED: reasons` or `FAILED: reasons`; report it verbatim.
   A full-architecture claim still needs `scope.all_types=true` and `coverage.scope="architecture"`.
 - `kintsugi/scripts/mcp_client.py` makes these calls (capabilities without `arch`, so for every
   architecture) and keeps the transcript and each answer in DIR, which must hold no earlier session:

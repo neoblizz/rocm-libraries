@@ -189,12 +189,14 @@ def build(server, failing="", **arguments):
     """Parse a request and build it: the parse answer and the finished job, whose state and
     verdict follow its gate (``failing``: the cases that fail it)."""
     parsed, job = base.submit(server, **arguments)
-    state, status = ("incomplete", "incomplete") if failing else ("succeeded", "complete")
+    state, status = (
+        ("checks_failed", "checks_failed") if failing else ("succeeded", "checks_passed")
+    )
     assert parsed["ready"] and job["state"] == state, (parsed, job)
     verdict = job["result"]["verdict"]
     # A job whose gate fails is partial: that and the gate's reasons, and nothing else.
-    expected = [f"coverage: {why}" for why in reasons(failing)]
-    expected += ["outcome: partial"] if failing else []
+    expected = [f"problem-type coverage: {why}" for why in reasons(failing)]
+    expected += ["job outcome: partial"] if failing else []
     assert sorted(verdict["reasons"]) == sorted(expected) and verdict["status"] == status
     return parsed, job
 
@@ -789,7 +791,7 @@ def test_the_gate_refuses_a_library_of_a_case_the_recorded_scope_excludes(world,
     record = fakes.load(Path(result["out_dir"]) / "zero-shot-job.json")
     logic = str(Path(result["out_dir"]) / "extra.yaml")
     record["mx_libraries"].append(
-        dict(type=MIXED, layout="TN", mx=left_out, outcome="accepted", logic_file=logic)
+        dict(type=MIXED, layout="TN", mx=left_out, outcome="built", logic_file=logic)
     )
     tampered, output = tmp_path / "tampered.json", tmp_path / "gate.json"
     tampered.write_text(json.dumps(record))
@@ -881,7 +883,7 @@ def test_the_driver_builds_and_records_a_restriction_of_its_own_cases(world, tmp
     assert len(result["libraries"]) == len(coverage.LAYOUTS)
     gate = result["coverage"]
     assert gate["passes"] and gate["mx"]["excluded_by_scope"] == left_out, gate["reasons"]
-    assert result["verdict"] == {"status": "complete", "reasons": []}
+    assert result["verdict"] == {"status": "checks_passed", "reasons": []}
 
 
 @pytest.mark.parametrize(

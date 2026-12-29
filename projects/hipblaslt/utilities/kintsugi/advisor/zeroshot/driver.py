@@ -31,42 +31,48 @@ from . import mx as mx_module
 from . import provenance as provenance_module
 from . import stages as stages_module
 
-# 2: problem-type labels, a recorded scope and out_dir; 3: verdict
-SCHEMA = "kintsugi.zero-shot-job/3"
-VERDICT_STATES = {"complete": "succeeded", "incomplete": "incomplete", "failed": "failed"}
+# 2: problem-type labels, a recorded scope and out_dir; 3: verdict; 4: verdicts, outcomes and
+# checks in plain words (a record with the earlier ones is read through ``names``)
+SCHEMA = "kintsugi.zero-shot-job/4"
+# The state of a finished job, from its verdict. A job whose checks failed ran to its end.
+VERDICT_STATES = {
+    "checks_passed": "succeeded",
+    "checks_failed": "checks_failed",
+    "failed": "failed",
+}
 # Why a recorded floor is not verified (``floor_failures``) where no reason of its
-# certificate says so: one for each condition of that proof a record can fail in silence.
+# selection check says so: one for each condition of that proof a record can fail in silence.
 UNVOUCHED_FLOOR = (
-    "size domain: no certificate with a verdict is recorded with the floor: nothing vouches "
+    "size domain: no selection check with a result is recorded with the floor: nothing vouches "
     "for the sizes it leaves out"
 )
 UNLISTED_REASONS = (
-    "size domain: the certificate does not carry its reasons (reasons, a list): nothing "
+    "size domain: the selection check does not carry its reasons (reasons, a list): nothing "
     "says that it found no failure of the floor"
 )
 UNCHECKED_BREACHES = (
-    "size domain: the certificate does not carry the result of the floor's breach check "
+    "size domain: the selection check does not carry the result of the floor's breach check "
     "(floor_breaches, a list): nothing says that no kernel was derived below the floor"
 )
 UNCHECKED_PUBLISHED = (
-    "size domain: the certificate does not carry the result of the floor's published-type "
+    "size domain: the selection check does not carry the result of the floor's published-type "
     "check (floor_published, null or an object): nothing says that the floor is the "
     "published type's"
 )
 PUBLISHED_ELSEWHERE = (
-    "size domain: the certificate names a published problem type (floor_published): the "
+    "size domain: the selection check names a published problem type (floor_published): the "
     "library is published as another type than the floor was asked of, and the sizes left "
     "out are not established for it"
 )
 UNLIKE_FLOORS = (
-    "size domain: the floor the sizes were sampled with is not the floor of the certificate's "
-    "domain: the certificate does not vouch for what the samples left out"
+    "size domain: the floor the sizes were sampled with is not the floor of the selection check's "
+    "domain: the selection check does not vouch for what the samples left out"
 )
 UNASKED_FLOOR = (
     "size domain: the floor does not record the problem type it was asked of "
     "(evidence.asked_type): what it leaves out is not verified for the published type"
 )
-UNREADABLE_FLOOR = "size domain: the certificate cannot be read ({})"
+UNREADABLE_FLOOR = "size domain: the selection check cannot be read ({})"
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
 
 
@@ -246,7 +252,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
     # For the parent only, not in the file: the sha256 of each file as this process wrote it.
     files = {record_path: hashlib.sha256(data).hexdigest(), audit_path: guard.log_sha256}
     if record.get("logic_file"):
-        files[Path(record["logic_file"])] = (record.get("validation") or {}).get("sha256")
+        files[Path(record["logic_file"])] = (record.get("loader_check") or {}).get("sha256")
     for helper in record["library_free_audit"].get("helpers") or []:
         if helper.get("audit"):  # each helper sends the sha256 of the audit it wrote
             files[Path(helper["audit"]["file"])] = helper["audit"].get("sha256")
@@ -263,8 +269,8 @@ def _tag(layout, plan):
 
 def _recorded_floors(record):
     """``{"sampled": floor, "certified": floor}``: the floor recorded with the sizes a search
-    sampled and the one of its certificate's domain, each named only where it is there."""
-    certificate = record.get("certificate")
+    sampled and the one of its selection check's domain, each named only where it is there."""
+    certificate = record.get("selection_check")
     holders = {
         "sampled": record.get("sizes"),
         "certified": certificate.get("domain") if isinstance(certificate, dict) else None,
@@ -294,7 +300,7 @@ def floor_failures(record):
     recorded floor is verified only when every condition below holds, by type and by value.
     Anything else is a reason here, a record that cannot be read for them included.
 
-    1. The certificate is an object and states a verdict (``passes``, a boolean).
+    1. The selection check is an object and states its result (``passes``, a boolean).
     2. It carries its ``reasons``, a list, and none is one of the size domain.
     3. It carries the result of each check of the floor as the synthesis records it, and
        both are clean: ``floor_breaches`` is a list and empty (no kernel derived below the
@@ -317,7 +323,7 @@ def floor_failures(record):
 
 
 def _floor_failures(record):
-    certificate = record.get("certificate")
+    certificate = record.get("selection_check")
     held = certificate if isinstance(certificate, dict) else {}
     reasons = held.get("reasons")
     failures = [
@@ -348,8 +354,8 @@ def _floor_failures(record):
         failures.append(UNCHECKED_BREACHES)
     if "floor_published" not in held or not (published is None or isinstance(published, dict)):
         failures.append(UNCHECKED_PUBLISHED)
-    # A certificate vouches for the floor its domain holds. The sizes of the record, where
-    # it has them, were sampled with that floor, or the certificate says nothing of them.
+    # A selection check vouches for the floor its domain holds. The sizes of the record, where
+    # it has them, were sampled with that floor, or the check says nothing of them.
     texts = {json.dumps(floor, sort_keys=True, default=str) for floor in floors.values()}
     sampled = "sampled" in floors or "sizes" not in record
     if "certified" not in floors or not sampled or len(texts) > 1:
@@ -361,7 +367,7 @@ def _floor_failures(record):
 
 def _left_out(floors):
     """What the recorded floors say the domain leaves out (``no_kernel``): the list of the
-    certificate's floor, or that of the sampled sizes' where the certificate's states none.
+    selection check's floor, or that of the sampled sizes' where the selection check's states none.
     It is never dropped while a recorded floor states it."""
     for name in ("certified", "sampled"):
         floor = floors.get(name)
@@ -371,7 +377,7 @@ def _left_out(floors):
 
 
 def _summary(record):
-    certificate = record.get("certificate")
+    certificate = record.get("selection_check")
     certificate = certificate if isinstance(certificate, dict) else {}
     settings = record.get("always_on") or {}
     post = settings.get("post") or {}
@@ -395,8 +401,8 @@ def _summary(record):
         "origami_scoreable": (
             (record.get("seeding") or {}).get("mode") == "mi" if record.get("seeding") else None
         ),
-        # A floor that is not verified fails the certificate here, whatever it says itself.
-        "certificate_passes": False if failed else certificate.get("passes"),
+        # A floor that is not verified fails the selection check here, whatever it says itself.
+        "selection_check_passed": False if failed else certificate.get("passes"),
         "heldout_worst_regret": certificate.get("heldout_worst"),
         "heldout_p95_regret": certificate.get("heldout_p95"),
         "adversarial_worst_regret": certificate.get("adversarial_worst"),
@@ -411,7 +417,8 @@ def _summary(record):
         # Only with a floor that is not verified: why the sizes above may have a kernel.
         **({"floor_failures": failed} if failed else {}),
         "logic_file": record.get("logic_file"),
-        "validation": (record.get("validation") or {}).get("status"),
+        # what TensileLite's library loader said of the written logic file
+        "loader_check": (record.get("loader_check") or {}).get("status"),
         "library_free": (record.get("library_free_audit") or {}).get("library_free"),
         # what the worker ran with, for the check against the job's recorded configuration
         "search": dict(record.get("search") or {}, targets=record.get("targets")),
@@ -429,8 +436,10 @@ def _summary(record):
 
 
 def verdict(result):
-    """``{status, reasons}`` of a job, recomputed from its rows and gate; a recorded verdict is
-    never read. ``complete`` needs every check to pass; ``failed`` means no file was written.
+    """``{status, reasons}`` of a job, recomputed from its rows and checks; a recorded verdict
+    is never read. ``checks_passed``: every library was built and every build check passed.
+    ``checks_failed``: logic files were written and a check did not pass; ``reasons`` names
+    each one. ``failed``: no logic file was written, or the freeze was refused.
 
     This is the verdict the freeze seals. A finished job is published with ``final_verdict``.
     """
@@ -439,45 +448,52 @@ def verdict(result):
     if freeze is not None and freeze.get("status") != "frozen":
         return {"status": "failed", "reasons": [f"freeze: {freeze.get('reason', 'refused')}"]}
     if not any(row.get("logic_file") for row in rows):
-        return {"status": "failed", "reasons": ["no library file was written"]}
+        return {"status": "failed", "reasons": ["no logic file was written"]}
     reasons = []
-    if result.get("outcome") != "accepted":
-        reasons.append(f"outcome: {result.get('outcome') or 'not recorded'}")
+    if result.get("outcome") != "built":
+        reasons.append(f"job outcome: {result.get('outcome') or 'not recorded'}")
     gate = result.get("coverage") or {}
     if gate.get("passes") is not True:
-        reasons += [f"coverage: {why}" for why in gate.get("reasons") or ["gate not passed"]]
+        reasons += [
+            f"problem-type coverage: {why}" for why in gate.get("reasons") or ["check not passed"]
+        ]
     library_free = result.get("library_free") or {}
     if library_free.get("all_library_free") is not True:
-        reasons.append("library-free: a worker audit is missing or failed")
+        reasons.append("file-read audit: missing or failed for the build of a library")
     session = library_free.get("session") or {}
     if session.get("status") != "guarded":
         reasons.append(
-            f"library-free: no session audit ({session.get('status') or 'not recorded'})"
+            f"file-read audit: the session has none ({session.get('status') or 'not recorded'})"
         )
     elif type(session.get("violations")) is not int:
-        reasons.append("library-free: the session audit records no violation count")
+        reasons.append("file-read audit: the session's audit records no violation count")
     elif session["violations"]:
         reasons.append(
-            f"library-free: the session audit recorded {session['violations']} violations"
+            f"file-read audit: the session's audit recorded {session['violations']} violations"
         )
     search = (result.get("provenance") or {}).get("search") or {}
     targets = (result.get("provenance") or {}).get("certificate_targets") or {}
     expected = dict(search, targets={k: v for k, v in targets.items() if k != "overridable"})
     for row in rows:
         name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
-        if row.get("outcome") != "accepted":
+        if row.get("outcome") != "built":
             reasons.append(f"library {name}: {row.get('outcome')}")
-        if row.get("certificate_passes") is not True:
-            reasons.append(f"certificate {name}: not passed")
-        if row.get("validation") != "accepted":
-            reasons.append(f"loader {name}: {row.get('validation') or 'unchecked'}")
+        if row.get("selection_check_passed") is not True:
+            reasons.append(f"selection check {name}: not passed")
+        if row.get("loader_check") != "accepted":
+            reasons.append(f"loader check {name}: {row.get('loader_check') or 'not run'}")
         if row.get("logic_file") and row.get("search") != expected:
-            reasons.append(f"search {name}: the worker's settings are not the job's recorded ones")
+            reasons.append(f"search settings {name}: not the ones the job records")
     unmet = (result.get("always_on") or {}).get("unmet") or []
     if unmet:
-        reasons.append(f"always_on: {len(unmet)} libraries unmet")
+        reasons.append(f"required settings: {len(unmet)} libraries do not meet them")
     reasons += provenance_module.missing(result.get("provenance"))
-    return {"status": "incomplete" if reasons else "complete", "reasons": reasons}
+    return {"status": "checks_failed" if reasons else "checks_passed", "reasons": reasons}
+
+
+def printed(status):
+    """A verdict's status as a line shows it: ``CHECKS PASSED``, ``CHECKS FAILED``, ``FAILED``."""
+    return str(status).upper().replace("_", " ")
 
 
 def final_verdict(result):
@@ -504,7 +520,7 @@ def checked_verdict(result):
     if check["digest"] != issued.get("digest"):
         return {
             "status": "failed",
-            "reasons": ["freeze: not the digest the build issued"],
+            "reasons": ["freeze: its digest is not the one this build issued"],
         }, "failed"
     return found, "verified"
 
@@ -779,19 +795,19 @@ def build_all(
     for row in mx_rows:
         entry = per_type.setdefault(
             row["type"],
-            {"kernels": 0, "libraries": 0, "accepted": 0, "certified": 0, "layouts": {}},
+            {"kernels": 0, "libraries": 0, "built": 0, "selection_checks_passed": 0, "layouts": {}},
         )
         entry["mx_libraries"] = entry.get("mx_libraries", 0) + 1
-        entry["mx_accepted"] = entry.get("mx_accepted", 0) + (row["outcome"] == "accepted")
+        entry["mx_built"] = entry.get("mx_built", 0) + (row["outcome"] == "built")
     for row in rows:
         entry = per_type.setdefault(
             row["type"],
-            {"kernels": 0, "libraries": 0, "accepted": 0, "certified": 0, "layouts": {}},
+            {"kernels": 0, "libraries": 0, "built": 0, "selection_checks_passed": 0, "layouts": {}},
         )
         entry["kernels"] += row["kernels"] or 0
         entry["libraries"] += 1
-        entry["accepted"] += row["outcome"] == "accepted"
-        entry["certified"] += bool(row["certificate_passes"])
+        entry["built"] += row["outcome"] == "built"
+        entry["selection_checks_passed"] += bool(row["selection_check_passed"])
         entry["layouts"][row["layout"]] = row["kernels"]
         if row["origami_scoreable"] is not None:
             entry["origami_scoreable"] = row["origami_scoreable"]
@@ -815,7 +831,7 @@ def build_all(
             if logic and Path(logic).is_file():
                 Path(logic).rename(quarantine / Path(logic).name)
                 record["logic_file"] = None
-                record["outcome"] = "withdrawn: library-free audit missing or failed"
+                record["outcome"] = "withdrawn: file-read audit missing or failed"
         rows, mx_rows = listed(False), listed(True)
     stages.lap("gate")
     gate = coverage.report(
@@ -843,8 +859,8 @@ def build_all(
         forms["rows_file"] = freeze_module.FORMS
         forms["rows_sha256"] = hashlib.sha256(text.encode()).hexdigest()
     outcome = (
-        "accepted"
-        if built and all(r["outcome"] == "accepted" for r in built) and gate["passes"]
+        "built"
+        if built and all(r["outcome"] == "built" for r in built) and gate["passes"]
         else "failed" if not any(r["logic_file"] for r in built) else "partial"
     )
     stages.lap("record")
@@ -899,7 +915,7 @@ def build_all(
     failed = [
         f"{r['mx'] or r['type'] + ' ' + r['layout']}: {r['error']}" for r in built if r["error"]
     ]
-    if failed and outcome != "accepted":
+    if failed and outcome != "built":
         result["detail"] = "; ".join(failed)[:2000]
     result["verdict"] = verdict(result)  # sealed by the freeze; the published one follows it
     # The stages before this record; the result returned adds writing it, freeze and verify.
@@ -1005,9 +1021,9 @@ def main(argv=None):
     status = result["verdict"]["status"]
     built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
-    checked = "verified verdict" if timing["freeze_check"] == "verified" else "verdict"
+    checked = "freeze verified, verdict" if timing["freeze_check"] == "verified" else "verdict"
     print(
-        f"{status.upper()}: {len(built)} libraries in {result['out_dir']}, "
+        f"{printed(status)}: {len(built)} libraries in {result['out_dir']}, "
         f"{checked} after {timing['to_verdict_s']:.1f} s"
         + ("" if checked != "verdict" else f" (freeze verification {timing['freeze_check']})")
     )
@@ -1024,7 +1040,7 @@ def main(argv=None):
                     f"    leading refusal ({row['refusal'][1]}x): {row['refusal'][0]}",
                     file=sys.stderr,
                 )
-    return 0 if status == "complete" else 1
+    return 0 if status == "checks_passed" else 1
 
 
 if __name__ == "__main__":
