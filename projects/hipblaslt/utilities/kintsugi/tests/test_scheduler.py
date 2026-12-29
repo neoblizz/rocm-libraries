@@ -52,13 +52,13 @@ def test_explicit_selection_can_include_busy_devices(smi, capsys):
             {"gpu": 0, "usage": {"gfx_activity": 0}},
         ]
     }
-    # What amd-smi prints for no process is not a user of GPU 0, and neither is this process.
+    # What amd-smi prints for no process is not a user of a GPU; the process after it still is.
     # A row that names no GPU is not a device.
     nobody = {"process_info": "No running processes detected"}
     smi["amd-smi", "process", "--json"] = [
-        {"gpu": 0, "process_list": [nobody, {"process_info": {"pid": os.getpid()}}]},
+        {"gpu": 0, "process_list": [{"process_info": {"pid": os.getpid()}}]},
         {"gpu": 1, "process_list": [nobody]},
-        {"gpu": 2, "process_list": [{"process_info": {"pid": foreign}}]},
+        {"gpu": 2, "process_list": [nobody, {"process_info": {"pid": foreign}}]},
         {"gpu": "N/A", "process_list": [{"process_info": {"pid": foreign}}]},
     ]
     assert detect_devices() == [Device("0", "GPU")]

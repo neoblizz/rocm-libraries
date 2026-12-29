@@ -125,13 +125,16 @@ def test_installed_launcher_without_generator(tmp_path):
 
 
 def test_launcher_in_a_checkout_finds_the_package_beside_it(tmp_path):
-    """From the source tree the launcher adds its own package; TensileLite is the caller's."""
+    """From the source tree the launcher adds its own package, ahead of any other of that name
+    on the caller's path; TensileLite is the caller's."""
+    (tmp_path / "kintsugi.py").write_text("raise ImportError('not the package of the launcher')\n")
     result = subprocess.run(
         [sys.executable, "-B", PACKAGE / "hipblaslt-kintsugi", "--help"],
         cwd=tmp_path,
-        env=dict(os.environ, PYTHONPATH=str(GENERATOR)),
+        env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(tmp_path), str(GENERATOR)])),
         capture_output=True,
         text=True,
+        timeout=120,
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines()[0].startswith("usage: hipblaslt-kintsugi ")
