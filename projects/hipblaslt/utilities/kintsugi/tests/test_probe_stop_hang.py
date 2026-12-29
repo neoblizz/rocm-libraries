@@ -38,6 +38,7 @@ def pool(monkeypatch):
         arriving=threading.Event(),  # a result is in the pipe as far as fits; its sender writes
         over=threading.Event(),  # the test has ended
         made=[],  # (pool, its processes)
+        asked=0,  # the probes submitted: each of these tests' probes starts a process
         processes=[],  # the pool's processes when the result arrived
         senders=lambda processes: processes,  # of them, those the result comes from
         thread=None,  # the enumeration
@@ -63,6 +64,8 @@ def pool(monkeypatch):
             recv = reader.recv
 
             def late():
+                # The executor lists a process only once its start has returned: wait for all.
+                until(lambda: seen.over.is_set() or len(processes) == seen.asked)
                 seen.processes[:] = processes.values()
                 sentinels = [process.sentinel for process in seen.senders(seen.processes)]
                 seen.arriving.set()
@@ -73,6 +76,10 @@ def pool(monkeypatch):
                 return recv()
 
             reader.recv = late
+
+        def submit(self, function, *args):
+            seen.asked += 1
+            return super().submit(function, *args)
 
     def run(enumeration):
         def body():
@@ -101,10 +108,11 @@ def test_a_pool_stopped_while_a_result_is_on_its_way_comes_back(pool, killer):
     after something else has killed the process in the middle of it, as the kernel does to
     one that runs out of memory."""
 
-    def killed(processes):  # and gone, before the job is cancelled
+    def killed(processes):  # and collected, before the job is cancelled: the stop finds it dead
         for process in processes:
             process.kill()
-        connection.wait([process.sentinel for process in processes], PATIENCE)
+            process.join(PATIENCE)
+            assert process.exitcode is not None
         return processes
 
     def cancelled(done, total):
