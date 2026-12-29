@@ -12,9 +12,15 @@ import copy
 import json
 
 import pytest
-from kintsugi.advisor.zeroshot import challenge, evaluation, names, promotion
+from kintsugi.advisor.zeroshot import acceptance, challenge, evaluation, names
 
 from . import zeroshot_fakes as fakes
+from .test_evaluation_names import (
+    _as_recorded_earlier,
+    _derived_now,
+    _earlier_plan,
+    _earlier_summary,
+)
 from .test_mechanized import (  # noqa: F401 - every test runs as a library-free session does
     BAR,
     HELP,
@@ -287,62 +293,79 @@ def test_a_plan_and_a_summary_under_the_earlier_name_still_hold(tmp_path, monkey
     drawn = challenge.draw(out, **DRAW)
     earlier = _earlier(drawn["manifest"], drawn["sizes"])
     _store(out, *earlier)
-    issued = evaluation.plan(out, methodology(), help_text=HELP, gates=BAR)
+    issued = evaluation.plan(out, methodology(), help_text=HELP, acceptance_criteria=BAR)
     # The plan names the sizes it was made over by the sha256 of the stored set.
-    assert issued["label"] == "promotion"
-    assert issued["challenge_sha256"] == earlier[0]["sizes_sha256"]
-    # The plan as it was issued then: its cases of the known failing sizes under the
-    # earlier sample name, and the receipt of those bytes.
+    assert issued["label"] == "acceptance"
+    assert issued["evaluation_sizes_sha256"] == earlier[0]["sizes_sha256"]
+    # The plan as it was issued then, written out by hand (``_earlier_plan``, which reads no
+    # rule of ``names``): every name of that time, the criteria under their earlier schema
+    # id, its cases of the known failing sizes under the earlier sample name, and the receipt
+    # of those bytes. A plan of today's schema that held the earlier sample name would be
+    # neither form.
     today = fakes.load(out / "evaluation/plan.json")
-    document = copy.deepcopy(today)
-    cases = [e for e in document["steps"]["timing"] if e["sample"] == KNOWN_FAILING]
-    assert cases and len(cases) % 2 == 0  # each case on both sides
-    for entry in cases:
-        entry["sample"] = EARLIER_SAMPLE
+    known = [e["id"] for e in today["steps"]["timing"] if e["sample"] == KNOWN_FAILING]
+    document = _earlier_plan(today)
+    assert names.written_earlier("plan", document) and not names.written_earlier("plan", today)
+    assert document["gates"]["document"]["schema"] == "kintsugi.promotion-bar/1"
+    assert not [e for e in document["steps"]["timing"] if e["sample"] == KNOWN_FAILING]
+    cases = [e for e in document["steps"]["timing"] if e["sample"] == EARLIER_SAMPLE]
+    assert cases and [e["id"] for e in cases] == known
+    assert len(cases) % 2 == 0  # each case on both sides
     receipt = _resign(out, document)
     assert receipt != issued["plan_sha256"]
     # It is what its inputs produce, read under today's names; its sha256 is of its bytes.
+    # The plan a caller gets is the one derived now, with the criteria as they were registered.
     check = evaluation._verified(out)[1]
+    expected = _derived_now(today, document)
     planned, digest = evaluation.check_plan(out, check, receipt)
-    assert digest == receipt and planned == today
+    assert digest == receipt and planned == expected
     assert {entry["sample"] for entry in planned["steps"]["timing"]} >= {FRESH, KNOWN_FAILING}
     # Results recorded under it: the known failing sizes are summarized apart, by their name.
     recorded = evaluation.record(out, _write(out, _rows(out, receipt)), plan_sha256=receipt)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
-    bar = recorded["bar"]
-    assert bar["passes"] is True and bar["fresh"]["measured"] == bar["fresh"]["cases"]
-    assert bar["known_failing_sizes"]["cases"] == len(cases) // 2
-    assert bar["known_failing_sizes"]["measured"] == len(cases) // 2
-    assert EARLIER_COUNTS not in bar
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
+    speedup = recorded["speedup"]
+    assert speedup["passes"] is True
+    assert speedup["fresh"]["measured"] == speedup["fresh"]["cases"]
+    assert speedup["known_failing_sizes"]["cases"] == len(cases) // 2
+    assert speedup["known_failing_sizes"]["measured"] == len(cases) // 2
+    assert EARLIER_COUNTS not in speedup
     summary = out / "evaluation/results.json"
     assert fakes.load(summary) == recorded
-    # A summary written then holds them under the earlier key: it is still the summary of
-    # this plan and these ingests.
-    stored = copy.deepcopy(recorded)
-    stored["bar"][EARLIER_COUNTS] = stored["bar"].pop("known_failing_sizes")
+    # The result set as a record of that time stored it (its directory, its names): what it
+    # produces is what was recorded, under the sha256 of the file as it is now.
+    _, stored_sha256 = _as_recorded_earlier(out)
+    produced = copy.deepcopy(recorded)
+    produced["result_set_sha256"] = produced["result_sets"][0]["sha256"] = stored_sha256
+    assert evaluation.review(out, plan_sha256=receipt) == produced
+    # A summary written then (by hand: ``_earlier_summary``) holds the known failing sizes
+    # under the earlier key: it is still the summary of this plan and these result sets.
+    stored = _earlier_summary(produced)
+    assert stored["bar"][EARLIER_COUNTS] == speedup["known_failing_sizes"]
+    assert "known_failing_sizes" not in stored["bar"] and "speedup" not in stored
     summary.write_text(json.dumps(stored, indent=1) + "\n")
-    gates = promotion.check(out, receipt)["gates"]
-    assert gates["plan"]["status"] == "pass", gates["plan"]
-    assert gates["results"]["status"] == "pass", gates["results"]
-    assert gates["bar"]["status"] == "pass", gates["bar"]
-    assert evaluation.review(out, plan_sha256=receipt)["bar"] == bar
+    checks = acceptance.check(out, receipt)["checks"]
+    assert checks["plan"]["status"] == "pass", checks["plan"]
+    assert checks["results"]["status"] == "pass", checks["results"]
+    assert checks["acceptance_criteria"]["status"] == "pass", checks["acceptance_criteria"]
+    assert evaluation.review(out, plan_sha256=receipt)["speedup"] == speedup
     # One with another count under that key is not.
     stored["bar"][EARLIER_COUNTS]["cases"] += 1
     summary.write_text(json.dumps(stored, indent=1) + "\n")
-    assert promotion.check(out, receipt)["gates"]["results"] == {
+    assert acceptance.check(out, receipt)["checks"]["results"] == {
         "status": "fail",
-        "detail": "results.json is not what the plan and the stored ingests produce",
+        "detail": "results.json is not what the plan and the stored result sets produce",
     }
     # A case of the known failing sizes relabelled fresh in the plan, receipt to match, is
-    # not the plan the stored set produces.
+    # not the plan the stored set produces. (A plan of an earlier schema is held to what it
+    # makes a run do: the refusal names its timing entries.)
     cases[0]["sample"] = FRESH
     promoted = _resign(out, document)
-    with pytest.raises(evaluation.EvaluationError, match=r"\(differs in steps\)"):
+    with pytest.raises(evaluation.EvaluationError, match=r"\(differs in timing\)"):
         evaluation.check_plan(out, check, promoted)
     # The plan as it was issued holds again.
     cases[0]["sample"] = EARLIER_SAMPLE
     assert _resign(out, document) == receipt
-    assert evaluation.check_plan(out, check, receipt) == (today, receipt)
+    assert evaluation.check_plan(out, check, receipt) == (expected, receipt)
 
 
 # --- the earlier form of a document (``names.earlier``) ---------------------------------------

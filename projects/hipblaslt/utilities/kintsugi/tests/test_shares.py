@@ -994,7 +994,10 @@ def test_a_dataset_is_not_shown_kept_from_a_job_a_share_of_which_ran_unguarded(
     denying = {"KINTSUGI_LOGIC_ROOT": str(held)}
     alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
     run.built(_build(alone), environment=denying)
-    assert evaluation.register_dataset(suite, alone, cases.record(alone))["isolation"] == "proven"
+    assert (
+        evaluation.register_dataset(suite, alone, cases.record(alone))["withheld_from_build"]
+        == "proven"
+    )
     run.built(_share(job, 2, 2), environment=denying)
     run.built(_call(job=job, share=[1, 2], deny=[str(held)]))
     assert cases.outcome(_attempt(job, 1, 2))["session"] is None
@@ -1003,7 +1006,7 @@ def test_a_dataset_is_not_shown_kept_from_a_job_a_share_of_which_ran_unguarded(
         assert not job.exists()
         return
     found = evaluation.register_dataset(suite, job, cases.record(job))
-    assert found["isolation"] == "unproven", found
+    assert found["withheld_from_build"] == "unproven", found
 
 
 def _record(attempt, document, entry):

@@ -5,18 +5,20 @@
 calls take turns with.
 
 ``locked`` is one lock per job directory, honoured by every process and thread: a plan is
-published, and an ingest stored and summarized, under it, and a reader holds it while it
-compares the summary with the ingests, so no call reports or reads another call's unfinished
-state. ``publish`` retains the receipt of a plan (``kintsugi.eval-receipt/1``: the freeze digest
-and the sha256 of ``plan.json``) before the plan itself, once: a plan that is missing or is not
-the one its receipt names is never replaced. ``append`` stores an ingest
-(``kintsugi.eval-ingest/2``) under the next number with the sha256 of the ingest before it, so
-the sha256 of the latest ingest stands for the whole history. ``ingests`` reads the history
-back and refuses a file that repeats a JSON field, is out of sequence or does not follow the
-one before it.
+published, and a result set stored and summarized, under it, and a reader holds it while it
+compares the summary with the result sets, so no call reports or reads another call's
+unfinished state. ``publish`` retains the receipt of a plan (``kintsugi.eval-receipt/1``: the
+freeze digest and the sha256 of ``plan.json``) before the plan itself, once: a plan that is
+missing or is not the one its receipt names is never replaced. ``append`` stores a result set
+(``kintsugi.eval-result-set/1``: the rows of one ``record`` call) under the next number with
+the sha256 of the result set before it, so the sha256 of the latest one stands for the whole
+history. ``result_sets`` reads the history back and refuses a file that repeats a JSON field,
+is out of sequence or does not follow the one before it. A job that stored result sets under
+their earlier name keeps its directory, and its files read through ``names``.
 
-The owner of the directory can rewrite any of these files: the receipt and the ingest digests
-show a change only to a caller that kept them, as the freeze digest does for the freeze.
+The owner of the directory can rewrite any of these files: the receipt and the result-set
+digests show a change only to a caller that kept them, as the freeze digest does for the
+freeze.
 """
 
 from __future__ import annotations
@@ -26,14 +28,15 @@ import threading
 from pathlib import Path
 
 from ...schema import atomic_write, decode, encode, sha256
+from . import names
 
 DIRECTORY = Path("evaluation")
-INGESTS = DIRECTORY / "ingests"
+RESULT_SETS = DIRECTORY / "result-sets"
 PLAN = "plan.json"
 RECEIPT = "receipt.json"
 LOCK = ".lock"
 RECEIPT_SCHEMA = "kintsugi.eval-receipt/1"
-INGEST_SCHEMA = "kintsugi.eval-ingest/2"
+RESULT_SET_SCHEMA = "kintsugi.eval-result-set/1"
 MALFORMED = {"file": str, "row": int, "id": (str, type(None)), "problem": str}
 
 _held = threading.local()
@@ -110,13 +113,20 @@ def publish(root, freeze_digest, data):
     return digest
 
 
+def result_set_directory(root):
+    """Where the job in ``root`` keeps its result sets: ``RESULT_SETS``, or the directory of
+    their earlier name in a job that already holds one (``names.stored``)."""
+    return names.stored(root, RESULT_SETS)
+
+
 def append(root, document, earlier):
-    """Store ``document`` as the ingest after ``earlier`` (what ``ingests`` returned) and return
-    ``(number, sha256)`` of the stored file. FileExistsError if that number is taken."""
+    """Store ``document`` as the result set after ``earlier`` (what ``result_sets`` returned)
+    and return ``(number, sha256)`` of the stored file. FileExistsError if that number is
+    taken."""
     number = len(earlier) + 1
     previous = earlier[-1]["sha256"] if earlier else None
-    data = encode(dict(document, schema=INGEST_SCHEMA, ingest=number, previous=previous))
-    directory = Path(root) / INGESTS
+    data = encode(dict(document, schema=RESULT_SET_SCHEMA, result_set=number, previous=previous))
+    directory = result_set_directory(root)
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / f"{number:04d}.json"
     atomic_write(target, data, overwrite=False)
@@ -125,13 +135,13 @@ def append(root, document, earlier):
 
 
 def _well_formed(document, number):
-    """Whether ``document`` has the shape ``append`` gives ingest ``number``."""
-    if not isinstance(document, dict) or document.get("schema") != INGEST_SCHEMA:
+    """Whether ``document`` has the shape ``append`` gives result set ``number``."""
+    if not isinstance(document, dict) or document.get("schema") != RESULT_SET_SCHEMA:
         return False
     listed, count = document.get("malformed_rows"), document.get("malformed")
     return (
-        type(document.get("ingest")) is int
-        and document["ingest"] == number
+        type(document.get("result_set")) is int
+        and document["result_set"] == number
         and all(isinstance(document.get(name), list) for name in ("rows", "files"))
         and isinstance(listed, list)
         and type(count) is int
@@ -146,7 +156,7 @@ def _well_formed(document, number):
 
 
 def ordered(names):
-    """Ingest file names by number, so that 10000 follows 9999; a name that is not a number
+    """Result-set file names by number, so that 10000 follows 9999; a name that is not a number
     comes first, where the sequence check refuses it."""
 
     def number(name):
@@ -156,14 +166,16 @@ def ordered(names):
     return sorted(names, key=lambda name: (number(name), name))
 
 
-def ingests(root):
-    """Every stored ingest in order, each with its file ``name`` and ``sha256``.
+def result_sets(root):
+    """Every stored result set in order, each with its file ``name``, its ``sha256`` (of the
+    stored bytes) and ``earlier``: whether it states the schema id of an earlier name, and
+    was read under today's names (``names``). One of today's schema is read as it stands.
 
-    ValueError, whose text starts with the file name, for an ingest that cannot be read,
+    ValueError, whose text starts with the file name, for a result set that cannot be read,
     repeats a JSON field, is out of sequence or does not name the sha256 of the one before it.
     """
     found, previous = [], None
-    paths = {path.name: path for path in (Path(root) / INGESTS).glob("*.json")}
+    paths = {path.name: path for path in result_set_directory(root).glob("*.json")}
     for number, path in enumerate((paths[name] for name in ordered(paths)), 1):
         try:
             data = path.read_bytes()
@@ -171,14 +183,17 @@ def ingests(root):
         except (OSError, ValueError, RecursionError) as error:
             detail = f"{type(error).__name__}: {error}"[:200]
             raise ValueError(f"{path.name} is unreadable: {detail}") from None
+        earlier = names.written_earlier("result_set", document)
+        if earlier:
+            document = names.current("result_set", document)
         if path.name != f"{number:04d}.json" or not _well_formed(document, number):
             raise ValueError(f"{path.name} is unreadable or out of sequence")
         if document.get("previous") != previous:
             before = found[-1]["name"] if found else "the start of the history"
             raise ValueError(
-                f"{path.name} does not follow {before}: an ingest was changed or removed after "
+                f"{path.name} does not follow {before}: a result set was changed or removed after "
                 "it was recorded"
             )
         previous = sha256(data)
-        found.append(dict(document, name=path.name, sha256=previous))
+        found.append(dict(document, name=path.name, sha256=previous, earlier=earlier))
     return found
