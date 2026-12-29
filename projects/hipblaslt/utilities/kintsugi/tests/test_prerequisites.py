@@ -57,7 +57,7 @@ def pytest_configure(config):
         json.dump(found, out)
 """
 # A plugin whose configuration sets a variable, to show that the report above sees one.
-SETS = "import os\ndef pytest_configure(config):\n    os.environ['KINTSUGI_TEST_PROBE'] = '1'\n"
+SETS = "import os\ndef pytest_configure(config):\n    os.environ['CONFIGURATION_PROBE'] = '1'\n"
 
 
 def collected(module, name, fixtures=()):
@@ -233,7 +233,7 @@ def test_the_first_configuration_changes_no_environment(plugins):
         PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
         ENVIRONMENT_FILE=str(out),
         CONFTEST_FILE=str(TESTS / "conftest.py"),
-        KINTSUGI_TEST_PROBE="0",
+        CONFIGURATION_PROBE="0",
     )
 
     def configured(*plugin):
@@ -249,7 +249,7 @@ def test_the_first_configuration_changes_no_environment(plugins):
     assert found["conftest"] and set(prerequisites.MARKERS) <= set(found["markers"]), found
     assert found["changed"] == []
     # the same report sees a variable that a configuration hook sets
-    assert configured("-p", "sets_a_variable")["changed"] == ["KINTSUGI_TEST_PROBE"]
+    assert configured("-p", "sets_a_variable")["changed"] == ["CONFIGURATION_PROBE"]
 
 
 def test_skips_in_a_test_and_at_the_top_of_a_module_give_their_markers(marks):
