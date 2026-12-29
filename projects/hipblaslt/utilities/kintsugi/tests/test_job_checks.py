@@ -574,6 +574,7 @@ def test_a_budget_whose_slots_are_lost_fails_the_checks_closed(tmp_path, monkeyp
     files = [tmp_path / f"{index}.yaml" for index in range(3)]
     calls = [(index,) for index in range(3)]
     lost = budget_module.Budget(2)
+    assert lost.cpus == 2
     lost._lose(2)  # both slots stay held for calls whose end could not be confirmed
     with _no_pool(monkeypatch):
         # No check is made, here or in a process: the first one is refused with the reason.
