@@ -490,7 +490,10 @@ def test_a_frozen_library_outside_the_covered_set_is_in_the_catalog(tmp_path, mo
     rows = libraries["NN"]["conditions"]
     assert rows and not [row for row in rows if row["status"] == "planned"]
     beta = next(row for row in rows if row["condition"] == "beta")
-    assert "outside the coverage gate's covered set (outcome unchecked" in beta["reason"]
+    assert (
+        "outside the coverage gate's covered set (outcome written_not_loaded, loader check"
+        in beta["reason"]
+    )
     assert not [e for e in document["steps"]["timing"] if e["layout"] == "NN"]
 
 

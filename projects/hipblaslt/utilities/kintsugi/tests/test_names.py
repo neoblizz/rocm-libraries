@@ -240,6 +240,13 @@ def test_every_rule_is_of_a_known_kind_and_well_formed():
 
 
 # --- records of schema 3 and before: the verdict, the outcomes and the checks ----------------
+# What a whole record becomes is compared under the rules of this subject alone (``_mine``):
+# the other subjects rename other keys of the same records. What today's code makes of an
+# earlier record is asked of ``names.current``, with every rule.
+
+
+def _mine(kind, document):
+    return names.translate(document, names.VERDICTS[kind])
 
 
 def _earlier_job(passes):
@@ -296,7 +303,7 @@ def _earlier_job(passes):
 def test_an_earlier_job_record_reads_with_todays_names(passes):
     earlier = _earlier_job(passes)
     kept = copy.deepcopy(earlier)
-    job = names.current("job", earlier)
+    job = _mine("job", earlier)
     assert earlier == kept
     assert job["outcome"] == "built"
     assert job["verdict"]["status"] == ("checks_passed" if passes else "checks_failed")
@@ -322,7 +329,14 @@ def test_an_earlier_job_record_reads_with_todays_names(passes):
     assert {k: v for k, v in job.items() if k not in renamed} == {
         k: v for k, v in earlier.items() if k not in renamed
     }
-    assert names.current("job", job) == job
+    assert _mine("job", job) == job
+    # With every rule, the names of this subject are the same.
+    full = names.current("job", earlier)
+    assert (full["outcome"], full["verdict"]) == (job["outcome"], job["verdict"])
+    assert [row["outcome"] for row in full["libraries"] + full["mx_libraries"]] == ["built"] * 2
+    assert [row["selection_check_passed"] for row in full["libraries"]] == [passes]
+    assert [row["loader_check"] for row in full["mx_libraries"]] == ["accepted"]
+    assert full["per_type"]["a"]["built"] == 1 and full["per_type"]["a"]["mx_built"] == 1
 
 
 EARLIER_OUTCOMES = {
@@ -349,7 +363,7 @@ def test_every_earlier_outcome_of_a_library_reads_as_todays_wherever_a_job_holds
         "forms": {"uncovered": [dict(missed, type="a+UseScaleAB=Scalar")]},
         "mx": {"uncovered": [dict(missed, case="a NN scaled")]},
     }
-    found = names.current("job", job)
+    found = _mine("job", job)
     gate = found["coverage"]
     holders = (
         found["libraries"][0],
@@ -360,8 +374,9 @@ def test_every_earlier_outcome_of_a_library_reads_as_todays_wherever_a_job_holds
     )
     assert [holder["outcome"] for holder in holders] == [today] * 5
     assert gate["reasons"] == [f"uncovered: a NN: {earlier}"]  # a reason is text: as recorded
-    assert names.current("library", {"outcome": earlier}) == {"outcome": today}
-    assert names.current("job", found) == found
+    assert _mine("library", {"outcome": earlier}) == {"outcome": today}
+    assert _mine("job", found) == found
+    assert names.current("job", job)["coverage"]["mx"]["uncovered"][0]["outcome"] == today
 
 
 def test_todays_verdict_of_an_earlier_job_record_is_the_one_it_was_given():
@@ -378,7 +393,16 @@ def test_todays_verdict_of_an_earlier_job_record_is_the_one_it_was_given():
     # Unread, the earlier record passes none of today's checks of a row: nothing in it has
     # the name a check looks for.
     unread = driver.verdict(_earlier_job(True))
-    assert unread["status"] == "checks_failed" and len(unread["reasons"]) == 1 + 2 * 3
+    assert unread["status"] == "checks_failed"
+    assert {
+        "job outcome: accepted",
+        "library a NN: accepted",
+        "selection check a NN: not passed",
+        "loader check a NN: not run",
+        "library a NN scaled: accepted",
+        "selection check a NN scaled: not passed",
+        "loader check a NN scaled: not run",
+    } <= set(unread["reasons"])
 
 
 def test_the_coverage_gate_takes_the_libraries_of_an_earlier_job_record():
@@ -405,7 +429,7 @@ def test_an_earlier_library_record_reads_with_todays_names():
         "sizes": {"validation": 512, "splits": {"validation": [[1, 2, 3, 1]]}},
     }
     kept = copy.deepcopy(earlier)
-    record = names.current("library", earlier)
+    record = _mine("library", earlier)
     assert earlier == kept
     assert record == {
         "type": "a",
@@ -426,11 +450,15 @@ def test_an_earlier_library_record_reads_with_todays_names():
         # the sample of sizes called validation is not the loader's check: it keeps its name
         "sizes": {"validation": 512, "splits": {"validation": [[1, 2, 3, 1]]}},
     }
-    assert names.current("library", record) == record
+    assert _mine("library", record) == record
+    full = names.current("library", earlier)
+    assert full["outcome"] == "built" and full["loader_check"] == record["loader_check"]
+    assert full["selection_check"]["stop"] == full["rounds"][1]["stop"] == "round check passed"
+    assert "certificate" not in full and "validation" not in full
     # Another stop of the rounds is text of its own and stays.
     other = "stalled: hole-targeted search found no new kernel"
     stalled = dict(earlier, rounds=[{"stop": other}], certificate={"stop": other})
-    found = names.current("library", stalled)
+    found = _mine("library", stalled)
     assert found["rounds"] == [{"stop": other}] and found["selection_check"] == {"stop": other}
 
 
@@ -507,7 +535,7 @@ def test_an_earlier_result_of_a_build_from_the_logic_tree_reads_with_todays_name
     }
     today = {"backend": "origami-analytical", "outcome": "failed", "loader_check": "no_selection"}
     again = {"backend": "roofline", "outcome": "built", "loader_check": "accepted"}
-    found = names.current("build", one)
+    found = _mine("build", one)
     assert found == {
         "kind": "analytical",
         "outcome": "written_not_loaded",
@@ -523,7 +551,7 @@ def test_an_earlier_result_of_a_build_from_the_logic_tree_reads_with_todays_name
         "data_types": [dict(row), dict(row, type="bf16", outcome="failed", validation="refused")],
         "libraries": [dict(one, outcome="accepted", attempts=[dict(attempt), dict(retry)])],
     }
-    found = names.current("build", many)
+    found = _mine("build", many)
     assert found["outcome"] == "partial"
     assert found["data_types"] == [
         {"type": "f16", "outcome": "built", "loader_check": "accepted", "attempts": [today]},
@@ -533,9 +561,9 @@ def test_an_earlier_result_of_a_build_from_the_logic_tree_reads_with_todays_name
     assert library["outcome"] == "built" and library["loader_check"]["status"] == "unchecked"
     assert library["attempts"] == [today, again]
     assert library["sizes"] == [{"m": 64, "validation": {"failures": 0}}]
-    assert names.current("build", found) == found
+    assert _mine("build", found) == found
     failed = {"kind": "library-set", "outcome": "failed", "validation": {"reason": "failed"}}
-    assert names.current("build", failed) == {
+    assert _mine("build", failed) == {
         "kind": "library-set",
         "outcome": "failed",
         "loader_check": {"reason": "failed"},
