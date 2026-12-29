@@ -357,7 +357,7 @@ def test_a_schema_1_job_is_translated_and_still_checked(tmp_path):
 
 
 @needs_generator
-def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch):
+def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
     """Every worker succeeds, but a known gap keeps the job from being accepted."""
     rows = [row(F16, "served"), row(BF16, "gap", "Origami does not model it")]
     monkeypatch.setattr(coverage, "_MATRIX", {"gfxX": rows})
@@ -420,6 +420,32 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch):
     assert result["coverage"]["reasons"] == [
         f"gap: {BF16} {layout}: Origami does not model it" for layout in coverage.LAYOUTS
     ]
+    # Asked for the forms too, the command probes without a job and -v lists, after the
+    # verdict of each type and layout, the verdict of each form.
+    form = {
+        "type": F16,
+        "variant": "OutputAmaxD",
+        "class": "amax",
+        "label": f"{F16}+OutputAmaxD",
+        "status": "scoped",
+        "layouts": {"NN": "refused", "TN": "scoped"},
+        "reasons": {"NN": "TensileLite refuses it", "TN": "legal on gfxX"},
+    }
+    capsys.readouterr()
+    with monkeypatch.context() as patch:
+        patch.setattr(coverage, "_VARIANTS", {"gfxX": [form]})
+        patch.setattr(coverage, "_VARIANT_OWNERS", {})
+        probe_out = tmp_path / "probe.json"
+        code = coverage.main(["--arch", "gfxX", "--variants", "-v", "--output", str(probe_out)])
+    probe = json.loads(probe_out.read_text())
+    assert probe["kind"] == "probe" and probe["variants"]["rows"] == [form]
+    assert code == (0 if probe["passes"] else 1)
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith(f"gfxX probe (no job gated): {probe['candidates']} candidates, ")
+    at = lines.index(f"  form {'refused':11} {F16}+OutputAmaxD NN: TensileLite refuses it")
+    assert lines[at + 1] == f"  form {'scoped':11} {F16}+OutputAmaxD TN: legal on gfxX"
+    last = coverage.LAYOUTS[-1]
+    assert lines[at - 1] == f"  {'gap':12} {BF16} {last}: Origami does not model it"
 
 
 # --- MCP -----------------------------------------------------------------------------------
@@ -805,6 +831,44 @@ def test_a_toolchain_that_cannot_answer_stops_the_enumeration_with_its_reason(mo
             "error: unknown token in expression",
         ):
             coverage.preflight("gfx1201")
+    # Asked about a bare mnemonic, an assembler that cannot be run or that gives no diagnostic
+    # is a failure of the tool, not an answer about the instruction.
+    from kintsugi.advisor.zeroshot import oracle, synth
+
+    shape, ptype = [16, 16, 16, 1], oracle.problem_type(BF16, "NN", False)
+    plain = oracle.Oracle("gfx942", ptype)
+
+    def asked(answer):
+        def run(command, *arguments, **options):
+            if "assembler" not in command:  # not the question about the mnemonic
+                return real(command, *arguments, **options)
+            if isinstance(answer, Exception):
+                raise answer
+            return subprocess.CompletedProcess(command, 1, "", answer)
+
+        return run
+
+    with monkeypatch.context() as patch:
+        patch.setattr(subprocess, "run", asked(OSError("no such assembler")))
+        with pytest.raises(
+            oracle.ToolError, match="the assembler could not run: no such assembler"
+        ):
+            plain.instruction(shape)
+        patch.setattr(subprocess, "run", asked("warning: nothing to say\n"))
+        with pytest.raises(
+            oracle.ToolError, match="the assembler gave no diagnostic for a bare v_"
+        ):
+            plain.instruction(shape)
+
+    # So is an assembler that cannot be run on a kernel TensileLite wrote.
+    def cannot_run(*_arguments):
+        raise OSError("no such assembler")
+
+    broken = oracle.Oracle("gfx942", ptype, toolchain=(cannot_run, oracle.toolchain("gfx942")[1]))
+    certificate = broken.derive(synth.mi_probe(shape))
+    assert certificate.legal
+    with pytest.raises(oracle.ToolError, match="the assembler could not run: no such assembler"):
+        broken.assembles(certificate)
 
 
 # --- real matrices ---------------------------------------------------------------------------

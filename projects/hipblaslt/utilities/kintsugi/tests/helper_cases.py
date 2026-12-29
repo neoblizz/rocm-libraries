@@ -111,7 +111,7 @@ def staying(marker):
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         with open(marker, "w") as handle:
             handle.write(str(os.getpid()))
-        time.sleep(600)
+        time.sleep(60)  # far longer than the pool waits; bounded, should it never be killed
 
     return stay
 
