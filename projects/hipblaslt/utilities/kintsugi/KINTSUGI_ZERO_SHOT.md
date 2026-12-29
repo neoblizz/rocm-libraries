@@ -130,7 +130,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `select.py` | `saturate`, `refine`, `minimum_cover`, `online_bound`/`certificate`, `stats`, `meets`, `certificate_verdict` |
 | `mx.py` | MX block scaling and 4-/6-bit inputs: the catalog of cases, one verdict per stage, the kernel rules, the plan a library is built from, the MX artifact gate and a CLI (§3.1) |
 | `driver.py` | Served types, the process pool, guard per worker, audit-gated withdrawal, the coverage gate, the job record |
-| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns |
+| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns, and the lending of spare slots to running libraries |
 | `guard.py` | `LibraryFree` PEP 578 audit hook; `audit_trace` for an external strace log |
 | `always_on.py` | Always-on settings: parsing, in-process pins, attachment after selection, and the survey of shipped epilogue patterns (§6.1) |
 | `provenance.py` | What built a job: commit, source, scorer and toolchain hashes, the fixed targets and the search settings |
@@ -766,12 +766,44 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
   derivations (`tests/test_derivation_independence.py`, real generator; skipped without it).
 - `printExit` (`SystemExit`) inside codegen is caught: it once killed an fp64 worker with exit 255.
 
-**Helper processes (optional).** `build_all(helpers=N)` and the driver's `--helpers N` give each library
-N helper processes (`helpers.HelperPool`) that derive candidates and score beside the library's own
-process, so a library runs on N + 1 processes. The default, 0, does everything in the library's process.
+**Helper processes.** A library's worker can run helper processes (`helpers.HelperPool`) that derive
+candidates and score beside it. `build_all`'s default, 0, does everything in the library's process. The
+driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 
-- The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
-  (`Oracle.use_helpers`). Those probes and always-on attachment (§6.1) use oracles of their own and stay
+- A library starts on one slot of the CPU budget with a pool that has no helper. Once the whole batch
+  is submitted, the budget lends the running libraries the slots that no library waits for, the one
+  that holds the fewest first, eleven each at most (`driver.SPARE_MOST`: twelve processes share a
+  generation's 48 candidates four each, and its scoring in four blocks each). Queued work always comes
+  first, so a build never runs more library workers and helpers than it holds slots.
+- The worker reads what it is lent from an integer it shares with the budget (`budget.lent`). The pool
+  grows to it before a derivation batch is shared and before a scoring request is cut into blocks
+  (`HelperPool.grow`), and a helper that starts late is given the latest installation of each function.
+  It never shrinks: a lent slot comes back when its library ends, with the library's own, once its
+  worker process has exited and nothing is left of what it started. A request that arrives while slots
+  are lent therefore waits for a library to end.
+- First measurement (one matrix-instruction type, four libraries on 48 CPUs, eleven helpers each): a
+  library took 71 to 95 s instead of 268 to 295 s, and the synthesis stage 70 % more CPU time. About
+  25 s of such a library (its sizes, writing and checks) run in its own process only.
+- A library that was lent no helper has the record and the audit of a library without helpers; one that
+  was lists the helpers it set out to start. A helper that cannot start fails its library, and its audit
+  says that one is missing.
+- `build_all(helpers=N)` and the driver's `--helpers N` give each library exactly N instead, started
+  when its oracle is settled (below). The library asks for N + 1 slots from its start and holds them as
+  far as the budget has them: a count the
+  budget cannot hold still starts, and such a library runs alone, on more processes than slots.
+- A library's record does not say which process computed what. When a candidate, a block or a trial
+  raises, in a helper or in the library's process, the library's process puts its counters back and
+  computes the whole request again alone, in order. The error, the derivations and scorer calls its
+  stage counts and the cached certificates are then those of a library without helpers, and so is the
+  partial record of a library that fails there. Only a failure the helper alone has names the helper:
+  it died (nothing is computed again for it), it could not be set up, or its function raised where the
+  library's own does not. An exit of the generator (`SystemExit`) that escapes a derivation fails its
+  library like any error: `synthesize` raises a `RuntimeError` that names it, with the partial record.
+
+- The pool is handed to the oracle once per library, when the epilogue probe and `choose_mode` have
+  settled it (`Oracle.use_helpers`). An exact count starts its helpers then, when the derivation is
+  installed; a pool on lent slots starts a helper when a batch is shared or a request is cut and a
+  slot has been lent. Those probes and always-on attachment (§6.1) use oracles of their own and stay
   in process. So does coverage, which needs the derived `Solution` to assemble it: a helper returns none,
   and `Oracle.assembles` refuses a certificate without one.
 - A helper is set up from the library's toolchain and ISA data, so it does not probe the assembler again.
@@ -789,8 +821,10 @@ process, so a library runs on N + 1 processes. The default, 0, does everything i
   helper are in flight. `_score` changes nothing of its synthesis: each block returns its Origami
   refusal counts, launch-outcome counts and scorer calls, and the library's process adds them in block
   order once every block has answered, and records the sizes seen itself. So `refusals_top`,
-  `host_launch`, the observed sizes and `origami_calls` do not depend on N, and a failed request
-  leaves no count behind. Smaller requests stay in process: measured on MI and MAC kernels, helpers
+  `host_launch`, the observed sizes and `origami_calls` do not depend on N. A request that fails is
+  scored again in one piece by the library's process, so it fails with the error and the scorer calls
+  it has without helpers; one that does not fail there (a helper's own failure) leaves no count
+  behind. Smaller requests stay in process: measured on MI and MAC kernels, helpers
   were faster from 3,000 pairs up and slower below 1,000, and one helper was slower for 1,000 kernels
   at 4 sizes, where every helper receives every kernel's state. A helper loads the scorer module itself; one that
   loaded another module than the library's fails the first block it is given. A block that rebinds
@@ -808,13 +842,30 @@ process, so a library runs on N + 1 processes. The default, 0, does everything i
   freeze (§3.11).
 - A helper whose function raises fails its library, as the same error in the library's own process does,
   and the other libraries stand. The error is recorded apart from the guard's evidence, as
-  `helpers_failed`.
+  `helpers_failed`. A helper that leaves no clean audit (it died, or was killed because it had not
+  ended 60 s after its pool closed on an error) is another matter: it withdraws every library of the
+  job, as above.
 - `attest` binds helpers to the external trace: each one a published library's record lists must be
   created by that library's worker, be seen writing its audit and exit within the trace.
 - Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
-  job's). Once it is set, a library not yet started is skipped, a running one stops at its next progress
-  message or derivation batch, stops its helpers and waits for them, and `build_all` raises. A worker
-  closes its pool however it ends, and a helper whose library process disappears exits by itself.
+  job's). Once it is set, a library not yet
+  started is skipped, a running one stops at its next progress message or derivation batch, stops its
+  helpers and waits for them, and `build_all` raises. Reading the flag sets an event, and the build's
+  own loop over its libraries, while it waits for one, looks at that event at least twice a second
+  as well; then it leaves its
+  pool, which cancels the libraries it has not started and waits for the running ones. So the two
+  polls add about a second to the flag; on top come the submission of the batch if it is still
+  going on, the handling of the outcomes that are already there, the shutdown of the running
+  libraries' executors once they have reacted, and the waits for their process groups. The command
+  line takes an interrupt (Ctrl-C) the same way while it builds: as a flag that cancels the build,
+  raised as `KeyboardInterrupt` once the build has ended, so that it cannot land in the middle of a
+  lock or of the build's clean-up; a second interrupt puts the usual handling back, and a third
+  ends the command at once. A worker
+  closes its pool however it ends. The
+  helpers of a worker that died end within half a second of it unless they are stopped or held in
+  native code, and a tool it had started ends when it is done: nothing bounds it any more, since the
+  900 s limit of a build check was its worker's. The library's slots stay charged until all of
+  them are gone (§3.11). Cancellation does not end them.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
@@ -2258,15 +2309,78 @@ as much as round 0.
 
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
-outnumber the slots and a worker that dies fails its own library only.
+outnumber the slots and a worker that dies fails its own library (the job then publishes none of
+its libraries: the dead worker's audit is missing). A slot is one live process of a library: its
+worker or a helper it runs (a helper of an exact count, or one on a lent slot). Discovery probes run
+beside the budget, as before. The tools a worker runs and waits for (the assembler, a build check)
+hold no slot of their own: the worker waits meanwhile, and the build checks take turns (below).
+
+A worker leads a process group of its own, which it reports as it starts; one that cannot (not
+allowed, no process groups on the platform) fails as it takes its library, before anything of it has
+run. A
+helper watches its worker: it ends within half a second of it, unless it is stopped or held in
+native code. When a worker has exited, its slots are free once that group is empty. If something is
+still in it after ten seconds (a tool the worker had started, a helper that could not end itself), the
+library's outcome is handed to the build and its slots stay charged to the budget, quarantined: no
+other library or helper is started on them, the build does not wait for them, and they are
+free when the group is seen empty. They are watched from before the outcome is handed over, so
+nothing the outcome sets off can hold them. The group is the worker's own number, which the build
+knows from its handle of the worker. Nothing in it is signalled, since the number may be another's
+by then. The group is empty when the kernel says that no such group exists. A query that succeeds
+or is refused confirms nothing: a process of the group that someone else stopped or hides, and a
+number that has gone to another group, keep the slots charged. After 1,000 s quarantined slots count
+as lost, whether or not what holds them still runs: they are not given out again in this process,
+and a request they leave no room for fails instead of waiting. A cancelled build withdraws the
+libraries it has not started, so it does not wait for such slots.
+
+The executor's close confirms that a worker has exited. If the close fails, or a worker was spawned
+and never given its library (the executor's own thread could not start), the build ends that worker
+through its own handle and waits for it, and the library fails, with its own error if it had one.
+Only if that fails too is the exit unconfirmed and are the slots lost at once. Every library has a
+thread of its own in the build's process from the moment it is submitted, which closes the
+library's executor, settles its slots and then hands its outcome to the build: a library's slots are
+free, or quarantined, before its outcome is handed over, and the end of one library waits neither
+for a thread nor for another library.
+
+A pool whose block ends cancels the libraries that have not started, one after the other, on the
+thread that leaves the block, as it always did: what a caller attached to such a library's future
+with `add_done_callback` runs on that thread, and must not block on what it holds or on another
+library of the pool. Cancellation is what it was: the thread that watches the caller's flag sets the
+workers' event and does nothing else. The build's own loop over its libraries waits for the next one
+for at most half a second at a time and leaves the pool's block once the event is set (the flag is
+read every half second too: about a second of polling, plus the handling of the outcomes that are
+already there); the
+libraries still in the line are cancelled then, by the build's thread, and the block waits for the
+running libraries, which see the event, not for quarantined slots. Something else that uses the pool
+and waits for its futures another way keeps its queued libraries queued until it leaves the block.
+
+The budget has a caller contract, stated in its module. Its callers are Kintsugi's own modules,
+which pass module-level functions, picklable arguments and plain integer and boolean counts, limits
+and flags, and get ordinary exceptions back. For them the budget's own statements do not let go of,
+call, compare, hash or convert what was submitted while the budget's lock is held, and the thread
+that starts requests keeps nothing of a call it has started. That is as far as it goes: the budget
+opens its files, detects the machine and starts its threads under its lock, where the session's own
+audit hook (the library-free guard's) runs and can refuse a denied named path; an error raised
+while a call is started keeps the call's arguments, through its traceback, until the call is
+settled; and nothing is promised about the moment an object is destroyed. Outside the contract is
+an object whose finalizer, conversion or comparison method, or an audit, profile or trace hook,
+that calls into the budget, waits for another call of the budget, or raises; so are an executor
+factory whose release something waits for and an executor whose futures run a blocking callback
+before the budget's own. A build can stop making progress if such an object is submitted; the
+module lists what a caller would have to supply for that.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
   server, `--workers` on the driver CLI, `KINTSUGI_CPU_BUDGET`) and by memory at 512 MB per worker
-  (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds).
+  (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds
+  and at up to 690 MB for a matrix-instruction library in a full build, so set the variable to 768 on an
+  allocation with little memory per CPU).
   Memory is the smallest of the machine's, the cgroup's limit (a container, a Slurm step) and Slurm's
   `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU`. The parent keeps 8 descriptors open per live worker, so
-  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`).
+  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`); the driver CLI therefore
+  raises its soft limit at start to what a library worker on every CPU needs, the hard limit at most
+  (`budget.raise_file_limit`, for an entry point to call before the budget is detected). `--workers`
+  and `workers` cap the slots a build holds for its libraries and their helpers; 0 is no cap.
 - **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
   others (recorded medians: 937 s against 468 s per library), each group in planned order. The job lists
   them in planned order. Builds running at once in one server share the slots: a free slot goes to the
@@ -2289,8 +2403,13 @@ outnumber the slots and a worker that dies fails its own library only.
   a third of the machine's, of which an allocation can be a small part. A build on a budget it was
   given (a server's) keeps the third: the CPUs of that budget are other builds' too. The job is the
   same for any count.
-- **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
-  changes a library: the same request gives the same records for any number of slots.
+- **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound).
+  `workers` is the libraries that run at once when each holds one slot; with an exact helper count
+  fewer do (four libraries on four slots with one helper each run two at a time), which the build's
+  first progress line says beside its slots. Neither changes a library: the same request gives the same
+  records for any number of slots, the partial record of a library that fails included. The budget
+  counts the slots it holds for libraries that have ended (`Budget.quarantined`); the job does not
+  record them.
 
 The runs in the table below used the earlier rule, `min(tasks, cpu_count // 3)`: 8 workers on the build
 workstation.
@@ -3084,13 +3203,12 @@ synchronously, which takes minutes on gfx1201.
   - M8, N3 and M1;
   - full type coverage;
   - a fresh challenge-set evaluation of all served types against a current baseline.
-- **A worker process that dies** (a native crash, an out-of-memory kill) breaks the whole library pool:
-  every library not finished by then fails with `BrokenProcessPool`, and which ones those are depends
-  on the worker count. No library of such a job is published: the audits are missing, so `build_all`
-  moves every logic file of the job to `withdrawn-audit/`, the file of a worker that died after
-  publishing included, and the verdict is `failed`. The failed rows still differ between worker
-  counts; `tests/test_parallel_results.py` keeps that as an expected failure. A library whose
-  synthesis raises fails alone, with the same records for any worker count.
+- **A worker process that dies** (a native crash, an out-of-memory kill) fails its own library: each
+  library has a worker and an executor of its own, so the others run to their end and the failed rows
+  are the same for any worker count (`tests/test_parallel_results.py`). No library of such a job is
+  published: the dead worker's audit is missing, so `build_all` moves every logic file of the job to
+  `withdrawn-audit/`, the file of a worker that died after publishing included, and the verdict is
+  `failed`. A library whose synthesis raises fails alone, with the same records for any worker count.
 
 ---
 
@@ -3108,8 +3226,8 @@ synchronously, which takes minutes on gfx1201.
   - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
   - `genes.py`: `classify`, `model_coverage`, `Space` (`probe`, `mutate`, `seeds`, `feature_seeds`,
     `record`), `audit_pins`, `BLIND_RULE`, CLI `main`;
-  - `helpers.py`: `HelperPool` (`install`, `map`, `close`), `fold`;
-  - `score_helpers.py`: `split`, `utility`, `Trials`, `SPLIT_PAIRS`;
+  - `helpers.py`: `HelperPool` (`install`, `grow`, `available`, `map`, `close`), `fold`;
+  - `score_helpers.py`: `split`, `blocks`, `Trials`, `SPLIT_PAIRS`;
   - `synth.py`: `DEFAULT_TARGETS`, `choose_mode`, `open_space`, `settle`, `make_sizes`, `map_elites`,
     `choose`, `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;
   - `always_on.py`: `parse`, `merge`, `from_cli`, `pin`, `check_pins`, `evidence`, `plan`, `attach`,
