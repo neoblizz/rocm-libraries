@@ -31,14 +31,15 @@ import pytest
 from kintsugi.advisor.jobs import Cancelled
 from kintsugi.advisor.zeroshot import driver, shards
 
+from . import budget_wiring_cases as wiring
 from . import parallel_harness as harness
 from . import shard_cases as cases
 
 # JSON, see ``worker`` and ``_inject``: {"notes": directory, "die_first": [library],
-# "hold": {library: "before" | "after"}, "release": file, "cheat_first": {library: how},
-# "host": {"stale": {directory: "always" | "flaky"}, "garble": [file, how], "unreadable": true,
-# "crash": file, "violate": file, "cached": true, "pause": [file, release],
-# "manifest": "real", "reads": {part: value}}}
+# "die_one": true, "hold": {library: "before" | "after"}, "release": file,
+# "cheat_first": {library: how}, "host": {"stale": {directory: "always" | "flaky"},
+# "garble": [file, how], "unreadable": true, "crash": file, "violate": file, "cached": true,
+# "pause": [file, release], "manifest": "real", "reads": {part: value}}}
 STEER = "SHARD_FAILURE_CASES"
 MODULE = "kintsugi.tests.shard_failure_cases"
 MANIFEST = shards.manifest  # the module's own: ``cases.install`` puts the stub's in its place
@@ -153,7 +154,8 @@ def worker(arch, label, layout, out_dir, deny, options):
     ``notes``: a directory that gets a note per library process started (``starts``), per
     library held (``held``) and per record returned (``ended``), and the marks of what
     happens once. ``die_first``: libraries whose first process (over all hosts) dies as the
-    stub's ``die`` failure does, before it publishes. ``hold``: libraries that wait, before
+    stub's ``die`` failure does, before it publishes; ``die_one``: the first library process
+    that is not held does. ``hold``: libraries that wait, before
     synthesis or after writing every file, until the test releases them (``_hold``).
     ``cheat_first``: ``{library: how}``, a record that must not be believed (``_cheated``),
     once.
@@ -169,18 +171,23 @@ def worker(arch, label, layout, out_dir, deny, options):
     }
     mark = f"{label}-{layout}.{os.getpid()}"
     _note(steer, f"start-{mark}", mine)
-    if name in steer.get("die_first", ()) and _first(steer, f"died-{label}-{layout}"):
-        stub = json.loads(os.environ.get(harness.STUB_ENV) or "{}")
-        stub["failures"] = dict(stub.get("failures") or {}, **{name: "die"})
-        os.environ[harness.STUB_ENV] = json.dumps(stub)  # of this process only
     how = steer.get("hold", {}).get(name)
     if how == "before":
         _hold(steer, mark, mine)
+    if (name in steer.get("die_first", ()) and _first(steer, f"died-{label}-{layout}")) or (
+        steer.get("die_one") and _first(steer, "died-one")
+    ):
+        _note(steer, f"dying-{mark}", mine)
+        stub = json.loads(os.environ.get(harness.STUB_ENV) or "{}")
+        stub["failures"] = dict(stub.get("failures") or {}, **{name: "die"})
+        os.environ[harness.STUB_ENV] = json.dumps(stub)  # of this process only
     if stage and (label, layout) in harness.WAITS:
         # The stub waits for another library's mark, which no private stage ever gets.
         awaited = harness.WAITS[label, layout]
         threading.Thread(target=_marked, args=(Path(stage), awaited), daemon=True).start()
-    record = harness.worker(arch, label, layout, out_dir, deny, options)
+    # With helpers, the stub that derives on the pool its worker gives it.
+    stub = wiring.worker if options.get("helpers") else harness.worker
+    record = stub(arch, label, layout, out_dir, deny, options)
     cheat = steer.get("cheat_first", {}).get(name)
     if cheat and stage and _first(steer, f"cheated-{label}-{layout}"):
         record = _cheated(record, cheat, label, layout, options)
@@ -208,6 +215,11 @@ def starts(directory):
 def held(directory, session=None):
     """The notes of the libraries held so far, of the host ``session`` if given."""
     return [note for note in _notes(directory, "held") if session in (None, note["session"])]
+
+
+def dying(directory):
+    """The notes of the library processes that were made to die."""
+    return _notes(directory, "dying")
 
 
 def ended(directory):
@@ -649,11 +661,11 @@ def _remember(patch, steer, root):
 
 def _build(patch, job, result, settings):
     """One job of the stub built in this process: ``settings`` holds ``workers``, ``labels``
-    (default ``LABELS``), ``types``, ``options``, ``deny`` (roots, given to the build as
-    paths), ``cancel`` (the build is cancelled once this file exists) and ``shards``
-    (settings of ``shards.Coordinator``; a build on one host without it). The result, or
-    what the build raised, goes to the file ``result``. With ``cli`` (arguments) the job is
-    built by the driver's command instead (``_command``)."""
+    (default ``LABELS``), ``helpers``, ``types``, ``options``, ``deny`` (roots, given to the
+    build as paths), ``cancel`` (the build is cancelled once this file exists) and
+    ``shards`` (settings of ``shards.Coordinator``; a build on one host without it). The
+    result, or what the build raised, goes to the file ``result``. With ``cli`` (arguments)
+    the job is built by the driver's command instead (``_command``)."""
     install(patch, settings.get("labels", LABELS))
     _inject(patch, steering().get("host", {}), steering(), job)
     if "cli" in settings:
@@ -668,6 +680,7 @@ def _build(patch, job, result, settings):
                 harness.ARCH,
                 job,
                 workers=settings["workers"],
+                helpers=settings.get("helpers", 0),
                 deny=deny,
                 types=settings.get("types"),
                 options=settings.get("options"),

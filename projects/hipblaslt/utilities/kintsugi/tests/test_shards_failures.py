@@ -19,8 +19,10 @@ import time
 import pytest
 from kintsugi.advisor.zeroshot import freeze
 
+from . import budget_wiring_cases as wiring
 from . import parallel_harness as harness
 from . import shard_failure_cases as failures
+from .test_budget_wiring import without_helpers
 
 NAMES = failures.NAMES  # 12 libraries; every "refused" one fails
 LEASE_S = 6.0  # of the builds in which a lease must run out
@@ -1235,4 +1237,58 @@ def test_a_sharded_build_takes_the_deny_roots_a_build_on_one_host_takes(tmp_path
     audit = json.loads((job / "audit" / "a_NN.json").read_text())
     assert str(denied) in audit["denied_roots"]
     _same(result, failures.comparable(single))
+    assert freeze.verify(job)["status"] == "verified"
+
+
+# --- helpers ---------------------------------------------------------------------------------
+
+
+def test_a_library_with_lent_helpers_that_dies_is_built_again_and_leaves_no_helper(
+    tmp_path, monkeypatch, run, notes
+):
+    """The plan says ``spare``: a host lends the slots it has no library for to its running
+    libraries, as helpers. One of those libraries dies after its helpers started: none of
+    them is left, the library is built again, and the job is the one built without helpers
+    but for the rows that say how many helpers each library had."""
+    labels = ["b"]  # four libraries
+    with pytest.MonkeyPatch.context() as patch:
+        failures.install(patch, labels)
+        single = failures.comparable(harness.build(tmp_path / "single" / "job", 4))
+    reference, none = without_helpers(single)
+    assert none == {}
+    release, meet = tmp_path / "release", tmp_path / "meet"
+    meet.mkdir()
+    # A library goes on once eight processes are alive: every slot of the worker host is
+    # taken, by its libraries and by the helpers it lent them.
+    monkeypatch.setenv(wiring.STUB, json.dumps({"meet": [str(meet), 8]}))
+    steer = {"notes": str(notes), "die_one": True}
+    # The coordinator's own host holds its two libraries: the other two are the worker's.
+    held = dict(steer, hold=dict.fromkeys(LAST, "before"), release=str(release))
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, cpus=8, steer=steer)
+    settings = {"labels": labels, "helpers": "spare", "shards": {"lease_s": 3600.0}}
+    build = run.coordinate(job, steer=held, **settings)
+    failures.until(lambda: failures.dying(notes), "a library of the worker host to die")
+    (died,) = failures.dying(notes)
+    assert died["session"] == worker.pid
+    task = died["attempt"].split(".")[0]
+    failures.until(
+        lambda: (job / "shards" / "offers" / f"{task}.2").exists(), "its task to be offered again"
+    )
+    release.touch()
+    result = _built(run.finish(build))
+    assert worker.wait(timeout=120) == 0
+    assert json.loads((job / "shards" / "plan.json").read_text())["helpers"] == "spare"
+    started = _started_once(job, notes, result)
+    assert failures.ran(notes) == {name: 1 + (name == died["library"]) for name in LAST}
+    assert _outcomes(_attempts(result)[died["library"]]) == ["dead", "published"]
+    # Nothing is left of any library or helper, the dead library's among them.
+    _ended(worker, build)
+    noted = [int(name) for name in os.listdir(meet)]
+    assert {note["pid"] for note in started} <= set(noted) and len(noted) >= 8
+    assert not [pid for pid in noted if failures.alive(pid)]
+    # The job is the one built without helpers, but for the rows about the helpers.
+    found, rows = without_helpers(failures.comparable(result))
+    assert found == reference
+    assert rows and all(failed is None for _, _, failed in rows.values())
     assert freeze.verify(job)["status"] == "verified"
