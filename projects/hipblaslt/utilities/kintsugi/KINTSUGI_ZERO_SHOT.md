@@ -587,12 +587,19 @@ argument names no type or case.
 - **Sizes without a kernel.** Each library row carries `no_kernel`: what its size domain leaves out
   (§3.4), with the rule and TensileLite's words. The gate result lists them per accepted library
   under `no_kernel`. It is information and fails nothing. That list holds only the libraries
-  whose certificate found the floor to hold. A row whose certificate did not (§3.10: a kernel
-  derived below the floor, or a library published as another problem type than the floor was
-  asked of) also carries `floor_failures`, the certificate's `size domain:` reasons, and the
-  gate lists what that domain leaves out under `no_kernel_unverified`, each library with those
-  `reasons`: such a size may have a kernel. The gate's `passes` does not change; the failed
-  certificate fails the job's verdict.
+  whose floor is verified (§3.10). A row whose floor is not (a kernel derived below the floor, a
+  library published as another problem type than the floor was asked of, or a record that does
+  not prove the floor) also carries `floor_failures`, the `size domain:` reasons of that
+  verdict, and the gate lists what that domain leaves out under `no_kernel_unverified`, each
+  library with those `reasons`: such a size may have a kernel. The gate's `passes` does not
+  change; in the row a floor that is not verified fails the certificate (`certificate_passes`
+  false), which fails the job's verdict.
+  A row whose record holds a floor states that verdict itself as `floor_verified` (true only when
+  `driver.floor_failures` finds nothing against the recorded floor). The gate lists under
+  `no_kernel` only a row in the form a job writes for a verified floor, `floor_verified` true
+  and no `floor_failures`; every other row with such sizes, one written before rows stated a
+  verdict included, is listed under `no_kernel_unverified`, with its `floor_failures` or, where
+  it holds no list of them, with the reason that it states no verdict.
 - **In the build.** `outcome = accepted` only if every library is accepted **and** the gate passes.
   Otherwise it is `partial`, or `failed` when no logic file was written. The build computes the gate
   itself.
@@ -995,10 +1002,9 @@ to be a gene, a pin with its own reason (`genes.MODEL_PINNED`), a field derived 
   (`Synthesis.placed`) at the smallest depths of the grid that hold a call of its matrix instruction:
   an instruction that sums 128 of K per call derives nothing at 16, 32 or 64 ("LoopIters need to
   greater than 0"), so its narrow seeds sit at 128 and 256 (128 seeds). A narrow read is `grvw`
-  elements of each operand, raised to the narrowest read the floor found TensileLite to derive for
-  it in the genome's own kernel family (§3.4; whole bytes for an operand the floor says nothing
-  of: one 4-bit element becomes two), and it narrows a read width an MX rule pinned
-  (`Synthesis.narrow_reads`).
+  elements of each operand, raised to a whole number of bytes (one 4-bit element becomes two),
+  and it narrows a read width an MX rule pinned (`Synthesis.narrow_reads`). The floor of the
+  size domain (§3.4) does not change what a seed asks: it asks the seeds as the search does.
 - A spread of at most 8 of the narrowest-read kernels the seeds derive is also asked for in every
   Stream-K mode the target takes: the mode set on the kernel as it is, and beside whatever the
   gene space's probe, which ran on wide kernels, only took the mode beside
@@ -1090,74 +1096,112 @@ that library's domain. Two predicates of every kernel decide it: a leading free 
 the kernel's global read width (`LeadingFree0/1SizesGreaterOrEqual`), and the operands lie within
 its 32-bit buffer offsets (`BufferLoadOffsetLimitCheck`, `BufferStoreOffsetLimitCheck`). Both only
 grow with the read width, `DepthU` and the macro tile. Once the mode is chosen, the gene space is
-open and the seeds are placed, the synthesis asks the generator, with its pins, through the
-oracle of the problem type the library is published with. No rule of the generator is copied and
-no size is listed by hand. What a floor may claim is held to a standard:
+open and the seeds are placed, the synthesis asks the generator through the oracle of the problem
+type the library is published with. No rule of the generator is copied and no size is listed by
+hand. The floor is the least of the kernels derived in the requests recorded, not of every kernel
+TensileLite could derive, and what it may claim is held to a standard:
 
-- **E1.** Every exclusion rests on requests made of the generator, recorded with their counts
-  and the generator's refusal texts (`sizes.floor.evidence`).
-- **E2.** The requests cover:
-  - (a) every seed the search starts from, as `Synthesis.add` asks it (`Synthesis.requests`),
-    the narrow-read ones also as a search without a floor asks them;
-  - (b) reads, of each operand whose read bounds a size: every registry width below the least
-    a kernel family derives, on the family's smallest tile kernel, on its reference kernel and,
-    for the family of the seeds, on every kernel the narrow-read seeds are placed on; alone and
-    beside every registry width of the other operand. The read of an operand that bounds no
-    size excludes nothing: its narrower widths are asked on the family's two kernels only, for
-    the tiles they may allow;
-  - (c) tiles: every pair of tile and group products of a family, from 1×1 up to the reference
-    kernel's (at least 4 a side), that is not above a pair already derived, in every
-    factorization the gene space admits; at the reference kernel's depth and twice it and,
-    while none derives, at every depth of the seed lattice (16 to 256 in octaves for
-    matrix-instruction kernels, 8 to 32 for vector ones) and every registry depth below it;
-    as the generator reads the tile by default and with each of the family's narrowest reads;
-  - (d) depth: every registry depth below the least a family derives; the powers of two on the
-    seed lattice of tiles, with the smallest groups and the reference's, at the prefetch of the
-    seeds and at the reference's; then all of them on the family's kernels;
-  - (e) buffers: `BufferLoad` and `BufferStore` off beside every value of what the generator
-    ties to them (`PrefetchGlobalRead` 0, 1, 2; the automatic split, `GlobalSplitU` 1, a
-    persistent kernel);
-  - (f) every instruction shape of the generator's tables for the types, as a kernel family of
-    its own, ranked by the search or not. A shape is none only when the tables refuse it, the
-    assembler has no such instruction, or every kernel of it the coverage probe tries is
-    refused (`Synthesis.floor_families`).
+- **E1.** Every exclusion rests on requests made of the generator. Each answer is kept with what
+  was asked, and the record (`sizes.floor.evidence`) is written from them after the last
+  request, whatever the order they were made in: the counts, the generator's refusal texts, and
+  for a read that leaves sizes out the refusals of the widths below the least derived.
+- **E2.** The requests, all of the oracle of the published type:
+  - (a) seeds: every seed the search starts from, as `Synthesis.add` asks it
+    (`Synthesis.requests`);
+  - (b) reads, of each operand, family by family: every registry width below the least the
+    family derives, alone and, where no kernel derives it alone, beside every registry width of
+    the other operand; on every kernel the family was tried on that derives, on its reference,
+    on its smallest tile kernels (the first kernel derived of each of its smallest tile pairs,
+    with the reads its request named) and, for an operand whose read bounds a size, on every
+    kernel the family's narrow-read seeds are placed on;
+  - (c) tiles, family by family, on its reference as the generator reads it by default (a
+    vector genome names its reads: its reference is asked with its own): every pair of tile and
+    group products from 1×1 up to the reference's (at least 4 a side) that is not above a pair
+    already derived, in every factorization the gene space admits; at the reference's depth
+    and twice it, then, while none derives, at every depth of the seed lattice (16 to 256 in
+    octaves for matrix-instruction kernels, 8 to 32 for vector ones) and every registry depth
+    below it; at each as it is, then, while none derives, with the family's least reads that
+    are narrower than its kernels read unasked, each alone and both together;
+  - (d) depth, family by family: the powers of two below the least it derives, on the seed
+    lattice of tiles (with the smallest groups the gene space admits and the reference's, at
+    every prefetch the seeds carry and at the reference's), until one derives; then every
+    registry depth below the least, on the smallest tile kernels as they were asked, the
+    reference and the lattice kernel found, and on the first of them with the reads of (c),
+    until one derives;
+  - (e) buffers, on the kernels of (b) but the seeds': `BufferLoad` off on the kernel at each
+    `PrefetchGlobalRead` of 0, 1 and 2; `BufferStore` off on the kernel as it splits, with
+    `GlobalSplitU` 1, and as a persistent kernel. Six requests a kernel, all of them made;
+  - (f) families: every instruction shape of the generator's tables for the types, ranked by
+    the search or not, on its probe kernel, the one an MX plan assembled and the others the
+    coverage probe tries (`Synthesis.floor_families`). The assembler is asked of those that
+    derive, in that order, until it takes one. A shape is no family only when the first
+    refusal is the tables' or, by the assembler, of the instruction itself, or when none of
+    its kernels derives and assembles.
 
-  The floor kernels are built from every kernel these requests derived, so none of those is
-  below the floor.
+  A request is the parameters of a genome after the library's pins. What a pass names beyond
+  a genome is set after them: a read, a buffer off, and the split of 1 beside flat stores. A
+  kernel derived so may not carry a pin; it counts all the same, which can only lower the
+  floor. The prefetch of a flat-load request and the persistent mode of a flat-store request
+  are genes of the genome asked, and follow the pins like any gene. (b) to (e) ask by what was
+  derived so far: they are run again until a round makes no request that was not made before,
+  so each list is whole for the kernels the floor is built from (`evidence.rounds`). Should
+  that take more than 8 rounds, nothing is claimed of reads, tiles and depth.
 - **E3.** An enumeration that runs out of its request budget claims nothing of its field (a 1×1
   tile, a read of one element). A floor asked before the seeds are placed claims nothing of
-  reads, tiles and depth (`evidence.unclaimed`); a synthesis places them first.
-- **E4.** A kernel the search derives or the library publishes that asserts less than every
-  floor kernel fails the certificate (§3.10), and the job reports what the floor leaves out as
+  reads, tiles and depth (`evidence.unclaimed`); a synthesis places them first. The least read
+  of an operand is claimed only where a family that was asked for its reads attains it.
+- **E4.** One collection. The kernels these requests derive count with every kernel the
+  search's oracle and the floor's had derived before, for whoever asked (the mode probes and
+  the gene-space probes of the search, which an oracle keeps): a kernel of the search's type
+  is not one of the published type, and counting it can only lower the floor. They join once
+  the floor's own requests have settled, each held against the floor of those requests, and
+  the passes run again where one joins (`evidence.derived_before`). The floor kernels are
+  built once, from all of them, after the last request, and no floor is returned that is above
+  one of them. The certificate (§3.10) holds every kernel the two oracles derive afterwards,
+  scored or not, and every kernel the library publishes against the floor: one that asserts
+  less than every floor kernel fails it, and the job reports what the floor leaves out as
   unverified (§3.1). The domain is not widened: its four samples were drawn before the search
-  started, so a domain widened afterwards would hold sizes none of them tried.
+  started, so a domain widened afterwards would hold sizes none of them tried. A derivation is
+  judged by itself, at both times: it is no kernel when it is below the floor and the
+  assembler refuses it, and the first 300 characters of each such refusal are kept with the
+  kernel's fields (`derived_before.left_out`, a note of the record). Only a shape whose
+  instruction the assembler does not have is none by its name (`evidence.unbuilt`). What the
+  library publishes is a kernel.
 - **E5.** A library published as another problem type than the floor was asked of fails the
-  same way: nothing was asked of that type.
+  same way: nothing was asked of that type. The two types are compared by their resolved
+  fields (`evidence.asked_type`), not by their names.
 
 The limit is part of the standard: a kernel TensileLite derives only for a combination of genes
 outside E2 (a tile at a depth that is neither on the seed lattice nor below it, a read on a
-kernel no seed uses) is not excluded by evidence, and E4 catches it if a search finds it. Asking
-each smaller tile at every registry depth instead would cost 42,000 to 160,000 requests for a
-library of a 4-bit type, which every synthesis would pay. The search pays nothing for its seeds
-a second time, because the oracle keeps each answer, except in a build with post-selection
-patterns (§6.1): its floor is asked of the planned published type, and its search derives the
-seeds again under its own.
+kernel no family was tried on and no seed is placed on, a seed kernel that derives only for
+reads the search does not ask) is not excluded by evidence, and E4 fails the certificate when
+a search derives it. Asking each smaller tile at every registry depth instead would cost 42,000
+to 160,000 requests for a library of a 4-bit type, which every synthesis would pay. The search
+pays nothing for its seeds a second time, because the oracle keeps each answer, except in a
+build with post-selection patterns (§6.1): its floor is asked of the planned published type,
+and its search derives the seeds again under its own.
 
 The floor is a short list of floor kernels in `sizes.floor.kernels`: for each kernel family its
 shallowest loop with every macro tile derived for it, kept minimal (TensileLite derives a 16×32
 and a 32×16 tile and no 16×16 one for some libraries). All carry the buffer flags and, where a
-read bounds a size, the least read of all families. Each family's own least reads are in
-`evidence.families[].reads`, and a narrow-read seed asks for those of its own family
-(`Synthesis.narrow_reads`): a family the search cannot use may read less than the search's own,
-and that size has a kernel, but no seed should ask for a read its own family refuses. A kernel
-family is an instruction shape. A size only a shape Origami cannot rank serves stays in the
-domain and shows as uncovered, and the evidence names the family (`unsearched`); the shapes that
-are no family are in `evidence.discarded` with the refusals. A vector library has the one family
-of its seeds. Where TensileLite derives a matrix-instruction shape for its type, the vector
-kernels do not bound those kernels: no floor is claimed, and a note of the record says so.
+read bounds a size, the least read of all families; each family's own least reads are in
+`evidence.families[].reads`. `evidence.<buffer>.without` says whether the published type's own
+oracle derived a kernel without the buffer (`Synthesis.derives_without`); the flag of the floor
+kernels is also off for such a kernel of the search's type. A kernel family is an instruction
+shape. A size only a shape Origami cannot rank serves stays in the domain and shows as
+uncovered, and the evidence names the family with what the search made of the shape
+(`unsearched`: the verdict of the open gene space, else of the mode probe, which
+`choose_mode` keeps); the shapes that are no family are in `evidence.discarded` with the
+refusals. A vector library has the one family of its seeds. Where TensileLite derives a
+matrix-instruction shape for its type, the vector kernels do not bound those kernels: no floor
+is claimed, and a note of the record says so. A matrix-instruction library whose type also has
+vector kernels: those an oracle derived (a synthesis probes 24 of them) are kernels of the type
+and count, as a family of their own, so the floor is at or below them; that family is not
+enumerated.
 
-A size is outside only when **every** floor kernel refuses it: every derived kernel asserts at
-least as much as one of them, so none serves such a size. The narrowest read of an operand whose
+A size is outside only when **every** floor kernel refuses it: every kernel derived in the
+recorded requests asserts at least as much as one of them, so none of those serves such a
+size. The narrowest read of an operand whose
 leading size is free raises that axis's lower bound in `sizes.box`, and nothing else of the box
 moves: its upper ends stay those of the domain without the floor (`shapes.unfloored`), also
 under the caps of a challenge (`shapes.capped`). Projected through the floor they would cut off
@@ -1166,10 +1210,15 @@ sizes a kernel serves, such as K = 0 beside a raised N. `shapes.outside_reason` 
 implementation of the predicates (`models.runtime_predicates`). A domain with a floor refuses
 what the same domain without it refuses, for the same reason (a size above an upper end of the
 box, or past the API's index limits, has the box's reason), and what every floor kernel refuses,
-and nothing else. In the prime stratum a side whose lower bound was raised draws its prime from
-that bound up to where the side ends beside the least primes of the other sides; the other
-sides, and every side of a domain without a floor, keep the stratum's common ceiling and the
-same draws of the random generator. `sizes.floor.no_kernel` lists the sizes left
+and nothing else. In the prime stratum a floor that raises no least size above 2 changes
+nothing: 2 is the least prime, so every side keeps the stratum's common ceiling
+(⌊√(8 × budget / (bits_A + bits_B + bits_D))⌋, the side of a cube that fills the memory budget,
+at most 16,383) and the draws of the random generator, as in a domain without a floor. Where a
+least size is above 2, the primes are drawn one side after another, each from its least size up
+to where its side ends beside the primes already drawn and the least primes of the sides still
+to come (at most 16,383 for a side whose least size is above 2, the common ceiling for
+another), so every triple fits whenever the least one does.
+`sizes.floor.no_kernel` lists the sizes left
 out in plain words: a leading size below the narrowest read, and the one offset condition the
 domain applies (every floor kernel fails a 32-bit buffer offset check, the load of A or B or the
 store of D). Each entry has its rule, TensileLite's own words for why no kernel asserts less,
@@ -1178,10 +1227,11 @@ and `api: accepted`. `sizes.floor.evidence` holds what was asked and what was re
 With post-selection patterns the published type is the search's type plus the patterns shipped
 logic carries (§6.1): TensileLite refuses a kernel without buffer loads for a bias. A library
 without a legal reference kernel has no floor. A floor that asserts nothing leaves the domain as
-it was, key for key, and every sample with it. The floor never reads what the search finds. The
-certificate checks the other direction (§3.10): a kernel no floor kernel bounds field by field
-is listed in `certificate.floor_breaches` and fails the certificate, and so does a library
-published as another type than the floor was asked of. The failed certificate says that the
+it was, key for key, and every sample with it. The floor is built before the search and does
+not read what the search then finds. The certificate checks the other direction (§3.10): a
+kernel no floor kernel bounds field by field is listed in `certificate.floor_breaches` and
+fails the certificate, and so does a library published as another type than the floor was
+asked of. The failed certificate says that the
 sizes left out may have a kernel.
 
 The log-uniform draws use positive M, N, K and batch. K = 0 is inside the domain as the
@@ -1215,6 +1265,10 @@ widths and allocation rule. Neither source measures the target's free memory.
 
 **Sampling.** Scrambled, seeded Sobol points propose M, N, K and batch. Each coordinate maps to
 `round(exp(log(lo) + u × (log(hi) − log(lo))))`, giving each octave equal weight before rounding.
+`lo` and `hi` are the ends of the axis in `sizes.box`, but beside a floor `hi` is where the axis
+ends with the other sizes at their least: the box keeps the upper ends of the domain without the
+floor, which those least sizes may not reach. A domain with a floor whose least size does not
+fit (only its epilogues do) has no such draw.
 The sampler rejects proposals outside the joint limits. Acceptance and deduplication change the
 marginal distribution of each axis.
 
@@ -1225,6 +1279,13 @@ only some tiny values fit, the record names the first excluded value. A stratum 
 corner is below the least size a kernel reads is drawn from that size instead (the primes of
 `prime` from the first prime at or above it), and a tiny value below it is named (`tiny_n = 1`)
 and passed over: the stratum keeps its count on the other values.
+If the first value left is itself excluded, the tail is named from it (`tiny_n >= 4`) and not as
+the whole stratum, because the values passed over have their own reason. Where the corner a
+stratum starts at beside the floor exceeds a limit that the stratum's own corner fits without
+the floor, the floor alone keeps the stratum out, and its recorded reason is the floor's
+(`no kernel: <predicate>`), not the limit's. Beside a floor the `epilogue_only` stratum is
+judged, and its ranges are taken, at K = 0, where its sizes are: A and B are empty there, so it
+reaches sizes that the least positive size beside a raised M or N would cut off.
 
 | Strata | Proposed sizes |
 |---|---|
@@ -1315,6 +1376,10 @@ those kept, and the reason for a stratum the domain or a cap makes infeasible. W
 caps `large_m_n`, `large_m_k` and `large_n_k` are infeasible, because one operand alone has more
 than 2³⁰ elements there. Raise `max_elements` to challenge them. A pair with no fresh case
 prevents the draw.
+For a library whose floor is not verified (§3.10), each reason in `strata` that is the floor's
+(`no kernel: ...`) starts with `unverified: `, and the manifest names the library with why its
+floor is not verified under `unverified_floors`, a key only such a job has: what that floor
+leaves out was not drawn and may have a kernel.
 
 The set is published by one directory rename. Every later call recomputes the manifest and the
 ordered sizes from the freeze and returns the stored set only if both are identical, so an edited
@@ -1762,13 +1827,26 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
      `holes.dense` and `holes.local`.
 
    After the rounds, two checks of the size domain's floor (§3.4) fail the certificate with a
-   reason that starts `size domain:`. One is a kernel that no floor kernel bounds, among those
-   the search derived and those an always-on attachment derived again and wrote in their place
-   (`certificate.floor_breaches`, empty when there is none). The other is a library published
+   reason that starts `size domain:`. One is a kernel that no floor kernel bounds, among every
+   kernel the search's oracle and the floor's derived, scored or not, and those an always-on
+   attachment derived again and wrote in their place (`certificate.floor_breaches`, empty when
+   there is none; a derived kernel below the floor that the assembler refuses is no kernel,
+   and a note of the record counts those with the refusals). The other is a library published
    as another problem type than the floor was asked of, because TensileLite refused a planned
    post-selection pattern: nothing was asked of that type. `certificate.floor_published` names
    both types and is `None` when the library is published as the type asked. The job then
    lists what that domain leaves out as unverified (§3.1).
+   An object in `certificate.floor_published` is a failure of the floor whatever it holds:
+   nothing is asked of the published type again, so nothing in it establishes what the floor
+   leaves out.
+   Every reader of a recorded floor takes one verdict, `driver.floor_failures`, and it is a
+   proof: the floor is verified only when (1) the certificate is an object that states a verdict
+   (`passes`, a boolean); (2) it carries its `reasons`, a list, and none starts `size domain:`;
+   (3) `floor_breaches` is a list and empty, and `floor_published` is present and `None`;
+   (4) the certificate's domain holds the floor and, where the record has its sampled `sizes`,
+   they hold the same floor by canonical JSON; (5) each recorded floor names the problem type
+   it was asked of (`evidence.asked_type`, an object that is not empty); anything else, a
+   record that cannot be read for these included, is a `size domain:` reason.
 5. **Stop labels:**
 
    | Label | Condition |
@@ -2029,13 +2107,22 @@ as much as round 0.
      headers), the layout, and M, N, K and batch, as far as the dataset has them; rows whose type is
      not identified are counted. A library whose record states no domain is named, its rows are
      counted as `domain_unknown`, and the plan is `diagnostic`. A row outside for want of a kernel
-     (`no kernel: <predicate>`, §3.4), by the floor of a library whose certificate found that floor
-     not to hold (§3.10), is counted under its reason with `unverified: ` before it, and
-     `outside_domain.unverified` gives the number of such rows and each such library with its
-     certificate's `size domain:` reasons: the row may have a kernel. Every other reason, and every
-     library whose floor holds, is disclosed as without it. No row is stored; rows without
+     (`no kernel: <predicate>`, §3.4), by the floor of a library whose floor is not verified
+     (§3.10), is counted under its reason with `unverified: ` before it, and
+     `outside_domain.unverified` gives the number of such rows and each such library with the
+     `size domain:` reasons of that verdict: the row may have a kernel. Every other reason, and every
+     library whose floor is verified, is disclosed without it, but for the two rows named below.
+     No row is stored; rows without
      integer sizes are counted as `unparsed`. A dataset that cannot be read is refused; one above 64 MiB is
      registered without counts and the plan says so.
+     A row is counted as outside only when every domain read for it leaves it out: one that any
+     of them admits is not outside, and beside a library whose record states no domain it is
+     counted under `domain_unknown` alone. Among the rows that are outside, two more carry the
+     `unverified: ` mark: one that a library whose floor is not verified leaves out only by a
+     least size of M or N above 1, which only a floor raises; and one that a floor leaves out
+     and that also matches a library whose record states no domain, where
+     `outside_domain.unverified` names that library with that for its reason and the row is
+     counted under `domain_unknown` too.
 
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
@@ -2660,14 +2747,15 @@ synchronously, which takes minutes on gfx1201.
   device memory can further restrict a launch. Check the recorded budget source before applying a
   result to a different device.
 - **The floor of a size domain is what was asked.** The sizes a domain leaves out as having no
-  kernel rest on the generator's answers to the requests of the standard in §3.4 (E2). No kernel
-  among those is below the floor. A kernel TensileLite would derive only elsewhere (a tile at a
-  depth that is neither on the seed lattice nor below it, a feature, a narrow-read kernel off
-  the seed lattice, which asks for its family's read width) is not asked for. The certificate
-  fails when a searched or written kernel undercuts the floor; it does not look for one. A size
-  only an instruction shape Origami cannot rank serves stays in the domain and counts as
-  uncovered, and so does one of a shape the search's single probe kernel discards while another
-  kernel of it derives.
+  kernel rest on the generator's answers to the requests of the standard in §3.4 (E2) and on
+  the kernels its oracles had derived before. No kernel among those is below the floor. A
+  kernel TensileLite would derive only elsewhere (a tile at a depth that is neither on the seed
+  lattice nor below it, a feature, a seed kernel that derives only for reads the search does
+  not ask, a vector kernel of a matrix-instruction library beyond the 24 a synthesis probes) is
+  not asked for. The certificate fails when a kernel an oracle derived afterwards, or a written
+  one, undercuts the floor; it does not look for one. A size only an instruction shape Origami
+  cannot rank serves stays in the domain and counts as uncovered, and so does one of a shape
+  the search's single probe kernel discards while another kernel of it derives.
 - **Launch grids above the work-item limit.** With uniform summation order off (gfx11xx, gfx120x,
   gfx942 by default) the runtime selects a non-persistent kernel over the limit and refuses its
   launch, instead of passing over it as it does under the order. The replay gives such a
@@ -2886,8 +2974,9 @@ synchronously, which takes minutes on gfx1201.
   - `provenance.py`: `base`, `collect`, `missing`; `freeze.py`: `freeze`, `verify`; `attest.py`:
     `session`, `attest`, `load`; `challenge.py`: `draw`; `evaluation.py`: `plan`, `record`, `review`,
     `parity`; `promotion.py`: `check`;
-  - `floor.py`: `derive`, `least`, `family_reads`, `no_kernel`, `breaches`; in `synth.py`
-    `kernel_floor`, `floor_families`, `shape_kernel`, `mode_shapes`, `alternatives`,
+  - `floor.py`: `derive`, `least`, `counted`, `no_kernel`, `breaches`; in `synth.py`
+    `kernel_floor`, `floor_families`, `known_kernels`, `derived_kernels`, `final_refusal`,
+    `mode_shapes`, `alternatives`,
     `floor_least`, `derives_without`, `floor_published`, `floor_breaches`, `starting_seeds`,
     `narrow_forms`; in `shapes.py` `floored`, `least_sizes`, `no_kernel_reason`;
   - `select.py`, `scoring.py`, `shapes.py`, `guard.py`.

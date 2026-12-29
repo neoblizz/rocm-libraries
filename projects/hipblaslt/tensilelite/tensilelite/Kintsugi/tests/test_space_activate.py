@@ -38,6 +38,7 @@ from ..space.schema import (
 )
 from ..structure import stored_solutions
 from .space_cases import (
+    ARCHITECTURES,
     BYPASS,
     BYPASS_SLOT,
     FIXTURES,
@@ -47,8 +48,6 @@ from .space_cases import (
     shipped,
     space_cli,
 )
-
-ARCHITECTURES = ("gfx942", "gfx950", "gfx1201")
 
 
 @pytest.fixture(scope="module")
@@ -346,6 +345,8 @@ def test_rows_select_a_kernel_without_changing_it(spaces):
         light(document, 9)
 
 
+@pytest.mark.slow
+@pytest.mark.timing
 def test_grid_activates_within_budget(grid):
     """The largest shipped file: every slot is a witness, in under a minute and 1.5 GB."""
     document = grid["document"]
@@ -357,6 +358,8 @@ def test_grid_activates_within_budget(grid):
     validate(document)
 
 
+@pytest.mark.slow
+@pytest.mark.resource
 def test_grid_slots_without_a_row_light_like_any_other(grid):
     document = grid["document"]
     section = document["witnesses"][0]
@@ -371,6 +374,8 @@ def test_grid_slots_without_a_row_light_like_any_other(grid):
         assert all("effective" in cell or "requested" in cell for cell in record["fields"])
 
 
+@pytest.mark.slow
+@pytest.mark.resource
 def test_grid_stores_each_pair_and_never_the_triple(grid):
     """Slots 10, 56 and 0 cover every pair of (8, 16, 64). No slot holds all three."""
     section = grid["document"]["witnesses"][0]
@@ -534,6 +539,26 @@ def test_problem_type_origins_follow_the_file_not_the_entry(logic_data, spaces):
         data_type = lit["problem/DataType"]
         assert data_type["origin"] == "stored" and data_type["differs"] is False
         assert data_type["requested"] == logic_data["ProblemType"]["DataType"] != 0
+
+
+@pytest.mark.parametrize(
+    "row, reason",
+    [
+        ([[8, 16], [True, 1.0]], r"ExactLogic\[0\].*invalid solution slot"),
+        ([[8, 1.5], [0, 1.0]], r"Invalid ExactLogic\[0\] row"),
+    ],
+)
+def test_raw_rows_still_require_integer_sizes_and_valid_slots(logic_data, logic_file, row, reason):
+    logic_data["ExactLogic"] = [row]
+    with pytest.raises(ValueError, match=reason):
+        activate(logic_file)
+
+
+def test_activation_refuses_unknown_input_formats(logic_file, tmp_path):
+    path = tmp_path / "library.csv"
+    path.write_bytes(logic_file.read_bytes())
+    with pytest.raises(ValueError, match="YAML or JSON"):
+        activate(path)
 
 
 def test_rows_of_different_widths_keep_every_component(logic_data):

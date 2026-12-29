@@ -201,3 +201,10 @@ def test_cannot_replay_unchecked_or_handwritten_incumbents(incumbents):
     incumbent["CustomKernel"] = {"name": "handwritten"}
     with pytest.raises(UnsupportedIncumbent, match="Handwritten"):
         LegalityChecker(incumbent)
+
+
+def test_a_stale_valid_flag_does_not_certify_a_rejected_incumbent(incumbents):
+    incumbent = deepcopy(incumbents[0])
+    incumbent["PrefetchGlobalRead"] = 3
+    with pytest.raises(UnsupportedIncumbent, match="Incumbent replay failed: .*bytes of LDS"):
+        LegalityChecker(incumbent)

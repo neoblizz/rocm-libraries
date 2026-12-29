@@ -4,12 +4,11 @@
 """Shared test setup: what each test needs beyond Python, the operand budget of zero-shot
 sizes, and the browser of page tests.
 
-``generator``, ``origami``, ``browser`` and ``shipped_logic`` mark the tests that skip without
-rocisa, ``origami-score``, a browser or the shipped logic tree. They are derived from those
-skips (see ``prerequisites`` in the TensileLite half's tests), so ``-m "not generator"``
-selects what runs without the generator. ``KINTSUGI_TEST_NO_SKIP=1`` fails a selected test
-that skips for one of them, and ``KINTSUGI_TEST_REQUIRE`` names the markers a selection must
-still hold.
+``generator``, ``origami``, ``browser`` and ``shipped_logic`` identify tests that need rocisa,
+``origami-score``, a browser or the shipped logic tree. Tests can declare these markers
+directly. The shared ``prerequisites`` module also derives them from skip reasons.
+``KINTSUGI_TEST_NO_SKIP=1`` fails skips for known prerequisites, ``all`` fails any skip,
+and ``KINTSUGI_TEST_REQUIRE`` names the markers a selection must still hold.
 
 Every test runs with a recorded operand budget (``operand_budget``) and with no MX case on
 the made-up architecture ``gfxX`` (``synthetic_target_has_no_mx_cases``).

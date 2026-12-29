@@ -8,6 +8,7 @@ TensileLite's generator and the ROCm assembler. CPU only.
 """
 
 import copy
+import dataclasses
 import importlib
 import itertools
 import json
@@ -16,7 +17,7 @@ import re
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import axes, coverage, discovery, driver, oracle
+from kintsugi.advisor.zeroshot import axes, coverage, discovery, driver, guard, oracle
 
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
@@ -94,6 +95,28 @@ def test_an_unclassified_key_stops_the_gate(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "_defaultProblemType", dropped)
     with pytest.raises(axes.Unclassified, match="TileAwareSelection"):
         axes.classification()
+    # Form rows, listed from the generator's own table, are not reconciled with a table that
+    # has an unclassified key (the forms are listed anew: the memo is from before the key).
+    # The report says so, and a job that names forms fails for that too.
+    monkeypatch.setattr(module, "_defaultProblemType", defaults)
+    axes._listed.cache_clear()
+    try:
+        forms = every_form(F16, coverage.LAYOUTS)
+        monkeypatch.setattr(module, "_defaultProblemType", {**defaults, "BrandNewKey": False})
+        axes._listed.cache_clear()
+        probed = coverage.report("gfxX", [row(F16, "served")], variant_list=forms)
+        named = coverage.report("gfxX", [row(F16, "served")], variant_list=forms, forms="all")
+    finally:
+        axes._listed.cache_clear()
+    why = "the job's forms were not reconciled with the classification"
+    assert why in named["reasons"] and why not in probed["reasons"]
+    for found in (probed, named):
+        assert not found["passes"] and not found["architecture_complete"]
+        assert any(
+            item.startswith("forms not reconciled with the classification:")
+            and "BrandNewKey" in item
+            for item in found["incomplete"]
+        )
 
 
 def test_every_reason_has_evidence_that_holds():
@@ -148,6 +171,11 @@ def test_enumerated_domains_come_from_the_generator_and_the_api():
     assert not axes.serves("UseScaleAB", "Vector", "Scalar")
     assert axes.serves("UseScaleAlphaVec", 5, 4) and not axes.serves("UseScaleAlphaVec", 1, 4)
     assert not axes.serves("OutputAmaxD", True, False)
+    assert axes.serves("OutputAmaxD", True, True)  # a value serves itself under every rule
+    # Int4 group sizes: a library serves a request of sizes it holds, and no request without.
+    assert axes.serves("ScaleBlockSizesA", (32, 64, 128), (64,))
+    assert not axes.serves("ScaleBlockSizesA", (32,), (64,))
+    assert not axes.serves("ScaleBlockSizesA", (32, 64, 128), ())
     with pytest.raises(KeyError):
         axes.domain("UseBeta")
 
@@ -337,6 +365,15 @@ def test_a_newly_classified_key_gets_a_form(monkeypatch):
     try:
         new_form = {form.name: form for form in axes.forms(F16, "NN")}["OutputNewD"]
         assert new_form.cls == "amax" and new_form.fields == {"OutputNewD": True}
+        # A key that is not a flag needs its values stated: without them the listing stops.
+        monkeypatch.setattr(
+            module, "_defaultProblemType", {**module._defaultProblemType, "NewMode": "off"}
+        )
+        mode = dataclasses.replace(new, key="NewMode", reason="a new mode")
+        monkeypatch.setattr(axes, "AXES", {**axes.AXES, "NewMode": mode})
+        axes._listed.cache_clear()
+        with pytest.raises(axes.Unclassified, match="enumerated key NewMode has no value domain"):
+            axes.forms(F16, "NN")
     finally:
         axes._listed.cache_clear()
 
@@ -555,6 +592,11 @@ def test_a_library_admits_a_request_as_the_predicates_do():
     assert not axes.admits(epilogue, state(f"{F16}+UseScaleAlphaVec=5"))
     assert axes.admits(state(f"{F16}+UseScaleAlphaVec=5"), state(f"{F16}+UseScaleAlphaVec=1"))
     assert not axes.admits(state(F16), state(BF16))
+    # Int4 weights: the library with every group size admits a request of one, not the reverse.
+    every = state(f"{F16}+DataTypeA=i4+ScaleBlockSizesA=32.64.128")
+    one = state(f"{F16}+DataTypeA=i4+ScaleBlockSizesA=64")
+    assert axes.admits(every, one) and not axes.admits(one, every)
+    assert not axes.admits(one, state(f"{F16}+DataTypeA=i4+ScaleBlockSizesA=32"))
 
 
 # --- the report and the job plan -------------------------------------------------------------
@@ -727,6 +769,34 @@ def test_the_gate_accepts_a_form_library_only_under_its_own_label(tmp_path):
     )
 
 
+def test_each_library_of_a_job_needs_a_readable_logic_file_of_its_own(tmp_path):
+    biased, rows = f"{F16}+UseBias=1", [row(F16, "served", layouts=("NN",))]
+    logic = write_logic(tmp_path, "gfxX", F16, "NN", **axes.state(oracle.problem_type(F16, "NN")))
+    # With the default epilogue the header of the type's library is also its bias form's.
+    for label in (F16, biased):
+        assert coverage.artifact_problem("gfxX", label, "NN", logic, tmp_path) is None
+
+    def gate(*libraries):
+        found = coverage.report("gfxX", rows, list(libraries), out_dir=tmp_path)
+        return found["passes"], found["uncovered"], found["reasons"]
+
+    assert gate(library(F16, "NN", logic)) == (True, [], [])
+    # A file counts for the first library that names it: here the form's, so the type has none.
+    why = f"logic file shared with another library: {logic}"
+    assert gate(library(biased, "NN", logic), library(F16, "NN", logic)) == (
+        False,
+        [{"type": F16, "layout": "NN", "outcome": "accepted", "problem": why}],
+        [f"uncovered: {F16} NN: {why}"],
+    )
+    # An accepted row that names no file, or one that does not read as a logic file.
+    assert gate(library(F16, "NN"))[1][0]["problem"] == "no logic file"
+    torn = tmp_path / "torn.yaml"
+    torn.write_text("ArchitectureName: gfxX\nProblemType: [\n")
+    passes, uncovered, reasons = gate(library(F16, "NN", str(torn)))
+    assert not passes and uncovered[0]["problem"].startswith(f"unreadable logic file {torn}: ")
+    assert reasons == [f"uncovered: {F16} NN: {uncovered[0]['problem']}"]
+
+
 def test_a_full_architecture_job_plans_complex_types_in_conjugate_layouts(tmp_path, monkeypatch):
     assert coverage.layouts(F32C) == coverage.LAYOUTS + coverage.CONJUGATE_LAYOUTS
     complex_labels = [
@@ -746,6 +816,12 @@ def test_a_full_architecture_job_plans_complex_types_in_conjugate_layouts(tmp_pa
         assert {(label, layout) for layout in coverage.CONJUGATE_LAYOUTS} <= planned
     assert len(planned) == 4 + 9 * len(complex_labels)
     assert result["scope"] == {"all_types": True, "types": sorted([F16, *complex_labels])}
+    # A target that computes none of its candidates has nothing to plan: no scope is written.
+    excluded = [row(F16, "excluded")]
+    monkeypatch.setattr(coverage, "matrix", lambda arch, progress=None, workers=1: excluded)
+    with pytest.raises(ValueError, match="nothing to build on gfx1201: no served type in scope"):
+        driver.build_all("gfx1201", tmp_path / "none", progress=lambda _m: None)
+    assert not list((tmp_path / "none").glob("*"))
 
 
 def test_the_freeze_seals_the_form_rows_of_the_gate(tmp_path, monkeypatch):
@@ -829,6 +905,7 @@ def whole(rows, label, layouts):
     )
 
 
+@pytest.mark.slow
 def test_forms_are_probed_in_every_served_layout_with_their_pins():
     found = probed("gfx942", BF16, [16, 16, 16, 1], ("NN", "TN"))  # every form of the type
     assert found["OutputAmaxD"]["layouts"] == {"NN": "scoped", "TN": "scoped"}
@@ -856,7 +933,21 @@ def test_a_form_that_needs_a_larger_tile_is_found_in_the_grid():
     found = probed("gfx942", BF16, [16, 16, 16, 1], ("TN",), {"FusedA2A=GemmA2A"})
     assert found["FusedA2A=GemmA2A"]["layouts"] == {"TN": "scoped"}
 
+    # An assembler that cannot be run while the form is probed leaves it unresolved: the
+    # tool said nothing about the form, so it is not refused.
+    def launcher_died(self, certificate):
+        raise oracle.ToolError("the assembler could not run: launcher died")
 
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(oracle.Oracle, "assembles", launcher_died)
+        found = probed("gfx942", BF16, [16, 16, 16, 1], ("TN",), {"FusedA2A=GemmA2A"})
+    assert found["FusedA2A=GemmA2A"]["layouts"] == {"TN": "unresolved"}
+    assert found["FusedA2A=GemmA2A"]["reasons"] == {
+        "TN": "toolchain: the assembler could not run: launcher died"
+    }
+
+
+@pytest.mark.slow
 def test_worker_processes_probe_the_same_rows_under_a_guard():
     rows = [served_row(F16, [16, 16, 16, 1], ("NN",)), served_row(BF16, [16, 16, 16, 1], ("NN",))]
     alone = coverage.variants("gfx1201", rows)
@@ -865,6 +956,22 @@ def test_worker_processes_probe_the_same_rows_under_a_guard():
     # every form of both types, not a sample of them
     assert coverage._valid_variants(alone)
     assert whole(alone, F16, ("NN",)) and whole(alone, BF16, ("NN",))
+    # Under a session's guard (two forms of each type are enough to see it) the forms get
+    # the verdicts they got above, and the session's audit counts the probe processes, none
+    # of them this one: each type had one of its own, whose guard checked what it opened.
+    names = {"OutputAmaxD", "GroupedGemm"}
+    with pytest.MonkeyPatch.context() as patch, guard.LibraryFree() as session:
+        few_forms(patch, names)
+        guarded = coverage.variants("gfx1201", rows, workers=2)
+    again = [entry for entry in guarded if entry["variant"] in names]
+    assert len(again) == 4 and again == [entry for entry in alone if entry["variant"] in names]
+    audit = session.report()
+    children = audit["child_processes"]
+    finished = [child for child in children if child["complete"]]
+    assert len(finished) >= 2 and os.getpid() not in {child["pid"] for child in children}
+    assert all(child["events_checked"] > 0 and child["distinct_paths"] > 0 for child in finished)
+    assert audit["library_free"] is True and audit["violations"] == []
+    assert audit["events_checked"] >= sum(child["events_checked"] for child in children)
 
 
 def test_a_form_whose_probe_kills_the_generator_is_unresolved_alone(monkeypatch):
@@ -906,6 +1013,10 @@ def test_a_form_whose_probe_kills_the_generator_is_unresolved_alone(monkeypatch)
     assert found["GroupedGemm"]["layouts"] == {"NN": "scoped", "TN": "scoped"}
     assert len(rows) == 4 and "label" not in found["DataTypeA=*+DataTypeB=*"]
     assert coverage._valid_variants(rows)
+    # A type served in no layout has no form to probe: no probe process is asked for.
+    nowhere = dict(served, layouts={"NN": {"status": "excluded"}})
+    monkeypatch.setattr(discovery, "ProcessPoolExecutor", lambda **_: pytest.fail("a probe"))
+    assert coverage.variants("gfxX", [nowhere]) == []
 
 
 def test_every_storage_pair_is_probed_on_its_own():

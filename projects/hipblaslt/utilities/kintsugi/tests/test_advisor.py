@@ -6,7 +6,9 @@
 import json
 import math
 import os
+import re
 import shutil
+import subprocess
 import sys
 import time
 
@@ -170,6 +172,29 @@ def test_structured_fields_override_the_description():
         type_char("fp17")
     with pytest.raises(ValueError):
         from_arguments({"arch": "gfx942", "a_type": "fp16", "backend": "magic"})
+    # A field outside its values is refused by name, whatever tool schema stands before it.
+    stated = {"arch": "gfx942", "a_type": "fp16"}
+    for field, value, said in (
+        ("mode", "fast", "unknown mode 'fast'; expected one of gpu, analytical, library"),
+        ("basis", "best", "unknown basis 'best'; expected one of pool, roofline"),
+        ("target_efficiency", 1.5, "target efficiency must be in (0, 1]"),
+        ("activation_type", "tanh", "activation_type must be one of relu, gelu, swish, clamp"),
+        ("bias_source", "e", "bias_source must be a, b or d"),
+        ("transpose", "XX", "transpose must be NN, NT, TN or TT"),
+        ("bias", "false", "bias must be true or false, not 'false'"),
+        ("compute_units", 0, "compute_units must be a positive integer"),
+    ):
+        with pytest.raises(ValueError, match=re.escape(said)):
+            from_arguments(dict(stated, **{field: value}))
+    for sizes, said in (
+        ("64x64x64", "problems must be a list"),
+        (["1x1x1"] * 257, "at most 256 problem sizes per request"),
+        ([{"m": 1, "n": 1, "k": 1, "x": 1}], "unknown problem fields ['x']"),
+        ([3], "expected a problem object or string, not 3"),
+    ):
+        with pytest.raises(ValueError, match=re.escape(said)):
+            problems_from(sizes)
+    assert type_char(None) is None  # no type named is no type, not an unknown one
 
 
 @pytest.mark.parametrize(
@@ -378,6 +403,18 @@ def test_a_missing_problem_type_names_the_nearest_files(root):
     )
     with pytest.raises(engine.NeedsInput, match="No logic file targets gfx90a"):
         engine.context(unknown, root)
+    # A layout the request states and no file has is a difference of the nearest files.
+    transposed = from_arguments(
+        {
+            "arch": "gfx942",
+            "a_type": "fp16",
+            "transpose": "TN",
+            "mode": "analytical",
+            "problems": ["64x64x64"],
+        }
+    )
+    with pytest.raises(engine.NeedsInput, match="trans_a: False instead of True"):
+        engine.context(transposed, root)
 
 
 def test_headers_are_read_in_any_order_and_devices_by_folder(tmp_path, monkeypatch):
@@ -399,6 +436,32 @@ def test_headers_are_read_in_any_order_and_devices_by_folder(tmp_path, monkeypat
     assert (entry.arch, entry.device, entry.variant) == ("gfx950", "gfx950", "Origami_nta4")
     assert entry.library_type == "Prediction" and entry.problem_type["DataType"] == 4
     assert corpus.scan_failures(root) == ["gfx950/Origami/broken.yaml"]
+    # A file in the list layout, outside every library folder: read whole like a dict file.
+    listed = root / "listed.yaml"
+    listed.write_text(
+        "- {MinimumRequiredVersion: 5.0.0}\n- gfx950\n- {Architecture: gfx950, CUCount: 256}\n"
+        "- [Device 75a0]\n- {DataType: 4}\n- - {SolutionIndex: 0}\n- [2, 3, 0, 1]\n- []\n"
+        "- null\n- null\n- DeviceEfficiency\n- Equality\n",
+        encoding="utf-8",
+    )
+    whole = corpus.read_logic(listed)
+    assert (whole["ArchitectureName"], whole["CUCount"]) == ("gfx950", 256)
+    assert (whole["PerfMetric"], whole["LibraryType"]) == ("DeviceEfficiency", "Equality")
+    assert whole["Solutions"] == [{"SolutionIndex": 0}] and whole["IndexOrder"] == [2, 3, 0, 1]
+    found = {
+        (entry.device, entry.layout, entry.library_type, entry.compute_units)
+        for entry in corpus.scan(root)
+    }
+    assert found == {("gfx950", "dict", "Prediction", None), (".", "list", "Equality", 256)}
+    # What is no logic file is refused by name.
+    plain = root / "plain.yaml"
+    plain.write_text("Solutions: none\n", encoding="utf-8")
+    for path, said in (
+        (root, "not a regular logic file of at most"),
+        (plain, "expected TensileLite library logic"),
+    ):
+        with pytest.raises(ValueError, match=said):
+            corpus.read_logic(path)
 
 
 @needs_generator
@@ -431,6 +494,7 @@ def test_families_keep_fused_operations_and_handwritten_kernels_out(tmp_path, mo
     stream = [kernel for kernel in hhs.kernels if kernel.source == root / STREAM_K]
     assert stream and all(kernel.stream_k for kernel in stream)
     assert models.OrigamiProbe.refuses(stream[0].solution, stream[0].stream_k)
+    assert corpus.unchecked({"NoReject": True})  # exempt from rejection: never checked either
 
 
 # --- models ---------------------------------------------------------------------------------
@@ -487,6 +551,33 @@ def test_the_roofline_counts_tiles_waves_and_bytes():
         override=dict(compute_units=8, clock_ghz=1.0, hbm_gbps=100.0, peak_tflops={"f16": 10.0}),
     )
     assert custom.source == "nominal, with overrides" and custom.peak("H", "H", "S") == 10.0
+    with pytest.raises(ValueError, match=re.escape("unknown hardware fields ['x']")):
+        models.hardware("gfx942", override={"x": 1})
+    profile = {"N_CU": 64, "compute_clock_ghz": 2.0, "mem3_perf_ratio": 8.0, "lds_capacity": 65536}
+    single = {"Float": {"bits": 32, "instructions": [(16, 16, 4, 8)]}}
+    with pytest.raises(ValueError, match="Origami lists no fp16 matrix instruction for gfxX"):
+        models.hardware_from_origami("gfxX", profile, single)
+    # The geometry is the kernel's stored fields, else what its name spells out; a kernel
+    # without a thread count has its work group's, and one without a macro tile has none.
+    stored = {"MacroTile0": 64, "MacroTile1": 32, "DepthU": 8, "WorkGroup": [16, 8, 1]}
+    read = models.Geometry.of(stored, {"Index01B": 0})
+    assert (read.tile0, read.tile1, read.depth, read.threads, read.swap) == (64, 32, 8, 128, True)
+    name = "Cijk_Ailk_Bljk_HHS_BH_MT64x32x8_WG16_8_1"
+    named = models.Geometry.of({"SolutionNameMin": name}, {})
+    assert (named.tile0, named.tile1, named.depth, named.threads) == (64, 32, 8, 128)
+    assert not named.swap
+    assert models.Geometry.of({"SolutionNameMin": "Cijk_Ailk_Bljk_HHS_BH"}, {}) is None
+    assert models.Geometry.of(dict(stored, DepthU=0), {}) is None
+    # Swapped free indices: a size is tiled as its transpose is without the swap.
+    long = dict(m=256000, n=64, k=64, batch=1)
+    tall = geometry(tile0=64, tile1=256)
+    swapped = model.latency(geometry(tile0=64, tile1=256, swap=True), long, types)
+    assert swapped == model.latency(tall, dict(long, m=64, n=256000), types)
+    assert swapped != model.latency(tall, long, types)
+    # A stored kernel without a macro tile gets no latency, and the reason is counted.
+    plain = {"TransposeA": False, "TransposeB": False}
+    scores = models.roofline_scores(model, [_Kernel("bare")], [small, large], plain, types)
+    assert not scores.latency and scores.reasons == {"no macro tile in the stored kernel": 2}
 
 
 def test_kernel_predicates_decide_applicability():
@@ -501,6 +592,18 @@ def test_kernel_predicates_decide_applicability():
     assert models.not_applicable({"AssertSizeGreaterThan": {1: 8}}, size, types) is None
     assert models.not_applicable({"AssertAIGreaterThanEqual": 1e6}, size, types) is not None
     assert models.not_applicable({}, size, types) is None
+    # A size assertion names the index and the bound it broke; a negative size is no bound.
+    assert (
+        models.not_applicable({"AssertSizeEqual": {0: 128}}, size, types) == "AssertSizeEqual 0=128"
+    )
+    assert models.not_applicable({"AssertSizeEqual": {0: 100, 3: -1}}, size, types) is None
+    below = {"AssertSizeLessThan": {3: 81, 1: 64}}  # K is below its bound, N is not
+    assert models.not_applicable(below, size, types) == "AssertSizeLessThan 1<64"
+    assert (
+        models.not_applicable({"AssertAILessThanEqual": 0.001}, size, types)
+        == "AssertAILessThanEqual 0.001"
+    )
+    assert models.not_applicable({"AssertAILessThanEqual": 1e6}, size, types) is None
 
 
 def test_runtime_predicates_of_the_generator_are_checked():
@@ -551,6 +654,7 @@ def test_backends_are_checked_against_the_device(tmp_path, monkeypatch):
         tmp_path, [kernel], [(0, 0)], _HEADER, [dict(m=64, n=64, k=64, batch=1)]
     )
     assert plan["compute_units"] == 80
+    assert models.origami_unsupported(None) is None  # no device to check: a scorer is there
 
 
 def test_the_probe_says_why_a_kernel_or_a_scorer_cannot_be_probed(tmp_path, monkeypatch):
@@ -581,6 +685,27 @@ def test_the_probe_says_why_a_kernel_or_a_scorer_cannot_be_probed(tmp_path, monk
     }
     assert "predates structural" in probe.stale()
     assert "no PrefetchGlobalRead" in models.OrigamiProbe.unprobeable({})
+    # What the probe refuses before it asks the scorer.
+    with pytest.raises(ValueError, match="unknown Origami model 'origami-fast'"):
+        models.OrigamiProbe("origami-fast")
+    clustered = models.OrigamiProbe.refuses({"ClusterDim": [2, 2]})
+    assert clustered == "origami-score scores unclustered kernels"
+    assert models.OrigamiProbe.refuses({"ClusterDim": [1, 1]}) is None
+    absent = models.OrigamiProbe("formocast", str(tmp_path / "no-origami-score"))
+    with pytest.raises(ValueError, match="is not on PATH"):
+        absent.scores(kernels, [(0, 0)], _HEADER, size)
+    # A deadline that has passed, or a scorer that outlives it: the pair is counted, not scored.
+    spent = "time budget reached before this pair was scored"
+    late = probe.scores(kernels, [(0, 0)], _HEADER, size, deadline=time.monotonic() - 1)
+    assert (late.complete, late.latency, late.reasons) == (False, {}, {spent: 1})
+    assert len(sent) == 1  # nothing more was sent
+
+    def outlives(self, plan):
+        raise subprocess.TimeoutExpired("origami-score", 1)
+
+    monkeypatch.setattr(scoring.OrigamiScorer, "predict", outlives)
+    stopped = probe.scores(kernels, [(0, 0)], _HEADER, size)
+    assert (stopped.complete, stopped.latency, stopped.reasons) == (False, {}, {spent: 1})
 
 
 _HEADER = {
@@ -640,6 +765,10 @@ def test_the_cover_is_greedy_then_refined():
     assert len(late.chosen) == 1 and late.stopped == "time budget"
     matrix.drop({0, 1})
     assert matrix.best == [1.1, 1.1, 1.1, 1.1]
+    # A limit above the pool's size: every kernel that adds something is chosen, then it ends.
+    halves = synthetic([[1.0, 9.0], [9.0, 1.0]])
+    every = select.cover(halves, 1.0, max_kernels=5)
+    assert every.chosen == [0, 1] and every.stopped is None and every.covering == 2
 
 
 def test_coverage_counts_unserved_sizes_exactly():
@@ -652,6 +781,7 @@ def test_coverage_counts_unserved_sizes_exactly():
     many = synthetic([[1.0] * 20000 + [None]])
     big = select.cover(many, 0.8).report()
     assert not big["all_sizes_at_target"] and big["fraction_at_target"] < 1.0
+    assert matrix.efficiency(0, 0) == 1.0 and matrix.efficiency(0, 1) is None  # never scored
 
 
 def test_the_modeled_matrix_is_bounded(monkeypatch):
@@ -668,6 +798,42 @@ def test_the_modeled_matrix_is_bounded(monkeypatch):
     tuned = [dict(m=3 + index, n=3, k=3, batch=1) for index in range(50)]
     problems, notes = select.fit_coverage(1, 60, tuned)
     assert len(problems) == 100 and notes
+    # Past the bound even without the tuned sizes: the small grid, or a refusal.
+    problems, notes = select.fit_coverage(1, None, [])
+    grid = len(select.SMALL_GRID) ** 3 + len(select.SMALL_EDGE) ** 3
+    assert len(problems) == grid and notes[-1] == "used the small grid to bound the model"
+    with pytest.raises(ValueError, match=f"2 kernels on {grid} sizes exceed 100 modeled pairs"):
+        select.fit_coverage(2, None, [])
+
+
+def test_an_origami_backend_scores_the_shortlist_and_counts_what_it_refuses(monkeypatch):
+    from .. import scoring
+
+    def predict(self, plan):  # a scorer that gives every pair it is sent 5 us
+        rows = [
+            dict(edit_id=edit["id"], status="ok", base_us=5.0, detail="") for edit in plan["edits"]
+        ]
+        return {"predictions": rows}
+
+    monkeypatch.setattr(scoring.OrigamiScorer, "predict", predict)
+    monkeypatch.setenv("KINTSUGI_SCORER", sys.executable)  # stands for an installed scorer
+    stored = {"MacroTile0": 64, "MacroTile1": 64, "DepthU": 8, "PrefetchGlobalRead": 1}
+    grid, stream = _Kernel("grid"), _Kernel("stream")
+    grid.solution, stream.solution, stream.stream_k = dict(stored), dict(stored), True
+    matrix = select.evaluate(
+        [grid, stream],
+        [dict(m=64, n=64, k=64, batch=1)],
+        _HEADER["ProblemType"],
+        models.Types("H", "H", "H", "S"),
+        models.hardware("gfx942"),
+        "formocast",
+        header=_HEADER,
+    )
+    # The Stream-K kernel is never sent: it is counted under the reason the probe gives.
+    refused = "origami-score scores grid kernels; this one is a Stream-K kernel"
+    assert matrix.latency == {(0, 0): 5.0} and matrix.reasons == {refused: 1}
+    assert matrix.prefilter["pairs_attempted"] == matrix.prefilter["pairs_scored"] == 1
+    assert matrix.prefilter["pairs_refused_in_advance"] == 1
 
 
 # --- end to end on the CPU ------------------------------------------------------------------
@@ -749,8 +915,26 @@ def test_file_names_never_leave_the_output_directory(tmp_path):
     with pytest.raises(FileExistsError):
         library.publish(target, b"two")
     assert target.read_bytes() == b"one"
+    # A source name that is no plain YAML name is refused too; one of another device is kept.
+    for source in ("notes.txt", "a..b.yaml", ".hidden.yaml"):
+        with pytest.raises(ValueError, match="refusing to write a logic file named"):
+            library.file_name(source, "gfx942", "aquavanjaram")
+    assert library.file_name("other_Cijk.yaml", "gfx942", "aquavanjaram") == "other_Cijk.yaml"
+    # New solution ids avoid the taken ones and each other; a taken value that is no id is
+    # passed over. The generator's draws are a fixed sequence here: a taken id, 1, 1 again, 2.
+    from tensilelite import SolutionIdGen
+
+    taken = ["0uTaken", "not-an-id", None]
+    draws = iter([SolutionIdGen.decode_solution_uid("0uTaken"), 1, 1, 2])
+    with pytest.MonkeyPatch.context() as drawn:
+        drawn.setattr(SolutionIdGen, "generate_solution_id", lambda: next(draws))
+        fresh = library.fresh_uids(2, taken)
+    assert fresh == ["0u1", "0u2"]
+    assert len(set(fresh)) == 2 and not set(fresh) & set(taken)
+    assert all(uid.startswith("0u") for uid in fresh)
 
 
+@pytest.mark.timing
 @needs_generator
 def test_library_mode_covers_every_size_within_the_budget(root, tmp_path):
     request = parse_text(
@@ -968,6 +1152,13 @@ def test_gpu_mode_refuses_a_request_that_rules_out_a_gpu(root, tmp_path, monkeyp
     with pytest.raises(engine.NeedsInput, match="rules out a GPU"):
         gpu.optimize(request, tmp_path / "gpu", logic_root=root, bench=str(bench), progress=quiet)
     assert calls(sweep) == []
+    # A request without sizes is asked for them before a bench or a logic file is looked at.
+    unsized = from_arguments({"arch": "gfx942", "a_type": "fp16", "mode": "gpu"})
+    for mode in (gpu.optimize, engine.analytical):
+        with pytest.raises(engine.NeedsInput, match="Which problem sizes") as asked:
+            mode(unsized, tmp_path / "unsized", logic_root=root, progress=quiet)
+        assert asked.value.questions == ["Which problem sizes (M, N, K and batch)?"]
+    assert calls(sweep) == [] and not (tmp_path / "unsized").exists()
 
 
 @needs_generator
@@ -1322,6 +1513,10 @@ def test_library_coverage_includes_small_and_irregular_sizes():
     short = select.coverage_problems(60)
     assert (1, 2, 1013) in {(size["m"], size["n"], size["k"]) for size in short}
     assert len(short) == len(select.SMALL_GRID) ** 3 + len(select.SMALL_EDGE) ** 3
+    # A size of both grids is asked for once.
+    shared = select.coverage_problems(grid=(64,), edge=(64, 1))
+    keys = [(size["m"], size["n"], size["k"]) for size in shared]
+    assert len(keys) == len(set(keys)) == 8 and keys[0] == (64, 64, 64)
 
 
 class _Record:
@@ -1482,6 +1677,26 @@ def test_a_library_set_keeps_one_deadline_and_never_retries_a_timeout(root, tmp_
     assert bf16["outcome"] == "failed" and "roofline found nothing" in bf16["detail"]
     assert [attempt["backend"] for attempt in bf16["attempts"]] == ["origami-analytical", None]
     assert result["outcome"] == "failed"
+
+    # A type whose turn comes after the job's budget is spent is not built, and its row says so.
+    calls_made.clear()
+
+    def takes_it_all(one, directory, **options):
+        calls_made.append((one.spec.a, one.backend))
+        clock[0] += 10.0  # the whole budget of the job
+        return _fake_library("roofline", logic=str(directory / "f.yaml"))
+
+    monkeypatch.setattr(engine, "build_library", takes_it_all)
+    result = engine.build_libraries(request, tmp_path / "d", logic_root=root, progress=quiet)
+    assert calls_made == [("H", "auto")]
+    fp16, bf16 = result["data_types"]
+    assert (fp16["outcome"], bf16["outcome"], result["outcome"]) == (
+        "accepted",
+        "failed",
+        "partial",
+    )
+    assert bf16["detail"] == "time budget: the job's budget was spent before this type started"
+    assert result["budget"]["per_type_s"] == [5.0, 0.0]
 
 
 def test_a_library_set_with_one_failed_type_is_partial(root, tmp_path, monkeypatch):
