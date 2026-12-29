@@ -36,6 +36,13 @@ from . import stages as stages_module
 SCHEMA = "kintsugi.zero-shot-job/3"
 VERDICT_STATES = {"complete": "succeeded", "incomplete": "incomplete", "failed": "failed"}
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
+# ``helpers``: instead of a count, the free CPU slots the budget lends each running library.
+SPARE = "spare"
+# The most helpers a library is lent: with its own process, twelve. A generation derives 48
+# candidates at once (``synthesize``'s offspring), four for each of twelve processes, and a
+# scoring request is cut into four blocks a process of at least 1,000 pairs (``score_helpers``),
+# which a generation's 48 kernels over a thousand sizes fill for twelve.
+SPARE_MOST = 11
 
 
 def slug(label):
@@ -143,7 +150,9 @@ def _worker(arch, label, layout, out_dir, deny, options):
 
     ``options["helpers"]`` is the number of helper processes that derive candidates and score
     beside this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
-    exits count in the library's ``library_free_audit``.
+    exits count in the library's ``library_free_audit``. With ``SPARE`` the pool starts without
+    a helper and grows to the slots the budget lends this process (``budget.lent``); a library
+    lent none has the record and the audit of one without helpers.
     """
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
     from . import axes, synth
@@ -165,8 +174,13 @@ def _worker(arch, label, layout, out_dir, deny, options):
     guard = _guard(out_dir, deny, audit_path)
     options = dict(options)
     count, pool = options.pop("helpers", 0), None
-    if count:
+    if count == SPARE:
+        pool = helpers_module.HelperPool(
+            SPARE_MOST, guard=guard, cancelled=_stopped, allowed=budget_module.lent
+        )
+    elif count:
         pool = helpers_module.HelperPool(count, guard=guard, cancelled=_stopped)
+    if pool is not None:
         options["helpers"] = pool
 
     def progress(message):
@@ -203,7 +217,9 @@ def _worker(arch, label, layout, out_dir, deny, options):
         "pid": os.getpid(),
     }
     if pool is not None:
-        helpers_module.fold(record["library_free_audit"], pool.close())
+        report = pool.close()
+        if count != SPARE or report["helpers"]:  # lent none: the audit of a library alone
+            helpers_module.fold(record["library_free_audit"], report)
     record["log"] = log
     if options.get("mx"):
         record.setdefault("mx", {"case": options["mx"]["case"]})
@@ -394,6 +410,18 @@ def _withdraw_unreported(out_dir, quarantine, records):
             path.rename(quarantine / "__".join(relative.parts))
 
 
+def _narrow_plan(arch, cases, label, layout):
+    """The MX plan of the base library of a type with a 4- or 6-bit input (``mx.plan``), from
+    the row the discovery of ``cases`` holds for it: probed again only without a served one."""
+    case = mx_module.plain_case(label, layout)
+    name = mx_module.case_id(case)
+    for row in (cases.get(label) or ((),))[0]:
+        kernel = ((row.get("stages") or {}).get("generation") or {}).get("kernel")
+        if row.get("case") == name and row.get("status") == "served" and kernel:
+            return mx_module._plan(case, kernel)
+    return mx_module.plan(arch, case)
+
+
 def _expected_cost(served):
     """The order key that starts the libraries expected to take longest first: those of
     matrix-instruction kernels, which a (type, layout) the scorer models gets."""
@@ -405,31 +433,58 @@ def _expected_cost(served):
     return lambda task: modelled.get(tuple(task[:2]), False)
 
 
+def helper_slots(helpers, budget, limit=None):
+    """The slots a library with ``helpers`` starts on: its own and one for each helper of a
+    count, one in ``SPARE`` mode. ValueError for anything else, and for a count ``budget``
+    can never grant a library within ``limit`` slots: it would run more processes than it
+    holds slots."""
+    if helpers == SPARE:
+        return 1
+    if type(helpers) is not int or helpers < 0:
+        raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
+    if helpers and helpers + 1 > min(budget.cpus, limit or budget.cpus):
+        raise ValueError(
+            f"helpers must leave a library within its CPUs: {helpers} helpers and the "
+            f"library's own process need {helpers + 1} slots, and the budget grants "
+            f"{min(budget.cpus, limit or budget.cpus)}"
+        )
+    return helpers + 1
+
+
 @contextlib.contextmanager
 def library_pool(budget, limit=None, cancelled=None, helpers=0):
     """Run libraries on ``budget``, each in a worker process of its own.
 
     Yields ``submit(arch, label, layout, out_dir, deny, options)``, which returns a future of
-    the library's record (``_worker``). A library starts when a slot is free; ``limit`` is the
-    most slots the block holds and ``helpers`` the helper processes of each library. Leaving
-    the block waits for the running libraries, and raises ``jobs.Cancelled`` once
-    ``cancelled()``, read twice a second, has turned true.
+    the library's record (``_worker``). A library starts when its slots are free; ``limit`` is
+    the most slots the block holds, helpers included. ``helpers`` is the helper processes of
+    each library: a count, which the library holds a slot for from its start (``helper_slots``),
+    or ``SPARE``. A ``SPARE`` library starts on one slot, and once ``submit.lend()`` has said
+    that nothing more is to be submitted the budget lends the running ones the slots nothing
+    waits for, ``SPARE_MOST`` each at most, as helpers. A lent slot comes back when its
+    library ends: call ``submit.lend(False)`` before submitting again. Leaving the block waits
+    for the running libraries, and raises ``jobs.Cancelled`` once ``cancelled()``, read twice
+    a second, has turned true.
     """
+    slots = helper_slots(helpers, budget, limit)
+    most = SPARE_MOST if helpers == SPARE else 0
     context = multiprocessing.get_context("spawn")
     stop = context.Event()
-    start = {
-        "initializer": _start_worker,
-        "initargs": (stop, budget_module.start_worker, budget.pool_options()["initargs"]),
-    }
+
+    def executor(lent=None):
+        start = (stop, budget_module.start_worker, budget.pool_options(lent)["initargs"])
+        return ProcessPoolExecutor(
+            max_workers=1, mp_context=context, initializer=_start_worker, initargs=start
+        )
 
     def submit(arch, label, layout, out_dir, deny, options):
         # What a worker is given; the job's recorded options hold the search settings only.
         mine = dict(options, helpers=helpers) if helpers else options
-        return pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), mine)
+        arguments = (arch, label, layout, str(out_dir), list(deny), mine)
+        return pool.submit(_worker, *arguments, slots=slots, most=most)
 
-    with budget.gate(
-        lambda: ProcessPoolExecutor(max_workers=1, mp_context=context, **start), limit
-    ) as pool, _relay(cancelled, stop):
+    with budget.gate(executor, limit) as pool, _relay(cancelled, stop):
+        submit.lend = pool.lend
         yield submit
 
 
@@ -459,13 +514,15 @@ def build_all(
 
     A library starts when ``budget`` (a ``budget.Budget``, shared by the builds of one process;
     made from ``workers`` if omitted) has a free CPU slot, the longest first, in a worker
-    process of its own. ``workers`` is the most this build runs at once. Neither changes a
-    library's record.
+    process of its own. ``workers`` is the most processes this build runs at once, libraries
+    and their helpers together. Neither changes a library's record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
-    derive candidates and score beside each library's worker (it then runs on ``helpers + 1``
-    processes); the libraries and their records do not depend on it. ``cancelled``: a callable
+    derive candidates and score beside each library's worker. A count gives every library that
+    many, on ``helpers + 1`` slots of the budget (ValueError if it never has them); ``SPARE``
+    lends the running libraries the slots no library waits for (``library_pool``). The
+    libraries and their records do not depend on it. ``cancelled``: a callable
     read twice a second; once true, unstarted libraries are skipped, running ones stop with
     their helpers, and ``jobs.Cancelled`` is raised. ``options``: see
     ``search_configuration``. ``always_on``: see ``always_on.parse``; omitted, the build is
@@ -490,10 +547,13 @@ def build_all(
     stages = stages or stages_module.Stages()
     stages.lap("discovery")
     settings = always_on_module.parse(always_on)
-    if type(helpers) is not int or helpers < 0:
-        raise ValueError("helpers must be a non-negative integer")
+    if helpers != SPARE and (type(helpers) is not int or helpers < 0):
+        raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
     selection = coverage.form_selection(variants)  # ValueError before anything is written
     budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
+    limit = workers  # the operator's cap on the slots of this build, helpers included
+    if helpers:
+        helper_slots(helpers, budget, limit)  # ValueError before anything is written
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     search = search_configuration(options)
@@ -544,16 +604,14 @@ def build_all(
     ]
     # A base library of a type with a 4- or 6-bit input is built from its MX plan (its kernel
     # rules); an MX case is a task of its own: (type, layout, plan).
+    cases = coverage.mx_matrix(arch, progress, probes)
     narrow = {
-        (verdict["type"], layout): mx_module.plan(
-            arch, mx_module.plain_case(verdict["type"], layout)
-        )
+        (verdict["type"], layout): _narrow_plan(arch, cases, verdict["type"], layout)
         for verdict in served
         if mx_module.narrow(verdict["key"])
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     }
-    cases = coverage.mx_matrix(arch, progress, probes)
     mx_tasks = [
         (plan["case"].split(" ")[0], plan["case"].split(" ")[1], plan)
         for plan in mx_module.plans(
@@ -577,7 +635,7 @@ def build_all(
     records = []
 
     def run(batch):
-        with library_pool(budget, workers, cancelled, helpers) as submit:
+        with library_pool(budget, limit, cancelled, helpers) as submit:
             futures = {}
             ordered = budget_module.longest_first(batch, _expected_cost(served))
             for label, layout, *given in ordered:
@@ -589,6 +647,7 @@ def build_all(
                     mine = dict(mine, mx=plan)
                 future = submit(arch, label, layout, out_dir, deny, mine)
                 futures[future] = (label, layout, plan)
+            submit.lend()  # the batch is in: what no library waits for goes to the running ones
             for done, future in enumerate(as_completed(futures), 1):
                 label, layout, plan = futures[future]
                 try:
@@ -784,6 +843,16 @@ def build_all(
     return result
 
 
+def _helpers_argument(text):
+    """The value of ``--helpers``: a count or ``SPARE``."""
+    if text == SPARE:
+        return text
+    try:
+        return int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"a count or {SPARE}, not {text!r}") from None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.driver",
@@ -808,11 +877,12 @@ def main(argv=None):
     )
     parser.add_argument(
         "--helpers",
-        type=int,
-        default=0,
-        metavar="N",
-        help="helper processes per library that derive candidates and score beside its worker "
-        "(default 0); the libraries are the same for any N",
+        type=_helpers_argument,
+        default=SPARE,
+        metavar=f"N|{SPARE}",
+        help="helper processes per library that derive candidates and score beside its worker: "
+        f"exactly N, or {SPARE} (the default): the CPUs no library waits for, lent to the "
+        "running libraries; the libraries are the same either way",
     )
     parser.add_argument(
         "--pin",
@@ -831,11 +901,16 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
     budget_module.limit_threads()  # this process and every worker and tool it starts
+    budget_module.raise_file_limit()  # before the budget is detected
     out = Path(args.out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")
-    if args.helpers < 0:
+    if args.helpers != SPARE and args.helpers < 0:
         parser.error("--helpers must not be negative")
+    try:  # a count the CPUs cannot hold, or a bad limit, before the job directory is made
+        helper_slots(args.helpers, budget_module.Budget(args.workers), args.workers)
+    except ValueError as error:
+        parser.error(str(error))
     try:
         settings = always_on_module.from_cli(args.pin, args.attach)
     except always_on_module.AlwaysOnError as error:

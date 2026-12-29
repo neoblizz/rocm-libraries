@@ -211,9 +211,10 @@ class Oracle:
         for key, genome in missing:
             unique.setdefault(key, genome)
         with self._generator():
-            if len(unique) > 1:
+            # The pool grows before the batch is shared, to the helpers it may run now.
+            if len(unique) > 1 and self._helpers.grow():
                 found = self._helpers.map("derive", list(unique.values()), local=self._derive)
-            else:  # nothing to share
+            else:  # nothing to share, or no helper to share it with
                 found = [self._derive(genome) for genome in unique.values()]
         for (key, genome), result in zip(unique.items(), found):
             if not isinstance(result, Certificate):  # a helper's

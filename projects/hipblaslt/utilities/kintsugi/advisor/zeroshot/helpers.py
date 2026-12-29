@@ -117,12 +117,18 @@ class HelperPool:
     ``jobs.Cancelled``. Helpers start with the first ``install``. In a process with an active
     guard the pool must be given that guard: ValueError otherwise, before any helper starts.
     Leaving the pool as a context manager closes it.
+
+    ``allowed`` makes the pool one that grows: a callable that says how many helpers may run
+    now (a CPU budget's ``lent``). Such a pool starts none by itself: ``grow`` starts those
+    allowed and not yet running, ``count`` at most, and none stops before ``close``. Having
+    none is its normal state, so its ``map`` needs ``local``.
     """
 
-    def __init__(self, count, *, guard=None, cancelled=None):
+    def __init__(self, count, *, guard=None, cancelled=None, allowed=None):
         if type(count) is not int or count < 1:
             raise ValueError("a helper pool needs at least one helper")
         self.count = count
+        self._allowed = allowed
         self._rules = self._audit = None
         if guard is not None:
             self._rules = (list(guard.denied), list(guard.allowed))
@@ -131,7 +137,8 @@ class HelperPool:
                 raise ValueError("helpers of a guarded library need the owner's audit path")
         self._cancelled = cancelled
         self._helpers = []
-        self._installed = []
+        self._wanted = 0  # helpers ``grow`` last set out to have running
+        self._installed = {}  # name -> its latest install, for the helpers that start later
         self._ticket = 0
         self._stopped = None  # why the pool takes no more work
         self._failed = None  # the helper failure that stopped it, if one did
@@ -149,23 +156,44 @@ class HelperPool:
     def install(self, name, factory, *arguments):
         """Have every helper call ``factory(*arguments)`` once and keep the function it returns
         under ``name``. ``factory`` is a module-level function; a failure in it is reported by
-        the first ``map`` of ``name``."""
+        the first ``map`` of ``name``. A helper that starts later is given the latest
+        ``install`` of each name."""
         self._usable()
-        self._installed.append(name)
-        self._start()
-        for helper in self._helpers:
-            self._send(helper, pickle.dumps(("install", name, factory, arguments)))
+        message = pickle.dumps(("install", name, factory, arguments))
+        running = list(self._helpers)  # one started below has it from ``_start``
+        self._installed[name] = message
+        if self._allowed is None:
+            self.grow()
+        for helper in running:
+            self._send(helper, message)
+
+    def grow(self):
+        """Start the helpers that may run now and are not running, and return how many are.
+
+        A pool of a fixed size starts them all; one that grows, as many as ``allowed()`` says.
+        Call it before work is divided among the helpers (blocks cut, a batch sent): ``map``
+        uses the helpers that are running. HelperError if one does not start; the pool then
+        takes no more work.
+        """
+        self._usable()
+        self._wanted = self.count if self._allowed is None else min(self.count, self._allowed())
+        if self._wanted > len(self._helpers):
+            self._start()
+        return len(self._helpers)
 
     def map(self, name, arguments, local=None):
         """The results of ``name`` for each of ``arguments``, in their order.
 
         ``local`` computes one argument in this process, as the helpers' function does; with it
-        the owner works beside its helpers instead of waiting for them. HelperError if a helper
-        died or its function raised; no result of a failed ``map`` is used.
+        the owner works beside its helpers instead of waiting for them, and computes everything
+        when none is running. HelperError if a helper died or its function raised, or if there
+        is neither a helper nor ``local``; no result of a failed ``map`` is used.
         """
         self._usable()
         if name not in self._installed:
             raise ValueError(f"no helper function {name!r} is installed")
+        if not self._helpers and local is None:
+            raise HelperError(f"no helper is running to compute {name!r}, and no local function")
         arguments = list(arguments)
         results = [None] * len(arguments)
         todo = collections.deque(range(len(arguments)))
@@ -220,16 +248,20 @@ class HelperPool:
     def report(self):
         """``{"expected", "helpers", "failed", "clean"}`` after ``close``.
 
-        ``expected`` is the number of helpers that had to start (0 if nothing was installed)
-        and ``helpers`` lists each one's pid, exit code and audit summary. ``failed`` is the
-        ``HelperError`` that stopped the pool, if one did. ``clean`` needs every expected
-        helper to have exited with 0 and, under a guard, to have left an audit file without
-        violations; a helper whose function raised can still be clean."""
+        ``expected`` is the number of helpers that had to start: all of a pool of a fixed
+        size once something is installed (0 before), and of a pool that grows those that
+        started. ``helpers`` lists each one that started with its pid, exit code and audit
+        summary. ``failed`` is the ``HelperError`` that stopped the pool, if one did. ``clean``
+        needs every expected helper to have exited with 0 and, under a guard, to have left an
+        audit file without violations; a helper whose function raised can still be clean."""
         rows = [
             {"helper": h.index, "pid": h.process.pid, "exit": h.exit, "audit": h.audit}
             for h in self._helpers
         ]
-        expected = self.count if self._installed else 0
+        if self._allowed is not None:
+            expected = len(rows)
+        else:
+            expected = self.count if self._installed or rows else 0
         clean = len(rows) == expected and all(
             row["exit"] == 0 and (self._rules is None or _clean(row["audit"])) for row in rows
         )
@@ -242,8 +274,7 @@ class HelperPool:
             raise HelperError(f"the helper pool takes no more work ({self._stopped})")
 
     def _start(self):
-        if self._helpers:
-            return
+        """Start helpers until ``_wanted`` are running; each is given what is installed."""
         active = guard_module.active()
         if active is not None and (
             self._rules != (list(active.denied), list(active.allowed))
@@ -254,15 +285,25 @@ class HelperPool:
                 "guard (HelperPool(count, guard=...)) so that their file access is audited"
             )
         context = multiprocessing.get_context("spawn")
-        for index in range(1, self.count + 1):
+        first = len(self._helpers)
+        for index in range(first + 1, self._wanted + 1):
             audit = None
             if self._audit is not None:
                 audit = audit_path(self._audit, index)
             ours, theirs = context.Pipe()
             process = context.Process(target=_serve, args=(theirs, self._rules, audit), daemon=True)
-            process.start()
-            theirs.close()  # the helper holds the only other end: its death reads as end of file
+            try:
+                process.start()
+            except Exception as error:  # noqa: BLE001 - no process: the library fails, audited
+                ours.close()
+                self._failed = self._stopped = f"helper {index} did not start: {error}"
+                raise HelperError(self._failed) from None
+            finally:
+                theirs.close()  # the helper holds the only other end: its death reads as EOF
             self._helpers.append(_Helper(index, process, ours, audit))
+        for helper in self._helpers[first:]:  # all started: they set up side by side
+            for message in self._installed.values():
+                self._send(helper, message)
 
     def _send(self, helper, data):
         try:
