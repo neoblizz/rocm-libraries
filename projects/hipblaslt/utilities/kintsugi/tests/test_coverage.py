@@ -874,6 +874,12 @@ def test_a_toolchain_that_cannot_answer_stops_the_enumeration_with_its_reason(mo
     assert certificate.legal
     with pytest.raises(oracle.ToolError, match="the assembler could not run: no such assembler"):
         broken.assembles(certificate)
+    # And an architecture TensileLite does not know has no toolchain to ask, probed or not.
+    unknown = "TensileLite does not support ArchitectureName 'gfxNONE'"
+    with pytest.raises(oracle.ToolError, match=unknown):
+        oracle.toolchain("gfxNONE")
+    with pytest.raises(oracle.ToolError, match=unknown):
+        oracle.Oracle("gfxNONE", ptype)
 
 
 # --- real matrices ---------------------------------------------------------------------------

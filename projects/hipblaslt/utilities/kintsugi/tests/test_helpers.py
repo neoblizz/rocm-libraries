@@ -755,7 +755,6 @@ def test_a_job_stopped_between_two_steps_ends_its_library_at_the_next_report(tmp
     """Without helpers nothing but the worker's own progress report sees the stop. The job is
     cancelled as soon as the first step of its first library is done; the driver reads that
     flag twice a second, so the library ends a few steps later and the others never start."""
-    pytest.importorskip("numpy")
     steps_done = _job(monkeypatch, steps=400)  # some 60 s of work per library, if never stopped
     out = tmp_path / "job"
     with pytest.raises(jobs.Cancelled, match="the job was cancelled"):
