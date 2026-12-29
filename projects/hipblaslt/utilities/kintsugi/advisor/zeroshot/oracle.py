@@ -509,25 +509,44 @@ def device_names(arch):
     return ["Device 0000"]
 
 
-# Where the checker says what it rejects: a validator's "Error: ..." names the file or a
-# solution by its index, and "reject: ..." is the generator's reason. The "ValueError: ..." of
-# a traceback is neither.
-_REJECTION = re.compile(r"(?<![\w.])(?:Error|reject): ")
+# What the checker prints for a file or a solution it rejects: a validator's "Error: ..." names
+# the file or the solution's index, and "reject: ..." is the generator's reason.
+_MARKER = re.compile(r"(?:Error|reject): ")
+# "ValueError: ..." ends a traceback and is no validator's line: before the marker stands the
+# rest of an exception's name. Progress output before it ("0/1Error: ...") is no name.
+_EXCEPTION_NAME = re.compile(r"[A-Za-z_][\w.]*")
+_TRACEBACK = "Traceback (most recent call last):"
+# The checker's own progress line and the blanks that clear it. Each is drawn after a carriage
+# return, which text mode reads as a line end, so one drawn inside a line would split it.
+_PROGRESS = re.compile(r"\n(?:Validating library logic\.\.\. \d+s elapsed {4}| {50}\n)")
+# A solution printed with its reason holds its SolutionUID: the time and random bits.
+_UID = re.compile(r"""(SolutionUID['"]?: )(?:'[^']*'|"[^"]*"|[^\s,}]+)""")
 REJECTIONS_KEPT = 32  # lines
 REJECTION_LENGTH = 400  # characters of one line
 
 
 def rejection_lines(text, path):
     """``(lines, omitted)``: what a logic check's output ``text`` says it rejects, in the
-    checker's words and order. A line starts at the checker's own marker, so progress output
-    before it on the same line is left out; ``FILE`` stands for ``path``, the checked file.
-    The first ``REJECTIONS_KEPT`` lines are kept, each cut at ``REJECTION_LENGTH``;
-    ``omitted`` counts the rest."""
-    said = [
-        line[found.start() :].rstrip().replace(str(path), "FILE")[:REJECTION_LENGTH]
-        for line in text.splitlines()
-        if (found := _REJECTION.search(line))
-    ]
+    checker's words and order, and nothing that follows the run: a line starts at the checker's
+    own marker, so progress output before it is left out and the checker's progress line
+    inside it is taken out; ``FILE`` stands for ``path``, the checked file, and ``UID`` for a
+    SolutionUID; the frames of a traceback, which quote source lines, are not read. The
+    first ``REJECTIONS_KEPT`` lines are kept, each cut at ``REJECTION_LENGTH``; ``omitted``
+    counts the rest."""
+    said, frames = [], False
+    for line in _PROGRESS.sub("", text).splitlines():
+        if _TRACEBACK in line:
+            frames = True
+            continue
+        if frames and line[:1].isspace():
+            continue
+        frames = False
+        for found in _MARKER.finditer(line):
+            if found[0] == "Error: " and _EXCEPTION_NAME.fullmatch(line, 0, found.start()):
+                continue
+            kept = _UID.sub(r"\1UID", line[found.start() :].rstrip().replace(str(path), "FILE"))
+            said.append(kept[:REJECTION_LENGTH])
+            break
     return said[:REJECTIONS_KEPT], max(0, len(said) - REJECTIONS_KEPT)
 
 
