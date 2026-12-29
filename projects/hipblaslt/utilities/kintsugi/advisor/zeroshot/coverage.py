@@ -1376,10 +1376,25 @@ def _cache_store(path, kind, key, rows):
         pass
 
 
+def _tool_failure(kind, rows):
+    """Whether ``rows`` of ``kind`` hold the failure of a tool, which says nothing of the
+    target: a layout verdict ``error`` of the matrix, or a form left ``unresolved`` because the
+    assembler could not run (``_variant``) or the probe process died (``_isolated``)."""
+    if kind == "matrix":
+        return any(v["status"] == "error" for row in rows for v in row["layouts"].values())
+    failed = ("toolchain: ", _DIED)
+    return any(
+        isinstance(reason, str) and reason.startswith(failed)
+        for row in rows
+        for reason in (row.get("reasons") or {}).values()
+    )
+
+
 @stages_module.producer
 def _cached(kind, arch, compute, extra=None):
     """``compute()``, or its rows from the cache directory under the key of ``arch`` with
-    ``extra`` (what else the rows depend on)."""
+    ``extra`` (what else the rows depend on). Form rows that hold a tool failure are not
+    stored."""
     directory = _cache_dir()
     key = _cache_key(arch) if directory is not None else None
     if key is None:
@@ -1389,7 +1404,10 @@ def _cached(kind, arch, compute, extra=None):
     rows = _cache_load(path, kind, key)
     if rows is None:
         rows = compute()
-        _cache_store(path, kind, key, rows)
+        # Stored, a form's tool failure reads as a search that found no kernel and withholds
+        # the form from every later build: the next process probes again, as for the MX cases.
+        if not (kind == "variants" and _tool_failure(kind, rows)):
+            _cache_store(path, kind, key, rows)
     return rows
 
 
