@@ -21,7 +21,6 @@ set.
 from __future__ import annotations
 
 import argparse
-import contextlib
 import datetime
 import hashlib
 import json
@@ -89,15 +88,7 @@ def _solution_uids(path):
 
 
 def _solutions_in(data):
-    """The SolutionUID of every solution the bytes of a logic file hold, in file order.
-    Within a block of ``coverage.ahead`` a parse made ahead of exactly these bytes is used."""
-    coverage = sys.modules.get(f"{__package__}.coverage")
-    parsed = getattr(coverage, "parsed", None)
-    return _solutions_of(data) if parsed is None else parsed(_solutions_of, data)
-
-
-def _solutions_of(data):
-    """``_solutions_in``, parsed here: a function of the bytes alone."""
+    """The SolutionUID of every solution the bytes of a logic file hold, in file order."""
     import yaml
 
     loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
@@ -108,10 +99,10 @@ def _solutions_of(data):
     return [item.get("SolutionUID") if isinstance(item, dict) else None for item in solutions]
 
 
-def _reconcile(root, row):
-    """The published library of a job row, checked against the worker's record, its audit and
-    the bytes on disk, with the sha256 of each. Every file is read once, so the entry describes
-    the bytes those hashes are of. FreezeError names the first thing that does not agree."""
+def _read(root, row):
+    """The reading half of ``_reconcile``: the row's name, its logic file, record and audit,
+    and the bytes of each, read once. FreezeError for a file that is missing, outside the
+    job or unreadable."""
     from . import mx
 
     name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
@@ -125,9 +116,25 @@ def _reconcile(root, row):
         logic_bytes, record_bytes, audit_bytes = (
             found.read_bytes() for found in (path, record_path, audit_path)
         )
+    except (OSError, ValueError, TypeError) as error:
+        raise FreezeError(f"{name}: unreadable record, audit or logic file: {error}") from None
+    return name, path, record_path, audit_path, logic_bytes, record_bytes, audit_bytes
+
+
+def _reconcile(root, row, read=None, made=()):
+    """The published library of a job row, checked against the worker's record, its audit and
+    the bytes on disk, with the sha256 of each. Every file is read once, so the entry describes
+    the bytes those hashes are of. FreezeError names the first thing that does not agree.
+
+    ``read``: the row's files as ``_read`` read them ahead of its turn (``_reconciled``);
+    ``made``: ``(_solutions_in(logic bytes),)`` where a check process parsed those bytes."""
+    name, path, record_path, audit_path, logic_bytes, record_bytes, audit_bytes = read or _read(
+        root, row
+    )
+    try:
         record = json.loads(record_bytes)
         audit = json.loads(audit_bytes)
-        in_file = _solutions_in(logic_bytes)
+        in_file = made[0] if made else _solutions_in(logic_bytes)
     except (OSError, ValueError, TypeError) as error:
         raise FreezeError(f"{name}: unreadable record, audit or logic file: {error}") from None
     sha = _digest(logic_bytes)
@@ -171,26 +178,30 @@ def _reconcile(root, row):
     }
 
 
-@contextlib.contextmanager
-def _parsed_ahead(root, result):
-    """Within the block the logic files of the job's published rows are parsed ahead in
-    check processes, where ``coverage.checking`` states them around the freeze
-    (``coverage.ahead``); ``_solutions_in`` then finds the parse of the bytes ``_reconcile``
-    has read itself. Nothing else of the freeze is done anywhere but here."""
-    coverage, files = sys.modules.get(f"{__package__}.coverage"), []
-    if getattr(coverage, "ahead", None) is not None:
-        try:
-            for name in ("libraries", "mx_libraries"):
-                listed = result.get(name) or []
-                if isinstance(listed, (list, tuple)):  # rows that can be read twice
-                    files += [row["logic_file"] for row in listed if row.get("logic_file")]
-        except Exception:  # noqa: BLE001 - the loop meets it where it always did
-            files = []
-    if not files:
-        yield
-        return
-    with coverage.ahead(_solutions_of, files, inside=root):
-        yield
+def _beside(rows):
+    """Whether rows are reconciled with their parses made beside the loop (``_reconciled``):
+    in a build of the driver's command line (``coverage.stated``), rows that are a list."""
+    coverage = sys.modules.get(f"{__package__}.coverage")
+    return coverage is not None and coverage.stated() and isinstance(rows, (list, tuple))
+
+
+def _reconciled(root, rows):
+    """``_reconcile`` of every row of ``rows`` that has a logic file, in the rows' order,
+    with the parses made beside the loop (``coverage.in_turn``): the rows are read
+    (``_read``) up to one per check process ahead of the row being reconciled, each file
+    once and in the rows' order, and the logic bytes read are parsed meanwhile. A row is
+    reconciled in its turn, with the bytes read for it; an error of its read is raised
+    then, and no row after it is read."""
+    coverage = sys.modules[f"{__package__}.coverage"]
+
+    def begin(row):
+        if not row.get("logic_file"):
+            return None
+        read = _read(root, row)
+        return (row, read), read[4]
+
+    with coverage.in_turn(rows, begin, _solutions_in) as turns:
+        return [_reconcile(root, row, read, made) for (row, read), made in turns]
 
 
 def _as_written(written, sealing):
@@ -232,11 +243,14 @@ def freeze(out_dir, result, job_sha256=None):
         raise FreezeError(f"{root} is already frozen")
     if not (root / JOB).is_file():
         raise FreezeError(f"{root} has no {JOB}")
-    with _parsed_ahead(root, result):
-        libraries, mx_libraries = (
-            [_reconcile(root, row) for row in result.get(name) or [] if row.get("logic_file")]
-            for name in ("libraries", "mx_libraries")
+    libraries, mx_libraries = (
+        (
+            _reconciled(root, rows)
+            if _beside(rows := result.get(name) or [])
+            else [_reconcile(root, row) for row in rows if row.get("logic_file")]
         )
+        for name in ("libraries", "mx_libraries")
+    )
     every = libraries + mx_libraries
     published = {item["file"]: root / item["file"] for item in every}
     if len(published) != len(every):

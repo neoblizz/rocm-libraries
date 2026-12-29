@@ -1951,6 +1951,32 @@ def form_label(case):
     return axes.join(case.label, problem(case))
 
 
+def _formats(logic):
+    """The scale layout each solution of a parsed logic file reads: its ``MXScaleFormat``,
+    resolved over the file's defaults."""
+    default = (logic.get("DefaultSolution") or {}).get("MXScaleFormat")
+    return [s.get("MXScaleFormat", default) for s in logic.get("Solutions") or []]
+
+
+def solution_formats(text):
+    """``_formats`` of the text of a logic file: a function of the text alone, which check
+    processes run beside the gate's loop (``coverage.in_turn``)."""
+    import yaml
+
+    return _formats(yaml.safe_load(text))
+
+
+def _formats_problem(found, allowed, case):
+    """Why solutions that read the scale layouts ``found`` do not serve ``case``, or None."""
+    wrong = sorted({str(value) for value in found if value not in allowed})
+    if wrong or not found:
+        return (
+            f"solutions declare MXScaleFormat {wrong or 'nothing'}; the scale modes "
+            f"{[case.scale_a, case.scale_b]} need one of {allowed}"
+        )
+    return None
+
+
 def solutions_problem(path, case):
     """None if every solution of the logic file reads a scale layout the case's scale modes
     can use (``MXScaleFormat``, resolved over the file's defaults), else why not."""
@@ -1961,18 +1987,81 @@ def solutions_problem(path, case):
         return None
     try:
         with open(path) as handle:
-            logic = coverage.loaded(yaml.safe_load, handle)
-        default = (logic.get("DefaultSolution") or {}).get("MXScaleFormat")
-        found = [s.get("MXScaleFormat", default) for s in logic.get("Solutions") or []]
+            logic = yaml.safe_load(handle)
+        found = _formats(logic)
     except Exception as error:  # noqa: BLE001 - an unreadable file is not a library
         return f"unreadable solutions: {error}"[:200]
-    wrong = sorted({str(value) for value in found if value not in allowed})
-    if wrong or not found:
-        return (
-            f"solutions declare MXScaleFormat {wrong or 'nothing'}; the scale modes "
-            f"{[case.scale_a, case.scale_b]} need one of {allowed}"
-        )
-    return None
+    return _formats_problem(found, allowed, case)
+
+
+PIECE = 4096  # the characters PyYAML's reader asks an open file for at a time
+
+
+class _Read:
+    """A logic file as the parser of ``solutions_problem`` is given it by the open file,
+    read here to its end: the name of the file object, the pieces of ``PIECE`` characters
+    the parser asks for, and the error that opening it, a read or closing it raised.
+    ``read`` gives a parser the same pieces again and then raises the read's error."""
+
+    def __init__(self, path):
+        self.name, self.pieces, self.failed, self.error = "<file>", [], None, None
+        self.left = iter(self.pieces)  # what ``read`` has not given yet
+        try:
+            handle = open(path)
+        except Exception as error:  # noqa: BLE001 - kept for the library's turn
+            self.failed, self.error = "open", error
+            return
+        try:
+            self.name = getattr(handle, "name", "<file>")
+            while True:
+                piece = handle.read(PIECE)
+                if not piece:
+                    break
+                self.pieces.append(piece)
+        except Exception as error:  # noqa: BLE001 - kept for the library's turn
+            self.failed, self.error = "read", error
+        finally:
+            try:
+                handle.close()
+            except Exception as error:  # noqa: BLE001 - as at the end of a ``with`` block
+                self.failed, self.error = "close", error
+
+    def text(self):
+        """The whole text, or None if the file was not read to its end."""
+        return None if self.failed else "".join(self.pieces)
+
+    def read(self, size=-1):
+        for piece in self.left:
+            return piece
+        if self.failed:
+            raise self.error
+        return ""
+
+
+def _solutions_read(path, case):
+    """The reading half of ``solutions_problem``: None where it has nothing to check, else
+    ``(case, allowed, read)`` with the file as read here (``_Read``)."""
+    allowed = API["layouts"][need(case)]
+    return (case, allowed, _Read(path)) if allowed else None
+
+
+def _solutions_judged(read, made=()):
+    """The judging half of ``solutions_problem``, for what ``_solutions_read`` returned.
+    ``made``: ``(solution_formats(text),)`` of exactly the text read, where a check process
+    parsed it; without it the pieces read are parsed here as the open file would have been,
+    so an error and its words are the same."""
+    import yaml
+
+    if read is None:
+        return None
+    case, allowed, kept = read
+    try:
+        if kept.failed in ("open", "close"):
+            raise kept.error
+        found = made[0] if made else _formats(yaml.safe_load(kept))
+    except Exception as error:  # noqa: BLE001 - an unreadable file is not a library
+        return f"unreadable solutions: {error}"[:200]
+    return _formats_problem(found, allowed, case)
 
 
 def artifact_problem(arch, case, path, out_dir, attached=None, requested=()):
@@ -1987,6 +2076,21 @@ def artifact_problem(arch, case, path, out_dir, attached=None, requested=()):
         arch, form_label(case), case.layout, path, out_dir, attached, requested
     )
     return why or solutions_problem(path, case)
+
+
+def _artifact_read(arch, case, path, out_dir, attached=None, requested=()):
+    """The reading half of ``artifact_problem``: its answer where the header gives one, and
+    else the file's solutions as read here (``_solutions_read``)."""
+    why = coverage.artifact_problem(
+        arch, form_label(case), case.layout, path, out_dir, attached, requested
+    )
+    return why, (None if why else _solutions_read(path, case))
+
+
+def _artifact_judged(begun, made=()):
+    """The judging half of ``artifact_problem``, for what ``_artifact_read`` returned."""
+    why, read = begun
+    return why or _solutions_judged(read, made)
 
 
 # --- the report and the job gate --------------------------------------------------------------
@@ -2072,29 +2176,49 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
     if libraries is not None:
         by_case = {row["case"]: row for row in in_scope}
         accepted, problems = {}, {}
-        for lib in libraries:
+        beside = coverage.stated()  # a build of the driver's command line reads ahead
+
+        def checked(lib):
+            """The arguments of a library's ``artifact_problem``."""
+            return (
+                arch,
+                parse_id(lib.get("mx")),
+                lib.get("logic_file"),
+                out_dir,
+                (lib.get("always_on") or {}).get("fields"),
+                (always_on or {}).get("post_selection") or (),
+            )
+
+        def begin(lib):
+            """The reading half of a library's turn (``coverage.in_turn``): None for a row
+            that is no accepted MX library; else its name and, read ahead of its turn in a
+            build, the first half of its ``artifact_problem`` with the text to parse."""
             name = lib.get("mx")
             if not name or lib.get("outcome") != "accepted":
-                continue
-            if name not in by_case:
-                problems[name] = "not an MX case of the job's scope"
-            elif out_dir is None:
-                problems[name] = "no job directory to check the logic file in"
-            else:
-                why = artifact_problem(
-                    arch,
-                    parse_id(name),
-                    lib.get("logic_file"),
-                    out_dir,
-                    (lib.get("always_on") or {}).get("fields"),
-                    (always_on or {}).get("post_selection") or (),
-                )
-                if why is None and lib.get("logic_file") in accepted.values():
-                    why = f"logic file shared with another library: {lib.get('logic_file')}"
-                if why is None:
-                    accepted[name] = lib.get("logic_file")
+                return None
+            read = None
+            if beside and name in by_case and out_dir is not None:
+                read = _artifact_read(*checked(lib))
+            kept = read[1][2] if read and read[1] else None
+            return (lib, name, read), (kept.text() if kept else None)
+
+        with coverage.in_turn(libraries, begin, solution_formats) as turns:
+            for (lib, name, read), made in turns:
+                if name not in by_case:
+                    problems[name] = "not an MX case of the job's scope"
+                elif out_dir is None:
+                    problems[name] = "no job directory to check the logic file in"
                 else:
-                    problems[name] = why
+                    if read is None:
+                        why = artifact_problem(*checked(lib))
+                    else:
+                        why = _artifact_judged(read, made)
+                    if why is None and lib.get("logic_file") in accepted.values():
+                        why = f"logic file shared with another library: {lib.get('logic_file')}"
+                    if why is None:
+                        accepted[name] = lib.get("logic_file")
+                    else:
+                        problems[name] = why
         outcomes = {lib.get("mx"): lib.get("outcome") for lib in libraries if lib.get("mx")}
         result["covered"] = [name for name in required if name in accepted]
         result["uncovered"] = [

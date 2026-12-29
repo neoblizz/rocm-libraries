@@ -38,6 +38,7 @@ supports to have a library that admits it.
 from __future__ import annotations
 
 import argparse
+import collections
 import contextlib
 import functools
 import hashlib
@@ -1557,337 +1558,379 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
     return None
 
 
-# --- parses made ahead ---------------------------------------------------------------------
+# --- parses made beside a loop -------------------------------------------------------------
 #
 # The gate and the freeze of a job spend nearly all their time parsing the libraries' logic
-# files. Their code runs in its caller's process, as it is written: it opens, reads, hashes
-# and judges every file itself, in its order. What worker processes do for it is remember a
-# pure function of bytes: within a block of ``ahead`` the caller reads the files once more,
-# before its loop gets to them, hands the bytes to check processes, and keeps each parse
-# under the sha256 of the bytes it was made from. Where the loop parses, it looks up the
-# parse of the bytes it has read itself (``parsed``, ``loaded``). No parse at hand, other
-# bytes, a parse that raised or a process that died: it parses in place, as without a block.
+# files, one after the other: each of those loops reads a file and parses what it read.
+# ``in_turn`` runs the reading half of such a loop up to a bounded number of items ahead of
+# the item being judged, and has what each read gave parsed meanwhile by a check process.
+# Every file is read once, by the loop itself and in its order; every item is judged in its
+# turn, with the parse of what was read for it; an error of a read is raised at its item's
+# turn and nothing is read after it. Only a build of the driver's command line does so
+# (``beside``, ``checking``); anywhere else the loop is the plain one.
 
-# Bytes of logic files below which nothing is parsed ahead on a budget's slots: worker
-# processes take longer to start than that much parsing takes.
+# What a loop reads itself before check processes are asked of a budget: they take longer
+# to start than that much parsing takes.
 POOLED_BYTES = 8 << 20
-_STATED = threading.local()  # what this thread stated (``checking``) and its block (``ahead``)
+# The first Python whose process pool cannot wait for ever on what it was sending a process
+# that died; on an older one the loops stay plain.
+POOLED_PYTHON = (3, 12)
+# Frames of recursion kept back from a check process: its parse has no more depth than the
+# loop has left where it would parse the same data itself.
+RESERVE = 32
+_STATED = threading.local()  # ``beside``, ``checking`` and a running ``in_turn`` of this thread
+_END = object()
 
 
 @contextlib.contextmanager
-def checking(workers):
-    """Within the block, on this thread: where the logic files of a job's gate and freeze
-    are parsed ahead (``ahead``). ``workers``: a count of check processes, or a budget's
-    ``slots`` (any ``claim(most)`` that returns such a claim): processes on the slots it
-    grants. A build states its budget's slots around its gate and its freeze; nothing
-    stated, every parse is made in place."""
+def beside():
+    """Within the block, on this thread, a build may have the logic files of its gate and
+    its freeze parsed beside those loops (``checking``). The driver's command line says so
+    for its build; a build an MCP server runs does not, and parses in place."""
+    before = getattr(_STATED, "beside", False)
+    _STATED.beside = True
+    try:
+        yield
+    finally:
+        _STATED.beside = before
+
+
+@contextlib.contextmanager
+def checking(workers, cancelled=None):
+    """Within the block, on this thread and where ``beside`` allows it: the check processes
+    of ``in_turn``. ``workers``: how many, or a budget's ``slots`` (any ``claim(most)`` that
+    returns such a claim): processes on the slots it grants, asked for once the loop has
+    read ``POOLED_BYTES``; None: none. ``cancelled``: the job's flag, read at each item;
+    once it is true the processes are let go and the rest is parsed in place."""
     before = getattr(_STATED, "stated", None)
-    _STATED.stated = workers
+    allowed = workers is not None and getattr(_STATED, "beside", False)
+    _STATED.stated = (workers, cancelled) if allowed else None
     try:
         yield
     finally:
         _STATED.stated = before
 
 
+def stated():
+    """Whether check processes are stated on this thread (``beside`` and ``checking``)."""
+    return getattr(_STATED, "stated", None) is not None
+
+
 @contextlib.contextmanager
-def ahead(parse, files, text=False, inside=None):
-    """Within the block, on this thread, the parses of ``files`` are made ahead in check
-    processes, for ``parsed(parse, data)`` and ``loaded(parse, handle)`` to return.
+def in_turn(items, begin, parse):
+    """Within the block: an iterator of ``(state, made)`` for the items of ``items``, in
+    their order, for a loop that reads and then judges each item.
 
-    ``parse`` must be a function of its argument alone: the bytes of a file, or with
-    ``text`` the text ``open(path)`` reads from it. ``files``: the paths the block's code is
-    about to parse, in its order; ``inside``: the directory they must be in. With nothing
-    stated around the call (``checking``) the block changes nothing.
+    ``begin(item)`` is the loop's reading half: None for an item it passes over, else
+    ``(state, data)`` with the bytes or the text it read for the item (None: nothing to
+    parse). The body of the caller's loop is the judging half; ``made`` is ``()``, and the
+    body parses ``data`` itself, or ``(parse(data),)``. ``parse`` must be a function of
+    ``data`` alone.
 
-    The files are read ahead by this process, at most one per check process at a time
-    (``_read_ahead``: a regular file the guard's rules allow, read without waiting; anything
-    else is not read ahead). The check processes (``discovery.Probes``: spawned, one CPU
-    each, guarded, their audits counted in the guard active here) are handed the bytes and
-    open no file of the job. A budget's claim is asked for as many slots as there are
-    files, held for the block, and not asked at all when the files hold less than
-    ``POOLED_BYTES``; a claim that fails is raised. Leaving the block hands out nothing
-    more and waits for the parses being made: no process is ended, and each reports its
-    audit. A process that dies is the end of the block's parses: the rest is parsed in
-    place.
+    Nothing stated (``checking``), each item is begun when the loop gets to it and ``made``
+    is empty: the plain loop. With check processes stated and ``items`` a list, ``begin``
+    runs up to one item per process ahead of the item the loop is at, in the items' order,
+    and what it read goes to a check process (``discovery.Probes``: spawned, one CPU each,
+    guarded, its audit counted in the guard active here), which opens no file of the job.
+    ``made`` then holds the parse a process made of exactly the item's data, unless it
+    raised, is not plain (``_plain``), was made by a parser that is not this process's
+    (``_fingerprint``) or with more depth than is left here, or the process died: the body
+    parses in place, so an error and its words are the in-process ones. An error ``begin``
+    raises is raised at its item's turn, after the items before it; no item after it is
+    begun. Leaving the block asks nothing more of the processes and waits for the parses
+    they are making; none is ended unless one died.
     """
-    block = _block(parse, files, text, inside)
-    if block is None:
-        yield
-        return
-    _STATED.block = block
+    turns = _turns(items, begin, parse)
     try:
-        yield
+        yield turns
     finally:
-        _STATED.block = None
-        block.close()
+        turns.close()
 
 
-def parsed(parse, data):
-    """``parse(data)``, where ``data`` is bytes (or text) and ``parse`` a function of it
-    alone. Within a block of ``ahead`` on this thread, a parse a check process made of
-    exactly these bytes is returned instead, as a copy of its own."""
-    block = getattr(_STATED, "block", None)
-    if block is not None:
-        found, value = block.take(parse, data)
-        if found:
-            return value
-    return parse(data)
-
-
-def loaded(parse, handle):
-    """``parse(handle)`` for an open text file, where the parse is a function of the text
-    alone. Within a block of ``ahead`` on this thread the text is read and a parse a check
-    process made of exactly that text is returned instead, as a copy of its own; without
-    one, ``parse`` reads the handle from its start, so an error and its words are its own.
-    A handle that cannot go back to its start is parsed as without a block."""
-    block = getattr(_STATED, "block", None)
+def _turns(items, begin, parse):
+    checks = None
+    if stated() and not getattr(_STATED, "running", False) and isinstance(items, (list, tuple)):
+        checks = _Checks(*_STATED.stated)
+    if checks is None:
+        for item in items:
+            begun = begin(item)
+            if begun is not None:
+                yield begun[0], ()
+        return
+    _STATED.running = True
+    window = collections.deque()  # (state, future, error) of the items begun, in order
+    following, left = iter(items), len(items)
     try:
-        rewinds = block is not None and handle.seekable()
-    except Exception:  # noqa: BLE001 - whatever it is, it is parsed as it always was
-        rewinds = False
-    if not rewinds:
-        return parse(handle)
-    try:
-        text = handle.read()
-    except Exception:  # noqa: BLE001 - the parse meets it, and words it
-        text = None
-    if isinstance(text, str):
-        found, value = block.take(parse, text)
-        if found:
-            return value
-    handle.seek(0)
-    return parse(handle)
+        while True:
+            while following is not None and len(window) < checks.ahead():
+                item = next(following, _END)
+                if item is _END:
+                    following = None
+                    break
+                left -= 1
+                try:
+                    begun = begin(item)
+                except Exception as error:  # noqa: BLE001 - raised at this item's turn
+                    window.append((None, None, error))
+                    following = None
+                    break
+                if begun is not None:
+                    state, data = begun
+                    window.append((state, checks.hand(parse, data, left + 1), None))
+            if not window:
+                return
+            state, future, error = window.popleft()
+            if error is not None:
+                raise error
+            yield state, checks.made(future)
+    finally:
+        _STATED.running = False
+        checks.close()
 
 
-def _mx_parses(libraries, out_dir):
-    """``ahead``'s arguments for the MX gate of a job: the parse ``mx.solutions_problem``
-    makes of a logic file's text, and the logic files of the job's accepted MX libraries."""
+def _depth():
+    """The number of frames on this thread's stack."""
+    frame, depth = sys._getframe(), 0
+    while frame is not None:
+        frame, depth = frame.f_back, depth + 1
+    return depth
+
+
+def _named(function):
+    return f"{getattr(function, '__module__', '')}.{getattr(function, '__qualname__', '')}"
+
+
+def _fingerprint():
+    """What a parse depends on besides its data: the interpreter, its limit on the digits
+    of an integer and its text mode, PyYAML with or without libyaml, and what the safe
+    loaders construct and resolve. A parse made under another one is not used."""
     import yaml
 
-    files = []
-    if out_dir is not None and isinstance(libraries, (list, tuple)):
-        try:
-            files = [
-                lib["logic_file"]
-                for lib in libraries
-                if lib.get("mx") and lib.get("outcome") == "accepted" and lib.get("logic_file")
-            ]
-        except Exception:  # noqa: BLE001 - the gate meets it where it always did
-            files = []
-    return yaml.safe_load, files, True, out_dir
+    tables = []
+    for loader in (yaml.SafeLoader, getattr(yaml, "CSafeLoader", None)):
+        if loader is None:
+            continue
+        for name in ("yaml_constructors", "yaml_multi_constructors"):
+            made = getattr(loader, name, None) or {}
+            tables.append(sorted((repr(tag), _named(function)) for tag, function in made.items()))
+        resolved = getattr(loader, "yaml_implicit_resolvers", None) or {}
+        tables.append(
+            sorted(
+                (repr(first), repr(tag), getattr(rule, "pattern", repr(rule)))
+                for first, rules in resolved.items()
+                for tag, rule in rules
+            )
+        )
+        tables.append(sorted(map(repr, getattr(loader, "yaml_path_resolvers", None) or {})))
+    digits = getattr(sys, "get_int_max_str_digits", None)
+    return (
+        sys.version,
+        sys.flags.utf8_mode,
+        digits() if digits else None,
+        yaml.__version__,
+        bool(getattr(yaml, "__with_libyaml__", False)),
+        hashlib.sha256(repr(tables).encode()).hexdigest(),
+    )
 
 
-def _block(parse, files, text, inside):
-    """The ``_Ahead`` of a block, its claim held and its processes started, or None: nothing
-    is stated, a block is open on this thread already, or there is too little to parse."""
-    workers = getattr(_STATED, "stated", None)
-    if workers is None or getattr(_STATED, "block", None) is not None:
-        return None
-    try:
-        files = [os.fspath(path) for path in files]
-    except Exception:  # noqa: BLE001 - the block's code meets it where it always did
-        return None
-    if len(files) < 2:
-        return None
-    held = contextlib.ExitStack()
-    try:
-        if callable(workers):
-            if _bytes(files) < POOLED_BYTES:
-                return None
-            workers = held.enter_context(workers(len(files)))
-        count = min(int(workers or 0), len(files))
-        block = _Ahead(parse, files, text, inside, count, held) if count > 1 else None
-        if block is None or block.pool is None:  # one process, or none could be had
-            held.close()
-            return None
-        return block
-    except BaseException:
-        held.close()
-        raise
+def _plain(value):
+    """Whether pickling gives ``value`` back as it is, to every reader: lists, tuples and
+    dicts of text, bytes, integers, booleans, None, dates and floats that are numbers. A
+    set comes back in another order and a NaN as another object: such a parse is made in
+    place."""
+    import datetime
+
+    scalars = (str, bytes, int, bool, type(None), datetime.date, datetime.datetime)
+    seen, left = set(), [value]
+    while left:
+        item = left.pop()
+        kind = type(item)
+        if kind is float:
+            if item != item:
+                return False
+        elif kind in (list, tuple, dict):
+            if id(item) not in seen:
+                seen.add(id(item))
+                left.extend(item)
+                if kind is dict:
+                    left.extend(item.values())
+        elif kind not in scalars:
+            return False
+    return True
 
 
-def _bytes(files):
-    """The size of ``files`` in all; one that cannot be sized counts nothing."""
-    total = 0
-    for path in files:
-        try:
-            total += os.path.getsize(path)
-        except Exception:  # noqa: BLE001 - whatever it is, it is not a file to parse
-            pass
-    return total
-
-
-def _key(parse, data):
-    raw = data.encode("utf-8", "surrogatepass") if isinstance(data, str) else bytes(data)
-    return parse, type(data) is str, hashlib.sha256(raw).hexdigest()
-
-
-def _parse(parse, data):
-    """In a check process: ``(True, bytes)``, the pickled parse of ``data``, or ``(False,
-    None)`` if it raised or cannot be pickled: its caller parses in place."""
+def _answer(parse, data, room):
+    """In a check process: ``(fingerprint, pickled parse)`` of ``data``, parsed with at most
+    ``room`` frames of recursion, or None: the parse raised or is not plain (``_plain``),
+    and the loop parses in place."""
     import pickle
 
+    limit = sys.getrecursionlimit()
     try:
-        return True, pickle.dumps(parse(data))
-    except (Exception, SystemExit):  # noqa: BLE001 - raised where the caller parses
-        return False, None
+        sys.setrecursionlimit(_depth() + room)
+        try:
+            value = parse(data)
+        finally:
+            sys.setrecursionlimit(limit)
+        return (_fingerprint(), pickle.dumps(value)) if _plain(value) else None
+    except (Exception, SystemExit):  # noqa: BLE001 - raised where the loop parses
+        return None
 
 
 def _nothing():
     """In a check process: nothing. Handing it out makes the pool look at its processes."""
 
 
-def _read_ahead(path, text=False, inside=None):
-    """What the regular file ``path`` holds now (bytes; ``text``: the text ``open(path)``
-    reads), or None: it is not read ahead.
+class _Checks:
+    """The check processes of one loop of ``in_turn`` and the slots they run on."""
 
-    The read neither waits nor refuses, and never opens a pipe's end: the name is pinned
-    (``O_PATH``), the pinned file must be a regular file ``inside`` the directory, the
-    guard's rules are asked of the name and of the pinned file before any data is read, and
-    the data is read through the pinned descriptor. Any error: not read ahead."""
-    import io
-    import stat
+    def __init__(self, workers, cancelled):
+        self.workers, self.cancelled = workers, cancelled
+        self.read = 0  # bytes or characters the loop has read so far
+        self.asked = False  # whether processes were asked for: once
+        self.pool, self.count = None, 0  # ``discovery.Probes`` while parses are made beside
+        self.held = contextlib.ExitStack()  # the budget's claim
+        self.pending = {}  # future -> the room of its parse (None: nothing to do)
+        self.answers = {}  # future -> (room, fingerprint, pickled parse)
 
-    from . import guard
+    def ahead(self):
+        """How many items may be begun and not yet judged."""
+        return self.count if self.pool is not None else 1
 
-    pinning = getattr(os, "O_PATH", None)
-    if pinning is None:
-        return None
-    try:
-        active = guard.active()
-        if active is not None and active.reason(path):
-            return None
-        pin = os.open(path, pinning | getattr(os, "O_CLOEXEC", 0))
-        try:
-            through = f"/proc/self/fd/{pin}"
-            pinned = os.readlink(through)
-            if not stat.S_ISREG(os.fstat(pin).st_mode):
-                return None
-            if inside is not None and not Path(pinned).is_relative_to(inside):
-                return None
-            if active is not None and active.reason(pinned):
-                return None
-            reading = os.open(through, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
-            with os.fdopen(reading, "rb") as handle:
-                data = handle.read()
-        finally:
-            os.close(pin)
-        return io.TextIOWrapper(io.BytesIO(data)).read() if text else data
-    except (OSError, ValueError):
-        return None
-
-
-class _Ahead:
-    """The parses of one block of ``ahead``: the files still to read ahead, the parses
-    being made and the ones at hand, the check processes and the claim they run on."""
-
-    def __init__(self, parse, files, text, inside, count, held):
+    def start(self, most):
+        """Claim slots for at most ``most`` processes and start them. A claim that fails is
+        raised; a host that cannot give what a pool needs leaves the loop the plain one."""
         from . import budget, discovery
 
-        self.parse, self.text, self.held = parse, text, held
-        self.inside = None if inside is None else Path(inside).resolve()
-        self.files, self.count = iter(files), count
-        self.making = {}  # future -> the key of the parse it makes
-        self.made = {}  # key -> the pickled parse
-        self.dead = False  # a process died, or none could start: nothing more is used
-        self.failure = None  # the error that ended the pool's use
-        try:
-            self.pool = discovery.Probes(count, budget.limit_threads).__enter__()
-        except Exception:  # noqa: BLE001 - the host cannot give what a pool needs
-            self.pool, self.dead = None, True
-        self.feed()
-
-    def feed(self):
-        """Read ahead and hand out, while a process is free and files are left."""
-        while not self.dead and len(self.making) < self.count:
-            path = next(self.files, None)
-            if path is None:
-                return
-            data = _read_ahead(path, self.text, self.inside)
-            if data is None:
-                continue
-            key = _key(self.parse, data)
-            if key in self.made or key in self.making.values():
-                continue
+        if most < 2 or sys.version_info < POOLED_PYTHON:
+            return
+        workers = self.workers
+        if callable(workers):
+            workers = self.held.enter_context(workers(most))
+        count = min(int(workers or 0), most)
+        if count > 1:
             try:
-                self.making[self.pool.submit(_parse, self.parse, data)] = key
-            except Exception as error:  # noqa: BLE001 - no process could start, or one died
-                self.dead, self.failure = True, error
+                self.pool = discovery.Probes(count, budget.limit_threads).__enter__()
+                self.count = count
+            except Exception:  # noqa: BLE001 - no pool: the loop stays the plain one
+                self.pool = None
+        if self.pool is None:
+            self.held.close()
 
-    def collect(self, done):
-        """Keep the parses of the futures ``done``, each with its process's audit."""
+    def stopped(self):
+        """Whether the job's flag is set: the processes are let go when it is."""
+        if self.cancelled is None or not self.cancelled():
+            return False
+        self.close()
+        return True
+
+    def hand(self, parse, data, most):
+        """Hand ``data`` to a check process: the future of its parse, or None (the loop
+        parses it in place). ``most``: the items that can still be parsed."""
+        if data is None:
+            return None
+        self.read += len(data)
+        if self.stopped():
+            return None
+        if not self.asked and (not callable(self.workers) or self.read >= POOLED_BYTES):
+            self.asked = True
+            self.start(most)
+        if self.pool is None:
+            return None
+        room = sys.getrecursionlimit() - _depth() - RESERVE
+        if room < 1:
+            return None
+        try:
+            future = self.pool.submit(_answer, parse, data, room)
+        except Exception as error:  # noqa: BLE001 - no process could start, or one died
+            self.fail(error)
+            return None
+        self.pending[future] = room
+        return future
+
+    def collect(self):
+        """Keep the answers of the parses that are done, each with its process's audit."""
         from concurrent.futures.process import BrokenProcessPool
 
-        for future in done:
-            key = self.making.pop(future)
-            if future.cancelled():
-                continue
-            error = future.exception()
-            if isinstance(error, BrokenProcessPool):
-                self.dead, self.failure = True, error
-            elif error is None:
-                value, raised, refused = self.pool._count(future)
-                if key is not None and raised is None and not refused and value and value[0]:
-                    self.made[key] = value[1]
-
-    def wait(self, every=False):
-        """Wait for a parse being made (``every``: for all of them) and collect what is
-        done. The pool notices a process that died only when something reaches it: each
-        second without an answer it is handed nothing to do."""
-        from concurrent.futures import ALL_COMPLETED, FIRST_COMPLETED, wait
-
-        done = wait(self.making, 1.0, ALL_COMPLETED if every else FIRST_COMPLETED).done
-        if not done and not self.dead:
-            try:
-                self.making[self.pool.submit(_nothing)] = None
-            except Exception as error:  # noqa: BLE001 - a process died
-                self.dead, self.failure = True, error
-        self.collect(done)
-
-    def take(self, parse, data):
-        """``(True, parse)`` of exactly ``data`` if a check process made one, waiting for
-        it if it is being made; else ``(False, None)``."""
-        import pickle
-
-        key = _key(parse, data)
-        while not self.dead:
-            self.collect([future for future in self.making if future.done()])
-            self.feed()
-            if key in self.made or key not in self.making.values():
-                break
-            self.wait()
-        if self.dead or key not in self.made:
-            return False, None
-        try:
-            return True, pickle.loads(self.made[key])  # nosec B301 - made by a check process
-        except Exception:  # noqa: BLE001 - no parse here: it is made in place
-            return False, None
-
-    def close(self):
-        """Hand out nothing more, wait for the parses being made, count their audits, let
-        the processes go and give the slots back. A pool in which a process died is left as
-        on an error, which counts its audits as not complete."""
-        from concurrent.futures.process import BrokenProcessPool
-
-        try:
+        for future in [future for future in self.pending if future.done()]:
             if self.pool is None:
                 return
-            for future in self.making:
-                future.cancel()
-            try:
-                while self.making:
-                    self.wait(every=True)
-            finally:
-                if self.dead:
-                    error = self.failure
-                    if not isinstance(error, BaseException):
-                        error = BrokenProcessPool("a check process died")
-                    try:
-                        self.pool.__exit__(type(error), error, None)
-                    except ProbeDied:
-                        pass
-                else:
-                    self.pool.__exit__(None, None, None)
+            room = self.pending.pop(future)
+            error = None if future.cancelled() else future.exception()
+            if isinstance(error, BrokenProcessPool):
+                self.fail(error)
+            elif error is None and not future.cancelled():
+                value, raised, refused = self.pool._count(future)
+                if room is not None and raised is None and not refused and value is not None:
+                    self.answers[future] = (room, *value)
+
+    def poke(self):
+        """Hand the pool nothing to do, unless that is under way: it looks at its processes
+        only when something reaches it, and may not be watching the one it started last."""
+        if None in self.pending.values():
+            return
+        try:
+            self.pending[self.pool.submit(_nothing)] = None
+        except Exception as error:  # noqa: BLE001 - a process died
+            self.fail(error)
+
+    def wait(self):
+        """Wait up to a second for a parse being made, and collect what is done."""
+        from concurrent.futures import FIRST_COMPLETED, wait
+
+        if not wait(self.pending, 1.0, FIRST_COMPLETED).done:
+            self.poke()
+        self.collect()
+
+    def made(self, future):
+        """``(parse,)`` where a check process made the parse of ``future`` and it is the
+        one this process would make now; else ``()``."""
+        import pickle
+
+        self.stopped()
+        self.collect()
+        while self.pool is not None and future in self.pending:
+            self.wait()
+        answer = self.answers.pop(future, None)
+        if answer is None:
+            return ()
+        room, fingerprint, pickled = answer
+        if fingerprint != _fingerprint() or room > sys.getrecursionlimit() - _depth() - RESERVE:
+            return ()
+        try:
+            return (pickle.loads(pickled),)  # nosec B301 - made by a process of this loop
+        except Exception:  # noqa: BLE001 - no parse here: it is made in place
+            return ()
+
+    def fail(self, error):
+        """A process died, or none could start: nothing more is asked or taken of the
+        pool, and it is left as a probe pool is on an error (its processes ended, their
+        audits not complete). What the pool's own end raises changes nothing for the loop."""
+        pool, self.pool = self.pool, None
+        self.pending.clear()
+        self.answers.clear()
+        try:
+            pool.__exit__(type(error), error, None)
+        except Exception:  # noqa: BLE001 - ``ProbeDied``, or the host is out of something
+            pass
+        finally:
+            self.held.close()
+
+    def close(self):
+        """Let the processes go: ask nothing more of them, wait for the parses they are
+        making, count their audits and give the slots back."""
+        if self.pool is None:
+            return
+        for future in [future for future in self.pending if future.cancel()]:
+            del self.pending[future]
+        self.collect()
+        while self.pool is not None and self.pending:
+            self.wait()
+        if self.pool is None:  # a process died meanwhile: ``fail`` has left the pool
+            return
+        pool, self.pool = self.pool, None
+        try:
+            pool.__exit__(None, None, None)
         finally:
             self.held.close()
 
@@ -2247,10 +2290,9 @@ def report(
                 if mine and name != "unresolved":
                     shown = ", ".join(f"{i['type']}+{i['variant']} {i['layout']}" for i in mine[:3])
                     reasons.append(f"{len(mine)} selected {why}: {shown}"[:400])
-    with ahead(*_mx_parses(libraries, out_dir)):
-        result["mx"] = mx_module().section(
-            arch, mx_rows, libraries, types, out_dir, always_on, cases=mx_cases
-        )
+    result["mx"] = mx_module().section(
+        arch, mx_rows, libraries, types, out_dir, always_on, cases=mx_cases
+    )
     reasons += result["mx"].pop("reasons")
     if mx_cases is not None:
         # A recorded restriction is the job's only if it is that of the cases gated now.
