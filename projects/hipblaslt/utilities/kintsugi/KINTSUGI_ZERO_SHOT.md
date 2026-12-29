@@ -1229,15 +1229,18 @@ What the reader establishes is this: every byte it compares was read through des
 it pinned, and those are the bytes it verified. After its own check has passed, the tool asks the freeze's
 own check as well (`freeze.verify`, by path), and gives no view and no digest of a job that check refuses:
 whatever a tree holds besides the job, and whatever Python lists it, the tool never calls a job identical
-that the product's verifier refuses. It establishes no more. A directory is pinned when it is first
-opened, so a job that someone changes while the tool reads it can yield a verified collection of bytes
-that never stood there together, and a file that someone exchanges for a pipe between the tool's check and
-the freeze's own can make that check wait: the tool compares jobs at rest. At its peak the reader holds
-one descriptor for the job, one for each top directory that holds a file with a record's or an audit's
-name, those on the way down to the directory it is listing, and one more for the listing or the file it
-reads; a directory without such a file is released as soon as it is listed. A job with more of these
-than the process may hold descriptors is refused (exit status 2), like every other job the tool cannot
-read.
+that the product's verifier refuses. That check reads by path, so the tool first makes sure that the
+job's resolved path leads to the very directory it pinned (the same device and inode); if it does not, or
+cannot be looked up, the job is refused and that check is not called. It establishes no more. A
+directory is pinned when it is first opened, so a job that someone changes while the tool reads it can
+yield a verified collection of bytes that never stood there together, and a file that someone exchanges
+for a pipe between the tool's check and the freeze's own can make that check wait: the tool compares jobs
+at rest. At its peak the reader holds one descriptor for the job; one for each directory on the way to a
+listed logic file, until the job is listed; one for each top directory that holds a file with a record's
+or an audit's name; those on the way down to the directory it is listing; and one more for the listing or
+the file it reads. A directory without a record is released as soon as it is listed. A job with more of
+these than the process may hold descriptors is refused (exit status 2), like every other job the tool
+cannot read.
 A job's rows, records, freeze entries, logic files and audits must account for each other one to one,
 with the hashes the job states for them: an audit that no record lists, a helper without a sealed clean
 audit of its own, a manifest that is not the sealed files, or a `scope.json` that is not the sealed scope

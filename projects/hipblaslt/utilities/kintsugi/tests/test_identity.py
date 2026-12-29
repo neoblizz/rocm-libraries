@@ -276,6 +276,17 @@ def _checked(root):
         tree.close()
 
 
+def _asking_raises(path):
+    """Whether asking this Python if ``path`` is a file raises, as the freeze's search for
+    logic files asks: it does where the path cannot be looked up, unless the interpreter
+    passes over that."""
+    try:
+        Path(path).is_file()
+    except OSError:
+        return True
+    return False
+
+
 def _places(result):
     return [(item["file"], item.get("library"), item["path"]) for item in result["differences"]]
 
@@ -1441,6 +1452,29 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
             assert identity.main([str(job)]) == 2 and identity.main([str(job), str(job)]) == 2
     assert identity.digest(identity.view(job)) == digest
 
+    # The freeze's own check reads by path, so the path must lead to the directory that was
+    # opened. Where resolving the job's name gives another directory (here one whose list is
+    # a pipe that would never answer), the job is refused and that check is not called.
+    other = tmp_path / "another directory"
+    shutil.copytree(job, other, symlinks=True)
+    other.chmod(0o755)
+    (other / freeze.LIST).unlink()
+    os.mkfifo(other / freeze.LIST)
+    resolve, called = Path.resolve, []
+
+    def misled(self, strict=False):
+        return other if self == job else resolve(self, strict=strict)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(Path, "resolve", misled)
+        patched.setattr(
+            freeze, "verify", lambda root: called.append(root) or {"status": "verified"}
+        )
+        with pytest.raises(ValueError, match="is not the directory that was opened"):
+            identity.view(job)
+        assert identity.main([str(job)]) == 2 and called == []
+    assert identity.digest(identity.view(job)) == digest
+
     def as_both_checks(path):
         """The tool's answer for the job in ``path``: its digest where the tool's check and
         the freeze's own both verify it, a refusal where either does not. True for a
@@ -1467,7 +1501,7 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
     (closed / "extra").chmod(0o400)
     try:
         refused = as_both_checks(closed)
-        assert refused or os.geteuid() == 0 or sys.version_info >= (3, 14)
+        assert refused or not _asking_raises(closed / "extra" / "unused.yaml")
     finally:
         (closed / "extra").chmod(0o755)
 
@@ -1509,8 +1543,14 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
             with pytest.raises(ValueError, match="longer than a path may be"):
                 identity.view(".")
             assert identity.main(["."]) == 2
-            theirs = freeze.verify(".")  # as its Python reports such a path
-            assert theirs["status"] == "verified" or "File name too long" in theirs["detail"]
+            # The freeze's own check refuses it too, and names it: always for a file it must
+            # read, and for a name it only asks about wherever asking raises.
+            theirs = freeze.verify(".")
+            if extra is None or _asking_raises(Path(".").resolve() / extra):
+                assert theirs["status"] == "mismatch", name
+                assert "File name too long" in theirs["detail"] and name in theirs["detail"]
+            else:
+                assert theirs["status"] == "verified", name
         finally:
             for path in [Path("."), *Path(".").rglob("*")]:  # so that the tree can be removed
                 if path.is_dir() and not path.is_symlink():
@@ -1525,29 +1565,38 @@ def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path
     wide.chmod(0o755)
     for index in range(40):  # directories that hold nothing sealed
         (wide / f"empty {index}" / "below").mkdir(parents=True)
-    read, entries, held, open_ = identity._read, identity._Tree.entries, [], []
+    read, held, open_ = identity._read, [], []
+    read_bytes, scan = os.read, os.scandir
 
     def counting(tree, name):
         held.append(len(tree.fds))
-        open_.append(len(os.listdir("/proc/self/fd")))
         return read(tree, name)
 
-    def listing(tree, parts=()):
+    def reading(fd, size):  # a file of the job is open
         open_.append(len(os.listdir("/proc/self/fd")))
-        return entries(tree, parts)
+        return read_bytes(fd, size)
+
+    def scanning(*target):  # a directory of the job is being listed
+        listing = scan(*target)
+        if target and isinstance(target[0], int):
+            open_.append(len(os.listdir("/proc/self/fd")))
+        return listing
 
     monkeypatch.setattr(identity, "_read", counting)
-    monkeypatch.setattr(identity._Tree, "entries", listing)
+    monkeypatch.setattr(os, "read", reading)
+    monkeypatch.setattr(os, "scandir", scanning)
     before = len(os.listdir("/proc/self/fd"))
     assert identity.digest(identity.view(wide)) == identity.digest(identity.view(job))
     assert len(os.listdir("/proc/self/fd")) == before  # nothing is left open
     # The job, and the directories that hold its records, its audits and its logic files.
     sealed = {name.split("/")[0] for name in json.loads((job / JOB).read_text())["written"]}
     assert max(held) <= 1 + len(sealed) < 10
-    # While the job is listed and read: those, the directory on the way down to the one
-    # being listed, and one for the listing or the file itself.
-    assert len(open_) > 80 and max(open_) - before <= 1 + len(sealed) + 2
-    monkeypatch.setattr(identity._Tree, "entries", entries)
+    # Sampled while each directory is listed and each file is open: the job, its top
+    # directories of sealed files (those of its logic files among them), the directory on
+    # the way down to the one being listed, and the listing or the file itself.
+    monkeypatch.setattr(os, "read", read_bytes)
+    monkeypatch.setattr(os, "scandir", scan)
+    assert len(open_) > 80 and max(open_) - before <= 1 + len(sealed) + 2 + 1
     # A descriptor that cannot be closed does not keep the others open and is not passed
     # over, also where the caller is handling an error of its own.
     try:

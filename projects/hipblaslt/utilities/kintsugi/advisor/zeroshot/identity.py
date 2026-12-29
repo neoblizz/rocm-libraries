@@ -619,10 +619,11 @@ class _Tree:
     What this establishes: every byte that is compared was read below the pinned root. A
     directory is pinned when it is first opened, so a job that someone changes while it is
     read can give a verified collection of bytes that never stood there together: a view
-    is of a job at rest. At its peak the reader holds one descriptor for the job, one for
-    each directory that holds a sealed file, and those on the way down to the directory it
-    is searching; a job with more directories of sealed files than the process may hold
-    descriptors is refused."""
+    is of a job at rest. At its peak the reader holds one descriptor for the job; one for
+    each directory on the way to a listed logic file, until the job is listed; one for each
+    top directory that holds a file with a record's or an audit's name; those on the way
+    down to the directory it is listing; and one more for the listing or the file it reads.
+    A job with more of these than the process may hold descriptors is refused."""
 
     def __init__(self, path, root):
         if not _PINS:
@@ -902,7 +903,8 @@ def _viewed(job_dir):
     given = Path(job_dir)
     try:
         try:
-            root = given.resolve()  # for messages; the job itself is pinned below
+            # For messages and for the freeze's own check; the job itself is pinned below.
+            root = given.resolve(strict=True)
         except RuntimeError as error:  # a loop of links
             raise ValueError(f"{given}: {error}") from None
         # Pinned once: a link that leads elsewhere afterwards, or a directory exchanged for
@@ -936,7 +938,14 @@ def _view(given, tree, root):
     # Then the product's own check, by path: this module gives no view of a job that check
     # refuses, whatever the tree holds besides the job and whatever Python lists it. Every
     # file it opens was just read here as a regular file below the pinned root; a file that
-    # someone exchanges in between is the limit of a reader of jobs at rest.
+    # someone exchanges in between is the limit of a reader of jobs at rest. The path must
+    # lead to the directory that is pinned: the two checks look at one job or at none.
+    try:
+        named, pinned = os.stat(root), os.fstat(tree.directory(()))
+    except OSError as error:
+        raise ValueError(f"{given}: {root} cannot be told from the directory opened: {error}")
+    if (named.st_dev, named.st_ino) != (pinned.st_dev, pinned.st_ino):
+        raise ValueError(f"{given}: its resolved path {root} is not the directory that was opened")
     try:
         product = freeze.verify(root)
     except Exception as error:  # noqa: BLE001 - what the check cannot do is a refusal
