@@ -442,8 +442,17 @@ def _latest(record):
 
 
 def _text(value):
-    """A string of the server on one line, or None for anything else."""
-    return " ".join(value.split()) or None if isinstance(value, str) else None
+    """A string of the server as one line that is safe to print, or None for anything else.
+
+    Characters that are not printable (a terminal escape, a lone surrogate) and characters the
+    output's encoding lacks are written as backslash escapes.
+    """
+    if not isinstance(value, str):
+        return None
+    text = " ".join(value.split())
+    text = "".join(c if c.isprintable() else c.encode("unicode_escape").decode() for c in text)
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    return text.encode(encoding, "backslashreplace").decode(encoding) or None
 
 
 def _names(values):
@@ -487,19 +496,20 @@ def _offered(kind, entries):
     lines = []
     for name, entry in sorted(entries.items(), key=lambda item: _availability(item[1]) is not True):
         name, available = _text(name) or "(unnamed)", _availability(entry)
+        stated = entry if isinstance(entry, dict) else {}
+        # An entry that is a rule, not a backend: ``auto`` says which backend it picks, and when.
+        rule, choice = _text(stated.get("detail")), _text(stated.get("resolves_to"))
         if available is True:
-            archs = _names(entry.get("archs"))
+            archs = _names(stated.get("archs"))
             lines.append(f"{kind}: {name} is available" + (f" for {archs}" if archs else ""))
         elif available is False:
-            lines += _unavailable(kind, name, entry)
-        elif isinstance(entry, dict) and _text(entry.get("resolves_to")):
-            lines.append(f"{kind}: {name} resolves to {_text(entry['resolves_to'])}")
+            lines += _unavailable(kind, name, stated)
+        elif rule:
+            lines.append(f"{kind}: {name} is {rule}")
+        elif choice:
+            lines.append(f"{kind}: {name} resolves to {choice}")
         else:
             lines.append(f"{kind}: {name} is listed without an availability")
-        # A part that is off by itself, such as the GPU mode's graph edits without a scorer.
-        for part, inner in entry.items() if isinstance(entry, dict) else ():
-            if _availability(inner) is False:
-                lines += _unavailable(kind, f"{name} {_text(part) or '(unnamed)'}", inner)
     return lines
 
 
