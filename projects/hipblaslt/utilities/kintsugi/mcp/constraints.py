@@ -139,6 +139,13 @@ def _keys(name):
     return [PROBLEM_FIELDS.get(name, name)]
 
 
+def _switch(requested):
+    """True or false as a request states a switch: a boolean or a boolean word, else None."""
+    if isinstance(requested, str):
+        return spec.BOOLEANS.get(requested.lower())
+    return requested if isinstance(requested, bool) else None
+
+
 def _holds(name, requested, fields, defaults):
     """Whether a problem type, read over TensileLite's ``defaults``, meets one stated field.
 
@@ -151,7 +158,7 @@ def _holds(name, requested, fields, defaults):
         keys = _keys(name)
         if defaults is None and not set(keys) & fields.keys():
             return False
-        return any(_value(key, fields, defaults) for key in keys) is requested
+        return any(_value(key, fields, defaults) for key in keys) is _switch(requested)
     key = PROBLEM_FIELDS.get(name, name)
     if key not in fields and key not in (defaults or {}):
         return False  # a field the problem type omits needs the defaults as evidence
@@ -163,10 +170,7 @@ def _holds(name, requested, fields, defaults):
     default = (defaults or {}).get(key, "" if isinstance(fields.get(key), str) else 0)
     actual = fields.get(key, default)
     if isinstance(actual, bool):
-        wanted = requested if isinstance(requested, bool) else None
-        if isinstance(requested, str):
-            wanted = spec.BOOLEANS.get(requested.lower())
-        return actual is wanted
+        return actual is _switch(requested)
     if requested is False:
         return actual == default
     if requested is True:
@@ -297,9 +301,6 @@ class Selection:
         defaults = _defaults()
         seen = []
 
-        def typed(fields):
-            return _typed(fields, wanted, request.spec)
-
         def meets(fields, names=None):
             seen.append(fields)
             return (names is not None or _typed(fields, wanted, request.spec)) and all(
@@ -359,18 +360,12 @@ class Selection:
                         forms.setdefault(label, set()).add(name)
                     elif hits:
                         near.append(f"{label}+{name} would include {', '.join(rest)}")
-        try:
-            scaled, unserved = self._mx_matching(served, base, meets, typed)
-        except (LookupError, ValueError, RuntimeError, ImportError, OSError) as error:
-            return [], [], {}, f"the build cannot list its MX cases ({error})"
-        # A type selected by any route builds everything it would include (every-layout rule).
-        partial += [
-            f"{label} would include {', '.join(self._offending[label][:3])}"
-            for label in sorted({*kept, *forms, *scaled})
-            if self._offending.get(label)
-        ]
         if partial:
             return [], [], {}, f"{EVERY_LAYOUT}. {'; '.join(partial[:3])}"
+        try:
+            scaled, unserved = self._mx_matching(served, base, meets, {*kept, *forms})
+        except (LookupError, ValueError, RuntimeError, ImportError, OSError) as error:
+            return [], [], {}, f"the build cannot list its MX cases ({error})"
         chosen = [row for row in served if {row["type"]} & {*kept, *forms, *scaled}]
         if self.types:
             excluded = [
@@ -409,25 +404,28 @@ class Selection:
                 reason += f". {_sentence(NO_FORMS)}"
         return [], [], {}, reason or "no library the driver builds has these fields together"
 
-    def _mx_matching(self, served, base, meets, typed):
+    def _mx_matching(self, served, base, meets, selected):
         """Judge the MX cases of the served types by the stated fields.
 
         Fills ``self._mx``, per type: ``required``, the served cases whose library holds the
         stated fields an MX case sets (the job builds them); ``excluded``, the cases that do
-        not hold them (the job's scope leaves them out). ``self._offending``, per type: what
-        the job would build for it that contradicts a stated field: a built MX case that does
-        not hold every stated field and, for a type an MX case selects, a base library that
-        does not hold the stated fields an MX case does not set.
+        not hold them (the job's scope leaves them out); nothing when the request states no
+        such field, and the job then builds every served case. ``self._offending``, per type:
+        what the job would build for it that contradicts a stated field: a built MX case that
+        does not hold a stated field its type's base libraries all hold and, for a type an MX
+        case selects, a base library that does not hold the stated fields an MX case does not
+        set.
         Returns ``(types, unserved)``: the types with a served case that holds every stated
         field, built beside the type's base libraries as a form is, and the cases that would
-        hold them all but are not served.
+        hold them all but are not served. ``selected``: the types the base libraries or a
+        form select; without a stated MX field no other type builds an MX case.
         """
         mx = coverage.mx_module()
         names = [name for name in self.problem if set(_keys(name)) & set(mx.PROBLEM_KEYS)]
         others = [name for name in self.problem if name not in names]
         self._mx, self._offending = {}, {}
-        if not names:
-            return set(), []
+        if not names and not (self.problem and selected):
+            return set(), []  # nothing an MX case could select or contradict
         found = coverage.mx_matrix(self.request.arch)
         chosen, unserved = set(), []
         for row in served:
@@ -442,6 +440,21 @@ class Selection:
                 for verdict, fields in every
                 if verdict["status"] == "served" and meets(fields, names)
             ]
+            # A built case is judged as the base libraries beside it are: by the stated fields
+            # they all hold (a form's own fields are the form's to hold), and by the MX ones.
+            shared = [
+                name
+                for name in self.problem
+                if name in names or all(meets(fields, [name]) for fields in base[label].values())
+            ]
+            offending = [
+                f"MX {verdict['case']}" for verdict, fields in built if not meets(fields, shared)
+            ]
+            if not names:
+                # No restriction, and no type an MX case selects: only the check applies.
+                if offending and label in selected:
+                    self._offending[label] = offending
+                continue
             gated = {verdict["case"] for verdict, fields in every if meets(fields, names)}
             self._mx[label] = {
                 "required": [verdict["case"] for verdict, _ in built],
@@ -452,11 +465,6 @@ class Selection:
                 ],
             }
             hits = [verdict["case"] for verdict, fields in built if meets(fields)]
-            offending = [
-                f"MX {verdict['case']}"
-                for verdict, fields in built
-                if typed(fields) and not meets(fields)
-            ]
             if hits:
                 chosen.add(label)
                 # The base libraries are built beside the cases: they hold every stated field
@@ -523,6 +531,14 @@ class Selection:
                 else:
                     kept.append(row)
             served, excluded = kept, outside + excluded
+        # Everything a type that is still selected would build is judged (every-layout rule).
+        offending = [
+            f"{row['type']} would include {', '.join(self._offending[row['type']][:3])}"
+            for row in sorted(served, key=lambda row: row["type"])
+            if self._offending.get(row["type"])
+        ]
+        if offending:
+            return self._excluded(f"{EVERY_LAYOUT}. {'; '.join(offending[:3])}")
         if not served and not excluded:
             return self._excluded("no matching row of TensileLite's typed-GEMM table")
         names = {name for row in served for name in forms.get(row["type"], ())}
