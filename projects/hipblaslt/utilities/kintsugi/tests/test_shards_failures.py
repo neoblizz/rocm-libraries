@@ -262,16 +262,21 @@ def test_what_a_dead_host_was_building_is_built_again_by_another(tmp_path, run, 
 # --- a coordinator that dies -----------------------------------------------------------------
 
 
-def _interrupted(tmp_path, run, notes, with_worker):
+CLI = ["--shards", "--workers", "2", "--shard-lease", str(LEASE_S)]  # of the driver's command
+
+
+def _interrupted(tmp_path, run, notes, with_worker, cli=False):
     """A build whose coordinator was killed during synthesis: eight libraries are published
     in the job, and the last four were held, two by the coordinator's own host (they died
-    with it) and two by a worker host, which lives on if ``with_worker``.
+    with it) and two by a worker host, which lives on if ``with_worker``. ``cli``: the
+    coordinator was the driver's command.
     ``(job, steer, release, worker, coordinator)``: touching ``release`` ends the hold."""
     release = tmp_path / "release"
     steer = {"notes": str(notes), "hold": dict.fromkeys(LAST, "before"), "release": str(release)}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
-    build = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S})
+    settings = {"cli": CLI} if cli else {"shards": {"lease_s": LEASE_S}}
+    build = run.coordinate(job, steer=steer, **settings)
     first = [name for name in NAMES if name not in LAST]
     failures.until(
         lambda: all(_record(job, name).is_file() for name in first)
@@ -327,6 +332,9 @@ REQUESTS = {
     "other-attempts": {"shards": {"attempts": 3}},
     "a-job-record": {},
     "a-finished-job": {},
+    # The driver's command: its refusal must leave the session audit alone too.
+    "command-other-types": {"cli": [*CLI, "--resume", "--type", "a"]},
+    "command-other-attempts": {"cli": [*CLI, "--resume", "--shard-attempts", "3"]},
 }
 
 
@@ -338,16 +346,22 @@ def test_a_resume_that_must_be_refused_changes_no_file(tmp_path, run, notes, wha
         job, steer = tmp_path / "shards" / "job", {"notes": str(notes)}
         _built(run.build(job, steer=steer, shards={"lease_s": LEASE_S}))
     else:
-        job, steer, release, _, _ = _interrupted(tmp_path, run, notes, with_worker=False)
+        command = "cli" in REQUESTS[what]
+        job, steer, release, _, _ = _interrupted(tmp_path, run, notes, False, cli=command)
         release.touch()  # a build that went on would hold nothing: it would end
     if what == "a-job-record":  # of a build that got past synthesis before it stopped
         (job / "zero-shot-job.json").write_text("{}\n")
     before, started = failures.snapshot(job), failures.starts(notes)
     settings = dict(REQUESTS[what])
-    settings["shards"] = dict({"lease_s": LEASE_S, "resume": True}, **settings.get("shards", {}))
+    if "cli" not in settings:
+        resumed = {"lease_s": LEASE_S, "resume": True}
+        settings["shards"] = dict(resumed, **settings.get("shards", {}))
     build = run.coordinate(job, steer=steer, **settings)
     result = run.finish(build)
-    assert build.returncode == failures.REFUSED, result.get("verdict") or result
+    if "cli" in settings:
+        assert result == {"exit": 2}, build.log.read_text()[-600:]
+    else:
+        assert build.returncode == failures.REFUSED, result.get("verdict") or result
     assert failures.starts(notes) == started
     after = failures.snapshot(job)
     assert {

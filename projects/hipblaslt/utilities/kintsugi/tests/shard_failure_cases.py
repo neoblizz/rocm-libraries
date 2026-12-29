@@ -149,11 +149,11 @@ def worker(arch, label, layout, out_dir, deny, options):
 
     ``notes``: a directory that gets a note per library process started (``starts``), per
     library held (``held``) and per record returned (``ended``), and the marks of what
-    happens once. ``die_first``: libraries
-    whose first process (over all hosts) dies as the stub's ``die`` failure does, before it
-    publishes. ``hold``: libraries that wait, before synthesis or after writing every file,
-    until the file ``release`` exists. ``cheat_first``: ``{library: how}``, a record that
-    must not be believed (``_cheated``), once.
+    happens once. ``die_first``: libraries whose first process (over all hosts) dies as the
+    stub's ``die`` failure does, before it publishes. ``hold``: libraries that wait, before
+    synthesis or after writing every file, until the test releases them (``_hold``).
+    ``cheat_first``: ``{library: how}``, a record that must not be believed (``_cheated``),
+    once.
     """
     steer, name = steering(), f"{label} {layout}"
     stage = options.get("stage")
@@ -510,9 +510,12 @@ def _build(patch, job, result, settings):
     (default ``LABELS``), ``types``, ``options``, ``deny`` (roots, given to the build as
     paths), ``cancel`` (the build is cancelled once this file exists) and ``shards``
     (settings of ``shards.Coordinator``; a build on one host without it). The result, or
-    what the build raised, goes to the file ``result``."""
+    what the build raised, goes to the file ``result``. With ``cli`` (arguments) the job is
+    built by the driver's command instead (``_command``)."""
     install(patch, settings.get("labels", LABELS))
     _inject(patch, steering().get("host", {}), steering())
+    if "cli" in settings:
+        return _command(patch, job, result, settings["cli"])
     flag = settings.get("cancel")
     try:
         found = driver.build_all(
@@ -538,6 +541,23 @@ def _build(patch, job, result, settings):
         print(f"raised {type(error).__name__}: {error}", file=sys.stderr, flush=True)
     Path(result).write_text(json.dumps(found, default=str))
     return status
+
+
+def _command(patch, job, result, arguments):
+    """The driver's own command on ``job`` with the stub: ``{"exit": status}`` goes to the
+    file ``result``, 2 being a command the driver refused."""
+    from kintsugi.advisor.zeroshot import coverage, provenance
+
+    patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
+    patch.setattr(coverage, "CACHE_DIR", None)
+    patch.setattr(coverage, "_CACHE_DIR_SET", False)
+    patch.delenv(coverage.CACHE_ENV, raising=False)
+    try:
+        status = driver.main(["--arch", harness.ARCH, "--out", str(job), *arguments])
+    except SystemExit as stop:
+        status = stop.code
+    Path(result).write_text(json.dumps({"exit": status}))
+    return BUILT
 
 
 def main(argv=None):
