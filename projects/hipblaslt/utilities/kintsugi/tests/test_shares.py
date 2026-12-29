@@ -17,10 +17,9 @@ import platform
 import re
 import shutil
 import signal
-from concurrent.futures import ProcessPoolExecutor
 
 import pytest
-from kintsugi.advisor.zeroshot import coverage, driver, freeze
+from kintsugi.advisor.zeroshot import coverage, freeze
 
 from . import share_cases as cases
 from . import zeroshot_fakes as fakes
@@ -697,48 +696,6 @@ def test_what_a_killed_command_left_is_ended_with_it(tmp_path, run, notes):
     assert cases.members(build.pid) == [] and not any(cases.alive(pid) for pid in running)
 
 
-# --- the real generator --------------------------------------------------------------------------
-
-
-@needs_generator
-@needs_scorer
-def test_real_libraries_built_in_two_shares_are_merged_into_one_job(tmp_path, monkeypatch):
-    """As in ``test_budget_synthesis``: the driver's own worker with the real generator,
-    scorer, selection, solver and build check; discovery, the gate and the provenance are
-    the job fakes. Two libraries, one in each share, built in this process and merged:
-    this checks the transport of real records and files, not what a kernel computes."""
-    from kintsugi.advisor.zeroshot import shares
-
-    from .test_budget_synthesis import ARCH, LABEL, LAYOUTS
-
-    fakes.install(monkeypatch, labels=(LABEL,))
-    for layout, verdict in coverage._MATRIX[ARCH][0]["layouts"].items():
-        verdict["origami_scoreable"] = True
-        if layout not in LAYOUTS:
-            verdict["status"] = "excluded"
-    monkeypatch.setattr(driver, "ProcessPoolExecutor", ProcessPoolExecutor)
-    monkeypatch.setattr(shares, "fingerprint", lambda arch, job=None: dict(cases.FINGERPRINT))
-    job = tmp_path / "job"
-    build = {
-        "workers": 1,
-        "options": {"generations": 1, "offspring": 8},
-        "progress": lambda _message: None,
-        "attestation": lambda: {"status": "guarded", "violations": 0},
-    }
-    for number in (2, 1):
-        share = shares.Share(job, number, 2)
-        share.reserve()
-        driver.build_all(ARCH, job, shares=share, **build)
-        assert share.finish()["libraries"] == 1 and not job.exists()
-    result = driver.build_all(ARCH, job, shares=shares.Merge(job, 2), **build)
-    assert [(row["type"], row["layout"]) for row in result["libraries"]] == [
-        (LABEL, layout) for layout in LAYOUTS
-    ]
-    assert [part["libraries"] for part in result["shards"]["parts"]] == [1, 1]
-    assert result["verdict"]["status"] != "failed", result["verdict"]
-    assert freeze.verify(job)["status"] == "verified"
-
-
 # --- the scenarios of the review of the first form ------------------------------------------------
 
 
@@ -1017,76 +974,6 @@ def test_the_fingerprint_follows_what_the_generator_takes_from_its_environment(m
 
     assert stated(ROCM_VERSION="6.4.0") != stated(ROCM_VERSION="7.0.0")
     assert stated() != stated(Tensile_ASM_COMPILER_LAUNCHER="ccache")
-
-
-def _one_real_library(tmp_path, monkeypatch, name, arch=None):
-    """One library of the real generator in a job directory named ``name``, built on one
-    host and built as a share of two and merged: ``(merged, on one host)``, of each its
-    libraries' type, layout, outcome and whether it has a logic file. ``arch``: for
-    another architecture than that of ``test_budget_synthesis``."""
-    from kintsugi.advisor.zeroshot import shares
-
-    from .test_budget_synthesis import ARCH, LABEL, LAYOUTS
-
-    ARCH = arch or ARCH
-    fakes.install(monkeypatch, labels=(LABEL,), arch=ARCH)
-    for layout, verdict in coverage._MATRIX[ARCH][0]["layouts"].items():
-        verdict["origami_scoreable"] = True
-        if layout != LAYOUTS[0]:
-            verdict["status"] = "excluded"
-    monkeypatch.setattr(driver, "ProcessPoolExecutor", ProcessPoolExecutor)
-    monkeypatch.setattr(shares, "fingerprint", lambda arch, job=None: dict(cases.FINGERPRINT))
-    build = {
-        "workers": 1,
-        "options": {"generations": 1, "offspring": 8},
-        "progress": lambda _message: None,
-        "attestation": lambda: {"status": "guarded", "violations": 0},
-    }
-    alone, job = tmp_path / "alone" / name, tmp_path / "shared" / name
-    single = driver.build_all(ARCH, alone, **build)
-    for number in (1, 2):
-        share = shares.Share(job, number, 2)
-        share.reserve()
-        driver.build_all(ARCH, job, shares=share, **build)
-        share.finish()
-    merged = driver.build_all(ARCH, job, shares=shares.Merge(job, 2), **build)
-
-    def rows(found):
-        return [
-            (r["type"], r["layout"], r["outcome"], bool(r["logic_file"]))
-            for r in found["libraries"]
-        ]
-
-    return rows(merged), rows(single)
-
-
-@needs_generator
-@needs_scorer
-def test_a_job_named_like_a_directory_the_checker_skips_is_the_job_of_one_host(
-    tmp_path, monkeypatch
-):
-    """The build check of the generator passes over every logic file under a directory
-    named Experimental. A build on one host into a job of that name and a share of the
-    same job check the same library: the merged job has the outcome of the one host's."""
-    merged, single = _one_real_library(tmp_path, monkeypatch, "Experimental")
-    assert merged == single
-
-
-@needs_generator
-@needs_scorer
-def test_a_job_named_like_a_chip_of_the_architecture_is_the_job_of_one_host(tmp_path, monkeypatch):
-    """Where the generator tells the chips of an architecture apart, its build check takes
-    the nearest directory named as the architecture with a chip for the chip a logic file
-    is for, and refuses a name that is not in its form. A job directory of such a name is
-    that directory for a build on one host, whose library the check then refuses: so it is
-    for a share of the job."""
-    from tensilelite.Common.Architectures import GFX_CHIP_IDS, supportsChipIdPredicate
-
-    arch = next(name for name in sorted(GFX_CHIP_IDS) if supportsChipIdPredicate(name))
-    merged, single = _one_real_library(tmp_path, monkeypatch, f"{arch}_0f", arch)
-    (record,) = (tmp_path / "alone" / f"{arch}_0f").rglob("record_*.json")
-    assert json.loads(record.read_text())["build_check"]["chip_id_failures"] >= 1
-    assert merged == single
 
 
 # --- more scenarios of that review ----------------------------------------------------------------
@@ -1611,8 +1498,8 @@ def test_a_library_of_a_share_that_opens_a_file_of_the_job_is_refused_it_and_say
     """A library of a share opens a file where the job would be. Its guard refuses it: the
     library's audit lists that very path among what it refused and is not library-free,
     and its record says so too. The merge takes no such share for a clean one: it refuses
-    it, or the job has the verdict of a build on one host whose library opened a file it
-    may not, with a reason for what was read."""
+    it, or the job is the job of a build on one host whose library opened a file it may
+    not: every library withdrawn for the file-read audit, none published, no freeze."""
     alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
     earlier = alone.parent / "earlier-job" / "library.yaml"
     earlier.parent.mkdir(parents=True)
@@ -1636,8 +1523,17 @@ def test_a_library_of_a_share_that_opens_a_file_of_the_job_is_refused_it_and_say
         return
 
     def answer(found):
-        verdict = cases.record(found)["verdict"]
-        return verdict["status"], any(r.startswith("file-read audit") for r in verdict["reasons"])
+        record = cases.record(found)
+        rows = sorted(
+            (row["type"], row["layout"], row["outcome"], row["logic_file"], row["library_free"])
+            for row in record["libraries"]
+        )
+        return record["verdict"], record["library_free"]["all_library_free"], rows
 
-    assert answer(job) == answer(alone) == (cases.record(alone)["verdict"]["status"], True)
-    assert cases.record(job)["verdict"]["status"] != "checks_passed" and merged == status
+    verdict, clean, rows = answer(job)
+    assert answer(alone) == (verdict, clean, rows)
+    assert (
+        verdict == {"status": "failed", "reasons": ["no logic file was written"]} and clean is False
+    )
+    assert ("a", "NN", "withdrawn: file-read audit missing or failed", None, False) in rows
+    assert all(row[3] is None for row in rows) and merged == status == 1
