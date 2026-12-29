@@ -2223,6 +2223,19 @@ def test_the_families_of_a_floor_are_those_the_published_type_derives(monkeypatc
     )
     found = floor.derive(_search(worded, layout=nn), families, None, ONE, worded.assembles, final)
     assert found["evidence"]["families"][1]["reference"] == kernels[2]
+    # A shape none of whose kernels the assembler takes is no family, and what derived of it
+    # is no kernel: the assembler was asked of each. A seed that is one of those kernels asks
+    # the same request, and is none either.
+    never = Published(tile1=16)
+    never.assembles = lambda certificate: (
+        "error: unknown operand" if certificate.genome.get("mi") == shape else None
+    )
+    seeds = [PROBE, kernels[0]]
+    found = floor.derive(_search(never, layout=nn), families, None, seeds, never.assembles, final)
+    assert found["evidence"]["discarded"] == {str(shape): {"error: unknown operand": 6}}
+    assert "unbuilt" not in found["evidence"] and _extents(found) == [[128, 16, 16]]
+    assert found["evidence"]["seeds"]["asked"] == found["evidence"]["seeds"]["derived"] == 2
+    assert never.asked.count(kernels[0]) == 1
 
     # The search's own family: when its kernels are refused, its first seed that derives
     # stands for it; when none derives, no floor is claimed, and a note says so.
@@ -2389,6 +2402,61 @@ def test_narrow_read_seeds_ask_as_they_did_before_a_floor():
         search._floor = found
         assert search.narrow_reads(1) == {a: 1, b: 2} and search.narrow_reads(8) == {a: 8, b: 8}
         assert search.narrow_reads(3) == {a: 3, b: 4}
+
+
+def test_the_floor_is_asked_of_the_type_planned_for_publication(monkeypatch):
+    """The published type is the search's own without post-selection patterns, or where
+    shipped logic carries none of them. Else it is the search's type with the fields of the
+    patterns, on the same toolchain; and the search's own again where TensileLite refuses
+    that type. Two types are told apart by their resolved fields."""
+    made = []
+
+    class Planned:
+        assembler, capabilities = "an assembler", "its capabilities"
+        problem = SimpleNamespace(state={"DataType": "H"})
+
+        def __init__(self, arch, ptype, toolchain=None):
+            if ptype.get("Activation"):
+                raise oracle.ProblemRefused("Activation needs another type")
+            self.arch, self.requested_type, self.toolchain = arch, ptype, toolchain
+            made.append(self)
+
+    search = _bare()
+    search.arch, search.oracle = "gfx", Planned("gfx", {"OperationType": "GEMM"})
+    del made[:]
+    assert search.published_oracle() is search.oracle
+    fields, asked = {}, []
+    monkeypatch.setattr(synth.always_on_module, "type_key", lambda state: ("key", state))
+
+    def plan(arch, key, patterns):
+        asked.append((arch, key, patterns))
+        return {"fields": fields}
+
+    monkeypatch.setattr(synth.always_on_module, "plan", plan)
+    search.post_selection = ("UseBias", "Activation")
+    assert search.published_oracle() is search.oracle and made == []
+    assert asked == [("gfx", ("key", {"DataType": "H"}), ("UseBias", "Activation"))]
+    fields["UseBias"] = {"UseBias": 1, "BiasDataTypeList": ["S"]}
+    published = search.published_oracle()
+    assert published is not search.oracle and made == [published]
+    assert published.requested_type == {
+        "OperationType": "GEMM",
+        "UseBias": 1,
+        "BiasDataTypeList": ["S"],
+    }
+    assert published.arch == "gfx" and published.toolchain == ("an assembler", "its capabilities")
+    assert search.oracle.requested_type == {"OperationType": "GEMM"}
+    fields["Activation"] = {"Activation": True}
+    assert search.published_oracle() is search.oracle and made == [published]
+    # The resolved fields of a type: the search's own are those of its logic; another
+    # oracle's are read from the logic TensileLite writes for it.
+    search.logic_type = {"UseBias": 0}
+    logic = lambda arch, of, kernels: [
+        {"ProblemType": {"asked": (arch, of, kernels)}}
+    ]  # noqa: E731
+    monkeypatch.setattr(synth.oracle_module, "logic", logic)
+    assert search.resolved_type(search.oracle) == {"UseBias": 0}
+    assert search.resolved_type(published) == {"asked": ("gfx", published, [])}
 
 
 def test_the_mode_probe_keeps_what_it_made_of_each_shape(monkeypatch):
