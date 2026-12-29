@@ -1243,14 +1243,13 @@ as it is written, and for the mark and the freeze record in two other spellings 
 ignores case for every name lists one of them at most). A name that answers without being listed is an
 alias, and the job is refused (exit status 2): lookups must agree exactly with the listed spellings.
 The refusal says which name answered and states that requirement. How the directory comes to answer is
-not known to the tool: case folding and Unicode compatibility normalization are two ways. Where a
-pattern name has such an alias (it answers as it is written; or another spelling of the mark or of the
-freeze record answers and another spelling of a listed pattern name does too), the refusal says so and
-goes on in its first words:
+not known to the tool: case folding and Unicode compatibility normalization are two ways. The refusal
+ends with the case the requirement guards against, as an example and in its first words: a job spells a
+pattern name another way,
 `its directory answers to names it does not list (case-insensitive lookups)`, and the freeze's own check
-differs between interpreters there. Where only another fixed name has an alias, nothing is said of the
-freeze's check: it looks the mark, the freeze record, the list and the job record up as the tool does,
-and does not read `scope.json`.
+differs between interpreters there. That is said of the example. It is the refused job's own case only
+where a pattern name is what answered: the mark, the freeze record, the list and the job record the
+freeze's check looks up as the tool does, and `scope.json` it does not read.
 In a directory that passes, each of those fixed names answers only if it is listed, so a lookup and a
 match against the listing are one question. The probe asks for these names and no others: a directory
 that has aliases only for other names is not detected, and a job in it is compared, not refused. The

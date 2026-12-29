@@ -238,9 +238,6 @@ _RESPELLED = tuple(
     spelled for name in (freeze.MARK, FROZEN) for spelled in (name.swapcase(), name.capitalize())
 )
 _ASKED = _PATTERNED + _RESPELLED + _LOOKED_UP
-# Asked only to word a refusal, once a directory is found to ignore case: does it for a
-# pattern name too?
-_ALSO = tuple(spelled for name in _PATTERNED for spelled in (name.swapcase(), name.capitalize()))
 _HELPER_ROWS = ("helpers", "helpers_expected")  # with them: "helpers_failed", which names one
 
 
@@ -1053,49 +1050,30 @@ def _spelled_as_listed(tree, given):
     every fixed name of a job answers only if it is listed, so looking it up and finding it
     in the listing are one question. Other names are not asked.
 
-    The refusal says which name answered and that lookups must agree exactly with the
-    listed spellings; how the directory comes to answer is not known here. Where a pattern
-    name has such an alias (it answers as it is written, or the directory is found to
-    ignore case and another spelling of a listed pattern name answers too), the refusal
-    says so and goes on in the words it had when less was asked: there the freeze's own
-    check differs between interpreters."""
+    The refusal says which name answered and what is required: lookups that agree exactly
+    with the listed spellings. How the directory comes to answer is not known here. The
+    case the requirement guards against follows as an example, in the words this refusal
+    had when less was asked: a job that spells a pattern name another way in a directory
+    that ignores case, where the freeze's own check differs between interpreters."""
     listed = tree.inventory()
-
-    def answers(name):
-        """Whether ``name`` answers although the directory does not list it."""
+    for name in _ASKED:
         if name in listed:
-            return False
+            continue
         try:
             tree.kind((), name)
         except FileNotFoundError:
-            return False
-        return True
-
-    name = next((asked for asked in _ASKED if answers(asked)), None)
-    if name is None:
-        return
-    observed, also = f"{name!r} answers without being listed", None
-    how = (
-        "how the directory comes to answer so is not known to the tool: case folding and "
-        "compatibility normalization are two ways"
-    )
-    if name in _RESPELLED:
-        also = next((spelled for spelled in _ALSO if answers(spelled)), None)
-    if also is not None:
-        observed += f", and so does {also!r}"
-    if name not in _PATTERNED and also is None:
+            continue
+        patterned = " or ".join(repr(written) for written in _PATTERNED)
         raise ValueError(
-            f"{given}: {observed}; lookups must agree exactly with the listed spellings, so "
-            f"this job is not compared ({how})"
+            f"{given}: {name!r} answers without being listed, so the job is refused: lookups "
+            "must agree exactly with the listed spellings. How this directory comes to answer "
+            "otherwise is not known to the tool; case folding and compatibility normalization "
+            f"are two ways. The requirement guards against this case: a job spells {patterned}, "
+            "which the freeze's check writes out in a pattern and finds by a lookup under one "
+            "interpreter and only in the listing under another, another way; its directory "
+            "answers to names it does not list (case-insensitive lookups); the freeze's own "
+            "check differs between interpreters there, so this job is not compared"
         )
-    patterned = " and ".join(repr(written) for written in _PATTERNED)
-    raise ValueError(
-        f"{given}: {observed}. Where a name that the freeze's check writes out in a pattern "
-        f"({patterned}) has such an alias, its directory answers to names it does not list "
-        "(case-insensitive lookups); the freeze's own check differs between interpreters "
-        f"there, so this job is not compared ({how}; that check finds a pattern name by a "
-        "lookup under one interpreter and only in the listing under another)"
-    )
 
 
 def _viewed(job_dir):
