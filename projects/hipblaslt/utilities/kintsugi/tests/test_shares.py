@@ -39,15 +39,24 @@ LATE = ["Activation", "UseBias=1"]
 class Commands:
     """The commands of one test; whatever is left of them ends with it."""
 
-    def __init__(self, directory):
-        self.directory, self.started = directory, []
+    def __init__(self, directory, notes=None):
+        self.directory, self.notes, self.started = directory, notes, []
 
-    def start(self, arguments, **options):
+    def start(self, arguments, steer=None, **options):
+        """Start a command. It leaves its notes where ``steer`` says, else in the
+        directory of these commands' notes: ``did`` reads there what it says it did."""
         log = self.directory / f"command-{len(self.started)}.log"
-        process = cases.start(arguments, log.with_suffix(".json"), log=log, **options)
+        if self.notes is not None and "notes" not in (steer or {}):
+            steer = dict(steer or {}, notes=str(self.notes))
+        process = cases.start(arguments, log.with_suffix(".json"), log=log, steer=steer, **options)
         process.log, process.result = log, log.with_suffix(".json")
+        process.notes = (steer or {}).get("notes")
         self.started.append(process)
         return process
+
+    def did(self, process):
+        """``cases.did`` of a command that has ended."""
+        return cases.did(process.notes, process.pid)
 
     def finish(self, process, timeout=240.0):
         return cases.finish(process, process.result, process.log, timeout)
@@ -85,8 +94,8 @@ class Commands:
 
 
 @pytest.fixture
-def run(tmp_path):
-    commands = Commands(tmp_path)
+def run(tmp_path, tmp_path_factory):
+    commands = Commands(tmp_path, tmp_path_factory.mktemp("did"))  # not beside a job
     yield commands
     commands.end()
 
@@ -143,6 +152,21 @@ def _attempt(job, share, of):
     return found
 
 
+def _copied(job, attempt):
+    """Whether every logic file, record and audit of ``attempt`` is, byte for byte, the
+    job's file of that name (a library's directory and the file in it)."""
+    files = [
+        path
+        for path in (attempt / cases.TREE).rglob("*")
+        if path.is_file() and path.suffix in (".yaml", ".json")
+    ]
+    assert files, attempt
+    kept = [job / path.parent.name / path.name for path in files]
+    return all(
+        mine.is_file() and mine.read_bytes() == path.read_bytes() for mine, path in zip(kept, files)
+    )
+
+
 def _named(text, share, of):
     """Whether ``text`` says to build the share ``share`` of ``of`` again: "build again
     share 2 (why), 3 (why) of N"."""
@@ -157,14 +181,41 @@ def _part(job, share):
     return next(part for part in cases.record(job)["shards"]["parts"] if part["share"] == share)
 
 
+def _within(path, *directories):
+    """Whether ``path`` is one of ``directories`` or lies inside one."""
+    return any(path == str(found) or path.startswith(f"{found}/") for found in directories)
+
+
+def _touched(run, process, audits=()):
+    """Every path the command ``process`` says it touched: those its session guard lists
+    as opened, those the guards of its libraries list (``audits``: their audit files), and
+    those its process made, removed, renamed or linked."""
+    found = run.did(process)
+    paths = set(found["opened"] or ())
+    for audit in audits:
+        paths.update(json.loads(audit.read_text())["paths"])
+    paths.update(path for _, *places in found["changed"] for path in places if path)
+    return paths
+
+
 def _refused(run, job, of, names=(), more=()):
     """A merge of ``job`` that must be refused: it makes no job, changes no file of a
-    share, and says which shares (``names``) to build again. ``more``: its other arguments."""
+    share, and says which shares (``names``) to build again. By its own word it opened
+    nothing where the job would be, and made, removed and renamed nothing in the
+    directory that holds the job and its shares. ``more``: its other arguments."""
     before = cases.listing(cases.shares(job))
     merge = run.start(_merge(job, of, *more))
     assert run.finish(merge) == REFUSED, cases.said(merge.log)
     assert not job.exists()
     assert cases.listing(cases.shares(job)) == before
+    found = run.did(merge)
+    assert [path for path in found["opened"] or () if _within(path, job)] == []
+    changed = [
+        change
+        for change in found["changed"]
+        if any(_within(path, job.parent) for path in change[1:] if path)
+    ]
+    assert changed == []
     said = cases.said(merge.log)
     assert all(_named(said, share, of) for share in names), said
     return said
@@ -220,6 +271,7 @@ def test_shares_built_in_any_order_and_merged_are_the_job_one_host_builds(
     assert section["shares"] == of and "shards" not in cases.record(single_job)
     assert [part["share"] for part in section["parts"]] == list(range(1, of + 1))
     assert all(part["passed_over"] == [] for part in section["parts"])
+    assert all(_copied(job, _attempt(job, share, of)) for share, found in held.items() if found)
     # The merge built no library of a share again, and left the shares as they were.
     assert cases.ran(notes) == dict.fromkeys(NAMES, 1)
     assert cases.listing(cases.shares(job)) == kept
@@ -366,6 +418,7 @@ def test_an_attempt_that_is_not_what_its_outcome_says_is_passed_over_for_the_nex
     part = _part(job, 1)
     assert part["nonce"] == second.name
     assert [found["nonce"] for found in part["passed_over"]] == [first.name]
+    assert _copied(job, second) and not _copied(job, first)
     assert cases.comparable(job) == expected
     assert freeze.verify(job)["status"] == "verified"
 
@@ -430,6 +483,7 @@ def test_of_two_complete_attempts_of_a_share_the_first_by_name_is_merged(tmp_pat
     part = _part(job, 1)
     assert part["nonce"] == first.name and part["passed_over"] == []
     assert second.name not in json.dumps(cases.record(job)["shards"])
+    assert _copied(job, first) and not _copied(job, second)
     assert cases.comparable(job) == expected
     assert freeze.verify(job)["status"] == "verified"
 
@@ -449,7 +503,7 @@ def test_a_share_that_was_killed_is_built_again_and_its_directory_is_never_read(
     run.built(_share(job, 2, 2))
     held = {"notes": str(notes), "hold": NAMES, "release": str(release)}
     dying = run.start(_share(job, 1, 2), steer=held)
-    run.wait(lambda: len(cases.held(notes, dying.pid)) == 2, "the share to hold two libraries")
+    run.wait(lambda: cases.held(notes, dying.pid), "the share to hold a library")
     running = {note["pid"] for note in cases.held(notes, dying.pid)}
     cases.kill(dying, alone=alone)
     if alone:
@@ -558,15 +612,23 @@ def test_a_share_is_refused_where_the_job_exists(tmp_path, run):
 
 
 def test_a_share_writes_into_its_own_directory_and_nowhere_else(tmp_path, run):
-    """Beside the directory of its attempt a share leaves the place it was started in as
-    it found it; its outcome is the file written last."""
+    """Another share of the job and an earlier attempt of this one are there. Beside the
+    directory of its attempt a share leaves the place it was started in as it found it,
+    and its outcome is the file written last. By the word of its own guards (its
+    session's and each library's) it opened nothing where the job would be, nothing of
+    the other share and nothing of the earlier attempt; nor did its process make, remove
+    or rename anything there, or anything in its own directory once the outcome was."""
     work = tmp_path / "work"
     work.mkdir()
     (work / "kept.txt").write_text("as it was\n")
     job = work / "job"
-    before = cases.listing(work)
+    run.built(_share(job, 2, 2))
     run.built(_share(job, 1, 2))
-    (attempt,) = cases.attempts(job, 1, 2)
+    (earlier,) = cases.attempts(job, 1, 2)
+    before = cases.listing(work)
+    share = run.start(_share(job, 1, 2))
+    assert run.finish(share) != REFUSED, cases.said(share.log)
+    (attempt,) = [found for found in cases.attempts(job, 1, 2) if found != earlier]
     assert not job.exists()
     after = cases.listing(work)
     inside = f"{attempt.relative_to(work).as_posix()}/"
@@ -574,22 +636,38 @@ def test_a_share_writes_into_its_own_directory_and_nowhere_else(tmp_path, run):
     files = [path for path in attempt.rglob("*") if path.is_file()]
     newest = max(files, key=lambda path: (path.stat().st_mtime_ns, path.name == cases.OUTCOME))
     assert newest == attempt / cases.OUTCOME
+    audits = sorted((attempt / cases.TREE).rglob("audit/*.json"))
+    assert len(audits) == len(cases.built(attempt))
+    others = [job, cases.shares(job) / "2-of-2", earlier]
+    assert sorted(path for path in _touched(run, share, audits) if _within(path, *others)) == []
+    # The outcome gets its name by one step, a link or a renaming, and from then on the
+    # process makes and renames nothing in the attempt.
+    changes = [
+        change
+        for change in run.did(share)["changed"]
+        if any(_within(path, attempt) for path in change[1:] if path)
+    ]
+    named = [
+        index
+        for index, change in enumerate(changes)
+        if change[0] in ("link", "rename", "replace") and change[-1] == str(attempt / cases.OUTCOME)
+    ]
+    assert len(named) == 1, changes
+    later = changes[named[0] + 1 :]
+    assert [change for change in later if change[0] not in ("remove", "unlink")] == []
 
 
 def test_a_share_refuses_to_run_where_its_directory_cannot_be_made(tmp_path, run, notes):
-    """The directory of the share's attempts cannot be written: the share is refused,
-    starts no library and leaves no file."""
+    """No directory can be made in the directory of the share's attempts, as in one the
+    command may not write (its system says so here, whoever runs the test): the share is
+    refused, starts no library and leaves nothing."""
     job = tmp_path / "job"
     closed = cases.shares(job) / "1-of-2"
     closed.mkdir(parents=True)
-    closed.chmod(0o500)
-    try:
-        share = run.start(_share(job, 1, 2), steer={"notes": str(notes)})
-        assert run.finish(share) == REFUSED, cases.said(share.log)
-        assert cases.starts(notes) == []
-        assert cases.listing(cases.shares(job)) == {} and not job.exists()
-    finally:
-        closed.chmod(0o700)
+    share = run.start(_share(job, 1, 2), steer={"notes": str(notes), "closed": str(closed)})
+    assert run.finish(share) == REFUSED, cases.said(share.log)
+    assert cases.starts(notes) == []
+    assert list(closed.iterdir()) == [] and not job.exists()
 
 
 def test_what_a_killed_command_left_is_ended_with_it(tmp_path, run, notes):
@@ -598,7 +676,7 @@ def test_what_a_killed_command_left_is_ended_with_it(tmp_path, run, notes):
     release = tmp_path / "never"
     steer = {"notes": str(notes), "hold": NAMES, "release": str(release)}
     build = run.start(_build(tmp_path / "job"), steer=steer)
-    run.wait(lambda: len(cases.held(notes, build.pid)) == 2, "the build to hold two libraries")
+    run.wait(lambda: cases.held(notes, build.pid), "the build to hold a library")
     running = [note["pid"] for note in cases.held(notes, build.pid)]
     assert all(cases.alive(pid) for pid in running)
     os.kill(build.pid, signal.SIGSTOP)  # a stopped command is ended like a running one
@@ -1261,6 +1339,7 @@ def test_a_place_to_keep_the_probes_beside_the_job_changes_no_verdict(tmp_path, 
     steer = {"cache": True}
     alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
     filled, probed = alone.parent / "probed", job.parent / "probed"
+    touched = []
 
     def answer(found):
         verdict = cases.record(found)["verdict"]
@@ -1279,6 +1358,10 @@ def test_a_place_to_keep_the_probes_beside_the_job_changes_no_verdict(tmp_path, 
         assert (probed.exists(), cases.listing(probed)) == before, arguments[-2:]
         said = process.log.read_text(errors="replace").splitlines()
         told.append(any(str(probed) in line or coverage.CACHE_ENV in line for line in said))
+        # By the word of its guards, and of its process, it touched nothing of that place.
+        audits = sorted(cases.shares(job).rglob("audit/*.json"))
+        touched += [path for path in _touched(run, process, audits) if _within(path, probed)]
+    assert sorted(set(touched)) == []
     assert statuses[-1] == status
     assert answer(job) == answer(alone)
     assert cases.comparable(job) == cases.comparable(alone)
@@ -1326,6 +1409,16 @@ def test_a_merge_that_is_refused_makes_no_file_anywhere(tmp_path, run):
     merge = run.start(_merge(job, 2), steer={"cache": True}, environment=kept)
     assert run.finish(merge) == REFUSED, cases.said(merge.log)
     assert (held(), cases.listing(work)) == before
+    # Nor did it make and remove one meanwhile, or open anything where it would keep its
+    # probes: by the word of its process and of its guard.
+    found = run.did(merge)
+    changed = [
+        change
+        for change in found["changed"]
+        if any(_within(path, work) for path in change[1:] if path)
+    ]
+    assert changed == []
+    assert [path for path in found["opened"] or () if _within(path, work / "probed")] == []
 
 
 LARGE_MB = 3  # megabytes each library of the test below adds to its record
@@ -1353,3 +1446,25 @@ def test_libraries_with_large_records_leave_small_outcomes_and_merge_as_on_one_h
     assert run.finish(merge) == status, cases.said(merge.log)
     assert cases.comparable(job) == cases.comparable(alone)
     assert freeze.verify(job)["status"] == "verified"
+
+
+# The libraries the scorer models, which a build expects to take longest: stated here, and
+# so that dealing them first puts libraries into other shares than the plain order does.
+MODELLED = ["a NT", "refused TT", "b NN", "b TN", "b TT"]
+
+
+@pytest.mark.parametrize("of", [2, 5])
+def test_the_libraries_expected_to_take_longest_are_dealt_first(tmp_path, run, of):
+    """The order is worked out here, from what the test states and by nothing of the
+    build: the libraries expected to take longest first, the others after them, each kind
+    in the order of the job's types and their layouts. The library at place i of that
+    order is in share i mod N + 1."""
+    plain = [f"{label} {layout}" for label in cases.LABELS for layout in fakes.LAYOUTS]
+    cost = {name: int(name in MODELLED) for name in plain}
+    ordered = sorted(plain, key=lambda name: cost[name], reverse=True)
+    expected = {name: place % of + 1 for place, name in enumerate(ordered)}
+    assert expected != {name: place % of + 1 for place, name in enumerate(plain)}
+    job = tmp_path / "job"
+    started = _shared(run, job, of, steer={"modelled": MODELLED})
+    dealt = {name: share for share in started for name in cases.built(_attempt(job, share, of))}
+    assert dealt == expected
