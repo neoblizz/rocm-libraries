@@ -1612,6 +1612,9 @@ def test_a_library_serves_every_size_of_its_floored_domain(ready, tmp_path):
     final = record["rounds"][-1]
     assert final["heldout_unserved_by_set"] == final["adversarial_unserved_by_set"] == 0
     assert certificate["final_test"]["unserved"] == 0
+    # The training sample has no count of its own for a size the selected set cannot launch:
+    # such a dispatch has regret 1, so the worst dispatched training regret is below it.
+    assert certificate["train_worst"] < 1
     assert certificate["missing_scores"] == certificate["final_test"]["missing_scores"] == 0
     assert "withdrawn_by_loader" not in record
     assert set(sizes["splits"]) == {"train", "heldout", "validation", "final_test"}
