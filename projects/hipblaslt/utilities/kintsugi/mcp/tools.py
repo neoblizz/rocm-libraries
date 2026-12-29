@@ -1671,13 +1671,13 @@ class Handlers:
         return dict(document, job_id=arguments["job_id"])
 
     def promotion_check(self, arguments, listener=None):
-        from ..advisor.zeroshot import promotion, records
+        from ..advisor.zeroshot import acceptance, records
 
         result = self._zero_shot_job(arguments["job_id"])
         receipt = self._issued_plan(arguments["job_id"], arguments.get("plan_sha256"))
         # Read under the lock a record call keeps the session's digest under.
         with records.locked(result["out_dir"], shared=True):
-            found = promotion.check(
+            found = acceptance.check(
                 result["out_dir"],
                 receipt,
                 # A job that was never frozen issued no digest: no freeze in its directory is

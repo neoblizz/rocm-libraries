@@ -360,7 +360,7 @@ def test_a_plan_from_the_default_alone_times_the_documented_conditions(tmp_path,
     check = evaluation.freeze_module.verify(out)
     assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "pass", gate["gates"]["plan"]
+    assert gate["checks"]["plan"]["status"] == "pass", gate["checks"]["plan"]
 
 
 @pytest.mark.generator
@@ -379,11 +379,11 @@ def test_a_default_without_its_parameters_names_what_it_cannot_state(tmp_path, m
         rows = _rows_of(document, layout)
         assert all(rows[name]["status"] == "planned" and rows[name]["cases"] == 0 for name in names)
     assert not [e for e in document["steps"]["timing"] if e.get("condition") in names]
-    # the stored plan is what its inputs produce, and it cannot promote
+    # the stored plan is what its inputs produce, and it cannot count for acceptance
     check = evaluation.freeze_module.verify(out)
     assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "fail" and not gate["eligible"]
+    assert gate["checks"]["plan"]["status"] == "fail" and not gate["passes"]
 
 
 def _default_plan(tmp_path, monkeypatch):
@@ -613,8 +613,8 @@ def test_a_call_that_states_no_padding_leaves_the_condition_to_the_base_cases(
     for layout in fakes.LAYOUTS:
         assert _arguments(document, layout)["alpha_host_scalar"] == "--alpha 2"
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "pass", gate["gates"]["plan"]
-    assert not gate["eligible"]  # no result is recorded
+    assert gate["checks"]["plan"]["status"] == "pass", gate["checks"]["plan"]
+    assert not gate["passes"]  # no result is recorded
 
 
 @pytest.mark.generator
@@ -1330,7 +1330,7 @@ def test_a_missing_condition_setting_is_named_by_the_plan(tmp_path, monkeypatch,
     if "conditions" in call:
         assert {reason.split(": ")[1] for reason in plan["diagnostic_reasons"]} == set(named)
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "fail" and not gate["eligible"]
+    assert gate["checks"]["plan"]["status"] == "fail" and not gate["passes"]
 
 
 def test_an_override_of_a_condition_is_checked_like_the_default(tmp_path, monkeypatch):

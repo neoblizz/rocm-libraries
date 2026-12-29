@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import conditions, evaluation, promotion
+from kintsugi.advisor.zeroshot import acceptance, conditions, evaluation
 from kintsugi.mcp.tools import InvalidArguments
 
 from . import zeroshot_fakes as fakes
@@ -251,7 +251,7 @@ def test_a_methodology_that_does_not_state_a_condition_gives_a_diagnostic_plan(
     )
     assert row["status"] == "planned" and row["cases"] == 0 and row["unstated"]
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "fail" and words in gate["gates"]["plan"]["detail"]
+    assert gate["checks"]["plan"]["status"] == "fail" and words in gate["checks"]["plan"]["detail"]
 
 
 @pytest.mark.generator
@@ -370,8 +370,8 @@ def test_a_batched_condition_no_drawn_size_fits_is_named_and_has_no_case(tmp_pat
         ("planned", 0, [reason]) for reason in unfit
     ]
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "fail" and not gate["eligible"]
-    assert all(reason in gate["gates"]["plan"]["detail"] for reason in unfit)
+    assert gate["checks"]["plan"]["status"] == "fail" and not gate["passes"]
+    assert all(reason in gate["checks"]["plan"]["detail"] for reason in unfit)
 
 
 @pytest.mark.parametrize(
@@ -501,10 +501,10 @@ def test_a_catalog_that_cannot_be_derived_makes_the_plan_diagnostic(tmp_path, mo
     _, _, _, plan = _plan(tmp_path, monkeypatch, overrides={(LABEL, "NN"): {"header": None}})
     assert plan["label"] == "diagnostic" and plan["conditions"] == {"status": "unavailable"}
     assert "no ProblemType header" in plan["diagnostic_reasons"][0]
-    assert promotion._uncovered({"conditions": {"status": "unavailable", "reason": "why"}}) == [
+    assert acceptance._uncovered({"conditions": {"status": "unavailable", "reason": "why"}}) == [
         "no condition catalog: why"
     ]
-    assert promotion._uncovered({}) == ["no condition catalog: absent"]
+    assert acceptance._uncovered({}) == ["no condition catalog: absent"]
 
 
 @pytest.mark.generator
@@ -535,7 +535,7 @@ def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_
     with pytest.raises(evaluation.EvaluationError, match="differs in steps"):
         evaluation.check_plan(out, evaluation.freeze_module.verify(out))
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "fail" and not gate["eligible"]
+    assert gate["checks"]["plan"]["status"] == "fail" and not gate["passes"]
     # and a plan that says a planned condition has no case fails the gate by itself
     thin = {
         "conditions": {
@@ -552,7 +552,7 @@ def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_
             ]
         }
     }
-    assert promotion._uncovered(thin) == ["a NN: beta has no timing case"]
+    assert acceptance._uncovered(thin) == ["a NN: beta has no timing case"]
 
 
 # --- the record: a UID on each side, the stated request replayed, both parities --------------
@@ -575,9 +575,9 @@ def test_complete_results_with_conditions_record_and_promote(tmp_path, monkeypat
     assert {"beta", "bias_f32_r", "padded_batch_strides", "c_equals_d"} <= set(bar["conditions"])
     assert bar["conditions"]["beta"]["min_speedup"] == pytest.approx(1.2)
     assert bar["conditions"]["beta"]["measured"] == bar["conditions"]["beta"]["cases"] > 0
-    promotion_check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert promotion_check["eligible"], promotion_check["gates"]
-    assert promotion_check["gates"]["baseline_parity"]["status"] == "pass"
+    acceptance_check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert acceptance_check["passes"], acceptance_check["checks"]
+    assert acceptance_check["checks"]["baseline_kernel_match"]["status"] == "pass"
 
 
 @pytest.mark.generator
@@ -593,8 +593,9 @@ def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_p
     assert recorded["reasons"] == ["baseline parity: unavailable"]
     assert recorded["status"] == "incomplete"
     check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert not check["eligible"] and check["blocking"] == ["results", "baseline_parity"]
-    assert check["gates"]["bar"]["status"] == "pass"  # the bar itself is met and reported
+    assert not check["passes"] and check["not_passed"] == ["results", "baseline_kernel_match"]
+    # the bar itself is met and reported
+    assert check["checks"]["acceptance_criteria"]["status"] == "pass"
     # a replay that predicts fewer cases than it was given, or fails, is none either
     timing = _document(out)["steps"]["timing"]
     given = sum(e["side"] == "baseline" and e["layout"] == "NN" for e in timing)
@@ -604,7 +605,7 @@ def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_p
 
     monkeypatch.setattr(evaluation, "predict_baseline", short)
     check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert check["gates"]["baseline_parity"] == {
+    assert check["checks"]["baseline_kernel_match"] == {
         "status": "unavailable",
         "detail": f"the replay returned {given - 1} of {given} predictions",
     }
@@ -614,7 +615,7 @@ def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_p
 
     monkeypatch.setattr(evaluation, "predict_baseline", failing)
     check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert check["gates"]["baseline_parity"] == {
+    assert check["checks"]["baseline_kernel_match"] == {
         "status": "unavailable",
         "detail": "RuntimeError: no model of the baseline's library families",
     }
@@ -681,7 +682,7 @@ def test_each_gap_in_the_record_is_a_named_reason(tmp_path, monkeypatch, name, e
     assert recorded["status"] == "incomplete"
     assert any(words in reason for reason in recorded["reasons"]), recorded["reasons"][:6]
     check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert not check["eligible"] and "results" in check["blocking"]
+    assert not check["passes"] and "results" in check["not_passed"]
 
 
 def test_a_missing_baseline_uid_is_counted_and_never_agreed(tmp_path, monkeypatch):
@@ -978,7 +979,7 @@ def test_a_ratio_that_is_not_finite_is_no_measurement(tmp_path, monkeypatch):
     assert bar["fresh"]["min_speedup"] == pytest.approx(1.2)  # no infinite ratio entered it
     assert bar["criteria"]["min_speedup"]["status"] == "unavailable" and bar["passes"] is False
     check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert check["gates"]["bar"]["status"] == "unavailable" and not check["eligible"]
+    assert check["checks"]["acceptance_criteria"]["status"] == "unavailable" and not check["passes"]
 
 
 # --- dataset disclosure -----------------------------------------------------------------------

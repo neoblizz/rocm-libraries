@@ -54,9 +54,9 @@ capability fields and `coverage.covered` below instead.
 - A device record of the target, kind `properties`, with the fields HIP reports on it ([design §3.5][d-3.5]). Pass it
   with `KINTSUGI_DEVICE_PROPERTIES`, or add it to `shared/origami/edit_delta/devices.json` and rebuild.
   With a nominal record, or none, there is **no runtime parity**: `runtime_profile.status` reads
-  `nominal` or `unknown`, and the promotion check's `runtime_profile` gate passes only with a
-  passing parity replay. Promotion needs that replay in any case (the `parity` gate); a `reported`
-  profile only passes its own gate without it.
+  `nominal` or `unknown`, and the acceptance check's `device_profile` check passes only with a
+  passing parity replay. A job needs that replay in any case (the `kernel_match` check); a
+  `reported` profile only passes its own check without it.
 - If the handle's summation-order default changes for the arch, the record's `uniformSummationOrder`
   (a test holds the reference records to the handle's rule).
 - Nothing per arch in the tests: the parity and profile tests walk the architectures the scorer names.
@@ -273,7 +273,7 @@ python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> \
   defaults do not suit the run.
 - `bench-help.txt` is the `--help` output of the bench that will run. With it, every flag of the
   methodology is checked against that bench. Without it the plan records `flags_validated: false`,
-  and the promotion check's `flags` gate stays unavailable.
+  and the acceptance check's `bench_flags` check stays unavailable.
 - `bar.json` is the promotion bar of step 8.
 - `--dataset` registers an external dataset as held out; leave it out when there is none. The file
   must have been under a deny path during synthesis (step 4). Registration records its sha256 and
@@ -326,7 +326,7 @@ replay ranks with the scorer of step 2):
 
 ```
 python3 -P -m kintsugi.advisor.zeroshot.evaluation record <out_dir> <results dir> --plan-sha256 <plan_sha256>
-python3 -P -m kintsugi.advisor.zeroshot.promotion <out_dir> --plan-sha256 <plan_sha256> \
+python3 -P -m kintsugi.advisor.zeroshot.acceptance <out_dir> --plan-sha256 <plan_sha256> \
     --ingest-sha256 <ingest_sha256>
 ```
 
@@ -340,11 +340,11 @@ python3 -P -m kintsugi.advisor.zeroshot.promotion <out_dir> --plan-sha256 <plan_
   and is not stored, and a results file that repeats a JSON field is refused.
 - Kintsugi has no CPU replay of the baseline library's dispatch yet. Until it has one, the
   `baseline_parity` check is unavailable: `record` prints `incomplete` with that reason, and the
-  promotion check lists the gate as unavailable, which is not a pass.
-- `promotion` is advisory and re-derives everything: the freeze, the verdict, the coverage gate,
+  acceptance check lists `baseline_kernel_match` as unavailable, which is not a pass.
+- `acceptance` is advisory and re-derives everything: the freeze, the verdict, the coverage gate,
   the trace review of step 6, the plan, the results, the parity replay and the bar. The two digests
-  hold it to the plan that was published and the ingest that was recorded. It prints each gate as
-  pass, fail or unavailable (exit 0 only when eligible) and changes nothing.
+  hold it to the plan that was published and the ingest that was recorded. It prints each check as
+  pass, fail or unavailable (exit 0 only when every check passes) and changes nothing.
 - Neither command reads a pass or fail verdict of a kernel: a configuration TensileLite accepts is
   taken as valid, and a kernel that computes a wrong result is a TensileLite codegen or validation
   bug, to be fixed there.
