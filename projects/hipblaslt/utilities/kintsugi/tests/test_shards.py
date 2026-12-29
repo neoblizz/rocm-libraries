@@ -8,8 +8,10 @@ libraries are the stub's (``parallel_harness``): no generator, scorer or GPU.
 """
 
 import contextlib
+import copy
 import errno
 import gc
+import hashlib
 import json
 import os
 import platform
@@ -25,15 +27,18 @@ from kintsugi.advisor.zeroshot import attest, budget, coverage, driver, freeze, 
 from . import budget_wiring_cases as wiring
 from . import parallel_harness as harness
 from . import shard_cases as cases
+from . import zeroshot_fakes as fakes
 from .test_budget_wiring import without_helpers
 
 LABELS = cases.LABELS  # 12 libraries; every "refused" one fails
 LAYOUTS = ("NN", "NT", "TN", "TT")
+NAMES = [f"{label} {layout}" for label in LABELS for layout in LAYOUTS]
 
 
 @pytest.fixture
 def hosts(tmp_path):
-    """Start worker hosts (``cases.start``); each is ended with the test."""
+    """Start worker hosts (``cases.start``); each is ended with the test, with whatever it
+    started."""
     started = []
 
     def start(job, **options):
@@ -54,9 +59,6 @@ def plain(tmp_path_factory):
         return cases.comparable(harness.build(tmp_path_factory.mktemp("single") / "job", 12))
 
 
-NAMES = [f"{label} {layout}" for label in LABELS for layout in LAYOUTS]
-
-
 def _attempts(result):
     return {(task["type"], task["layout"]): task["attempts"] for task in result["shards"]["tasks"]}
 
@@ -71,20 +73,19 @@ def _task(result, label, layout):
     return next(row["task"] for row in rows if (row["type"], row["layout"]) == (label, layout))
 
 
-def _claims(job, pid=None):
-    """``{(task, attempt): claim}`` of the job, of the host process ``pid`` if given."""
-    found = {}
-    for path in (job / "shards" / "claims").glob("*"):
-        key = shards._key(path.name)
-        with contextlib.suppress(OSError, shards.ShardError):
-            claim = shards._document(path)
-            if key and pid in (None, claim["pid"]):
-                found[key] = claim
-    return found
-
-
 def _outcome(job, key):
     return shards._document(job / "shards" / "outcome" / f"{key[0]}.{key[1]}")
+
+
+def _records(job):
+    """The attempts whose outcome is a record."""
+    found = set()
+    for path in (job / "shards" / "outcome").glob("*"):
+        key = shards._key(path.name)
+        with contextlib.suppress(OSError, shards.ShardError):
+            if key and shards._document(path)["state"] == "record":
+                found.add(key)
+    return found
 
 
 def _meanwhile(action):
@@ -110,6 +111,14 @@ def _meanwhile(action):
     return join
 
 
+def _without_verdict(found):
+    """A comparable job without its verdicts, and those verdicts."""
+    found = copy.deepcopy(found)
+    verdicts = [found[name].pop("verdict") for name in ("result", "zero-shot-job.json")]
+    verdicts.append(found.get("freeze.json", {}).pop("verdict", None))
+    return found, verdicts
+
+
 # --- identity --------------------------------------------------------------------------------
 
 
@@ -120,30 +129,43 @@ def test_a_job_built_by_any_number_of_hosts_is_the_job_of_one(
     cases.install(monkeypatch, LABELS)
     harness.steer(monkeypatch, failures={"b NT": "raise"})
     single = harness.build(tmp_path / "single" / "job", 12)
+    if not local:
+        cases.others_build(monkeypatch)
+    meet = tmp_path / "meet"
+    meet.mkdir()
+    cases.steer(monkeypatch, meet=[str(meet), workers + local])  # every host builds a library
     job = tmp_path / "shards" / "job"
     started = [hosts(job) for _ in range(workers)]  # they wait for the plan
-    result = cases.build(job, local=local)
-    assert cases.comparable(result) == cases.comparable(single)
-    assert result["verdict"]["status"] == "incomplete"  # the failed libraries, as on one host
-    assert freeze.verify(job)["status"] == "verified"
-    # Every library was built once, each by a host that says what its guard recorded.
-    attempts = _attempts(result)
-    assert sorted(attempts) == sorted((label, layout) for label in LABELS for layout in LAYOUTS)
-    assert all(
-        [entry["outcome"] for entry in entries] == ["published"] for entries in attempts.values()
-    )
-    used = {entry["host"] for entries in attempts.values() for entry in entries}
-    listed = {host["host"]: host for host in result["shards"]["hosts"]}
-    assert used == set(listed) and len(used) >= min(2, workers + local)
-    assert [host["local"] for host in listed.values()].count(True) == (1 if local else 0)
-    assert all(host["cpus"] == 2 for host in listed.values() if not host["local"])
-    assert all(
-        host["guard"]["status"] == "guarded" for host in listed.values() if not host["local"]
-    )
-    # The job closed: every host ended by itself, and no stage holds a published file.
+    result = cases.build(job)
+    # The job closed: every host ended by itself.
     assert [process.wait(timeout=120) for process in started] == [0] * workers
     assert json.loads((job / "shards" / "closed").read_text())["reason"] == "built"
+    assert cases.comparable(result) == cases.comparable(single)
+    assert result["verdict"]["status"] == "incomplete"  # the failed libraries, as on one host
+    assert result["verdict"]["reasons"] == single["verdict"]["reasons"]
+    assert freeze.verify(job)["status"] == "verified"
+    # Every library was built once: a failed library is a result, not offered again.
+    attempts = _attempts(result)
+    assert sorted(attempts) == sorted((label, layout) for label in LABELS for layout in LAYOUTS)
+    assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
+    # Every host built some, and the job says what the guard of each recorded in all.
+    used = {entry["host"] for entries in attempts.values() for entry in entries}
+    listed = {host["host"]: host for host in result["shards"]["hosts"]}
+    assert used == set(listed) and len(used) == workers + local
+    assert [host["local"] for host in listed.values()].count(True) == (1 if local else 0)
+    for host in listed.values():
+        assert host["published"] is True and host["state"] == "ended"
+        if not host["local"]:
+            assert host["cpus"] == 2 and host["guard"] == {"status": "guarded", "violations": 0}
+            assert host["audit"]["library_free"] is True and host["audit"]["violations"] == 0
+            written = job / "shards" / "hosts" / f"{host['host']}.audit.json"
+            assert hashlib.sha256(written.read_bytes()).hexdigest() == host["audit"]["sha256"]
+    # A host is named by a random word: the sealed job says nothing of the machines.
+    assert all(name.startswith("host-") and len(name) == 21 for name in listed)
+    assert platform.node() not in (job / "zero-shot-job.json").read_text()
+    # No stage holds a published file, and each publication was recorded before it.
     assert not list((job / "shards" / "work").glob("*/tree"))
+    assert len(list((job / "shards" / "published").iterdir())) == 12
     # The record a worker wrote under its stage names the job's paths.
     record = json.loads((job / "a" / "record_NN.json").read_text())
     assert record["logic_file"] == str(job / "a" / f"{harness.ARCH}_Stub_a_NN.yaml")
@@ -169,16 +191,15 @@ def test_a_library_process_that_dies_costs_its_task_one_more_attempt(
     runs.mkdir()
     cases.steer(monkeypatch, runs=str(runs), die_once=["a TN"])
     job = tmp_path / "shards" / "job"
-    hosts(job)
+    worker = hosts(job)
     result = cases.build(job)
+    assert worker.wait(timeout=120) == 0
     assert cases.comparable(result) == plain
     attempts = _attempts(result)
     assert _outcomes(attempts.pop(("a", "TN"))) == ["dead", "published"]
     assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
     # Its host said so at once: the process pool reported the death, no lease ran out.
-    task = next(
-        t["task"] for t in result["shards"]["tasks"] if (t["type"], t["layout"]) == ("a", "TN")
-    )
+    task = _task(result, "a", "TN")
     first = _outcome(job, (task, 1))
     assert first["by"] == "host" and first["error"]["type"] == "BrokenProcessPool"
     # No other library ran again: one process each, two for the one that died.
@@ -192,7 +213,7 @@ def test_a_library_process_that_dies_costs_its_task_one_more_attempt(
     published = json.loads((job / "a" / "record_TN.json").read_text())["kernels"]
     left = json.loads((dead / "record_TN.json").read_text())["kernels"]
     assert {k["solution_uid"] for k in published}.isdisjoint(k["solution_uid"] for k in left)
-    assert freeze.verify(job)["status"] == "verified"
+    assert freeze.verify(job)["status"] == "verified"  # with a logic file left in a stage
 
 
 @pytest.mark.parametrize("how", ["die", "die-published"])
@@ -203,8 +224,9 @@ def test_a_task_whose_every_attempt_dies_is_the_dead_worker_of_one_host(
     harness.steer(monkeypatch, failures={"a TN": how})
     single = harness.build(tmp_path / "single" / "job", 12)
     job = tmp_path / "shards" / "job"
-    hosts(job)
+    worker = hosts(job)
     result = cases.build(job)
+    assert worker.wait(timeout=120) == 0
     expected = cases.comparable(single)
     left = f"{harness.ARCH}_Stub_a_TN.yaml"
     if how == "die-published":
@@ -217,13 +239,22 @@ def test_a_task_whose_every_attempt_dies_is_the_dead_worker_of_one_host(
     attempts = _attempts(result)
     assert _outcomes(attempts.pop(("a", "TN"))) == ["dead", "dead"]
     assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
-    task = next(
-        t["task"] for t in result["shards"]["tasks"] if (t["type"], t["layout"]) == ("a", "TN")
-    )
+    task = _task(result, "a", "TN")
     stages = [
         job / "shards" / "work" / f"{task}.{attempt}" / "tree" / "a" / left for attempt in (1, 2)
     ]
     assert [path.is_file() for path in stages] == [how == "die-published"] * 2
+
+
+def test_one_attempt_is_the_rule_of_a_build_on_one_host(tmp_path, monkeypatch):
+    cases.install(monkeypatch, LABELS)
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    cases.steer(monkeypatch, runs=str(runs), die_once=["a TN"])
+    result = cases.build(tmp_path / "shards" / "job", attempts=1)
+    assert _outcomes(_attempts(result)["a", "TN"]) == ["dead"]
+    assert result["verdict"] == {"status": "failed", "reasons": ["no library file was written"]}
+    assert cases.ran(runs) == {name.replace(" ", "-"): 1 for name in NAMES}
 
 
 # --- a host that dies, a host that wakes too late ----------------------------------------------
@@ -237,7 +268,7 @@ def test_the_libraries_of_a_host_that_dies_are_built_by_another(
     doomed = hosts(job, steer={"hang": NAMES})  # whatever it takes, it never finishes
 
     def kill():
-        cases.until(lambda: len(_claims(job, doomed.pid)) == 2, "the host to take two libraries")
+        cases.until(lambda: len(cases.claims(job, doomed.pid)) == 2, "the host to take two")
         os.killpg(doomed.pid, signal.SIGKILL)
 
     join = _meanwhile(kill)
@@ -245,7 +276,7 @@ def test_the_libraries_of_a_host_that_dies_are_built_by_another(
     join()
     assert doomed.wait(timeout=60) == -signal.SIGKILL
     assert cases.comparable(result) == plain
-    lost = _claims(job, doomed.pid)
+    lost = cases.claims(job, doomed.pid)
     assert len(lost) == 2 and {attempt for _, attempt in lost} == {1}
     rows = {task["task"]: task["attempts"] for task in result["shards"]["tasks"]}
     for task, attempt in lost:
@@ -255,6 +286,9 @@ def test_the_libraries_of_a_host_that_dies_are_built_by_another(
         assert (first["outcome"], second["outcome"]) == ("dead", "published")
         assert first["host"] == lost[task, attempt]["host"] != second["host"]
     assert all(_outcomes(entries) == ["published"] for entries in rows.values())
+    # The dead host published nothing: its missing audit is no matter of the verdict.
+    dead = next(h for h in result["shards"]["hosts"] if h["host"] == cases.tokens(job)[doomed.pid])
+    assert dead["published"] is False and dead["audit"] is None
     assert freeze.verify(job)["status"] == "verified"
 
 
@@ -267,14 +301,14 @@ def test_a_host_that_wakes_after_its_lease_ran_out_publishes_nothing(
     late = hosts(job, steer={"slow": dict.fromkeys(NAMES, 2.0)})
 
     def freeze_it():
-        cases.until(lambda: _claims(job, late.pid), "the host to take a library")
+        cases.until(lambda: cases.claims(job, late.pid), "the host to take a library")
         os.kill(late.pid, signal.SIGSTOP)  # the host only: its libraries go on
 
     join = _meanwhile(freeze_it)
     result = cases.build(job, lease_s=6.0)
     join()
     assert cases.comparable(result) == plain
-    lost = _claims(job, late.pid)
+    lost = cases.claims(job, late.pid)
     rows = {task["task"]: task["attempts"] for task in result["shards"]["tasks"]}
     assert lost and all(_outcomes(rows[task]) == ["dead", "published"] for task, _ in lost)
     os.kill(late.pid, signal.SIGCONT)
@@ -299,25 +333,30 @@ def test_a_record_that_is_not_its_attempts_own_is_refused_and_the_task_built_aga
     cases.install(monkeypatch, LABELS)
     runs = tmp_path / "runs"
     runs.mkdir()
+    unnamed = "its record does not name exactly the files of its library"
     cheats = {
         "a NT": ("another library", "its record is of another library"),
-        "a TN": ("outside its library", "which is no file of its library"),
-        "a TT": ("another library's file", "which is no file of its library"),
-        "b NN": ("a file it did not write", "is not a file its worker wrote"),
+        "a TN": ("outside its library", unnamed),
+        "a TT": ("another library's file", unnamed),
+        "b NN": ("a file it did not write", unnamed),
         "b NT": ("other bytes", "is not the bytes its worker stated"),
+        "b TN": ("another verdict", "its record is not the record file it wrote"),
+        "b TT": ("no sha256", "its record states no sha256 for a file it names"),
     }
     cases.steer(monkeypatch, runs=str(runs), cheat_once={n: how for n, (how, _) in cheats.items()})
     job = tmp_path / "shards" / "job"
-    hosts(job)
+    worker = hosts(job)
     result = cases.build(job)
+    assert worker.wait(timeout=120) == 0
     assert cases.comparable(result) == plain
     attempts = _attempts(result)
     for name, (_, reason) in cheats.items():
         first, second = attempts.pop(tuple(name.split()))
         assert (first["outcome"], second["outcome"]) == ("refused", "published"), name
-        assert reason in first["reason"], name
+        assert reason in first["reason"], (name, first["reason"])
     assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
     assert not (tmp_path / "shards" / "escaped").exists() and not (job / "zz").exists()
+    assert not (job / "a" / "record_unwritten.json").exists()
     assert freeze.verify(job)["status"] == "verified"
 
 
@@ -337,29 +376,47 @@ def test_the_record_of_a_host_whose_own_guard_saw_a_violation_is_refused(
     assert refused and all(entry["outcome"] in ("refused", "dead") for entry in refused)
     assert any("recorded 1 violations" in entry["reason"] for entry in refused)
     listed = {host["host"]: host for host in result["shards"]["hosts"]}
-    assert listed[refused[0]["host"]]["guard"]["violations"] == 1
-    # Nothing it built is in the job.
-    published = {
-        entry["host"]
-        for entries in _attempts(result).values()
-        for entry in entries
-        if entry["outcome"] == "published"
-    }
-    assert refused[0]["host"] not in published
+    mine = listed[refused[0]["host"]]
+    assert mine["audit"]["violations"] == 1 and mine["audit"]["library_free"] is False
+    # Nothing it built is in the job, so its audit is no matter of the verdict.
+    assert mine["published"] is False
+
+
+def test_an_outcome_must_be_of_the_claim_that_took_the_attempt(tmp_path, monkeypatch):
+    """A host takes an attempt once in its life, and what it publishes carries its claim."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    with pytest.raises(Cancelled):
+        cases.build(job, cancelled=lambda: True)  # the plan and one complete batch
+    (job / "shards" / "closed").unlink()
+    plan = shards._document(job / "shards" / "plan.json")
+    first, second = shards.Host(job), shards.Host(job)
+    for host in (first, second):
+        assert host.refusal(host.plan(0)) is None  # as a host that is not the coordinator's
+        assert len(host._open()) >= 10
+    key = max(first._open())  # one the cancelled build's host never took
+    assert first._claim(*key) is True
+    claim = shards._document(job / "shards" / "claims" / f"{key[0]}.{key[1]}")
+    assert claim["host"] == first.token and len(claim["nonce"]) == 32
+    assert claim["plan"] == hashlib.sha256(shards._data(plan)).hexdigest()
+    assert key not in first._open() and key not in second._open()
+    # Not twice, by anyone: not even by itself when the claim is gone from the directory.
+    assert second._claim(*key) is False
+    (job / "shards" / "claims" / f"{key[0]}.{key[1]}").unlink()
+    assert first._claim(*key) is False and key not in first._open()
+    # An attempt is open only with its offer, and never once it has an outcome.
+    assert second._claim(key[0], 2) is False
+    other = min(first._open())
+    shards._publish(job / "shards" / "outcome" / f"{other[0]}.{other[1]}", {"schema": "x"})
+    assert first._claim(*other) is False
+    # What a host publishes names the claim: plan, task file, attempt, host and nonce.
+    bound = first._bound(key)
+    task = (job / "shards" / "tasks" / f"{key[0]}.json").read_bytes()
+    assert bound["task_sha256"] == hashlib.sha256(task).hexdigest()
+    assert (bound["host"], bound["nonce"]) == (first.token, claim["nonce"])
 
 
 # --- stopping and resuming ---------------------------------------------------------------------
-
-
-def _records(job):
-    """The attempts whose outcome is a record."""
-    found = set()
-    for path in (job / "shards" / "outcome").glob("*"):
-        key = shards._key(path.name)
-        with contextlib.suppress(OSError, shards.ShardError):
-            if key and shards._document(path)["state"] == "record":
-                found.add(key)
-    return found
 
 
 def test_cancelling_the_build_stops_the_libraries_of_every_host(tmp_path, monkeypatch, hosts):
@@ -368,11 +425,11 @@ def test_cancelling_the_build_stops_the_libraries_of_every_host(tmp_path, monkey
     job = tmp_path / "shards" / "job"
     worker = hosts(job)
     with pytest.raises(Cancelled):
-        cases.build(job, cancelled=lambda: len(_claims(job)) == 4)  # two hosts, two slots each
+        cases.build(job, cancelled=lambda: len(cases.claims(job)) == 4)  # two hosts, two each
     assert worker.wait(timeout=120) == 0
     assert json.loads((job / "shards" / "closed").read_text())["reason"] == "cancelled"
     assert not (job / "zero-shot-job.json").exists()
-    claims = _claims(job)
+    claims = cases.claims(job)
     assert len(claims) == 4 and len({claim["host"] for claim in claims.values()}) == 2
     for key in claims:  # each library was stopped by its own host, as the job closed
         outcome = _outcome(job, key)
@@ -388,46 +445,49 @@ def test_a_stopped_build_resumes_and_builds_no_published_library_again(
     cases.steer(monkeypatch, runs=str(runs))
     job = tmp_path / "shards" / "job"
     first = hosts(job)
-    with pytest.raises(Cancelled):
-        cases.build(job, cancelled=lambda: len(_records(job)) >= 4)
-    assert first.wait(timeout=120) == 0
-    kept = _records(job)
-    assert 4 <= len(kept) < 12 and not (job / "zero-shot-job.json").exists()
-    # Only a build with the stored plan continues it.
-    with pytest.raises(shards.ShardError, match="holds the plan of a sharded build"):
-        cases.build(job)
-    with pytest.raises(shards.ShardError, match="plan of another build: attempts differ"):
-        cases.build(job, resume=True, attempts=3)
-    with pytest.raises(shards.ShardError, match="plan of another build: its task 0 is not"):
-        driver.build_all(
-            harness.ARCH,
-            job,
-            workers=2,
-            options={"seed": 7},
-            progress=lambda _: None,
-            shards={"lease_s": cases.LEASE_S, "resume": True},
+    with fakes.session(tmp_path):  # the coordinator's session, as the command line has one
+        with pytest.raises(Cancelled):
+            cases.build(job, cancelled=lambda: len(_records(job)) >= 4)
+        assert first.wait(timeout=120) == 0
+        kept = _records(job)
+        assert 4 <= len(kept) < 12 and not (job / "zero-shot-job.json").exists()
+        scope = (job / "scope.json").read_bytes()
+        # Only a build with the stored plan, scope and libraries continues it, and one that
+        # is refused changes nothing.
+        with pytest.raises(shards.ShardError, match="holds the plan of a sharded build"):
+            cases.build(job)
+        with pytest.raises(shards.ShardError, match="plan of another build: attempts differ"):
+            cases.build(job, resume=True, attempts=3)
+        resumed = {"lease_s": cases.LEASE_S, "resume": True}
+        with pytest.raises(shards.ShardError, match="plan of another build: its scope differs"):
+            driver.build_all(
+                harness.ARCH, job, types=["a"], progress=lambda _: None, shards=resumed
+            )
+        with pytest.raises(shards.ShardError, match="plan of another build: its task 0 is not"):
+            driver.build_all(
+                harness.ARCH, job, options={"seed": 7}, progress=lambda _: None, shards=resumed
+            )
+        with monkeypatch.context() as patch:
+            patch.setenv(cases.STEER, json.dumps({"manifest": {"sources": "0" * 64}}))
+            with pytest.raises(shards.ShardError, match="plan of another build: manifest differ"):
+                cases.build(job, resume=True)
+        assert _records(job) == kept and (job / "scope.json").read_bytes() == scope
+        assert json.loads((job / "shards" / "closed").read_text())["reason"] == "cancelled"
+        # A worker started once the build is open again (the stopped one had closed the job).
+        join = _meanwhile(
+            lambda: cases.until(lambda: not (job / "shards" / "closed").exists(), "the resume")
+            or hosts(job)
         )
-    with monkeypatch.context() as patch:
-        patch.setenv(cases.STEER, json.dumps({"manifest": {"sources": "0" * 64}}))
-        with pytest.raises(shards.ShardError, match="plan of another build: manifest differ"):
-            cases.build(job, resume=True)
-    assert _records(job) == kept
-    # A worker started once the build is open again (the stopped one had closed the job).
-    join = _meanwhile(
-        lambda: cases.until(lambda: not (job / "shards" / "closed").exists(), "the resume")
-        or hosts(job)
-    )
-    result = cases.build(job, resume=True)
-    join()
+        result = cases.build(job, resume=True)
+        join()
     assert cases.comparable(result) == plain
     assert freeze.verify(job)["status"] == "verified"
     # A library published before the stop ran once; one stopped with the build ran again,
     # and that stop took none of its attempts.
     ran = cases.ran(runs)
-    rows = {task["task"]: task for task in result["shards"]["tasks"]}
-    for task, row in rows.items():
+    for row in result["shards"]["tasks"]:
         name = f"{row['type']}-{row['layout']}"
-        if (task, 1) in kept:
+        if (row["task"], 1) in kept:
             assert ran[name] == 1 and _outcomes(row["attempts"]) == ["published"], name
         else:
             assert ran[name] <= 2 and row["attempts"][-1]["outcome"] == "published", name
@@ -452,18 +512,18 @@ def test_a_killed_coordinator_is_resumed_beside_the_host_that_kept_working(
     try:
         cases.until(lambda: len(_records(job)) >= 3, "three libraries to be built")
         # A job has one coordinator at a time: this one is at work.
-        with pytest.raises(shards.ShardError, match="has a coordinator at work: process"):
+        with pytest.raises(shards.ShardError, match="has a coordinator at work"):
             cases.build(job, resume=True, lease_s=6.0)
+        gone = cases.tokens(job)[coordinator.pid]
     finally:
         cases.stop(coordinator)  # with its own libraries: no closed file, no job record
     kept = _records(job)
     assert not (job / "shards" / "closed").exists() and not (job / "zero-shot-job.json").exists()
     result = cases.build(job, resume=True, lease_s=6.0)
     assert worker.wait(timeout=120) == 0  # it worked through the stop and saw the job close
-    assert cases.comparable(result) == plain
     assert freeze.verify(job)["status"] == "verified"
     ran = cases.ran(runs)
-    mine = {claim["host"] for claim in _claims(job, worker.pid).values()}
+    mine = {claim["host"] for claim in cases.claims(job, worker.pid).values()}
     again = []
     for row in result["shards"]["tasks"]:
         name = f"{row['type']}-{row['layout']}"
@@ -476,22 +536,35 @@ def test_a_killed_coordinator_is_resumed_beside_the_host_that_kept_working(
     assert again and all(_outcomes(entries) == ["dead", "published"] for entries in again)
     assert all("renewed nothing for 6 s" in entries[0]["reason"] for entries in again)
     assert not mine & {entries[0]["host"] for entries in again}
+    # The libraries are those of an unbroken build. The killed process left no audit of its
+    # session: if a library it built is in the job, the verdict says so.
+    found, verdicts = _without_verdict(cases.comparable(result))
+    assert found == _without_verdict(plain)[0]
+    listed = {host["host"]: host for host in result["shards"]["hosts"]}
+    unclean = [f"library-free: the host {gone} left no clean audit"]
+    expected = unclean if gone in listed and listed[gone]["published"] else []
+    assert result["verdict"]["reasons"] == expected
+    assert all(verdict in (None, result["verdict"]) for verdict in verdicts)
 
 
 def test_a_coordinator_that_another_took_the_job_from_stops_without_closing_it(
     tmp_path, monkeypatch
 ):
     cases.install(monkeypatch, LABELS)
-    cases.steer(monkeypatch, hang=NAMES)  # it stays in synthesis
     job = tmp_path / "shards" / "job"
-    first = cases.coordinate(job, lease_s=4.0, log=tmp_path / "coordinator.log")
+    first = cases.coordinate(
+        job, lease_s=4.0, steer={"hang": NAMES}, log=tmp_path / "coordinator.log"
+    )
     try:
-        cases.until(lambda: len(_claims(job)) == 2, "its own host to take two libraries")
+        cases.until(lambda: len(cases.claims(job)) == 2, "its own host to take two libraries")
         # What a coordinator that resumed the job on another node leaves there.
         mine = shards._document(job / "shards" / "coordinator.json")
-        other = dict(mine, token="another-node-1-abcdef", node="another-node", beat=1)
-        (job / "shards" / "coordinator.json").write_text(json.dumps(other))
-        (job / "shards" / "coordinator.json").chmod(0o600)
+        other = dict(mine, token="coordinator-0123456789abcdef", beat=1)
+        for _ in range(240):  # until it has read it: it may have been writing its own
+            (job / "shards" / "coordinator.json").write_text(json.dumps(other))
+            with contextlib.suppress(Exception):
+                first.wait(timeout=0.5)
+                break
         assert first.wait(timeout=120) == 1
     finally:
         cases.stop(first)
@@ -499,23 +572,45 @@ def test_a_coordinator_that_another_took_the_job_from_stops_without_closing_it(
     # It wrote nothing more into the job: the job is not closed and has no record.
     assert not (job / "shards" / "closed").exists() and not (job / "zero-shot-job.json").exists()
     assert shards._document(job / "shards" / "coordinator.json") == other
-    for key in _claims(job):  # its libraries stopped and are the new coordinator's to offer
+    for key in cases.claims(job):  # its libraries stopped: the new coordinator's to offer
         outcome = _outcome(job, key)
         assert outcome["state"] == "dead" and "another coordinator took" in outcome["reason"]
+
+
+def test_a_host_whose_coordinator_went_quiet_finishes_and_leaves(tmp_path, monkeypatch, hosts):
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    worker = hosts(job, steer={"runs": str(runs), "slow": dict.fromkeys(NAMES, 1.0)})
+    coordinator = cases.coordinate(
+        job, lease_s=4.0, steer={"hang": NAMES}, log=tmp_path / "coordinator.log"
+    )
+    try:
+        cases.until(lambda: cases.claims(job, worker.pid), "the host to take a library")
+    finally:
+        cases.stop(coordinator)
+    # No coordinator renews its heartbeat: the host ends what it runs, takes nothing new.
+    assert worker.wait(timeout=120) == 5
+    assert "the coordinator went quiet" in (tmp_path / "host-0.log").read_text()
+    mine = cases.claims(job, worker.pid)
+    assert mine and all(_outcome(job, key)["state"] == "record" for key in mine)
+    assert sum(cases.ran(runs).values()) == len(mine) < 12
+    assert not (job / "shards" / "closed").exists()
 
 
 def test_a_filesystem_that_answers_late_costs_no_attempt(tmp_path, monkeypatch, plain):
     cases.install(monkeypatch, LABELS)
     read, failed = shards._read, []
 
-    def late(path):
+    def late(path, *limit):
         name = str(path)
         if ("/outcome/" in name or name.endswith("record.json")) and len(failed) < 30:
             if len(failed) % 2 == 0 or len(failed) < 6:  # a few in a row, then every other
                 failed.append(name)
                 raise OSError(errno.EIO, "the server does not answer", name)
             failed.append(None)
-        return read(path)
+        return read(path, *limit)
 
     monkeypatch.setattr(shards, "_read", late)
     result = cases.build(tmp_path / "shards" / "job")
@@ -557,18 +652,18 @@ def test_a_host_that_would_build_other_libraries_refuses_and_says_what_differs(
 ):
     cases.install(monkeypatch, LABELS)
     job = tmp_path / "shards" / "job"
-    settings = {"KINTSUGI_OPERAND_BUDGET_BYTES": "1"}
+    settings = {"KINTSUGI_OPERAND_BUDGET_BYTES": "8" * 64}
     other = hosts(job, steer={"manifest": {"numpy": "1.0.0", "settings": settings}})
     cpu = hosts(job, steer={"manifest": {"cpu": "another cpu"}})
-    allowed = hosts(job, steer={"manifest": {"cpu": "another cpu"}}, arguments=["--mixed-cpus"])
     result = cases.build(job)
-    assert (other.wait(timeout=120), cpu.wait(timeout=120), allowed.wait(timeout=120)) == (3, 3, 0)
-    said = [(tmp_path / f"host-{index}.log").read_text() for index in range(3)]
+    assert (other.wait(timeout=120), cpu.wait(timeout=120)) == (3, 3)
+    said = [(tmp_path / f"host-{index}.log").read_text() for index in range(2)]
+    # It names the variable that differs, not its value.
     assert "it differs in numpy, settings: KINTSUGI_OPERAND_BUDGET_BYTES\n" in said[0]
-    assert "it differs in cpu\n" in said[1] and "refused" not in said[2]
+    assert "8" * 8 not in said[0] and "it differs in cpu\n" in said[1]
     assert cases.comparable(result) == plain
     states = {}
-    for path in (job / "shards" / "hosts").glob("*.json"):
+    for path in (job / "shards" / "hosts").glob("host-*.json"):
         if not path.name.endswith(".audit.json"):
             found = json.loads(path.read_text())
             states[found["pid"]] = found
@@ -577,13 +672,17 @@ def test_a_host_that_would_build_other_libraries_refuses_and_says_what_differs(
     used = {entry["host"] for entries in _attempts(result).values() for entry in entries}
     assert not {states[other.pid]["host"], states[cpu.pid]["host"]} & used
     assert result["shards"]["mixed_cpus"] is False
+    # The plan decides, not the host: the worker command has no option to differ.
+    with pytest.raises(SystemExit):
+        shards.main(["work", "--job", str(job), "--mixed-cpus"])
 
 
 def test_a_build_that_allows_mixed_cpus_says_so_in_the_job(tmp_path, monkeypatch, hosts, plain):
     cases.install(monkeypatch, LABELS)
+    cases.others_build(monkeypatch)
     job = tmp_path / "shards" / "job"
     cpu = hosts(job, steer={"manifest": {"cpu": "another cpu"}})
-    result = cases.build(job, mixed_cpus=True, local=False)
+    result = cases.build(job, mixed_cpus=True)
     assert cpu.wait(timeout=120) == 0
     assert cases.comparable(result) == plain
     assert result["shards"]["mixed_cpus"] is True
@@ -620,9 +719,10 @@ def test_the_manifest_states_every_part_and_none_may_be_missing(tmp_path, monkey
         "numpy": found["numpy"],
         "scipy": found["scipy"],
         "cpu": shards.cpu_model(),
+        # The digest of each value: a plan shows no path or setting of the operator.
         "settings": {
-            "KINTSUGI_OPERAND_BUDGET_BYTES": "5",
-            "KINTSUGI_SCORER": "/somewhere/origami-score",
+            "KINTSUGI_OPERAND_BUDGET_BYTES": hashlib.sha256(b"5").hexdigest(),
+            "KINTSUGI_SCORER": hashlib.sha256(b"/somewhere/origami-score").hexdigest(),
         },
     }
     assert len(found["package"]) == 64 and found["numpy"] and found["scipy"] and found["cpu"]
@@ -637,12 +737,32 @@ def test_the_manifest_states_every_part_and_none_may_be_missing(tmp_path, monkey
         "settings: KINTSUGI_SCORER",
     ]
     assert "cpu" not in shards.differences(found, other, mixed_cpus=True)
-    # A part that cannot be read: no host could be compared with this one.
+    # A part that cannot be read, or no scorer: no host could be compared with this one.
     monkeypatch.setattr(coverage, "generator_digest", lambda: None)
-    monkeypatch.setattr(coverage, "scorer_digest", lambda arch: 1 / 0)
-    with pytest.raises(shards.ShardError, match="cannot state its generator, scorer:"):
+    monkeypatch.setattr(coverage, "scorer_digest", lambda arch: "unavailable")
+    monkeypatch.setattr(coverage, "profile_digest", lambda arch: 1 / 0)
+    with pytest.raises(shards.ShardError, match="cannot state its generator, profile, scorer:"):
         shards.Coordinator("gfxX", tmp_path / "job")
     assert not (tmp_path / "job").exists()
+
+
+def test_values_go_between_hosts_as_they_are_or_not_at_all(tmp_path):
+    value = {"a": (1, 2.5, None, True), 3: [{"__x": "y"}], "nan": float("nan")}
+    encoded = shards._encoded(value, "the record")
+    back = coverage._decode(json.loads(json.dumps(encoded)))
+    assert repr(back) == repr(value) and type(back["a"]) is tuple and 3 in back
+
+    class Width(int):
+        pass
+
+    for odd, said in (
+        ({"a": [1, Width(2)]}, r"the record\['a'\]\[1\] is a Width"),
+        ({"path": tmp_path}, r"the record\['path'\] is a PosixPath"),
+        ({"set": {1}}, r"the record\['set'\] is a set"),
+        ({(1, Width(2)): 1}, "a key of the record"),
+    ):
+        with pytest.raises(shards.ShardError, match=said):
+            shards._encoded(odd, "the record")
 
 
 # --- whose files are read ----------------------------------------------------------------------
@@ -659,31 +779,62 @@ def test_only_files_of_this_user_alone_are_read(tmp_path, monkeypatch, hosts):
     (tmp_path / "1.2").symlink_to(tmp_path / "1.1")
     with pytest.raises(OSError):
         shards._read(tmp_path / "1.2")
+    # Not a key twice, not more than a file of its kind may hold, not another schema.
+    (tmp_path / "twice").write_text('{"schema": "kintsugi.shards/1", "a": 1, "a": 2}')
+    with pytest.raises(shards.ShardError, match="a key is given twice"):
+        shards._document(tmp_path / "twice")
+    (tmp_path / "long").write_text(json.dumps(dict(document, pad="x" * shards.MAX_FILE)))
+    with pytest.raises(shards.ShardError, match="holds more than"):
+        shards._document(tmp_path / "long")
+    (tmp_path / "other").write_text('{"schema": "kintsugi.shards/0"}')
+    with pytest.raises(shards.ShardError, match="is not a kintsugi.shards/1 file"):
+        shards._document(tmp_path / "other")
     # A shard directory others can enter: the coordinator does not start, a host does not work.
     cases.install(monkeypatch, LABELS)
     open_job = tmp_path / "open" / "job"
-    (open_job / "shards").mkdir(parents=True, mode=0o755)
+    (open_job / "shards").mkdir(parents=True)
     (open_job / "shards").chmod(0o755)
     with pytest.raises(shards.ShardError, match="mode 0700"):
         cases.build(open_job)
-    assert not (open_job / "shards" / "plan.json").exists()
+    assert list((open_job / "shards").iterdir()) == [] and not (open_job / "scope.json").exists()
     job = tmp_path / "shards" / "job"
     with pytest.raises(Cancelled):
         cases.build(job, cancelled=lambda: True)
     assert (job / "shards").stat().st_mode & 0o777 == 0o700
     (job / "shards" / "closed").unlink()
     (job / "shards").chmod(0o750)
+    before = sorted(path.name for path in (job / "shards" / "hosts").iterdir())
     assert hosts(job).wait(timeout=120) == 3
     assert "mode 0700" in (tmp_path / "host-0.log").read_text()
+    # It refused before it wrote anything, its own audit included.
+    assert sorted(path.name for path in (job / "shards" / "hosts").iterdir()) == before
+
+
+def test_a_job_built_on_one_host_keeps_its_freeze_rule_for_a_shards_directory(
+    tmp_path, monkeypatch
+):
+    fakes.install(monkeypatch)
+    result = driver.build_all(
+        harness.ARCH,
+        tmp_path / "job",
+        progress=lambda _: None,
+        attestation=lambda: {"status": "guarded", "violations": 0},
+    )
+    assert "shards" not in result and freeze.verify(tmp_path / "job")["status"] == "verified"
+    (tmp_path / "job" / "shards").mkdir()
+    (tmp_path / "job" / "shards" / "extra.yaml").write_text("Solutions: []\n")
+    check = freeze.verify(tmp_path / "job")
+    assert check["status"] == "mismatch" and "shards/extra.yaml" in check["detail"]
 
 
 # --- the command line --------------------------------------------------------------------------
 
 
-def test_the_driver_cli_coordinates_a_sharded_build(tmp_path, monkeypatch, capsys):
-    from . import zeroshot_fakes as fakes
-
-    fakes.install(monkeypatch)  # the libraries are the fake pool's, built in this process
+@pytest.fixture
+def cli(monkeypatch):
+    """The driver's command line over the CPU fakes, their worker honouring its stage."""
+    fakes.install(monkeypatch)
+    fakes.Pool.worker = cases.staged(fakes.Pool.worker)
     monkeypatch.setattr(shards, "manifest", cases.manifest)
     monkeypatch.setattr(
         provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])}
@@ -691,27 +842,35 @@ def test_the_driver_cli_coordinates_a_sharded_build(tmp_path, monkeypatch, capsy
     monkeypatch.setattr(coverage, "CACHE_DIR", None)
     monkeypatch.setattr(coverage, "_CACHE_DIR_SET", False)
     monkeypatch.delenv(coverage.CACHE_ENV, raising=False)
+
+
+def test_the_driver_cli_coordinates_a_sharded_build(tmp_path, cli, capsys):
     out = tmp_path / "job"
     arguments = ["--arch", harness.ARCH, "--out", str(out), "--shards"]
-    assert driver.main([*arguments, "--shard-lease", "10", "--shard-attempts", "3"]) == 0
+    more = ["--shard-lease", "10", "--shard-attempts", "3", "--workers", "0"]
+    assert driver.main([*arguments, *more]) == 0
     assert "\nCOMPLETE: 4 libraries" in capsys.readouterr().out
-    # The discovery cache is inside the job, outside what the freeze seals.
-    assert coverage._cache_dir() == out / "shards" / "cache"
+    assert coverage._cache_dir() is None  # the caller's cache setting is back
     assert freeze.verify(out)["status"] == "verified"
     job = json.loads((out / "zero-shot-job.json").read_text())
     assert (job["shards"]["lease_s"], job["shards"]["attempts"]) == (10.0, 3)
     assert [_outcomes(task["attempts"]) for task in job["shards"]["tasks"]] == [["published"]] * 4
     (host,) = job["shards"]["hosts"]
-    assert host["local"] is True and host["guard"]["status"] == "guarded"
+    assert host["local"] is True and host["guard"] == {"status": "guarded", "violations": 0}
     assert job["library_free"]["session"]["violations"] == 0
-    # A job with its record is not resumed; the options of a sharded build need --shards.
+    # A job with its record is not resumed; the options of a sharded build need --shards
+    # and take what they say they take.
     audit = (out / "library-free-audit.json").read_bytes()
+    new = ["--arch", harness.ARCH, "--out", str(tmp_path / "new")]
     for wrong, said in (
         ([*arguments, "--resume"], "holds a job record"),
         (arguments, "exists and is not an empty directory"),
-        (["--arch", harness.ARCH, "--out", str(tmp_path / "new"), "--resume"], "need --shards"),
-        (["--arch", harness.ARCH, "--out", str(tmp_path / "new"), "--mixed-cpus"], "need --shards"),
-        ([*arguments[:3], str(tmp_path / "new"), "--shards", "--resume"], "no sharded build"),
+        ([*new, "--resume"], "need --shards"),
+        ([*new, "--mixed-cpus"], "need --shards"),
+        ([*new, "--shards", "--resume"], "no sharded build"),
+        ([*new, "--shards", "--shard-lease", "nan"], "a positive number of seconds"),
+        ([*new, "--shards", "--shard-lease", "0"], "a positive number of seconds"),
+        ([*new, "--shards", "--shard-attempts", "0"], "a positive integer"),
     ):
         with pytest.raises(SystemExit) as stopped:
             driver.main(wrong)
@@ -721,40 +880,59 @@ def test_the_driver_cli_coordinates_a_sharded_build(tmp_path, monkeypatch, capsy
     assert not (tmp_path / "new").exists() and freeze.verify(out)["status"] == "verified"
 
 
-def test_the_shard_directory_is_private_before_discovery_caches_into_it(
-    tmp_path, monkeypatch, capsys
-):
+def test_the_shard_directory_is_private_before_discovery_caches_into_it(tmp_path, cli, capsys):
     """The driver keeps its discovery cache in the shard directory: the first file there is
     the cache's, written long before the plan, under the caller's umask."""
-    from . import zeroshot_fakes as fakes
-
-    fakes.install(monkeypatch)
-    monkeypatch.setattr(shards, "manifest", cases.manifest)
-    monkeypatch.setattr(
-        provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])}
-    )
-    monkeypatch.setattr(coverage, "CACHE_DIR", None)
-    monkeypatch.setattr(coverage, "_CACHE_DIR_SET", False)
-    monkeypatch.delenv(coverage.CACHE_ENV, raising=False)
     plain = driver.served_types
+    seen = []
 
-    def served_types(arch, progress=None, workers=1):
+    def served_types(arch, progress=None, workers=None):
         cache = coverage._cache_dir()  # as the cache does when it stores what was probed
+        seen.append(cache)
         cache.mkdir(parents=True, exist_ok=True)
         (cache / "matrix-stub.json").write_text("{}")
         return plain(arch, progress, workers)
 
-    monkeypatch.setattr(driver, "served_types", served_types)
     out = tmp_path / "job"
     previous = os.umask(0o022)
     try:
-        assert driver.main(["--arch", harness.ARCH, "--out", str(out), "--shards"]) == 0
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(driver, "served_types", served_types)
+            assert driver.main(["--arch", harness.ARCH, "--out", str(out), "--shards"]) == 0
     finally:
         os.umask(previous)
     assert "\nCOMPLETE: 4 libraries" in capsys.readouterr().out
+    assert seen == [out / "shards" / "cache"]
     assert (out / "shards").stat().st_mode & 0o777 == 0o700
     assert (out / "shards" / "cache" / "matrix-stub.json").is_file()
     assert (out / "shards" / "plan.json").is_file() and freeze.verify(out)["status"] == "verified"
+
+
+def test_a_refused_resume_leaves_the_session_audit_of_the_stopped_build(
+    tmp_path, cli, capsys, monkeypatch
+):
+    out = tmp_path / "job"
+    arguments = ["--arch", harness.ARCH, "--out", str(out), "--shards"]
+    stop = {"now": True}
+    plain = driver.build_all
+    monkeypatch.setattr(
+        driver,
+        "build_all",
+        lambda *a, **options: plain(*a, cancelled=lambda: stop["now"], **options),
+    )
+    with pytest.raises(Cancelled):
+        driver.main(arguments)
+    audit = (out / "library-free-audit.json").read_bytes()
+    scope = (out / "scope.json").read_bytes()
+    stop["now"] = False
+    with pytest.raises(SystemExit) as stopped:
+        driver.main([*arguments, "--resume", "--shard-attempts", "5"])
+    assert stopped.value.code == 2 and "attempts differ" in capsys.readouterr().err
+    assert (out / "library-free-audit.json").read_bytes() == audit
+    assert (out / "scope.json").read_bytes() == scope
+    assert driver.main([*arguments, "--resume"]) == 0
+    assert (out / "library-free-audit.json").read_bytes() != audit  # the session that built it
+    assert freeze.verify(out)["status"] == "verified"
 
 
 def test_a_build_that_ends_before_its_plan_closes_the_job_for_waiting_hosts(
@@ -787,38 +965,51 @@ def test_an_operators_coverage_cache_is_kept(tmp_path, monkeypatch):
     arguments = ["--arch", harness.ARCH, "--out", str(tmp_path / "job"), "--shards"]
     with pytest.raises(SystemExit):
         driver.main([*arguments, "--shard-launch", "srun -N1", "--mixed-cpus"])
-    assert seen["cache"] == tmp_path / "cache"
+    assert seen["cache"] == tmp_path / "cache" == coverage._cache_dir()
     assert seen["shards"] == {"resume": False, "launch": ["srun -N1"], "mixed_cpus": True}
+    assert not (tmp_path / "job" / "library-free-audit.json").exists()  # of a refused build
 
 
 def test_the_coordinator_starts_and_stops_the_workers_it_is_told_to_launch(
     tmp_path, monkeypatch, plain
 ):
     cases.install(monkeypatch, LABELS)
+    cases.others_build(monkeypatch)
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join(path for path in sys.path if path))
     monkeypatch.setenv(budget.LIMIT_VARIABLE, "2")
+    meet = tmp_path / "meet"
+    meet.mkdir()
+    cases.steer(monkeypatch, meet=[str(meet), 2])
     job = tmp_path / "shards" / "job"
     prefix = f"{sys.executable} -m kintsugi.tests.shard_cases relay"
-    result = cases.build(job, local=False, launch=[prefix, prefix])
+    said = []
+    result = cases.build(job, completions=said, launch=[prefix, prefix])
     assert cases.comparable(result) == plain
     logs = sorted((job / "shards" / "launch").iterdir())
     assert [path.name for path in logs] == ["0.log", "1.log"]
     assert all("ended: the job closed" in path.read_text() for path in logs)
     assert len(result["shards"]["hosts"]) == 2
+    assert not any(prefix in message for message in said)  # an operator's command is not shown
 
 
 def test_the_status_command_says_what_the_shard_files_hold(tmp_path, monkeypatch, capsys):
     cases.install(monkeypatch, LABELS)
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    cases.steer(monkeypatch, runs=str(runs), die_once=["a TN"])
     job = tmp_path / "shards" / "job"
     result = cases.build(job)
     assert shards.main(["status", "--job", str(job)]) == 0
     found = json.loads(capsys.readouterr().out)
-    assert (found["tasks"], found["recorded"], found["unclaimed"]) == (12, 12, 0)
-    assert found["closed"] == "built" and found["running"] == [] and found["dead_attempts"] == []
-    assert found["coordinator"]["pid"] == os.getpid()
-    assert [host["host"] for host in found["hosts"]] == [
-        h["host"] for h in result["shards"]["hosts"]
+    assert (found["tasks"], found["recorded"], found["unclaimed"], found["dead"]) == (12, 12, 0, 0)
+    assert found["closed"] == "built" and found["running"] == []
+    (host,) = result["shards"]["hosts"]
+    task = _task(result, "a", "TN")
+    assert found["ended_attempts"] == [
+        {"task": task, "attempt": 1, "host": host["host"], "state": "dead"}
     ]
+    assert [(h["host"], h["state"]) for h in found["hosts"]] == [(host["host"], "ended")]
+    assert type(found["coordinator_beat"]) is int
     assert shards.main(["status", "--job", str(tmp_path / "nothing")]) == 1
     assert "shards:" in capsys.readouterr().err
 
@@ -830,6 +1021,7 @@ def test_a_host_lends_the_slots_it_has_no_library_for_to_its_libraries(
     tmp_path, monkeypatch, hosts
 ):
     cases.install(monkeypatch, ("b",))
+    cases.others_build(monkeypatch)
     single = harness.build(tmp_path / "single" / "job", 4)
     reference, none = without_helpers(cases.comparable(single))
     assert none == {}
@@ -839,7 +1031,7 @@ def test_a_host_lends_the_slots_it_has_no_library_for_to_its_libraries(
     monkeypatch.setenv(wiring.STUB, json.dumps({"meet": [str(meet), 8]}))
     job = tmp_path / "shards" / "job"
     worker = hosts(job, cpus=8)
-    result = cases.build(job, helpers=driver.SPARE, local=False)
+    result = cases.build(job, helpers=driver.SPARE)
     assert worker.wait(timeout=120) == 0
     assert json.loads((job / "shards" / "plan.json").read_text())["helpers"] == driver.SPARE
     found, rows = without_helpers(cases.comparable(result))
@@ -878,9 +1070,8 @@ def test_forms_are_planned_against_the_accepted_libraries_in_planned_order(
     tmp_path, monkeypatch, sharded
 ):
     """The order libraries finish in must not decide which one serves a form."""
-    from . import zeroshot_fakes as fakes
-
     fakes.install(monkeypatch, labels=("a", "b", "c"))
+    fakes.Pool.worker = cases.staged(fakes.Pool.worker)
     monkeypatch.setattr(shards, "manifest", cases.manifest)
     seen = []
 
@@ -889,7 +1080,7 @@ def test_forms_are_planned_against_the_accepted_libraries_in_planned_order(
         return {}
 
     monkeypatch.setattr(coverage, "accepted_headers", accepted_headers)
-    driver.build_all(
+    result = driver.build_all(
         harness.ARCH,
         tmp_path / "job",
         variants="all",
@@ -897,7 +1088,35 @@ def test_forms_are_planned_against_the_accepted_libraries_in_planned_order(
         attestation=lambda: {"status": "guarded", "violations": 0},
         shards={} if sharded else None,
     )
-    assert seen == [(label, layout) for label in ("a", "b", "c") for layout in LAYOUTS]
+    planned = [(label, layout) for label in ("a", "b", "c") for layout in LAYOUTS]
+    assert seen == planned
+    # And what the libraries wrote is listed in that order too, each file once.
+    records = [name for name in result["written"] if "/record_" in name]
+    assert records == [f"{label}/record_{layout}.json" for label, layout in planned]
+
+
+def test_a_file_two_libraries_report_is_sealed_for_neither(tmp_path, monkeypatch):
+    fakes.install(monkeypatch)
+    plain = fakes.Pool.worker
+
+    def worker(arch, label, layout, out_dir, deny, options):
+        record = plain(arch, label, layout, out_dir, deny, options)
+        if layout == "TT":  # also claims the record of another library
+            record["written"]["a/record_NN.json"] = "0" * 64
+        return record
+
+    fakes.Pool.worker = worker
+    result = driver.build_all(
+        harness.ARCH,
+        tmp_path / "job",
+        progress=lambda _: None,
+        attestation=lambda: {"status": "guarded", "violations": 0},
+    )
+    assert result["written"]["a/record_NN.json"] is None
+    assert (
+        result["freeze"]["status"] == "refused" and "a/record_NN.json" in result["freeze"]["reason"]
+    )
+    assert result["verdict"]["status"] == "failed"
 
 
 # --- one writer ------------------------------------------------------------------------------
@@ -916,8 +1135,8 @@ def test_a_claim_and_an_outcome_have_one_writer_under_contention(tmp_path):
 
 def test_publishing_again_what_a_file_holds_is_not_a_loss(tmp_path):
     """A link whose answer was lost reports the file it made as existing."""
-    first = {"schema": shards.SCHEMA, "host": "one"}
+    first = {"schema": shards.SCHEMA, "host": "one", "nonce": "a"}
     assert shards._publish(tmp_path / "3.1", first) is True
     assert shards._publish(tmp_path / "3.1", first) is True
-    assert shards._publish(tmp_path / "3.1", dict(first, host="two")) is False
+    assert shards._publish(tmp_path / "3.1", dict(first, nonce="b")) is False
     assert shards._document(tmp_path / "3.1") == first

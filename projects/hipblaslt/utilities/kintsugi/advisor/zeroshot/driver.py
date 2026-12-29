@@ -220,11 +220,14 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 **options,
             )
         except Exception as error:  # one failed type must not stop the others
+            text = f"{type(error).__name__}: {error}"
+            if stage:  # before the cut: the text a build without a stage would keep
+                text = text.replace(str(root), str(out_dir))
             record = {
                 "type": label,
                 "layout": layout,
                 "outcome": "failed",
-                "error": f"{type(error).__name__}: {error}"[:2000],
+                "error": text[:2000],
                 **getattr(error, "partial_record", {}),
             }
     stages.close()
@@ -358,6 +361,13 @@ def verdict(result):
             reasons.append(f"loader {name}: {row.get('validation') or 'unchecked'}")
         if row.get("logic_file") and row.get("search") != expected:
             reasons.append(f"search {name}: the worker's settings are not the job's recorded ones")
+    for host in (result.get("shards") or {}).get("hosts") or []:
+        # A host of a sharded build whose library is in the job ran under a guard of its
+        # own (this process's host: under the session's): it must have ended clean.
+        audit = host.get("audit") or {}
+        clean = audit.get("library_free") is True and audit.get("violations") == 0
+        if host.get("published") and not host.get("local") and not clean:
+            reasons.append(f"library-free: the host {host.get('host')} left no clean audit")
     unmet = (result.get("always_on") or {}).get("unmet") or []
     if unmet:
         reasons.append(f"always_on: {len(unmet)} libraries unmet")
@@ -419,15 +429,17 @@ def _timing(stages, arch):
     return dict(stages.record(), discovery=stages_module.produced(arch, stages))
 
 
-def _withdraw_unreported(out_dir, quarantine, records):
+def _withdraw_unreported(out_dir, quarantine, records, sharded=False):
     """Move to ``quarantine`` every logic file in the job that no worker record names: a
-    worker that died after publishing left the file without a record or an audit."""
+    worker that died after publishing left the file without a record or an audit. Those of
+    a sharded build are in its shard directory, which is no part of the job (``sharded``)."""
     reported = {
         Path(record["logic_file"]).resolve() for record in records if record.get("logic_file")
     }
     for path in sorted(out_dir.rglob("*")):
         relative = path.relative_to(out_dir)
-        if relative.parts[0] in freeze_module.UNFROZEN or path.suffix not in freeze_module.LOGIC:
+        skipped = freeze_module.unfrozen(sharded)
+        if relative.parts[0] in skipped or path.suffix not in freeze_module.LOGIC:
             continue
         if path.is_file() and path.resolve() not in reported:
             path.rename(quarantine / "__".join(relative.parts))
@@ -625,6 +637,8 @@ def build_all(
     # is left behind. With one discovery worker stated, the job's slots probe them.
     form_probes = slots if not callable(probes) and probes <= 1 else probes
     variant_list = coverage.variant_rows(arch, progress, form_probes)
+    if queue is not None:
+        queue.scope(scope)  # ShardError before a resumed build rewrites a file of the job
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     stages.lap("provenance")
     provenance = provenance_module.collect(
@@ -776,8 +790,12 @@ def build_all(
         if row["origami_scoreable"] is not None:
             entry["origami_scoreable"] = row["origami_scoreable"]
     audits = [r.get("library_free_audit") or {} for r in records]
-    # Straight from the workers, never read back from the job directory.
-    written = {name: sha256 for r in records for name, sha256 in (r.get("written") or {}).items()}
+    # Straight from the workers, never read back from the job directory, in planned order.
+    # A file two libraries report is no library's: without a sha256 the freeze refuses it.
+    written = {}
+    for record in sorted(records, key=lambda r: place(_summary(r))):
+        for name, sha256 in (record.get("written") or {}).items():
+            written[name] = None if name in written else sha256
     audited = len(audits) == len(tasks) + len(mx_tasks) and all(
         a.get("library_free") is True
         and Path(a.get("file", "")).is_file()
@@ -789,7 +807,7 @@ def build_all(
         # whose synthesis cannot be shown library-free.
         quarantine = out_dir / "withdrawn-audit"
         quarantine.mkdir(exist_ok=True)
-        _withdraw_unreported(out_dir, quarantine, records)
+        _withdraw_unreported(out_dir, quarantine, records, queue is not None)
         for record in records:
             logic = record.get("logic_file")
             if logic and Path(logic).is_file():
@@ -948,12 +966,13 @@ def main(argv=None):
         action="store_true",
         help="build the libraries with every host that runs "
         "'python -m kintsugi.advisor.zeroshot.shards work --job OUT' on the job directory, "
-        "which they must all mount at the same path; this process works too",
+        "which they must all reach at the same path; this process builds too",
     )
     parser.add_argument(
         "--resume",
         action="store_true",
-        help="with --shards: continue the build that was stopped in --out during synthesis",
+        help="with --shards: continue the build that stopped in --out before it wrote its "
+        "job record, with the same options",
     )
     parser.add_argument(
         "--shard-launch",
@@ -965,17 +984,18 @@ def main(argv=None):
     )
     parser.add_argument(
         "--shard-lease",
-        type=float,
+        type=shards_module.seconds,
         metavar="SECONDS",
         help=f"with --shards: a host that renews nothing for this long has lost its "
         f"libraries (default {shards_module.LEASE_S:g})",
     )
     parser.add_argument(
         "--shard-attempts",
-        type=int,
+        type=shards_module.count,
         metavar="N",
-        help=f"with --shards: hosts a library is given to before it counts as a dead "
-        f"worker's (default {shards_module.ATTEMPTS})",
+        help=f"with --shards: times a library is given to a host before it counts as a "
+        f"dead worker's (default {shards_module.ATTEMPTS}; 1: a dead worker fails the "
+        "job, as on one host)",
     )
     parser.add_argument(
         "--mixed-cpus",
@@ -1042,26 +1062,34 @@ def main(argv=None):
     # The parent runs under the workers' rules, as an MCP session does under its guard.
     audit = out / "library-free-audit.json"
     guard = _guard(out, deny, audit)
+    cache = (coverage.CACHE_DIR, coverage._CACHE_DIR_SET)
     if args.shards and coverage._cache_dir() is None:
         # Inside the job, so that a resumed coordinator does not probe the types again.
+        # The coordinator makes the shard directory private before discovery fills it.
         coverage.set_cache_dir(out / shards_module.DIRECTORY / "cache")
     try:
         with guard:
-            result = build_all(
-                args.arch,
-                out,
-                deny=deny,
-                workers=args.workers,
-                helpers=args.helpers,
-                types=args.types,
-                always_on=settings,
-                session=session,
-                attestation=lambda: attest_module.session(guard, audit),
-                variants=args.variants,
-                shards=sharded if args.shards else None,
-            )
+            try:
+                result = build_all(
+                    args.arch,
+                    out,
+                    deny=deny,
+                    workers=args.workers,
+                    helpers=args.helpers,
+                    types=args.types,
+                    always_on=settings,
+                    session=session,
+                    attestation=lambda: attest_module.session(guard, audit),
+                    variants=args.variants,
+                    shards=sharded if args.shards else None,
+                )
+            except shards_module.ShardError:
+                guard.log_path = None  # a refused build leaves the job's session audit alone
+                raise
     except shards_module.ShardError as error:
         parser.error(str(error))
+    finally:
+        coverage.CACHE_DIR, coverage._CACHE_DIR_SET = cache
     status = result["verdict"]["status"]
     built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
