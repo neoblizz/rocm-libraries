@@ -6,11 +6,13 @@ what that one refuses, for the same reason, and what every floor kernel refuses,
 else. A domain without a floor takes its random numbers as the reference draw does. The
 challenge and the evaluation read a recorded floor as strictly as the predicates do."""
 
+import collections
 import itertools
 import json
 import math
 import random
 import re
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -592,3 +594,50 @@ def test_a_challenge_marks_what_a_failed_floor_leaves_out_as_unverified(tmp_path
         "size domain: the certificate cannot be read (AttributeError)"
     ]
     assert challenge.floor_failures({"certificate": {"passes": True, "reasons": []}}) == []
+
+
+# --- a floor's status in the evaluation: read with its domain ---------------------------------
+
+
+def test_the_disclosure_reads_a_floors_status_with_its_domain(tmp_path, monkeypatch):
+    """One read of each record gives the domain and what the certificate found of its floor:
+    a record that cannot be read a second time is not taken for a floor that holds."""
+    reads, real = collections.Counter(), Path.read_text
+
+    def read(self, *arguments, **named):
+        reads[self.name] += 1
+        if self.name == "record_NT.json" and reads[self.name] > 1:
+            raise OSError("the record cannot be read a second time")
+        return real(self, *arguments, **named)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "read_text", read)
+        failed = _disclosed(tmp_path / "failed", [BREACH])
+    records = {name: count for name, count in reads.items() if name.startswith("record_")}
+    assert records == {"record_NN.json": 1, "record_NT.json": 1, "record_TN.json": 1}
+    marked = "unverified: no kernel: BufferStoreOffsetLimitCheck"
+    assert failed["reasons"][marked] == 1
+    assert failed["unverified"]["floors"] == [{"type": LABEL, "layout": "NT", "reasons": [BREACH]}]
+    # A certificate that cannot be read verifies nothing: its floor is unverified, and says so.
+    unread = _disclosed(tmp_path / "unreadable", [None])
+    assert unread["reasons"][marked] == 1
+    assert unread["unverified"]["floors"] == [
+        {
+            "type": LABEL,
+            "layout": "NT",
+            "reasons": ["size domain: the certificate cannot be read (AttributeError)"],
+        }
+    ]
+    # Domains that come without what their read said of the floors leave every floor
+    # unverified: NT's and TN's.
+    domains = evaluation._domains
+    monkeypatch.setattr(evaluation, "_domains", lambda root, pairs: dict(domains(root, pairs)))
+    apart = _disclosed(tmp_path / "apart", [])
+    assert apart["reasons"] == {marked: 2, f"m outside [1, {shapes.INDEX_MAX}]": 1}
+    assert apart["unverified"] == {
+        "rows": 2,
+        "floors": [
+            {"type": LABEL, "layout": layout, "reasons": [evaluation.UNREAD]}
+            for layout in ("NT", "TN")
+        ],
+    }

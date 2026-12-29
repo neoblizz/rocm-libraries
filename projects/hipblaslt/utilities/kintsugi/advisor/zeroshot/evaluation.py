@@ -732,8 +732,8 @@ DATASET_FIELDS = {
 }
 DATASET_TYPES = ("a_type", "b_type", "d_type", "compute_type")  # the client's type options
 HEADER_TYPES = ("DataTypeA", "DataTypeB", "DestDataType", "ComputeDataType")
-# Before a "no kernel" reason of a library whose certificate found its floor not to hold.
-UNVERIFIED = "unverified: "
+# The reason of a floor whose certificate was not read with its domain: it verifies nothing.
+UNREAD = "size domain: the certificate was not read with the domain"
 
 
 def _rows(path):
@@ -770,13 +770,28 @@ def _client_types(root, published):
         return {}
 
 
+class _Recorded(dict):
+    """``{pair: domain}`` with what the read that gave each domain says of its floor:
+    ``failed`` is ``{pair: reasons}`` of the libraries whose certificate found the floor of
+    the size domain not to hold (``challenge.floor_failures``)."""
+
+    def __init__(self):
+        super().__init__()
+        self.failed = {}
+
+
 def _domains(root, pairs):
     """``{pair: domain}``: the sampling domain each frozen library's record states (its
-    ``sizes``, as ``shapes.domain`` wrote them), for the libraries whose record holds one."""
+    ``sizes``, as ``shapes.domain`` wrote them), for the libraries whose record holds one.
+
+    Each record is read once. Whether its certificate found the floor of that domain to
+    hold is taken from the same read (the mapping's ``failed``): read apart, a record that
+    could not be read the second time would pass for a floor that holds.
+    """
     from . import shapes
     from .driver import slug
 
-    domains = {}
+    domains = _Recorded()
     for label, layout in pairs:
         try:
             record = json.loads((root / slug(label) / f"record_{layout}.json").read_text())
@@ -785,26 +800,10 @@ def _domains(root, pairs):
         except (OSError, ValueError, KeyError, TypeError):
             continue
         domains[(label, layout)] = domain
+        failed = challenge_module.floor_failures(record)
+        if failed:
+            domains.failed[(label, layout)] = failed
     return domains
-
-
-def _failed_floors(root, pairs):
-    """``{pair: reasons}`` of the frozen libraries whose certificate found the floor of the
-    size domain not to hold, by the test and in the words of the job's row
-    (``driver._summary``): that such a domain leaves a size out for want of a kernel is not
-    established."""
-    from .driver import _summary, slug
-
-    failed = {}
-    for label, layout in pairs:
-        try:
-            record = json.loads((root / slug(label) / f"record_{layout}.json").read_text())
-            reasons = _summary(record).get("floor_failures")
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            continue
-        if reasons:
-            failed[(label, layout)] = reasons
-    return failed
 
 
 def _disclosure(dataset, root, published, timing):
@@ -838,7 +837,10 @@ def _disclosure(dataset, root, published, timing):
             (entry["type"], entry["layout"], size["m"], size["n"], size["k"], size["batch"])
         )
     domains, by_client = _domains(root, pairs), _client_types(root, published)
-    failed, doubted, unverified = _failed_floors(root, pairs), {}, 0
+    # Domains that come without what their read said of the floor leave it unverified.
+    failed, doubted, unverified = getattr(domains, "failed", None), {}, 0
+    if failed is None:
+        failed = {pair: [UNREAD] for pair, domain in domains.items() if shapes.FLOOR in domain}
     labels = {label for label, _ in pairs}
     columns = set().union(*(row.keys() for row in rows)) if rows else set()
 
@@ -897,7 +899,7 @@ def _disclosure(dataset, root, published, timing):
                 if pair in failed and text.startswith(shapes.NO_KERNEL)
             ]
             if weak:
-                why = f"{UNVERIFIED}{weak[0][1]}"
+                why = shapes.UNVERIFIED + weak[0][1]
                 unverified += 1
                 doubted.update({pair: failed[pair] for pair, _ in weak})
             counts["domain"] += 1
