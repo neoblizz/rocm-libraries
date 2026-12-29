@@ -806,6 +806,7 @@ def test_a_read_only_some_seed_kernels_take_is_found(monkeypatch):
     seeds = genes.Space("mi", None, wavefront=64).seeds()
     placed = {(g["wt0"] * g["wg0"], g["wt1"] * g["wg1"]) for g in seeds if g["grvw"]}
     assert {(2, 1), (1, 1), (4, 4)} <= placed
+    placed_on = {json.dumps(dict(g, grvw=0), sort_keys=True) for g in seeds if g["grvw"]}
     # The references are 16 and 64 wide: alone they miss it, and M = 1 would leave the domain.
     alone = _derive(_search(Generator(narrow, **rules)), [PROBE])
     assert alone["kernels"][0][A] == 2 and alone["no_kernel"][0]["sizes"] == "M < 2"
@@ -822,6 +823,23 @@ def test_a_read_only_some_seed_kernels_take_is_found(monkeypatch):
     ones = [r for r in generator.asked if r.get(A) == 1 and r.get("grvw") == 1]
     assert ones and not any(c.legal for c in Generator(narrow, **rules).derive_many(ones))
     assert floor.breaches(found, _derived(generator, narrow, **rules)) == []
+
+    # A width that needs another one of the other operand is found on the seed kernels too:
+    # one element of A is read on a 32-wide tile, beside four elements of B and no other.
+    def paired(request, tile):
+        if request.get(A) == 1 and (tile[0] != 32 or request.get(B) != 4):
+            return "GRVWA 1 needs a 32-wide tile and GRVWB 4"
+
+    generator = Generator(paired, **rules)
+    found = _derive(_search(generator), [PROBE], seeds=seeds)
+    evidence = found["evidence"][A]
+    assert evidence["narrower"] == [
+        {"asked": 1, "requests": evidence["requests"], "derived_with": {A: 1, B: 4}}
+    ]
+    # Asked alone and beside one, two and three elements of B, on every kernel, and refused.
+    assert evidence["requests"] == 5 * (2 + len(placed_on))
+    assert found["kernels"][0][A] == 1 and shapes.least_sizes(found)["m"] == 1
+    assert _derive(_search(Generator(paired, **rules)), [PROBE])["kernels"][0][A] == 2
 
     # An operand whose narrower widths could not all be asked claims nothing: one element.
     monkeypatch.setattr(floor, "READ_REQUESTS", 8)

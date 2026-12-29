@@ -50,7 +50,7 @@ MULTIPLES = ("AssertFree0ElementMultiple", "AssertFree1ElementMultiple")
 TILE_GENE = {"mi": "wt", "mac": "tt"}
 TILE_SIDE = 4  # the tile and group products of a side are asked at least up to here
 TILE_REQUESTS = 8192  # requests spent on the tiles of a family before it claims nothing
-READ_REQUESTS = 2048  # requests spent on the reads of an operand before it claims nothing
+READ_REQUESTS = 8192  # requests spent on the reads of an operand before it claims nothing
 DEPTH_BATCH = 16  # registry depths asked at once, while all of them are refused
 LATTICE_BATCH = 8  # kernels of the tile lattice asked at once for a power-of-two depth
 # What the generator ties to the buffers: the prefetching read path to loads, the split and
@@ -266,9 +266,9 @@ def _reads(probe, families, placed, name, other, default):
     """The narrower reads of one operand, family by family: each registry width below the
     least the family derived so far, ascending, as asked. On the family's kernels (its
     smallest tile kernel and its reference; for the family of the seeds also ``placed``,
-    every kernel the narrow-read seeds of the search are placed on) beside the other
-    operand as it is, then on the family's kernels beside each registry width of the other
-    operand.
+    every kernel the narrow-read seeds of the search are placed on): beside the other
+    operand as it is, then beside each registry width of the other operand, which a
+    narrower read may need.
 
     The least width a family derives is what its narrow-read seeds ask for and no narrower
     one, so the evidence covers every kernel they would have tried. The least of all
@@ -290,14 +290,13 @@ def _reads(probe, families, placed, name, other, default):
         own = probe.least(name, owner)
         for width in (value for value in widths if own is None or value < own):
             step = steps.setdefault(width, {"asked": width, "requests": 0, "refused": {}})
-            asks = [(everywhere, {name: width})]
-            asks += [(family["kernels"], {name: width, other: beside}) for beside in widths]
+            asks = [{name: width}, *({name: width, other: beside} for beside in widths)]
             derived = False
-            for genomes, request in asks:
-                if entry["requests"] + len(genomes) > READ_REQUESTS:
+            for request in asks:
+                if entry["requests"] + len(everywhere) > READ_REQUESTS:
                     entry["cut_short_at"] = width
                     break
-                found = probe.ask(genomes, request)
+                found = probe.ask(everywhere, request)
                 step["requests"] += len(found)
                 entry["requests"] += len(found)
                 derived = any(c.legal and c.state.get(name) == width for c in found)
