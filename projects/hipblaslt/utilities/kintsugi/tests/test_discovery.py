@@ -1169,6 +1169,7 @@ def test_a_job_poll_is_answered_while_a_batch_holds_a_long_call(tmp_path, monkey
 # --- the real generator ----------------------------------------------------------------------
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_real_probes_in_worker_processes_give_the_serial_rows(monkeypatch):

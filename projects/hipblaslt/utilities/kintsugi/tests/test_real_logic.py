@@ -305,6 +305,7 @@ def test_gfx942_patch_is_checked_and_read_back_by_the_generator(planned, tmp_pat
     assert sha256(LOGIC.read_bytes()) == plan["source"]["logic_sha256"]
 
 
+@pytest.mark.resource
 def test_gfx1201_list_layout_patches_by_line(tmp_path):
     if not LISTED.is_file():
         pytest.skip("requires the shipped gfx1201 Equality logic")

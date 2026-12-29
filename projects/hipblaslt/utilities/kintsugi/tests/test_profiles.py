@@ -149,7 +149,7 @@ def test_the_architectures_are_origamis_hardware_table():
     assert ARCHS == named and len(set(ARCHS)) == len(ARCHS)
 
 
-def test_no_architecture_is_listed_in_the_scorer_or_its_python_callers():
+def test_no_architecture_is_listed_in_the_scorer_or_its_python_callers(tmp_path):
     package = Path(scoring.__file__).parent
     paths = [
         ORIGAMI / "edit_delta" / "bindings.cpp",
@@ -165,26 +165,36 @@ def test_no_architecture_is_listed_in_the_scorer_or_its_python_callers():
         named = set(re.findall(r"gfx\d\w*", source(path)))
         assert named <= allowed.get(path.name, set()), (path.name, named)
     assert not hasattr(models, "ORIGAMI_HARDWARE")
+    # Under any name: without a scorer module to ask, the advisor models no architecture.
+    absent = str(tmp_path / "no-such-origami-score")
+    assert models.origami_hardware(absent) == {} and models.origami_modeled(absent) == []
 
 
-def test_the_installed_package_holds_everything_the_scorer_layer_reads(tmp_path):
-    """The package as hipBLASLt installs it (the patterns of its CMakeLists.txt) answers the
-    scorer probe: nothing the probe reads is left behind in the source tree."""
+def staged(directory):
+    """Stage the package under ``directory`` as hipBLASLt installs it, by the rule of its
+    CMakeLists.txt: the rule's patterns, its excluded names and the package's source."""
     rule = source(HIPBLASLT / "CMakeLists.txt")
     rule = rule[rule.index('DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/utilities/kintsugi"') :]
     rule = rule[: rule.index(")")]
     patterns = re.findall(r'PATTERN "([^"]+)"(?! EXCLUDE)', rule)
     excluded = re.findall(r'PATTERN "([^"]+)" EXCLUDE', rule)
-    assert "*.py" in patterns and "tests" in excluded
     package = Path(scoring.__file__).resolve().parents[2]
     for path in package.rglob("*"):
         relative = path.relative_to(package)
         if not path.is_file() or set(relative.parts) & set(excluded):
             continue
         if any(fnmatch.fnmatch(path.name, pattern) for pattern in patterns):
-            target = tmp_path / "kintsugi" / relative
+            target = directory / "kintsugi" / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
+    return patterns, excluded, package
+
+
+def test_the_install_rule_takes_every_file_of_the_zero_shot_package(tmp_path):
+    """The install half, which needs no scorer: hipBLASLt's install rule takes every file the
+    zero-shot package keeps beside its modules. The test below probes the staged package."""
+    patterns, excluded, package = staged(tmp_path)
+    assert "*.py" in patterns and "tests" in excluded
     # Every data file the zero-shot package keeps beside its modules is installed.
     left = [
         path.name
@@ -192,8 +202,15 @@ def test_the_installed_package_holds_everything_the_scorer_layer_reads(tmp_path)
         if path.is_file() and not (tmp_path / "kintsugi" / path.relative_to(package)).is_file()
     ]
     assert left == []
+
+
+def test_the_installed_package_holds_everything_the_scorer_layer_reads(tmp_path):
+    """The package as hipBLASLt installs it (the patterns of its CMakeLists.txt) answers the
+    scorer probe: nothing the probe reads is left behind in the source tree. This is the half
+    that needs the scorer; what the install rule takes is checked by the test above."""
     if NATIVE is None:
         pytest.skip("requires the current origami-score")
+    staged(tmp_path)
     script = (
         "import json; from kintsugi.advisor.zeroshot import scoring; "
         "print(json.dumps({a: p['available'] or p['detail'] "
@@ -274,6 +291,10 @@ def test_python_profiles_every_origami_architecture_from_a_device_record(arch):
         profile.hardware["mem3_perf_ratio"] * profile.hardware["compute_clock_ghz"]
     )
     assert limits.lds_bytes == profile.hardware["lds_capacity"]
+    # The fp16 peak is the roofline's reference: a table without one gives no limits.
+    other = {n: e for n, e in table.items() if models.origami_class(n, e["bits"]) != "f16"}
+    with pytest.raises(ValueError, match=f"Origami lists no fp16 matrix instruction for {arch}"):
+        models.hardware_from_origami(arch, profile.hardware, other)
     # One kernel of the profile's own instruction ranks, with a known instruction.
     (m, n, k), kind = instruction(profile)
     kernel = scoring.one_wave((m, n, k), int(profile.hardware["wavefront_size"]))
@@ -304,8 +325,49 @@ def test_the_probe_says_why_a_profile_is_unavailable(tmp_path, monkeypatch):
     assert "0 device records of " + other in scoring.probe_native(arch=other)["detail"]
 
 
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ('{"arch": "gfxX", "name": "alone"}', {"arch": "gfxX", "name": "alone"}),
+        (
+            '[{"arch": "gfxY"}, {"arch": "gfxX", "name": "listed"}]',
+            {"arch": "gfxX", "name": "listed"},
+        ),
+        (
+            '{"devices": [{"arch": "gfxX", "name": "named"}, "gfxX"]}',
+            {"arch": "gfxX", "name": "named"},
+        ),
+        (None, "cannot read the device records"),
+        ('{"arch": "gfxX"', "cannot read the device records"),
+        ('[{"arch": "gfxY"}]', "has 0 device records of gfxX; expected exactly one"),
+        (
+            '[{"arch": "gfxX"}, {"arch": "gfxX"}]',
+            "has 2 device records of gfxX; expected exactly one",
+        ),
+    ],
+    ids=["one record", "a list", "devices", "no file", "not JSON", "another device", "two devices"],
+)
+def test_a_device_file_states_exactly_one_record_of_the_architecture(
+    tmp_path, monkeypatch, text, expected
+):
+    """``scoring.device_record`` of the file the environment names: one record, a list of
+    records or ``{"devices": [...]}``. A file that cannot be read, or that holds no record or
+    several of the architecture, is refused: a reference device never stands in for it."""
+    monkeypatch.delenv(scoring.DEVICE_ENV, raising=False)
+    assert scoring.device_record("gfxX") is None  # no stated device: the scorer's reference
+    path = tmp_path / "devices.json"
+    if text is not None:
+        path.write_text(text)
+    monkeypatch.setenv(scoring.DEVICE_ENV, str(path))
+    if isinstance(expected, str):
+        with pytest.raises(ValueError, match=expected):
+            scoring.device_record("gfxX")
+    else:
+        assert scoring.device_record("gfxX") == expected
+
+
 @needs_scorer
-def test_a_record_that_gives_no_usable_device_is_refused():
+def test_a_record_that_gives_no_usable_device_is_refused(monkeypatch):
     arch = next(a for a in ARCHS if NATIVE.profile(a, properties(a, 64)).hardware["NUM_XCD"] > 1)
     good = properties(arch, 64)
     scoring.profile(NATIVE, arch, good)
@@ -348,12 +410,18 @@ def test_a_record_that_gives_no_usable_device_is_refused():
     if chipped is not None:
         with pytest.raises(ValueError, match="has no pciChipId"):
             scoring.profile(NATIVE, chipped, properties(chipped, 256, pciChipId=None))
+    # The refusal follows TensileLite's predicate, whichever architectures it names today.
+    from tensilelite.Common import Architectures
+
+    monkeypatch.setattr(Architectures, "supportsChipIdPredicate", lambda name: name == arch)
+    with pytest.raises(ValueError, match=f"the device record of {arch} has no pciChipId"):
+        scoring.profile(NATIVE, arch, dict(good, pciChipId=None))
 
 
 @needs_scorer
-def test_device_variants_come_from_the_record():
-    """The runtime's variant choices (CU count, XCC count, PCI chip id) follow the record, and
-    so do the roofline's limits, for two devices of one compute-unit count too."""
+def test_compute_units_and_the_xcc_count_follow_the_record():
+    """The half of the runtime's variant choices that every architecture has: the CU count and
+    the XCC count follow the record. The PCI chip id is the test below."""
     many = None
     for arch in ARCHS:
         small = scoring.profile(NATIVE, arch, properties(arch, 40))
@@ -363,6 +431,14 @@ def test_device_variants_come_from_the_record():
             many = arch
     queried = scoring.profile(NATIVE, many, properties(many, 64, numXccs=2))
     assert queried.hardware["NUM_XCD"] == 2 and queried.hardware["CU_per_L2"] == 32
+
+
+@needs_scorer
+def test_device_variants_come_from_the_record():
+    """The half of the runtime's variant choices that needs an architecture whose memory row
+    a PCI chip id selects: the row follows the record's chip id, and so do the roofline's
+    limits, for two devices of one compute-unit count too. The CU and XCC counts are the test
+    above."""
     chipped = next((a for a in ARCHS if chip_id(a) is not None), None)
     if chipped is None:
         pytest.skip("requires an architecture whose memory row the PCI chip id selects")
@@ -977,6 +1053,9 @@ def test_each_origami_backend_is_offered_where_the_scorer_has_it(monkeypatch):
         if arch not in models.HARDWARE:
             assert limits.compute_units == found["compute_units"] and "Origami" in limits.source
     assert set(models.origami_modeled(backend="formocast")) < set(models.origami_modeled())
+    # Without an architecture there is no device to check: auto is Origami's model wherever
+    # origami-score is installed.
+    assert models.resolve("auto") == "origami-analytical"
     bare = next(a for a in ARCHS if recorded(a) is None and a not in models.HARDWARE)
     with pytest.raises(ValueError, match="no device record"):
         models.hardware(bare)
