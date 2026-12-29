@@ -1185,20 +1185,29 @@ from them can change between builds.
 
 Whether two frozen jobs are the same build is therefore not a comparison of bytes.
 `python -m kintsugi.advisor.zeroshot.identity JOB_A JOB_B` (`identity.py`) answers it: exit 0 if they are
-identical, 1 with the libraries and key paths that differ, 2 if a job cannot be read. It requires both
-freezes to verify and reads the bytes that check hashed. It compares the job record, every library record,
-the scope, the gate's form rows, the freeze record and every published logic file, parsed, with each
-Solution UID replaced by its order of first appearance in the job's planned library order, so which row
-names which kernel is compared. Only what the table `identity.RUN_DEPENDENT` lists, each entry with its
-reason, is normalized: wall and CPU times, memory, process ids and counts, worker and CPU counts, the
-hashes of files that hold UIDs or times, the helper rows of a library's audit (each listed helper is first
-checked against its clean audit), the time prefix of log lines, the hosts of a multi-host build, the
-job directory's own path, and in the session's guard the directories that stood beside the job (the guard
-denies each of them). Derivation and scorer-call counters, stage names, provenance, search settings and
-the certificate stay. The contents of `audit/` follow the process layout and are not compared; each
-record's audit must be sealed and clean. A library whose minimum-cover solve stopped on its time limit
-(§3.8) is listed apart: what such a solve reports depends on the load of the machine in any build, and
-it is still compared. With one job the command prints the digest of its view.
+identical, 1 with the libraries and places that differ, 2 if a job cannot be read or anything else fails.
+It compares what two verified freezes seal and attests neither job. Both freezes must verify, the tool
+reads the bytes that check hashed, and a job's rows, records, freeze entries and audits must account for
+each other one to one: an audit that no record lists, or a helper without a sealed clean audit, is refused.
+
+The job record, every library record, the scope, the gate's form rows and the freeze record are compared
+as parsed JSON. Every published logic file is compared as text, line by line: TensileLite's loader and
+PyYAML read some scalars differently, so nothing in it is read as a number or a string. Each Solution UID
+is first replaced by its order of first appearance in the job's planned library order, in logic files,
+records and the freeze record alike, so which row names which kernel is compared; a UID is taken as
+TensileLite decodes it, and two spellings of one UID are one UID.
+
+Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, is normalized: wall and
+CPU times, memory, process ids and counts, worker and CPU counts, the hashes of files that hold UIDs or
+times, the helper rows of a library's audit, the time prefix of log lines and the timing inside a
+progress bar of the build check's output, the hosts of a multi-host build, the job directory's own path
+(whole path components only), and in the session's guard the directories that stood beside the job (the
+guard denies each of them, so an explicitly denied one among them is not told apart). Derivation and
+scorer-call counters, stage names, provenance, search settings, the thread policy and the certificate
+stay. The contents of `audit/` follow the process layout and are not compared. A library whose
+minimum-cover solve stopped on its time limit (§3.8) is listed apart: what such a solve reports depends
+on the load of the machine in any build, and it is still compared. With one job the command prints the
+digest of its view.
 
 ### 3.5 Scoring: Origami, roofline and runtime dispatch
 
