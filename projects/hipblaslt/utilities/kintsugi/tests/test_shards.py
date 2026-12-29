@@ -143,6 +143,8 @@ def test_a_job_built_by_any_number_of_hosts_is_the_job_of_one(
     listed = {host["host"]: host for host in result["shards"]["hosts"]}
     assert used == set(listed) and len(used) == workers + local
     assert [host["local"] for host in listed.values()].count(True) == (1 if local else 0)
+    published = [entry for entries in attempts.values() for entry in entries]
+    assert all(entry["guard"]["violations"] in (0, None) for entry in published)
     for host in listed.values():
         assert host["published"] is True and host["state"] == "ended"
         if not host["local"]:
@@ -276,9 +278,9 @@ def test_the_libraries_of_a_host_that_dies_are_built_by_another(
         assert (first["outcome"], second["outcome"]) == ("dead", "published")
         assert first["host"] == lost[task, attempt]["host"] != second["host"]
     assert all(_outcomes(entries) == ["published"] for entries in rows.values())
-    # The dead host published nothing: its missing audit is no matter of the verdict.
+    # The dead host is listed as lost, with its last heartbeat: no matter of the verdict.
     dead = next(h for h in result["shards"]["hosts"] if h["host"] == cases.tokens(job)[doomed.pid])
-    assert dead["published"] is False and dead["audit"] is None
+    assert (dead["state"], dead["audit"]) == ("lost", None) and type(dead["beat"]) is int
     assert freeze.verify(job)["status"] == "verified"
 
 
@@ -531,8 +533,9 @@ def test_a_killed_coordinator_is_resumed_beside_the_host_that_kept_working(
     # not judged again: its own host is listed as a coordinator's, as this build's is.
     assert cases.comparable(result) == plain
     listed = {host["host"]: host for host in result["shards"]["hosts"]}
-    assert listed[gone]["local"] is True and listed[gone]["state"] == "working"
-    assert [host["local"] for host in listed.values()].count(True) == 2
+    assert listed[gone]["local"] is True and listed[gone]["state"] == "lost"
+    assert type(listed[gone]["beat"]) is int and listed[gone]["audit"] is None
+    assert all(listed[host]["local"] is False for host in mine)
 
 
 def test_a_coordinator_that_another_took_the_job_from_stops_without_closing_it(

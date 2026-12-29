@@ -2036,7 +2036,8 @@ text, number, boolean or null does not go: the attempt ends with the value named
 | File | Written by | Holds |
 |---|---|---|
 | `plan.json` | the coordinator, with the first library | Architecture, deny roots, lease, attempts, helper mode, whether CPU models may differ, and the manifest every host must match |
-| `coordinator.json` | the coordinator | Its heartbeat, from before discovery until the build closes: a job has one coordinator at a time |
+| `owner` | the coordinator that begins the build | Its name: of two builds that begin at once in one directory, one is refused |
+| `coordinator.json` | the coordinator | Its heartbeat and the name of its own host, until the build closes: a job has one coordinator at a time |
 | `tasks/<n>.json` | the coordinator | The arguments of `driver._worker` for task n. Numbers follow the start order (longest first) and count on over the batches of a build (late form libraries are a second batch) |
 | `batches/<b>.json` | the coordinator, when a batch is complete | The build's scope and the sha256 of each task file of the batch, in order. A host takes tasks of complete batches only |
 | `offers/<n>.<k>` | the coordinator | Attempt k > 1 of task n is open, with what ended attempt k - 1 |
@@ -2089,11 +2090,12 @@ text, number, boolean or null does not go: the attempt ends with the value named
   the pool's stop event and exits; an attempt declared dead while its host lives is left to finish, its
   outcome loses, and what it wrote stays in its stage. A report that cannot be written, and a file that
   cannot be read, are tried again for the lease at most before they count against an attempt.
-- **One coordinator.** A resume is refused while the coordinator it would continue still renews its
-  heartbeat, and a coordinator that finds another one's heartbeat in place of its own stops its host
-  and writes nothing more: no `closed`, no job record. A worker whose coordinator's heartbeat has not
-  changed for the lease finishes what it runs, takes nothing new and exits; its outcomes stay for a
-  resume.
+- **One coordinator.** The coordinator that begins a build writes `owner`; a second one in the same
+  directory is refused. A resume is refused while the coordinator it would continue still renews its
+  heartbeat (it watches for half the lease unless that coordinator said it stopped), and a coordinator
+  that finds another one's heartbeat in place of its own stops its host and writes nothing more: no
+  `closed`, no job record. A worker whose coordinator's heartbeat has not changed for the lease
+  finishes what it runs, takes nothing new and exits; its outcomes stay for a resume.
 - **Manifest.** `shards.manifest(arch)` states what a record depends on besides its task: the toolchain
   record of the provenance, the generator digest, the source digest, a digest of every file of the
   package (data files included), the scorer module and what its probe says of the architecture, the
@@ -2106,18 +2108,23 @@ text, number, boolean or null does not go: the attempt ends with the value named
 - **Resume.** `resume` (driver `--resume`) continues a build that stopped during synthesis: the job has
   no `zero-shot-job.json` yet. Discovery runs again (the driver CLI keeps its cache in `shards/cache`
   unless one is configured), and the plan, the scope and every batch must be the stored ones. That is
-  checked before the stopped build's `closed`, scope or session audit is removed or rewritten; a
-  refused resume changes nothing. Published outcomes are kept and not built again; attempts still
-  running on live hosts are awaited; those of dead hosts expire. A library stopped because the earlier
-  build closed is offered again without counting as a death.
+  checked before the resuming coordinator writes anything: its heartbeat starts, and the stopped
+  build's `closed` is removed, only once the first batch was found to be the stored one. A refused
+  resume changes no file of the job, its session audit included. What a coordinator of the job
+  published before is kept and not judged again; attempts still running on live hosts are awaited;
+  those of dead hosts expire. A library stopped because the earlier build closed is offered again
+  without counting as a death.
 - **Cancellation.** A cancelled build writes `closed`; every host stops its libraries as a build on one
   host does, and `jobs.Cancelled` is raised. The coordinator stops its own host in process.
 - **The job record** of such a build has one more section, `shards`: each host that took an attempt
   (its random name, CPUs, how it ended, what its own guard recorded, the sha256 of its audit) and, per
   task, its attempts with host, outcome (`published`, `dead`, `refused`) and reason. The freeze seals
-  it with the record. A host whose library is in the job and that left no clean audit of its own is a
-  reason in the verdict. For a job with this section the freeze leaves `shards` out, as it leaves
-  `evaluation` out; a job built on one host keeps its rule.
+  it with the record. A worker whose library is in the job and that left no clean audit of its own is
+  a reason in the verdict. A coordinator's own host (`local`) runs under the session's guard, which the
+  job records for the coordinator that finished the build; the own host of a coordinator that was
+  stopped left none, and the libraries that coordinator published stand on their own sealed audits
+  and on tasks the resuming coordinator computed again and found equal. For a job with this section
+  the freeze leaves `shards` out, as it leaves `evaluation` out; a job built on one host keeps its rule.
 - **Reading the state.** `python3 -m kintsugi.advisor.zeroshot.shards status --job DIR` prints the
   tasks, the running attempts with their hosts, the unclaimed ones, the ended attempts and the hosts'
   last heartbeats.

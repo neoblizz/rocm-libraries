@@ -367,12 +367,18 @@ def verdict(result):
         if row.get("logic_file") and row.get("search") != expected:
             reasons.append(f"search {name}: the worker's settings are not the job's recorded ones")
     for host in (result.get("shards") or {}).get("hosts") or []:
-        # A host of a sharded build whose library is in the job ran under a guard of its
-        # own (this process's host: under the session's): it must have ended clean.
-        audit = host.get("audit") or {}
-        clean = audit.get("library_free") is True and audit.get("violations") == 0
-        if host.get("published") and not host.get("local") and not clean:
-            reasons.append(f"library-free: the host {host.get('host')} left no clean audit")
+        # A worker host of a sharded build ran under a guard of its own. Each library of
+        # its in the job came with a clean count of that guard; what the guard recorded
+        # by its end must be clean too, where the host lived to say it.
+        audit, guard = host.get("audit"), host.get("guard") or {}
+        dirty = bool(guard.get("violations")) or (
+            isinstance(audit, dict)
+            and not (audit.get("library_free") is True and audit.get("violations") == 0)
+        )
+        if host.get("published") and not host.get("local") and dirty:
+            reasons.append(
+                f"library-free: the guard of the host {host.get('host')} recorded a violation"
+            )
     unmet = (result.get("always_on") or {}).get("unmet") or []
     if unmet:
         reasons.append(f"always_on: {len(unmet)} libraries unmet")
