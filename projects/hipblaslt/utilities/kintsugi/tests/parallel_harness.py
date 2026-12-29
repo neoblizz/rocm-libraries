@@ -437,8 +437,12 @@ def _masked(value, root, path, patterns=VOLATILE):
         return "<volatile>"
     if path[-1] == "timing" and isinstance(value, dict) and "stages" in value:
         # a stage record: its facts are compared, what it measures is not
-        across = ("result", "workers") in patterns
-        return stage_facts(value, without=("workers",) if across else ())
+        facts = stage_facts(value)
+        if ("result", "workers") in patterns:  # across worker counts: the job's pool alone
+            for stage in facts["stages"]:
+                if stage["stage"] == "synthesis":
+                    del stage["workers"]
+        return facts
     if isinstance(value, dict):
         return {key: _masked(item, root, (*path, key), patterns) for key, item in value.items()}
     if isinstance(value, list):
@@ -477,30 +481,34 @@ def _bound_uids(root):
 
 
 def masked_logic(path):
-    """The text of a logic file with ``<volatile>`` in place of the contents of each
-    solution's SolutionUID value, found by its position in the YAML source: quotes stay, and
-    a UID anywhere else in the file (another key, a comment) stays and is compared.
-    AssertionError when two solutions hold one UID."""
+    """The text of a logic file with ``<volatile>`` in place of the text of each solution's
+    SolutionUID, found by the position of its value in the YAML source. Everything around it
+    stays and is compared: quotes, a tag, and a UID anywhere else in the file (another key, a
+    comment). AssertionError when two solutions hold one UID, or when a UID is not written
+    where its key is (an alias)."""
     import yaml
 
     text = Path(path).read_text()
     document = yaml.compose(text, Loader=yaml.SafeLoader)
-    values = [
-        value
+    fields = [
+        (name, value)
         for key, solutions in document.value
         if key.value == "Solutions"
         for solution in solutions.value
         for name, value in solution.value
         if name.value == "SolutionUID"
     ]
-    assert len(values) == len(freeze._solution_uids(path)), f"{path}: a solution without a UID"
-    for value in values:
-        count = [other.value for other in values].count(value.value)
-        assert count == 1, f"{path}: SolutionUID {value.value} is the value of {count} fields"
-    for value in reversed(values):
-        quote = value.style if value.style in ("'", '"') else ""
+    uids = freeze._solution_uids(path)  # typed, as the freeze reads them: 7 is not "7"
+    assert len(fields) == len(uids), f"{path}: a solution without a UID"
+    for uid in uids:
+        assert uids.count(uid) == 1, f"{path}: SolutionUID {uid} is the value of 2 fields"
+    for name, value in reversed(fields):
         start, end = value.start_mark.index, value.end_mark.index
-        text = f"{text[:start]}{quote}<volatile>{quote}{text[end:]}"
+        written = text[start:end]  # the scalar with its quotes and tag
+        assert (
+            start >= name.end_mark.index and written.count(value.value) == 1
+        ), f"{path}: SolutionUID {value.value} is not written as a plain value of its key"
+        text = text[:start] + written.replace(value.value, "<volatile>") + text[end:]
     return text
 
 

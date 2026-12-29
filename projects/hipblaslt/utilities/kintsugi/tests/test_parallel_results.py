@@ -10,6 +10,7 @@ that cover them, and the audit files' process details.
 
 import copy
 import json
+from pathlib import Path
 
 import pytest
 
@@ -234,21 +235,26 @@ def test_helpers_do_not_change_a_job(tmp_path, monkeypatch):
         for key in plain[name]
         if plain[name][key] != across[name][key] and key != "timing"
     }
-    # (of the stage records, the stages' own worker counts are left out as well)
-    assert across["result"]["timing"] == harness.stage_facts(builds[0]["timing"], ("workers",))
-    assert plain["result"]["timing"] == harness.stage_facts(builds[0]["timing"])
+    # (of the stage records, the worker count of the job's synthesis stage is left out as well)
+    facts = harness.stage_facts(builds[0]["timing"])
+    assert plain["result"]["timing"] == facts
+    assert facts["stages"][2].pop("workers") == builds[0]["workers"]
+    assert across["result"]["timing"] == facts
+    name = "a/record_NN.json"
+    assert across[name]["timing"] == plain[name]["timing"]  # a library's stages: all of them
     assert differing == {
         ("result", "workers"),
         ("result", "cpu_budget"),
         ("zero-shot-job.json", "workers"),
         ("zero-shot-job.json", "cpu_budget"),
     }
-    # the stage records are compared too: a library whose stage derived one more differs
-    changed = copy.deepcopy(builds[0])
-    changed["timing"]["stages"][2]["libraries"] += 1
-    assert harness.comparable(changed) != plain
-    assert harness.comparable(changed, across_workers=True) != across
-    name = "a/record_NN.json"
+    # the stage records are compared too: a job whose synthesis stage held one more library
+    # differs, and so does one whose serial stage had another worker count
+    for stage, fact in ((2, "libraries"), (0, "workers")):
+        changed = copy.deepcopy(builds[0])
+        changed["timing"]["stages"][stage][fact] += 1
+        assert harness.comparable(changed) != plain
+        assert harness.comparable(changed, across_workers=True) != across
     assert [stage["stage"] for stage in plain[name]["timing"]["stages"]] == [
         "setup",
         "seeds",
@@ -257,6 +263,16 @@ def test_helpers_do_not_change_a_job(tmp_path, monkeypatch):
     ]
     assert sum(stage["derivations"] for stage in plain[name]["timing"]["stages"]) > 0
     assert "wall_s" not in plain[name]["timing"]["stages"][0]
+    # ... and a saved library record whose stage derived one more
+    saved = Path(builds[0]["out_dir"]) / name
+    record = json.loads(saved.read_text())
+    record["timing"]["stages"][1]["derivations"] += 1
+    saved.chmod(0o644)
+    saved.write_text(json.dumps(record))
+    for options in ({}, {"across_workers": True}):
+        again = harness.comparable(builds[0], **options)
+        differing = {key for key in again if again[key] != (across if options else plain)[key]}
+        assert differing == {name}
 
 
 # --- the comparison itself -------------------------------------------------------------------
@@ -310,6 +326,29 @@ def test_the_comparison_masks_a_uid_only_where_it_is_a_solution_uid(tmp_path, li
     # one UID on two solutions is not masked into agreement
     with pytest.raises(AssertionError, match="is the value of 2 fields"):
         written("twice.yaml", ["stub-ea", "stub-ea"])
+
+
+def test_the_comparison_keeps_the_yaml_around_a_solution_uid(tmp_path):
+    def masked(text):
+        (tmp_path / "logic.yaml").write_text(text)
+        return harness.masked_logic(tmp_path / "logic.yaml")
+
+    # a tag stays, so a tagged and a plain UID are two texts
+    assert masked("Solutions:\n- SolutionUID: !!str stub-aa\n") == (
+        "Solutions:\n- SolutionUID: !!str <volatile>\n"
+    )
+    assert (
+        masked("Solutions:\n- SolutionUID: stub-bb\n") == "Solutions:\n- SolutionUID: <volatile>\n"
+    )
+    # the text 7 and the number 7 are two UIDs, as the freeze reads them
+    assert masked("Solutions:\n- {SolutionUID: '7'}\n- {SolutionUID: 7}\n") == (
+        "Solutions:\n- {SolutionUID: '<volatile>'}\n- {SolutionUID: <volatile>}\n"
+    )
+    with pytest.raises(AssertionError, match="is the value of 2 fields"):
+        masked("Solutions:\n- {SolutionUID: 7}\n- {SolutionUID: 7}\n")
+    # a UID given by an alias is written elsewhere: refused, and that text is left alone
+    with pytest.raises(AssertionError, match="not written as a plain value of its key"):
+        masked("Note: &uid stub-cc\nSolutions:\n- {SolutionUID: *uid}\n")
 
 
 def test_the_comparison_sees_a_changed_hash_that_no_uid_feeds(tmp_path, monkeypatch):

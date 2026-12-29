@@ -3,6 +3,7 @@
 
 """Per-stage records (``kintsugi.stages/1``): what each stage measures and where it is kept."""
 
+import importlib.util
 import json
 import multiprocessing
 import os
@@ -156,7 +157,11 @@ def test_where_launches_cannot_be_counted_they_are_unknown_and_the_rest_remains(
     (stage,) = record["stages"]
     assert launched is None
     assert stage["processes_started"] is None and record["total"]["processes_started"] is None
-    assert stage["wall_s"] > 0 and stage["children_cpu_s"] >= 0 and stage["stage"] == "only"
+    assert stage["wall_s"] > 0 and stage["stage"] == "only"
+    if importlib.util.find_spec("resource") is None:  # asked of the platform, not of stages
+        assert stage["children_cpu_s"] is None
+    else:
+        assert stage["children_cpu_s"] >= 0
 
 
 @counts_launches

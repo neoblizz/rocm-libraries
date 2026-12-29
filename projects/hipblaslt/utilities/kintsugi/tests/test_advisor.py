@@ -17,6 +17,7 @@ from ..advisor.spec import Request, from_arguments, parse_text, problems_from, t
 from .advisor_cases import (
     A2A,
     BBS_TN,
+    FILES,
     HANDWRITTEN,
     HHS,
     SHIPPED,
@@ -325,6 +326,7 @@ def test_the_stored_fields_never_join_files_the_generator_keeps_apart(tmp_path, 
     for entry in entries:
         groups.setdefault((entry.arch, entry.device, entry.variant), []).append(entry)
     pairs, joined, kept, wrong = 0, 0, 0, []
+    assert groups
     for members in groups.values():
         stored = [_stored_identity(monkeypatch, entry.problem_type) for entry in members]
         built = [corpus.dispatch_identity(entry.problem_type) for entry in members]
@@ -337,8 +339,24 @@ def test_the_stored_fields_never_join_files_the_generator_keeps_apart(tmp_path, 
                 if stored[i] == stored[j] and built[i] != built[j]:
                     wrong.append([str(members[k].path.relative_to(SHIPPED)) for k in (i, j)])
     assert not wrong, wrong[:10]
-    if len(inventory) > 1000:  # the whole tree, not a part of it
-        assert len(groups) > 10 and pairs > 1000 and 0 < kept <= joined < pairs
+    assert kept <= joined <= pairs
+    # A control with both answers, where the tree holds the two files of the family test: a
+    # header is one family with its own copy, and the two files are one family for the
+    # generator and two as stored (the FreeSize header states fields the Equality one lacks).
+    found = {entry.path: entry for entry in entries}
+    if SHIPPED / FILES[0] in found and SHIPPED / FILES[1] in found:
+        equality, free = (found[SHIPPED / name] for name in FILES[:2])
+        assert (equality.arch, equality.device, equality.variant) == (
+            free.arch,
+            free.device,
+            free.variant,
+        )
+        copied = _stored_identity(monkeypatch, dict(equality.problem_type))
+        assert copied == _stored_identity(monkeypatch, equality.problem_type)
+        assert copied != _stored_identity(monkeypatch, free.problem_type)
+        same = corpus.dispatch_identity(equality.problem_type)
+        assert same == corpus.dispatch_identity(free.problem_type)
+        assert 1 <= joined - kept
 
 
 def test_a_missing_problem_type_names_the_nearest_files(root):
