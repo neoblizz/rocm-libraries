@@ -267,8 +267,20 @@ def _missing_reason(record):
     record["rows"][0]["reasons"]["NN"] = ""
 
 
+def _missing_reasons(record):
+    del record["rows"][0]["reasons"]
+
+
 def _unknown_variant_status(record):
     record["rows"][0]["layouts"]["NN"] = "served"
+
+
+def _unknown_aggregate_status(record):
+    record["rows"][0]["status"] = "served"  # the layout verdicts stay valid
+
+
+def _wrong_aggregate_status(record):
+    record["rows"][0]["status"] = "scoped"  # a status, but not the one of the layouts
 
 
 def _unknown_layout(record):
@@ -289,7 +301,10 @@ def _matrix_payload(record):
         _unknown_type,
         _missing_field,
         _missing_reason,
+        _missing_reasons,
         _unknown_variant_status,
+        _unknown_aggregate_status,
+        _wrong_aggregate_status,
         _unknown_layout,
         _listed_twice,
         _matrix_payload,
