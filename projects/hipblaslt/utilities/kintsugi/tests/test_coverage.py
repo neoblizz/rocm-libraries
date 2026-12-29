@@ -160,6 +160,29 @@ def test_api_rules_match_hipblaslt_type_map():
 def test_gate_requires_every_served_pair_with_its_logic_file(tmp_path):
     rows = [row(F16, "served"), row(BF16, "served"), row(I8, "excluded", "no instruction")]
     libs = every(tmp_path, "gfxX", [F16, BF16])
+    # The headers the gate accepts name the label's types and the layout's transposes, by
+    # TensileLite's own type ids: not only whatever the gate derives for the same label.
+    data_type = importlib.import_module("tensilelite.Common.DataType").DataType
+    for lib in libs:
+        header = coverage._header(lib["logic_file"])[1]
+        a, b, d, c = (data_type(t).value for t in coverage.candidates()[lib["type"]]["key"][:4])
+        expected = dict(
+            DataType=a,
+            MacDataTypeA=a,
+            MacDataTypeB=b,
+            DataTypeA=a,
+            DataTypeB=b,
+            DestDataType=d,
+            ComputeDataType=c,
+            F32XdlMathOp=0,
+            TransposeA=lib["layout"][0] != "N",
+            TransposeB=lib["layout"][1] != "N",
+            UseScaleAB="",
+            UseScaleCD=False,
+            MXBlockA=0,
+            MXBlockB=0,
+        )
+        assert {key: header[key] for key in expected} == expected, (lib["type"], lib["layout"])
     report = coverage.report("gfxX", rows, libs, out_dir=tmp_path)
     assert report["passes"] and report["counts"]["covered"] == 8 and report["kind"] == "gate"
     assert report["excluded"][0]["reason"] == "no instruction"

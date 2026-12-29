@@ -9,12 +9,14 @@ TensileLite's generator and the ROCm assembler. CPU only.
 
 import copy
 import importlib
+import itertools
 import json
+import os
 import re
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import axes, coverage, driver, oracle
+from kintsugi.advisor.zeroshot import axes, coverage, discovery, driver, oracle
 
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
@@ -131,6 +133,7 @@ def test_enumerated_domains_come_from_the_generator_and_the_api():
     math = set(re.findall(r"setF32XdlMathOp\(rocisa::DataType::(\w+)\)", source("host")))
     chars = {row["enum"].name: row["char"] for row in data_type.properties}
     assert {chars[name] for name in math} == set(axes.domain("F32XdlMathOp")) == {"S", "X"}
+    assert axes.domain("F32XdlMathOp") == ("S", "X")  # each once, the plain type first
     assert 'self["F32XdlMathOp"] = DataType(DataTypeEnum.Float)' in source("problem")
     assert "tensileProblem.setUseBias(prob.bias != nullptr);" in source("host")
     assert axes.requests("UseBias") == (0, 1) and set(axes.requests("UseBias")) < set(
@@ -283,7 +286,17 @@ def test_forms_list_every_request_class_per_layout():
     assert "swizzled B" in tt["SwizzleTensorA+SwizzleTensorB"].unreachable
     # The gradient and aux classes are those of the API's epilogues, in each aux type.
     gradient = {name for name, form in forms.items() if form.cls == "gradient"}
-    assert gradient >= {"UseE+Gradient", "Gradient+BiasSrc=A", "Gradient+BiasSrc=B"}
+    # Exactly: the key alone, the bias gradient of A and of B, and the activation gradient
+    # with E in D's type (the default) and in every other type the API stores.
+    aux = [coverage._type_name(t) for t in axes.API_STORAGE if t != "H"]
+    assert len(aux) == len(set(aux)) == len(axes.API_STORAGE) - 1
+    assert gradient == {
+        "Gradient",
+        "UseE+Gradient",
+        "Gradient+BiasSrc=A",
+        "Gradient+BiasSrc=B",
+        *(f"DataTypeE={name}+UseE+Gradient" for name in aux),
+    }
     assert "DataTypeE=f32+UseE+Gradient" in gradient  # the host takes the E type of a gradient
     assert "this->aux_type = this->d_type;" in source("host")
     assert "UseE" in forms and forms["DataTypeE=f32+UseE"].fields["DataTypeE"] == "S"
@@ -335,6 +348,22 @@ def test_converted_inputs_cover_one_operand_and_both():
     assert found["DataTypeA=f16+DataTypeB=f16"].via == "compute mode f32_fast_f8"
     pairs = [name for name in found if "DataTypeA" in name and "DataTypeB" in name]
     assert len(pairs) > len(found) - len(pairs) > 0
+    assert "DataTypeA=f16+DataTypeB=bf16" in found  # a mixed pair, both operands converted
+    # Exactly every storage pair of the API but the type's own: the f8 fast mode computes
+    # each of them in fp8. Int4 weights are the int4 class.
+
+    def named(a, b):
+        sides = (("A", a), ("B", b))
+        return "+".join(
+            f"DataType{side}={coverage._type_name(t)}" for side, t in sides if t != "F8"
+        )
+
+    assert coverage.candidates()[F8]["key"][:2] == ["F8", "F8"]
+    assert {name for name, form in found.items() if form.cls == "conversion"} == {
+        named(a, b)
+        for a, b in itertools.product(axes.API_STORAGE, repeat=2)
+        if a != "I4" and (a, b) != ("F8", "F8")
+    }
     # Every storage pair is its own form, whatever its halves do, in both encodings.
     assert "DataTypeA=f32+DataTypeB=f32" in {form.name for form in axes.conversions(F16)}
     assert any("f8n" in form.name for form in axes.conversions(F16, "NN"))
@@ -758,20 +787,25 @@ def served_row(label, instruction, layouts):
     }
 
 
-def probed(arch, label, instruction, layouts, names):
-    """The rows of the forms ``names`` of one served type, probed on ``arch``."""
+def probed(arch, label, instruction, layouts, names=None):
+    """The form rows of one served type, probed on ``arch``: of every form, in a probe process
+    as a job probes them (one form may end the generator), or of the forms ``names`` only."""
     served = served_row(label, instruction, layouts)
-    forms = {
-        layout: [form for form in listed if form.name in names]
-        for layout, listed in coverage._forms_of(served).items()
-    }
-    return {entry["variant"]: entry for entry in coverage._variants_of(arch, served, forms, True)}
+    forms = coverage._forms_of(served)
+    if names is None:
+        rows = coverage._isolated(arch, served, forms, True)
+    else:
+        forms = {
+            layout: [form for form in listed if form.name in names]
+            for layout, listed in forms.items()
+        }
+        rows = coverage._variants_of(arch, served, forms, True)
+    return {entry["variant"]: entry for entry in rows}
 
 
 def test_forms_are_probed_in_every_served_layout_with_their_pins():
-    scale = [form.name for form in axes.forms(BF16, "NN") if form.cls == "scale"]
-    names = {"OutputAmaxD", "GroupedGemm", "UseE", "Gradient+BiasSrc=A", "SwizzleTensorA", *scale}
-    found = probed("gfx942", BF16, [16, 16, 16, 1], ("NN", "TN"), names)
+    found = probed("gfx942", BF16, [16, 16, 16, 1], ("NN", "TN"))  # every form of the type
+    assert set(found) - {"DataTypeA=*+DataTypeB=*"} == {f.name for f in axes.forms(BF16, "NN")}
     assert found["OutputAmaxD"]["layouts"] == {"NN": "scoped", "TN": "scoped"}
     assert found["GroupedGemm"]["layouts"] == {"NN": "scoped", "TN": "scoped"}
     assert found["UseE"]["status"] == found["Gradient+BiasSrc=A"]["status"] == "scoped"
@@ -781,6 +815,13 @@ def test_forms_are_probed_in_every_served_layout_with_their_pins():
     assert "validateMatmulSwizzleArgs" in swizzle["reasons"]["NN"]  # each layout's own reason
     assert "assembles" in swizzle["reasons"]["TN"] and "pins" not in swizzle
     assert found["SwizzleTensorA"]["label"] == f"{BF16}+SwizzleTensorA"
+    # Both operands converted: every storage pair has its own row, which says how the API
+    # reaches it; the pairs the API refuses are the one row of evidence.
+    pair = [e for name, e in found.items() if "DataTypeA" in name and "DataTypeB=" in name]
+    assert pair and all("via" in entry or entry["class"] == "conversion" for entry in pair)
+    concrete = [entry for entry in pair if "label" in entry]
+    assert len(concrete) == len(pair) - 1 > 1 and all(entry["via"] for entry in concrete)
+    assert found["DataTypeA=f32+DataTypeB=f32"]["via"] == "compute mode f32_fast_bf16"
     forms = [entry for entry in found.values() if "label" in entry]
     assert coverage._variant_counts(forms)["classes"]["scale"] == {"scoped": 10}
     assert coverage._valid_variants(list(found.values()))
@@ -791,27 +832,49 @@ def test_a_form_that_needs_a_larger_tile_is_found_in_the_grid():
     assert found["FusedA2A=GemmA2A"]["layouts"] == {"TN": "scoped"}
 
 
-def test_worker_processes_probe_the_same_rows_under_a_guard(monkeypatch):
-    few_forms(monkeypatch, {"OutputAmaxD", "UseScaleCD", "SwizzleTensorA+SwizzleTensorB"})
+def test_worker_processes_probe_the_same_rows_under_a_guard():
     rows = [served_row(F16, [16, 16, 16, 1], ("NN",)), served_row(BF16, [16, 16, 16, 1], ("NN",))]
     alone = coverage.variants("gfx1201", rows)
     assert coverage.variants("gfx1201", rows, workers=2) == alone
     assert {entry["type"] for entry in alone} == {F16, BF16}
+    # every form of both types, not a sample of them
+    for label in (F16, BF16):
+        mine = {entry["variant"] for entry in alone if entry["type"] == label}
+        assert mine - {"DataTypeA=*+DataTypeB=*"} == {f.name for f in axes.forms(label, "NN")}
 
 
 def test_a_form_whose_probe_kills_the_generator_is_unresolved_alone(monkeypatch):
-    from kintsugi.advisor.zeroshot import discovery
+    import concurrent.futures
+    from concurrent.futures.process import BrokenProcessPool
 
-    def each(workers, function, calls, setup=None, args=(), tick=None):
-        ((arch, served, forms, *rest),) = calls
-        if any(form.name == "OutputAmaxD" for found in forms.values() for form in found):
-            raise coverage.ProbeDied("died")
-        return [function(arch, served, forms, *rest)]
+    class Pool:
+        """The executor of ``discovery.Probes``, its process run here: the pool breaks, as
+        when TensileLite ends the process, on a probe that holds the form."""
 
-    monkeypatch.setattr(discovery, "each", each)
+        def __init__(self, **_):
+            pass
+
+        def submit(self, run, function, args):
+            assert run is discovery._probe and function is coverage._variants_of
+            forms = args[2]
+            if any(form.name == "OutputAmaxD" for found in forms.values() for form in found):
+                raise BrokenProcessPool("died")
+            audit = {"pid": os.getpid(), "events": 0, "paths": [], "violations": []}
+            future = concurrent.futures.Future()
+            future.set_result((function(*args), None, audit))
+            return future
+
+        def shutdown(self, wait=True, cancel_futures=False):
+            pass
+
+    # The real ``discovery.each``: it is what turns the broken pool into ProbeDied.
+    monkeypatch.setattr(discovery, "ProcessPoolExecutor", Pool)
     monkeypatch.setattr(coverage, "_variant", lambda *args, **kw: ("scoped", "legal", None))
     few_forms(monkeypatch, {"OutputAmaxD", "GroupedGemm", "UseScaleCD"})
-    rows = coverage.variants("gfxX", [served_row(F16, None, ("NN", "TN"))])
+    served = served_row(F16, None, ("NN", "TN"))
+    with pytest.raises(coverage.ProbeDied, match="probe process died before answering: died"):
+        discovery.each(1, coverage._variants_of, [("gfxX", served, coverage._forms_of(served))])
+    rows = coverage.variants("gfxX", [served])
     found = {entry["variant"]: entry for entry in rows}
     assert found["OutputAmaxD"]["layouts"] == {"NN": "unresolved", "TN": "unresolved"}
     assert "process died" in found["OutputAmaxD"]["reasons"]["NN"]
@@ -822,13 +885,14 @@ def test_a_form_whose_probe_kills_the_generator_is_unresolved_alone(monkeypatch)
 
 
 def test_every_storage_pair_is_probed_on_its_own():
-    names = {"DataTypeA=f16+DataTypeB=f16", "DataTypeA=f8", "DataTypeB=b8"}
-    found = probed("gfx942", "f8n->f16/f32", [32, 32, 16, 1], ("TN",), names)
+    found = probed("gfx942", "f8n->f16/f32", [32, 32, 16, 1], ("TN",))  # every form
     assert found["DataTypeA=f16+DataTypeB=f16"]["layouts"] == {"TN": "scoped"}
     assert found["DataTypeA=f16+DataTypeB=f16"]["via"] == "compute mode f32_fast_f8_fnuz"
     # The target does not compute the other 8-bit encoding: refused, with that reason.
     assert found["DataTypeA=f8"]["layouts"] == {"TN": "refused"}
     assert "not OCP" in found["DataTypeA=f8"]["reasons"]["TN"]
+    assert found["DataTypeB=b8"]["layouts"] == {"TN": "refused"}
+    assert "not OCP" in found["DataTypeB=b8"]["reasons"]["TN"]
     # What the API's argument checks refuse is one row of evidence, not a form to build.
     refused = found["DataTypeA=*+DataTypeB=*"]
     assert refused["status"] == "unreachable" and refused["count"] > 0 and "label" not in refused
@@ -841,8 +905,7 @@ def test_every_storage_pair_is_probed_on_its_own():
 
 
 def test_a_generator_exit_refuses_a_form_and_a_crash_leaves_it_unresolved():
-    names = {"DataTypeA=f64", "SwizzleTensorA", "OutputPeerD"}
-    found = probed("gfx1201", F16, [16, 16, 16, 1], ("TN",), names)
+    found = probed("gfx1201", F16, [16, 16, 16, 1], ("TN",))  # every form of the type
     wide = found["DataTypeA=f64"]
     assert wide["status"] == "refused" and "Unsupported combination" in wide["reasons"]["TN"]
     assert found["SwizzleTensorA"]["status"] == "unresolved"

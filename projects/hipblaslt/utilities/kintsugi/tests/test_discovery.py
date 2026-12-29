@@ -9,13 +9,14 @@ import contextlib
 import json
 import multiprocessing
 import os
+import re
 import runpy
 import threading
 import time
 
 import pytest
 from kintsugi.advisor.jobs import Cancelled
-from kintsugi.advisor.zeroshot import attest, coverage, discovery, driver, guard
+from kintsugi.advisor.zeroshot import attest, axes, coverage, discovery, driver, freeze, guard
 from kintsugi.mcp import server as server_module
 
 from . import discovery_stubs as stubs
@@ -25,6 +26,7 @@ from .test_zeroshot import needs_scorer
 
 ARCH = "gfxX"
 REAL_ARCH = "gfx1201"
+REAL_REPORT = coverage.report  # the job fakes replace it; one test puts it back
 PATIENCE = 60  # seconds a test waits for another thread or process before failing
 
 
@@ -35,6 +37,7 @@ def stubbed(tmp_path, monkeypatch):
     monkeypatch.setenv(stubs.LOG, str(log))
     monkeypatch.delenv(stubs.OPEN, raising=False)
     monkeypatch.delenv(stubs.OPEN_FOR, raising=False)
+    monkeypatch.delenv(stubs.WORKERS, raising=False)
     monkeypatch.setattr(coverage, "candidates", stubs.candidates)
     monkeypatch.setattr(coverage, "layouts", stubs.layouts)
     monkeypatch.setattr(coverage, "probe", stubs.probe)
@@ -88,6 +91,15 @@ def denied_library(tmp_path, monkeypatch, only=None):
     if only:
         monkeypatch.setenv(stubs.OPEN_FOR, only)
     return library
+
+
+def workers_started(tmp_path, monkeypatch):
+    """Have every probe process note itself as it starts, before any probe, in a file of its
+    own: returns a function that gives the pids noted so far."""
+    noted = tmp_path / "workers.log"
+    monkeypatch.setenv(stubs.WORKERS, str(noted))
+    monkeypatch.setattr(discovery, "adopt_preflight", stubs.adopted)  # the matrix pool's setup
+    return lambda: {int(pid) for pid in noted.read_text().split()} if noted.exists() else set()
 
 
 def started(log, label, layout):
@@ -435,6 +447,7 @@ def test_probe_processes_run_under_the_callers_rules_and_count_in_its_audit(
     opened.write_text("x")
     monkeypatch.setenv(stubs.OPEN, str(opened))
     audit = tmp_path / "audit.json"
+    began = workers_started(tmp_path, monkeypatch)
     active = guard.LibraryFree(
         denied_roots=[tmp_path / "denied"], allowed_roots=[opened.parent], log_path=audit
     )
@@ -444,10 +457,13 @@ def test_probe_processes_run_under_the_callers_rules_and_count_in_its_audit(
     log = entries(stubbed)
     assert all(e["denied"] == active.denied and e["allowed"] == active.allowed for e in log)
     pids = {entry["pid"] for entry in log}
-    assert os.getpid() not in pids and pids <= set(active.children)  # every one that started
+    # The audit lists the processes that started, each noted by itself, and no other: one
+    # that got no probe is among them, this process is not.
+    assert os.getpid() not in began() and pids <= began() and 2 <= len(began()) <= 4
+    assert set(active.children) == began()
     report = json.loads(audit.read_text())
     children = report["child_processes"]
-    assert [child["pid"] for child in children] == sorted(active.children)
+    assert [child["pid"] for child in children] == sorted(began())
     assert all(child["complete"] is True for child in children)
     probed = [child for child in children if child["pid"] in pids]
     assert all(c["events_checked"] > 0 and c["distinct_paths"] > 0 for c in probed)
@@ -466,18 +482,38 @@ def test_a_refused_read_fails_the_enumeration_for_any_worker_count(
     fresh(monkeypatch)
     library = denied_library(tmp_path, monkeypatch)
     cache_in(tmp_path / "cache", monkeypatch)
+    began = workers_started(tmp_path, monkeypatch)
+    # A probe process says that it tried to read a kernel library; this process, that its
+    # guard refused a read while it enumerated.
+    path = re.escape(str(library))
+    why = {
+        kind: (
+            f"probe process tried to read an existing kernel library: {path}"
+            if workers == 2
+            else f"guard refused a read while the {kind} of {ARCH} was enumerated: {path}$"
+        )
+        for kind in ("matrix", "variants")
+    }
+
+    def in_probe_processes(violations):
+        """Whether each refusal is a probe process's own: never this process's."""
+        pids = {refused.get("pid") for refused in violations}
+        return bool(violations) and os.getpid() not in pids and pids <= began()
+
     with guard.LibraryFree(denied_roots=[tmp_path / "denied"]) as active:
         # The stub, like a real probe, turns the refused read into a verdict; the audit does not.
-        with pytest.raises(coverage.CoverageError, match="library.yaml"):
+        with pytest.raises(coverage.CoverageError, match=why["matrix"]):
             coverage.matrix(ARCH, workers=workers)
         assert coverage._MATRIX == {}
+        assert in_probe_processes(active.violations) is (workers == 2)
         monkeypatch.setattr(coverage, "_MATRIX", {ARCH: rows})
-        with pytest.raises(coverage.CoverageError, match="library.yaml"):
+        with pytest.raises(coverage.CoverageError, match=why["variants"]):
             coverage.variant_rows(ARCH, workers=workers)
     assert coverage._VARIANTS == {}
     assert not (tmp_path / "cache").exists()  # nothing was cached either
     assert {refused["path"] for refused in active.violations} == {str(library)}
     assert all(("pid" in refused) is (workers == 2) for refused in active.violations)
+    assert in_probe_processes(active.violations) is (workers == 2)
     assert active.report()["library_free"] is False
     assert multiprocessing.active_children() == []
     # A clean enumeration is cached, and a caller with another count then reads it: no probe.
@@ -495,9 +531,11 @@ def test_probe_processes_refuse_library_paths_without_a_session_guard(
     stubbed, tmp_path, monkeypatch
 ):
     denied_library(tmp_path, monkeypatch)
+    cache_in(tmp_path / "cache", monkeypatch)
     with pytest.raises(coverage.CoverageError, match="existing kernel library.*library.yaml"):
         coverage.matrix(ARCH, workers=2)
     assert coverage._MATRIX == {} and multiprocessing.active_children() == []
+    assert not (tmp_path / "cache").exists()  # the refused enumeration is not cached either
 
 
 @pytest.mark.parametrize("kind", ["dies", "sleeps"])
@@ -531,7 +569,8 @@ def test_a_refusal_is_counted_when_its_process_dies_or_is_stopped(
 def test_a_probe_process_that_dies_fails_the_enumeration(stubbed, monkeypatch):
     table = dict(stubs.LABELS, dies=stubs.KEYS["dies"])
     monkeypatch.setattr(coverage, "candidates", lambda: table)
-    with pytest.raises(coverage.CoverageError, match="probe process died"):
+    # ProbeDied, not only a CoverageError: it is what lets the form probes isolate a form.
+    with pytest.raises(coverage.ProbeDied, match="probe process died"):
         coverage.matrix(ARCH, workers=2)
     assert coverage._MATRIX == {}
     assert multiprocessing.active_children() == []
@@ -693,12 +732,154 @@ def test_each_types_forms_are_probed_in_a_probe_process_of_its_own(monkeypatch):
     assert len(seen) in (3, 4)
 
 
+def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
+    """The real ``coverage.variants`` down to each form's row, for any worker count: only the
+    forms listed, the kernel search of one form and the pool's processes are faked."""
+    listed = {
+        "NN": [axes.Form("OutputAmaxD", "amax", {"OutputAmaxD": True})],
+        "TN": [
+            axes.Form("OutputAmaxD", "amax", {"OutputAmaxD": True}),
+            axes.Form("UseScaleCD", "scale", {"UseScaleCD": True}, via="a request"),
+        ],
+    }
+
+    def variant(arch, row, form, layout, instruction, fixed_kernel=False):
+        status = "scoped" if form.cls == "scale" or row["type"] == "b" else "refused"
+        pins = {"DepthU": 8} if form.cls == "scale" else None
+        return status, f"{arch} {row['type']} {form.name} {layout} {instruction}", pins
+
+    monkeypatch.setattr(axes, "forms", lambda label, layout: list(listed[layout]))
+    monkeypatch.setattr(
+        axes, "api_refused", lambda a, b, c, xdl=False: {"a rule": 2} if a == "A" else {}
+    )
+    monkeypatch.setattr(coverage, "_variant", variant)
+    monkeypatch.setattr(coverage, "_SCORER", {ARCH: {"available": True}})
+    seen = []
+
+    def each(workers, function, calls, setup=None, args=(), tick=None):
+        seen.append((workers, function, setup, args, calls))
+        tick(0, len(calls))
+        found = [function(*call) for call in calls]
+        tick(len(calls), len(calls))
+        return found
+
+    monkeypatch.setattr(discovery, "each", each)
+
+    def row(name, **layouts):
+        return {
+            "type": name,
+            "key": [name.upper()] * 4,
+            "origami_scoreable": name == "a",
+            "seeding": {"matrix_instruction": [16, 16, 4, 1]},
+            "layouts": {layout: {"status": status} for layout, status in layouts.items()},
+        }
+
+    rows = [row("a", NN="served", NT="gap", TN="served"), row("b", NN="served"), row("c", NN="gap")]
+
+    def entry(name, variant, cls, status, layouts, mi, **extra):
+        return {
+            "type": name,
+            "variant": variant,
+            "class": cls,
+            "label": f"{name}+{variant}",
+            "layouts": dict.fromkeys(layouts, status),
+            "reasons": {layout: f"{ARCH} {name} {variant} {layout} {mi}" for layout in layouts},
+            "status": status,
+            **extra,
+        }
+
+    mi = [16, 16, 4, 1]
+    expected = [
+        entry("a", "OutputAmaxD", "amax", "refused", ("NN", "TN"), mi),
+        entry(
+            "a",
+            "UseScaleCD",
+            "scale",
+            "scoped",
+            ("TN",),
+            mi,
+            via="a request",
+            pins={"TN": {"DepthU": 8}},
+        ),
+        {
+            "type": "a",
+            "variant": "DataTypeA=*+DataTypeB=*",
+            "class": "conversion",
+            "layouts": {"NN": "unreachable", "TN": "unreachable"},
+            "reasons": dict.fromkeys(("NN", "TN"), "2 storage pairs: a rule"),
+            "count": 2,
+            "status": "unreachable",
+        },
+        entry("b", "OutputAmaxD", "amax", "scoped", ("NN",), None),  # not scored: no instruction
+    ]
+    unowned = "mx" not in axes.OWNERS
+
+    def dispatched():
+        """One probe process per type with a served layout, with the type's own row and the
+        forms of its served layouts; a type served nowhere gets none."""
+        found = sorted(seen, key=lambda call: call[4][0][1]["type"])
+        seen.clear()
+        setup = (ARCH, {"available": True})
+        return found == [
+            (
+                1,
+                coverage._variants_of,
+                discovery.adopt_preflight,
+                setup,
+                [(ARCH, rows[0], {"NN": listed["NN"], "TN": listed["TN"]}, unowned, True)],
+            ),
+            (
+                1,
+                coverage._variants_of,
+                discovery.adopt_preflight,
+                setup,
+                [(ARCH, rows[1], {"NN": listed["NN"]}, unowned, True)],
+            ),
+        ]
+
+    serial = coverage.variants(ARCH, rows)
+    assert serial == expected and dispatched()
+    messages = []
+    assert coverage.variants(ARCH, rows, 3, messages.append) == serial and dispatched()
+    assert sorted(messages) == sorted(
+        f"{word} the forms of {name} on {ARCH}" for name in "ab" for word in ("probing", "probed")
+    )
+    # one row: the same rows for any worker count, from one process
+    assert coverage.variants(ARCH, rows[:1], 3) == coverage.variants(ARCH, rows[:1]) == expected[:3]
+    assert len(seen) == 2 and coverage.variants(ARCH, rows[2:], 3) == [] and len(seen) == 2
+
+
 # --- a job -----------------------------------------------------------------------------------
 
+SCOPE = ["served-2", "slow-served", "served"]
+STUB_FORMS = (("UseScaleCD", "scoped"), ("UseScaleAB=Vector", "refused"))  # stubs.variants
 
-def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch, request):
+
+def stub_forms(label, layout):
+    """``axes.forms`` of a stub type: the two forms ``stubs.variants`` gives a served one."""
+    return [
+        axes.Form("UseScaleCD", "scale", {"UseScaleCD": True}),
+        axes.Form("UseScaleAB=Vector", "scale", {"UseScaleAB": "Vector"}),
+    ]
+
+
+@pytest.mark.parametrize(
+    "scope,real_gate",
+    [(None, False), (SCOPE, False), pytest.param(SCOPE, True, marks=needs_generator)],
+    ids=["architecture", "scope", "scope-real-gate"],
+)
+def test_a_job_is_the_same_for_any_discovery_worker_count(
+    tmp_path, monkeypatch, request, scope, real_gate
+):
     fakes.install(monkeypatch, arch=ARCH)
     log = request.getfixturevalue("stubbed")
+    if real_gate:
+        # The real gate, so that the job holds the scope and the forms discovery returned.
+        # Only its reading of the fake workers' logic files is replaced, and the forms it
+        # expects of a stub type are those the stub probes return.
+        monkeypatch.setattr(coverage, "report", REAL_REPORT)
+        monkeypatch.setattr(coverage, "artifact_problem", lambda *arguments: None)
+        monkeypatch.setattr(axes, "forms", stub_forms)
     gate, gated = coverage.report, []
 
     def report(arch, rows=None, libraries=None, **options):
@@ -706,7 +887,6 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
         return gate(arch, rows, libraries, **options)
 
     monkeypatch.setattr(coverage, "report", report)
-    scope = ["served-2", "slow-served", "served"]
     jobs = {}
     for workers in (1, 3):
         fresh(monkeypatch)
@@ -721,8 +901,8 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
         )
         document = json.loads(json.dumps(result, default=str).replace(str(out), "<out>"))
         frozen = document.pop("freeze")
-        for volatile in ("elapsed_s", "timing"):  # the freeze's own digest covers its timestamp
-            document.pop(volatile, None)
+        # Times; the freeze's own digest covers its timestamp.
+        assert document.pop("elapsed_s") >= 0 and "discovery" in document.pop("timing")
         # Records and audits name their job directory: only the logic files hash the same.
         document["written"] = {
             name: sha256 if name.endswith(".yaml") else "names its job directory"
@@ -731,7 +911,10 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
         files = {
             path.relative_to(out).as_posix(): path.read_bytes() for path in out.rglob("*.yaml")
         }
-        jobs[workers] = (document, frozen["list_digest"], files, gated[-1])
+        sealed = out / freeze.FORMS  # the form rows of the gate, which only a real gate has
+        assert sealed.exists() is real_gate
+        rows = json.loads(sealed.read_text()) if real_gate else None
+        jobs[workers] = (document, frozen["list_digest"], files, gated[-1], rows)
         pids = {entry["pid"] for entry in entries(log)}
         assert (os.getpid() in pids) is (workers == 1)  # the matrix, in this process or not
         # the gate reconciles the forms of the whole architecture: every type was probed
@@ -739,21 +922,51 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(tmp_path, monkeypatch,
         assert probed == set(stubs.LABELS)
         log.unlink()
     assert jobs[1] == jobs[3]
-    document, _, files, forms = jobs[3]
+    document, _, files, forms, rows = jobs[3]
     assert document["verdict"] == {"status": "complete", "reasons": []}
-    assert document["scope"]["types"] == sorted(scope) and not document["scope"]["all_types"]
-    assert [row["type"] for row in document["served_types"]] == [
-        "slow-served",
-        "served",
-        "served-2",
-    ]
+    served = ["slow-served", "served", "mixed", "served-2", "served-3"]  # table order
+    mine = [label for label in served if label in (scope or served)]
+    assert document["scope"] == {"all_types": not scope, "types": sorted(mine)}
+    assert [row["type"] for row in document["served_types"]] == mine
     assert [(row["type"], row["variant"], row["status"]) for row in forms] == [
-        (label, variant, status)
-        for label in ("slow-served", "served", "mixed", "served-2", "served-3")  # table order
-        for variant, status in (("UseScaleCD", "scoped"), ("UseScaleAB=Vector", "refused"))
+        (label, variant, status) for label in served for variant, status in STUB_FORMS
     ]
-    assert len(files) == len(document["libraries"]) == 3 * 4
-    assert sum(name.endswith(".yaml") for name in document["written"]) == 3 * 4
+    # four layouts of each type; "mixed" is served in NN only
+    libraries = 4 * len(mine) - 3 * ("mixed" in mine)
+    assert libraries == (3 * 4 if scope else 4 * 4 + 1)
+    assert len(files) == len(document["libraries"]) == libraries
+    assert sum(name.endswith(".yaml") for name in document["written"]) == libraries
+    built = [(row["type"], row["layout"]) for row in document["libraries"]]
+    assert sorted(built) == sorted(
+        (label, layout)
+        for label in mine
+        for layout in (("NN",) if label == "mixed" else stubs.LAYOUTS)
+    )
+    if not real_gate:
+        return
+    gate = document["coverage"]
+    assert gate["passes"] and gate["scope"] == "subset" and gate["requested"] == sorted(scope)
+    assert gate["reasons"] == [] and gate["kind"] == "gate"
+    assert len(gate["required"]) == len(gate["covered"]) == 3 * 4 and gate["uncovered"] == []
+    assert sorted(map(tuple, gate["required"])) == sorted(built)
+    # The scope's own form rows, sealed in the job; the counts are theirs.
+    assert gate["variants"]["rows_file"] == freeze.FORMS and "rows" not in gate["variants"]
+    assert [(row["type"], row["variant"], row["status"]) for row in rows] == [
+        (label, variant, status) for label in mine for variant, status in STUB_FORMS
+    ]
+    assert rows == [row for row in forms if row["type"] in scope]
+    assert gate["variants"]["counts"] == {
+        "scoped": 3,
+        "refused": 3,
+        "unresolved": 0,
+        "unreachable": 0,
+    }
+    # The whole architecture is still judged: a scoped form of each of the five served
+    # types has no library, and the stub probes answer for NN only.
+    assert gate["variants"]["unserved"]["count"] == 5
+    assert gate["variants"]["missing"]["count"] == 2 * 3 * 4
+    assert gate["variants"]["unreasoned"]["count"] == gate["variants"]["unresolved"]["count"] == 0
+    assert not gate["architecture_complete"]
 
 
 @pytest.mark.parametrize("workers", [1, 2])
