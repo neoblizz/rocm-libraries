@@ -578,15 +578,20 @@ install them, and each lists its options with `--help`.
 
 ### Zero-shot libraries
 
-On a server that reads no existing logic (`--library-free`) a library build is zero-shot: Kintsugi reads no logic
-tree and no built library, and synthesizes the kernels from TensileLite's generator and Origami.
-The data types are enumerated, not chosen: every entry of TensileLite's typed-GEMM table is probed
-on the target in every layout, each (type, layout) gets a verdict (`served`, `gap`,
-`inconclusive`, `excluded` or `error`), and every supported one is built. With `variants`, a build
-also makes the forms it is asked for: what a request can carry on top of a type, such as scaled
-or converted inputs. The build checks itself
-against that matrix, computes a verdict (`checks_passed`, `checks_failed` or `failed`, which the job state
-follows) and freezes what it published. The tools after the build (`kintsugi_freeze_check`,
+A zero-shot build makes a library without tuning: TensileLite's generator writes the kernels and
+the Origami model chooses among them, on the CPU. No kernel runs on a GPU, and no logic file or
+built library that already exists is read. A server started with `--library-free` builds this way
+and no other.
+
+The problem types are enumerated, not chosen: every entry of TensileLite's typed-GEMM table is
+probed on the architecture with every transpose of A and B (the records' `layout`: `NN`, `NT`,
+`TN`, `TT`, and `C` for a conjugate transpose). Each pair of data types and layout gets a status:
+`served` (supported: Kintsugi can build a library for it), `gap` (not buildable), `inconclusive`
+(undetermined), `excluded` (not supported) or `error`. A library is built for every supported one.
+With `variants`, a build also makes the forms it is asked for: what a request can carry on top of
+the data types, such as scaled or converted inputs. The build checks what it built against that
+table, gives a verdict (`checks_passed`, `checks_failed` or `failed`, which the job state follows)
+and freezes its files. The tools after the build (`kintsugi_freeze_check`,
 `kintsugi_challenge_sizes`, `kintsugi_evaluation_plan`, `kintsugi_record_evaluation` and
 `kintsugi_promotion_check`) verify the freeze, then plan, record and check a GPU evaluation that
 runs outside the server. Each refuses when its precondition fails, and none tests a kernel's
