@@ -181,34 +181,40 @@ def _reads(name):
     return rf'(?:\b\w+\(\s*{name}\s*,\s*|\b{name}\s*\[\s*|\b{name}\s*\.\s*contains\(\s*)"(\w+)"'
 
 
-def _definition(source, name):
-    """``(start, end)`` of the body of the binding function ``name``."""
-    for found in re.finditer(rf"\b{name}\(", source):
-        depth, at = 1, found.end()
+def _definitions(source, name, takes=""):
+    """``(start, end)`` of the body of every binding function ``name`` whose parameters hold
+    ``takes``; at least one must be there."""
+    found = []
+    for match in re.finditer(rf"\b{name}\(", source):
+        depth, at = 1, match.end()
         while depth and at < len(source):
             depth += {"(": 1, ")": -1}.get(source[at], 0)
             at += 1
         rest = source[at:].lstrip()
-        if not rest.startswith("{"):
-            continue  # a call or a declaration
+        if not rest.startswith("{") or takes not in source[match.end() : at]:
+            continue  # a call, a declaration or an overload of other arguments
         start, depth = len(source) - len(rest), 0
         for end in range(start, len(source)):
             depth += {"{": 1, "}": -1}.get(source[end], 0)
             if depth == 0:
-                return start, end
-    raise AssertionError(f"the binding defines no function {name}")
+                found.append((start, end))
+                break
+    if not found:
+        wanted = f" that takes {takes}" if takes else ""
+        raise AssertionError(f"the binding defines no function {name}{wanted}")
+    return found
 
 
 def _function(source, name):
-    start, end = _definition(source, name)
-    return source[start:end]
+    """The bodies of the binding function ``name`` that takes a dict (every such overload)."""
+    return "\n".join(source[start:end] for start, end in _definitions(source, name, "nb::dict"))
 
 
 def _without(binding, names):
-    """The binding without the bodies of the functions ``names``."""
+    """The binding without the bodies of the functions ``names`` (every overload)."""
     for name in names:
-        start, end = _definition(binding, name)
-        binding = binding[:start] + binding[end:]
+        for start, end in reversed(_definitions(binding, name)):
+            binding = binding[:start] + binding[end:]
     return binding
 
 
@@ -243,7 +249,7 @@ def _record_keys(binding):
     runtime config quotes, each read of a dict called record anywhere outside the functions
     that read a device's, and the reads of the functions given such a record as a solution."""
     for name in RECORD_READERS:
-        _definition(binding, name)
+        _definitions(binding, name, "const nb::dict& record")
     keys = set(re.findall(r'"(\w+)"', _function(binding, "make_runtime_config")))
     keys |= set(re.findall(_reads(RECORD), _without(binding, DEVICE_READERS)))
     for name in RECORD_AS_SOLUTION:
@@ -298,7 +304,12 @@ class _Conversion:
             return empty
         self.active.append(function)
         subject = next(arg.arg for arg in function.args.args if arg.arg != "cls")
-        env, aliases = {}, {subject}
+        env, aliases, used = {}, {subject}, set()
+        returned = {
+            node.value.id
+            for node in ast.walk(function)
+            if isinstance(node, ast.Return) and isinstance(node.value, ast.Name)
+        }
         found = SimpleNamespace(keywords={}, stored={}, constant=set(), every=set())
 
         def text(node):
@@ -343,25 +354,44 @@ class _Conversion:
                 "key that is not a literal"
             )
 
+        def follow(node):  # the solution's name under a read this reader knows
+            while not isinstance(node, ast.Name):
+                node = node.func.value if isinstance(node, ast.Call) else node.value
+            used.add(id(node))
+
         def fields(node):
             out = set()
             if isinstance(node, ast.Name):
+                if node.id in aliases and isinstance(node.ctx, ast.Load) and id(node) not in used:
+                    raise AssertionError(
+                        f"{function.name} line {node.lineno}: cannot follow a use of the solution "
+                        "that is not a read of a key"
+                    )
                 return set(env.get(node.id, ()))
+            if isinstance(node, (ast.Assign, ast.AnnAssign)) and isinstance(node.value, ast.Name):
+                if node.value.id in aliases:  # another name of the solution
+                    used.add(id(node.value))
             if isinstance(node, ast.Subscript) and held(node.value):
+                follow(node.value)
                 if isinstance(node.ctx, ast.Load):
                     out |= key(node.slice, node)
             elif isinstance(node, ast.Compare) and text(node.left) and held(node.comparators[0]):
+                follow(node.comparators[0])
                 out.add(node.left.value)
             elif isinstance(node, ast.Attribute) and passes(node.value):
-                returned = helper(node.value.func).keywords
-                if node.attr in returned:  # one attribute of what a helper returns
-                    return set(returned[node.attr])
+                made = helper(node.value.func).keywords
+                if node.attr in made:  # one attribute of what a helper returns
+                    return set(made[node.attr])
             elif getter(node) and held(node.func.value):
+                follow(node.func.value)
                 if not node.args:
                     raise AssertionError(f"{function.name} line {node.lineno}: a get without a key")
                 out |= key(node.args[0], node)
             elif passes(node):
                 out |= helper(node.func).every
+                for arg in [*node.args, *(keyword.value for keyword in node.keywords)]:
+                    if isinstance(arg, ast.Name) and arg.id in aliases:
+                        used.add(id(arg))
             for child in ast.iter_child_nodes(node):
                 out |= fields(child)
             return out
@@ -375,16 +405,21 @@ class _Conversion:
                     run(statement.body, inner)
                     run(statement.orelse, inner)
                     continue
-                if isinstance(statement, ast.Assign):
-                    value = set(under | fields(statement.value))
-                    same = isinstance(statement.value, ast.Name) and statement.value.id in aliases
-                    literal = isinstance(statement.value, ast.Constant)
-                    for target in statement.targets:
+                if isinstance(statement, (ast.Assign, ast.AugAssign, ast.AnnAssign)):
+                    given = statement.value
+                    same = isinstance(given, ast.Name) and given.id in aliases
+                    value = set() if same or given is None else set(under | fields(given))
+                    literal = isinstance(given, ast.Constant) and isinstance(statement, ast.Assign)
+                    for target in getattr(statement, "targets", None) or [statement.target]:
                         if isinstance(target, ast.Name) and same:
                             aliases.add(target.id)  # another name of the solution
                         elif isinstance(target, ast.Name) and target.id not in aliases:
                             env[target.id] = env.get(target.id, set()) | value
-                        elif isinstance(target, ast.Subscript) and text(target.slice):
+                        elif (
+                            isinstance(target, ast.Subscript)
+                            and text(target.slice)
+                            and getattr(target.value, "id", None) in returned
+                        ):  # a key of the dict the function returns
                             name = target.slice.value
                             if literal and name not in found.stored:
                                 found.constant.add(name)
@@ -439,18 +474,36 @@ def _record_sources(conversion, loader):
             raise AssertionError(
                 f"loader_record line {node.lineno}: the record depends on a branch"
             )
-    loops = [node for node in nodes if isinstance(node, ast.For)]
-    converted = [
-        node
-        for node in function.body
-        if ast.unparse(node) == "mapping = SizeMapping.FromOriginalState(solution)"
-    ]
-    if len(loops) != 1 or len(converted) != 1 or loops[0] not in function.body:
+    loops = [node for node in function.body if isinstance(node, ast.For)]
+    key = getattr(loops[0].target, "id", None) if len(loops) == 1 else None
+    copy = [f"value = getattr(mapping, {key})", f"record[{key}] = getattr(value, 'value', value)"]
+    if (
+        key is None
+        or ast.unparse(loops[0].iter) != "SizeMapping.StateKeys"
+        or [ast.unparse(item) for item in loops[0].body] != copy
+        or loops[0].orelse
+    ):
         raise AssertionError("loader_record no longer copies SizeMapping.StateKeys")
-    (loop,), key = loops, getattr(loops[0].target, "id", None)
-    if ast.unparse(loop.iter) != "SizeMapping.StateKeys" or [
-        ast.unparse(item) for item in loop.body + loop.orelse
-    ] != [f"value = getattr(mapping, {key})", f"record[{key}] = getattr(value, 'value', value)"]:
+    plain = ("mapping = SizeMapping.FromOriginalState(solution)", "record = {}", "return record")
+    seen = []
+    for node in function.body:
+        line = ast.unparse(node)
+        stores = (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Subscript)
+            and ast.unparse(node.targets[0].value) == "record"
+            and isinstance(node.targets[0].slice, ast.Constant)
+        )
+        words = isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+        if not (stores or words or isinstance(node, ast.ImportFrom) or node in loops):
+            if line not in plain:
+                raise AssertionError(
+                    f"loader_record line {node.lineno}: a statement this test does not follow: "
+                    f"{line}"
+                )
+            seen.append(line)
+    if seen != list(plain) or ast.unparse(function.body[-1]) != plain[-1]:
         raise AssertionError("loader_record no longer copies SizeMapping.StateKeys")
     for node in nodes:
         if isinstance(node, ast.Attribute) and getattr(node.value, "id", None) == "record":
@@ -550,6 +603,7 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
     inputs = "const auto c        = make_runtime_config(solution);"
     fuse = "int(d.get('TDMFuse', 0))"
     stored = "    return record\n"
+    made = "config_t make_config(const nb::dict& solution, const nb::dict& type) {"
     first = "        pgr = int(d['PrefetchGlobalRead'])\n"
     copy = "        value = getattr(mapping, key)\n"
     for name, texts in (
@@ -565,6 +619,12 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
                 + binding,
                 *rest,
             ),
+        ),
+        (
+            "NewAddedRead",
+            (binding, replay, policy)
+            + (_grown(conversion, first, first + "        pgr += int(d.get('NewAddedRead', 0))\n"),)
+            + (loader,),
         ),
         (
             "NewAliasRead",
@@ -663,6 +723,42 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
                 + "\nvoid later(const nb::dict& solution) { make_runtime_config(solution); }",
                 *rest,
             ),
+        ),
+        (  # a key stored in another dict than the record
+            "does not follow: scratch",
+            (binding, replay, policy, conversion)
+            + (
+                _grown(
+                    loader,
+                    '    record["mxScaleFormat"] = mxScaleFormatId(solution)\n',
+                    '    scratch = {}\n    scratch["mxScaleFormat"] = mxScaleFormatId(solution)\n',
+                ),
+            ),
+        ),
+        (
+            r"does not follow: record \|=",
+            (binding, replay, policy, conversion)
+            + (
+                _grown(
+                    loader, stored, '    record |= {"TDMFuse": solution.get("NewFlag")}\n' + stored
+                ),
+            ),
+        ),
+        (
+            "not a read of a key",
+            (binding, replay, policy)
+            + (
+                _grown(
+                    _grown(conversion, first, "        alias = d.copy()\n" + first),
+                    fuse,
+                    "int(alias.get('NewCopyRead', 0))",
+                ),
+                loader,
+            ),
+        ),
+        (  # an overload of other arguments does not stand for the function that reads a solution
+            "no function make_config that takes nb::dict",
+            (_grown(binding, made, "config_t make_config(int solution, int type) {"), *rest),
         ),
         (
             "cannot follow helper",
