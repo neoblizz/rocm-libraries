@@ -724,14 +724,17 @@ class Synthesis:
         return out
 
     def dropped_pins(self, genome, state):
-        """The pins the derived ``state`` of ``genome`` does not carry. A pinned read width is
-        not dropped by a narrow-read genome, which asks for a narrower one."""
+        """The pins the derived ``state`` of ``genome`` does not carry. Two are not dropped:
+        a pinned read width by a narrow-read genome, which asks for a narrower one, and a
+        pinned split by a persistent kernel, which has none (the generator derives 0)."""
         seen = runtime_fields(state)
-        narrowed = READ_WIDTHS if self.mode == "mi" and genome.get("grvw") else ()
+        free = READ_WIDTHS if self.mode == "mi" and genome.get("grvw") else ()
+        if not launch_module.carries(state):  # persistent: it does not split
+            free += ("GlobalSplitU",)
         return [
             name
             for name, pinned in self.pins.items()
-            if name not in narrowed and seen.get(name) != pinned
+            if name not in free and seen.get(name) != pinned
         ]
 
     def add(self, genomes):
