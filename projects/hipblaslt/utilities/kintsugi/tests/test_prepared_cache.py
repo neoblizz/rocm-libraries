@@ -1238,6 +1238,7 @@ def test_the_shares_of_a_job_and_their_merge_read_a_prepared_cache_or_none(
     coverage.set_cache_dir(None)
     out = tmp_path / "command" / "job"
     command = ["--arch", ARCH, "--out", str(out), "--coverage-cache", str(target.cache)]
+    command += ["--helpers", "0"]  # the stub generator of these libraries takes no helpers
     for part in (["--share", "1/1"], ["--merge-shares", "1"]):
         with pytest.raises(SystemExit) as usage:
             driver.main([*command, *part])

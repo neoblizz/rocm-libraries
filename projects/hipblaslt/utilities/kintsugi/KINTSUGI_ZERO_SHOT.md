@@ -295,7 +295,9 @@ hand.
   read of it would be refused. A temporary directory (`TMPDIR`) must not lie inside a cache that is only
   read. The driver refuses each of these, when the command names the cache or reads it only, before it
   makes anything, and it then judges the job directory where its path leads. A build that gives none of
-  these options uses the environment's cache as before: it probes what the cache lacks and keeps it.
+  these options uses the environment's cache as before: it probes what the cache lacks and keeps it. A
+  share and a merge of a job built as shares (§3.12) are such builds when they are given
+  `--read-only-cache`, and use no cache at all otherwise.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. Each type's forms still run in a process of their own, and one that dies is
   still isolated down to the form that killed it; that process is now a probe process like the
@@ -2665,11 +2667,17 @@ gate, the job record, the freeze and its verification.
   CPU model, for one) refuses to build. The merge takes a share only if the fingerprints are equal;
   `--mixed-cpus` lets two named CPU models differ and the job says so (identical results across
   CPU models are not claimed).
-- **Nothing is shared, and nothing a fingerprint cannot state is used.** For the time its build
+- **Nothing is shared but a prepared cache, and nothing a fingerprint cannot state is used.**
+  For the time its build
   runs, a share or a merge switches a configured coverage cache (`KINTSUGI_COVERAGE_CACHE`) off for
   its process and the ones it starts, says so in one progress line, and puts the setting back when
   the build ends; making a `Share` or a `Merge` changes nothing in the process. A cache that lies
   inside JOB or `JOB.shares` is refused, and so is one that is switched on while the build runs.
+  One cache is left on: a prepared one that the process only reads
+  (`--coverage-cache DIR --read-only-cache`, §3.1). The share or the merge then plans from the
+  rows one prepare step probed, or stops, and writes none; the processes it starts are still
+  given no cache, and the cache must be that one, read only, from the first step of the build to
+  its last. The command refuses a cache that a share or a merge would write.
   Its discovery probes within the CPU budget of the build. Refused before anything is made: a
   compiler launcher (`Tensile_ASM_COMPILER_LAUNCHER`, `Tensile_CXX_COMPILER_LAUNCHER`: a program of
   the host that runs in front of the compiler, which no fingerprint states); the generator's debug
