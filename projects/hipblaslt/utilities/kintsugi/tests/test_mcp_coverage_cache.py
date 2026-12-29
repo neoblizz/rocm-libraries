@@ -1,8 +1,10 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The MCP server's ``--coverage-cache``: every server keeps the matrix of kintsugi_type_coverage
-there, library-free or not. Server processes over fake probes; CPU only."""
+"""The MCP server's ``--coverage-cache``: every server keeps the matrix of
+kintsugi_problem_type_support there, whether or not it reads existing logic. The tool and the
+option are also given by their former names, kintsugi_type_coverage and ``--library-free``.
+Server processes over fake probes; CPU only."""
 
 import json
 import os
@@ -17,20 +19,26 @@ from .advisor_cases import cpu_environment
 
 UTILITIES = Path(__file__).resolve().parents[2]
 ARCH = "gfx0000"  # no such architecture: its probes and digests are the fake ones
-MODES = {"normal": [], "library-free": ["--library-free"]}
+# Each kind of server: its option, and the name its client calls the tool by. The third is
+# the second by the former names, which the server still takes.
+MODES = {
+    "normal": ([], "kintsugi_problem_type_support"),
+    "no-existing-logic": (["--no-existing-logic"], "kintsugi_problem_type_support"),
+    "library-free": (["--library-free"], "kintsugi_type_coverage"),
+}
 MARK = "coverage-cache-report "
 WAIT = 300
 
 # The server's ``main`` as the command runs it, up to the transport loop. In its place: the
-# cache directory the session's first call finds, then that call, kintsugi_type_coverage, over
-# probes that are counted.
+# cache directory the session's first call finds, then that call, of the tool by the name it
+# is given, over probes that are counted.
 SERVER = """
 import json
 import sys
 
 from kintsugi.mcp import server
 
-MARK, ARCH = sys.argv[1:3]
+MARK, ARCH, TOOL = sys.argv[1:4]
 LABELS = {"a->a/a": {"key": ["A"] * 4}, "b->b/b": {"key": ["B"] * 4}}
 
 
@@ -55,7 +63,7 @@ def serve(self, *streams):
     coverage.scorer_digest = coverage.profile_digest = lambda arch: "fixed"
     coverage.generator_digest = coverage.source_digest = lambda: "fixed"
     coverage._MX[ARCH] = {}  # no MX case, so none is probed
-    reply = self.call_tool({"name": "kintsugi_type_coverage", "arguments": {"arch": ARCH}})
+    reply = self.call_tool({"name": TOOL, "arguments": {"arch": ARCH}})
     if reply["isError"]:
         raise SystemExit(reply["content"][0]["text"])
     report = reply["structuredContent"]
@@ -69,7 +77,7 @@ def serve(self, *streams):
 
 
 server.Server.serve = serve
-sys.exit(server.main(sys.argv[3:]))
+sys.exit(server.main(sys.argv[4:]))
 """
 
 
@@ -82,7 +90,8 @@ def start(tmp_path, mode, *arguments, environment=None):
         [str(UTILITIES), *(str(Path(entry).resolve()) for entry in inherited)]
     )
     environ.update(environment or {})
-    command = [sys.executable, "-B", "-c", SERVER, MARK, ARCH, "--work-dir", "work", *MODES[mode]]
+    options, tool = MODES[mode]
+    command = [sys.executable, "-B", "-c", SERVER, MARK, ARCH, tool, "--work-dir", "work", *options]
     done = subprocess.run(
         [*command, *map(str, arguments)],
         cwd=tmp_path,

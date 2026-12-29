@@ -146,6 +146,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `methodology.py` | The evaluation methodology a plan uses: the shipped default (`default_methodology.json`), the overrides and replacements merged into it, and the checks of its commands against the bench (§7) |
 | `records.py` | What an evaluation keeps under `evaluation/`: the plan's receipt, the chained ingests and the lock its calls take turns with |
 | `discovery.py` | One enumeration of an architecture's types shared by the callers that ask for it at the same time, with what it cost (§3.1) |
+| `shares.py` | A job built as N independent shares, on any hosts, and their merge: the plan and its digest, a share's own directory and outcome, the host fingerprint, the checks of the merge (§3.12) |
 | `support.py` | The support table of a job (`support_matrix` in its record): per data type and transpose, whether a library was built and whether its selection check passed, or it failed, was not requested or is not supported, with kernel counts and the MX cases; its text is the end summary of the client and of the driver's command line, and a CLI prints it for a job on disk |
 
 Other components:
@@ -480,6 +481,9 @@ python3 -m kintsugi.advisor.zeroshot.mx --api-tables HIPBLASLT_DIR
 than two unprobed labels are probed in spawned processes (`KINTSUGI_MX_WORKERS`, else a third of the
 CPUs). Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
 argument names no type or case.
+
+`kintsugi_mx_support` (§8.2) gives the same report, or the one case's verdict, through the MCP: it
+calls the same functions and takes no worker count of its own.
 
 *Results* (CPU; counts are cases). "Before": a scorer build without `scoring.capability`, 4- and
 6-bit operand types or a gfx1250 profile. "After": the scorer of this tree.
@@ -1578,6 +1582,10 @@ library whose minimum-cover solve stopped on its time limit (§3.8) is listed ap
 reports depends on the load of the machine in any build, and it is still compared. With one job the
 command prints the digest of its view.
 
+`kintsugi_job_identity` (§8.2) gives the same digest for a job of its session and the same comparison
+for two of them, from the same functions. Jobs of two sessions are compared by their digests, or with
+the command.
+
 ### 3.5 Scoring: Origami, roofline and runtime dispatch
 
 **Ideal time and utility** (`models.ideal_us`, `Synthesis._utility`):
@@ -2477,6 +2485,215 @@ agree in the stages, their order, their facts and their counters, and differ in 
 - Process-wide figures include every thread of the process, so jobs running together in one MCP server
   share them.
 
+### 3.12 A job built as shares (`shares.py`)
+
+The libraries of a job do not depend on each other before the late form libraries are planned, so
+a job can be built by any number of hosts that share nothing while they build. There are two
+commands, and no process waits for another:
+
+```
+driver --arch ARCH --out JOB --share K/N        # on each host, in any order, K = 1 .. N
+driver --arch ARCH --out JOB --merge-shares N   # once, anywhere the shares can be read
+```
+
+In Python a share is `part = shares.Share(JOB, K, N)`, `part.reserve()`,
+`build_all(ARCH, JOB, shares=part)`, `part.finish()`; the merge is
+`build_all(ARCH, JOB, shares=shares.Merge(JOB, N))`. Only the command runs the session under a
+guard and gives `finish` its audit: a share built without one is merged, and the job's verdict then
+says that this share states no session audit, so the checks of such a job never pass. A share or a
+merge is run in a process of its own, as the command is.
+
+**A share** is an ordinary build on one host. It runs discovery and plans the whole job, as any
+build does: every library of the first pass (the base types, the forms planned before synthesis,
+the MX cases) in start order, longest first. The libraries are dealt like cards, library i of that
+order to share `i mod N + 1`, so every share holds long and short ones, and the share builds its
+own with the ordinary pool, workers, helpers and guards. It writes into a directory of its own,
+`JOB.shares/K-of-N/<attempt>/` (16 hex digits), made by one exclusive `mkdir` below real
+directories (never through a link), and nothing beside it. Its libraries are staged under
+`tree/<the job's own name>/`: the generator's logic check reads the names of the directories above
+a file (it skips a file below an `Experimental` directory and takes the nearest architecture or
+chip-id directory), and with the job's name in its place it reads there what it reads in a plain
+build. The records name the job's paths (`driver._worker` with `options["stage"]`), and so do the
+audits of the libraries' guards and of their helpers' (`guard.LibraryFree.write`: a guard that
+allows the tree of an attempt and denies the job names that tree's paths as they are in the job),
+so both read as they do in a job built on one host. An access to the job itself is refused by such a
+guard and is a violation in its audit, under the job's own path. In a share every record and every
+audit is written as a new file, never in place of anything and never through a link: a link or a
+pipe put where one is to be written makes that library end as one whose worker died. When everything
+of the share has ended, the process writes its session audit there and, last, `outcome.json`, whole
+and never in place of another file:
+
+| Part of `outcome.json` | Holds |
+|---|---|
+| `plan` | The sha256 of the plan in one canonical encoding: the architecture, the job's path, N, the scope, what the build has beside its tasks (the settings every worker gets, the roots its guards deny, the effective request), and every library of the first pass in start order with all its worker is given (search settings, pins and attachments, the scorer profile, its form, its MX plan) except what only a host decides (its helpers) |
+| `libraries` | For each library of the share, its number in the plan, its type and layout, and the name of the file that holds its record as its worker returned it, with the sha256 of every file it wrote (`records/<number>.json`, a new file of the share, listed like the others) |
+| `files` | Every file the share's directory holds when the outcome is written (the session audit, whatever else is there), by its path there, with its sha256 and whether it is a library's own (`published`) |
+| `host`, `fingerprint` | The host's name for itself, and what the host is (below) |
+| `session` | What the command says of its session audit; a merge reads the audit itself |
+
+The outcome holds no record, so it is about a kilobyte for each library, whatever the records hold;
+it may hold 16 MiB (`shares.MOST_OUTCOME`) and a file of a share 256 MiB (`shares.MOST`). A share
+writes no outcome, and says why, if a library's file is not what its worker reported, if anything in
+its directory is no regular file with one name (a link, a pipe, a file that is also a file of
+something else), if it holds records already (an attempt is finished once: one whose `finish`
+failed is dead), or if the outcome would be larger than a merge reads (then the job needs more
+shares). A share without `outcome.json` is not complete, and nothing of it is ever read. A library
+whose worker died is in the outcome as it is in a build on one host: a failed row without an audit,
+which withdraws the job. A file no library reported (what a worker that died, or failed after it
+wrote one, left in the tree) is listed like any other and goes into the job with the libraries,
+where the build's own rules meet it as on one host: the withdrawal after a missing audit, the
+freeze's refusal of a logic file that is no published library.
+
+**The merge** refuses a JOB that exists before it reads anything: a job is made once, by one
+merge. It runs discovery and plans the job itself, and it trusts no summary a share states of
+itself. An attempt of a share is a real directory in `K-of-N/` that has the name a share gives one
+and holds an outcome. Anything else there is not read and not counted: a directory without an
+outcome, and another name, a link or a file, of which the merge says so in its progress output,
+whether it then makes the job or is refused. For every share it takes the first attempt, in the
+order of their names, that passes all of this, read and hashed before anything is created:
+
+- its directory is reached from the job's parent directory step by step, each step a real
+  directory that is the entry of the one before it and the directory it was when the merge first
+  entered it, so no link is followed, also not one put there meanwhile; every file is opened by its
+  full path and every directory that is listed is told to the guard of the merging process, so
+  that guard checks what is read; a pipe in place of a file is refused without waiting;
+- its outcome is of this job, plan and share, lists exactly the libraries the merge's plan deals to
+  the share, and is of a host whose fingerprint equals the merge's;
+- its directory holds exactly the files the outcome lists, each a regular file with one name and
+  the sha256 stated there: a file that is not listed, is missing or differs means the attempt is
+  not taken (a second name of the outcome itself, which its writer leaves if it is killed between
+  writing and renaming, is the outcome);
+- every record, read from its file in the share as that file is hashed (no key twice), is of the
+  library the merge's own plan has at that number, and is an MX library's exactly when the plan
+  says so; it names exactly the files such a library writes (its record, its audit, its helpers'
+  audits, its logic file in its own directory, named after the problem type the record states),
+  each marked in the outcome as a library's own; it serializes to its record file and states the
+  sha256 its logic file and helper audits have;
+- a record is of one of three kinds, and nothing else is taken: the row a build writes for a
+  library whose worker died (no files), the record a worker returns for a library that raised
+  (exactly its keys, no logic file), or the record of a synthesized library, which must state
+  every setting the plan gave its worker, equal by type and by value: the architecture, the search
+  settings, the pins and attachments, the scorer profile if the plan gives one (the sha256 of the
+  profile the scorer builds from the plan's device record and launch policy, as a worker builds
+  it), and the form and the MX plan exactly when the plan gives one. A record that leaves a
+  setting out is refused;
+- every audit, parsed from the bytes that were hashed (no key twice), is the document a guard
+  writes, of a guard that allowed the share's tree and denied the job and every root the plan
+  denies; and what a record says of its audit and of its helpers' audits (the process, the paths
+  opened, the reads refused, whether the library is library-free) is what those documents hold;
+- what the build reads of a record once the job is made (its rows, the gate, the freeze) has the
+  kind it is read as, an object or a list of objects, and the job's row of it (`driver._summary`)
+  is made here once;
+- a file no record names lies where a library of the share leaves one: at the top of the tree, in
+  the directory of one of the share's own libraries, or under the name of an audit of one. A name
+  the build itself writes in the job (as a file or as a directory), a logic file at the top, and
+  a file anywhere else are refused;
+- it brings no file into the job under a name that a share taken before it brings, or has as a
+  directory: then the later share's next attempt is tried, and that share is named.
+
+What the job says of a share's session is derived from the session audit itself (its digest, the
+number of reads its guard refused), which must be the audit of a guard that allowed the attempt's
+own directory; a share's own word of it must agree. A complete attempt stays the share until its
+directory is removed: to replace one (a library of it failed for a reason that is gone), remove it
+and build the share again. If a share has no such attempt the merge ends with an error that names
+every share to build again, with the reason, and has created nothing. Otherwise it makes JOB by one
+exclusive `mkdir`, copies the trees of the shares (the libraries' own files in plan order, then
+whatever else a tree holds), hashing the bytes it writes against the outcomes once more (a file
+that changed since ends the merge; never in place of a file), and goes on exactly as a build on
+one host does after its first pass, with the same code: the late form libraries (planned against
+the headers of the built libraries and built by the merge's own pool), the audit rule, the
+gate, the job record, the freeze and its verification.
+
+- **The job record** of a merged job has one more section, `shards`, sealed with it: the number of
+  shares, the plan's digest, the sha256 of the fingerprint and, per share, the attempt that was
+  taken (the name of its directory, the sha256 of its outcome, of its host's name, of its
+  fingerprint and of its CPU model, its session as its audit holds it, how many complete attempts
+  there were and which were passed over). It holds no host name, no path and no text of a share:
+  an attempt's name is 16 hex digits, what the guards deny is in the fingerprint as digests, and
+  why an attempt was passed over is told while the job is merged. Nothing of `JOB.shares` is
+  inside JOB, so the freeze is unchanged, and the audits in JOB name the job's own paths.
+- **The verdict** counts the session of every share beside the merge's own: a share without a
+  session audit, or one whose audit holds a refused read, is a reason. Dataset isolation
+  (`attest.denied_to_synthesis`) is not proven for a merged job: the guards of the shares' sessions
+  are not in it.
+- **The fingerprint** (`shares.fingerprint`) states what a record depends on besides its task: the
+  toolchain record of the provenance, the compiler it is probed with (the name and sha256 of the
+  file the generator's loader resolves, through its links: two compilers can answer the probes
+  alike) and the HIP version the generator builds for; the generator digest and a digest of what
+  the generator bundles beside its sources (its known-bugs list); the source digest and a digest of
+  every file of the package; the scorer module, which must answer for the architecture, its
+  executable and what its probe says of the architecture; the Python, NumPy, SciPy and YAML reader
+  versions; the CPU model; the sha256 of every variable Kintsugi and the generator read of the
+  environment (`KINTSUGI_*` except those that only say what one host may use, which are
+  `KINTSUGI_CPU_BUDGET`, `KINTSUGI_WORKER_MEMORY_MB`, `KINTSUGI_COVERAGE_CACHE`,
+  `KINTSUGI_MX_WORKERS` and `KINTSUGI_CACHE_DIR`; `Tensile_*`, `TENSILE_*`; `ROCM_VERSION`,
+  `ROCM_PATH`, `HIP_PATH` and the other names of `shares.GENERATOR_ENV`, the switches of the
+  generator's own tools among them); and the sha256 of what the host's guards deny as the host
+  resolves it. A share or a merge on a host that cannot state a part (a host whose kernel names no
+  CPU model, for one) refuses to build. The merge takes a share only if the fingerprints are equal;
+  `--mixed-cpus` lets two named CPU models differ and the job says so (identical results across
+  CPU models are not claimed).
+- **Nothing is shared, and nothing a fingerprint cannot state is used.** For the time its build
+  runs, a share or a merge switches a configured coverage cache (`KINTSUGI_COVERAGE_CACHE`) off for
+  its process and the ones it starts, says so in one progress line, and puts the setting back when
+  the build ends; making a `Share` or a `Merge` changes nothing in the process. A cache that lies
+  inside JOB or `JOB.shares` is refused, and so is one that is switched on while the build runs.
+  Its discovery probes within the CPU budget of the build. Refused before anything is made: a
+  compiler launcher (`Tensile_ASM_COMPILER_LAUNCHER`, `Tensile_CXX_COMPILER_LAUNCHER`: a program of
+  the host that runs in front of the compiler, which no fingerprint states); the generator's debug
+  output (`ENABLE_DEBUG_STINKYTOFU_ASM`, `ENABLE_DEBUG_STINKYTOFU_LOGICAL`: written into the working
+  directory, which hosts may share); a JOB inside the installed package, the generator or the
+  rocisa module, which every host reads whole to say what it is; and a share whose tree path, with
+  the 1024 bytes a library needs below it (`shares.ROOM`), would be longer than a path may be: on
+  one host the same library has a shorter path and would be built. Scratch files (probe journals,
+  assembler and MX scratch) are in the system's temporary directory and removed, as in any build.
+- **A host that dies, an allocation that is cancelled, a share that is killed** before its outcome
+  leave a directory without one. That share is built again (a new directory; the old one is never
+  read) and the job is merged then: this is the retry and the resume of a job built this way. There
+  is no lease, heartbeat, claim or coordinator, and no work moves between hosts while they build.
+- **What a build on one host has stands here too.** Each library runs in a process of its own
+  under its own guard, whose audit is copied and sealed with it; a missing or failed audit
+  withdraws every library of the job; the freeze seals exactly the bytes the workers reported.
+  The trace review (`attest`) refuses a job with a `shards` section: one trace of the merging
+  process cannot show what the shares read, so promotion through it is not available for such a
+  job.
+
+**What it does not do.** Each share, and the merge, runs discovery itself: N shares pay it N times
+in parallel and the merge once more. Rows a long-lived Python process already holds in memory
+(probed, or read from a cache earlier) are used by a share or a merge run in that process, as by
+any build of it: the command is a process of its own. Every host must resolve JOB to the same path:
+records name the job by it. The late form libraries are built by the merge alone. The merge hands
+the built libraries to the planning of the late forms in plan order; a build on one host hands
+them in the order they finished, so where two built libraries could both admit a form, which
+one serves it there can depend on which finished first (`driver.build_all`: the records are
+collected with `as_completed` and passed to `coverage.accepted_headers` as they are). A merge
+whose command did not end with its verdict line (it failed, or was stopped) may leave JOB behind:
+part of a job, or a job that is frozen and verifies but whose command wrote its session audit
+after that. In either case remove JOB and merge again; the shares are not changed by a merge. A
+share whose command is killed does what a build on one host does then: the processes it started
+are not ended with it and are to be ended before the share is built again; what they still write
+goes into the dead attempt, which nothing reads. A helper of a library that was killed can write
+its audit after the outcome: a merge that lists the attempt after that refuses it and names the
+file. A file with two names in a share (a library that was killed while it published) is refused,
+and that share is built again. A build and a merge do not both write one job: a build (the
+command, a Python caller, the MCP call, which leaves a named directory to its build) makes a
+directory that is not there by one exclusive step, and is refused where the directory is there and
+has shares beside it, which is where a merge has made it; a command's own directory is its own for
+that build only. Two plain builds that both find one directory empty are not kept apart, as before
+this change. Where a share's tree holds a file at a path a late form library writes later, that
+library's record and audit are written over it, and a file at the place of its logic file makes
+that library fail (a logic file is never published over a file); a library of a share leaves
+files in its own directory and under its own audit names only, so this takes a share that was
+altered. A share is trusted as a whole: an attempt replaced entirely
+by a consistent forgery is not told from a real one, and the digest each share's command prints,
+which the job seals as `outcome_sha256`, is what an operator compares. The fingerprint does not
+cover the shared libraries the compiler or the scorer loads, nor the path at which the scorer
+module is installed, which a record names: all hosts use one checkout and one toolchain
+installation at one path, since compilers that load different libraries can take different
+kernels and the search then selects others. A share and a merge write nothing outside their
+directories and the system's temporary directory, but for what any build of the checkout may
+write: Python's bytecode caches, and the index refresh of the `git status` its provenance runs.
+
 ---
 
 ## 4. Mathematics and statistics: reading the outputs
@@ -2826,6 +3043,8 @@ and for a failed or unavailable gate to be reported as blocking. They describe
 `required_settings` with an example call and explain how a required scaled variant (`scale_ab`, a form with
 a library of its own) differs from attaching `UseScaleAB`/`UseScaleCD` support. Forecasts are
 reported as forecasts, with their backend named.
+Beside the sequence they name `kintsugi_strace_review` (the external audit that
+`kintsugi_acceptance_check` requires), `kintsugi_job_identity` and `kintsugi_mx_support`.
 
 ### 8.2 Tools
 
@@ -2863,7 +3082,10 @@ tool's inputs and what it does on a library-free server.
 | `kintsugi_optimize_gemm` | `mode` (gpu/analytical), `devices` (one 1–3 digit string), `edits` (0–10, default 3), `workspace_bytes` (gpu mode: the workspace of every bench launch; default the evaluation methodology's), `time_budget_s`, `wait_seconds`, `output_dir` | GPU timing or CPU logic YAML (job) | **Refused** |
 | `kintsugi_build_library` | `target_efficiency?` (0, 1], `time_budget_s?` (1–604800), `max_kernels?` (1–10000), `basis` (pool/roofline), `required_settings?` (§6.1), `variants?`, `wait_seconds`, `output_dir` | Normal: build from shipped kernels to a target. Backend `gpu` is refused | **Zero-shot**; see the field effects below. The result carries `scope`, `out_dir`, `coverage`, `outcome`, `verdict`, `provenance`, `library_free.session`, `freeze`, `effective_request`, `origami_ranking`, the job's `always_on` (with `unmet`) and, on failure, `detail` |
 | `kintsugi_problem_type_support` | `arch?`, `job_id?` (one at least), `variants?` | `arch`: the probe report. `job_id`: the **gate** for a finished zero-shot job (refuses a running job, an arch mismatch, or a missing scope; accepts an incomplete one). `passes`, `counts`, `gaps`, `inconclusive`, `errors`, `architecture_complete`, `reasons`; `variants` on request | Available |
+| `kintsugi_mx_support` | `arch`, `types?`, `case?` | The report of the MX command (§3.1): the `mx` section for the named types (default, also for an empty list: every type with an MX case) with the catalog's `axes`; with `case`, the full staged verdict of that case and nothing else. Refuses a type without an MX case, a text that is no case id, an architecture whose toolchain does not answer, and a server without TensileLite's generator | Available |
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file, also for a verified freeze that is not the one the build issued; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
+| `kintsugi_job_identity` | `job_id`, `other_job_id?`, `limit?` (0–10000, default 50) | What the identity command answers (§3.4): `digest` and `time_limited` of one job, or the comparison of two (`identical`, `digests`, `verdicts`, `differences` up to `limit`, `guard_policy`, `time_limited`). Refuses a job the command cannot view, in the command's words (the job is read by the identity reader alone, through its own descriptors: a pipe or a link in the job is refused at once), and a job that was read under another freeze than the one its build issued (`identity.frozen_view` gives the view and the freeze's digest from one read); writes nothing | This session's jobs; a build of another session is compared by its digest, or with the command |
+| `kintsugi_strace_review` | `job_id`, `trace` | What `attest` does (§6): reviews an `strace` log of the server against the job's deny roots and writes `evaluation/external-audit.json` with the kept trace, under the evaluation lock (so `kintsugi_acceptance_check` never reads one without the other; not taken through a linked `evaluation` directory, which `attest` refuses); returns the record, whose `status` is `clean`, `violations` or `inconclusive`. Refuses a job whose session was not traced and a trace that does not show the job's server, job record and workers | Available; `trace` is a regular file inside the work dir or an `--evaluation-root`, never a path the session is denied. It is opened once, after the lock is taken, and the review is of that open file, whatever the name leads to afterwards; the suffix of the given name says whether it is gzip (`.gz`). In the build's session the trace is the server's own, as far as it is written; the command reviews the whole of it once the server has exited |
 | `kintsugi_evaluation_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
 | `kintsugi_evaluation_methodology` | `methodology?`, `methodology_overrides?`, `bench_help?` | The effective methodology (document, sha256, source, overridden values, known steps and settings) without planning; refuses what the plan would refuse | Available |
 | `kintsugi_evaluation_plan` | `job_id`, `methodology?`, `methodology_overrides?`, `bench_help?`, `dataset?`, `acknowledge?`, `acceptance_criteria?` | Publishes `evaluation/plan.json` once and returns `plan_sha256` and the methodology's source and overridden values; refuses an incomplete methodology, an unknown step, setting or field, a template that does not bind its step, invalid setting values, unknown or formatted placeholders, a command the bench would not read as the settings say, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
@@ -2898,6 +3120,17 @@ read in two passes:
 A type is one whole word in both passes and as a field: `f32_c` is the complex type, and
 `f8_fnuz_r` and `fp8` differ. An 8-bit float named without an encoding takes the encoding the
 target computes (`coverage.fp8_encodings`).
+
+A description may also name a problem type by its label, as a job writes it
+(`f8xb8->f16/f32`), with or without blanks around the arrow. A label of the typed-GEMM table
+states all four types with the 8-bit encodings it names, selects the libraries of that type
+and of no other type through a form, and the words it joins are not read as types of their
+own. Any other word that touches an arrow gets a question, as do two labels and a type the
+rest of the text gives another value; a bare `fp8` beside a label is the label's encoding of
+it, and TF32 math restates the label that computes in TF32 but is no output type. An arrow
+between blanks that joins no label is left to the sentence. The words of a label are accepted
+as values of the type fields, and `f32c` and `f64c` read as `f32_c` and `f64_c` do there and
+in a zero-shot sentence.
 
 | Effect | Fields |
 |---|---|
