@@ -142,11 +142,17 @@ UNCHANGED = {
         "NN": mi(BF16, "NN"),
         **{layout: NOT_SERVED["gap"](BF16, layout) for layout in LAYOUTS[1:]},
     },
-    "another kernel outside NN": lambda: {
-        "NN": mac(BF16, "NN"),
-        "NT": mi(BF16, "NT"),
+    "a matrix instruction in NN, MAC outside it": lambda: {
+        "NN": mi(BF16, "NN"),
+        "NT": mac(BF16, "NT"),
         "TN": NOT_SERVED["error"](BF16, "TN"),
         "TT": NOT_SERVED["excluded"](BF16, "TT"),
+    },
+    "MAC in every served layout": lambda: {
+        "NN": mac(BF16, "NN"),
+        "NT": inherited(mac(BF16, "NN"), "NT"),
+        "TN": mac(BF16, "TN"),
+        "TT": NOT_SERVED["gap"](BF16, "TT"),
     },
     "excluded in every layout": _excluded_everywhere,
     "served in no layout": lambda: {
@@ -159,7 +165,7 @@ UNCHANGED = {
 
 
 @pytest.mark.parametrize("case", UNCHANGED)
-def test_a_row_served_in_nn_or_in_no_layout_is_nn_s_verdict_with_the_summary(case):
+def test_a_row_is_nn_s_verdict_with_the_summary_where_no_later_layout_adds_an_instruction(case):
     verdicts = UNCHANGED[case]()
     statuses = [v["status"] for v in verdicts.values()]
     status = min(statuses, key=SEVERITY.index)
@@ -322,22 +328,41 @@ def modes(label, case):
     }
 
 
-@pytest.mark.parametrize("case", MODES)
-def test_a_row_served_outside_nn_has_the_matrix_instruction_a_served_layout_uses(case):
-    verdicts = modes(FP32, case)
-    source, scored = verdicts[MODES[case][2]], case != "MAC alone"
+# NN is served by MAC kernels, which do not assemble in NT: its own probe finds a matrix
+# instruction.
+NN_MAC = "MAC in NN, then a matrix instruction"
+MIXED = [*MODES, NN_MAC]
+
+
+def mixed(label, case):
+    """The verdicts of a case of ``MIXED`` and the layout whose details the row takes."""
+    if case != NN_MAC:
+        return modes(label, case), MODES[case][2]
+    verdicts = {
+        "NN": mac(label, "NN"),
+        "NT": mi(label, "NT"),
+        "TN": NOT_SERVED["error"](label, "TN"),
+        "TT": NOT_SERVED["excluded"](label, "TT"),
+    }
+    return verdicts, "NT"
+
+
+@pytest.mark.parametrize("case", MIXED)
+def test_a_row_has_the_matrix_instruction_a_served_layout_uses(case):
+    verdicts, source = mixed(FP32, case)
+    source, scored = verdicts[source], case != "MAC alone"
     row = coverage._row(FP32, verdicts)
     assert row.get("origami_scoreable") is scored
     assert row["seeding"]["matrix_instruction"] == (OWN if scored else None)
     details = {key: value for key, value in row.items() if key not in SUMMARY}
     assert details == {key: value for key, value in source.items() if key not in SUMMARY}
     # The summary and each layout's own verdict are those of any row.
-    assert (row["status"], row["served"]) == ("error", True)
-    assert row["reason"] == verdicts["NN"]["reason"]
+    assert (row["status"], row["served"], row["layout"]) == ("error", True, None)
+    assert row["reason"] == next(v["reason"] for v in verdicts.values() if v["status"] == "error")
     assert row["layouts"] == layout_verdicts(verdicts)
 
 
-@pytest.mark.parametrize("case", MODES)
+@pytest.mark.parametrize("case", MIXED)
 def test_the_forms_of_every_served_layout_are_tried_with_that_instruction(monkeypatch, case):
     tried = []
 
@@ -346,17 +371,19 @@ def test_the_forms_of_every_served_layout_are_tried_with_that_instruction(monkey
         return "scoped", "legal", None
 
     monkeypatch.setattr(coverage, "_variant", variant)
-    row = coverage._row(FP32, modes(FP32, case))
+    verdicts, _ = mixed(FP32, case)
+    row = coverage._row(FP32, verdicts)
     form = axes.Form("UseScaleCD", "scale", {"UseScaleCD": True})
     forms = {layout: [form] for layout, v in row["layouts"].items() if v["status"] == "served"}
     coverage._variants_of(ARCH, row, forms, evidence=False)
     instruction = None if case == "MAC alone" else OWN
-    assert tried == [("NT", instruction), ("TN", instruction)]
+    served = ("NN", "NT") if case == NN_MAC else ("NT", "TN")
+    assert tried == [(layout, instruction) for layout in served]
 
 
-@pytest.mark.parametrize("case", MODES)
+@pytest.mark.parametrize("case", MIXED)
 def test_the_preview_lists_a_type_with_a_served_layout_origami_does_not_score(server, case):
-    coverage._MATRIX[ARCH][-1] = coverage._row(FP32, modes(FP32, case))
+    coverage._MATRIX[ARCH][-1] = coverage._row(FP32, mixed(FP32, case)[0])
     types = _parse(server, **EVERY)["data_types"]
     assert types["served"] == [BF16, FP16, FP32] and types["origami_unscoreable"] == [FP32]
 
