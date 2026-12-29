@@ -635,7 +635,7 @@ class Synthesis:
         """The oracle of the problem type the library is to be published with: the search's
         own, or its type with the post-selection patterns shipped logic carries
         (``always_on.plan``). Which of them TensileLite takes is known only once the kernels
-        are chosen: ``floor_published`` asks the type that was published."""
+        are chosen: ``floor_published`` compares the type that was published with it."""
         if not self.post_selection:
             return self.oracle
         key = always_on_module.type_key(self.oracle.problem.state)
@@ -682,27 +682,26 @@ class Synthesis:
         return None if floor is None else floor_module.least(floor)
 
     def floor_published(self, oracle):
-        """TensileLite's answers of the buffers for the problem type a library was published
-        with (``oracle``), where that is not the type the floor asked (``floor.published``),
-        with ``drift``: why the floor does not hold for it, if an answer differs. None for
-        the type the floor asked, and without a floor. The buffers were asked of the type
-        planned before the search; a pattern TensileLite refused afterwards leaves another
-        type, which answers in words of its own."""
+        """None for a library published as the problem type its floor was asked of (and
+        without a floor). The floor is asked of the type planned before the search; a
+        pattern TensileLite refused afterwards leaves the library with another type
+        (``oracle``), of which nothing was asked: what the floor leaves out is then not
+        established, and ``drift`` says so. No part of the floor is asked again."""
         floor = self._floor or None
         if floor is None:
             return None
-        asked = floor["evidence"]["BufferLoad"]["asked_of"]
+        asked = floor["evidence"].get("asked_of")
         if oracle.problem_name == asked:
             return None
-        found = floor_module.published(self, floor, oracle)
-        if found["differs"]:
-            found["drift"] = (
+        return {
+            "asked_of": asked,
+            "published_as": oracle.problem_name,
+            "drift": (
                 f"the size domain's floor was asked of {asked}; the library is published as "
-                f"{oracle.problem_name}, where TensileLite answers otherwise for "
-                f"{' and '.join(found['differs'])}: the sizes left out are not those of the "
-                "published type"
-            )
-        return found
+                f"{oracle.problem_name}, of which it was not asked: the sizes left out are "
+                "not established for the published type"
+            ),
+        }
 
     def floor_breaches(self, written=()):
         """What the kernels of this search assert below its floor (``floor.breaches``), and
@@ -2012,8 +2011,8 @@ def _synthesize(
             record["epilogue"] = bool(attached["attached"])
     if settings.in_process:
         record["always_on"]["pins_verified"] = len(rows)
-    # The floor holds for the type the library is written with, and no kernel undercut it:
-    # none the search derived, none the attachment derived again.
+    # The floor was asked of the type the library is written with, and no kernel undercut
+    # it: none the search derived, none the attachment derived again.
     published = synth.floor_published(oracle or synth.oracle)
     breaches = synth.floor_breaches(certificates or ())
     floor_reasons = [(published or {}).get("drift"), *breaches]
@@ -2105,7 +2104,7 @@ def _synthesize(
         "reasons": reasons,
         # kernels this search derived that assert less than every floor kernel of the domain
         "floor_breaches": breaches,
-        # the published type's own answers of the buffers, where the floor asked another
+        # the type the library was published as, where the floor was asked of another
         "floor_published": published,
         "stop": final.get("stop"),
         "regret_of": "the kernel the runtime dispatches (runtime-parity Origami order)",

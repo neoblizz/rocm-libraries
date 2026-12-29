@@ -61,6 +61,7 @@ def _floor(*kernels, problem_type=NT, types=None, **evidence):
     # One family, the search's own, whose narrow seeds ask for the reads of the floor kernels.
     reads = {name: found["kernels"][0][name] for name in (A, B)}
     found["evidence"].setdefault("families", [{"instruction": [16, 16, 128, 1], "reads": reads}])
+    found["evidence"].setdefault("asked_of", "Cijk_fake")
     found["no_kernel"] = floor.no_kernel(found)
     return found
 
@@ -850,19 +851,31 @@ def test_a_buffer_the_generator_derives_off_bounds_nothing():
     }
     stores = [r for r in split.asked if r.get("BufferStore") is False]
     assert {(r.get("GlobalSplitU"), r["sk"]) for r in stores} == {(None, 0), (1, 0)}
-    # The buffers are asked of the problem type the library is published with.
+
+
+@needs_generator
+def test_the_whole_floor_is_asked_of_the_type_the_library_is_published_with():
+    """A library published as another problem type than its search (patterns attached after
+    selection) is served by kernels of that type: every request of the floor, the seeds
+    among them, goes to its oracle, and none to the search's."""
     published = Generator()
     published.problem_name = "Cijk_fake_Bias"
-    found = floor.derive(_search(Generator(loads=None, stores=None)), [PROBE], published)
-    assert found["kernels"][0]["BufferLoad"] is True and found["kernels"][0]["BufferStore"] is True
+    # The search's own type would derive flat loads, flat stores and a 16-wide tile of B.
+    searched = Generator(loads=None, stores=None, tile1=16)
+    narrow = dict(PROBE, grvw=1)
+    found = floor.derive(_search(searched), [PROBE], published, seeds=[PROBE, narrow])
+    assert not searched.asked and len(published.asked) == found["evidence"]["requests"]
+    assert found["kernels"] == [KERNEL]
+    assert found["evidence"]["asked_of"] == "Cijk_fake_Bias"
     assert found["evidence"]["BufferLoad"]["asked_of"] == "Cijk_fake_Bias"
-    assert published.asked and all(
-        request.get("BufferLoad") is False or request.get("BufferStore") is False
-        for request in published.asked
-    )
-    again = floor.published(_search(Generator(loads=None, stores=None)), found, published)
-    assert again["asked_of"] == "Cijk_fake_Bias" and again["differs"] == []
-    assert again["no_kernel"] == found["no_kernel"]
+    assert found["evidence"]["seeds"]["asked"] == 2
+    asked = [request for request in published.asked if request.get("grvw")]
+    assert {(request[A], request[B]) for request in asked} == {(1, 1), (1, 2)}
+    # Every kernel that type derived is bounded, whoever asked for it.
+    assert floor.breaches(found, _derived(published)) == []
+    own = floor.derive(_search(Generator(loads=None, stores=None, tile1=16)), [PROBE])
+    assert _extents(own) == [[128, 16, 16]] and own["kernels"][0]["BufferLoad"] is False
+    assert own["evidence"]["asked_of"] == "Cijk_fake"
 
 
 @needs_generator
@@ -1130,34 +1143,20 @@ def test_the_seed_family_reads_the_probe_the_domain_rests_on():
     assert search.floor_breaches() == [] and search.floor_published(SimpleNamespace()) is None
 
 
-@needs_generator
-def test_a_published_type_that_answers_otherwise_fails_the_certificate():
-    found = _floor()
-    found["evidence"]["references"] = [PROBE]
-    found["evidence"]["BufferLoad"]["asked_of"] = "Cijk_fake_Bias"
+def test_a_library_published_as_another_type_fails_the_certificate():
+    found = _floor(asked_of="Cijk_fake_Bias")
     search = _bare(found)
-    search.arch, search.instruction = None, [16, 16, 128, 1]
-    search.logic_type = dict(NT)
-    search.oracle = Generator()
-    search.params = lambda genomes, instruction: [dict(genome) for genome in genomes]
-    same = Generator()
-    same.problem_name = "Cijk_fake_Bias"
-    assert search.floor_published(same) is None and not same.asked
-    # Another type that answers as the floor does is no drift. Its own words are recorded:
-    # the floor's are those of the type it asked.
-    prefetch = "BufferLoad=0 does not support PrefetchGlobalRead>=2"
-    answered = search.floor_published(Generator(loads=prefetch))
-    assert answered["asked_of"] == "Cijk_fake" and answered["differs"] == []
-    assert "drift" not in answered and answered["BufferLoad"]["refused"] == {prefetch: 3}
-    assert answered["BufferStore"]["kept_on"] == 3
-    assert answered["no_kernel"][-1]["why"] == f"{prefetch}; {floor.KEPT_ON}"
-    assert answered["no_kernel"][:-1] == found["no_kernel"][:-1]
-    assert found["no_kernel"][-1]["why"] == f"{NO_FLAT_LOADS}; {NO_FLAT_STORES}"
-    # A type that derives flat loads is a drift: the load offsets left out are not its own.
-    moved = search.floor_published(Generator(loads=None))
-    assert moved["differs"] == ["BufferLoad"]
-    assert "asked of Cijk_fake_Bias" in moved["drift"] and "BufferLoad" in moved["drift"]
-    assert "BufferStore" not in moved["drift"].split("otherwise for")[1]
+    assert search.floor_published(SimpleNamespace(problem_name="Cijk_fake_Bias")) is None
+    # Nothing of the floor is asked again of a type it was not asked of: what it leaves out
+    # is not established for the library that was published.
+    other = search.floor_published(SimpleNamespace(problem_name="Cijk_fake"))
+    assert other == {
+        "asked_of": "Cijk_fake_Bias",
+        "published_as": "Cijk_fake",
+        "drift": "the size domain's floor was asked of Cijk_fake_Bias; the library is "
+        "published as Cijk_fake, of which it was not asked: the sizes left out are not "
+        "established for the published type",
+    }
     # A breach is one of a kernel the search derived or of one written in its place.
     below = SimpleNamespace(state=dict(KERNEL, DepthU=64))
     breach = (

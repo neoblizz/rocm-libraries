@@ -106,10 +106,12 @@ def _once(genomes):
 
 
 class _Probe:
-    """Requests of one library's generator, and the state of every kernel it derived."""
+    """Requests of one library's generator, and the state of every kernel it derived. Every
+    request goes to one oracle: that of the problem type the library is published with."""
 
-    def __init__(self, search):
+    def __init__(self, search, oracle=None):
         self.search = search
+        self.oracle = oracle or search.oracle
         self.instruction = search.instruction if search.mode == "mi" else None
         self.space = gene_module.Space(
             search.mode, search.arch, wavefront=32 if search.oracle.facts["wave32"] else 64
@@ -124,30 +126,25 @@ class _Probe:
         shape = tuple(genome.get("mi") or ())
         return () if shape == tuple(self.instruction or ()) else shape
 
-    def ask(self, genomes, extra=None, oracle=None):
-        """Certificates of ``genomes`` with ``extra`` set as asked, after the pins."""
-        params = self.search.params(genomes, self.instruction)
-        if extra:
-            params = [dict(item, **extra) for item in params]
+    def _derive(self, genomes, params):
         self.requests += len(params)
-        asked = oracle or self.search.oracle
-        found = asked.derive_many(params)
-        if asked is self.search.oracle:
-            self.states += [
-                (self.family(genome), c.state) for genome, c in zip(genomes, found) if c.legal
-            ]
-        return found
-
-    def ask_seeds(self, genomes, reads=None):
-        """Certificates of seed genomes, asked as the search asks them (``Synthesis.requests``):
-        the search then derives nothing below what the floor was told."""
-        genomes, params = self.search.requests(genomes, reads)
-        self.requests += len(params)
-        found = self.search.oracle.derive_many(params)
+        found = self.oracle.derive_many(params)
         self.states += [
             (self.family(genome), c.state) for genome, c in zip(genomes, found) if c.legal
         ]
         return found
+
+    def ask(self, genomes, extra=None):
+        """Certificates of ``genomes`` with ``extra`` set as asked, after the pins."""
+        params = self.search.params(genomes, self.instruction)
+        if extra:
+            params = [dict(item, **extra) for item in params]
+        return self._derive(genomes, params)
+
+    def ask_seeds(self, genomes, reads=None):
+        """Certificates of seed genomes, asked as the search asks them (``Synthesis.requests``):
+        the search then derives nothing below what the floor was told."""
+        return self._derive(*self.search.requests(genomes, reads))
 
     def least(self, name, family=None):
         """The least value of a field among the kernels derived (of one family)."""
@@ -365,7 +362,7 @@ def _depth(probe, references, variants):
     return entry
 
 
-def _buffer(probe, references, name, oracle):
+def _buffer(probe, references, name):
     """Whether the generator derives a kernel that carries ``name`` false: requested off
     beside each value of what the generator ties to it. ``(derives, entry)``; a request that
     is legal and comes back with the buffer on is no such kernel."""
@@ -377,9 +374,9 @@ def _buffer(probe, references, name, oracle):
     else:
         requests = [(references, {name: False, **split}) for split in STORE_SPLITS]
         requests.append(([dict(genome, sk=PERSISTENT) for genome in references], {name: False}))
-    entry, refused = {"asked_of": oracle.problem_name, "requests": 0, "kept_on": 0}, {}
+    entry, refused = {"asked_of": probe.oracle.problem_name, "requests": 0, "kept_on": 0}, {}
     for genomes, extra in requests:
-        found = probe.ask(genomes, extra, oracle)
+        found = probe.ask(genomes, extra)
         entry["requests"] += len(found)
         off = [c for c in found if c.legal and c.state.get(name) is False]
         if off:
@@ -390,24 +387,6 @@ def _buffer(probe, references, name, oracle):
         _merge(refused, _why(found))
     entry["refused"] = _top(refused)
     return False, entry
-
-
-def published(search, floor, oracle):
-    """The buffers of ``floor`` asked again, of the problem type a library was published
-    with (``oracle``), on the floor's reference kernels: the type asked (``asked_of``), each
-    buffer's evidence in that type's own words, the sizes left out reworded with them
-    (``no_kernel``), and ``differs``: the buffers TensileLite answers otherwise than the
-    floor holds."""
-    probe, held = _Probe(search), least(floor)
-    out, evidence = {"asked_of": oracle.problem_name}, dict(floor["evidence"])
-    differs = []
-    for name in BUFFERS:
-        off, evidence[name] = _buffer(probe, evidence["references"], name, oracle)
-        out[name] = evidence[name]
-        if off == held[name]:
-            differs.append(name)
-    out.update(no_kernel=no_kernel({**floor, "evidence": evidence}), differs=differs)
-    return out
 
 
 def _minimal(kernels):
@@ -431,14 +410,16 @@ def derive(search, references, oracle=None, seeds=(), unsearched=None):
     ``references``: genomes to start from, one per kernel family (the probe kernel of each
     instruction shape the generator derives; the seeds of a vector library, whose first
     legal one stands for its one family). ``oracle``: the oracle of the problem type the
-    library is published with, where it differs from the search's; the buffers are asked of
-    it. ``seeds``: the genomes the search starts from. They are asked as the search asks them
-    and count like every kernel derived here, so no seed kernel is below the floor; the
-    oracle keeps each answer, so the search pays nothing for them a second time.
+    library is planned to be published with, where it differs from the search's: every
+    request is then asked of it, for the floor is one of the published library. ``seeds``:
+    the genomes the search starts from. They are asked as the search asks them and count
+    like every kernel derived here, so no seed kernel is below the floor; the oracle keeps
+    each answer, so the search pays nothing for them a second time, unless the library is
+    published as another type, whose oracle is not the search's.
     ``unsearched``: ``{instruction shape: why}`` of the families the search has no kernel of;
     they count like the others and are named in the evidence.
     """
-    probe = _Probe(search)
+    probe = _Probe(search, oracle)
     vector = probe.space.mode != "mi"
     families = []
     for genome in references:
@@ -506,7 +487,7 @@ def derive(search, references, oracle=None, seeds=(), unsearched=None):
         )
     off = {}
     for name in BUFFERS:
-        off[name], evidence[name] = _buffer(probe, references, name, oracle or search.oracle)
+        off[name], evidence[name] = _buffer(probe, references, name)
 
     def held(owner=None):
         """The reads the kernels of one family hold at least (of all families without one),
@@ -565,7 +546,9 @@ def derive(search, references, oracle=None, seeds=(), unsearched=None):
         owner = probe.family(family["reference"])
         found["DepthU"]["derived"] = probe.least("DepthU", owner)
         found["reads"] = held(owner)  # what a narrow-read seed of the family asks for
-    evidence.update(references=references, requests=probe.requests)
+    evidence.update(
+        references=references, requests=probe.requests, asked_of=probe.oracle.problem_name
+    )
     floor = {
         "kernels": _minimal(kernels),
         "problem_type": problem_type,
