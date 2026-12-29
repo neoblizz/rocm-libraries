@@ -295,10 +295,12 @@ hand.
   temporary directory instead of being read and removed, every process's report is marked
   incomplete, and the session's audit holds a failure that names the directory.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
-  without a job record. Each type's forms still run in a process of their own, and one that dies is
-  still isolated down to the form that killed it; that process is now a probe process like the
-  matrix's (the rules of the session's read guard, journalled refusals, stopped with what it started), and a
-  cancelled job stops the forms at the next report.
+  without a job record. A type's forms run in probe processes of their own, one per layout (a
+  layout of more than 150 probes in several; a type of at most 16 probes, and any type where one
+  process runs at a time, in one), each a probe process like the matrix's (the rules of the
+  session's read guard, journalled refusals, stopped with what it started). If one of a type's
+  processes dies, the type's forms run again in one process, which is still isolated down to the
+  form that killed it. A cancelled job stops the forms at the next report.
 
 **Every other ProblemType key** (`axes.py`). The typed-GEMM table fixes only the types. Each of the 68
 keys of TensileLite's `Problem._defaultProblemType`, and each of the 5 further config keys `ProblemType`
@@ -363,10 +365,15 @@ The label grammar accepts any enumerated key, so any combination can be named, p
   the rule) or `unresolved` (no kernel assembled in the probe's search and nothing refused the
   form; the first reason is kept). Where one of a form's alternative parameter sets assembled, the
   row records it per layout (`pins`).
-- `variants(arch, rows, workers)` lists the forms in the calling process and probes each type in a
-  process of its own, under a read guard, so a registered owner's forms are probed in every
-  mode. A form whose probe kills TensileLite's generator is isolated and `unresolved` alone. The
-  rows are cached like the matrix, keyed also by the registered owners.
+- `variants(arch, rows, workers)` lists the forms in the calling process and probes them in
+  processes of their own, `workers` at a time, under a read guard, so a registered owner's
+  forms are probed in every mode. A type is probed in pieces, one process each: one layout, or an
+  even part of a layout of more than 150 probes; a type of at most 16 probes whole, and with one
+  worker every type whole. Every type's next piece starts before any type's one after, so the
+  enumeration does not wait for the type with the most to probe. If a piece's process dies, the
+  type is probed again whole, where a form whose probe kills TensileLite's generator is isolated
+  and `unresolved` alone. The rows are those of one process per type for any count. They are
+  cached like the matrix, keyed also by the registered owners.
 
 **MX block scaling and 4-/6-bit inputs** (`mx.py`).
 
