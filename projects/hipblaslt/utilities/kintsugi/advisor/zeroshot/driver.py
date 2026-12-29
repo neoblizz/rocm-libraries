@@ -308,25 +308,31 @@ def _tag(layout, plan):
 
 
 def _narrow_plan(arch, label, layout):
-    """The MX plan (``mx.plan``) that the base library of ``label``, a type with a 4- or
-    6-bit input, is built from in ``layout``.
+    """The MX plan that the base library of ``label``, a type with a 4- or 6-bit input, is
+    built from in ``layout``: what ``mx.plan`` makes of the staged verdict of its plain case.
 
-    The type's matrix row calls the pair served on the staged verdict of the plan's case
-    (``mx.base_probe``), which may come from another process or from the cache.
-    CoverageError if this process finds another verdict, as after a probe that failed: the
-    library is then not built by other rules than those it was found served under."""
+    The type's matrix row calls the pair served on that verdict (``mx.base_probe``), as the
+    process that probed the types found it. This process asks for it once, which probes the
+    pair unless it holds its stages. CoverageError unless the verdict is served here too (a
+    probe that failed is not): the library is not built by other rules than those its pair
+    was found served under."""
     case = mx_module.plain_case(label, layout)
     found = mx_module.verdict(arch, case)
-    plan = mx_module.plan(arch, case) if found["status"] == "served" else None
-    if plan is None:
-        where = f" at the {found['stage']} stage" if found["stage"] else ""
-        why = f" ({str(found['reason'])[:300]})" if found["reason"] else ""
-        raise coverage.CoverageError(
-            f"{label} {layout} was found served, but the MX plan its base library is built "
-            f"from cannot be made in this process: {found['case']} is {found['status']}"
-            f"{where}{why}"
-        )
-    return plan
+    kernel = found["stages"]["generation"].get("kernel")
+    if found["status"] == "served" and kernel:
+        # ``mx.plan`` of this verdict. Asked again, ``mx`` may answer with the verdict another
+        # build of this process kept meanwhile.
+        return mx_module._plan(case, kernel)
+    stage = found["stage"]
+    why = found["stages"][stage]["reason"] if stage else found["reason"]
+    if found["status"] == "served":
+        why = "its generation stage holds no kernel"
+    raise coverage.CoverageError(
+        f"{label} {layout} was found served, but the MX plan its base library is built from "
+        f"cannot be made in this process: {found['case']} is {found['status']}"
+        + (f" at the {stage} stage" if stage else "")
+        + (f" ({str(why)[:300]})" if why else "")
+    )
 
 
 def _recorded_floors(record):

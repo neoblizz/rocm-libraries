@@ -6,10 +6,10 @@
 ``driver.build_all`` hands the worker of such a base library the plan of its plain case
 (``mx.plan``): the kernel parameters, matrix instruction and size lattice of the staged
 verdict the pair is served on. Discovery may have reached that verdict in other processes or
-read it from the coverage cache; the build's own process then probes the pair again for the
-plan. The matrix here is discovery's answer, and a stand-in takes the place of that probe
-(``mx._probe``); everything between the two is the driver's and ``mx``'s own. CPU fakes
-only: no generator.
+read it from the coverage cache; the build's own process then holds no stages of the pair
+and probes it for the plan. The matrix here is discovery's answer, and a stand-in takes the
+place of that probe (``mx._probe``); everything between the two is the driver's and ``mx``'s
+own. CPU fakes only: no generator.
 """
 
 from types import SimpleNamespace
@@ -37,6 +37,10 @@ FULL_DISK = {
 UNWRITTEN = {"loader": FULL_DISK, "publication": FULL_DISK}
 # A probe whose scorer build does not answer: a verdict, which ``mx`` keeps (a gap).
 UNSCORED = {"scoring": {"status": "blocked", "reason": "origami-score cannot rank: no module"}}
+# Both: the scorer refuses the kernel at length, and then the scratch file cannot be written.
+# The case is an error at the loader stage; its reasons, joined, begin with the scorer's.
+REFUSED = "the scorer binding cannot score the kernel: " + "rank_latency returned nothing; " * 12
+UNSCORED_AND_UNWRITTEN = {**UNWRITTEN, "scoring": {"status": "blocked", "reason": REFUSED}}
 
 
 def kernel(layout):
@@ -141,12 +145,19 @@ def test_the_fixture_is_a_narrow_type_beside_one_that_is_not(job):
         pytest.param(
             UNSCORED, "is gap at the scoring stage", "origami-score cannot rank", id="other-verdict"
         ),
+        pytest.param(
+            UNSCORED_AND_UNWRITTEN,
+            "is error at the loader stage",
+            "No space left on device",
+            id="probe-failed-after-a-refusal",
+        ),
     ],
 )
 def test_a_served_narrow_pair_without_its_plan_is_not_built_by_other_rules(job, stopped, said, why):
     """Discovery found FP4 served in TN; the build's own probe of the pair does not give the
     plan: the tool failed, or its verdict is another one. No worker gets the pair without the
-    plan, and the build stops before synthesis with the pair and the reason."""
+    plan, and the build stops before synthesis with the pair, its case and the reason of the
+    stage that stopped it."""
     job.stopped[(FP4, "TN")] = stopped
     refusal = None
     try:
@@ -158,7 +169,8 @@ def test_a_served_narrow_pair_without_its_plan_is_not_built_by_other_rules(job, 
     ]
     assert not unplanned, f"synthesized without their MX plan: {unplanned}"
     assert refusal is not None, "the build went on without saying that a plan was missing"
-    assert f"{FP4} TN" in refusal and said in refusal and why in refusal, refusal
+    assert refusal.startswith(f"{FP4} TN ") and plan("TN")["case"] in refusal, refusal
+    assert said in refusal and why in refusal, refusal
     # The reason is that of the one probe the build made of the pair.
     assert job.probed.count((FP4, "TN")) == 1
     # Before synthesis: no library was started, and the directory holds none and no record.
@@ -185,10 +197,38 @@ def test_each_served_narrow_pair_is_built_from_the_plan_of_its_own_verdict(job, 
         (FP4, layout): plan(layout) for layout in SERVED
     }
     assert all(given[(FP32, layout)] is None for layout in LAYOUTS)
+    # What ``mx.plan`` gives for each pair, from the stages the process holds by now.
+    for layout in SERVED:
+        assert given[(FP4, layout)] == mx.plan(ARCH, mx.plain_case(FP4, layout))
+    assert len(job.probed) == len(SERVED)
     # A narrow type's library from its plan is the base library of its pair, not an MX one.
     built = sorted((row["type"], row["layout"], row["mx"]) for row in result["libraries"])
     assert built == sorted((label, layout, None) for label, layout in given)
     assert result["mx_libraries"] == []
+    assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+
+
+def test_the_plan_is_that_of_the_verdict_the_build_was_given(job, monkeypatch):
+    """A server runs several builds in one process, and ``mx`` keeps for a pair the stages of
+    whichever probe ended last. Another build's, kept right after this build asked for the
+    verdict, are a gap here: this build read its verdict once, and its plan is that verdict's."""
+    asked = mx.verdict
+
+    def verdict_then_the_other_build(arch, case):
+        found = asked(arch, case)
+        (key,) = [key for key in mx._LIBRARY if key[1:3] == (case.label, case.layout)]
+        mx._LIBRARY[key] = stages(case.layout, **UNSCORED)
+        return found
+
+    monkeypatch.setattr(mx, "verdict", verdict_then_the_other_build)
+    result = job.build()
+    given = {(label, layout): found for label, layout, found in job.dispatched}
+    assert {pair: found for pair, found in given.items() if pair[0] == FP4} == {
+        (FP4, layout): plan(layout) for layout in SERVED
+    }
+    assert sorted(job.probed) == sorted((FP4, layout) for layout in SERVED)  # once each
+    # What ``mx`` holds now is the other build's: asked again, it gives no plan.
+    assert all(mx.plan(ARCH, mx.plain_case(FP4, layout)) is None for layout in SERVED)
     assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
 
 
