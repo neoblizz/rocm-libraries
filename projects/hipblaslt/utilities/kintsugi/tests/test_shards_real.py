@@ -10,6 +10,7 @@ manifest it states by itself. This checks the transport of real records and file
 kernel computes.
 """
 
+import hashlib
 import json
 import os
 import subprocess
@@ -74,10 +75,13 @@ def test_real_libraries_are_built_by_two_hosts_and_published_into_one_job(tmp_pa
     hosts = {host["host"]: host for host in section["hosts"]}
     assert sorted(host["local"] for host in hosts.values()) == [False, True], (section, said)
     remote = next(host for host in hosts.values() if not host["local"])
-    assert remote["guard"] == {
-        "status": "guarded",
+    assert remote["state"] == "ended" and remote["published"] is True, (section, said)
+    assert remote["guard"] == {"status": "guarded", "violations": 0}
+    audit = job / "shards" / "hosts" / f"{remote['host']}.audit.json"
+    assert remote["audit"] == {
+        "sha256": hashlib.sha256(audit.read_bytes()).hexdigest(),
         "violations": 0,
-        "audit_file": str(job / "shards" / "hosts" / f"{remote['host']}.audit.json"),
+        "library_free": True,
     }
     assert [(row["type"], row["layout"]) for row in result["libraries"]] == [
         (LABEL, layout) for layout in LAYOUTS

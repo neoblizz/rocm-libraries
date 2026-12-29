@@ -946,10 +946,10 @@ def startable(job, resume=False):
 
 
 def _abandon(closed, plan, state):
-    """End the heartbeat of a coordinator that is gone and, if it never closed its job,
-    close it: the hosts that wait for it stop waiting."""
+    """End the heartbeat of a coordinator that is gone and, if it never closed the job it
+    had made its own, close it: the hosts that wait for it stop waiting."""
     state["stop"].set()
-    if not state["closed"]:
+    if state["mine"] and not state["closed"]:
         with contextlib.suppress(OSError, ShardError):
             _publish(closed, {"schema": SCHEMA, "plan": plan, "reason": "abandoned"})
 
@@ -1111,7 +1111,14 @@ class Coordinator:
         self._leases_at = 0.0
         # The heartbeat runs from here, through discovery, until the build closes or is gone:
         # then the hosts that wait are told. It holds no reference to this object.
-        self._state = {"closed": False, "superseded": False, "stop": threading.Event()}
+        # "mine": the job is this build's to close. A resumed one is, once its first batch
+        # was found to be the stored one: a resume that is refused changes nothing.
+        self._state = {
+            "closed": False,
+            "superseded": False,
+            "stop": threading.Event(),
+            "mine": not resume,
+        }
         document = {"schema": SCHEMA, "plan": self.digest, "token": self.token}
         threading.Thread(
             target=_heartbeat,
@@ -1271,6 +1278,7 @@ class Coordinator:
                     f"{self._batch + 1} is not these {len(mine)} libraries in this scope"
                 )
             self._batch += 1
+            self._state["mine"] = True
             for task in mine:
                 if self._resume:
                     self._replay(task)
@@ -1348,7 +1356,7 @@ class Coordinator:
             superseded = _Superseded(f"another coordinator took {self.files.job} over")
         self._state["closed"] = True
         self._state["stop"].set()
-        if superseded is None:
+        if superseded is None and self._state["mine"]:
             with contextlib.suppress(OSError, ShardError):
                 _publish(
                     self.files.closed,

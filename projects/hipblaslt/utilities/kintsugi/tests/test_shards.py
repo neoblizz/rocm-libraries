@@ -393,7 +393,8 @@ def test_an_outcome_must_be_of_the_claim_that_took_the_attempt(tmp_path, monkeyp
     first, second = shards.Host(job), shards.Host(job)
     for host in (first, second):
         assert host.refusal(host.plan(0)) is None  # as a host that is not the coordinator's
-        assert len(host._open()) >= 10
+    # What the cancelled build's own host had not taken is open, to both alike.
+    assert len(first._open()) >= 2 and first._open() == second._open()
     key = max(first._open())  # one the cancelled build's host never took
     assert first._claim(*key) is True
     claim = shards._document(job / "shards" / "claims" / f"{key[0]}.{key[1]}")
@@ -539,12 +540,13 @@ def test_a_killed_coordinator_is_resumed_beside_the_host_that_kept_working(
     # The libraries are those of an unbroken build. The killed process left no audit of its
     # session: if a library it built is in the job, the verdict says so.
     found, verdicts = _without_verdict(cases.comparable(result))
-    assert found == _without_verdict(plain)[0]
+    unbroken, (verdict, _, _) = _without_verdict(plain)
+    assert found == unbroken
     listed = {host["host"]: host for host in result["shards"]["hosts"]}
     unclean = [f"library-free: the host {gone} left no clean audit"]
     expected = unclean if gone in listed and listed[gone]["published"] else []
-    assert result["verdict"]["reasons"] == expected
-    assert all(verdict in (None, result["verdict"]) for verdict in verdicts)
+    assert result["verdict"]["reasons"] == verdict["reasons"] + expected
+    assert all(sealed in (None, result["verdict"]) for sealed in verdicts)
 
 
 def test_a_coordinator_that_another_took_the_job_from_stops_without_closing_it(
