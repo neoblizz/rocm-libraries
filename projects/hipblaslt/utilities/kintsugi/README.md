@@ -530,7 +530,10 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_optimize_gemm` | Runs mode `gpu` or `analytical` as a job |
 | `kintsugi_build_library` | Runs mode `library` as a job |
 | `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage, MX cases included; `variants` adds the forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient and more) |
+| `kintsugi_mx_support` | Lists the MX block-scaling and 4-/6-bit cases of an architecture with a verdict for every stage, for all data types or the named ones, or gives the full verdict of one case |
 | `kintsugi_freeze_check` | Recomputes every hash of a zero-shot job's freeze |
+| `kintsugi_job_identity` | Gives the digest that two builds of one request share and, for two jobs of the session, says whether they are the same build and where they differ |
+| `kintsugi_strace_review` | Reviews an `strace` log of the server against a frozen job of the session and writes the external audit that the promotion check needs |
 | `kintsugi_challenge_sizes` | Draws the sealed challenge set of a frozen job from its freeze hash |
 | `kintsugi_evaluation_methodology` | Shows the evaluation methodology a plan would use (the shipped default with the server's and the given changes) and where each entry comes from; plans nothing |
 | `kintsugi_evaluation_plan` | Publishes the GPU evaluation plan of a frozen job, once, from the default methodology, overrides of it or a replacement, and returns its `plan_sha256` |
@@ -589,7 +592,11 @@ follows) and freezes what it published. The tools after the build (`kintsugi_fre
 `kintsugi_challenge_sizes`, `kintsugi_evaluation_plan`, `kintsugi_record_evaluation` and
 `kintsugi_promotion_check`) verify the freeze, then plan, record and check a GPU evaluation that
 runs outside the server. Each refuses when its precondition fails, and none tests a kernel's
-output: a configuration TensileLite accepts is taken as valid. Always-on settings (`always_on` of
+output: a configuration TensileLite accepts is taken as valid. Three more tools answer what
+the command lines of `advisor/zeroshot/attest.py`, `identity.py` and `mx.py` answer, with the
+same functions: `kintsugi_strace_review` (the external audit of a job of the session, which
+the promotion check's `attestation` gate needs), `kintsugi_job_identity` (whether two jobs are
+the same build) and `kintsugi_mx_support` (the MX cases stage by stage). Always-on settings (`always_on` of
 `kintsugi_build_library`, or the server's `--always-on JSON`) pin solution parameters on every
 candidate or attach shipped epilogue patterns after selection.
 The builds of one server share a CPU budget (`--cpu-budget`). Every library record and the job
