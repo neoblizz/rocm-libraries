@@ -822,7 +822,7 @@ def test_only_generated_paths_and_diagnostics_are_rewritten(built, tmp_path):
             f"HelperError: helper 2 (pid 4321) failed: {root}/b/.staging-k3_9zq0a/x.yaml "
             f"is not /elsewhere/b/.staging-k3_9zq0a/x.yaml nor .staging-longer_name/x.yaml, "
             f"not {root}-2/x.yaml nor /mnt{root}/x.yaml nor {root}.old nor {root}+data/x.yaml "
-            f"nor {root}/../x.yaml"
+            f"nor {root}/../x.yaml nor {root}/b/../../x.yaml nor {root}//x.yaml in {root}/b/"
         )
         log = [f"   12.5s b NT: wrote {root}/b/x.yaml"]
         _rewrite(root / SECOND, lambda record: record.update(notes=notes, error=error, log=log))
@@ -849,7 +849,7 @@ def test_only_generated_paths_and_diagnostics_are_rewritten(built, tmp_path):
         "HelperError: a helper failed: <job>/b/.staging-*/x.yaml "
         "is not /elsewhere/b/.staging-k3_9zq0a/x.yaml nor .staging-longer_name/x.yaml, "
         f"not {one}-2/x.yaml nor /mnt{one}/x.yaml nor {one}.old nor {one}+data/x.yaml "
-        f"nor {one}/../x.yaml"
+        f"nor {one}/../x.yaml nor {one}/b/../../x.yaml nor {one}//x.yaml in <job>/b/"
     )
     assert seen["log"] == ["b NT: wrote <job>/b/x.yaml"]
     result = identity.compare(one, other)  # what is not rewritten differs between two places
@@ -1047,7 +1047,7 @@ def test_a_job_with_a_pipe_or_a_link_in_place_of_a_file_is_refused_at_once(built
         thread.join(120)
         return status
 
-    for name in (freeze.LIST, "audit/b_NN.json", FIRST, JOB):
+    for name in (freeze.LIST, "audit/b_NN.json", FIRST, LOGIC, JOB):
         copy = replaced(name, os.mkfifo)
         assert refused(copy) == [2], f"{name}: a pipe was opened"
         assert "is not a regular file" in capsys.readouterr().err or name == JOB

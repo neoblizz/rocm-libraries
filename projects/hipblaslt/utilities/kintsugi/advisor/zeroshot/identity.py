@@ -21,7 +21,8 @@ viewed only if its freeze verifies, from the bytes that check hashed, and only i
 records, published files and audits account for each other: one record and one sealed clean
 audit per row, one per helper a record lists, no other audit, and the same SolutionUIDs in a
 library's record, logic file and freeze entry. The audits' contents, ``evaluation/``,
-``withdrawn-audit/`` and ``shards/`` are not part of a view. Nothing is written.
+``withdrawn-audit/`` and ``shards/`` are not part of a view. A job is read against the build
+directory its record states, wherever it is read from. Nothing is written.
 
 Usage: ``python -m kintsugi.advisor.zeroshot.identity JOB_A [JOB_B] [--json]``. With two jobs:
 exit 0 if they are identical, 1 if they differ; with one, its digest. Exit 2 for a job that
@@ -210,10 +211,11 @@ _PROGRESS = re.compile(
 # tempfile's name of the directory, inside a library's directory, that a library is checked in
 _STAGING = re.compile(re.escape(HERE) + r"(/[^/\s]+/\.staging-)[a-z0-9_]{8}(?![\w-])")
 _HELPER = re.compile(r"\bhelper \d+ \(pid \d+\)")
-# Around the job's path in a sentence: a boundary before it; after it the end, a boundary or a
-# path inside the job that does not step out of it again.
+# Around the job's path in a sentence: a boundary before it; after it the rest of the path,
+# up to the next boundary.
 _BEFORE = r"""(?<![^\s'"(=:\[{,])"""
-_AFTER = r"""(?![^/\s'"),;:\]}])(?!/\.{1,2}(?![^/\s'"),;:\]}]))"""
+_REST = r"""((?:/[^\s'"),;:\]}]*)?)(?![^\s'"),;:\]}])"""
+_OPEN = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
 _PLAIN = re.compile(r"[A-Za-z_][\w-]*\Z")
 _HELPER_ROWS = ("helpers", "helpers_expected")  # with them: "helpers_failed", which names one
 
@@ -291,7 +293,7 @@ class _Job:
         # The root the job recorded is the one its sealed paths are read against, wherever the
         # job is read from: a copy or a link is found through it, and no other path is touched.
         self.recorded = recorded
-        self._roots = re.compile(f"{_BEFORE}{re.escape(recorded)}{_AFTER}")
+        self._roots = re.compile(f"{_BEFORE}{re.escape(recorded)}{_REST}")
         self.job, self.documents, self.hashes = job, documents, hashes
         session = (job.get("library_free") or {}).get("session")
         session = session if isinstance(session, dict) else {}
@@ -343,6 +345,14 @@ class _Job:
             raise ValueError(f"{self.name}: a path holds the placeholder {HERE!r}")
         return self._inside(path) or path
 
+    def _local(self, found):
+        """A path of the job in a sentence, from the job; as it is written if it is spelled
+        with ``.``, ``..`` or an empty component, which may lead out of the job."""
+        rest = found.group(1)
+        parts = rest.split("/")[1:]
+        plain = not {"", ".", ".."} & set(parts[:-1] if parts[-1:] == [""] else parts)
+        return HERE + rest if plain else found.group(0)
+
     def embedded(self, text):
         """A diagnostic with the job's path replaced wherever it stands between path
         boundaries, the random name of a staging directory in it and a helper's identity."""
@@ -350,7 +360,7 @@ class _Job:
             return text
         if HERE in text:
             raise ValueError(f"{self.name}: a text holds the placeholder {HERE!r}")
-        text = self._roots.sub(HERE, text) if "/" in text else text
+        text = self._roots.sub(self._local, text) if "/" in text else text
         return _HELPER.sub("a helper", _STAGING.sub(HERE + r"\1*", text))
 
     def timeless(self, line):
@@ -650,35 +660,67 @@ def _is_logic(name):
     return Path(name).suffix in freeze.LOGIC
 
 
+def _plain(name):
+    """Whether ``name`` is the one way to write a relative path to a place inside a job."""
+    parts = PurePosixPath(name).parts if isinstance(name, str) else ()
+    return bool(parts) and "/".join(parts) == name and not {".", "..", "/"} & set(parts)
+
+
 def _within(root, name):
     """The file ``name`` of the job in ``root``; ValueError unless the name is the one way to
     write a relative path to a file inside it that is no link."""
-    parts = PurePosixPath(name).parts if isinstance(name, str) else ()
-    plain = parts and "/".join(parts) == name and not {".", "..", "/"} & set(parts)
-    if not plain or (root / name).resolve() != root / name or not (root / name).is_file():
+    if not _plain(name) or (root / name).resolve() != root / name or not (root / name).is_file():
         raise ValueError(f"{name!r} is not a file of the job")
     return root / name
 
 
+def _read(path):
+    """The bytes of a regular file, opened without following a link and without waiting for
+    the writer of a pipe; ValueError for anything else."""
+    fd = os.open(path, os.O_RDONLY | _OPEN)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError(f"{path} is not a regular file")
+        chunks = []
+        while True:
+            chunks.append(os.read(fd, 1 << 20))
+            if not chunks[-1]:
+                return b"".join(chunks)
+    finally:
+        os.close(fd)
+
+
 def _regular(root):
-    """ValueError unless every file the freeze check and this module open in the job is a
-    regular file of its own: a pipe would be read for ever, a link leads elsewhere. The names
-    are checked before the reads, not the open files: a file exchanged in between is not seen.
-    """
+    """ValueError unless every file the freeze check opens in the job is a regular file of the
+    job that no link leads to: a pipe would be read for ever, a link leads elsewhere. These are
+    the freeze's own three files, the job record, the records, audits and form rows it finds,
+    and the logic files its list names. The names are checked before the freeze check reads,
+    not its open files: a file exchanged in between is not seen. (This module opens what it
+    reads itself without following a link or waiting, and checks what it opened.)"""
+
+    def check(names):
+        for name in names:
+            try:
+                mode = os.lstat(root / name).st_mode
+            except FileNotFoundError:
+                continue  # the freeze check says what is missing
+            if not stat.S_ISREG(mode) or (root / name).resolve() != root / name:
+                raise ValueError(f"{root}: {name} is not a regular file of the job")
+
     names = [freeze.MARK, FROZEN, freeze.LIST, JOB, SCOPE]
     for pattern in ("*/record_*.json", "audit/*.json", FORMS):
         names += sorted(path.relative_to(root).as_posix() for path in root.glob(pattern))
-    for name in names:
-        try:
-            mode = os.lstat(root / name).st_mode
-        except FileNotFoundError:
-            continue  # the freeze check says what is missing
-        if not stat.S_ISREG(mode):
-            raise ValueError(f"{root}: {name} is not a regular file")
+    check(names)
     try:
-        sealed = json.loads((root / FROZEN).read_bytes())
+        lines = _read(root / freeze.LIST).decode().splitlines()
+        sealed = json.loads(_read(root / FROZEN))
     except (OSError, ValueError):
-        return  # the freeze check says why
+        return  # the freeze check says what is missing or unreadable
+    listed = [line.split("  ", 1)[1] for line in lines if "  " in line]
+    for name in listed:
+        if not _plain(name):
+            raise ValueError(f"{root}: {freeze.LIST} names {name!r}, which is no file of the job")
+    check(listed)
     if not isinstance(sealed, dict) or (sealed.get("job_record") or {}).get("file") != JOB:
         raise ValueError(f"{root}: the freeze does not seal {JOB} as its job record")
 
@@ -688,7 +730,8 @@ def view(job_dir):
     a JSON document as its values and a logic file as its lines.
 
     ValueError, with the reason, for a job this module cannot vouch for: a directory without
-    a job record; a freeze that does not verify; a file that cannot be parsed; a job record
+    a job record; a file of the job that is a pipe, a link or anything else than a regular
+    file; a freeze that does not verify; a file that cannot be parsed; a job record
     without its build directory or the verdict the freeze sealed; a ``scope.json`` or form
     rows that are not the sealed ones; rows, records and published files that are not one to
     one; an audit that is not sealed, clean and of the worker or helper a record lists, or
@@ -712,7 +755,7 @@ def _view(given):
         why = check.get("detail") or check["status"]
         raise ValueError(f"{given}: the freeze does not verify: {why}")
     root = Path(check["dir"])
-    sealed = (root / FROZEN).read_bytes()
+    sealed = _read(root / FROZEN)
     if hashlib.sha256(sealed).hexdigest() != check["digest"]:
         raise ValueError(f"{given}: {FROZEN} is not the record that was verified")
     documents = {name: _json(name, data) for name, data in files.items()}
@@ -725,7 +768,7 @@ def _view(given):
     if (verdict or {}).get("status") not in VERDICTS or frozen.get("verdict") != verdict:
         raise ValueError(f"{given}: the job record does not hold the verdict the freeze sealed")
     # The one file of a view that the freeze does not seal: it must be the sealed scope.
-    scope = _json(SCOPE, _within(root, SCOPE).read_bytes())
+    scope = _json(SCOPE, _read(_within(root, SCOPE)))
     if not _equal(scope, job.get("scope")) or not _equal(scope, frozen.get("scope")):
         raise ValueError(f"{given}: {SCOPE} is not the scope the job and its freeze hold")
     forms = (job.get("coverage") or {}).get("variants") or {}
@@ -789,7 +832,7 @@ def _view(given):
                 or not len(listed) == record.get("kernel_count") == row.get("kernels") > 0
             ):
                 raise ValueError(f"{name}: the freeze entry, the row and the record disagree")
-            data = _within(root, item["file"]).read_bytes()
+            data = _read(_within(root, item["file"]))
             if hashlib.sha256(data).hexdigest() != item["sha256"]:
                 raise ValueError(f"{item['file']}: not the file that was verified")
             in_file = _solution_uids(item["file"], data)
