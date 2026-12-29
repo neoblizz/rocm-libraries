@@ -69,11 +69,13 @@ def _first(steer, mark):
     return True
 
 
-def _hold(steer, name, mine):
-    """Wait until the test releases this library, its pool stops it, or its host is gone."""
-    release, parent, deadline = steer.get("release"), os.getppid(), time.monotonic() + HOLD_S
-    _note(steer, f"held-{name}", mine)
-    while not (release and os.path.exists(release)):
+def _hold(steer, mark, mine):
+    """Wait until the test releases this library (the file ``release``, or that name with
+    ``-label-layout`` for this library alone), its pool stops it, or its host is gone."""
+    parent, deadline = os.getppid(), time.monotonic() + HOLD_S
+    files = [steer["release"], f"{steer['release']}-{mine['library'].replace(' ', '-')}"]
+    _note(steer, f"held-{mark}", mine)
+    while not any(os.path.exists(file) for file in files):
         if driver._stopped() or os.getppid() != parent or time.monotonic() > deadline:
             return
         time.sleep(0.02)
@@ -106,7 +108,7 @@ def _cheated(record, how, label, layout, options):
         (tree / other / f"record_{layout}.json").write_text(json.dumps({"fake": MARK}))
         written[f"{other}/record_{layout}.json"] = _sha(json.dumps({"fake": MARK}))
     elif how == "a sibling's record":  # a name the record of another library has too
-        other = "TT" if layout != "TT" else "NN"
+        other = "NN" if layout != "NN" else "TT"
         (tree / slug / f"record_{other}.json").write_text(json.dumps({"fake": MARK}))
         written[f"{slug}/record_{other}.json"] = _sha(json.dumps({"fake": MARK}))
     elif how in ("other bytes", "no sha256"):
@@ -130,8 +132,9 @@ def _cheated(record, how, label, layout, options):
 def worker(arch, label, layout, out_dir, deny, options):
     """``harness.worker`` in a library process, steered by the ``STEER`` of its host.
 
-    ``notes``: a directory that gets a note per library process started (``starts``) and per
-    library held (``held``), and the marks of what happens once. ``die_first``: libraries
+    ``notes``: a directory that gets a note per library process started (``starts``), per
+    library held (``held``) and per record returned (``ended``), and the marks of what
+    happens once. ``die_first``: libraries
     whose first process (over all hosts) dies as the stub's ``die`` failure does, before it
     publishes. ``hold``: libraries that wait, before synthesis or after writing every file,
     until the file ``release`` exists. ``cheat_first``: ``{library: how}``, a record that
@@ -143,7 +146,7 @@ def worker(arch, label, layout, out_dir, deny, options):
         "library": name,
         "attempt": Path(stage).parent.name if stage else None,  # "<task>.<attempt>"
         "pid": os.getpid(),
-        "parent": os.getppid(),
+        "group": os.getpgid(0),
         "session": os.getsid(0),
     }
     mark = f"{label}-{layout}.{os.getpid()}"
@@ -161,6 +164,7 @@ def worker(arch, label, layout, out_dir, deny, options):
         record = _cheated(record, cheat, label, layout, options)
     if how == "after":
         _hold(steer, mark, mine)
+    _note(steer, f"ended-{mark}", mine)
     return record
 
 
@@ -174,13 +178,24 @@ def _notes(directory, kind):
 
 def starts(directory):
     """A note per library process that started: its library, its attempt (``"<task>.<attempt>"``
-    of a sharded build, else None), its pid and the session of the host that started it."""
+    of a sharded build, else None), its pid, its process group and its session, which is its
+    host's (a host started here leads one)."""
     return _notes(directory, "start")
 
 
 def held(directory, session=None):
     """The notes of the libraries held so far, of the host ``session`` if given."""
     return [note for note in _notes(directory, "held") if session in (None, note["session"])]
+
+
+def ended(directory):
+    """The notes of the library processes that returned their record."""
+    return _notes(directory, "ended")
+
+
+def garbled(directory):
+    """The attempts (``"<task>.<attempt>"``) whose claim or outcome a host garbled."""
+    return [note["attempt"] for note in _notes(directory, "garble")]
 
 
 def ran(directory):
@@ -275,21 +290,21 @@ def coordinate(job, result, cpus=2, steer=None, log=None, environment=None, **se
 
 
 def _stat(pid):
-    """``(state, session)`` of a process, None if it is gone."""
+    """``(state, process group, session)`` of a process, None if it is gone."""
     try:
         fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
     except (OSError, IndexError):
         return None
-    return fields[0], int(fields[3])
+    return fields[0], int(fields[2]), int(fields[3])
 
 
-def members(session):
-    """The live processes of the session ``session``."""
+def members(session=None, group=None):
+    """The live processes of the session ``session``, or of the process group ``group``."""
     found = []
     for name in os.listdir("/proc"):
         if name.isdigit():
             status = _stat(int(name))
-            if status and status[1] == session and status[0] != "Z":
+            if status and status[0] != "Z" and (status[2] == session or status[1] == group):
                 found.append(int(name))
     return sorted(found)
 
@@ -307,7 +322,7 @@ def kill(process):
     def swept():
         found = members(process.pid)
         for pid in found:
-            with contextlib.suppress(ProcessLookupError):
+            with contextlib.suppress(ProcessLookupError, PermissionError):
                 os.kill(pid, signal.SIGKILL)
         return not found and process.poll() is not None
 
