@@ -473,7 +473,7 @@ def test_prepare_publishes_nothing_of_a_run_in_which_the_guard_refused_a_read(
     store = mx._store
 
     def storing(arch, label, rows, refusals):
-        if not coverage.CACHE_READ_ONLY:  # the prepare step's own call, not a probe's
+        if coverage.cache_writable():  # the prepare step's own call, not a probe's
             try:
                 open(library).close()
             except PermissionError:

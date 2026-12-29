@@ -1844,8 +1844,8 @@ def _load(arch, label):
 
 
 def _store(arch, label, rows, refused):
-    if coverage.CACHE_READ_ONLY:
-        return  # this process reads the cache and writes nothing to it
+    if not coverage.cache_writable():
+        return  # the cache is only read, or its prepare step is still probing
     path, key = _cache_file(arch, label)
     if path is None or any(row["status"] == "error" for row in rows):
         return  # a tool failure is no fact about the architecture
@@ -1919,8 +1919,8 @@ def matrix(arch, only=None, progress=None, workers=None):
         active = guard.active()
         rules = {"denied": list(active.denied), "allowed": list(active.allowed)} if active else None
         context = multiprocessing.get_context("spawn")
-        # A probe process stores its label's rows and reads none: no cache where it is only read.
-        cache_dir = None if coverage.CACHE_READ_ONLY else coverage._cache_dir()
+        # A probe process stores its label's rows and reads none: no cache where none may.
+        cache_dir = coverage._cache_dir() if coverage.cache_writable() else None
         with ProcessPoolExecutor(
             max_workers=min(workers, len(missing)), mp_context=context
         ) as pool:

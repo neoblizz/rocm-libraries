@@ -1027,6 +1027,7 @@ CACHE_DIR = None
 _CACHE_DIR_SET = False
 # True: the entries of the cache are read and none is created or replaced (``set_cache_dir``).
 CACHE_READ_ONLY = False
+_HELD = threading.local()  # ``probing``: this thread prepares the cache and stores nothing yet
 _VERDICT_KEYS = {"status", "reason", "origami_scoreable"}
 _VARIANT_KEYS = {"type", "variant", "class", "layouts", "reasons", "status"}
 _VARIANT_OPTIONAL = {"label", "via", "pins", "count"}
@@ -1049,6 +1050,12 @@ def _cache_dir():
         return CACHE_DIR
     env = os.environ.get(CACHE_ENV)
     return Path(env) if env else None
+
+
+def cache_writable():
+    """Whether this thread may create or replace an entry of the cache now: not where the
+    cache is only read, and not while the thread probes for ``prepare``."""
+    return not (CACHE_READ_ONLY or getattr(_HELD, "probing", False))
 
 
 def _canonical(value):
@@ -1285,7 +1292,7 @@ def _cache_store(path, kind, key, rows):
     and always in a cache that is only read."""
     from ...schema import atomic_write
 
-    if CACHE_READ_ONLY:
+    if not cache_writable():
         return
     try:
         encoded = _encode(rows)
@@ -1354,7 +1361,7 @@ def _shared(kind, memo, arch, compute, progress, extra=None):
 
     def produce():
         def clean():
-            if CACHE_READ_ONLY and progress and _cache_dir() is not None:
+            if not cache_writable() and progress and _cache_dir() is not None:
                 progress(f"no {kind} of {arch} in the coverage cache: probing")
             return discovery.unrefused(compute, f"{kind} of {arch}")
 
@@ -1420,7 +1427,7 @@ def _read_back(probed, read):
         return False
 
 
-_PREPARING = threading.Lock()  # one ``prepare`` at a time: it switches the cache to read-only
+_PREPARING = threading.Lock()  # one ``prepare`` at a time in a process
 _SPENT = set()  # architectures this process prepared, or tried to: once in a process
 
 
@@ -1454,7 +1461,6 @@ def prepare(arch, workers=1, progress=None):
     guard refused a read or the key changed during the call: nothing this call published
     is left then.
     """
-    global CACHE_READ_ONLY
     from . import guard as guard_module
     from .provenance import sha256_file
 
@@ -1497,14 +1503,14 @@ def prepare(arch, workers=1, progress=None):
             path = _cache_path(directory, name, arch, full)
             return path, full, _cache_load(path, name, full)
 
-        CACHE_READ_ONLY = True  # nothing is written while the target is probed
+        _HELD.probing = True  # nothing is written while the target is probed
         try:
             probed = {"matrix": matrix(arch, progress, workers)}
             probed["variants"] = variant_rows(arch, progress, workers)
             for label, found in mx_matrix(arch, progress, workers).items():
                 probed[f"mx {label}"] = found
         finally:
-            CACHE_READ_ONLY = False
+            _HELD.probing = False
             if refused():  # MX cases probed meanwhile may hold a refusal as a verdict
                 _MX.pop(arch, None)
                 mx._MATRIX.pop(arch, None)
