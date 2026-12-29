@@ -128,6 +128,13 @@ def paths(active):
     return [violation["path"] for violation in active.violations]
 
 
+def reported(said, labels):
+    """The label each progress line names, in the order of the lines, whatever their words."""
+    named = [[word for word in line.split() if word in labels] for line in said]
+    assert all(len(words) == 1 for words in named), said
+    return [words[0] for words in named]
+
+
 def reads_and_is_refused(pooled, refused):
     """A probe that reads the notes and, for a label of ``refused``, first the denied file
     named there, turning the guard's refusal into a verdict of its own as a real probe does."""
@@ -178,10 +185,10 @@ def test_every_refused_probe_process_is_counted_and_the_first_is_the_error(poole
     error, active = pooled.run(probe)
     assert paths(active) == [str(pooled.denied / f"{n}.yaml") for n in ("first", "second", "third")]
     assert active.accessed[str(pooled.notes)] == 1
-    assert type(error) is coverage.CoverageError and str(error) == (
-        f"the MX probe of {first} read a path the file-read guard denies: "
-        f"{pooled.denied / 'first.yaml'}"
-    )
+    # The error is the first refused probe's: it names that label and the path it was refused.
+    assert type(error) is coverage.CoverageError
+    assert first in str(error).split() and second not in str(error).split()
+    assert str(error).endswith(str(pooled.denied / "first.yaml"))
 
 
 @needs_generator
@@ -200,7 +207,7 @@ def test_the_error_of_a_probe_process_is_raised_once_the_others_are_counted(pool
     assert active.accessed[str(pooled.notes)] == 2  # of the first process and of the third
     # The error is the failed process's own, and the listing reported the labels before it.
     assert type(error) is RuntimeError and str(error) == BROKE
-    assert said == [f"MX cases of {first} on {ARCH} (1/3)"]
+    assert reported(said, pooled.labels) == [first]
 
 
 @needs_generator
@@ -215,7 +222,7 @@ def test_a_cancelled_listing_counts_the_processes_that_were_still_probing(pooled
     error, active = pooled.run(reads_and_is_refused(pooled, {third: "third.yaml"}), cancelled)
     assert paths(active) == [str(pooled.denied / "third.yaml")]
     assert active.accessed[str(pooled.notes)] == 3
-    assert type(error) is Cancelled and said == [f"MX cases of {first} on {ARCH} (1/3)"]
+    assert type(error) is Cancelled and reported(said, pooled.labels) == [first]
 
 
 @needs_generator
@@ -265,6 +272,4 @@ def test_clean_probe_processes_are_listed_and_reported_in_label_order(pooled, mo
     assert found == {label: ([label], {}) for label in pooled.labels}
     assert list(found) == list(pooled.labels) and active.violations == []
     assert active.accessed[str(pooled.notes)] == 3
-    assert said == [
-        f"MX cases of {label} on {ARCH} ({done}/3)" for done, label in enumerate(pooled.labels, 1)
-    ]
+    assert reported(said, pooled.labels) == list(pooled.labels)

@@ -100,7 +100,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
 
     def synthesize(*arguments, **given):
         made = harness.synthesize(*arguments, **given)
-        made["always_on"] = always_on.parse(given.get("always_on")).as_dict()
+        made["required_settings"] = always_on.parse(given.get("always_on")).as_dict()
         return made
 
     harness.synth.synthesize = synthesize
@@ -200,7 +200,9 @@ def _staged(fake, edit=None):
         record = fake(arch, label, layout, stage, deny, plain)
         written = record.pop("written")
         record = driver._renamed(record, str(Path(stage)), str(out_dir))
-        record.update(arch=arch, always_on=always_on.parse(options.get("always_on")).as_dict())
+        record.update(
+            arch=arch, required_settings=always_on.parse(options.get("always_on")).as_dict()
+        )
         form, plan = options.get("form"), options.get("mx")
         if form:
             names = (("name", "name"), ("class", "cls"), ("fields", "fields"), ("pins", "pins"))
@@ -556,7 +558,9 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     refused(f"{left_out} architecture", lambda o, r: r.pop("arch") and None, along=True)
     refused(f"{left_out} search settings", lambda o, r: r.pop("search") and None, along=True)
     refused(
-        f"{left_out} pins and attachments", lambda o, r: r.pop("always_on") and None, along=True
+        f"{left_out} pins and attachments",
+        lambda o, r: r.pop("required_settings") and None,
+        along=True,
     )
     other = "than the plan gave its worker"
     refused(f"states another architecture {other}", lambda o, r: r.update(arch="x"), along=True)
@@ -567,7 +571,7 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     )
     refused(
         f"states other pins or attachments {other}",
-        lambda o, r: r["always_on"].update(in_process={"StreamK": 3}),
+        lambda o, r: r["required_settings"].update(kernel_parameters={"StreamK": 3}),
         along=True,
     )
     refused(
@@ -1669,7 +1673,8 @@ def test_the_driver_cli_builds_shares_and_merges_them(tmp_path, monkeypatch, cap
     (tmp_path / "jobs" / "earlier" / "audit").mkdir(parents=True)
     monkeypatch.chdir(tmp_path / "jobs" / "earlier")
     assert driver.main([*common, "--merge-shares", "2"]) == 0
-    assert "\nCHECKS PASSED: 8 libraries" in capsys.readouterr().out
+    ended = f"\nCHECKS PASSED: 8 of 8 libraries built for {harness.ARCH} in "
+    assert ended in capsys.readouterr().out
     assert (
         freeze.verify(out)["status"] == "verified" and (out / "library-free-audit.json").is_file()
     )

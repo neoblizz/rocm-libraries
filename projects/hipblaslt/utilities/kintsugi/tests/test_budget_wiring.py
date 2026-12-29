@@ -1,8 +1,10 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Spare CPU slots of the one budget become helper processes of the running libraries: what
-the budget lends, what a call leaves behind, and the same job whatever was lent.
+"""The one budget lends the running libraries helper processes: what it lends, what a call
+leaves behind, and the same job whatever was lent. These tests run with one worker process
+for each CPU slot (``machine``), where the budget lends a helper process for each spare slot;
+``test_spare_slots`` has the helpers that share the spare slots.
 
 The budget's accounting is tested on threads, the helper pool on real helper processes with
 the stub generator and scorer, and jobs on real library workers with their helpers
@@ -18,6 +20,7 @@ import os
 import signal
 import sys
 import threading
+import time
 import weakref
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from concurrent.futures import wait as wait_for
@@ -46,7 +49,9 @@ GUARDED = {"status": "guarded", "violations": 0}
 @pytest.fixture
 def machine(monkeypatch):
     """A machine with 8 usable CPUs, plenty of memory and descriptors and no operator or Slurm
-    setting."""
+    setting, whose budget runs one worker process for each CPU slot: a helper process for each
+    spare slot."""
+    monkeypatch.setattr(budget_module, "PROCESSES_PER_CPU", 1)
     monkeypatch.setattr(budget_module, "_available", lambda: 8)
     monkeypatch.setattr(budget_module, "_memory_mb", lambda environ: 1 << 20)
     monkeypatch.setattr(budget_module, "_files", lambda: None)
@@ -64,10 +69,16 @@ def what_a_worker_is_lent_stays_in_its_test(monkeypatch):
 # --- the budget lends its free slots ---------------------------------------------------------
 
 
+def counted(shared):
+    """The worker processes ``shared`` counts: the slots its calls hold themselves and the
+    helper processes it lent them."""
+    return shared._used + shared._helpers
+
+
 def owned(made):
     """A gate's executor factory, a thread for each call, that keeps what the budget hands
-    the executor of each call: the reader of the slots it is lent, None for a call that
-    takes none."""
+    the executor of each call: the reader of the helper processes it is lent, None for a
+    call that takes none."""
 
     def make(lent=None):
         made.append(lent)
@@ -83,16 +94,17 @@ def test_free_slots_are_lent_once_the_owner_says_so_to_the_calls_that_hold_the_f
         calls.wait_started(2)
         assert [lent() for lent in made] == [0, 0]  # more may still be submitted
         pool.lend()
-        assert [lent() for lent in made] == [2, 2] and shared._used == 6
-        # A call submitted now waits for one to end, takes the first slot that frees, and
-        # is lent the others: it holds fewer than the call that still runs.
+        assert [lent() for lent in made] == [2, 2] and counted(shared) == 6
+        # A call submitted now waits for one to end (memory has no room for its worker),
+        # takes the first slot that frees, and is lent the others: it holds fewer than the
+        # call that still runs.
         late = pool.submit(calls.run, "c", most=3)
         assert not late.running() and sorted(calls.started) == ["a", "b"]
         calls.release("a")
         assert futures[0].result(WAIT) == "a"
         assert calls.wait_started(3)[2] == "c"
         until(lambda: made[2]() == 2)
-        assert made[1]() == 2 and shared._used == 6
+        assert made[1]() == 2 and counted(shared) == 6
         calls.release("b", "c")
         assert [future.result(WAIT) for future in (*futures, late)] == list("abc")
     with shared.slots() as free:  # every slot came back, the lent ones with their calls
@@ -113,7 +125,7 @@ def test_a_waiting_request_stops_lending_and_takes_the_slots_that_free(machine):
         calls.release("wide")
         assert wide.result(WAIT) == "wide"
         until(lambda: made[1]() == 3)  # nothing waits any more: b is lent up to its most
-        assert shared._used == 4
+        assert counted(shared) == 4
         calls.release("b")
         assert [future.result(WAIT) for future in first] == list("ab")
     assert made[2] is None  # a call without a most has no reader: it is lent nothing
@@ -152,9 +164,9 @@ def test_lending_stops_while_the_owner_has_more_to_submit(machine):
         pool.lend(False)  # more is coming: what is free stays free for it
         second = pool.submit(calls.run, "b", most=2)
         calls.wait_started(2)
-        assert [lent() for lent in made] == [2, 0] and shared._used == 4
+        assert [lent() for lent in made] == [2, 0] and counted(shared) == 4
         pool.lend()
-        assert [lent() for lent in made] == [2, 2] and shared._used == 6
+        assert [lent() for lent in made] == [2, 2] and counted(shared) == 6
         calls.release("a", "b")
         assert [first.result(WAIT), second.result(WAIT)] == ["a", "b"]
 
@@ -175,11 +187,11 @@ def test_a_slots_request_waits_for_a_lent_call_to_end_and_takes_what_it_frees(ma
 
         thread = threading.Thread(target=probing)
         thread.start()
-        until(lambda: len(shared._claims) == 1)  # it waits: every slot is held
+        until(lambda: len(shared._claims) == 1)  # it waits: memory has no room for it
         calls.release("a")
         until(lambda: granted)
         # Both slots the call freed, taken together before any could be lent again.
-        assert granted == [2] and made[1]() == 1 and shared._used == 4
+        assert granted == [2] and made[1]() == 1 and counted(shared) == 4
         leave.set()
         thread.join(WAIT)
         until(lambda: made[1]() == 3)  # free again: lent to the call that still runs
@@ -333,9 +345,9 @@ def test_a_cell_that_cannot_be_made_or_written_costs_only_the_lending(machine, m
         fail["write"] = True
         calls.release("a", "b")
         assert [first.result(WAIT), second.result(WAIT)] == ["a", "b"]
-        # A slot is charged before its call is told: the one c could not be told of stays
-        # charged to it, and c is lent no more, so its worker never runs on a free slot.
-        assert made[2]() == 1 and shared._used == 3
+        # A process is counted before its call is told: the one c could not be told of
+        # stays counted for it, and c is lent no more.
+        assert made[2]() == 1 and counted(shared) == 3
         # Its slots come back although its cell cannot be cleared.
         calls.release("c")
         assert third.result(WAIT) == "c"
@@ -1589,11 +1601,23 @@ def test_the_entry_points_raise_the_descriptor_limit_to_what_the_cpus_need(monke
     budget_module.raise_file_limit()  # a limit that cannot be raised stays as it is
 
 
-# --- a helper pool that grows ----------------------------------------------------------------
+# --- a helper pool that starts its helpers for work ------------------------------------------
 
 
 def view(certificates):
     return [(c.legal, c.reasons, c.state, c.digest, c.genome) for c in certificates]
+
+
+def brought_up(pool, count):
+    """Have ``count`` helpers of ``pool`` run, and return their pids. Such a pool starts a
+    helper for work and gives it calls once it is up: maps of a function only helpers
+    compute, until that many have answered in one."""
+    pool.install("up", helper_cases.echo, 1)
+    deadline, pids = time.monotonic() + WAIT, set()
+    while len(pids) < count:
+        pids = {pid for _, pid in pool.map("up", range(4 * count))}
+        assert time.monotonic() < deadline, "timed out"
+    return pids
 
 
 def test_a_pool_that_grows_derives_what_a_library_without_helpers_derives():
@@ -1612,9 +1636,11 @@ def test_a_pool_that_grows_derives_what_a_library_without_helpers_derives():
         found = [view(shared.derive_many(batches[0]))]
         assert pool.report()["helpers"] == []  # lent nothing yet: derived in this process
         lent["now"] = 2
+        brought_up(pool, 2)
         found.append(view(shared.derive_many(batches[1])))
         assert len(pool.report()["helpers"]) == 2
         lent["now"] = 9  # more than the pool may ever run
+        brought_up(pool, 4)
         found.append(view(shared.derive_many(batches[2])))
         assert len(pool.report()["helpers"]) == 4
         lent["now"] = 0
@@ -1639,6 +1665,13 @@ def test_the_stub_harness_derives_the_same_record_on_a_pool_that_grows():
     try:
         shared = cases.Oracle("stub", {"x": 1})
         shared.use_helpers(pool)
+        derive = shared.derive_many
+
+        def derive_many(batch):  # a helper starts for work: those that may run by now do
+            brought_up(pool, pool.grow())
+            return derive(batch)
+
+        shared.derive_many = derive_many
         assert harness.derivation_record(shared, batches) == expected
     finally:
         report = pool.close()
@@ -1650,12 +1683,13 @@ def test_a_late_helper_is_given_the_latest_install_of_each_name():
     with helpers.HelperPool(3, allowed=lambda: lent["now"]) as pool:
         pool.install("echo", helper_cases.echo, 2)
         pool.install("other", helper_cases.echo, 10)
-        assert pool.report()["helpers"] == []  # a pool that grows starts none by itself
-        assert pool.grow() == 1
+        # Such a pool starts none by itself, nor when it is asked how many may run.
+        assert pool.grow() == 1 and pool.report()["helpers"] == []
         first = pool.map("echo", range(6))
         pool.install("echo", helper_cases.echo, 5)  # again: only this one counts from now
         lent["now"] = 3
         assert pool.grow() == 3
+        assert len(brought_up(pool, 3)) == 3  # the two more start for work
         echoed = pool.map("echo", range(30))
         other = pool.map("other", range(30))
         pids = {row["pid"] for row in pool.report()["helpers"]}
@@ -1713,6 +1747,8 @@ def test_the_audit_of_a_pool_that_grew_lists_the_helpers_that_started(tmp_path):
     assert not (tmp_path / "audit").exists()
     lent["now"] = 2
     assert pool.grow() == 2
+    while len(pool.report()["helpers"]) < 2:  # a helper starts for work the others do not take
+        assert pool.map("size", [str(note)] * 8) == [3] * 8
     assert pool.map("size", [str(note)] * 8, local=size) == [3] * 8
     report = pool.close()
     assert report["expected"] == 2 and report["clean"] and report["failed"] is None
@@ -1750,9 +1786,11 @@ def test_a_helper_that_does_not_start_fails_the_pool_which_is_not_clean(monkeypa
     pool = helpers.HelperPool(4, allowed=lambda: lent["now"])
     pool.install("echo", helper_cases.echo, 2)
     assert pool.grow() == 1
+    # A helper starts for work: the first for this map, the second for the next one's.
+    assert [value for value, _ in pool.map("echo", range(6))] == list(range(0, 12, 2))
     lent["now"] = 3
     with pytest.raises(helpers.HelperError, match="helper 2 did not start: no more "):
-        pool.grow()
+        pool.map("echo", range(8))
     with pytest.raises(helpers.HelperError, match="takes no more work"):
         pool.map("echo", [1, 2], local=lambda value: value)
     report = pool.close()
@@ -1893,6 +1931,7 @@ def test_scoring_is_the_same_on_a_pool_that_grows_between_requests(every_request
     def lend_more():
         started.append(len(pool.report()["helpers"]))
         lent["now"] += 2
+        brought_up(pool, min(4, lent["now"]))  # they start for work: here, between requests
 
     try:
         found, found_kept = scored(score_cases.StubSynthesis(pool), lend_more)
@@ -1964,16 +2003,33 @@ def fallback(pool):
 def test_the_fallback_selection_is_the_same_on_a_pool_that_grows_between_steps(every_request):
     chosen, trace, served = fallback(None)
     assert len(chosen) > 3
-    # A step of the selection asks once how many helpers may run: none for the first, then
-    # one, then three. The trial function is installed once, at the first step with a helper.
+    # How many helpers may run is asked before a step is shared and as it is: none at first,
+    # then one, then three. The trial function is installed once, at the first step that may
+    # have a helper, and a helper is sent it with its first trial.
     grows = iter([0, 1])
     pool = helpers.HelperPool(3, allowed=lambda: next(grows, 3))
+    grow = pool.grow
+
+    def grown():  # a helper starts for work: those a step may have are up before its trials
+        count = grow()
+        if count:
+            most, pool.count = pool.count, count  # and no more than those, yet
+            try:
+                brought_up(pool, count)
+            finally:
+                pool.count = most
+        return count
+
+    pool.grow = grown
     try:
         found = fallback(pool)
+        sent = [sorted(helper.given) for helper in pool._helpers]
     finally:
         report = pool.close()
     assert found[0] == chosen and found[1] == trace and np.array_equal(found[2], served)
     assert report["clean"] and report["expected"] == 3 and report["failed"] is None
+    # The two that started after the trial function was installed were sent it, with trials.
+    assert len(sent) == 3 and all("trial" in names for names in sent)
 
 
 # --- a library's worker ----------------------------------------------------------------------
@@ -1988,6 +2044,8 @@ def stub_synthesis(monkeypatch, seen):
         shared = helper_cases.stub_oracle()
         if "helpers" in options:
             shared.use_helpers(options["helpers"])
+            # Every helper the library may run starts and computes, as in a long library.
+            brought_up(options["helpers"], options["helpers"].grow())
         found = shared.derive_many([{"x": x} for x in range(1, 30)])
         progress("derived")
         return {"type": label, "layout": layout, "outcome": "built", "digests": view(found)}
@@ -2334,7 +2392,7 @@ def test_the_cli_and_the_mcp_build_lend_spare_slots_by_default(
 
     def build_all(arch, out_dir, **options):
         seen.append(options)
-        return {"arch": arch, "outcome": "built", "always_on": {}}
+        return {"arch": arch, "outcome": "built", "required_settings": {}}
 
     def stop(arch, out_dir, **options):
         seen.append(options)

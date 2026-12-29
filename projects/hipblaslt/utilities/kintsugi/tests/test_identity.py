@@ -2401,7 +2401,8 @@ def _everything(root, job):
     rows = [*job["libraries"], *job["mx_libraries"]]
     errors = [f"{row['mx'] or row['type'] + ' ' + row['layout']}: {row['error']}" for row in rows]
     job["detail"] = "; ".join(error for error, row in zip(errors, rows) if row["error"])[:2000]
-    job["always_on"]["unmet"] = [{"type": harness.REFUSE_ALL, "layout": "TT", "failed": failed}]
+    unmet = {"type": harness.REFUSE_ALL, "layout": "TT", "failed": failed}
+    job["required_settings"]["unmet"] = [unmet]
 
     def check(record):
         output = ["Keep   4 solutions", "Reject 0 solutions", ""]

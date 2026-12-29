@@ -431,7 +431,8 @@ TOOLS = {
     "kintsugi_challenge_sizes": schema("job_id", job_id=TEXT, draws={"type": "integer"}),
     "kintsugi_evaluation_plan": schema("job_id", "methodology", job_id=TEXT, methodology={}),
 }
-COMPLETE = {"document": {**JOB, "state": "succeeded"}, "verdict": "COMPLETE"}
+# The answer for a job whose checks passed: its document and the verdict line before it.
+PASSED = {"document": {**JOB, "state": "succeeded"}, "verdict": "CHECKS PASSED"}
 READY = {"ready": True, "mode": "library", "next_tool": "kintsugi_build_library", "questions": []}
 ANSWERS = {
     "kintsugi_capabilities": [
@@ -441,7 +442,7 @@ ANSWERS = {
     "kintsugi_build_library": [{"document": {**JOB, "state": "running"}}],
     "kintsugi_job": [
         {"document": {**JOB, "state": "running", "progress": [{"t": 1.0, "message": "[1/2]"}]}},
-        COMPLETE,
+        PASSED,
     ],
     "kintsugi_freeze_check": [{"document": {"verified": True}}],
     "kintsugi_challenge_sizes": [{"document": {**JOB, "cases": 16}}],
@@ -525,10 +526,11 @@ def test_client_builds_polls_and_calls_the_later_tools(tmp_path):
     ]
     assert run.saved("capabilities.json")["library_free"] is True
     assert run.saved("parsed-request.json")["ready"] is True
-    assert run.saved("build-result.json") == COMPLETE["document"]
+    assert run.saved("build-result.json") == PASSED["document"]
     assert run.saved("kintsugi_freeze_check.json") == {"verified": True}
     assert run.saved("kintsugi_challenge_sizes.json") == {**JOB, "cases": 16}
-    for line in ("progress: started", "job: library-1 running", "result: COMPLETE"):
+    # The job's first line stands alone; a poll's line starts with its time.
+    for line in ("progress: started", "\njob library-1: running\n", "result: CHECKS PASSED"):
         assert line in run.stdout
     transcript = run.transcript()
     assert {m["dir"] for m in transcript} == {"client->server", "server->client", "meta"}
@@ -551,8 +553,11 @@ def test_client_builds_polls_and_calls_the_later_tools(tmp_path):
     "last, line",
     [
         (
-            {"document": {**JOB, "state": "incomplete"}, "verdict": "INCOMPLETE: gate: fp16 NN"},
-            "result: INCOMPLETE: gate: fp16 NN",
+            {
+                "document": {**JOB, "state": "checks_failed"},
+                "verdict": "CHECKS FAILED: problem-type coverage: uncovered: f16->f16/f32 NN",
+            },
+            "result: CHECKS FAILED: problem-type coverage: uncovered: f16->f16/f32 NN",
         ),
         (
             {"document": {**JOB, "state": "failed"}, "verdict": "FAILED: no file", "failed": True},
@@ -560,7 +565,7 @@ def test_client_builds_polls_and_calls_the_later_tools(tmp_path):
         ),
         ({"document": {**JOB, "state": "succeeded"}}, "result: succeeded"),
         # An empty line before the answer is skipped, not read as a message.
-        ({**COMPLETE, "blank": True}, "result: COMPLETE"),
+        ({**PASSED, "blank": True}, "result: CHECKS PASSED"),
     ],
 )
 def test_client_reports_how_the_job_ended(tmp_path, last, line):
@@ -572,9 +577,42 @@ def test_client_reports_how_the_job_ended(tmp_path, last, line):
 
 
 def test_a_job_that_ends_within_the_build_call_is_not_polled(tmp_path):
-    run = Run(tmp_path, kintsugi_build_library=[COMPLETE])
+    run = Run(tmp_path, kintsugi_build_library=[PASSED])
     assert run.status == 0 and run.calls() == START
-    assert run.saved("build-result.json") == COMPLETE["document"]
+    assert run.saved("build-result.json") == PASSED["document"]
+
+
+def test_client_lines_say_what_each_step_found(tmp_path):
+    run = Run(tmp_path)
+    lines = run.stdout.splitlines()
+    assert run.status == 0, run.stderr
+    assert lines[0] == "server: stand-in 0"
+    assert "request: ready to build (mode library, next tool kintsugi_build_library)" in lines
+    start = lines.index("job library-1: running")
+    # Each poll: the time, the job with its state and the last progress line the server kept.
+    polls = lines[start + 1 : start + 3]
+    assert [line.split(" ", 1)[1] for line in polls] == [
+        "job library-1: running; [1/2]",
+        "job library-1: succeeded",
+    ]
+    assert all(re.fullmatch(r"\d\d:\d\d:\d\d", line.split(" ")[0]) for line in polls)
+    assert lines[start + 3] == "result: CHECKS PASSED" and lines[-1] == "server exit status: 0"
+
+
+def test_client_says_that_a_request_is_not_ready(tmp_path):
+    answer = {"document": {"ready": False, "mode": "library", "questions": ["Which type?"]}}
+    run = Run(tmp_path, kintsugi_parse_request=[answer])
+    lines = run.stdout.splitlines()
+    at = lines.index("request: not ready to build")
+    assert lines[at + 1 : at + 3] == ["kintsugi_parse_request: the server asks:", "  - Which type?"]
+
+
+def test_client_calls_a_request_ready_to_build_only_when_it_builds_it(tmp_path):
+    """A request the server is ready to serve with another tool is not this client's to build."""
+    other = {"ready": True, "mode": "analytical", "next_tool": "kintsugi_optimize_gemm"}
+    run = Run(tmp_path, kintsugi_parse_request=[{"document": other}])
+    assert run.status == 1 and "ready to build" not in run.stdout
+    assert "this client builds libraries only" in run.stdout
 
 
 TABLE = [
@@ -587,13 +625,29 @@ TABLE = [
 def test_client_prints_the_support_table_then_how_the_job_ended(tmp_path):
     """The table is the server's: the text lines of the job record, as the record has them."""
     result = {"support_matrix": {"text": TABLE, "rows": []}}
-    document = {**JOB, "state": "incomplete", "result": result}
-    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "INCOMPLETE: one failed"}])
+    document = {**JOB, "state": "checks_failed", "result": result}
+    answer = {"document": document, "verdict": "CHECKS FAILED: one failed"}
+    run = Run(tmp_path, kintsugi_job=[answer])
     lines = run.stdout.splitlines()
-    end = lines.index("result: INCOMPLETE: one failed")
+    end = lines.index("result: CHECKS FAILED: one failed")
     assert lines[end - len(TABLE) : end] == TABLE
-    assert "job: incomplete" in lines[end - len(TABLE) - 1]  # nothing between the poll and it
+    assert " job library-1: checks_failed" in lines[end - len(TABLE) - 1]  # the last poll
     assert run.status == 1 and run.saved("build-result.json") == document
+
+
+@pytest.mark.parametrize("stated", ["/work/library-1", None, "", 7])
+def test_client_says_where_the_server_wrote_the_logic_files(tmp_path, stated):
+    result = {"support_matrix": {"text": TABLE}, "out_dir": stated}
+    document = {**JOB, "state": "succeeded", "result": result}
+    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "CHECKS PASSED"}])
+    lines = run.stdout.splitlines()
+    end = lines.index("result: CHECKS PASSED")
+    where = "logic files: /work/library-1 (on the server's host)"
+    if stated == "/work/library-1":
+        assert lines[end - 1] == where and lines[end - 1 - len(TABLE) : end - 1] == TABLE
+    else:  # no directory stated: no line, and the table still ends right before the result
+        assert lines[end - len(TABLE) : end] == TABLE
+        assert not any(line.startswith("logic files:") for line in lines)
 
 
 @pytest.mark.parametrize(
@@ -610,10 +664,10 @@ def test_client_prints_the_support_table_then_how_the_job_ended(tmp_path):
 )
 def test_client_prints_no_table_for_a_record_without_its_text(tmp_path, result):
     document = {**JOB, "state": "succeeded", **({} if result is None else {"result": result})}
-    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "COMPLETE"}])
+    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "CHECKS PASSED"}])
     lines = run.stdout.splitlines()
     assert run.status == 0, run.stderr
-    assert "job: succeeded" in lines[lines.index("result: COMPLETE") - 1]
+    assert " job library-1: succeeded" in lines[lines.index("result: CHECKS PASSED") - 1]
 
 
 @pytest.mark.parametrize(
@@ -959,10 +1013,10 @@ def test_client_says_what_the_server_offers(tmp_path, capabilities, said):
     assert run.status == 0, run.stderr
     lines = run.stdout.splitlines()
     assert lines == [
-        'server: {"name": "stand-in", "version": "0"}',
+        "server: stand-in 0",
         *said,
-        "parsed: ready True mode library next tool kintsugi_build_library",
-        "server exit: 0",
+        "request: ready to build (mode library, next tool kintsugi_build_library)",
+        "server exit status: 0",
     ]
     assert not [line for line in lines[1:-2] if len(line) > 116]
     assert "False" not in run.stdout and "None" not in "".join(lines[1:-2])
@@ -1029,7 +1083,7 @@ def test_client_says_why_it_cannot_build_before_it_stops(tmp_path, capabilities,
     """A server without library mode: what it states, then the line the client stops with."""
     run = Run(tmp_path, kintsugi_capabilities=[{"document": capabilities}])
     assert run.status == 1 and run.calls() == START[:1]
-    assert run.stdout.splitlines()[1:] == [*said, "server exit: 0"]
+    assert run.stdout.splitlines()[1:] == [*said, "server exit status: 0"]
 
 
 @pytest.mark.parametrize("encoding", ["utf-8", "ascii"])
@@ -1046,13 +1100,13 @@ def test_client_can_always_print_what_the_server_says(tmp_path, monkeypatch, enc
     run = Run(tmp_path, "--parse-only", kintsugi_capabilities=[{"document": capabilities}])
     assert run.status == 0, run.stderr
     assert run.stdout.splitlines() == [
-        'server: {"name": "stand-in", "version": "0"}',
+        "server: stand-in 0",
         "capabilities: the server does not say whether it reads existing logic",
         "mode: library is available",
         "mode: gpu\\x1b[2J is not available: it needs a \\ud800 GPU",
         *(["note: caf\\xe9"] if note else []),
-        "parsed: ready True mode library next tool kintsugi_build_library",
-        "server exit: 0",
+        "request: ready to build (mode library, next tool kintsugi_build_library)",
+        "server exit status: 0",
     ]
     assert run.saved("capabilities.json") == capabilities  # the record keeps the text as sent
 
@@ -1072,7 +1126,7 @@ STUCK = {"code": -32603, "message": "stuck"}
                 ]
             },
             0,
-            "result: COMPLETE",
+            "result: CHECKS PASSED",
             'tools/call: {"code": -32602, "message": "bad property"}',
         ),
         (
@@ -1088,7 +1142,7 @@ STUCK = {"code": -32603, "message": "stuck"}
                 ]
             },
             0,
-            "result: COMPLETE",
+            "result: CHECKS PASSED",
             'tools/call: {"code": -32602, "message": "bad property"}',
         ),
         (
@@ -1105,7 +1159,7 @@ STUCK = {"code": -32603, "message": "stuck"}
         (
             {"kintsugi_job": [{"reply": {"id": 99, "result": {"content": []}}}]},
             0,
-            "job: library-1 running",
+            "\njob library-1: running\n",
             "tools/call: not an answer to request 6",
         ),
         ({"kintsugi_job": [{"reply": {"id": "same"}}]}, 0, "", "not an answer to request 6"),
@@ -1136,7 +1190,12 @@ STUCK = {"code": -32603, "message": "stuck"}
             "kintsugi_capabilities failed",
         ),
         # No server, or a line that is no message.
-        ({"kintsugi_job": [{"exit": 3}]}, 3, "job: library-1 running", "no reply to tools/call"),
+        (
+            {"kintsugi_job": [{"exit": 3}]},
+            3,
+            "\njob library-1: running\n",
+            "no reply to tools/call",
+        ),
         ({"kintsugi_job": [{"line": "a diagnostic"}]}, 0, "", "not a message: 'a diagnostic"),
         # An answer about another job, or an error flag on a job that did not fail.
         (
@@ -1156,7 +1215,7 @@ STUCK = {"code": -32603, "message": "stuck"}
         (
             {"kintsugi_freeze_check": [{"document": {"job_id": "library-2", "verified": True}}]},
             0,
-            "result: COMPLETE",
+            "result: CHECKS PASSED",
             "kintsugi_freeze_check answered for job library-2, not library-1",
         ),
         # A line that is JSON but no message.
@@ -1165,7 +1224,7 @@ STUCK = {"code": -32603, "message": "stuck"}
         (
             {"kintsugi_parse_request": [{"document": READY, "leaves": True}]},
             0,
-            "parsed: ready True",
+            "request: ready to build (mode library, next tool kintsugi_build_library)",
             "the server stopped before tools/call",
         ),
         # A server that outlives the end of its input is stopped, and how it ended is kept.
@@ -1396,7 +1455,7 @@ def test_client_drives_the_real_server_through_the_launcher(tmp_path):
     """A request that names no architecture gets the server's questions."""
     process = real(tmp_path, "--request", "Build an Origami library")
     assert process.returncode == 1, process.stderr
-    assert "server exit: 0" in process.stdout
+    assert "server exit status: 0" in process.stdout
     parsed = tmp_path / "out" / "parsed-request.json"
     if library_mode(tmp_path):
         assert "kintsugi_parse_request: the server asks:" in process.stdout
@@ -1480,7 +1539,7 @@ def test_the_client_stops_on_a_request_the_real_server_cannot_read(unreadable):
 def test_client_ends_when_the_real_server_refuses_a_request_it_cannot_read(unreadable):
     _, process = unreadable
     assert "request too large" in process.stderr
-    assert "server exit: 0" not in process.stdout  # the session ended on the error
+    assert "server exit status: 0" not in process.stdout  # the session ended on the error
 
 
 @pytest.mark.parametrize(
