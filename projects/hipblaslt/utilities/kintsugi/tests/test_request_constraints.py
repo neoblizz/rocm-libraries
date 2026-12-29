@@ -1296,6 +1296,8 @@ def test_a_job_whose_mx_scope_is_not_its_requests_is_malformed():
     assert coverage.job_mx_cases({"scope": {"mx_cases": restricted}}) == restricted
     with pytest.raises(coverage.JobError, match="must be"):
         coverage.job_mx_cases({"scope": {"mx_cases": {"required": ["a"]}}})
+    with pytest.raises(coverage.JobError, match="must be an object"):
+        coverage.job_mx_cases({"scope": {"mx_cases": restricted}, "effective_request": "{}"})
 
 
 @needs_generator
