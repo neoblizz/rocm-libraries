@@ -36,8 +36,8 @@ from . import shard_cases as cases
 
 # JSON, see ``worker`` and ``_inject``: {"notes": directory, "die_first": [library],
 # "hold": {library: "before" | "after"}, "release": file, "cheat_first": {library: how},
-# "host": {"stale": [directory], "garble": [file, how], "unreadable": true, "manifest": "real",
-# "reads": {part: value}}}
+# "host": {"stale": {directory: "always" | "flaky"}, "garble": [file, how], "unreadable": true,
+# "manifest": "real", "reads": {part: value}}}
 STEER = "SHARD_FAILURE_CASES"
 MODULE = "kintsugi.tests.shard_failure_cases"
 MANIFEST = shards.manifest  # the module's own: ``cases.install`` puts the stub's in its place
@@ -413,7 +413,8 @@ GARBLE = {
 def _inject(patch, host, steer):
     """Make this process the host ``STEER["host"]`` describes.
 
-    ``stale``: names of shard directories whose listing is empty here, as a stale one is.
+    ``stale``: ``{name: how}``, shard directories whose listing is empty here, as a stale
+    one is: ``always``, or ``flaky`` (every other time it is listed).
     ``garble``: ``[file, how]``, the first ``claim`` or ``outcome`` this process writes is not
     the document it should be, or fails (``GARBLE``). ``unreadable``: the first read of an
     outcome by this process fails once. ``manifest: "real"``: the manifest is the one
@@ -422,13 +423,16 @@ def _inject(patch, host, steer):
     CPU model or package file.
     """
     if host.get("stale"):
-        plain_listdir = os.listdir
+        plain_listdir, listed = os.listdir, {}
 
         def listdir(path="."):
             if isinstance(path, (str, os.PathLike)):
                 found = Path(path)
-                if found.name in host["stale"] and found.parent.name == shards.DIRECTORY:
-                    return []
+                how = host["stale"].get(found.name)
+                if how and found.parent.name == shards.DIRECTORY:
+                    listed[found.name] = listed.get(found.name, 0) + 1
+                    if how == "always" or listed[found.name] % 2:
+                        return []
             return plain_listdir(path)
 
         patch.setattr(os, "listdir", listdir)
@@ -516,20 +520,24 @@ def _build(patch, job, result, settings):
     _inject(patch, steering().get("host", {}), steering())
     if "cli" in settings:
         return _command(patch, job, result, settings["cli"])
-    flag = settings.get("cancel")
+    flag, deny = settings.get("cancel"), [Path(root) for root in settings.get("deny", [])]
+    Path(job).mkdir(parents=True, exist_ok=True)
     try:
-        found = driver.build_all(
-            harness.ARCH,
-            job,
-            workers=settings["workers"],
-            deny=[Path(root) for root in settings.get("deny", [])],
-            types=settings.get("types"),
-            options=settings.get("options"),
-            progress=lambda message: print(message, file=sys.stderr, flush=True),
-            cancelled=(lambda: os.path.exists(flag)) if flag else None,
-            attestation=lambda: {"status": "guarded", "violations": 0},
-            shards=settings.get("shards"),
-        )
+        # Under a session guard, as the driver's command and a server run a build; its
+        # audit goes beside the result, so that the job holds what a plain build writes.
+        with driver._guard(job, deny, Path(result).with_suffix(".audit.json")):
+            found = driver.build_all(
+                harness.ARCH,
+                job,
+                workers=settings["workers"],
+                deny=deny,
+                types=settings.get("types"),
+                options=settings.get("options"),
+                progress=lambda message: print(message, file=sys.stderr, flush=True),
+                cancelled=(lambda: os.path.exists(flag)) if flag else None,
+                attestation=lambda: {"status": "guarded", "violations": 0},
+                shards=settings.get("shards"),
+            )
         status = BUILT
     except Exception as error:  # noqa: BLE001 - the test reads what the build raised
         found = {"raised": [type(error).__name__, str(error)]}
