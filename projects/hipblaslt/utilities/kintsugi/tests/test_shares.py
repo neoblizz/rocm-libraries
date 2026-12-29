@@ -617,7 +617,9 @@ def test_a_share_writes_into_its_own_directory_and_nowhere_else(tmp_path, run):
     and its outcome is the file written last. By the word of its own guards (its
     session's and each library's) it opened nothing where the job would be, nothing of
     the other share and nothing of the earlier attempt; nor did its process make, remove
-    or rename anything there, or anything in its own directory once the outcome was."""
+    or rename anything there, or anything in its own directory once the outcome was.
+    A library's guard writes its audit in the names of the job: a path of the job that it
+    lists and did not refuse is the path of that name in the attempt's own tree."""
     work = tmp_path / "work"
     work.mkdir()
     (work / "kept.txt").write_text("as it was\n")
@@ -639,7 +641,18 @@ def test_a_share_writes_into_its_own_directory_and_nowhere_else(tmp_path, run):
     audits = sorted((attempt / cases.TREE).rglob("audit/*.json"))
     assert len(audits) == len(cases.built(attempt))
     others = [job, cases.shares(job) / "2-of-2", earlier]
-    assert sorted(path for path in _touched(run, share, audits) if _within(path, *others)) == []
+    assert sorted(path for path in _touched(run, share) if _within(path, *others)) == []
+    # Each library's audit: no read was refused, the job itself is denied, and what it
+    # lists under the job's name is read back into the tree the library wrote.
+    tree, listed = str(attempt / cases.TREE / job.name), []
+    for audit in audits:
+        document = json.loads(audit.read_text())
+        assert document["violations"] == [] and str(job) in document["denied_roots"], audit
+        listed += [
+            tree + path[len(str(job)) :] if _within(path, job) else path
+            for path in document["paths"]
+        ]
+    assert sorted(path for path in listed if _within(path, *others)) == []
     # The outcome gets its name by one step, a link or a renaming, and from then on the
     # process makes and renames nothing in the attempt.
     changes = [
@@ -1592,3 +1605,39 @@ def test_what_is_no_attempt_in_the_directory_of_a_share_is_neither_read_nor_name
     assert other.name not in json.dumps(cases.record(job)["shards"])
     assert cases.comparable(job) == expected
     assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_library_of_a_share_that_opens_a_file_of_the_job_is_refused_it_and_says_so(tmp_path, run):
+    """A library of a share opens a file where the job would be. Its guard refuses it: the
+    library's audit lists that very path among what it refused and is not library-free,
+    and its record says so too. The merge takes no such share for a clean one: it refuses
+    it, or the job has the verdict of a build on one host whose library opened a file it
+    may not, with a reason for what was read."""
+    alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
+    earlier = alone.parent / "earlier-job" / "library.yaml"
+    earlier.parent.mkdir(parents=True)
+    earlier.write_text("a: 1\n")
+    status = run.built(_build(alone), steer={"opens": {"a NN": str(earlier)}})
+    wanted = str(job / "a" / "library.yaml")
+    for share in (2, 1):
+        run.built(_share(job, share, 2), steer={"opens": {"a NN": wanted}})
+    (attempt,) = [
+        found
+        for found in (_attempt(job, 1, 2), _attempt(job, 2, 2))
+        if "a NN" in cases.built(found)
+    ]
+    document = json.loads(_one(attempt, "a_NN.json").read_text())
+    assert [found["path"] for found in document["violations"]] == [wanted]
+    assert document["library_free"] is False and not job.exists()
+    merge = run.start(_merge(job, 2))
+    merged = run.finish(merge)
+    if merged == REFUSED:
+        assert not job.exists()
+        return
+
+    def answer(found):
+        verdict = cases.record(found)["verdict"]
+        return verdict["status"], any(r.startswith("file-read audit") for r in verdict["reasons"])
+
+    assert answer(job) == answer(alone) == (cases.record(alone)["verdict"]["status"], True)
+    assert cases.record(job)["verdict"]["status"] != "checks_passed" and merged == status
