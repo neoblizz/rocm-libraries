@@ -140,6 +140,10 @@ def _evidence(root, check):
             fields = {"box", "index", "memory", "compute_units", "compute_units_source", *domain}
             if any(record["sizes"][field] != domain[field] for field in fields):
                 raise ValueError("the certificate and sampling domains differ")
+            # The floor from both sides: a domain without it would draw sizes no kernel serves.
+            floor = shape_module.FLOOR
+            if record["sizes"].get(floor) != domain.get(floor):
+                raise ValueError("the certificate and sampling domains differ in their floor")
             domains[label, layout] = domain
             holes[label, layout] = _residual_holes(record, domain)
             reserved.update(map(shape_module.key, holes[label, layout]))
