@@ -111,18 +111,31 @@ def _residual_holes(record, domain):
     return [hole for hole in found if shape_module.key(hole) not in trained]
 
 
+def floor_failures(record):
+    """Why a library's certificate found the floor of its size domain not to hold, by the
+    test and in the words of the job's row (``driver._summary``); empty when it holds. A
+    certificate that cannot be read verifies nothing, and that is the reason then."""
+    from .driver import _summary
+
+    try:
+        return list(_summary(record).get("floor_failures") or [])
+    except Exception as error:  # noqa: BLE001 - whatever is wrong with it, it verifies nothing
+        return [f"size domain: the certificate cannot be read ({type(error).__name__})"]
+
+
 def _evidence(root, check):
-    """``(domains, reserved, holes)`` from the records the verified freeze covers.
+    """``(domains, reserved, holes, doubted)`` from the records the verified freeze covers.
 
     ``reserved`` holds every size a search of the job gave its scorer, and every residual
-    hole. A split is never rebuilt from a seed.
+    hole. A split is never rebuilt from a seed. ``doubted``: the libraries whose certificate
+    found the floor of the domain not to hold, each with the reasons (``floor_failures``).
     """
     from .driver import slug
 
     document = json.loads((root / freeze_module.RECORD).read_text())
     job = json.loads((root / freeze_module.JOB).read_text())
     published = {(item["type"], item["layout"]): item for item in check["published"]}
-    domains, reserved, holes = {}, set(), {}
+    domains, reserved, holes, doubted = {}, set(), {}, {}
     for row in job.get("libraries") or []:
         label, layout = row["type"], row["layout"]
         item = published.get((label, layout))
@@ -149,6 +162,9 @@ def _evidence(root, check):
             domains[label, layout] = domain
             holes[label, layout] = _residual_holes(record, domain)
             reserved.update(map(shape_module.key, holes[label, layout]))
+            failed = floor_failures(record)
+            if failed:
+                doubted[label, layout] = failed
         except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
             raise ChallengeError(
                 f"{label} {layout}: incomplete or invalid recorded synthesis sizes ({error}); "
@@ -156,7 +172,7 @@ def _evidence(root, check):
             ) from None
     if not domains:
         raise ChallengeError("no frozen libraries to challenge")
-    return domains, reserved, holes
+    return domains, reserved, holes, doubted
 
 
 def _digest(sizes):
@@ -180,7 +196,7 @@ def _compute(root, check, parameters):
     """``(manifest, sizes)`` this freeze draws with ``parameters``; ChallengeError if a library
     has no size history or a frozen pair would be left without a fresh case."""
     base = seed(check["arch"], check["list_digest"])
-    domains, reserved, holes = _evidence(root, check)
+    domains, reserved, holes, doubted = _evidence(root, check)
     caps = {name: parameters[name] for name in ("max_mnk", "max_elements")}
     requested = {"challenge": parameters["draws"]}
     if parameters["per_stratum"]:
@@ -207,6 +223,9 @@ def _compute(root, check, parameters):
             for name, count in requested.items()
         }
         for name, reason in infeasible.items():  # a tiny stratum can lose only its upper values
+            if (label, layout) in doubted and reason.startswith(shape_module.NO_KERNEL):
+                # By a floor the certificate found not to hold: the sizes may have a kernel.
+                reason = shape_module.UNVERIFIED + reason
             report[name.split(" ")[0]].setdefault("infeasible", {})[name] = reason
         fresh, seen = [], set()
         for shape in drawn:
@@ -257,6 +276,12 @@ def _compute(root, check, parameters):
         "record: the splits, the probes, each round's adversarial sample and feedback, and "
         "the sizes a failed search had scored; a residual hole is never a fresh case",
     }
+    if doubted:
+        # Only of a job with such a library. Its draws are of a domain whose floor did not
+        # hold: the sizes that floor leaves out were not drawn, and may have a kernel.
+        manifest["unverified_floors"] = {
+            f"{label} {layout}": reasons for (label, layout), reasons in doubted.items()
+        }
     return manifest, sizes
 
 

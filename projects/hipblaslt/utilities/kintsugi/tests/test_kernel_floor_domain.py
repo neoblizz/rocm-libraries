@@ -532,3 +532,63 @@ def test_every_prime_proposal_beside_a_raised_least_size_fits(monkeypatch):
     assert len(proposed) == 32 and not any(reason for _, reason in proposed)
     drawn = [shapes.key(s) for s in sample if s["stratum"] == "prime"]
     assert drawn == list(dict.fromkeys(size for size, _ in proposed))
+
+
+# --- a failed floor in the challenge ----------------------------------------------------------
+
+
+def _challenged(directory, monkeypatch, **failed):
+    """The challenge manifest of a frozen fixture job whose TN and TT libraries have a floor
+    (N of 2 or more); ``failed``: the reasons of a layout's certificate."""
+    half = models.Types("H", "H", "H", "S")
+    floored = shapes.domain("gfx1201", half, profile=fakes.DEVICE, floor=_floor(types=half))
+    overrides = {}
+    for layout in ("TN", "TT"):
+        record = fakes.shape_record("gfx1201")
+        record["sizes"].update(floored)
+        reasons = failed.get(layout, [])
+        record["certificate"] = dict(
+            domain=floored, passes=not reasons, reasons=reasons, floor_breaches=[]
+        )
+        overrides[("a", layout)] = record
+    fakes.install(monkeypatch, overrides=overrides)
+    driver.build_all("gfx1201", directory, progress=lambda _: None)
+    return challenge.draw(directory)["manifest"]
+
+
+def _infeasible(manifest, pair):
+    """``{stratum or tiny value: reason}`` of what a pair's challenge could not draw."""
+    return {
+        name: reason
+        for entry in manifest["strata"][pair].values()
+        for name, reason in entry.get("infeasible", {}).items()
+    }
+
+
+def test_a_challenge_marks_what_a_failed_floor_leaves_out_as_unverified(tmp_path, monkeypatch):
+    """A verified freeze can hold a library whose certificate failed on its floor: what the
+    challenge could not draw for want of a kernel is then no fact, and the manifest says so."""
+    rule = "no kernel: LeadingFree1SizesGreaterOrEqual 2"
+    drift = "size domain: the floor was asked of Cijk_Bias; the library is published as Cijk"
+    held = _challenged(tmp_path / "held", monkeypatch)
+    assert "unverified_floors" not in held
+    assert _infeasible(held, "a TT")["tiny_n = 1"] == rule
+    other = "final_test: worst 0.2000 above 0.0500"
+    failed = _challenged(tmp_path / "failed", monkeypatch, TT=[other, drift])
+    assert failed["unverified_floors"] == {"a TT": [drift]}
+    before, after = _infeasible(held, "a TT"), _infeasible(failed, "a TT")
+    assert after["tiny_n = 1"] == f"unverified: {rule}"
+    # Every reason of a kernel is marked, and no other: what a cap excludes is a fact.
+    assert set(after) == set(before)
+    for name, reason in before.items():
+        marked = f"unverified: {reason}" if reason.startswith("no kernel: ") else reason
+        assert after[name] == marked, name
+    assert any(not reason.startswith("no kernel: ") for reason in before.values())
+    # TN's floor holds: its report is the one of the job without a failure.
+    assert failed["strata"]["a TN"] == held["strata"]["a TN"]
+    assert _infeasible(failed, "a TN")["tiny_n = 1"] == rule
+    # A certificate that cannot be read verifies nothing.
+    assert challenge.floor_failures({"certificate": {"reasons": [None]}}) == [
+        "size domain: the certificate cannot be read (AttributeError)"
+    ]
+    assert challenge.floor_failures({"certificate": {"passes": True, "reasons": []}}) == []

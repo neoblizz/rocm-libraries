@@ -42,6 +42,9 @@ EPILOGUE_ONLY = "epilogue_only"
 FLOOR = "floor"
 # How ``outside_reason`` starts the reason of a size every floor kernel refuses.
 NO_KERNEL = "no kernel: "
+# Before such a reason where the library's certificate found the floor not to hold: the
+# size may have a kernel. The job's gate, the challenge and the evaluation word it alike.
+UNVERIFIED = "unverified: "
 # The operand whose global read bounds each output size, when its leading size is free.
 READS = {"m": "GlobalReadVectorWidthA", "n": "GlobalReadVectorWidthB"}
 STRATA = (
