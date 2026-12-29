@@ -19,6 +19,7 @@ from .test_methodology import _planned as _planned_with_the_default
 
 EARLIER_CRITERIA = {"schema": "kintsugi.promotion-bar/1", "criteria": {"min_speedup": 1.0}}
 EARLIER_DEFAULT = 4  # the version of the shipped default before the renames
+EARLIER_STATUS = {"checks_passed": "complete", "checks_failed": "incomplete"}
 
 
 @pytest.fixture(autouse=True)
@@ -126,7 +127,7 @@ def test_a_plan_issued_under_earlier_names_reads_as_the_plan_derived_now(tmp_pat
     assert sha256 == digest and found == today
     # Its results are recorded and checked as those of any plan.
     recorded = evaluation.record(out, _write(out, _rows(out, digest)), plan_sha256=digest)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
     assert recorded["plan_sha256"] == digest and recorded["label"] == "acceptance"
     checked = promotion.check(out, digest, result_set_sha256=recorded["result_set_sha256"])
     assert checked["eligible"], checked["gates"]
@@ -207,7 +208,7 @@ def test_result_sets_stored_under_their_earlier_name_read_and_grow_in_place(tmp_
     receipt = plan["plan_sha256"]
     rows = _rows(out, receipt)
     first = evaluation.record(out, _write(out, rows[:-1], "first"), plan_sha256=receipt)
-    assert first["status"] == "incomplete" and first["result_set"] == 1
+    assert first["status"] == "checks_failed" and first["result_set"] == 1
     # The job as it was left before the renames: the directory and the record of that time.
     today, earlier = out / "evaluation/result-sets", out / "evaluation/ingests"
     stored = json.loads((today / "0001.json").read_text())
@@ -217,12 +218,12 @@ def test_result_sets_stored_under_their_earlier_name_read_and_grow_in_place(tmp_
     assert records.result_set_directory(out) == earlier
     read = evaluation.review(out)
     assert read["result_set"] == 1 and read["result_set_sha256"] == digest
-    assert read["status"] == "incomplete" and read["reasons"] == first["reasons"]
+    assert read["status"] == "checks_failed" and read["reasons"] == first["reasons"]
     # A later record follows it in the same directory, under today's names.
     second = evaluation.record(
         out, _write(out, rows, "second"), plan_sha256=receipt, result_set_sha256=digest
     )
-    assert second["status"] == "complete" and second["result_set"] == 2
+    assert second["status"] == "checks_passed" and second["result_set"] == 2
     assert not today.exists() and sorted(p.name for p in earlier.iterdir()) == [
         "0001.json",
         "0002.json",
@@ -277,6 +278,8 @@ def _earlier_summary(summary):
     ):
         found[old] = found.pop(new)
     found["bar"]["residual_holes"] = found["bar"].pop("known_failing_sizes")
+    for item in (found, *found["ingests"]):
+        item["status"] = EARLIER_STATUS[item["status"]]
     found["methodology"]["source"] = "earlier wording"
     found["reasons"] = ["earlier wording: " + reason for reason in found["reasons"]]
     return found
@@ -289,7 +292,7 @@ def test_a_summary_written_under_earlier_names_is_compared_without_its_sentences
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
     recorded = evaluation.record(out, _write(out, _rows(out, receipt)), plan_sha256=receipt)
-    assert recorded["status"] == "complete"
+    assert recorded["status"] == "checks_passed"
     summary = out / "evaluation/results.json"
     derived = evaluation.review(out)
     assert json.loads(summary.read_text()) == derived

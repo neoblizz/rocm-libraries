@@ -127,7 +127,8 @@ def _result_gates(root, plan_sha256, result_set_sha256):
         )
     else:
         gates["results"] = _gate(
-            "pass" if results["status"] == "complete" else "fail", "; ".join(results["reasons"])
+            "pass" if results["status"] == evaluation_module.PASSED else "fail",
+            "; ".join(results["reasons"]),
         )
     parity = results["kernel_match"]
     gates["parity"] = _gate(

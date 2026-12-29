@@ -87,6 +87,9 @@ PLAN_SCHEMA = "kintsugi.eval-plan/4"
 RESULT_SET_SCHEMA = records.RESULT_SET_SCHEMA
 RESULTS_SCHEMA = "kintsugi.eval-results/4"
 ACCEPTANCE = "acceptance"  # the label of a plan whose results an acceptance check can count
+# The status of a result set and of the summary: whether every check of the rows passed
+# (``reasons`` names each one that did not).
+PASSED, FAILED = "checks_passed", "checks_failed"
 SIDES = methodology_module.SIDES
 PLANNED = ("timing", "library_load_proof")  # the steps _build renders
 # Optional settings: evaluation sizes per (library, condition), and how a result reports the
@@ -1594,7 +1597,7 @@ def _derive(root, check, plan_sha256, result_set_sha256, replay, identity):
         "plan_sha256": digest,
         "label": planned["label"],
         "methodology": methodology_module.summary(planned["methodology"]),
-        "status": "complete" if not reasons else "incomplete",
+        "status": PASSED if not reasons else FAILED,
         "reasons": reasons[:MAX_REASONS],
         "reason_count": len(reasons),
         "result_sets": [
@@ -1603,7 +1606,7 @@ def _derive(root, check, plan_sha256, result_set_sha256, replay, identity):
                 "sha256": result_set["sha256"],
                 "rows": len(result_set["rows"]),
                 "files": result_set["files"],
-                "status": "complete" if not found["reasons"] else "incomplete",
+                "status": PASSED if not found["reasons"] else FAILED,
                 "reasons": len(found["reasons"]),
                 "malformed": result_set["malformed"],
                 "kernel_match": found["kernel_match"]["status"],
@@ -2008,7 +2011,7 @@ def main(argv=None):
         return 1
     print(f"{document['status']}: " + "; ".join(document["reasons"][:20]))
     print(f"result set {document['result_set']} result_set_sha256 {document['result_set_sha256']}")
-    return 0 if document["status"] == "complete" else 1
+    return 0 if document["status"] == PASSED else 1
 
 
 if __name__ == "__main__":

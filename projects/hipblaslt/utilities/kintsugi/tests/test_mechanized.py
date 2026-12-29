@@ -1420,7 +1420,7 @@ def test_complete_results_record_and_promote(tmp_path, monkeypatch):
     receipt = plan["plan_sha256"]
     assert plan["flags_validated"] is True
     recorded = _record(server, job, _write(out, _rows(out, receipt), files=3), receipt)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
     assert recorded["evaluation_only"] and recorded["plan_sha256"] == receipt
     parity = recorded["kernel_match"]
     planned = plan["counts"]["timing"] // 2
@@ -1445,7 +1445,9 @@ def test_complete_results_record_and_promote(tmp_path, monkeypatch):
 def test_an_unattested_job_or_unvalidated_flags_are_not_eligible(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
     receipt = plan["plan_sha256"]
-    assert _record(server, job, _write(out, _rows(out, receipt)), receipt)["status"] == "complete"
+    assert (
+        _record(server, job, _write(out, _rows(out, receipt)), receipt)["status"] == "checks_passed"
+    )
     promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     assert not promotion["eligible"] and promotion["blocking"] == ["attestation", "flags"]
     assert promotion["gates"]["flags"] == {
@@ -1486,7 +1488,7 @@ def test_each_result_gap_is_a_named_reason(tmp_path, monkeypatch, kind, words):
         assert timed["solution_uid"] != launched
     words = words.format(**timed)  # the reason names the step, and the kernel where it has one
     recorded = _record(server, job, _write(out, rows, kind), receipt)
-    assert recorded["status"] == "incomplete"
+    assert recorded["status"] == "checks_failed"
     assert any(words in reason for reason in recorded["reasons"]), recorded["reasons"][:6]
 
 
@@ -1518,7 +1520,7 @@ def test_two_records_of_one_step_are_a_duplicate_whatever_their_order(tmp_path, 
         name = "attempt.json" if order == "other-file-first" else "later.json"
         (directory / name).write_text(json.dumps(other))
     recorded = _record(server, job, str(directory), receipt)
-    assert recorded["status"] == "incomplete"
+    assert recorded["status"] == "checks_failed"
     assert recorded["results"] == len(rows) + 1
     reason = f"duplicate result: {other['id']} (2 records)"
     assert reason in recorded["reasons"]
@@ -1537,10 +1539,10 @@ def test_every_ingest_is_kept_and_the_latest_is_the_one_evaluated(tmp_path, monk
     receipt = plan["plan_sha256"]
     short = _break(_rows(out, receipt), "no-time")
     first = _record(server, job, _write(out, short, "short"), receipt)
-    assert first["status"] == "incomplete"
+    assert first["status"] == "checks_failed"
     assert [item["reasons"] for item in first["result_sets"]] == [1]
     again = _record(server, job, _write(out, _rows(out, receipt)), receipt)
-    assert again["status"] == "complete", again["reasons"][:5]
+    assert again["status"] == "checks_passed", again["reasons"][:5]
     assert [(item["result_set"], item["reasons"]) for item in again["result_sets"]] == [
         (1, 1),
         (2, 0),
@@ -1573,7 +1575,7 @@ def test_no_verdict_on_a_kernels_output_is_read(tmp_path, monkeypatch):
     plain = _record(server, job, _write(out, rows, "plain"), receipt)
     marked = [dict(row, passed=False, verified=False) for row in rows]
     again = _record(server, job, _write(out, marked, "marked"), receipt)
-    assert plain["status"] == again["status"] == "complete"
+    assert plain["status"] == again["status"] == "checks_passed"
     assert again["speedup"] == plain["speedup"] and again["kernel_match"] == plain["kernel_match"]
 
 
@@ -1643,7 +1645,7 @@ def test_malformed_rows_are_counted_and_keep_the_results_incomplete(tmp_path, mo
     rows += [{"id": 7}, dict(rows[0], solution_uid=1.5), dict(rows[1], time_us="fast")]
     recorded = _record(server, job, _write(out, rows), receipt)
     assert "3 malformed result rows were not read" in recorded["reasons"]
-    assert recorded["status"] == "incomplete"
+    assert recorded["status"] == "checks_failed"
 
 
 @pytest.mark.generator
@@ -1724,7 +1726,7 @@ def test_a_bar_is_evaluated_on_the_measurements(tmp_path, monkeypatch):
     rows = _rows(out, receipt)
     recorded = _record(server, job, _write(out, rows, "measured"), receipt)
     criteria = recorded["speedup"]["criteria"]
-    assert recorded["status"] == "complete" and recorded["speedup"]["passes"] is False
+    assert recorded["status"] == "checks_passed" and recorded["speedup"]["passes"] is False
     assert criteria["min_speedup"]["status"] == "fail"
     assert criteria["min_geomean_speedup"]["status"] == "pass"
     assert criteria["max_slower_fraction"] == {
@@ -1752,7 +1754,7 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
     rows = _rows(out, receipt)
-    assert _record(server, job, _write(out, rows), receipt)["status"] == "complete"
+    assert _record(server, job, _write(out, rows), receipt)["status"] == "checks_passed"
     path = out / "evaluation/plan.json"
     original = path.read_text()
     path.chmod(0o644)

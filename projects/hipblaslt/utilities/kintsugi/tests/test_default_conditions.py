@@ -499,7 +499,7 @@ def test_an_override_states_what_the_default_leaves_out(tmp_path, monkeypatch):
     # results recorded under that plan are complete, each condition summarized apart
     receipt = plan["plan_sha256"]
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
     assert {"beta", "alpha_host_scalar", "padded_batch_strides"} <= set(
         recorded["speedup"]["conditions"]
     )

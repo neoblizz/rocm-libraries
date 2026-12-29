@@ -316,7 +316,7 @@ def test_an_out_of_range_number_is_a_malformed_row_and_blocks_no_later_ingest(
     rows[0]["time_us"] = 10**400
     rows[2]["solution_uid"] = 10**400
     recorded = _record(server, job, _write(out, rows, "huge"), receipt)
-    assert recorded["status"] == "incomplete"
+    assert recorded["status"] == "checks_failed"
     reasons = recorded["reasons"]
     assert "2 malformed result rows were not read" in reasons
     for row, field in ((rows[0], "time_us"), (rows[2], "solution_uid")):
@@ -325,7 +325,7 @@ def test_an_out_of_range_number_is_a_malformed_row_and_blocks_no_later_ingest(
         assert f"no result for {row['id']}" in reasons
     assert "1" + "0" * 20 not in json.dumps(recorded)  # the value is not kept or echoed
     again = _record(server, job, _write(out, _rows(out, receipt)), receipt)
-    assert again["status"] == "complete", again["reasons"][:5]
+    assert again["status"] == "checks_passed", again["reasons"][:5]
     assert _promotion(server, job)["eligible"]
 
 
@@ -338,7 +338,9 @@ def test_a_stored_row_of_another_freeze_or_plan_fails_the_review(
 ):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
-    assert _record(server, job, _write(out, _rows(out, receipt)), receipt)["status"] == "complete"
+    assert (
+        _record(server, job, _write(out, _rows(out, receipt)), receipt)["status"] == "checks_passed"
+    )
     assert _promotion(server, job)["eligible"]
     _rewrite(
         out / "evaluation/result-sets/0001.json",
@@ -458,7 +460,7 @@ def test_an_ingest_changed_after_it_was_recorded_is_not_the_one_recorded(tmp_pat
     _rewrite(stored / "0002.json", slower)
     edited = evaluation.review(out)
     assert (
-        edited["status"] == "complete"
+        edited["status"] == "checks_passed"
         and edited["result_set_sha256"] != second["result_set_sha256"]
     )
     found = promotion.check(out)  # a later session: only the stored summary is left to compare
@@ -559,9 +561,9 @@ def test_a_record_call_reports_its_own_ingest(tmp_path, monkeypatch):
     call("second", full)  # published only after the first call's summary
     overtaken.set()
     first.join()
-    assert found["first"]["status"] == "incomplete" and found["first"]["result_set"] == 1
+    assert found["first"]["status"] == "checks_failed" and found["first"]["result_set"] == 1
     assert len(found["first"]["result_sets"]) == 1
-    assert found["second"]["status"] == "complete" and found["second"]["result_set"] == 2
+    assert found["second"]["status"] == "checks_passed" and found["second"]["result_set"] == 2
     summary = fakes.load(out / "evaluation/results.json")
     assert summary == {k: v for k, v in found["second"].items() if k != "job_id"}
 
@@ -640,7 +642,7 @@ def test_a_record_call_waits_for_another_process_that_holds_the_jobs_lock(tmp_pa
     finally:
         holder.wait(60)
     assert holder.returncode == 0 and waited >= 1.0
-    assert recorded["result_set"] == 1 and recorded["status"] == "complete"
+    assert recorded["result_set"] == 1 and recorded["status"] == "checks_passed"
 
 
 # --- the history of result sets ------------------------------------------------------------------
@@ -665,11 +667,11 @@ def test_the_history_counts_malformed_rows_and_parity_mismatches(tmp_path, monke
     second = _record(server, job, _write(out, other, "other"), receipt)
     assert second["reasons"] == ["kernel match: mismatch"]
     third = _record(server, job, _write(out, rows), receipt)
-    assert third["status"] == "complete"
+    assert third["status"] == "checks_passed"
     history = [
         (item["result_set"], item["status"], item["reasons"]) for item in third["result_sets"]
     ]
-    assert history == [(1, "incomplete", 2), (2, "incomplete", 1), (3, "complete", 0)]
+    assert history == [(1, "checks_failed", 2), (2, "checks_failed", 1), (3, "checks_passed", 0)]
     assert [item["malformed"] for item in third["result_sets"]] == [1, 0, 0]
     assert [item["kernel_match"] for item in third["result_sets"]] == ["ok", "mismatch", "ok"]
     # The summary is derived: without it the review is the same, and the promotion check, which
@@ -710,10 +712,10 @@ def test_an_ingest_recorded_by_another_call_is_not_promoted_under_the_sessions_d
     receipt = plan["plan_sha256"]
     short = _break(_rows(out, receipt), "no-time")
     first = _record(server, job, _write(out, short, "short"), receipt)
-    assert first["status"] == "incomplete" and not _promotion(server, job)["eligible"]
+    assert first["status"] == "checks_failed" and not _promotion(server, job)["eligible"]
     # A complete run appended outside the session, as the CLI in another process does.
     second = evaluation.record(out, _write(out, _rows(out, receipt)), plan_sha256=receipt)
-    assert second["status"] == "complete" and second["result_set"] == 2
+    assert second["status"] == "checks_passed" and second["result_set"] == 2
     found = _promotion(server, job)  # the session recorded result set 1
     assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
     assert "result set 2 was recorded after it" in found["gates"]["results"]["detail"]
@@ -797,7 +799,7 @@ def test_a_stored_summary_that_repeats_a_field_fails_the_promotion_check(tmp_pat
     summary = out / "evaluation/results.json"
     text = summary.read_text()
     assert text.startswith("{")
-    summary.write_text('{\n "status": "incomplete",' + text[1:])  # the last value would win
+    summary.write_text('{\n "status": "checks_failed",' + text[1:])  # the last value would win
     found = promotion.check(out, receipt, result_set_sha256=recorded["result_set_sha256"])
     assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
     assert "duplicate JSON field" in found["gates"]["results"]["detail"]
@@ -862,11 +864,11 @@ def test_text_that_is_not_unicode_is_a_malformed_row_and_blocks_no_later_ingest(
     uid = json.dumps(rows[0]["solution_uid"])
     (directory / "rows.json").write_text(json.dumps(rows).replace(uid, '"\\ud800"', 1))
     recorded = _record(server, job, str(directory), receipt)
-    assert recorded["status"] == "incomplete"
+    assert recorded["status"] == "checks_failed"
     named = [r for r in recorded["reasons"] if "not valid Unicode" in r]
     assert len(named) == 1 and rows[0]["id"] in named[0], recorded["reasons"][:4]
     again = _record(server, job, _write(out, rows), receipt)
-    assert again["status"] == "complete", again["reasons"][:4]
+    assert again["status"] == "checks_passed", again["reasons"][:4]
     # A results file whose name is not Unicode cannot be listed in a result set: none is stored.
     named = out.parent / "results-named"
     named.mkdir()

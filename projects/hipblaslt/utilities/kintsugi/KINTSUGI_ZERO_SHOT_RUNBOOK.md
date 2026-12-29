@@ -335,16 +335,17 @@ python3 -P -m kintsugi.advisor.zeroshot.promotion <out_dir> --plan-sha256 <plan_
 - `record` checks the rows against the plan (one result per planned step, the executed options,
   the launched UIDs, the library-load proof), replays the runtime's dispatch for every timed case,
   and stores the rows as a result set under `<out_dir>/evaluation/result-sets/`. It writes
-  `evaluation/results.json` and prints `complete`, or `incomplete` with its reasons (exit 0 only
-  when complete). A later `record` adds a result set; the latest one is the one evaluated.
+  `evaluation/results.json` and prints `checks_passed`, or `checks_failed` with the reasons (exit
+  0 only when every check passed). A later `record` adds a result set; the latest one is the one
+  evaluated.
 - `record` also prints the number of the result set it stored and its `result_set_sha256`: keep
   that digest with the `plan_sha256`. A row with a number out of range or a field of a wrong type
   is named as malformed and is not stored, and a results file that repeats a JSON field is refused.
 - `kernel_match` in the results says whether every timed case launched the kernel that the CPU
   replay of the runtime's selection picks. Kintsugi has no CPU replay of the baseline library's
   dispatch yet. Until it has one, `baseline_kernel_match` is unavailable: `record` prints
-  `incomplete` with that reason, and the promotion check lists the gate as unavailable, which is
-  not a pass.
+  `checks_failed` with that reason, and the promotion check lists the gate as unavailable, which
+  is not a pass.
 - `promotion` is advisory and re-derives everything: the freeze, the verdict, the coverage gate,
   the trace review of step 6, the plan, the results, the kernel match and the acceptance criteria.
   The two digests hold it to the plan that was published and the result set that was recorded. It

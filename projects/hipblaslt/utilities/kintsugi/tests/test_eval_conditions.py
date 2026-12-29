@@ -559,7 +559,7 @@ def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_
 def test_complete_results_with_conditions_record_and_promote(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     recorded = _recorded(server, job, out, plan)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
     timing = _document(out)["steps"]["timing"]
     zero_shot = [e for e in timing if e["side"] == "zero-shot"]
     assert any(e.get("condition") for e in zero_shot)
@@ -589,7 +589,7 @@ def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_p
         in recorded["baseline_kernel_match"]["reason"]
     )
     assert recorded["reasons"] == ["baseline kernel match: unavailable"]
-    assert recorded["status"] == "incomplete"
+    assert recorded["status"] == "checks_failed"
     check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     assert not check["eligible"] and check["blocking"] == ["results", "baseline_parity"]
     assert check["gates"]["bar"]["status"] == "pass"  # the bar itself is met and reported
@@ -676,7 +676,7 @@ CONDITION_CASE_GAPS = ("no-condition-row", "condition-options", "request")
 def test_each_gap_in_the_record_is_a_named_reason(tmp_path, monkeypatch, name, edit, words):
     server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
     recorded = _recorded(server, job, out, plan, edit, name)
-    assert recorded["status"] == "incomplete"
+    assert recorded["status"] == "checks_failed"
     assert any(words in reason for reason in recorded["reasons"]), recorded["reasons"][:6]
     check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     assert not check["eligible"] and "results" in check["blocking"]
@@ -719,7 +719,7 @@ def test_a_plan_that_times_nothing_has_no_parity_on_either_side(tmp_path, monkey
         "kernel match: unavailable",
         "baseline kernel match: unavailable",
     ]
-    assert recorded["status"] == "incomplete"
+    assert recorded["status"] == "checks_failed"
     assert recorded["speedup"]["criteria"]["min_speedup"]["status"] == "unavailable"
 
 
@@ -746,7 +746,7 @@ def test_results_over_a_plan_without_a_catalog_have_no_parity_and_compare_no_req
         f"request not compared: {reported[0]}: EvaluationError",
         "kernel match: unavailable",
     ]
-    assert recorded["status"] == "incomplete"
+    assert recorded["status"] == "checks_failed"
 
 
 @pytest.mark.generator
@@ -940,7 +940,7 @@ def test_a_captured_request_is_compared_and_can_be_required(tmp_path, monkeypatc
     timing = _document(out)["steps"]["timing"]
     assert _document(out)["request_capture"] == "the client's echoed arguments"
     recorded = _recorded(server, job, out, plan)
-    assert recorded["status"] == "incomplete"
+    assert recorded["status"] == "checks_failed"
     assert sum(r.startswith("no captured request: timing:") for r in recorded["reasons"]) == len(
         timing
     )
@@ -952,7 +952,7 @@ def test_a_captured_request_is_compared_and_can_be_required(tmp_path, monkeypatc
                 # what the plan says the case states, and one field every case shares
                 row["request"] = {"bias_source": "d", **(entries[row["id"]].get("request") or {})}
 
-    assert _recorded(server, job, out, plan, echo, "echoed")["status"] == "complete"
+    assert _recorded(server, job, out, plan, echo, "echoed")["status"] == "checks_passed"
 
     def wrong(rows):
         echo(rows)

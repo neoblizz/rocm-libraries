@@ -1063,7 +1063,7 @@ def test_each_side_reports_the_command_of_its_own_library(tmp_path, monkeypatch)
         assert entry["library_dir"] == dirs[entry["side"]]
     assert plan["methodology"]["overridden"][0]["path"] == "settings.library_dirs.value.zero-shot"
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
 
     def mismatches(name, change):
         rows = _rows(out, receipt)
@@ -1247,7 +1247,7 @@ def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, mon
     assert plan["flags_validated"] is True
     receipt = plan["plan_sha256"]
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
     stored = fakes.load(out / "evaluation/results.json")
     assert stored["schema"] == "kintsugi.eval-results/3"
     found = stored["methodology"]
@@ -1295,7 +1295,7 @@ def test_a_condition_without_a_value_alone_keeps_complete_results_from_promotion
     assert plan["flags_validated"] is True
     receipt = plan["plan_sha256"]
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
     promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     # The conditions without a value make the plan diagnostic, and only that keeps the job
     # from being eligible.

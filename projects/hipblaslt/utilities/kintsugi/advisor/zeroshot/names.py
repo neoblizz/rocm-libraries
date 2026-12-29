@@ -49,6 +49,7 @@ SEARCH = {}
 # ``evaluation`` compares one that a rule changed without them (``evaluation.check_plan``).
 _CRITERIA = ("schema", {"kintsugi.promotion-bar/1": "kintsugi.acceptance-criteria/1"})
 _LABEL = ("label", {"promotion": "acceptance"})
+_STATUS = {"complete": "checks_passed", "incomplete": "checks_failed"}
 EVALUATION = {
     "criteria": [("", *_CRITERIA)],
     "plan": [
@@ -70,6 +71,7 @@ EVALUATION = {
         ("", "baseline_parity", "baseline_kernel_match"),
         ("", "bar", "speedup"),
         ("speedup", "residual_holes", "known_failing_sizes"),
+        (("", "result_sets[]"), "status", _STATUS),
     ],
     "result_set": [
         ("", "schema", {"kintsugi.eval-ingest/2": "kintsugi.eval-result-set/1"}),

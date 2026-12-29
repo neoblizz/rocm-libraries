@@ -522,4 +522,4 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
         "document"
     ] == json.loads(bar)
     results = fakes.load(out / "evaluation/results.json")
-    assert results["status"] == "complete" and results["speedup"]["passes"] is True
+    assert results["status"] == "checks_passed" and results["speedup"]["passes"] is True
