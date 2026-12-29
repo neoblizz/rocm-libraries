@@ -2098,9 +2098,7 @@ def _synthesize(
             {k for members in focused.values() for k in members} - set(shortlist)
         )
         if len(synth.kernels) == before and set(new_shortlist) == set(shortlist):
-            rounds[-1][
-                "stop"
-            ] = "stalled: the search aimed at the failing sizes found no new kernel"
+            rounds[-1]["stop"] = "stalled: the search found no new kernel for the failing sizes"
             break
         shortlist = sorted({synth.representative(k) for k in set(new_shortlist) | set(shortlist)})
         choice = synth.choose(shortlist)
