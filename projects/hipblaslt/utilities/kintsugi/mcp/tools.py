@@ -1592,7 +1592,8 @@ class Handlers:
 
         def work(job):
             directory = output or job.directory
-            directory.mkdir(parents=True, exist_ok=True)
+            if output is None:  # a named directory is the build's to make: one build makes it
+                directory.mkdir(parents=True, exist_ok=True)
             job.stages = stages
             result = driver.build_all(
                 request.arch,
