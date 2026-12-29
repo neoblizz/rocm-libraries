@@ -26,7 +26,7 @@ from rocisa.base import Item
 from rocisa.code import Module, TextBlock
 from rocisa.container import DSModifiers, HolderContainer, replaceHolder
 
-from rocisa.instruction import SWaitCnt, SWaitAlu, DSStoreB128, DSStoreB64, DSStoreB32, TensorLoadToLds
+from rocisa.instruction import SWaitCnt, SWaitAlu, DSStoreB128, DSStoreB64, DSStoreB32, TensorLoadToLds, VAddCCOU32
 
 from ..Common import roundUp, print2
 from ..Common.MxScaleLayout import splatFirst
@@ -662,10 +662,14 @@ def appendInstToSchedSIA3(writer, kernel, numEmptyGlobalReadIncCode, globalReadI
 
     globalReadIncItems = globalReadIncACode.flatitems() + globalReadIncBCode.flatitems()
     numMfmaToSched = roundUp(numInst/numInstPerMfma)
+    count = 0
     for j in range(numMfmaToSched):
         imod = Module()
-        count = 0
-        while globalReadIncItems and count < numInstPerMfma:
+        # A v_addc reads the carry its v_add left in VCC, and what is scheduled between two
+        # chunks may write VCC: the pair stays in one chunk, at the cost of the next one.
+        count = max(count - numInstPerMfma, 0)
+        while globalReadIncItems and \
+              (count < numInstPerMfma or isinstance(globalReadIncItems[0], VAddCCOU32)):
             tempInst = globalReadIncItems.pop(0)
             imod.add(tempInst)
             if countInstruction(tempInst):

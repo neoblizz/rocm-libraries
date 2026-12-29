@@ -25,6 +25,7 @@ from statistics import median
 from tensilelite.Kintsugi.parameters import tunable_parameters
 
 from . import launch
+from .advisor.zeroshot import methodology
 from .logic_patch import LogicText
 from .queue import selector
 from .schema import SchemaError, encode, require, sha256
@@ -600,13 +601,61 @@ def _problem_type(problem_type):
 def bench_arguments(problem_type, problem):
     """hipblaslt-bench arguments that describe one exact problem, or None for an odd type."""
     try:
-        described = launch.problem(problem_type, problem)
+        return launch.problem_args(launch.problem(problem_type, problem))
     except (KeyError, ValueError):
         return None
-    arguments = []
-    for name, value in described.items():
-        arguments += [("-" if len(name) == 1 else "--") + name, str(value)]
-    return [*arguments, "--c_equal_d"]
+
+
+def _workspace_of(record):
+    """The workspace the probe of a recorded measurement stated: a decimal size it states
+    once, else None (no probe as a launch writes it, or no such size in it)."""
+    commands = record.get("commands")
+    probe = commands.get("probe") if isinstance(commands, dict) else None
+    # Words as a launch saves them (launch.saved_options), with the option stated once and
+    # in no other spelling (--workspace=N).
+    words = isinstance(probe, list) and all(
+        isinstance(word, str) and "\0" not in word for word in probe
+    )
+    if not words or [word.partition("=")[0] for word in probe].count("--workspace") != 1:
+        return None
+    if "--workspace" not in probe:
+        return None
+    value = probe[probe.index("--workspace") + 1 :][:1]
+    if not value or not re.fullmatch(r"[0-9]{1,20}", value[0]):
+        return None
+    size = int(value[0])
+    return size if size < 2**64 else None  # what the client's size_t holds
+
+
+UNKNOWN_WORKSPACE = "the recorded launches state no one workspace: the default is used"
+
+
+def _recorded_workspace(records):
+    """``(size, doubt)``: the one workspace the launches of recorded bench measurements
+    stated, or None with what is wrong.
+
+    A record that failed before its probe says nothing: an error with no incumbent, an
+    empty object of commands and no trace of a launch (a timing count, a relaunch, timed
+    pairs), as ``bench_runner`` leaves it. Every other record must state
+    the same readable size (``_workspace_of``): one that states another, or none that can
+    be read (a skipped or timed record without commands too), leaves the workspace of the
+    report unknown (``UNKNOWN_WORKSPACE``), and the commands offered then use the current
+    default.
+    """
+
+    def before_probe(record):
+        failed = record.get("decision") == "error" and record.get("commands") == {}
+        status = record.get("timing_status")
+        counted = any(status.values()) if isinstance(status, dict) else status is not None
+        launched = counted or record.get("relaunches") or record.get("pairs_us")
+        return failed and "incumbent" in record and record["incumbent"] is None and not launched
+
+    stated = {_workspace_of(record) for record in records if not before_probe(record)}
+    if not stated:
+        return None, None
+    if len(stated) > 1 or None in stated:
+        return None, UNKNOWN_WORKSPACE
+    return stated.pop(), None
 
 
 def _geometry(problem, config, problem_type, split, units):
@@ -1301,7 +1350,7 @@ class _Builder:
         )
         measure = _command(
             f"measure:{name}",
-            f"Measure {change} against the unchanged kernel",
+            f"Measure {change} against the unchanged kernel{self.measure_note}",
             [
                 *arguments,
                 *self.measure_arguments,
@@ -1527,6 +1576,7 @@ class _Builder:
         if report["compute_units"] is not None:
             self.plan_arguments += ["--compute-units", report["compute_units"]]
         self.measure_arguments = ["--bench", "hipblaslt-bench", "--receipts", "receipts"]
+        self.measure_note = ""
         bench = [record for record in report["measurements"] if record["verifier"] == "bench"]
         if bench:
             first = bench[0]
@@ -1537,6 +1587,13 @@ class _Builder:
             ):
                 if value is not None and value != default:
                     self.measure_arguments += [option, f"{value:g}"]
+            # The workspace its launches stated, when it is one size and not the default.
+            # When they state no one size, the titles of the commands that measure say so.
+            stated, doubt = _recorded_workspace(bench)
+            default = methodology.default_parameter("workspace", "workspace_bytes")
+            if stated is not None and stated != default:
+                self.measure_arguments += ["--workspace", str(stated)]
+            self.measure_note = f" ({doubt})" if doubt else ""
 
     def _run_commands(self):
         report = self.report
@@ -1587,7 +1644,7 @@ class _Builder:
             ),
             _command(
                 "measure",
-                "Measure this queue against the unchanged kernels",
+                f"Measure this queue against the unchanged kernels{self.measure_note}",
                 [
                     "run",
                     *queue,

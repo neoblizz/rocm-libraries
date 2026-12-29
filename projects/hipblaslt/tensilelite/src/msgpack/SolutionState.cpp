@@ -1384,11 +1384,13 @@ namespace TensileLite
                 rv.push_back(withValue<BufferLoadOffsetLimitCheck>(packet));
             }
 
-            if(bufferLoad)
+            // The C read is a buffer load through the store descriptor: it follows BufferStore.
+            bool bufferStore = state.has("BufferStore") && state["BufferStore"].equals(1);
+            if(bufferStore)
                 rv.push_back(withValue<BufferLoadOffsetLimitCheck_Beta>(
                     size_t(state.integer("MacroTile1"))));
 
-            if(state.has("BufferStore") && state["BufferStore"].equals(1))
+            if(bufferStore)
                 rv.push_back(
                     withValue<BufferStoreOffsetLimitCheck>(size_t(state.integer("MacroTile1"))));
 

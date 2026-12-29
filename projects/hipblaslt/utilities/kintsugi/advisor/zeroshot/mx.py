@@ -1404,7 +1404,7 @@ def _scoring(arch, case, oracle, found, plan_):
             problem_type=synthesis.oracle.problem_name,
             epilogue=synthesis.epilogue,
             notes=synthesis.notes,
-            seeding=seeding,
+            kernel_family=seeding,
         ),
     )
 

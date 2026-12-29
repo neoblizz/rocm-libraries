@@ -39,7 +39,7 @@ def kernel(layout, instruction):
         problem_type=f"Cijk_{layout}",
         epilogue=True,
         notes=[],
-        seeding={"mode": "mi" if instruction else "mac", "matrix_instruction": instruction},
+        kernel_family={"family": "mi" if instruction else "mac", "matrix_instruction": instruction},
         legal_matrix_instruction=instruction,
     )
 
@@ -120,7 +120,7 @@ def test_a_row_served_outside_nn_has_the_details_of_its_first_served_layout(kind
     assert row["layouts"] == layout_verdicts(verdicts)
     # How the type is served: every detail is TN's, none is NN's.
     assert row.get("origami_scoreable") is first["origami_scoreable"]
-    assert row.get("seeding") == first["seeding"]
+    assert row.get("kernel_family") == first["kernel_family"]
     details = {key: value for key, value in row.items() if key not in SUMMARY}
     assert details == {key: value for key, value in first.items() if key not in SUMMARY}
 
@@ -225,7 +225,7 @@ def test_discovery_gives_a_row_served_outside_nn_and_the_cache_returns_it(
     first = coverage.matrix(ARCH)
     assert first == [coverage._row(FP16, verdicts)] and probes == list(LAYOUTS)
     assert first[0].get("origami_scoreable") is True
-    assert first[0].get("seeding") == verdicts["TN"]["seeding"]
+    assert first[0].get("kernel_family") == verdicts["TN"]["kernel_family"]
     monkeypatch.setattr(coverage, "_MATRIX", {})
     again = coverage.matrix(ARCH)
     assert again == first and repr(again) == repr(first)  # tuples and key order survive
@@ -353,7 +353,7 @@ def test_a_row_has_the_matrix_instruction_a_served_layout_uses(case):
     source, scored = verdicts[source], case != "MAC alone"
     row = coverage._row(FP32, verdicts)
     assert row.get("origami_scoreable") is scored
-    assert row["seeding"]["matrix_instruction"] == (OWN if scored else None)
+    assert row["kernel_family"]["matrix_instruction"] == (OWN if scored else None)
     details = {key: value for key, value in row.items() if key not in SUMMARY}
     assert details == {key: value for key, value in source.items() if key not in SUMMARY}
     # The summary and each layout's own verdict are those of any row.
