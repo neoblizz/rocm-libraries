@@ -690,13 +690,28 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         for split, sizes in record["sizes"]["splits"].items():
             assert all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps)), split
         # No held-out size is left without a kernel: of the frontier, and of the library itself.
-        last = record["rounds"][-1]
+        certificate, last = record["certificate"], record["rounds"][-1]
         assert record["certificate"]["uncovered"]["heldout"] == 0, (
             name,
             last["heldout_uncovered_examples"],
         )
         assert last["heldout_unserved_by_set"] == 0, name
         assert "withdrawn_by_loader" not in record, name
+        # Nor a size of the other samples: the training and adversarial ones, and the final test
+        # sample, which is judged after the selected kernels are settled. None is left to a
+        # kernel the model cannot rank.
+        uncovered = certificate["uncovered"]
+        assert (uncovered["train"], uncovered["adversarial"]) == (0, 0), (name, uncovered)
+        assert last["adversarial_unserved_by_set"] == 0, name
+        final = certificate["final_test"]
+        assert (final["uncovered"], final["unserved"], final["missing_scores"]) == (0, 0, 0), (
+            name,
+            final,
+        )
+        assert certificate["missing_scores"] == 0, (name, certificate["missing_scores_by_split"])
+        # The sizes the domain leaves out are those no kernel serves: the search derived no
+        # kernel below the library's floor.
+        assert certificate["floor_breaches"] == [], (name, certificate["floor_breaches"])
         logic = record["logic_file"]
         assert mx.artifact_problem(arch, wanted, logic, directory.resolve()) is None
         if mx.plain(wanted):
