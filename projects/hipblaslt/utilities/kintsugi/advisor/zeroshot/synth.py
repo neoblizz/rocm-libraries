@@ -864,8 +864,9 @@ class Synthesis:
         return out
 
     def narrow_forms(self):
-        """Every Stream-K mode the target takes on a spread of the narrowest-read kernels
-        derived so far.
+        """Every Stream-K mode the target takes on a spread of at most ``NARROW_FORMS`` of
+        the narrowest-read kernels derived so far, beside whatever the target only takes
+        the mode beside (``Space.beside``, as for the feature seeds).
 
         A narrow read serves a leading free size below the wide read, and a persistent
         kernel is what the host launches on a grid above its work-item limit: a size that
@@ -878,8 +879,9 @@ class Synthesis:
         least = min((genome["grvw"] for genome in narrow), default=None)
         narrow = [genome for genome in narrow if genome["grvw"] == least]
         picks = narrow[:: max(1, len(narrow) // NARROW_FORMS)][:NARROW_FORMS]
+        item, companions = self.space.genes["sk"], self.space.companions
         return [
-            dict(genome, sk=mode)
+            self.space.beside(genome, item, mode, companions.get(("sk", mode), ()))
             for mode in self.space.domains["sk"]
             for genome in picks
             if mode != gene_module.stream_k(genome)

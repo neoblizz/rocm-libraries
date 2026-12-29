@@ -965,15 +965,20 @@ def test_narrow_read_seeds_ask_for_the_floors_width():
     assert search.narrow_reads(3) == {a: 3, b: 4}
 
 
+@needs_generator
 def test_narrow_read_kernels_are_seeded_in_every_launch_form():
     """M or N of 1 on a launch grid above the host's limit needs a kernel that reads one
     element and is persistent: every Stream-K mode the target takes is asked of a spread of
     the narrowest-read kernels."""
+    from kintsugi.advisor.zeroshot import genes
+
     search = _bare()
     wide = dict(wt0=1, wt1=1, wg0=1, wg1=1, du=128, pgr=2, lds1=0, sk=0, grvw=0)
     one, two, held = dict(wide, grvw=1), dict(wide, grvw=2), dict(wide, grvw=1, wt0=2, sk=4)
     search.kernels = [SimpleNamespace(genome_compact=g) for g in (wide, one, two, held)]
-    search.space = SimpleNamespace(inactive={}, domains={"sk": (0, 3, 4, 5)})
+    space = genes.Space("mi", None, shapes=[[16, 16, 128, 1], [32, 32, 64, 1]], wavefront=64)
+    space.domains["sk"] = (0, 3, 4, 5)
+    search.space = space
     # The kernels that read the narrowest serve every such size: the others are left alone.
     assert search.narrow_forms() == [
         dict(held, sk=0),
@@ -983,6 +988,16 @@ def test_narrow_read_kernels_are_seeded_in_every_launch_form():
         dict(one, sk=5),
         dict(held, sk=5),
     ]
+    # A mode the target only takes beside another instruction shape is asked beside it, at
+    # the depth that keeps the instructions per loop iteration (``Space.beside``).
+    space.companions["sk", 3] = (("mi", (32, 32, 64, 1)),)
+    beside = dict(mi=[32, 32, 64, 1], du=64, sk=3)
+    assert [form for form in search.narrow_forms() if form["sk"] == 3] == [
+        dict(one, **beside),
+        dict(held, **beside),
+    ]
+    assert len(search.narrow_forms()) == 6
+    del space.companions["sk", 3]
     # A spread of them, not all: each mode is asked of at most NARROW_FORMS kernels.
     many = [dict(one, du=128 + index) for index in range(3 * synth.NARROW_FORMS)]
     search.kernels = [SimpleNamespace(genome_compact=genome) for genome in many]
