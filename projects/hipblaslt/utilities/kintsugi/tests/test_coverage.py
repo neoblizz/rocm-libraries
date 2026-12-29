@@ -373,7 +373,7 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
             "layout": layout,
             "outcome": "built",
             "logic_file": write_logic(out_dir, arch, label, layout),
-            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+            "file_read_audit": {"file": str(audit), "clean": True, "violations": 0},
         }
 
     class Pool:
@@ -502,7 +502,7 @@ def _stated_server(tmp_path, monkeypatch, typed):
         for label in STATED
     ]
     for item in rows:
-        item["origami_scoreable"] = True
+        item["ranked_by_origami"] = True
         if typed:
             item["key"] = list(coverage.candidates()[item["type"]]["key"])
     monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows, "gfx942": rows})
@@ -603,7 +603,7 @@ def test_the_stated_rows_have_the_fields_of_the_typed_gemm_table():
 
 LOOKUP_ERRORS = [
     IndexError("no key of this row"),
-    KeyError("seeding"),
+    KeyError("kernel_family"),
     OSError("no cache file"),
     RuntimeError("the probe died"),
     ValueError("no such form"),
@@ -911,7 +911,7 @@ def test_gfx1201_matrix_serves_mixed_outputs_and_complex_and_excludes_by_capabil
         "f32c->f32c/f32c",
         "f64c->f64c/f64c",
     } <= served
-    assert verdicts["f8->bf16/f32"]["seeding"]["mode"] == "mi"
+    assert verdicts["f8->bf16/f32"]["kernel_family"]["family"] == "mi"
     for label in ("f8->bf16/f32", "f32c->f32c/f32c"):
         layouts = verdicts[label]["layouts"]
         assert set(layouts) == set(coverage.layouts(label))
@@ -944,8 +944,8 @@ def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped(monkeypatch):
         ),
         ("i8->i8/i32", "UseScaleAB=Vector", {"UseScaleAB": "Vector"}),
     ):
-        seed = list(rows[label]["seeding"]["matrix_instruction"])  # a copy: the expectation
-        instruction = rows[label]["seeding"]["matrix_instruction"]
+        seed = list(rows[label]["kernel_family"]["matrix_instruction"])  # a copy: the expectation
+        instruction = rows[label]["kernel_family"]["matrix_instruction"]
         form = axes.form_of(f"{label}+{name}", "NN")
         assert form.fields == scaling and form.pins == {}
         searches, problems = [], []
@@ -969,7 +969,7 @@ def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped(monkeypatch):
         plain = oracle.problem_type(label, "NN", False)
         assert all(plain.get(key) != value for key, value in scaling.items())
         assert seed and searches[0][3]["mi"] == seed, (label, name, searches)
-        assert list(rows[label]["seeding"]["matrix_instruction"]) == seed
+        assert list(rows[label]["kernel_family"]["matrix_instruction"]) == seed
         # With the kernel the type itself is served with: no other instruction, and no
         # other tile or depth of the grid, stands in for it.
         ptype = dict(oracle.problem_type(label, "NN", False), **scaling)
@@ -1004,12 +1004,12 @@ def test_gfx942_matrix_takes_fnuz_fp8_and_serves_tf32():
     verdicts = _verdicts("gfx942")
     for label in ("f8n->bf16/f32", "f8nxb8n->f16/f32", "i8->i32/i32", "f32->f32/f32"):
         assert verdicts[label]["status"] == "served", verdicts[label]
-    assert verdicts["f32->f32/f32"]["seeding"]["mode"] == "mi"  # MFMA, not gfx1201's MAC
+    assert verdicts["f32->f32/f32"]["kernel_family"]["family"] == "mi"  # MFMA, not gfx1201's MAC
     assert "FNUZ, not OCP" in verdicts["f8->bf16/f32"]["reason"]
     # TF32 is served by the XF32 MFMA Origami's table lists (32x32x4 or 16x16x8), which the
     # assembler accepts; a shape the table does not list is never taken.
     tf32 = verdicts["f32->f32/xf32"]
-    assert tf32["status"] == "served" and tf32["origami_scoreable"], tf32
-    assert tf32["seeding"]["matrix_instruction"][:3] in ([32, 32, 4], [16, 16, 8])
+    assert tf32["status"] == "served" and tf32["ranked_by_origami"], tf32
+    assert tf32["kernel_family"]["matrix_instruction"][:3] in ([32, 32, 4], [16, 16, 8])
     report = coverage.report("gfx942")
     assert report["passes"] and not report["gaps"], report["reasons"]

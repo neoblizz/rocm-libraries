@@ -408,8 +408,8 @@ def operator_methodology(options, guard=None):
 
 
 def _verdict_line(document):
-    """The verdict of a finished zero-shot job as one line: its status in capitals (words
-    apart), then ``: reasons`` when it has any."""
+    """``CHECKS PASSED``, ``CHECKS FAILED: reasons`` or ``FAILED: reasons`` of a finished
+    zero-shot job."""
     job = document.get("result") if isinstance(document, dict) else None
     verdict = job.get("verdict") if isinstance(job, dict) else None
     if not isinstance(verdict, dict) or document.get("state") == "running":

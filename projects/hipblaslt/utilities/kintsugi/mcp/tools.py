@@ -17,13 +17,9 @@ from pathlib import Path
 from ..advisor import problem_words
 from ..advisor.spec import MAX_BATCH
 
-# How a finished zero-shot job is reported: the first text line of its result (the verdict's
-# status as server._verdict_line prints it) and the job state of each verdict.
-VERDICT_LINES = "COMPLETE, INCOMPLETE: reasons or FAILED: reasons"
-VERDICT_STATES = (
-    "succeeded only when the verdict is complete and the freeze is verified; otherwise "
-    "incomplete (or failed)"
-)
+# The first text line of a finished zero-shot job's result: the verdict's status as
+# server._verdict_line prints it.
+VERDICT_LINES = "CHECKS PASSED, CHECKS FAILED: reasons or FAILED: reasons"
 
 INSTRUCTIONS = f"""\
 Kintsugi chooses hipBLASLt GEMM kernels and writes them as logic files. It works in three modes;
@@ -41,11 +37,11 @@ ask the person which one applies when the request does not say:
    bias, gradient, ...), Kintsugi chooses how many kernels an Origami library needs and writes
    the library as logic YAML. On a server that reads the logic tree the kernels are those of
    the shipped logic: every size of a coverage set must reach a target fraction of the best
-   candidate kernel at that size (or of the roofline bound, with basis roofline) within a
-   time budget, and all data types means every input type the shipped logic has. On a server
-   that reads no existing logic (below) the build is zero-shot: it takes no target, time
-   budget or kernel cap, and all data types means every data type of TensileLite's typed-GEMM
-   table that the architecture supports.
+   candidate kernel at that size (or of the roofline bound, with efficiency_reference
+   roofline) within a time budget, and all data types means every input type the shipped
+   logic has. On a server that reads no existing logic (below) the build is zero-shot: it
+   takes no target, time budget or kernel cap, and all data types means every data type of
+   TensileLite's typed-GEMM table that the architecture supports.
 
 Servers that read no existing logic (started with --no-existing-logic): no tool reads a logic
 file or a built library that already exists, and a file-read audit refuses and records any
@@ -95,17 +91,21 @@ and HIPBLASLT_ names: each is applied or gets a question.
 
 Steps of a zero-shot build (servers that read no existing logic). Each step is done or
 checked by the server; a step whose precondition fails is refused, never skipped:
-1. kintsugi_build_library. A stated target, duration, efficiency basis, backend, CU count,
+1. kintsugi_build_library. A stated target, duration, efficiency reference, backend, CU count,
    hardware, size list or kernel cap gets a question. The server asks about any constraint it
    cannot enforce. The result records the constraints in effective_request and scope, and the
    freeze includes the effective_request. The build runs its build checks (every library is
    built and loads, each library's selection check, the problem-type coverage check within
    the job's scope, the file-read audits and the build record), computes the verdict and
    freezes the job as its last step: it records the SHA-256 of every file, after comparing
-   each published file with what its worker wrote. The job state is
-   {VERDICT_STATES}.
+   each published file with what its worker wrote. The job state is failed when no logic
+   file was written, when the job was not frozen, or when its freeze does not verify under
+   the digest the build issued; any of these takes precedence. Otherwise it is succeeded when
+   every library was built and every build check passed (verdict checks_passed), and
+   checks_failed when a build check did not pass (the reasons name each).
    The result's first text line is {VERDICT_LINES}.
-   Report that line verbatim; a job whose checks did not all pass is never reported as done.
+   Report that line verbatim, and report the build as done only when the job state is
+   succeeded.
 2. kintsugi_freeze_check: every hash of the freeze recomputed.
 3. kintsugi_evaluation_sizes: the sizes the GPU evaluation times, fixed once drawn; the frozen
    libraries determine the random seed; caps that leave a library without a size are refused.
@@ -128,7 +128,12 @@ checked by the server; a step whose precondition fails is refused, never skipped
    changes nothing. Report a check that failed or is unavailable as not passed, never as
    passed.
 kintsugi_problem_type_support with the job_id lists what the job built, what it did not and
-what is not supported.
+what is not supported. The result of a build that ran to its end holds support_matrix: for
+each data type (input->output/compute) and transA/transB, one state. With a library, and its
+kernel count: passed (a passed selection check is recorded for it) or built (none is
+recorded). Without a library that counts: failed, not_requested, not_supported,
+not_buildable, undetermined or check_error. The MX cases are counted per transpose. Its text
+lines say what each state means; show them to the person as they are.
 
 Workflow: call kintsugi_capabilities first, then kintsugi_parse_request on the person's words.
 If it returns questions, ask them; never invent an architecture, data type or mode. Long work runs
@@ -163,8 +168,14 @@ FORMER_TOOLS = {
     "kintsugi_challenge_sizes": "kintsugi_evaluation_sizes",
     "kintsugi_promotion_check": "kintsugi_acceptance_check",
 }
-FORMER_ARGUMENTS = {"always_on": "required_settings", "gates": "acceptance_criteria"}
+FORMER_ARGUMENTS = {
+    "always_on": "required_settings",
+    "gates": "acceptance_criteria",
+    "basis": "efficiency_reference",
+}
 FORMER_SETTINGS = {"in_process": "kernel_parameters", "post_selection": "epilogue"}
+# Former values of an argument, by its current name.
+FORMER_VALUES = {"efficiency_reference": {"pool": "best_kernel"}}
 
 
 def current_tool(name):
@@ -173,12 +184,16 @@ def current_tool(name):
 
 
 def current_arguments(arguments):
-    """``arguments`` with former argument and setting names replaced by the current ones. A call
-    that gives a value under both names keeps both, and the tool's schema refuses the former."""
+    """``arguments`` with former argument, value and setting names replaced by the current
+    ones. A call that gives a value under both names of an argument keeps both, and the tool's
+    schema refuses the former."""
     found = dict(arguments)
     for former, name in FORMER_ARGUMENTS.items():
         if former in found and name not in found:
             found[name] = found.pop(former)
+    for name, values in FORMER_VALUES.items():
+        if isinstance(found.get(name), str):
+            found[name] = values.get(found[name], found[name])
     settings = found.get("required_settings")
     if isinstance(settings, dict):
         found["required_settings"] = reported_settings(settings)
@@ -424,11 +439,11 @@ LIBRARY_PROPERTIES = {
     "target_efficiency": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
     "time_budget_s": BUDGET,
     "max_kernels": {"type": "integer", "minimum": 1, "maximum": 10000},
-    "basis": {
+    "efficiency_reference": {
         "type": "string",
-        "enum": ["pool", "roofline"],
+        "enum": ["best_kernel", "roofline"],
         "description": "What the target efficiency is measured against: the best candidate "
-        "kernel at the size (pool, the default) or the size's roofline bound",
+        "kernel at the size (best_kernel, the default) or the size's roofline bound (roofline)",
     },
     "required_settings": _required_settings_schema(),
     **ZERO_SHOT_PROPERTIES,
@@ -683,8 +698,9 @@ TOOLS = [
                 "acceptance_criteria": {
                     "type": "object",
                     "description": "Acceptance criteria, fixed with the plan before any "
-                    "measurement (schema kintsugi.promotion-bar/1): criteria with min_speedup, "
-                    "min_geomean_speedup or max_slower_fraction over the fresh evaluation sizes",
+                    "measurement (schema kintsugi.acceptance-criteria/1): criteria with "
+                    "min_speedup, min_geomean_speedup or max_slower_fraction over the fresh "
+                    "evaluation sizes",
                 },
             },
             "required": ["job_id"],
@@ -911,8 +927,8 @@ def prompt(name, arguments, *, library_free=False):
             "constraint it asks about. Then call kintsugi_build_library, poll the job, and "
             f"report the first line of its result ({VERDICT_LINES}) verbatim, the kernel count "
             "and the selection check of each library, the problem-type coverage check, the "
-            "freeze and where the logic YAML files are. Never report a job whose checks did "
-            "not all pass as done."
+            "freeze and where the logic YAML files are. Report the build as done only when "
+            "the job state is succeeded."
         )
     else:
         text = (
@@ -1054,7 +1070,8 @@ class Handlers:
             raise InvalidArguments(str(error)) from None
 
     def _zero_shot_notes(self, result, settings=None, variants=None):
-        """Replace the notes that describe a pool, a target or a budget, which zero-shot has not.
+        """Replace the notes that describe candidate kernels, a target or a budget, which
+        zero-shot has not.
 
         ``settings``: the required settings the build carries (default: the server's).
         ``variants``: the problem-type variants the build adds, if any."""
@@ -1062,7 +1079,7 @@ class Handlers:
         drop = (
             "data types:",
             "time budget:",
-            "efficiency basis:",
+            "efficiency reference:",
             "performance goal:",
             "output type ",
             "compute type ",
@@ -1285,8 +1302,9 @@ class Handlers:
                     "needs": "TensileLite's generator and origami-score's ranking module for "
                     "the architecture (origami_ranking). The acceptance check after a GPU "
                     "evaluation always needs a passing CPU replay of hipBLASLt's kernel "
-                    "selection, and only a device profile (runtime_profile) with status "
-                    "'reported' passes its own check without one ('nominal' and 'unknown' do not)",
+                    "selection, and only a device profile (device_profile) with status "
+                    "'matches_runtime' passes its own check without one ('nominal' and "
+                    "'unknown' do not)",
                     "writes": "Origami (Prediction) logic YAML: one base library per supported "
                     "transA/transB of each data type, and one per variant and MX case the "
                     "request needs; each with the record of its selection check and a file-read "
@@ -1298,7 +1316,7 @@ class Handlers:
             result["note"] = "The logic tree has no readable logic file: no mode can run."
         elif not generator["available"]:
             result["note"] = (
-                "Without TensileLite's loader, written files are not checked; their validation "
+                "Without TensileLite's loader, written files are not checked; their loader_check "
                 "says 'unchecked'."
             )
         return result
@@ -1414,7 +1432,7 @@ class Handlers:
             "requested": spec.__dict__,
             "exact": sum(1 for item in matches if item.exact),
             "matches": [item.describe(root) for item in matches[:limit]],
-            "pool_family": [
+            "candidate_logic_files": [
                 item.describe(root)["logic_file"] for item in corpus.problem_family(matches)
             ],
         }
@@ -1517,7 +1535,7 @@ class Handlers:
             )
         request = self._request(arguments, mode="library")
         if self._library_free():
-            # Before the normal-mode answers: those echo a pool, a target and a budget.
+            # Before the normal-mode answers: those echo a target, a reference and a budget.
             return self._zero_shot_build(request, arguments, listener)
         if request.backend == "gpu":
             return {
@@ -1548,7 +1566,7 @@ class Handlers:
                 request,
                 directory,
                 logic_root=root,
-                basis=request.basis,
+                efficiency_reference=request.efficiency_reference,
                 hardware_override=hardware,
                 progress=job.progress,
             )
@@ -1587,7 +1605,8 @@ class Handlers:
 
         def work(job):
             directory = output or job.directory
-            directory.mkdir(parents=True, exist_ok=True)
+            if output is None:  # a named directory is the build's to make: one build makes it
+                directory.mkdir(parents=True, exist_ok=True)
             job.stages = stages
             result = driver.build_all(
                 request.arch,
@@ -1816,7 +1835,7 @@ class Handlers:
                 help_text=arguments.get("bench_help"),
                 dataset=self._evaluation_input("dataset", dataset) if dataset else None,
                 acknowledge=arguments.get("acknowledge"),
-                gates=arguments.get("acceptance_criteria"),
+                acceptance_criteria=arguments.get("acceptance_criteria"),
                 freeze_digest=issued,
             )
         except evaluation.EvaluationError as error:
@@ -1846,7 +1865,8 @@ class Handlers:
             "flags_detail": document["flags_detail"],
             "counts": {"timing": len(document["steps"]["timing"])},
             "dataset": document["dataset"],
-            "acceptance_criteria": document["gates"] and document["gates"]["sha256"],
+            "acceptance_criteria": document["acceptance_criteria"]
+            and document["acceptance_criteria"]["sha256"],
             "diagnostic_reasons": document["diagnostic_reasons"],
             "conditions": document["conditions"].get("counts")
             or {"status": document["conditions"].get("status")},
@@ -1869,28 +1889,28 @@ class Handlers:
                     result["out_dir"],
                     results_dir,
                     plan_sha256=receipt,
-                    ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
+                    result_set_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
                     freeze_digest=issued,
                 )
             except evaluation.EvaluationError as error:
                 raise InvalidArguments(str(error)) from None
-            self.server.recorded_ingests[arguments["job_id"]] = document["ingest_sha256"]
+            self.server.recorded_ingests[arguments["job_id"]] = document["result_set_sha256"]
         return dict(document, job_id=arguments["job_id"])
 
     def acceptance_check(self, arguments, listener=None):
-        from ..advisor.zeroshot import promotion, records
+        from ..advisor.zeroshot import acceptance, records
 
         result = self._zero_shot_job(arguments["job_id"])
         receipt = self._issued_plan(arguments["job_id"], arguments.get("plan_sha256"))
         # Read under the lock a record call keeps the session's digest under.
         with records.locked(result["out_dir"], shared=True):
-            found = promotion.check(
+            found = acceptance.check(
                 result["out_dir"],
                 receipt,
                 # A job that was never frozen issued no digest: no freeze in its directory is
                 # its own.
                 freeze_digest=(result.get("freeze") or {}).get("digest") or "",
-                ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
+                result_set_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
             )
         return dict(found, job_id=arguments["job_id"])
 
@@ -1906,7 +1926,7 @@ _NORMAL_MODE_FIELDS = (
     "max_kernels",
     "target_efficiency",
     "time_budget_s",
-    "basis",
+    "efficiency_reference",
     "backend",
     "compute_units",
     "hardware",
@@ -1914,7 +1934,8 @@ _NORMAL_MODE_FIELDS = (
 
 
 def _drop_normal_mode_fields(result, request, arguments):
-    """Take the pool, target, budget, basis, backend and cap fields out of a parsed request.
+    """Take the target, budget, efficiency reference, backend and cap fields out of a parsed
+    request.
 
     A server that reads no existing logic has none of them, so their defaults are never
     echoed; the ones the person stated move to ``stated_but_unused`` (a zero-shot build asks
@@ -1950,14 +1971,14 @@ def _unranked(row):
     (vector kernels, where the architecture has no matrix instruction it models). A
     transA/transB that carries no flag has the row's."""
     return any(
-        not (v["origami_scoreable"] if "origami_scoreable" in v else row["origami_scoreable"])
+        not (v["ranked_by_origami"] if "ranked_by_origami" in v else row["ranked_by_origami"])
         for v in row["layouts"].values()
         if v["status"] == "served"
     )
 
 
 def _effective_request(selection, served):
-    """What a zero-shot build will use, without pool, target or time budget defaults."""
+    """What a zero-shot build will use, without target, reference or time budget defaults."""
     from ..advisor.zeroshot import driver
 
     constants = driver.search_constants()
@@ -1971,7 +1992,7 @@ def _effective_request(selection, served):
         "constraints": selection.stated,
         "layouts": "all served",
         # The fixed limits of the selection check, under the name the build's constants use.
-        "limits": constants["limits"] if "limits" in constants else constants["targets"],
+        "limits": constants["limits"],
         "seed": constants["seed"],
         "required_settings": (
             reported_settings(selection.settings.as_dict()) if selection.settings else {}

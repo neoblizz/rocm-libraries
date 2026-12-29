@@ -515,7 +515,8 @@ def request_assumptions():
     """The assumptions as a JSON-ready record for a job, a plan or another tool."""
     return {
         "schema": ASSUMPTIONS_SCHEMA,
-        "scope": "a certificate, and every regret statistic, holds for requests inside these",
+        "scope": "a library's selection check, and every throughput-loss statistic, holds for "
+        "requests inside these",
         "assumptions": [dict(item) for item in REQUEST_ASSUMPTIONS],
     }
 

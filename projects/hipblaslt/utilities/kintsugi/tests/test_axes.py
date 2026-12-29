@@ -859,8 +859,8 @@ def served_row(label, instruction, layouts):
     return {
         "type": label,
         "key": coverage.candidates()[label]["key"],
-        "origami_scoreable": bool(instruction),
-        "seeding": {"matrix_instruction": instruction},
+        "ranked_by_origami": bool(instruction),
+        "kernel_family": {"matrix_instruction": instruction},
         "layouts": {layout: {"status": "served"} for layout in layouts},
     }
 
@@ -970,7 +970,7 @@ def test_worker_processes_probe_the_same_rows_under_a_guard():
     finished = [child for child in children if child["complete"]]
     assert len(finished) >= 2 and os.getpid() not in {child["pid"] for child in children}
     assert all(child["events_checked"] > 0 and child["distinct_paths"] > 0 for child in finished)
-    assert audit["library_free"] is True and audit["violations"] == []
+    assert audit["clean"] is True and audit["violations"] == []
     assert audit["events_checked"] >= sum(child["events_checked"] for child in children)
 
 

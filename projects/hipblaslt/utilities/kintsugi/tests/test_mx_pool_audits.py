@@ -179,7 +179,7 @@ def test_every_refused_probe_process_is_counted_and_the_first_is_the_error(poole
     assert paths(active) == [str(pooled.denied / f"{n}.yaml") for n in ("first", "second", "third")]
     assert active.accessed[str(pooled.notes)] == 1
     assert type(error) is coverage.CoverageError and str(error) == (
-        f"the MX probe of {first} read a path the library-free guard denies: "
+        f"the MX probe of {first} read a path the file-read guard denies: "
         f"{pooled.denied / 'first.yaml'}"
     )
 

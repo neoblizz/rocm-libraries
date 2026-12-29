@@ -426,7 +426,7 @@ def test_the_profile_digest_is_what_the_scorer_probe_says_of_the_architecture(mo
     from kintsugi.advisor.zeroshot import scoring
 
     profile = {"status": "ok", "device": {"N_CU": 80}, "policy": {"StreamK": 3}}
-    said = {"available": True, "detail": "", "module": "/a.so", "runtime_profile": profile}
+    said = {"available": True, "detail": "", "module": "/a.so", "device_profile": profile}
 
     def digest(**changes):
         answer = dict(said, **changes)
@@ -439,10 +439,10 @@ def test_the_profile_digest_is_what_the_scorer_probe_says_of_the_architecture(mo
     others = [
         digest(available=False),
         digest(detail="no profile of the architecture"),
-        digest(runtime_profile=dict(profile, status="unknown")),
-        digest(runtime_profile=dict(profile, device={"N_CU": 64})),
-        digest(runtime_profile=dict(profile, policy={"StreamK": 0})),
-        digest(runtime_profile=None),  # no profile at all is a key too
+        digest(device_profile=dict(profile, status="unknown")),
+        digest(device_profile=dict(profile, device={"N_CU": 64})),
+        digest(device_profile=dict(profile, policy={"StreamK": 0})),
+        digest(device_profile=None),  # no profile at all is a key too
     ]
     assert len({first, *others}) == 1 + len(others) and all(len(d) == 64 for d in others)
 
