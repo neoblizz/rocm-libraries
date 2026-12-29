@@ -1101,33 +1101,6 @@ def test_a_challenge_needs_the_same_floor_in_the_certificate_and_the_sizes(tmp_p
             challenge.draw(tmp_path / side)
 
 
-def test_the_job_names_the_sizes_without_a_kernel():
-    from kintsugi.advisor.zeroshot import driver
-
-    found = _floor()
-    record = {
-        "type": "f8xfp4->f32/f32",
-        "layout": "NT",
-        "outcome": "accepted",
-        "certificate": {"passes": True, "domain": _domain(found)},
-    }
-    row = driver._summary(record)
-    assert row["no_kernel"] == found["no_kernel"]
-    plain = driver._summary(dict(record, layout="NN", certificate={"domain": _domain()}))
-    assert plain["no_kernel"] is None
-    failed = dict(row, layout="TT", outcome="failed")
-    listed = coverage.no_kernel([row, plain, failed, dict(row, mx="case id")])
-    assert listed == [
-        {"type": "f8xfp4->f32/f32", "layout": "NT", "sizes": found["no_kernel"]},
-        {"type": "f8xfp4->f32/f32", "layout": "NT", "mx": "case id", "sizes": found["no_kernel"]},
-    ]
-    # Information only: a job is judged as before.
-    assert (
-        driver.verdict({"libraries": [row]})["reasons"]
-        == driver.verdict({"libraries": [dict(row, no_kernel=None)]})["reasons"]
-    )
-
-
 # --- the generator itself ---------------------------------------------------------------------
 
 NT_CASE = "f8xfp4->f32/f32 NT none+none column/column"

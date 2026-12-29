@@ -286,13 +286,16 @@ def test_a_synthesis_fails_its_certificate_on_a_floor_that_does_not_hold(
     """A synthesis that passes otherwise (a faked model: no generator, no scorer), with what
     its two floor checks find given: a breach or a drift fails the certificate with reasons
     of the size domain, and the library's row and the job's verdict follow."""
-    monkeypatch.setattr(synth.Synthesis, "floor_breaches", lambda self: list(breaches))
-    monkeypatch.setattr(synth.Synthesis, "floor_drift", lambda self, *asked: drift)
+    # A drift is what the published type answers otherwise (``Synthesis.floor_published``).
+    published = {"asked_of": "Cijk", "differs": ["BufferLoad"], "drift": drift} if drift else None
+    monkeypatch.setattr(synth.Synthesis, "floor_breaches", lambda self, written=(): list(breaches))
+    monkeypatch.setattr(synth.Synthesis, "floor_published", lambda self, oracle: published)
     record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
     certificate, failures = record["certificate"], _failures(breaches, drift)
     assert certificate["stop"] == "certificate passes"  # the rounds found nothing
     assert certificate["final_test"]["passes"]
     assert certificate["floor_breaches"] == breaches
+    assert certificate["floor_published"] == published
     assert sorted(certificate["reasons"]) == sorted(failures)
     assert certificate["passes"] is (not failures)
     # The library is written and loads either way: its row takes the failure to the job.
