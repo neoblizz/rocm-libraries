@@ -1680,11 +1680,11 @@ def test_the_former_name_and_value_of_the_efficiency_reference_are_taken(tmp_pat
     assert by_name["efficiency_reference"] == "best_kernel" and "basis" not in by_name
     assert "efficiency_reference" in by_name["stated"] and "basis" not in by_name["stated"]
     assert parsed(4, basis="roofline")["efficiency_reference"] == "roofline"
-    # A value under both names: the former name is refused, as an unknown field is.
+    # A value under both names is refused, and the refusal names the current one.
     both = server.handle(call(5, "kintsugi_parse_request", dict(asked, **old, **new)))
     assert both["error"] == {
         "code": INVALID_PARAMS,
-        "message": "arguments.basis is not a known field",
+        "message": "Specify efficiency_reference only once.",
     }
     # A zero-shot build takes neither: its question names the current argument.
     fakes.install(monkeypatch)
@@ -1702,7 +1702,7 @@ def test_the_former_name_and_value_of_the_efficiency_reference_are_taken(tmp_pat
     [
         (
             {"always_on": {}, "required_settings": {}},
-            "arguments.always_on is not a known field",
+            "Specify required_settings only once.",
         ),
         (
             {"required_settings": {"in_process": {}, "kernel_parameters": {}}},
