@@ -1257,16 +1257,21 @@ def test_an_outcome_the_coordinator_could_not_read_once_is_read_again(tmp_path, 
     _same(result, plain)
 
 
+@pytest.mark.parametrize(
+    "crash",
+    [failures.PUBLICATION, "shards/published/"],
+    ids=["after-its-first-file", "after-its-journal"],
+)
 def test_a_coordinator_that_dies_while_it_publishes_a_library_is_resumed(
-    tmp_path, run, notes, plain
+    tmp_path, run, notes, plain, crash
 ):
-    """It ends after the first file of the first record it accepted entered the job; the
-    build that resumes the job publishes the rest of that record's files."""
+    """It ends after the first file of the first record it accepted entered the job, or
+    after it noted that publication in its journal; the build that resumes the job
+    publishes the files of that record which are not in the job."""
     release = tmp_path / "release"
     steer = {"notes": str(notes), "hold": dict.fromkeys(LAST, "before"), "release": str(release)}
     # Its own host builds nothing: the record it publishes is the worker host's.
-    crash = {"crash": failures.PUBLICATION}
-    dying = dict(steer, hold=dict.fromkeys(NAMES, "before"), host=crash)
+    dying = dict(steer, hold=dict.fromkeys(NAMES, "before"), host={"crash": crash})
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
     build = run.coordinate(job, steer=dying, shards={"lease_s": LEASE_S})

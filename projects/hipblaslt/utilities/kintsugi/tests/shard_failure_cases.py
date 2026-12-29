@@ -613,8 +613,9 @@ def _inject(patch, host, steer, job=None):
     should be, fails (``GARBLE``), or is a named pipe (``PIPE``). ``unreadable``: the first
     read of an outcome by this process fails once. ``crash``: this process, the build of
     ``job``, ends at once after it gave a file its name (a link or a rename): the file of
-    that name in the job, or with ``PUBLICATION`` the first file that enters the job outside
-    its shard directory, in the middle of a library's publication. ``stall``: ``[named,
+    that name in the job, the first file of the directory of that name (one that ends in
+    ``/``), or with ``PUBLICATION`` the first file that enters the job outside its shard
+    directory, in the middle of a library's publication. ``stall``: ``[named,
     release]``, after it gave the file whose name in the job the file ``named`` holds its
     name, the process waits, once, until the file ``release`` exists. ``violate``: once this
     file exists, the guard of this process records a violation. ``cached``: a lookup under
@@ -692,7 +693,12 @@ def _inject(patch, host, steer, job=None):
                     return
                 placed = found.relative_to(root).as_posix()
                 published = not placed.startswith(f"{shards.DIRECTORY}/")
-                if placed == host.get("crash") or (host.get("crash") == PUBLICATION and published):
+                crash = host.get("crash") or ""
+                if (
+                    placed == crash
+                    or (crash == PUBLICATION and published)
+                    or (crash.endswith("/") and os.path.dirname(placed) == crash[:-1])
+                ):
                     _note(steer, "crashed-build", {"file": placed})
                     os._exit(CRASHED)
                 if host.get("stall") and published and not stalled:
