@@ -5,6 +5,7 @@
 
 import json
 import os
+import shutil
 import stat
 import threading
 from pathlib import Path
@@ -134,6 +135,12 @@ def test_a_partial_job_is_incomplete_through_the_mcp(tmp_path, monkeypatch):
     assert json.loads(wrapped["content"][1]["text"])["state"] == "incomplete"
     persisted = fakes.load(job["persisted"]["file"])
     assert persisted["state"] == "incomplete"
+    # The server's own reply for the job: the verdict line first, and no tool error, which
+    # only a failed job is.
+    served = server.call_tool({"name": "kintsugi_job", "arguments": {"job_id": job["job_id"]}})
+    assert served["isError"] is False
+    assert served["content"][0]["text"] == wrapped["content"][0]["text"]
+    assert served["structuredContent"]["state"] == "incomplete"
 
 
 def test_a_job_whose_certificates_all_fail_is_not_succeeded(tmp_path, monkeypatch):
@@ -246,11 +253,10 @@ def test_a_stated_field_the_build_ignores_is_a_question(tmp_path, monkeypatch, a
     assert "request" not in result and result["effective_request"]["source"] == "zero-shot"
     from kintsugi.mcp.tools import TOOL_SCHEMAS
 
-    if set(arguments) <= set(TOOL_SCHEMAS["kintsugi_parse_request"]["properties"]):
-        parsed = server.handlers.call(
-            "kintsugi_parse_request", dict(ALL, mode="library", **arguments)
-        )
-        assert not parsed["ready"]
+    # Every row is a field the parse tool takes too: the parse below is checked for each.
+    assert set(arguments) <= set(TOOL_SCHEMAS["kintsugi_parse_request"]["properties"])
+    parsed = server.handlers.call("kintsugi_parse_request", dict(ALL, mode="library", **arguments))
+    assert not parsed["ready"]
 
 
 def test_a_layout_is_required_and_no_defaults_are_echoed(tmp_path, monkeypatch):
@@ -550,6 +556,8 @@ def test_the_freeze_needs_every_worker_record_and_audit(tmp_path, monkeypatch, m
 
     reason = _refused_freeze(tmp_path, monkeypatch, remove)
     assert "a TT" in reason and ("unreadable record" in reason or "audit is not clean" in reason)
+    # Each of the two has its own reason.
+    assert {"record": "unreadable record", "audit": "audit is not clean"}[missing] in reason
 
 
 def test_a_frozen_dir_is_not_frozen_again_and_unfrozen_dirs_say_so(tmp_path, monkeypatch):
@@ -616,7 +624,7 @@ def test_provenance_needs_its_values_not_only_a_status():
 def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incomplete(
     tmp_path, monkeypatch, session_guard
 ):
-    from kintsugi.advisor.zeroshot import guard
+    from kintsugi.advisor.zeroshot import attest, guard
 
     fakes.install(monkeypatch)
     job = build(Server(tmp_path, library_free=True))
@@ -643,6 +651,12 @@ def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incompl
     assert str(tmp_path / "denied") in session["deny_roots"]
     assert job["state"] == "incomplete"
     assert "session audit recorded 1 violations" in job["result"]["verdict"]["reasons"][0]
+    # Which of its two values the trace status has is the recorded tracer's: under one, the
+    # trace is pending its review.
+    tracer = {"status": "ok", "traced": True, "pid": 99, "comm": "strace"}
+    monkeypatch.setattr(attest, "tracer", lambda _path=None: tracer)
+    session = build(server)["result"]["library_free"]["session"]
+    assert session["tracer"] == tracer and session["external_trace"]["status"] == "pending"
 
 
 def test_tracer_detection_reads_tracer_pid(tmp_path):
@@ -809,6 +823,10 @@ def test_challenge_refuses_a_tampered_job_or_an_edited_set(tmp_path, monkeypatch
     sizes.write_text(original.replace('"m": ', '"m": 1', 1))
     with pytest.raises(InvalidArguments, match="edited"):
         _challenge(server, job)
+    # Nothing is planned over the edited set either: a plan draws it again to compare.
+    edited = "challenge set: the existing challenge set was edited: sizes.json does not match"
+    with pytest.raises(InvalidArguments, match=edited):
+        _plan_call(server, job)
     # Dropping a case and re-signing the manifest is still not the set this freeze draws.
     fewer = json.loads(original)[1:]
     sizes.write_text(json.dumps(fewer))
@@ -816,6 +834,13 @@ def test_challenge_refuses_a_tampered_job_or_an_edited_set(tmp_path, monkeypatch
     manifest.write_text(json.dumps(dict(document, sizes_sha256=challenge._digest(fewer))))
     with pytest.raises(InvalidArguments, match="not the set this freeze draws"):
         _challenge(server, job)
+    # A manifest that no longer states its draw parameters gives a plan nothing to draw again.
+    resigned = manifest.read_text()
+    manifest.write_text("{}")
+    with pytest.raises(InvalidArguments, match="the challenge manifest is unreadable"):
+        _plan_call(server, job)
+    assert not (out / "evaluation/plan.json").exists()
+    manifest.write_text(resigned)  # as it was
     name = (out / "libraries.sha256").read_text().split("  ")[1].split("\n")[0]
     _writable(out / name)
     (out / name).write_text("x: 1\n")
@@ -1034,6 +1059,13 @@ def _planned(tmp_path, monkeypatch, labels=(LABEL,), **arguments):
     return server, job, out, _plan_call(server, job, **arguments)
 
 
+# The condition catalog of a plan, and the request each parity replay reads back from a planned
+# command, come from the generator's data-type and activation tables. Without the generator a
+# plan is diagnostic and the parity unavailable: a test that asserts a promotion plan, complete
+# results or a parity count carries the generator mark; a refusal or a named gap does not.
+
+
+@pytest.mark.generator
 def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
     document = json.loads((out / "evaluation/plan.json").read_text())
@@ -1138,6 +1170,11 @@ def _sha(path):
             "warmup_iterations: value must be",
         ),
         ({"settings__initialization__value": ["trig_float"]}, "initialization: value must be"),
+        # A step is as required as a setting, its command is text, and an entry holds the
+        # fields of its own section only.
+        ({"steps__timing": None}, "step timing: missing"),
+        ({"steps__timing__command": ["fakebench"]}, "step timing: the command must be text"),
+        ({"settings__iterations__arguments": "--iters"}, "setting iterations: unknown fields"),
     ],
 )
 def test_an_incomplete_methodology_is_refused(tmp_path, monkeypatch, change, words):
@@ -1371,6 +1408,7 @@ def _attested(tmp_path, monkeypatch, **arguments):
     return server, job, out, plan
 
 
+@pytest.mark.generator
 def test_complete_results_record_and_promote(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -1397,6 +1435,7 @@ def test_complete_results_record_and_promote(tmp_path, monkeypatch):
         _plan_call(server, job)
 
 
+@pytest.mark.generator
 def test_an_unattested_job_or_unvalidated_flags_are_not_eligible(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
     receipt = plan["plan_sha256"]
@@ -1445,6 +1484,7 @@ def test_each_result_gap_is_a_named_reason(tmp_path, monkeypatch, kind, words):
     assert any(words in reason for reason in recorded["reasons"]), recorded["reasons"][:6]
 
 
+@pytest.mark.generator
 def test_missing_kernel_ids_never_pass_parity(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
     receipt = plan["plan_sha256"]
@@ -1483,6 +1523,7 @@ def test_two_records_of_one_step_are_a_duplicate_whatever_their_order(tmp_path, 
     assert not promotion["eligible"] and "results" in promotion["blocking"]
 
 
+@pytest.mark.generator
 def test_every_ingest_is_kept_and_the_latest_is_the_one_evaluated(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import evaluation
 
@@ -1513,6 +1554,7 @@ def test_every_ingest_is_kept_and_the_latest_is_the_one_evaluated(tmp_path, monk
     ]
 
 
+@pytest.mark.generator
 def test_no_verdict_on_a_kernels_output_is_read(tmp_path, monkeypatch):
     """Kintsugi tests no kernel: a row is its measurement, its options and its launched UID,
     and a pass or fail a runner attaches to it is not part of the evaluation."""
@@ -1595,6 +1637,7 @@ def test_malformed_rows_are_counted_and_keep_the_results_incomplete(tmp_path, mo
     assert recorded["status"] == "incomplete"
 
 
+@pytest.mark.generator
 def test_parity_counts_mismatches_and_fails_closed(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import evaluation
 
@@ -1655,6 +1698,7 @@ def test_a_bar_that_cannot_be_evaluated_is_refused(tmp_path, monkeypatch, bar, w
         _plan_call(server, job, gates=bar)
 
 
+@pytest.mark.generator
 def test_a_bar_is_evaluated_on_the_measurements(tmp_path, monkeypatch):
     high = {
         "schema": "kintsugi.promotion-bar/1",
@@ -1686,6 +1730,7 @@ def test_a_bar_is_evaluated_on_the_measurements(tmp_path, monkeypatch):
     assert promotion["gates"]["bar"]["status"] == "unavailable"
 
 
+@pytest.mark.generator
 def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import evaluation
 
@@ -1747,6 +1792,17 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
         evaluation.review(out)
     promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     assert promotion["gates"]["results"]["status"] == "fail" and not promotion["eligible"]
+    # The session that issued the plan plans nothing again over a receipt that names another
+    # plan, or over one it cannot read.
+    refusal = (
+        f"the receipt of the plan this session issued to {job['job_id']} is missing from its "
+        "directory or names another plan; a plan is never replaced"
+    )
+    with pytest.raises(InvalidArguments, match=refusal):
+        _plan_call(server, job)
+    kept.write_text("{}\n")
+    with pytest.raises(InvalidArguments, match=refusal):
+        _plan_call(server, job)
     kept.write_text(issued)
     path.write_text(original)
     assert server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})["eligible"]
@@ -1855,3 +1911,67 @@ def test_new_tools_reject_unknown_properties(name):
         Server("/nonexistent").handlers.call(name, dict(arguments, x=1))
     with pytest.raises(InvalidArguments, match="job_id is required"):
         Server("/nonexistent").handlers.call(name, {})
+
+
+@pytest.mark.parametrize("name", NEW_TOOLS)
+def test_new_tools_serve_only_a_zero_shot_job_of_the_session(tmp_path, name):
+    from kintsugi.mcp.tools import TOOL_SCHEMAS
+
+    arguments = {"job_id": "j", "methodology": {}, "results_dir": "r", "plan_sha256": "0" * 64}
+    arguments = {k: v for k, v in arguments.items() if k in TOOL_SCHEMAS[name]["properties"]}
+    server = Server(tmp_path)
+    # A job of an earlier session: the reply says how its directory is checked without one.
+    earlier = "unknown job 'j'; known: none; a job of an earlier session is denied"
+    with pytest.raises(InvalidArguments, match=earlier):
+        server.handlers.call(name, arguments)
+    # A finished job that is no zero-shot build, as every job of a normal-mode server is.
+    other = server.jobs.start("library", lambda _job: {"outcome": "partial"}, wait=10)
+    refusal = f"job {other.id} is succeeded, not a finished zero-shot build"
+    with pytest.raises(InvalidArguments, match=refusal):
+        server.handlers.call(name, dict(arguments, job_id=other.id))
+
+
+def test_a_job_that_published_no_library_was_never_frozen_and_gets_no_evaluation(
+    tmp_path, monkeypatch
+):
+    unbuilt = {("a", layout): {"outcome": "failed", "logic_file": None} for layout in fakes.LAYOUTS}
+    fakes.install(monkeypatch, overrides=unbuilt)
+    server = fakes.server(tmp_path)
+    job = build(server)
+    assert job["state"] == "failed" and "freeze" not in job["result"]
+    known = {"job_id": job["job_id"]}
+    # Such a job is a tool error to the client, under its verdict.
+    served = server.call_tool({"name": "kintsugi_job", "arguments": known})
+    assert served["isError"] is True
+    assert served["content"][0]["text"] == "FAILED: no library file was written"
+    refusal = f"job {job['job_id']} was not frozen"
+    for call in (
+        lambda: _challenge(server, job),
+        lambda: _plan_call(server, job),
+        lambda: _record(server, job, str(tmp_path), "0" * 64),
+    ):
+        with pytest.raises(InvalidArguments, match=refusal):
+            call()
+    assert server.handlers.call("kintsugi_freeze_check", known)["status"] == "not frozen"
+    promotion = server.handlers.call("kintsugi_promotion_check", known)
+    assert not promotion["eligible"] and promotion["gates"]["freeze"]["status"] == "fail"
+    # A freeze put into its directory is not its own: the job's build issued none.
+    out = Path(job["result"]["out_dir"])
+    fakes.install(monkeypatch)
+    frozen = build(server)
+    assert frozen["state"] == "succeeded"
+    # What is replaced is the failed job's own directory under the test's, and no other build's.
+    assert tmp_path.resolve() in out.resolve().parents
+    assert out.resolve() != Path(frozen["result"]["out_dir"]).resolve()
+    shutil.rmtree(out)
+    shutil.copytree(frozen["result"]["out_dir"], out)
+    check = server.handlers.call("kintsugi_freeze_check", known)
+    assert check["status"] == "mismatch"
+    assert check["detail"] == "a verified freeze, but not the one this job's build issued"
+    promotion = server.handlers.call("kintsugi_promotion_check", known)
+    assert not promotion["eligible"] and promotion["gates"]["freeze"] == {
+        "status": "fail",
+        "detail": "not the freeze the job's build issued",
+    }
+    with pytest.raises(InvalidArguments, match=refusal):
+        _challenge(server, job)

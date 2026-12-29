@@ -84,12 +84,25 @@ def mixed():
     return report
 
 
-def test_page_is_self_contained_and_repeatable():
-    graph = build_graph(mixed())
+@pytest.mark.parametrize(
+    "build, tiers",
+    [
+        (lambda monkeypatch, directory: build_graph(mixed()), {"runtime"}),
+        (
+            lambda monkeypatch, directory: both_tiers(monkeypatch, directory)[0],
+            {"runtime", "compile_time"},
+        ),
+    ],
+    ids=["a run", "both tiers"],
+)
+def test_page_is_self_contained_and_repeatable(monkeypatch, tmp_path, build, tiers):
+    graph = build(monkeypatch, tmp_path)
     page = render_html(graph)
-    assert page == render_html(build_graph(mixed())) == render_html([graph])
+    assert page == render_html(build(monkeypatch, tmp_path)) == render_html([graph])
     assert page.lower().startswith("<!doctype html>")
     assert embedded(page) == [json.loads(encode(graph))]
+    # Every edit reaches the page with its tier, which the tier control filters by.
+    assert {item["tier"] for item in embedded(page)[0]["edits"]} == tiers
     assert set(re.findall(r"https?://[^\"' ]+", page)) == {"http://www.w3.org/2000/svg"}
     for pattern in (
         r"\bsrc\s*=",
@@ -111,6 +124,8 @@ def test_page_is_self_contained_and_repeatable():
         digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
         assert f"{directive} 'sha256-{digest}'" in policy
     assert '<svg id="canvas"' in page
+    for control in ('id="tier"', 'id="evidence"', 'id="legend"', 'id="status"', 'id="inspect"'):
+        assert control in page
 
 
 def test_hostile_text_cannot_leave_the_data_block():
@@ -130,11 +145,19 @@ def test_hostile_text_cannot_leave_the_data_block():
     risky = "<>&\u2028\u2029"
     assert json.loads(json_data([risky])) == [risky]
     assert not set(risky) & set(json_data([risky]))
+    # A number JSON cannot spell is refused, never written as NaN.
+    with pytest.raises(ValueError, match="not JSON compliant"):
+        json_data([float("nan")])
 
 
 def test_reject_what_is_not_a_graph():
-    for value in ([], {}, [dict(schema="kintsugi.report/1")], mixed()):
-        with pytest.raises(SchemaError):
+    for value, message in (
+        ([], "expected at least one optimization graph"),
+        ({}, "expected a kintsugi.graph/2 graph"),
+        ([dict(schema="kintsugi.report/1")], "expected a kintsugi.graph/2 graph"),
+        (mixed(), "expected a kintsugi.graph/2 graph"),
+    ):
+        with pytest.raises(SchemaError, match=message):
             render_html(value)
 
 
@@ -236,15 +259,6 @@ def both_tiers(monkeypatch, directory):
     plan = structure.score(cases.structure(text), Scorer())
     logic = read_logic(path)
     return build_graph(report, logic=logic, structure=plan, title="Both tiers"), logic["text"]
-
-
-def test_page_carries_both_tiers(monkeypatch, tmp_path):
-    graph, _ = both_tiers(monkeypatch, tmp_path)
-    page = render_html(graph)
-    assert embedded(page) == [json.loads(encode(graph))]
-    assert page == render_html(both_tiers(monkeypatch, tmp_path)[0])
-    for control in ('id="tier"', 'id="evidence"', 'id="legend"', 'id="status"', 'id="inspect"'):
-        assert control in page
 
 
 @pytest.mark.skipif(not os.getenv("KINTSUGI_CHROMIUM"), reason="optional browser test")

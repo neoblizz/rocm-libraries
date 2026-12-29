@@ -14,7 +14,7 @@ import pytest
 
 from ..schema import canonical_json
 from ..space import __main__ as cli
-from ..space import parity
+from ..space import parity, query
 from ..space.activate import activate
 from ..space.catalog import build_catalog
 from ..space.schema import light
@@ -84,6 +84,10 @@ def test_output_is_published_whole_and_never_over_an_input(
             "--arch reads a --config",
         ),
         (["light", "--config", "LOGIC", "--arch", "gfx942"], "needs exactly one --permutation"),
+        (
+            ["light", "--config", "LOGIC", "--arch", "gfx942", "--permutation", "0", "--row", "0"],
+            "a config permutation has no exact rows",
+        ),
         (["region", "--config", "LOGIC"], "--config needs --arch"),
         (
             ["witnesses", "--config", "LOGIC", "--arch", "gfx942", "--reads"],
@@ -96,6 +100,9 @@ def test_output_is_published_whole_and_never_over_an_input(
         (["slice", "--logic", "LOGIC", "--slot", "0", "--fields", "DepthU,DepthU"], "named twice"),
         (["parity", "--logic", "LOGIC", "--per-stratum", "0"], "expected a positive integer"),
         (["parity", "--logic", "LOGIC", "--budget", "inf"], "expected a positive, finite time"),
+        (["parity", "--logic", "LOGIC", "--budget", "soon"], "expected a number of seconds"),
+        (["why", "--logic", "LOGIC", "--slot", "0"], "why needs at least one --set"),
+        (["moves", "--logic", "LOGIC", "--slot", "-1"], "no slot -1"),
         (["light", "--logic", "LOGIC", "--slot", "9"], "slot"),
         (["export", "--logic", "LOGIC"], "invalid choice"),
     ],
@@ -107,6 +114,25 @@ def test_an_invalid_invocation_exits_with_2(logic_file, capsysbinary, arguments,
 
 def test_empty_names_between_commas_are_dropped():
     assert cli._names("DepthU, ,GlobalSplitU,") == ["DepthU", "GlobalSplitU"]
+
+
+def test_why_hides_disputed_answers_in_a_saved_parity_report(logic_file, tmp_path, capsysbinary):
+    path = tmp_path / "parity.json"
+    args = ("why", "--logic", logic_file, "--slot", 0, "--set", "DepthU=32")
+    path.write_text('{"disagreements": 1}')
+    assert "not a parity report" in refused(capsysbinary, *args, "--parity-report", path)
+
+    disputed, prior = "Equality|dict|large", "Equality|dict|released"
+    report = {"disagreements": [{"stratum": disputed}] * 2, "quarantine": [prior]}
+    path.write_text(json.dumps(report))
+    try:
+        answer = json.loads(run(capsysbinary, *args, "--parity-report", path))
+        assert answer["quarantine"] == [disputed, prior]
+        assert answer["state"] == "indeterminate" and answer["move"] is None
+        assert disputed in answer["cause"]
+    finally:
+        query.quarantine_clear()
+    assert json.loads(run(capsysbinary, *args))["state"] == "accepted"
 
 
 def test_saved_evidence_must_be_a_list_of_records(logic_file, tmp_path, capsysbinary):

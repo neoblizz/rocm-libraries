@@ -62,3 +62,8 @@ build_base = "tests/build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "slow: cases that take at least 30 seconds on the reference CPU",
+    "timing: wall-clock budgets measured serially without tracing",
+    "resource: memory and process limits sensitive to tracing",
+]

@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+ARCHITECTURES = ("gfx942", "gfx950", "gfx1201")
 FIXTURES = Path(__file__).with_name("fixtures")
 GOLDENS = Path(__file__).with_name("goldens")
 PROJECT = Path(__file__).resolve().parents[4]
@@ -56,6 +57,17 @@ SHIPPED_SAMPLES = {
     "StreamK-dict": SHIPPED / "aquavanjaram/gfx942/StreamK/gfx942_Cijk_Alik_Bljk_S_B_UserArgs.yaml",
 }
 UPDATE = "KINTSUGI_UPDATE_GOLDENS"
+
+
+def incumbent_of(path: Path, slot: int = 0):
+    """Load an independent kernel from a stored logic slot."""
+    from .. import load_logic
+    from ..structure import Incumbent, Library, stored_solutions
+
+    logic = load_logic(path)
+    entries, defaults, _ = stored_solutions(path)
+    library = Library(path, logic.solutions)
+    return Incumbent(library, logic.solutions[slot], slot, entries[slot], defaults)
 
 
 def shipped(path: Path) -> Path:

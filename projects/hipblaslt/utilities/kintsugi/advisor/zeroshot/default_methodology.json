@@ -1,8 +1,8 @@
 {
  "schema": "kintsugi.eval-methodology/2",
  "name": "hipblaslt-bench out-of-box timing",
- "version": 3,
- "description": "How the product team times GEMMs with hipblaslt-bench, as far as it is documented: one process per case with the out-of-box heuristic, trig_float data, rotating buffers and a warm-up as long as the timed batch. Paths are relative to projects/hipblaslt. A status of inferred marks what no document states. The conditions are the run-time conditions whose bench arguments the bench's option table or a bench input for timing states. A condition that is absent, or whose entry lacks a parameter, has no value to time that a document gives as one (the guides hold option examples only): a plan names it, and an override states it.",
+ "version": 4,
+ "description": "How the product team times GEMMs with hipblaslt-bench, as far as it is documented: one process per case with the out-of-box heuristic, trig_float data, rotating buffers and a warm-up as long as the timed batch. Paths are relative to projects/hipblaslt. A status of inferred marks what no document states. The conditions are the run-time conditions whose bench arguments the bench's option table or a bench input for timing states. Three inputs are parameters: the host alpha, the padding of leading dimensions and batch strides, and the workspace size. Each holds the value of the product dashboard's GEMM runs (alpha 1 and no padding in its stored run records; the bench's default workspace, as the records examined hold none). That value is the request a library's base cases time, so a plan made from this default excludes the condition and says so (where those base cases issue the library's base request; otherwise it names the condition); an override of the parameter gives a value to time. A condition that is absent, or whose entry lacks a parameter its arguments need, is named by a plan (the guides hold option examples only).",
  "steps": {
   "timing": {
    "command": "env -u HIPBLASLT_TUNING_FILE -u TENSILE_SOLUTION_SELECTION_METHOD -u TENSILE_PREDICTION_LIB HIPBLASLT_TENSILE_LIBPATH={library_dir} hipblaslt-bench -m {m} -n {n} -k {k} --batch_count {batch} --transA {trans_a} --transB {trans_b} --a_type {a_type} --b_type {b_type} --c_type {c_type} --d_type {d_type} --compute_type {compute_type} --alpha 1 --beta 0 --initialization {initialization} --algo_method heuristic --requested_solution 1 --rotating {rotating_buffer} {icache_flush} {gpu_timer} --cold_iters {warmup_iterations} --iters {iterations} --print_kernel_info {condition}",
@@ -50,21 +50,36 @@
   },
   "padded_leading_dimensions": {
    "arguments": "--lda {lda} --ldb {ldb} --ldc {ldc} --ldd {ldd}",
-   "source": "The bench's option table (clients/bench/src/client.cpp): --lda, --ldb, --ldc and --ldd are the leading dimensions of A, B, C and D; the bench raises a smaller one to the stored row count (clients/common/src/hipblaslt_arguments.cpp). No document states a padding to time: the nightly's problems use the natural minimum stride, and the padded-stride problems of the smaller product set are not in this tree (TESTING.md, How many sizes we measure). The parameter is therefore not set here.",
+   "parameters": {
+    "padding": 0
+   },
+   "source": "The bench's option table (clients/bench/src/client.cpp): --lda, --ldb, --ldc and --ldd are the leading dimensions of A, B, C and D; the bench raises a smaller one to the stored row count (clients/common/src/hipblaslt_arguments.cpp). The parameter is the product dashboard's: in its stored GEMM run records, as its data finder downloads them (per run, a run_*.csv of rows and a metadata.csv), every row examined holds lda, ldb, ldc and ldd equal to the stored row count. The nightly's larger problem set uses the natural minimum stride too; its smaller set holds padded-stride problems, which are not in this tree (TESTING.md, How many sizes we measure). The owner's instruction is to take the dashboard's value as the default.",
    "status": "documented",
-   "note": "Each placeholder is the stored row count plus parameters.padding, in elements. Without that parameter a plan names this condition as unstated: an override gives conditions.padded_leading_dimensions.parameters.padding, a positive integer."
+   "note": "Each placeholder is the stored row count plus parameters.padding, in elements. Padding 0 is the request the base cases time: a plan made from this default then excludes this condition and says so, unless a base case of the library does not issue its base request. An override gives conditions.padded_leading_dimensions.parameters.padding, a positive integer, to time it."
   },
   "padded_batch_strides": {
    "arguments": "--stride_a {stride_a} --stride_b {stride_b} --stride_c {stride_c} --stride_d {stride_d}",
-   "source": "The bench's option table (clients/bench/src/client.cpp): --stride_a to --stride_d are the strides of a strided batch, at the least the second dimension times the leading dimension; the bench raises a smaller one to that (clients/common/src/hipblaslt_arguments.cpp). No document states a padding to time: the nightly's problems use the natural minimum stride, and the padded-stride problems of the smaller product set are not in this tree (TESTING.md, How many sizes we measure). The parameter is therefore not set here.",
+   "parameters": {
+    "padding": 0
+   },
+   "source": "The bench's option table (clients/bench/src/client.cpp): --stride_a to --stride_d are the strides of a strided batch, at the least the second dimension times the leading dimension; the bench raises a smaller one to that unless --any_stride is given (clients/common/src/hipblaslt_arguments.cpp). The parameter is the product dashboard's: in its stored GEMM run records, as its data finder downloads them (per run, a run_*.csv of rows and a metadata.csv), every row examined whose batch_count is above 1 holds stride_a to stride_d equal to the matrix size. The nightly's larger problem set uses the natural minimum stride too; its smaller set holds padded-stride problems, which are not in this tree (TESTING.md, How many sizes we measure). The owner's instruction is to take the dashboard's value as the default.",
    "status": "documented",
-   "note": "Timed on sizes whose batch is above 1, at the batch count of the timing command. Each placeholder is the matrix size plus parameters.padding, in elements. Without that parameter a plan names this condition as unstated: an override gives conditions.padded_batch_strides.parameters.padding, a positive integer."
+   "note": "Timed on sizes whose batch is above 1, at the batch count of the timing command. Each placeholder is the matrix size plus parameters.padding, in elements. Padding 0 is the request the base cases of a batched size time: a plan made from this default then excludes this condition and says so, unless a base case of the library does not issue its base request. Without a batched base case no case issues a strided batch, and the plan says that instead. An override gives conditions.padded_batch_strides.parameters.padding, a positive integer, to time it."
   },
   "general_batched": {
    "arguments": "--batch_mode 1",
    "source": "The bench's option table (clients/bench/src/client.cpp): --batch_mode, 0 = strided batched GEMM, 1 = general batched GEMM. docs/how-to/how-to-general-batched-gemm.rst runs the bench with --batch_mode 1.",
    "status": "documented",
    "note": "Timed on sizes whose batch is above 1, at the batch count of the timing command."
+  },
+  "alpha_host_scalar": {
+   "arguments": "--alpha {alpha}",
+   "parameters": {
+    "alpha": 1
+   },
+   "source": "The bench's option table (clients/bench/src/client.cpp): --alpha is the scalar alpha, 1.0 by default. The parameter is the product dashboard's: in its stored GEMM run records, as its data finder downloads them (per run, a run_*.csv of rows and a metadata.csv), every row examined holds alpha 1 and alpha_i 0, which is also what the timing command states. The option table of docs/how-to/how-to-general-batched-gemm.rst shows --alpha 1.5 as an example of the option, not as a value to time. The owner's instruction is to take the dashboard's value as the default.",
+   "status": "documented",
+   "note": "{alpha} is parameters.alpha. Alpha 1 is the request the base cases time: a plan made from this default then excludes this condition and says so, unless a base case of the library does not issue its base request. An override gives conditions.alpha_host_scalar.parameters.alpha to time it: a finite number that is not 1 once the bench has converted it to the scalar type of the problem (an integer type turns 1.5 into 1)."
   },
   "alpha_vector": {
    "arguments": "--scaleAlpha_vector",
@@ -93,9 +108,12 @@
   },
   "workspace": {
    "arguments": "--workspace {workspace_bytes}",
-   "source": "The bench's option table (clients/bench/src/client.cpp) and docs/conceptual/hipblaslt-clients.rst: --workspace sets a fixed workspace size in bytes instead of the memory hipBLASLt manages. No document states a small size to time: the bench commands with the option (docs/how-to/fp-emulation.rst) give 32 GiB, above the runtime's cap. The parameter is therefore not set here.",
-   "status": "documented",
-   "note": "{workspace_bytes} is parameters.workspace_bytes, a size below the runtime's cap for a split reduction. Without that parameter a plan names this condition as unstated: an override gives conditions.workspace.parameters.workspace_bytes, a positive integer."
+   "parameters": {
+    "workspace_bytes": 134217728
+   },
+   "source": "The bench's option table (clients/bench/src/client.cpp) and docs/conceptual/hipblaslt-clients.rst: --workspace sets a fixed workspace size in bytes instead of the memory hipBLASLt manages. The product dashboard gives no workspace: the run records examined have no such field, their metadata names none and the dashboard pages examined name no size. The parameter is therefore the bench's own default, 128 MiB (clients/bench/src/client.cpp), which is also the runtime's cap for a split reduction: the owner's instruction is to take the bench's default where the dashboard has no value. The bench commands with the option (docs/how-to/fp-emulation.rst) give 32 GiB, above the cap.",
+   "status": "inferred",
+   "note": "{workspace_bytes} is parameters.workspace_bytes. The bench's default is the request the base cases time: a plan made from this default then excludes this condition and says so, unless a base case of the library does not issue its base request. An override gives conditions.workspace.parameters.workspace_bytes, a positive integer below the runtime's cap for a split reduction, to time it."
   }
  },
  "settings": {

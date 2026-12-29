@@ -88,6 +88,7 @@ def server(tmp_path, monkeypatch):
     # Simulate a sampler without a batch axis and a driver serving only plain labels.
     sampler(monkeypatch, lambda label: {"m": [1, 64]})
     monkeypatch.setattr(coverage, "FORMS_BUILT", False, raising=False)
+    monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
     with fakes.session(tmp_path):
         server = fakes.server(tmp_path)
         server.table = table
@@ -107,13 +108,23 @@ def submit(server, **arguments):
     return parsed, job
 
 
-def refused(server, field, **arguments):
-    parsed, job = submit(server, **arguments)
+def named(field, questions):
+    """Whether a question names a field as it is spelled, whole: bias is not bias_source."""
+    word = re.compile(rf"(?<![\w-]){re.escape(field)}(?![\w-])")
+    return any(word.search(question) for question in questions)
+
+
+def no_job(server, field, parsed, job):
+    """One parse and one build of a request: both ask the same questions and start nothing."""
     assert not parsed["ready"] and not server.jobs.jobs, job
     assert parsed["next_tool"] is None
     assert parsed["questions"] == job["needs_input"]
-    assert any(field.lower() in question.lower() for question in job["needs_input"]), job
+    assert named(field, job["needs_input"]), (field, job)
     return job["needs_input"]
+
+
+def refused(server, field, **arguments):
+    return no_job(server, field, *submit(server, **arguments))
 
 
 def built(server, labels, **arguments):
@@ -138,6 +149,7 @@ def built(server, labels, **arguments):
 
 def agrees(result):
     """No scheduled library contradicts a recorded field that the oracle sets for it."""
+    assert result["libraries"]
     for library in result["libraries"]:
         problem = oracle.problem_type(library["type"], library["layout"], epilogue=False)
         for name, value in result["scope"]["constraints"].items():
@@ -239,6 +251,7 @@ def test_every_request_property_is_effective_or_gets_a_question(server, name):
         assert not parsed["ready"] and not server.jobs.jobs
         assert parsed["questions"] == job["needs_input"]
         assert any(name in question for question in job["needs_input"]), job
+        assert named(name, job["needs_input"]), job
         return
     assert parsed["ready"] and job["state"] == "succeeded", job
     result = job["result"]
@@ -252,6 +265,10 @@ def test_every_request_property_is_effective_or_gets_a_question(server, name):
         if name in ("d_type", "compute_type"):
             key = {"d_type": "DestDataType", "compute_type": "ComputeDataType"}[name]
             assert FIELDS[row["type"]][key] == expected
+        if name in ("a_type", "b_type"):
+            storage = FIELDS[row["type"]]
+            key = {"a_type": "DataTypeA", "b_type": "DataTypeB"}[name]
+            assert storage.get(key, storage["DataType"]) == expected
     if name == "always_on":
         assert result["options"]["always_on"] == value
     agrees(result)
@@ -262,23 +279,32 @@ def test_every_problem_type_key_is_recognized_and_checked(server):
     problem = importlib.import_module("tensilelite.SolutionStructs.Problem")
     assert problem_words.WORDS.keys() == problem._defaultProblemType.keys()
     flags = {v: k for k, v in {**problem_words.SPEC_FLAGS, **problem_words.PROBLEM_FLAGS}.items()}
-    names = {**problem_words.KEY_FLAGS, **flags, **problem_words.TYPE_KEYS}
+    # A bare type key carries no value: it is recognized, and refused, under its own name.
+    names = {**problem_words.KEY_FLAGS, **flags}
     started = set()
     for key in problem._defaultProblemType:
         name = names.get(key, key)
         words = f"fp16 with {key}"
         request = spec.parse_text(words)
-        stated = name in request.stated or key in request.problem_fields
-        assert stated or key in problem_words.TYPE_KEYS, key
+        assert name in request.stated, key
         parsed, job = submit(server, description=words)
         if "needs_input" in job:
-            assert parsed["questions"] == job["needs_input"]
-            assert any(name in q or key in q for q in job["needs_input"]), (key, job)
-        else:
-            # Honoured only as a value every scheduled library has.
-            assert job["state"] == "succeeded" and name in job["result"]["scope"]["constraints"]
-            agrees(job["result"])
-            started.add(key)
+            no_job(server, name, parsed, job)
+            continue
+        # Honoured only as a value every scheduled library has.
+        assert parsed["ready"] and job["state"] == "succeeded", (key, parsed, job)
+        assert job["result"]["scope"]["constraints"][name] is True, key
+        assert parsed["effective_request"] == job["result"]["effective_request"]
+        agrees(job["result"])
+        # A key the oracle leaves to TensileLite's default is that default in every library.
+        defaults = constraints._defaults()
+        assert defaults is problem._defaultProblemType
+        for library in job["result"]["libraries"]:
+            fields_ = oracle.problem_type(library["type"], library["layout"], epilogue=False)
+            assert constraints._holds(name, True, fields_, defaults), (key, library)
+            assert fields_.get(key, problem._defaultProblemType[key]) is True, (key, library)
+        started.add(key)
+        assert len(server.jobs.jobs) == 1, key
         server.jobs.jobs.clear()
     switches = {k for k, v in oracle.problem_type(FP16, "NN", False).items() if v is True}
     restated = {k for k, v in problem._defaultProblemType.items() if v is True}
@@ -355,17 +381,20 @@ def test_every_bench_option_names_a_field_or_has_a_reason():
 def _api_names():
     """The enumerators of hipblaslt.h and its matmul macros."""
     bodies = re.findall(r"typedef enum\s*\{(.*?)\}\s*\w+;", HEADER, re.S)
-    names = [n for body in bodies for n in re.findall(r"^\s*(HIPBLASLT_[A-Z0-9_]+)\b", body, re.M)]
+    names = [n for body in bodies for n in re.findall(r"^\s*(HIPBLASLT_\w+)\b", body, re.M)]
     return names + re.findall(r"^#define (HIPBLASLT_MATMUL_\w+)", HEADER, re.M)
 
 
 def test_every_api_enumerator_names_fields_or_has_a_reason():
     names = _api_names()
     assert len(names) > 130 and "HIPBLASLT_MATMUL_DESC_AMAX_D_POINTER" in names
+    blocks = "HIPBLASLT_MATMUL_MATRIX_SCALE_BLK128x128_32F"  # the one mixed-case name
+    assert blocks in names and re.search(rf"{blocks} = \d+, */\*\*<Not supported yet\.", HEADER)
+    assert "hipblaslt.h marks it as not supported yet" in problem_words.api(blocks)
     matched = set()
     known = {*spec._READERS, *problem_words.WORDS, "scale_ab_mode"}
     for name in names:
-        short = name.removeprefix("HIPBLASLT_")
+        short = name.upper().removeprefix("HIPBLASLT_")  # as problem_words.api reads it
         rules = [i for i, (rule, _) in enumerate(problem_words.API) if re.fullmatch(rule, short)]
         assert rules, name
         matched.add(rules[0])
@@ -408,6 +437,21 @@ def test_an_epilogue_states_what_the_library_enables_for_it():
 # --- selectors in a description -----------------------------------------------------------
 
 
+# The value a selector of the sweep below is read as, where it is not true.
+READ_AS = {
+    "MX block 32": 32,
+    "B32E4M3": "F8",
+    "MX scale type E5M3": "E5M3",
+    "UE8M0": "E8",
+    "MXScaleFormat=3": "3",
+    "GemmA2A": "GemmA2A",
+    "sparse B": "2",
+    "pointer array": False,
+    "sigmoid": "sigmoid",
+    "relu and gelu": None,
+}
+
+
 @pytest.mark.parametrize(
     "words, field",
     [
@@ -425,7 +469,8 @@ def test_an_epilogue_states_what_the_library_enables_for_it():
         ("alpha vector", "scale_alpha_vector"),
         ("per-row alpha", "scale_alpha_vector"),
         ("scaleAlpha_vector", "scale_alpha_vector"),
-        ("swizzled inputs", "swizzle"),
+        ("swizzled inputs", "swizzle_a"),
+        ("swizzled inputs", "swizzle_b"),
         ("swizzled A", "swizzle_a"),
         ("swizzleB", "swizzle_b"),
         ("MX block 32", "mx_block_a"),
@@ -449,20 +494,76 @@ def test_an_epilogue_states_what_the_library_enables_for_it():
         ("compute_input_typeA", "MacDataTypeA"),
         ("stochastic rounding", "StochasticRounding"),
         ("pointer array", "StridedBatched"),
-        ("sigmoid", "activation"),
+        ("sigmoid", "ActivationType"),
         ("relu and gelu", "activation_type"),
     ],
 )
 def test_public_problem_names_do_not_build_plain_fp16(server, words, field):
-    refused(server, field, description=f"fp16 with {words}")
+    parsed, job = submit(server, description=f"fp16 with {words}")
+    questions = no_job(server, field, parsed, job)
+    # The selector is read as the value the words give: true unless they name another one.
+    expected = READ_AS.get(words, True)
+    asked = job["effective_request"]["constraints"]
+    if expected is None:  # two activations: no value is taken, and the question says so
+        assert asked.get(field) is None and "several activations" in questions[0]
+    else:
+        assert asked[field] == expected and type(asked[field]) is type(expected), (words, asked)
+    if field in problem_words.BENCH_UNUSED:
+        assert problem_words.BENCH_UNUSED[field] in questions[0]
 
 
-def test_an_api_name_is_refused_with_its_reason_or_read_as_its_fields(server):
+RESTATED = {"StridedBatched": True, "Int4EncodingA": "Signed"}  # as TensileLite defaults them
+
+
+@pytest.mark.parametrize("defaults", [None, RESTATED, "tensilelite"])
+def test_an_api_name_is_refused_with_its_reason_or_read_as_its_fields(
+    server, monkeypatch, defaults
+):
+    if defaults != "tensilelite":
+        monkeypatch.setattr(constraints, "_defaults", lambda: defaults)
+    elif constraints._defaults() is not None:
+        assert RESTATED.items() <= constraints._defaults().items()
+    plain = set()
     for name in _api_names():
         meaning = problem_words.api(name)
+        parsed, job = submit(server, description=f"fp16 with {name}")
         if isinstance(meaning, str):
-            questions = refused(server, name, description=f"fp16 with {name}")
+            # The question names the enumerator in capitals, as the request records it.
+            questions = no_job(server, name.upper(), parsed, job)
             assert meaning in questions[0]
+            if "BLK128x128" in name:
+                assert "128x128" in questions[0] and "not supported yet" in questions[0]
+            continue
+        # The fields it states, under the names a request records them by.
+        stated = {
+            problem_words.KEY_FLAGS.get(key, key) if isinstance(value, bool) else key: value
+            for key, value in meaning.items()
+        }
+        if "needs_input" in job:
+            assert stated, name
+            for field, value in stated.items():
+                questions = no_job(server, field, parsed, job)
+                assert named(f"{field}={value}", questions), (name, questions)
+            asked = job["effective_request"]["constraints"]
+            assert {field: asked[field] for field in stated} == stated, (name, asked)
+            continue
+        # Built only without a field, or with fields every plain library already has.
+        assert parsed["ready"] and job["state"] == "succeeded", (name, parsed, job)
+        result = job["result"]
+        assert parsed["effective_request"] == result["effective_request"]
+        assert {lib["type"] for lib in result["libraries"]} == {FP16, HALF}, name
+        recorded = result["scope"]["constraints"]
+        assert recorded == result["effective_request"]["constraints"]
+        assert {k: recorded[k] for k in stated} == stated, (name, recorded)
+        assert set(recorded) == {"description", "arch", "mode", "a_type", *stated}, name
+        agrees(result)
+        plain.add(name.removeprefix("HIPBLASLT_"))
+        server.jobs.jobs.clear()
+    # A restated default needs TensileLite's defaults as evidence.
+    restated = {"BATCH_MODE_STRIDED", "INT4_ENCODING_SIGNED_EXT"}
+    assert plain == {"ORDER_COL", "EPILOGUE_DEFAULT"} | (
+        restated if constraints._defaults() else set()
+    )
     amax = "HIPBLASLT_MATMUL_DESC_AMAX_D_POINTER"
     assert "amax_d" in refused(server, "amax_d", description=f"fp16 with {amax}")[0]
     result = built(server, [FP16, HALF], description="fp16 with HIPBLASLT_ORDER_COL")
@@ -477,6 +578,13 @@ def test_a_bench_option_is_refused_with_its_reason_or_read_as_its_field(server):
         for words in (f"--{name}", f"{name}=2"):
             questions = refused(server, name, description=f"fp16 {words}")
             assert reason in questions[0], (words, questions)
+    # A bare option a sentence would not hold by accident is a selector too.
+    bare = {n for n in problem_words.BENCH_UNUSED if "_" in n or n[1:] != n[1:].lower()}
+    assert {"amaxScaleA", "amaxScaleB", "device_scalar_alpha", "scale_type"} <= bare
+    assert {"c_type", "activation_arg1", "activation_arg2"} <= bare
+    for name in sorted(bare):
+        questions = refused(server, name, description=f"fp16 with {name}")
+        assert problem_words.BENCH_UNUSED[name] in questions[0], (name, questions)
     for name, field in problem_words.BENCH_FIELDS.items():
         arguments = {"description": f"fp16 --{name}=fp16", "arch": ARCH, "mode": "library"}
         parsed = server.handlers.call("kintsugi_parse_request", arguments)
@@ -484,6 +592,11 @@ def test_a_bench_option_is_refused_with_its_reason_or_read_as_its_field(server):
         # Applied to its field, or a question that names the option or the field.
         applied = field in parsed["stated"] or field in parsed["problem_fields"]
         assert applied or name in text or field in text, (name, parsed)
+        assert applied or named(name, [text]) or named(field, [text]), (name, parsed)
+    for name in spec.TYPE_FIELDS:  # with no other type in the sentence
+        arguments = {"description": f"library --{name}=bf16", "arch": ARCH, "mode": "library"}
+        parsed = server.handlers.call("kintsugi_parse_request", arguments)
+        assert parsed["effective_request"]["constraints"][name] == "B", (name, parsed)
 
 
 @pytest.mark.parametrize(
@@ -496,6 +609,7 @@ def test_a_selector_the_description_assigns_is_never_dropped(server, words):
     if "needs_input" in job:
         assert parsed["questions"] == job["needs_input"] and not server.jobs.jobs
         assert any(name in question for question in job["needs_input"]), job
+        assert named(name, job["needs_input"]), job
         return
     assert name in always_on.IN_PROCESS
     result = job["result"]
@@ -639,10 +753,21 @@ def test_false_or_conflicting_fields_never_disappear(server, field, args):
 
 
 def test_a_restated_default_starts_the_plain_library(server):
-    for words in ("batch count 1", "with beta", "all_types=false", "Batched=true, UseBeta=true"):
+    restated = {
+        "batch count 1": {"batch": spec.DEFAULT_BATCH},
+        "with beta": {"UseBeta": True},
+        "all_types=false": {"all_types": False},
+        "Batched=true, UseBeta=true": {"Batched": True, "UseBeta": True},
+    }
+    for words, expected in restated.items():
         result = built(server, [FP16, HALF], description=f"fp16 library {words}")
-        assert len(result["scope"]["constraints"]) > 4
+        recorded = result["scope"]["constraints"]
+        assert len(recorded) > 4
+        assert {name: recorded[name] for name in expected} == expected, (words, recorded)
         server.jobs.jobs.clear()
+    result = built(server, [FP16, HALF], description="fp16 with batch count 1")
+    assert result["scope"]["constraints"]["batch"] == 1
+    server.jobs.jobs.clear()
     result = built(server, [FP16, HALF], a_type="fp16", batch=1)
     assert result["scope"]["constraints"]["batch"] == 1
 
@@ -661,12 +786,17 @@ def test_batch_outside_the_advertised_range_is_refused(server, monkeypatch):
 
 
 def test_a_sampler_without_a_batch_axis_serves_the_default_count_only(server, monkeypatch):
-    assert "no batch axis" in refused(server, "batch", a_type="fp16", batch=2)[0]
+    only = f"(batch count {spec.DEFAULT_BATCH})"  # the count the sampler does draw
+    question = refused(server, "batch", a_type="fp16", batch=2)[0]
+    assert "no batch axis" in question and only in question
     built(server, [FP16, HALF], a_type="fp16", batch=spec.DEFAULT_BATCH)
     server.jobs.jobs.clear()
     with monkeypatch.context() as patch:  # a sampler that describes no domain at all
         patch.delattr(shapes, "domain")
-        assert "no batch axis" in refused(server, "batch", a_type="fp16", batch=2)[0]
+        question = refused(server, "batch", a_type="fp16", batch=2)[0]
+        assert "no batch axis" in question and only in question
+        question = refused(server, "batch", a_type="fp16", batch=32)[0]
+        assert "no batch axis" in question and only in question
         arguments = {"description": "fp16 library", "arch": ARCH, "batch": spec.DEFAULT_BATCH}
         assert server.handlers.call("kintsugi_parse_request", arguments)["ready"]
 
@@ -685,12 +815,204 @@ def test_all_types_applies_compute_even_when_the_output_matches(server):
     assert {row["type"] for row in result["libraries"]} == {FP16}
 
 
+MX_LABEL = "f16->f16/f32.mx"
+MX_BLOCKS = {"MXBlockA": 32, "MXBlockB": 32}
+E4M3 = dict(MX_BLOCKS, DataTypeMXSA="F8", DataTypeMXSB="F8")
+E8M0 = dict(MX_BLOCKS, DataTypeMXSA="E8", DataTypeMXSB="E8")
+
+
 @needs_generator
 @pytest.mark.parametrize("description", ["fp16 without MX", "fp16 mx=false", "fp16 without HPA"])
 def test_a_disabled_field_selects_the_labels_without_it(server, description):
+    # Over the plain labels alone; test_no_mx_does_not_request_mx adds an MX competitor.
     labels = [HALF] if "HPA" in description else [FP16, HALF]
     result = built(server, labels, description=description)
-    assert False in result["scope"]["constraints"].values()
+    stated = result["scope"]["constraints"]
+    assert False in stated.values()
+    name = "HighPrecisionAccumulate" if "HPA" in description else "mx"
+    assert stated[name] is False
+    # No MX case of these types exists to build or to leave out.
+    assert "mx_cases" not in result["scope"] and "mx_cases" not in result["effective_request"]
+    assert "mx_libraries" not in result or result["mx_libraries"] == []
+
+
+@pytest.mark.parametrize(
+    "defaults",
+    [{"MXBlockA": 0, "MXBlockB": 0}, pytest.param("tensilelite", marks=needs_generator)],
+)
+def test_no_mx_does_not_request_mx(server, monkeypatch, defaults):
+    if defaults != "tensilelite":
+        monkeypatch.setattr(constraints, "_defaults", lambda: defaults)
+    serve(server, MX_LABEL, dict(FIELDS[FP16], MXBlockA=32))
+    for arguments in (
+        {"description": "fp16 without MX"},
+        {"description": "fp16 mx=false"},
+        {"a_type": "fp16", "mx": False},
+    ):
+        result = built(server, [FP16, HALF], **arguments)
+        assert result["scope"]["constraints"]["mx"] is False
+        assert "mx_cases" not in result["scope"]
+        server.jobs.jobs.clear()
+    # The same label is the only library of a request for MX.
+    result = built(server, [MX_LABEL], a_type="fp16", mx=True)
+    assert result["scope"]["constraints"]["mx"] is True
+
+
+def test_mx_block_and_scale_type_cannot_become_a_size_or_an_input_type(server):
+    serve(server, MX_LABEL, dict(FIELDS[FP16], **E4M3))
+    serve(server, "f16->f16/f32.e8", dict(FIELDS[FP16], **E8M0))  # the other scale type
+    scales = {"mx_scale_type_a": "F8", "mx_scale_type_b": "F8"}
+    blocks = {"mx_block_a": 32, "mx_block_b": 32}
+    for description, expected in (
+        ("all types with MX scale type E4M3", scales),
+        ("all types B32E4M3", {**scales, **blocks}),
+    ):
+        result = built(server, [MX_LABEL], description=description)
+        stated = result["scope"]["constraints"]
+        assert stated["mx_scale_type_b"] == "F8"
+        assert {name: stated[name] for name in expected} == expected, stated
+        assert stated["mx"] is True and stated["all_types"] is True
+        # Neither a size nor an input type was read out of the block or the scale type.
+        assert not {"a_type", "b_type", "d_type", "problems", "dimensions", "batch"} & set(stated)
+        assert not result["scope"]["all_types"] and result["coverage"]["scope"] == "subset"
+        server.jobs.jobs.clear()
+    result = built(server, [MX_LABEL], all_types=True, mx_scale_type_a="UE4M3", mx_block_b=32)
+    stated = result["scope"]["constraints"]
+    assert (stated["mx_scale_type_a"], stated["mx_block_b"], stated["mx"]) == ("F8", 32, True)
+    server.jobs.jobs.clear()
+    # A block size and a scale type that no served label has.
+    refused(server, "mx_block_b", all_types=True, mx_scale_type_a="UE4M3", mx_block_b=16)
+    refused(server, "mx_scale_type_a", description="all types B32E5M3")
+
+
+@pytest.mark.parametrize(
+    "words,label_fields,recorded",
+    [
+        ("grouped GEMM", {"GroupedGemm": True}, {"grouped_gemm": True}),
+        ("AmaxD", {"OutputAmaxD": True}, {"amax_d": True}),
+        (
+            "swizzled A and B",
+            {"SwizzleTensorA": True, "SwizzleTensorB": True},
+            {"swizzle_a": True, "swizzle_b": True},
+        ),
+        ("C/D scaling", {"UseScaleCD": True}, {"scale_cd": True}),
+        ("aux", {"UseE": True}, {"aux": True}),
+        (
+            "MX block 32 with E8 scales",
+            {"MXBlockA": 32, "MXBlockB": 32, "DataTypeMXSA": "E8", "DataTypeMXSB": "E8"},
+            {
+                "mx": True,
+                "mx_block_a": 32,
+                "mx_block_b": 32,
+                "mx_scale_type_a": "E8",
+                "mx_scale_type_b": "E8",
+            },
+        ),
+    ],
+)
+def test_served_fields_can_satisfy_problem_requests(server, words, label_fields, recorded):
+    label = "f16->f16/f32.served"
+    serve(server, label, dict(FIELDS[FP16], **label_fields))
+    result = built(server, [label], description=f"fp16 with {words}")
+    assert not result["scope"]["all_types"]
+    stated = result["scope"]["constraints"]
+    assert {name: stated[name] for name in recorded} == recorded, stated
+    for library in result["libraries"]:
+        problem = oracle.problem_type(library["type"], library["layout"], epilogue=False)
+        assert label_fields.items() <= problem.items(), library
+
+
+def test_converted_label_matches_storage_types_and_its_own_accumulator(server):
+    converted = "f8.f16->f16/f32"
+    serve(server, converted, dict(FIELDS[FP16], DataTypeA="F8", MacDataTypeA="H"))
+    result = built(server, [FP16], a_type="fp16", compute_type="fp32")
+    assert result["scope"]["constraints"]["compute_type"] == "S"
+    server.jobs.jobs.clear()
+    result = built(server, [converted], a_type="fp8", b_type="fp16", compute_type="fp32")
+    stated = result["scope"]["constraints"]
+    assert (stated["a_type"], stated["b_type"], stated["compute_type"]) == ("F8", "H", "S")
+    server.jobs.jobs.clear()
+    # The MAC type of the converted operand is not its storage type.
+    refused(server, "b_type", a_type="fp16", b_type="fp8", compute_type="fp32")
+    built(server, [MIXED], a_type="fp8", compute_type="fp32")
+
+
+DEFAULTS = [
+    {"UseScaleAB": "", "UseGateResidual": False},
+    pytest.param("tensilelite", marks=needs_generator),
+]
+
+
+def _use(monkeypatch, defaults):
+    if defaults != "tensilelite":
+        monkeypatch.setattr(constraints, "_defaults", lambda: defaults)
+
+
+@pytest.mark.parametrize("defaults", DEFAULTS)
+def test_negative_flags_match_only_labels_without_the_feature(server, monkeypatch, defaults):
+    _use(monkeypatch, defaults)
+    serve(server, "f16->f16/f32.scaled", dict(FIELDS[FP16], UseScaleAB="Vector"))
+    result = built(server, [FP16], a_type="fp16", compute_type="fp32", scale_ab=False)
+    assert result["scope"]["constraints"]["scale_ab"] is False
+
+
+@pytest.mark.parametrize("defaults", DEFAULTS)
+def test_a_disabled_problem_type_key_matches_labels_without_it(server, monkeypatch, defaults):
+    _use(monkeypatch, defaults)
+    serve(server, "f16->f16/f32.gated", dict(FIELDS[FP16], UseGateResidual=True))
+    result = built(server, [FP16, HALF], description="fp16 without gate residual")
+    assert result["scope"]["constraints"]["UseGateResidual"] is False
+
+
+def test_a_served_epilogue_is_a_requirement_even_if_the_default_epilogue_is_optional(server):
+    label = "f16->f16/f32.bgrada"
+    serve(server, label, dict(FIELDS[FP16], Gradient=True, UseBias=1, BiasSrc="A"))
+    expected = {"gradient": True, "bias": True, "bias_source": "a"}
+    for arguments in (
+        dict(a_type="fp16", gradient=True, bias=True, bias_source="a"),
+        dict(description="fp16 gradient with bias source A"),
+    ):
+        result = built(server, [label], **arguments)
+        stated = result["scope"]["constraints"]
+        assert {name: stated[name] for name in expected} == expected, stated
+        assert result["coverage"]["scope"] == "subset" and not result["scope"]["all_types"]
+        server.jobs.jobs.clear()
+    # The plain libraries cannot stand in for it.
+    refused(server, "bias_source", a_type="fp16", gradient=True, bias=True, bias_source="b")
+
+
+def test_a_served_scaled_label_answers_a_scaling_request(server):
+    label = "f8->bf16/f32.scalar"
+    serve(server, label, dict(FIELDS[MIXED], UseScaleAB="Scalar"))
+    result = built(server, [label], all_types=True, scale_ab=True, d_type="bf16")
+    stated = result["scope"]["constraints"]
+    assert stated["scale_ab"] is True and stated["d_type"] == "B"
+    assert result["coverage"]["scope"] == "subset" and not result["scope"]["all_types"]
+
+
+def test_a_default_bias_source_is_no_evidence_of_a_bias(server, monkeypatch):
+    arguments = dict(a_type="fp16", bias_source="d", scale_ab=False)
+    # Without TensileLite's default for it, no library is known to read its bias from D.
+    for defaults in (None, {"UseBias": 0, "UseScaleAB": ""}):
+        with monkeypatch.context() as patch:
+            patch.setattr(constraints, "_defaults", lambda: defaults)
+            questions = refused(server, "bias_source", **arguments)
+            _, found, missing = questions[0].partition("o library the driver builds has ")
+            assert found and "bias_source=d" in missing, (defaults, questions)
+            refused(server, "bias_source", a_type="fp16", bias_source="d")
+    # With it, the default source is every library's. It states no bias vector.
+    defaults = {"BiasSrc": "D", "UseBias": 0, "UseScaleAB": ""}
+    monkeypatch.setattr(constraints, "_defaults", lambda: defaults)
+    result = built(server, [FP16, HALF], **arguments)
+    stated = result["scope"]["constraints"]
+    assert stated["bias_source"] == "d" and stated["scale_ab"] is False
+    assert "bias" not in stated
+    server.jobs.jobs.clear()
+    refused(server, "bias_source", a_type="fp16", bias_source="a", scale_ab=False)
+    parsed, job = submit(server, a_type="fp16", bias=True, bias_source="d", scale_ab=False)
+    questions = no_job(server, "bias", parsed, job)
+    assert job["effective_request"]["constraints"]["bias"] is True
+    assert named("bias=True", questions) and "cannot guarantee" in questions[0]
 
 
 def test_cpu_only_intent_allows_a_library(server):
@@ -746,10 +1068,12 @@ CATALOG = {
         {FP16: ["TN"]},
     ),
     "MXBlockA=32": ({"MXBlockA": 32}, {FP16: ["TN"]}),
+    "DataTypeA=f8": ({"DataTypeA": "F8"}, {FP16: ["NN"]}),
 }
 # The fields a form implies beside the ones its name sets. They are listed per type.
 IMPLIED = {
     "DataTypeA=f32+DataTypeB=f32": {"MacDataTypeA": "H", "MacDataTypeB": "H"},
+    "DataTypeA=f8": {"MacDataTypeA": "H"},
     "Gradient+BiasSrc=A": {"UseBias": 1},
     "UseE": {"Activation": True},
     "MXBlockA=32": {"MXBlockB": 32, "DataTypeMXSA": "E8", "DataTypeMXSB": "E8"},
@@ -829,52 +1153,116 @@ def held(name, layout, label, **stated):
 
 
 @pytest.mark.parametrize(
-    "arguments,labels,expected",
+    "arguments,labels,expected,recorded",
     [
         (
             {"description": "all types with A/B scaling"},
             [FP16, MIXED],
             ["UseScaleAB=Scalar", "UseScaleAB=Vector"],
+            {"scale_ab": True},
         ),
-        ({"all_types": True, "scale_ab": True, "d_type": "bf16"}, [MIXED], ["UseScaleAB=Scalar"]),
-        ({"description": "fp16 with scale_cd"}, [FP16], ["UseScaleCD"]),
-        ({"description": "fp16 grouped GEMM"}, [FP16], ["GroupedGemm"]),
-        ({"all_types": True, "amax_d": True}, [BF16], ["OutputAmaxD"]),
-        ({"description": "fp16 with peer D"}, [FP16], ["OutputPeerD"]),
-        ({"description": "fp16 HIPBLASLT_MATMUL_DESC_C_SCALE_POINTER"}, [FP16], ["UseScaleCD"]),
+        (
+            {"all_types": True, "scale_ab": True, "d_type": "bf16"},
+            [MIXED],
+            ["UseScaleAB=Scalar"],
+            {"scale_ab": True, "d_type": "B", "all_types": True},
+        ),
+        ({"description": "fp16 with scale_cd"}, [FP16], ["UseScaleCD"], {"scale_cd": True}),
+        ({"description": "fp16 grouped GEMM"}, [FP16], ["GroupedGemm"], {"grouped_gemm": True}),
+        ({"all_types": True, "amax_d": True}, [BF16], ["OutputAmaxD"], {"amax_d": True}),
+        ({"description": "fp16 with peer D"}, [FP16], ["OutputPeerD"], {"OutputPeerD": True}),
+        (
+            {"description": "fp16 HIPBLASLT_MATMUL_DESC_C_SCALE_POINTER"},
+            [FP16],
+            ["UseScaleCD"],
+            {"scale_cd": True},
+        ),
         (
             {"description": "all types HIPBLASLT_MATMUL_DESC_AMAX_D_POINTER"},
             [BF16],
             ["OutputAmaxD"],
+            {"amax_d": True},
         ),
-        ({"description": "all types --amaxD"}, [BF16], ["OutputAmaxD"]),
-        ({"description": "fp16 gradient with bias source A"}, [FP16], ["Gradient+BiasSrc=A"]),
-        ({"description": "fp16 with HIPBLASLT_EPILOGUE_BGRADA"}, [FP16], ["Gradient+BiasSrc=A"]),
+        ({"description": "all types --amaxD"}, [BF16], ["OutputAmaxD"], {"amax_d": True}),
+        (
+            {"description": "fp16 gradient with bias source A"},
+            [FP16],
+            ["Gradient+BiasSrc=A"],
+            {"gradient": True, "bias_source": "a"},
+        ),
+        (
+            {"description": "fp16 with HIPBLASLT_EPILOGUE_BGRADA"},
+            [FP16],
+            ["Gradient+BiasSrc=A"],
+            {"gradient": True, "bias": True, "bias_source": "a"},
+        ),
         (
             {"a_type": "fp16", "gradient": True, "bias": True, "bias_source": "a"},
             [FP16],
             ["Gradient+BiasSrc=A"],
+            {"gradient": True, "bias": True, "bias_source": "a"},
         ),
-        ({"description": "fp16 with aux"}, [FP16], ["UseE"]),
-        ({"description": "fp16 swizzled A and B"}, [FP16], ["SwizzleTensorA+SwizzleTensorB"]),
-        ({"description": "fp16 with MX block 32 with E8 scales"}, [FP16], ["MXBlockA=32"]),
-        ({"description": "fp16 with UseScaleAlphaVec=1"}, [FP16], ["UseScaleAlphaVec=1"]),
-        ({"description": "bf16 with A2AGemm"}, [BF16], ["FusedA2A=A2AGemm"]),
-        ({"description": "bf16 with all-to-all"}, [BF16], ["FusedA2A=A2AGemm"]),
+        ({"description": "fp16 with aux"}, [FP16], ["UseE"], {"aux": True}),
+        (
+            {"description": "fp16 swizzled A and B"},
+            [FP16],
+            ["SwizzleTensorA+SwizzleTensorB"],
+            {"swizzle_a": True, "swizzle_b": True},
+        ),
+        (
+            {"description": "fp16 with MX block 32 with E8 scales"},
+            [FP16],
+            ["MXBlockA=32"],
+            {"mx": True, "mx_block_a": 32, "mx_scale_type_b": "E8"},
+        ),
+        (
+            {"description": "fp16 with UseScaleAlphaVec=1"},
+            [FP16],
+            ["UseScaleAlphaVec=1"],
+            {"UseScaleAlphaVec": "1"},
+        ),
+        (
+            {"description": "bf16 with A2AGemm"},
+            [BF16],
+            ["FusedA2A=A2AGemm"],
+            {"FusedA2A": "A2AGemm"},
+        ),
+        ({"description": "bf16 with all-to-all"}, [BF16], ["FusedA2A=A2AGemm"], {"FusedA2A": True}),
         # A converted form stores what the request names. Its type stores something else.
         (
             {"description": "fp32 converted inputs with fp16 output"},
             [FP16],
             ["DataTypeA=f32+DataTypeB=f32"],
+            {"a_type": "S", "d_type": "H", "MacDataTypeA": True},
         ),
-        ({"description": "fp16 grouped GEMM with HPA"}, [FP16], ["GroupedGemm"]),
+        # One converted operand: the other keeps the type's storage, and both its MAC type.
+        (
+            {
+                "description": "library with converted inputs",
+                "a_type": "fp8",
+                "b_type": "fp16",
+                "compute_type": "fp32",
+            },
+            [FP16],
+            ["DataTypeA=f8"],
+            {"a_type": "F8", "b_type": "H", "compute_type": "S", "MacDataTypeA": True},
+        ),
+        (
+            {"description": "fp16 grouped GEMM with HPA"},
+            [FP16],
+            ["GroupedGemm"],
+            {"grouped_gemm": True, "HighPrecisionAccumulate": True},
+        ),
     ],
 )
 def test_named_forms_reach_the_driver_for_only_matching_types(
-    server, forms, arguments, labels, expected
+    server, forms, arguments, labels, expected, recorded
 ):
     result = built(server, labels, **arguments)
     assert forms == [(sorted(labels), selected(*expected))]
+    stated = result["scope"]["constraints"]
+    assert recorded and {name: stated[name] for name in recorded} == recorded, stated
+    assert all(type(stated[name]) is type(value) for name, value in recorded.items())
     assert result["effective_request"]["variants"] == selected(*expected)
     assert result["coverage"]["scope"] == "subset"
     assert any("beside the base libraries" in note for note in result["assumptions"])
@@ -904,11 +1292,31 @@ def test_a_form_that_differs_from_the_request_is_not_built(server, forms, field,
     assert not forms
 
 
+def test_a_restated_default_is_no_evidence_of_a_problem_type_key(server, forms, monkeypatch):
+    # A peer-D form that states StridedBatched=True is no library of a pointer-array request.
+    strided = ({"OutputPeerD": True, "StridedBatched": True}, {FP16: ["NN"]})
+    monkeypatch.setitem(CATALOG, "OutputPeerD", strided)
+    refused(server, "StridedBatched", description="fp16 with pointer array")
+    words = "fp16 with peer D and pointer array"
+    questions = refused(server, "StridedBatched", description=words)
+    assert named("StridedBatched=False", questions)
+    assert not forms
+    # One that states the pointer array is.
+    pointers = ({"OutputPeerD": True, "StridedBatched": False}, {FP16: ["NN"]})
+    monkeypatch.setitem(CATALOG, "OutputPeerD", pointers)
+    result = built(server, [FP16], description=words)
+    assert forms == [([FP16], selected("OutputPeerD"))]
+    stated = result["scope"]["constraints"]
+    assert stated["OutputPeerD"] is True and stated["StridedBatched"] is False
+
+
 def test_a_refusal_names_what_the_probes_say(server, forms):
-    assert "no kernel assembles it" in refused(server, "x", description="bf16 with GemmA2A")[0]
-    assert "not on this target" in refused(server, "x", description="fp16 UseScaleAlphaVec=5")[0]
-    question = refused(server, "x", description="fp16 grouped GEMM transA=false")[0]
-    assert "would include TN" in question
+    question = refused(server, "FusedA2A", description="bf16 with GemmA2A")[0]
+    assert "no kernel assembles it" in question and named(ARCH, [question])
+    question = refused(server, "UseScaleAlphaVec", description="fp16 UseScaleAlphaVec=5")[0]
+    assert "not on this target" in question and named(ARCH, [question])
+    question = refused(server, "trans_a", description="fp16 grouped GEMM transA=false")[0]
+    assert "would include TN" in question and named(ARCH, [question])
 
 
 def test_a_form_library_holds_the_stated_fields_in_every_layout(server, forms):
@@ -1059,7 +1467,7 @@ def test_a_problem_class_in_prose_stops_the_shipped_library_tools(tmp_path):
     server = Server(tmp_path / "work", logic_root=root)
     plain = {"description": "fp16 on gfx942"}
     assert server.handlers.call("kintsugi_find_logic", plain)["exact"] > 0
-    for words in ("grouped GEMM", "AmaxD", "HIPBLASLT_EPILOGUE_BGRADA", "c_equal_d"):
+    for words in ("grouped GEMM", "AmaxD", "HIPBLASLT_EPILOGUE_BGRADA", "amaxScaleA", "c_equal_d"):
         arguments = {"description": f"fp16 on gfx942 with {words}", "problems": ["64x64x64"]}
         for tool in ("kintsugi_find_logic", "kintsugi_rank_kernels"):
             answer = server.handlers.call(tool, arguments)
