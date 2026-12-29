@@ -31,7 +31,7 @@ FIRST, SECOND = "b/record_NN.json", "b/record_NT.json"
 FAILED = f"{harness.REFUSE_ALL}/record_NN.json"
 LOGIC = f"b/{harness.ARCH}_Stub_b_NT.yaml"  # the logic file of SECOND
 HELPER_KEYS = ("helpers", "helpers_expected", "helpers_failed")
-WHOLE = (identity.UNBESIDE, identity.BESIDE)  # rules that rewrite a whole list or path
+WHOLE = (identity.UNBESIDE, identity.BESIDE, identity.TAIL)  # rules that rewrite a whole list
 SHIPPED = "/opt/shipped/Logic"  # a root a session denies wherever its job is
 _BUILT = {}
 
@@ -629,27 +629,37 @@ def test_a_server_session_is_compared_from_where_its_job_stands(built, tmp_path)
 def test_text_is_normalized_only_where_it_names_the_job_a_staging_directory_or_a_helper(
     built, tmp_path
 ):
-    def noted(root, job):
-        notes = [
-            f"wrote {root}/b/x.yaml, not {root}-2/x.yaml nor /mnt{root}/x.yaml nor {root}.old",
-            f"refused {root}/b/.staging-k3_9zq0a/x.yaml; kept .staging-longer_name/x.yaml",
-            "HelperError: helper 2 (pid 4321) failed: RuntimeError: stub; my helper 2 is fine",
-        ]
-        tail = ["Reject 1 solutions", "", "100%|##| 1/1 [00:01<00:00,  3.11it/s]"]
-        check = {"status": "rejected", "keep": 3, "reject": 1, "tail": tail}
-        _rewrite(root / SECOND, lambda record: record.update(notes=notes, build_check=check))
+    def noted(redraws):
+        """Texts with the job's path, a staging directory and a helper in them, and a build
+        check whose progress bar was drawn ``redraws`` times after its first line."""
 
-    one = _edited(built(1), tmp_path / "one", noted)
-    other = _edited(built(1), tmp_path / "elsewhere" / "deeper", noted)
+        def edit(root, job):
+            notes = [
+                f"wrote {root}/b/x.yaml, not {root}-2/x.yaml nor /mnt{root}/x.yaml nor {root}.old",
+                f"refused {root}/b/.staging-k3_9zq0a/x.yaml; kept .staging-longer_name/x.yaml",
+                "HelperError: helper 2 (pid 4321) failed: RuntimeError: stub; my helper 2 is fine",
+            ]
+            output = ["Total  4 solutions", "Keep   3 solutions", "Reject 1 solutions", ""]
+            bars = ["  0%|          | 0/1 [00:00<?, ?it/s]"]
+            bars += ["100%|##########| 1/1 [00:01<00:00,  3.11it/s]"] * redraws
+            check = {"status": "rejected", "keep": 3, "reject": 1, "tail": [*output, *bars][-6:]}
+            _rewrite(root / SECOND, lambda record: record.update(notes=notes, build_check=check))
+
+        return edit
+
+    one = _edited(built(1), tmp_path / "one", noted(1))
+    other = _edited(built(1), tmp_path / "elsewhere" / "deeper", noted(2))
     seen = identity.view(one)[SECOND]
     assert seen["notes"] == [
         f"wrote <job>/b/x.yaml, not {one}-2/x.yaml nor /mnt{one}/x.yaml nor {one}.old",
         "refused <job>/b/.staging-*/x.yaml; kept .staging-longer_name/x.yaml",
         "HelperError: a helper failed: RuntimeError: stub; my helper 2 is fine",
     ]
-    # Of the build check's output only the timing of a progress bar goes.
-    kept = ["Reject 1 solutions", "", "100%|##| 1/1 [<run-dependent>]"]
-    assert seen["build_check"]["tail"] == kept
+    # A slower check redraws its progress bar once more and pushes a line of the check's own
+    # output out of the six that are kept: the last three of those are in both.
+    tails = [json.loads((job / SECOND).read_text())["build_check"]["tail"] for job in (one, other)]
+    assert tails[0][0] == "Total  4 solutions" != tails[1][0] and tails[0][-1] == tails[1][-1]
+    assert seen["build_check"]["tail"] == ["Keep   3 solutions", "Reject 1 solutions", ""]
     result = identity.compare(one, other)  # the paths that are not the job's still differ
     assert _places(result) == [(SECOND, "b NT", "notes[0]")]
 
@@ -849,11 +859,9 @@ def _everything(root, job):
     }
 
     def check(record):
-        record["build_check"] = {
-            "status": "accepted",
-            "keep": 4,
-            "tail": ["1/1 [00:00<00:00, 32it/s]"],
-        }
+        output = ["Keep   4 solutions", "Reject 0 solutions", ""]
+        bars = ["  0%|          | 0/1 [00:00<?, ?it/s]", "100%|####| 1/1 [00:00<00:00, 32it/s]"]
+        record["build_check"] = {"status": "accepted", "keep": 4, "tail": [*output, *bars]}
         record["log"] = ["     2.5s b NN: 24 seeds", "   12.25s b NN: written"]
         record["notes"] = [
             f"checked in {root}/b/.staging-k3_9zq0a",

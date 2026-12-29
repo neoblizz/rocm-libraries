@@ -1205,8 +1205,9 @@ TensileLite decodes it, and two spellings of one UID are one UID.
 
 Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, is normalized: wall and
 CPU times, memory, process ids and counts, worker and CPU counts, the hashes of files that hold UIDs or
-times, the helper rows of a library's audit, the time prefix of log lines and the timing inside a
-progress bar of the build check's output, the hosts of a multi-host build, the job directory's own path
+times, the helper rows of a library's audit, the time prefix of log lines, the progress bar among the
+last lines of the build check's output (the last three lines of the check's own output stay), the hosts
+of a multi-host build, the job directory's own path
 (whole path components only), and in the session's guard the directories that stood beside the job (the
 guard denies each of them, so an explicitly denied one among them is not told apart). Derivation and
 scorer-call counters, stage names, provenance, search settings, the thread policy and the certificate

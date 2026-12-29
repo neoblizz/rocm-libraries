@@ -47,7 +47,7 @@ LIBRARY, LOGIC = "*/record_*.json", "*.yaml"
 ANY = "*"  # in a key path: any key or index
 RUN, ABSENT, HERE = "<run-dependent>", "<absent>", "<job>"
 MASKED, DROPPED, ORDINAL = "masked", "dropped", "order of first appearance"
-TIMELESS, UNTIMED = "time prefix removed", "progress timing removed"
+TIMELESS, TAIL = "time prefix removed", "progress bars removed, the last three other lines kept"
 UNHELPED, LISTED = "helper rows removed", "masked where the roots are listed"
 UNBESIDE, BESIDE = "neighbours removed, the rest from the job, sorted", "from the job, sorted"
 ROOTED, STAGED, UNNAMED = "job path replaced", "staging name removed", "helper identity removed"
@@ -101,9 +101,10 @@ RUN_DEPENDENT = (
     Rule((LIBRARY,), ("log", ANY), TIMELESS, "a progress line starts with its time"),
     Rule(
         (LIBRARY,),
-        ("build_check", "tail", ANY),
-        UNTIMED,
-        "the elapsed time and rate in a progress bar of the build check's output",
+        ("build_check", "tail"),
+        TAIL,
+        "a progress bar redraws once or twice, by the time the check took: of the six lines "
+        "kept, three or four are the check's own",
     ),
     Rule((JOB,), ("workers",), MASKED, "library processes the build ran at once"),
     Rule((JOB,), ("cpu_budget", _SLOTS), MASKED, "the CPU slots of the host and their bounds"),
@@ -161,11 +162,13 @@ RUN_DEPENDENT = (
     Rule(_PARSED, (), UNNAMED, "the index and process id of a helper that an error names"),
 )
 
-_FINAL = (MASKED, DROPPED, ORDINAL, LISTED, UNBESIDE, BESIDE)  # nothing under these is walked
+_FINAL = (MASKED, DROPPED, ORDINAL, LISTED, UNBESIDE, BESIDE, TAIL)  # nothing under these is walked
 _TEXT = tuple(rule for rule in RUN_DEPENDENT if not rule.path)
 _GONE = object()
 _STAMP = re.compile(r"\s*\d+(?:\.\d+)?s ")  # "    12.3s " before a worker's progress message
-_PROGRESS = re.compile(r"\[\d+:\d+(?::\d+)?<[^\]\n]*\]")  # "[00:00<00:00, 32.76it/s]"
+_BAR = re.compile(
+    r".*\d+%\|.*\|\s*\d+/\d+\s\[[^\]]*\]\s*\Z"
+)  # "100%|####| 1/1 [00:00<00:00, 32.76it/s]"
 _STAGING = re.compile(r"\.staging-[a-z0-9_]{8}(?![\w-])")  # tempfile's name in a library directory
 _HELPER = re.compile(r"\bhelper \d+ \(pid \d+\)")
 _PLAIN = re.compile(r"[A-Za-z_][\w-]*\Z")
@@ -291,8 +294,12 @@ class _Job:
         found = _STAMP.match(line) if isinstance(line, str) else None
         return line[found.end() :] if found else line
 
-    def untimed(self, line):
-        return _PROGRESS.sub(f"[{RUN}]", line) if isinstance(line, str) else line
+    def tail(self, lines):
+        """The last lines of the build check's own output, without its progress bar."""
+        if not isinstance(lines, list):
+            return lines
+        own = [line for line in lines if not (isinstance(line, str) and _BAR.match(line))]
+        return [self.text(line) if isinstance(line, str) else line for line in own[-3:]]
 
     # --- the session's guard -------------------------------------------------------------------
 
@@ -435,7 +442,7 @@ _HOW = {
     DROPPED: lambda job, value: _GONE,
     ORDINAL: _Job.ordinal,
     TIMELESS: _Job.timeless,
-    UNTIMED: _Job.untimed,
+    TAIL: _Job.tail,
     UNBESIDE: _Job.unbeside,
     BESIDE: _Job.beside,
     LISTED: _Job.listed,
