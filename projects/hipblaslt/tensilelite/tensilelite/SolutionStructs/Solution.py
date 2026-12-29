@@ -6085,6 +6085,27 @@ class Solution(collections.abc.Mapping):
         if (not state["enableLDSTrB"]) and (state["ProblemType"]["Sparse"] == 2):
           state["LocalReadVectorWidthB"] = min(state["LocalReadVectorWidthB"], state["MIInputPerThreadB"])
 
+      def calcLdsNumBytesAlignedForLRVW() -> Tuple[int, int, int, int, int]:
+        """Aligned LDS bytes of A, B, MXSA, MXSB and Metadata for the local read widths in state."""
+        padA, padB, padM, padMXSA, padMXSB = calcLdsPad(isaInfoMap)
+        ldsBlockSizePerPadA = calcLdsBlockSizePerPad("A", state["LocalReadVectorWidthA"])
+        ldsBlockSizePerPadB = calcLdsBlockSizePerPad("B", state["LocalReadVectorWidthB"])
+        ldsBlockSizePerPadMXSA = calcLdsBlockSizePerPad("MXSA", state["LocalReadVectorWidthMXS"]) if state["ProblemType"]["MXBlockA"] else 0
+        ldsBlockSizePerPadMXSB = calcLdsBlockSizePerPad("MXSB", state["LocalReadVectorWidthMXS"]) if state["ProblemType"]["MXBlockB"] else 0
+        ldsBlockSizePerPadMetadata = calcLdsBlockSizePerPad("Metadata", 0)
+        ldsBlockSizePerPadA = 0 if padA == 0 else ldsBlockSizePerPadA
+        ldsBlockSizePerPadB = 0 if padB == 0 else ldsBlockSizePerPadB
+        ldsBlockSizePerPadMXSA = 0 if padMXSA == 0 else ldsBlockSizePerPadMXSA
+        ldsBlockSizePerPadMXSB = 0 if padMXSB == 0 else ldsBlockSizePerPadMXSB
+        ldsBlockSizePerPadMetadata = 0 if padM == 0 else ldsBlockSizePerPadMetadata
+        checkLdsBlockSizePerPadForTDM(ldsBlockSizePerPadA, ldsBlockSizePerPadB, ldsBlockSizePerPadMXSA, ldsBlockSizePerPadMXSB, ldsBlockSizePerPadMetadata)
+        (ldsNumBytesA, ldsNumBytesAlignedA) = calcLdsNumBytesAB("A", padA, ldsBlockSizePerPadA)
+        (ldsNumBytesB, ldsNumBytesAlignedB) = calcLdsNumBytesAB("B", padB, ldsBlockSizePerPadB)
+        (ldsNumBytesMXSA, ldsNumBytesAlignedMXSA) = calcLdsNumBytesAB("MXSA", padMXSA, ldsBlockSizePerPadMXSA) if state["ProblemType"]["MXBlockA"] else (0, 0)
+        (ldsNumBytesMXSB, ldsNumBytesAlignedMXSB) = calcLdsNumBytesAB("MXSB", padMXSB, ldsBlockSizePerPadMXSB) if state["ProblemType"]["MXBlockB"] else (0, 0)
+        (ldsNumBytesMetadata, ldsNumBytesAlignedMetadata) = calcLdsNumBytesM()
+        return ldsNumBytesAlignedA, ldsNumBytesAlignedB, ldsNumBytesAlignedMXSA, ldsNumBytesAlignedMXSB, ldsNumBytesAlignedMetadata
+
       def calLRVW():
         # Default LocalReadVectorWidth
         if state["EnableMatrixInstruction"]:
@@ -6172,23 +6193,7 @@ class Solution(collections.abc.Mapping):
             wlrA = max(state["LocalReadVectorWidthA"] // state["MIInputPerThread"], 1)
             wlrB = max(state["LocalReadVectorWidthB"] // state["MIInputPerThread"], 1)
             if (wlrA > 1) or (wlrB > 1):
-              padA, padB, padM, padMXSA, padMXSB = calcLdsPad(isaInfoMap)
-              ldsBlockSizePerPadA = calcLdsBlockSizePerPad("A", state["LocalReadVectorWidthA"])
-              ldsBlockSizePerPadB = calcLdsBlockSizePerPad("B", state["LocalReadVectorWidthB"])
-              ldsBlockSizePerPadMXSA = calcLdsBlockSizePerPad("MXSA", state["LocalReadVectorWidthMXS"]) if state["ProblemType"]["MXBlockA"] else 0
-              ldsBlockSizePerPadMXSB = calcLdsBlockSizePerPad("MXSB", state["LocalReadVectorWidthMXS"]) if state["ProblemType"]["MXBlockB"] else 0
-              ldsBlockSizePerPadMetadata = calcLdsBlockSizePerPad("Metadata", 0)
-              ldsBlockSizePerPadA = 0 if padA == 0 else ldsBlockSizePerPadA
-              ldsBlockSizePerPadB = 0 if padB == 0 else ldsBlockSizePerPadB
-              ldsBlockSizePerPadMXSA = 0 if padMXSA == 0 else ldsBlockSizePerPadMXSA
-              ldsBlockSizePerPadMXSB = 0 if padMXSB == 0 else ldsBlockSizePerPadMXSB
-              ldsBlockSizePerPadMetadata = 0 if padM == 0 else ldsBlockSizePerPadMetadata
-              checkLdsBlockSizePerPadForTDM(ldsBlockSizePerPadA, ldsBlockSizePerPadB, ldsBlockSizePerPadMXSA, ldsBlockSizePerPadMXSB, ldsBlockSizePerPadMetadata)
-              (ldsNumBytesA, ldsNumBytesAlignedA) = calcLdsNumBytesAB("A", padA, ldsBlockSizePerPadA)
-              (ldsNumBytesB, ldsNumBytesAlignedB) = calcLdsNumBytesAB("B", padB, ldsBlockSizePerPadB)
-              (ldsNumBytesMXSA, ldsNumBytesAlignedMXSA) = calcLdsNumBytesAB("MXSA", padMXSA, ldsBlockSizePerPadMXSA) if state["ProblemType"]["MXBlockA"] else (0, 0)
-              (ldsNumBytesMXSB, ldsNumBytesAlignedMXSB) = calcLdsNumBytesAB("MXSB", padMXSB, ldsBlockSizePerPadMXSB) if state["ProblemType"]["MXBlockB"] else (0, 0)
-              (ldsNumBytesMetadata, ldsNumBytesAlignedMetadata) = calcLdsNumBytesM()
+              ldsNumBytesAlignedA, ldsNumBytesAlignedB, _, _, _ = calcLdsNumBytesAlignedForLRVW()
               if (ldsNumBytesAlignedA + ldsNumBytesAlignedB) > state["MaxLDS"]:
                 if wlrA > 1:
                   state["LocalReadVectorWidthA"] //= 2
@@ -6279,14 +6284,7 @@ class Solution(collections.abc.Mapping):
             wlrB = max(state["LocalReadVectorWidthB"] // state["MIInputPerThread"], 1)
 
             if (wlrA > 1) or (wlrB > 1):
-              padA, padB, padM = calcLdsPad(state["LocalReadVectorWidth"], isaInfoMap)
-              ldsBlockSizePerPadA, ldsBlockSizePerPadB = calcLdsBlockSizePerPad(state["LocalReadVectorWidth"])
-              ldsNumBytesA, ldsNumBytesAlignedA, ldsNumBytesB, ldsNumBytesAlignedB, ldsNumBytesMetadata, ldsNumBytesAlignedMetadata, \
-              ldsNumBytesMXSA, ldsNumBytesAlignedMXSA, ldsNumBytesMXSB, ldsNumBytesAlignedMXSB \
-                = calcLdsNumBytes(padA, ldsBlockSizePerPadA, padB, ldsBlockSizePerPadB)
-              ldsNumBytes = ldsNumBytesAlignedA + ldsNumBytesAlignedB + \
-                            ldsNumBytesAlignedMXSA + ldsNumBytesAlignedMXSB + \
-                            ldsNumBytesAlignedMetadata 
+              ldsNumBytes = sum(calcLdsNumBytesAlignedForLRVW())
               if ldsNumBytes > state["MaxLDS"]:
                 if wlrA > 1:
                   state["LocalReadVectorWidthA"] //= 2
