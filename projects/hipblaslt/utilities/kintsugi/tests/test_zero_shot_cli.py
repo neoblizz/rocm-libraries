@@ -48,7 +48,7 @@ def test_a_violation_in_the_cli_parent_makes_the_job_incomplete(tmp_path, monkey
             pass
         return plain(arch, label, layout, out_dir, *rest)
 
-    fakes.Pool.worker = reads_an_earlier_job
+    monkeypatch.setattr(fakes.Pool, "worker", reads_an_earlier_job)  # put back after the test
     (tmp_path / "earlier-job").mkdir()
     assert driver.main(["--arch", ARCH, "--out", str(tmp_path / "job")]) == 1
     captured = capsys.readouterr()

@@ -152,6 +152,8 @@ def problem_type(a, b, dest="Float", *, mac_a=None, mac_b=None, **fields):
 
 @needs_scorer
 def test_the_type_table_is_tensilelites_joined_to_origamis():
+    from ..space import origami as space
+
     enum = source(HIPBLASLT / "tensilelite" / "rocisa" / "rocisa" / "include" / "enum.hpp")
     body = enum[enum.index("enum class DataType") :]
     named = [item.strip() for item in body[body.index("{") + 1 : body.index("}")].split(",")]
@@ -184,6 +186,8 @@ def test_the_type_table_is_tensilelites_joined_to_origamis():
             assert row["name"] == pair[0].removesuffix("_fnuz") + pair[1], row
     assert not re.search(r"case \d+:", source(ORIGAMI / "edit_delta" / "bindings.cpp"))
     assert scoring.data_types() == TYPES
+    # The space module's own codes, which the next test reads from the header, are these ids.
+    assert space.DATA_TYPES == IDS
 
 
 def test_the_python_type_codes_are_tensilelites():
@@ -197,8 +201,6 @@ def test_the_python_type_codes_are_tensilelites():
     named = [item for item in named if item and item != "Count" and not item.startswith("None")]
     assert origami.DATA_TYPES == {name: code for code, name in enumerate(named)}
     assert sorted(origami.DATA_TYPES.values()) == list(range(len(named)))
-    if TYPES:
-        assert origami.DATA_TYPES == IDS
 
 
 @needs_scorer
@@ -457,14 +459,20 @@ def test_capability_answers_for_every_architecture_and_type(monkeypatch):
     )
 
 
-@needs_scorer
-def test_capability_of_an_mx_operand_pair():
+def mx_pair():
+    """An architecture Origami lists a 4-bit instruction for, and an MX operand pair on it."""
     arch = next((a for a in ARCHS if "Float4" in NATIVE.instructions(a, device(a))), None)
     if arch is None:
         pytest.skip("no architecture Origami lists a 4-bit instruction for")
     kind = scoring.problem_type_of(
         "Float4", "Float8", block_a=32, block_b=32, scale_a="E8", scale_b="E5M3", block_free_a=4
     )
+    return arch, kind
+
+
+@needs_scorer
+def test_capability_of_an_mx_operand_pair():
+    arch, kind = mx_pair()
     report = scoring.capability(arch, kind, device=device(arch))
     assert report["status"] == "scoreable", report
     assert report["types"] == {
@@ -518,15 +526,20 @@ def test_capability_of_an_mx_operand_pair():
     )
     assert plain["status"] == "scoreable" and plain["mx"]["not_modelled"] == {}
     assert plain["mx"]["read_by_the_score"] == {"MXBlockA": False, "MXBlockB": False}
-    # TensileLite's tile form of a block is normalized by TensileLite's own function.
-    if pytest.importorskip("tensilelite.Common.DataType", reason="requires TensileLite"):
-        tiled = scoring.capability(arch, dict(kind, MXBlockA=[8, 32]), device=device(arch))
-        assert tiled["status"] == "scoreable" and tiled["mx"]["blocks"]["MXBlockA"] == 32
-        wrong = scoring.capability(arch, dict(kind, MXBlockA=[1, 2, 3]), device=device(arch))
-        assert wrong["status"] == "unscoreable" and "MXBlockA" in wrong["reason"]
     # A scale type is not an operand type.
     scale = scoring.capability(arch, scoring.problem_type_of("E8", "Float8"), device=device(arch))
     assert scale["status"] == "unscoreable" and "TensileLite's E8" in scale["reason"]
+
+
+@needs_scorer
+def test_capability_reads_the_tile_form_of_an_mx_block():
+    """TensileLite's tile form of a block is normalized by TensileLite's own function."""
+    pytest.importorskip("tensilelite.Common.DataType", reason="requires TensileLite")
+    arch, kind = mx_pair()
+    tiled = scoring.capability(arch, dict(kind, MXBlockA=[8, 32]), device=device(arch))
+    assert tiled["status"] == "scoreable" and tiled["mx"]["blocks"]["MXBlockA"] == 32
+    wrong = scoring.capability(arch, dict(kind, MXBlockA=[1, 2, 3]), device=device(arch))
+    assert wrong["status"] == "unscoreable" and "MXBlockA" in wrong["reason"]
 
 
 def test_every_mx_field_of_the_problem_type_is_classified():
@@ -587,8 +600,8 @@ def test_a_stored_mx_stream_k_kernel_reaches_the_replay_as_the_loader_holds_it()
             ptype = dict(oracle_module.problem_type(label, "TN", False), MXBlockA=32, MXBlockB=32)
             try:
                 oracle = oracle_module.Oracle(arch, ptype)
-            except Exception:  # noqa: BLE001 - this target has no such problem type
-                continue
+            except (oracle_module.ProblemRefused, oracle_module.ToolError):
+                continue  # this target has no such problem type, or no toolchain here
             for shape in shapes:
                 genome = dict(wt0=4, wt1=4, wg0=2, wg1=2, du=256, pgr=1, lds1=0, sk=0)
                 params = dict(synth.mi_params(genome, shape), **coverage.MX_KERNEL)

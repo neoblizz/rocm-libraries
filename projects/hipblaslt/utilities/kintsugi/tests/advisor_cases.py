@@ -93,6 +93,8 @@ with open(out, "w") as stream:
             "validation": {{"failures": record.get("failures", 0)}},
         }}
         row["problem"].update(record.get("problem", {{}}))
+        if "timing" in record:  # a record without a timing, or without a usable one
+            row["timing"] = record["timing"]
         stream.write(json.dumps(row) + "\\n")
 sys.exit(config.get("exit", 0))
 """
@@ -140,7 +142,10 @@ def isolate_cache(monkeypatch, tmp_path):
 
 
 def cpu_environment():
-    environment = dict(os.environ)
+    """The caller's environment without its Kintsugi settings, and with every GPU masked."""
+    environment = {
+        name: value for name, value in os.environ.items() if not name.startswith("KINTSUGI_")
+    }
     environment.update(
         HIP_VISIBLE_DEVICES="-1", ROCR_VISIBLE_DEVICES="-1", CUDA_VISIBLE_DEVICES="-1"
     )

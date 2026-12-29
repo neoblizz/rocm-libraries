@@ -271,6 +271,7 @@ def test_the_capabilities_say_what_promotion_needs_of_each_profile(
     assert "promotion always needs a passing parity replay" in needs
     assert "blocks promotion" not in needs
     # Each status is named on the side of the profile gate the check puts it on.
+    assert needs.count("without one") == 1
     alone, held = needs.split("without one")
     for status, profile in profiles.items():
         passes = promotion.profile_gate(profile, False)["status"] == "pass"

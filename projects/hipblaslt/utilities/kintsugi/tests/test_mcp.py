@@ -15,12 +15,23 @@ from pathlib import Path
 
 import pytest
 
-from ..advisor import corpus, engine, jobs
-from ..advisor.spec import from_arguments
-from ..mcp.server import INVALID_PARAMS, INVALID_REQUEST, METHOD_NOT_FOUND, PARSE_ERROR, Server
+from ..advisor import corpus, engine, gpu, jobs
+from ..advisor.spec import GemmSpec, from_arguments
+from ..advisor.zeroshot import coverage, driver, shapes
+from ..mcp.server import (
+    INTERNAL_ERROR,
+    INVALID_PARAMS,
+    INVALID_REQUEST,
+    MAX_LINE_BYTES,
+    METHOD_NOT_FOUND,
+    PARSE_ERROR,
+    Server,
+)
 from ..mcp.server import arguments as server_arguments
 from ..mcp.tools import PROMPTS, TOOLS
+from . import zeroshot_fakes as fakes
 from .advisor_cases import (
+    BIAS,
     calls,
     cpu_environment,
     fake_bench,
@@ -40,6 +51,19 @@ UTILITIES = Path(__file__).resolve().parents[2]
 LIBRARY_REQUEST = (
     "Build me a complete Origami library for fp16 GEMM, NN layout, no bias, fp32 accumulate, on "
     "gfx942 with 80% or above performance without using any GPUs, within 2 minutes, use roofline"
+)
+EVERY_TYPE = "an Origami library of every data type for gfx1201"
+# Int4 weights: stored as int4 and fp16, multiplied as fp16.
+CONVERTED = "gfx1150/Origami/gfx1150_Cijk_Alik_Bljk_I4H_HHS_BH_SABBG_UserArgs.yaml"
+# A problem type as a logic file stores it: bf16 with a bias vector that follows D.
+BIASED = dict(
+    DataType=7,
+    DestDataType=7,
+    ComputeDataType=0,
+    TransposeA=False,
+    TransposeB=False,
+    UseBias=1,
+    BiasSrc="D",
 )
 
 
@@ -127,36 +151,116 @@ def test_initialize_lists_tools_and_prompts(tmp_path):
     )["result"]["messages"][0]["content"]["text"]
     assert "bf16 on gfx950" in text and "kintsugi_build_library" in text
     assert "mode library" not in text  # the build tool has no mode argument
-    for arguments in (None, {}, {"request": ""}, {"request": 3}, "text", {"other": "x"}):
+    sizes = {"name": "optimize-gemm", "arguments": {"request": "fp16 64x64x64"}}
+    asked = server.handle(message(6, "prompts/get", sizes))["result"]
+    text = asked["messages"][0]["content"]["text"]
+    assert "this GEMM: fp16 64x64x64" in text and "kintsugi_optimize_gemm" in text
+    assert "(gpu)" in text and "(analytical)" in text  # the mode is the person's to choose
+    required = "prompt argument 'request' is required text"
+    for arguments, said in (
+        (None, required),
+        ({}, required),
+        ({"request": ""}, required),
+        ({"request": 3}, required),
+        ("text", "prompt arguments must be an object"),
+        ({"other": "x"}, "unknown prompt arguments ['other']"),
+        ({"request": "x" * 4001}, "prompt argument 'request' must be text"),
+    ):
         bad = server.handle(
             message(7, "prompts/get", {"name": "build-library", "arguments": arguments})
         )
         assert bad["error"]["code"] == INVALID_PARAMS, arguments
+        assert bad["error"]["message"] == said
     incomplete = Server(tmp_path).handle(
         message(1, "initialize", {"protocolVersion": "2025-06-18"})
     )
     assert incomplete["error"]["code"] == INVALID_PARAMS
+    fresh = Server(tmp_path)
+    for change, said in (
+        ({"protocolVersion": 20250618}, "protocolVersion must be a string"),
+        ({"capabilities": []}, "capabilities must be an object"),
+        ({"clientInfo": "test"}, "clientInfo must name the client"),
+        ({"clientInfo": {"name": 7, "version": "1"}}, "clientInfo must name the client"),
+        ({"clientInfo": {"name": "test"}}, "clientInfo must give the client's version"),
+    ):
+        refused = fresh.handle(message(1, "initialize", dict(HELLO, **change)))["error"]
+        assert (refused["code"], refused["message"]) == (INVALID_PARAMS, said)
+    # A refused handshake negotiates nothing: the next one is still the first.
+    assert "result" in fresh.handle(message(2, "initialize", HELLO))
 
 
-def test_protocol_errors_are_json_rpc_errors(tmp_path):
+def test_protocol_errors_are_json_rpc_errors(tmp_path, monkeypatch, capsys):
     server = ready(tmp_path)
-    assert server.handle(message(1, "resources/list"))["error"]["code"] == METHOD_NOT_FOUND
-    assert server.handle(call(2, "kintsugi_nothing", {}))["error"]["code"] == INVALID_PARAMS
-    assert (
-        server.handle(message(3, "prompts/get", {"name": "nope"}))["error"]["code"]
-        == INVALID_PARAMS
-    )
-    assert (
-        server.handle(message(4, "tools/call", ["not", "an", "object"]))["error"]["code"]
-        == INVALID_PARAMS
-    )
-    assert server.handle({"jsonrpc": "1.0", "id": 5, "method": "ping"})["error"]["code"] == -32600
+    token = {"name": "kintsugi_capabilities", "_meta": {"progressToken": 1.5}}
+    for request, identifier, code, said in (
+        (message(1, "resources/list"), 1, METHOD_NOT_FOUND, "Method not found: resources/list"),
+        (call(2, "kintsugi_nothing", {}), 2, INVALID_PARAMS, "Unknown tool: 'kintsugi_nothing'"),
+        (message(3, "prompts/get", {"name": "nope"}), 3, INVALID_PARAMS, "unknown prompt 'nope'"),
+        (message(3, "prompts/get", {"name": 3}), 3, INVALID_PARAMS, "prompt name must be a string"),
+        (
+            message(4, "tools/call", ["not", "an", "object"]),
+            4,
+            INVALID_PARAMS,
+            "params must be an object",
+        ),
+        ({"jsonrpc": "1.0", "id": 5, "method": "ping"}, None, INVALID_REQUEST, "Invalid Request"),
+        ({"jsonrpc": "2.0", "id": 5}, 5, INVALID_REQUEST, "Invalid Request"),  # names no method
+        (message(6, "tools/call", {"name": 3}), 6, INVALID_PARAMS, "Unknown tool: 3"),
+        (
+            message(6, "tools/call", {"name": "kintsugi_capabilities", "_meta": []}),
+            6,
+            INVALID_PARAMS,
+            "_meta must be an object",
+        ),
+        (
+            message(6, "tools/call", token),
+            6,
+            INVALID_PARAMS,
+            "progressToken must be a string or an integer",
+        ),
+        (
+            message(6, "tools/call", dict(token, _meta={"progressToken": True})),
+            6,
+            INVALID_PARAMS,
+            "progressToken must be a string or an integer",
+        ),
+        (call(7, "kintsugi_job", ["library-1"]), 7, INVALID_PARAMS, "arguments must be an object"),
+        # Null arguments are no arguments: the tool then misses the one it requires.
+        (call(7, "kintsugi_job", None), 7, INVALID_PARAMS, "arguments.job_id is required"),
+    ):
+        error = {"code": code, "message": said}
+        assert server.handle(request) == {"jsonrpc": "2.0", "id": identifier, "error": error}
     assert server.handle({"jsonrpc": "2.0", "method": "no/such/notification"}) is None
-    for params in ({"name": 3}, {"name": "kintsugi_capabilities", "_meta": []}):
-        assert server.handle(message(6, "tools/call", params))["error"]["code"] == INVALID_PARAMS
+    for answer in ({"result": {}}, {"error": {"code": INTERNAL_ERROR, "message": "no"}}):
+        # A response to a request this server never sent is not a request: no reply.
+        assert server.handle({"jsonrpc": "2.0", "id": 1, **answer}) is None
+    null = {"jsonrpc": "2.0", "id": 8, "method": "ping", "params": None}
+    assert server.handle(null) == {"jsonrpc": "2.0", "id": 8, "result": {}}
     output = io.BytesIO()
     server.serve(io.BytesIO(b"{not json\n\n"), output)
     assert json.loads(output.getvalue())["error"]["code"] == PARSE_ERROR
+    # A result JSON cannot carry is neither persisted nor sent: the request gets an error.
+    job = server.jobs.start("analytical", lambda job: {"gflops": float("nan")}, wait=30)
+    kept = job.describe()
+    assert kept["state"] == "succeeded" and kept["persisted"]["file"] is None
+    assert kept["persisted"]["error"].startswith("ValueError") and not any(job.directory.iterdir())
+    (reply,) = lines(server, call(9, "kintsugi_job", {"job_id": job.id}))
+    unsent = {"code": INTERNAL_ERROR, "message": "unserializable reply: ValueError"}
+    assert reply == {"jsonrpc": "2.0", "id": 9, "error": unsent}
+
+    def broken(*arguments):
+        raise AssertionError("secret/path")
+
+    # A tool that fails in an unforeseen way: an error for its request, and the server goes on.
+    monkeypatch.setattr(server.handlers, "call", broken)
+    crashed = {"code": INTERNAL_ERROR, "message": "internal error (AssertionError)"}
+    assert server.handle(call(10, "kintsugi_capabilities", {})) == {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "error": crashed,
+    }
+    assert "secret/path" in capsys.readouterr().err  # the traceback is the operator's
+    assert server.handle(message(11, "ping")) == {"jsonrpc": "2.0", "id": 11, "result": {}}
 
 
 def test_malformed_input_never_stops_the_server(tmp_path):
@@ -171,10 +275,19 @@ def test_malformed_input_never_stops_the_server(tmp_path):
         {"jsonrpc": "2.0", "id": None, "method": "ping"},
         {"jsonrpc": "2.0", "id": [1], "method": "ping"},
         [{"jsonrpc": "2.0", "id": 8, "method": "ping"}],  # no batches under 2025-06-18
+        # A well-formed request on a line longer than the server reads.
+        b'{"jsonrpc":"2.0","id":8,"method":"ping"}' + b" " * MAX_LINE_BYTES,
         {"jsonrpc": "2.0", "id": 9, "method": "ping"},
     )
     codes = [reply.get("error", {}).get("code") for reply in replies]
-    assert codes == [PARSE_ERROR] * 4 + [INVALID_REQUEST] * 4 + [None]
+    assert codes == [PARSE_ERROR] * 4 + [INVALID_REQUEST] * 5 + [None]
+    assert [reply.get("error", {}).get("message") for reply in replies] == [
+        *["Parse error"] * 4,
+        *["id must be a string or an integer"] * 3,
+        "batches are not supported by this protocol",
+        "request too large",
+        None,
+    ]
     assert all(reply["id"] is None for reply in replies[:-1])
     assert replies[-1] == {"jsonrpc": "2.0", "id": 9, "result": {}}
 
@@ -185,9 +298,17 @@ def test_batches_follow_the_negotiated_version(tmp_path):
         server,
         [],
         [{"jsonrpc": "2.0", "id": 1, "method": "ping"}, {"jsonrpc": "2.0", "method": "x"}],
+        [message(2, "initialize", HELLO), message(3, "ping")],
     )
     assert replies[0]["error"]["code"] == INVALID_REQUEST
+    assert replies[0]["error"]["message"] == "empty batch"
     assert replies[1] == [{"jsonrpc": "2.0", "id": 1, "result": {}}]
+    # The handshake is a request of its own; the rest of its batch is still answered.
+    refused = {"code": INVALID_REQUEST, "message": "initialize in a batch"}
+    assert replies[2] == [
+        {"jsonrpc": "2.0", "id": 2, "error": refused},
+        {"jsonrpc": "2.0", "id": 3, "result": {}},
+    ]
 
 
 def test_notifications_never_run_requests_and_requests_wait_for_initialize(tmp_path, monkeypatch):
@@ -206,44 +327,150 @@ def test_notifications_never_run_requests_and_requests_wait_for_initialize(tmp_p
 
 
 @pytest.mark.parametrize(
-    "name, arguments",
+    "name, arguments, said",
     [
-        ("kintsugi_parse_request", {}),  # description is required
-        ("kintsugi_parse_request", {"description": "fp16", "surprise": 1}),
-        ("kintsugi_parse_request", {"description": "fp16", "bias": "false"}),
-        ("kintsugi_parse_request", {"description": "fp16", "logic_root": "/"}),
-        ("kintsugi_optimize_gemm", {"description": "fp16", "bench": "/bin/sh"}),
-        ("kintsugi_optimize_gemm", {"description": "fp16", "wait_seconds": "soon"}),
-        ("kintsugi_optimize_gemm", {"description": "fp16", "devices": "0,1"}),
-        ("kintsugi_optimize_gemm", {"description": "fp16", "problems": [{"m": 1, "n": 1}]}),
-        ("kintsugi_build_library", {"description": "fp16", "time_budget_s": 1e12}),
-        ("kintsugi_build_library", {"description": "fp16", "hardware": {"clock_ghz": -1}}),
-        ("kintsugi_build_library", {"description": "fp16", "max_kernels": True}),
-        ("kintsugi_job", {"job_id": 3}),
+        ("kintsugi_parse_request", {}, "arguments.description is required"),
+        (
+            "kintsugi_parse_request",
+            {"description": "fp16", "surprise": 1},
+            "arguments.surprise is not a known field",
+        ),
+        (
+            "kintsugi_parse_request",
+            {"description": "fp16", "bias": "false"},
+            "arguments.bias must be of type boolean",
+        ),
+        (
+            "kintsugi_parse_request",
+            {"description": "fp16", "logic_root": "/"},
+            "arguments.logic_root is not a known field",
+        ),
+        (
+            "kintsugi_optimize_gemm",
+            {"description": "fp16", "bench": "/bin/sh"},
+            "arguments.bench is not a known field",
+        ),
+        (
+            "kintsugi_optimize_gemm",
+            {"description": "fp16", "wait_seconds": "soon"},
+            "arguments.wait_seconds must be of type number",
+        ),
+        (
+            "kintsugi_optimize_gemm",
+            {"description": "fp16", "devices": "0,1"},
+            "arguments.devices does not match ^[0-9]{1,3}$",
+        ),
+        (
+            "kintsugi_optimize_gemm",
+            {"description": "fp16", "problems": [{"m": 1, "n": 1}]},
+            "arguments.problems[0] matches no allowed form: arguments.problems[0] must be of "
+            "type string; arguments.problems[0].k is required",
+        ),
+        (
+            "kintsugi_build_library",
+            {"description": "fp16", "time_budget_s": 1e12},
+            "arguments.time_budget_s must be at most 604800",
+        ),
+        (
+            "kintsugi_build_library",
+            {"description": "fp16", "hardware": {"clock_ghz": -1}},
+            "arguments.hardware.clock_ghz must be above 0",
+        ),
+        (
+            "kintsugi_build_library",
+            {"description": "fp16", "max_kernels": True},
+            "arguments.max_kernels must be of type integer",
+        ),
+        ("kintsugi_job", {"job_id": 3}, "arguments.job_id must be of type string"),
+        ("kintsugi_job", {"job_id": ""}, "arguments.job_id has an invalid length"),
+        (
+            "kintsugi_parse_request",
+            {"description": "x" * 4001},
+            "arguments.description has an invalid length",
+        ),
+        (
+            "kintsugi_parse_request",
+            {"description": "fp16", "transpose": "XX"},
+            "arguments.transpose must be one of NN, NT, TN, TT, nn, nt, tn, tt",
+        ),
+        (
+            "kintsugi_optimize_gemm",
+            {"description": "fp16", "problems": ["1x1x1"] * 257},
+            "arguments.problems has more than 256 items",
+        ),
+        # What only a library-free server takes, and a coverage report of nothing.
+        (
+            "kintsugi_parse_request",
+            {"description": "fp16", "always_on": {}},
+            "always_on needs a library request on a library-free server",
+        ),
+        (
+            "kintsugi_build_library",
+            {"description": "fp16", "batch": 8},
+            "batch applies to zero-shot synthesis: start the server with --library-free",
+        ),
+        ("kintsugi_type_coverage", {}, "give arch, job_id or both"),
     ],
 )
 def test_arguments_are_checked_against_the_schema_before_anything_runs(
-    tmp_path, monkeypatch, name, arguments
+    tmp_path, monkeypatch, name, arguments, said
 ):
     server = ready(tmp_path / "work")
     started = []
     monkeypatch.setattr(server.jobs, "start", lambda *a, **k: started.append(a))
     reply = server.handle(call(1, name, arguments))
     assert reply["error"]["code"] == INVALID_PARAMS, reply
+    assert reply["error"]["message"] == said
     work = tmp_path / "work"
     assert started == [] and (not work.exists() or not any(work.iterdir()))
 
 
-@needs_generator
 @pytest.mark.parametrize(
-    "output_dir", ["/tmp/elsewhere", "../escape", "a/../../b", "taken", "link"]
+    "tool, result, extra, said",
+    [
+        (
+            "kintsugi_type_coverage",
+            {"source": "zero-shot", "arch": "gfx1201"},
+            {"arch": "gfx942"},
+            "job {} is for gfx1201",
+        ),
+        (
+            "kintsugi_promotion_check",
+            {"source": "zero-shot"},
+            {},
+            "job {} records no output directory",
+        ),
+    ],
 )
-def test_output_directories_stay_inside_the_work_directory(tmp_path, root, output_dir):
+def test_a_zero_shot_job_that_does_not_fit_the_call_is_refused(tmp_path, tool, result, extra, said):
+    server = ready(tmp_path)
+    job = server.jobs.start("library", lambda job: result, wait=30)
+    assert job.describe()["state"] == "succeeded"
+    reply = server.handle(call(1, tool, {"job_id": job.id, **extra}))
+    assert reply["error"] == {"code": INVALID_PARAMS, "message": said.format(job.id)}
+
+
+RELATIVE = "output_dir must be a relative path inside the work directory"
+
+
+@pytest.mark.parametrize(
+    "output_dir, said",
+    [
+        ("/tmp/elsewhere", RELATIVE),
+        ("../escape", RELATIVE),
+        ("a/../../b", RELATIVE),
+        ("taken", "output_dir 'taken' already holds files; name a new one"),
+        ("link", "output_dir must name a directory inside the work directory"),
+    ],
+)
+def test_output_directories_stay_inside_the_work_directory(tmp_path, output_dir, said):
     work = tmp_path / "work"
     (work / "taken").mkdir(parents=True)
     (work / "taken" / "file.yaml").write_text("x", encoding="utf-8")
     (work / "link").symlink_to(tmp_path)
-    server = ready(work, logic_root=str(root))
+    # Each case is refused before the logic tree is read: an empty one beside the work directory.
+    (tmp_path / "logic").mkdir()
+    server = ready(work, logic_root=str(tmp_path / "logic"))
     reply = server.handle(
         call(
             1,
@@ -256,6 +483,7 @@ def test_output_directories_stay_inside_the_work_directory(tmp_path, root, outpu
         )
     )
     assert reply["error"]["code"] == INVALID_PARAMS, reply
+    assert reply["error"]["message"] == said
     assert sorted(path.name for path in work.iterdir()) == ["link", "taken"]
 
 
@@ -267,10 +495,11 @@ def test_output_directories_stay_inside_the_work_directory(tmp_path, root, outpu
         "do not benchmark on GPU, fp16 64x64x64 gfx942",
     ],
 )
-def test_a_refused_gpu_never_runs_the_benchmark(tmp_path, root, monkeypatch, description):
+def test_a_refused_gpu_never_runs_the_benchmark(tmp_path, monkeypatch, description):
     fake_gpu(monkeypatch, tmp_path)
     bench, sweep = fake_bench(tmp_path, [])
-    server = ready(tmp_path / "work", logic_root=str(root), bench=str(bench))
+    (tmp_path / "logic").mkdir()  # the answer comes before the logic tree is read
+    server = ready(tmp_path / "work", logic_root=str(tmp_path / "logic"), bench=str(bench))
     parsed = payload(server.handle(call(1, "kintsugi_parse_request", {"description": description})))
     assert parsed["mode"] == "analytical" and parsed["no_gpu"]
     forced = payload(
@@ -296,10 +525,64 @@ def test_parse_request_says_what_to_ask(tmp_path):
     assert library["ready"] and library["next_tool"] == "kintsugi_build_library"
     assert library["spec"]["a"] == "H" and library["spec"]["bias"] is False
     assert library["time_budget_s"] == 120 and library["backend"] == "roofline"
+    for arguments, question in (
+        (
+            {"description": "Build a library for fp16 on gfx942 on my GPU"},
+            "A library build runs on the CPU only. Build the library without a GPU (mode "
+            "'library'), or time kernels on your GPU for given sizes (mode 'gpu')?",
+        ),
+        (
+            {"description": "fp16 gfx942 64x64x64 without a GPU", "backend": "gpu"},
+            "The request rules out a GPU but names the gpu backend: which backend?",
+        ),
+        (
+            {"description": "fp16 on gfx942 64x64x64 cpu only --turbo"},
+            "The shipped-library tools cannot select --turbo. Omit these fields?",
+        ),
+    ):
+        asked = payload(server.handle(call(3, "kintsugi_parse_request", arguments)))
+        assert not asked["ready"] and question in asked["questions"], asked["questions"]
+    for words, field, value in (
+        ("fp16 gfx942 1mx1kx512 cpu only", "problems", [dict(m=1 << 20, n=1024, k=512, batch=1)]),
+        # A budget is the first run of durations, and never an empty one.
+        ("library fp16 gfx942 within 20 minutes, retries of 5 seconds each", "time_budget_s", 1200),
+        ("library fp16 gfx942 within 0 minutes", "time_budget_s", 600),
+        ("library fp16 gfx942 with roofline, the roofline model", "backend", "roofline"),
+    ):
+        read = payload(server.handle(call(4, "kintsugi_parse_request", {"description": words})))
+        assert read["ready"] and read[field] == value, (words, read["questions"], read[field])
 
 
-def test_optimize_asks_for_the_mode_and_refuses_a_gpu_in_cpu_modes(tmp_path, root):
-    server = ready(tmp_path, logic_root=str(root))
+@pytest.mark.parametrize(
+    "arguments, error",
+    [
+        (
+            {"description": "library fp16 gfx942 within 200 hours"},
+            "ValueError: time budget must be in (0, 604800.0] seconds",
+        ),
+        (
+            {"description": "library fp16 gfx942 at most 200,000 kernels"},
+            "ValueError: max_kernels must be a positive integer",
+        ),
+        ({"description": "fp16 gfx942 2.5x4x4"}, "ValueError: '2.5' is not a whole number"),
+        (
+            {"description": "fp16 gfx942 batch 2.5"},
+            "ValueError: batch must be an integer from 1 to 2147483647",
+        ),
+        (
+            {"description": "gfx942 64x64x64", "a_type": "fp17"},
+            "ValueError: Invalid a_type. unknown data type 'fp17'",
+        ),
+    ],
+)
+def test_a_request_the_reader_refuses_is_a_tool_error(tmp_path, arguments, error):
+    """A value outside its bounds is refused with the reason, never clamped or dropped."""
+    reply = ready(tmp_path).handle(call(1, "kintsugi_parse_request", arguments))
+    assert reply["result"]["isError"] is True and payload(reply) == {"error": error}
+
+
+def test_optimize_asks_for_the_mode_and_refuses_a_gpu_in_cpu_modes(tmp_path):
+    server = ready(tmp_path, logic_root=str(tmp_path))  # every answer precedes the logic tree
     asked = payload(
         server.handle(
             call(
@@ -322,6 +605,31 @@ def test_optimize_asks_for_the_mode_and_refuses_a_gpu_in_cpu_modes(tmp_path, roo
         server.handle(call(3, "kintsugi_optimize_gemm", {"mode": "analytical", "a_type": "fp16"}))
     )
     assert any("architecture" in question for question in missing["needs_input"])
+    sized = {"arch": "gfx942", "a_type": "fp16", "problems": ["64x64x64"], "backend": "gpu"}
+    for identifier, tool, arguments, question in (
+        (4, "kintsugi_rank_kernels", sized, "Ranking runs no GPU"),
+        (
+            5,
+            "kintsugi_optimize_gemm",
+            dict(sized, mode="analytical"),
+            "Mode 'analytical' runs no GPU",
+        ),
+    ):
+        asked = payload(server.handle(call(identifier, tool, arguments)))
+        choose = f"{question}: choose roofline, origami-analytical or formocast."
+        assert asked == {"needs_input": [choose]}
+    unsized = payload(
+        server.handle(call(6, "kintsugi_rank_kernels", {"arch": "gfx942", "a_type": "fp16"}))
+    )
+    assert unsized == {"needs_input": ["Which problem sizes (M, N, K and batch)?"]}
+    assert server.jobs.jobs == {}
+    # GPU mode without a bench to run: a job that ends in a question, before a GPU is looked for.
+    benchless = ready(
+        tmp_path / "benchless", logic_root=str(tmp_path), bench="no-such-hipblaslt-bench"
+    )
+    job = payload(benchless.handle(call(7, "kintsugi_optimize_gemm", dict(sized, mode="gpu"))))
+    assert job["state"] == "failed" and job["error"]["reason"] == "needs_input"
+    assert job["error"]["questions"][0].startswith("hipblaslt-bench is not configured")
 
 
 def test_capabilities_and_find_logic(tmp_path, root, monkeypatch):
@@ -349,6 +657,25 @@ def test_capabilities_and_find_logic(tmp_path, root, monkeypatch):
     )
     none = payload(server.handle(call(3, "kintsugi_find_logic", {"description": "fp32 gfx942"})))
     assert none["exact"] == 0 and none["matches"][0]["differences"]
+    # One operand's type stands for both.
+    by_b = {"arch": "gfx942", "b_type": "bf16", "bias": True}
+    same = payload(server.handle(call(4, "kintsugi_find_logic", by_b)))
+    assert same["requested"]["a"] == "B" and same["exact"] == 1
+    assert same["matches"][0]["logic_file"] == logic["matches"][0]["logic_file"]
+    sizes = [dict(m=64, n=64, k=64, batch=1), dict(m=4096, n=4096, k=1024, batch=1)]
+    asked = {"arch": "gfx942", "a_type": "fp16", "transpose": "NN", "backend": "roofline"}
+    ranked = payload(
+        server.handle(call(5, "kintsugi_rank_kernels", dict(asked, problems=sizes, top=3)))
+    )
+    assert (ranked["kind"], ranked["evidence"]) == ("rank", "analytical")
+    assert ranked["backend"]["name"] == "roofline" and ranked["prefilter"] is None
+    assert [item["problem"] for item in ranked["ranking"]] == sizes
+    for item in ranked["ranking"]:
+        times = [candidate["predicted_us"] for candidate in item["candidates"]]
+        assert len(times) == 3 and times == sorted(times)  # the three best, best first
+        assert item["candidates"][0]["pool_efficiency"] == 1.0
+        assert all(candidate["kernel"] and candidate["source"] for candidate in item["candidates"])
+    assert server.jobs.jobs == {}  # ranking starts no job and writes no file
 
 
 @needs_generator
@@ -396,6 +723,86 @@ def test_job_ids_are_unique_and_failures_are_reported(tmp_path):
     internal = first.start("analytical", boom, wait=5).describe()
     assert internal["error"]["reason"] == "internal_error"
     assert "traceback" not in json.dumps(internal) and "secret/path" not in json.dumps(internal)
+    # A failure the advisor names keeps its reason; a file in the way is a refusal.
+    for raised, error in (
+        (
+            engine.Failed("no_checked_kernels", "only handwritten kernels"),
+            {
+                "type": "failed",
+                "reason": "no_checked_kernels",
+                "message": "only handwritten kernels",
+            },
+        ),
+        (
+            FileExistsError("x.yaml already exists"),
+            {"type": "refused", "reason": "file_exists", "message": "x.yaml already exists"},
+        ),
+    ):
+
+        def stops(job, raised=raised):
+            raise raised
+
+        assert first.start("analytical", stops, wait=5).describe()["error"] == error
+
+
+def test_a_listener_that_fails_is_dropped_and_the_job_goes_on(tmp_path):
+    heard = []
+
+    def gone(message, count):
+        heard.append(message)
+        raise BrokenPipeError("the client went away")
+
+    def talks(job):
+        job.progress("one")
+        job.progress("two")
+        return {"outcome": "accepted"}
+
+    job = jobs.Jobs(tmp_path).start("library", talks, wait=30, listener=gone).describe()
+    assert job["state"] == "succeeded" and heard == ["one"]
+    assert [item["message"] for item in job["progress"]] == ["one", "two"]
+
+
+def test_a_server_runs_four_jobs_at_once_and_remembers_sixty_four_finished(tmp_path, monkeypatch):
+    server = ready(tmp_path, logic_root=str(tmp_path))
+
+    def poll(identifier):
+        return server.handle(call(1, "kintsugi_job", {"job_id": identifier, "wait_seconds": 60}))
+
+    # A finished job is known until 64 newer ones have ended; its record stays on disk.
+    finished = [
+        server.jobs.start("analytical", lambda job: {"outcome": "accepted"}, wait=30)
+        for _ in range(jobs.MAX_FINISHED)
+    ]
+    assert payload(poll(finished[0].id))["state"] == "succeeded"
+    server.jobs.start("analytical", lambda job: {"outcome": "accepted"}, wait=30)
+    forgotten = poll(finished[0].id)
+    assert forgotten["result"]["isError"] is True
+    assert payload(forgotten)["error"].startswith(f"ValueError: unknown job '{finished[0].id}'")
+    assert (finished[0].directory / "job.json").is_file()
+    assert payload(poll(finished[1].id))["state"] == "succeeded"
+    # Four jobs run at once. A fifth is refused, with what to do, and leaves nothing behind.
+    release = threading.Event()
+    monkeypatch.setattr(
+        engine, "analytical", lambda *a, **k: release.wait(60) and {"outcome": "accepted"}
+    )
+    request = {"description": "fp16 NN gfx942 64x64x64 cpu only", "wait_seconds": 0}
+    running = [
+        payload(server.handle(call(2, "kintsugi_optimize_gemm", request)))
+        for _ in range(jobs.MAX_RUNNING)
+    ]
+    assert [job["state"] for job in running] == ["running"] * jobs.MAX_RUNNING
+    known = set(server.jobs.jobs)
+    refused = server.handle(call(3, "kintsugi_optimize_gemm", request))
+    assert refused["result"]["isError"] is True
+    busy = "RuntimeError: 4 jobs are already running; poll them with kintsugi_job and retry"
+    assert payload(refused) == {"error": busy}
+    assert set(server.jobs.jobs) == known
+    release.set()
+    assert [payload(poll(job["job_id"]))["state"] for job in running] == ["succeeded"] * 4
+    again = payload(
+        server.handle(call(4, "kintsugi_optimize_gemm", dict(request, wait_seconds=60)))
+    )
+    assert again["state"] == "succeeded"
 
 
 def test_a_failed_job_is_a_tool_error(tmp_path, monkeypatch):
@@ -411,6 +818,116 @@ def test_a_failed_job_is_a_tool_error(tmp_path, monkeypatch):
         call(1, "kintsugi_optimize_gemm", {"description": "fp16 NN gfx942 64x64x64 cpu only"})
     )
     assert reply["result"]["isError"] is True and payload(reply)["state"] == "failed"
+
+
+def test_a_server_without_a_logic_tree_says_so_in_every_tool(tmp_path, monkeypatch):
+    isolate_cache(monkeypatch, tmp_path)
+    monkeypatch.setenv("KINTSUGI_SCORER", str(tmp_path / "missing-scorer"))
+    missing = tmp_path / "missing"
+    server = ready(tmp_path / "work", logic_root=str(missing))
+    said = f"No logic tree at {missing}. "
+    found = payload(server.handle(call(1, "kintsugi_capabilities", {})))
+    assert found["logic_tree"]["error"].startswith(said)
+    assert found["note"] == "The logic tree has no readable logic file: no mode can run."
+    assert not any(mode["available"] for mode in found["modes"].values())
+    every = "Build a complete Origami library for all data types on gfx942, no GPU."
+    parsed = payload(server.handle(call(2, "kintsugi_parse_request", {"description": every})))
+    reason = parsed["data_types"]["error"]
+    assert reason.startswith(said) and not parsed["ready"] and parsed["next_tool"] is None
+    assert parsed["questions"] == [f"Kintsugi could not find the data types of gfx942: {reason}"]
+    looked = server.handle(call(3, "kintsugi_find_logic", {"description": "fp16 on gfx942"}))
+    assert looked["result"]["isError"] is True
+    assert payload(looked)["error"].startswith(f"ValueError: {said}")
+    sized = {"description": "fp16 NN gfx942 64x64x64 cpu only, roofline"}
+    job = server.handle(call(4, "kintsugi_optimize_gemm", sized))
+    assert job["result"]["isError"] is True and payload(job)["state"] == "failed"
+    error = payload(job)["error"]
+    assert (error["type"], error["reason"]) == ("ValueError", "error")
+    assert error["message"].startswith(said)
+
+
+def test_without_the_loader_a_file_is_written_and_reported_unchecked(tmp_path, root, monkeypatch):
+    monkeypatch.setenv("KINTSUGI_SCORER", str(tmp_path / "missing-scorer"))
+    monkeypatch.setitem(sys.modules, "tensilelite.Kintsugi.logic_loader", None)  # not importable
+    server = ready(tmp_path / "work", logic_root=str(root))
+    found = payload(server.handle(call(1, "kintsugi_capabilities", {})))
+    assert found["tensilelite_loader"]["available"] is False
+    assert found["modes"]["analytical"]["available"] is True
+    assert "their validation says 'unchecked'" in found["note"]
+    shipped = corpus.read_logic(root / BIAS)["ExactLogic"][0][0]
+    m, n, batch, k = shipped[:4]
+    tuned = dict(m=m, n=n, k=k, batch=batch)
+    narrow = dict(tuned, m=4)  # below the read vector width of every kernel of the pool
+    asked = {"arch": "gfx942", "a_type": "bf16", "bias": True, "backend": "roofline"}
+
+    def choose(identifier, sizes):
+        arguments = dict(asked, mode="analytical", problems=sizes, wait_seconds=120)
+        job = payload(server.handle(call(identifier, "kintsugi_optimize_gemm", arguments)))
+        assert job["state"] == "succeeded", job
+        return job["result"], corpus.read_logic(job["result"]["logic_file"])
+
+    result, written = choose(2, [tuned])
+    assert result["outcome"] == "unchecked" and result["validation"]["status"] == "unchecked"
+    assert "not importable here" in result["validation"]["detail"]
+    assert len(written["Solutions"]) == 1 and written["LibraryType"] == "Equality"
+    # The written row has the form of the family's rows, leading dimensions included.
+    assert [key for key, _ in written["ExactLogic"]] == [shipped]
+    # A size no kernel of the pool admits is named; the file holds the rest and is partial.
+    result, written = choose(3, [tuned, narrow])
+    assert result["outcome"] == "partial" and [key for key, _ in written["ExactLogic"]] == [shipped]
+    unserved = {
+        "problem": narrow,
+        "kernel": None,
+        "reason": "no kernel of the pool serves this size",
+    }
+    assert result["sizes"][1] == unserved and result["sizes"][0]["kernel"]
+    assert result["unscored"]["LeadingFree0SizesGreaterOrEqual 8"] == 2
+
+
+def test_a_file_that_computes_in_other_types_than_it_stores_serves_no_request(
+    tmp_path, monkeypatch
+):
+    isolate_cache(monkeypatch, tmp_path)
+    tree = make_root(tmp_path / "logic", files=(CONVERTED,))
+    server = ready(tmp_path / "work", logic_root=str(tree))
+    stored = {"arch": "gfx1150", "a_type": "int4", "b_type": "fp16"}
+    difference = "matrix arithmetic in H/H, not the storage types"
+    found = payload(server.handle(call(1, "kintsugi_find_logic", stored)))
+    assert found["exact"] == 0 and found["pool_family"] == []
+    assert [(item["logic_file"], item["differences"]) for item in found["matches"]] == [
+        (CONVERTED, [difference])
+    ]
+    # No pool: ranking asks, and a job that would write a file ends with the same question.
+    nearest = (
+        "No shipped logic file of gfx1150 has this problem type. The nearest differ in: "
+        f"{CONVERTED} ({difference}). Change the request to one of them, or tune the new problem "
+        "type with TensileLite first."
+    )
+    sized = dict(stored, problems=["64x64x64"], backend="roofline")
+    ranked = payload(server.handle(call(2, "kintsugi_rank_kernels", sized)))
+    assert ranked == {"needs_input": [nearest]}
+    job = server.handle(call(3, "kintsugi_optimize_gemm", dict(sized, mode="analytical")))
+    assert job["result"]["isError"] is True
+    error = payload(job)["error"]
+    assert (error["reason"], error["questions"]) == ("needs_input", [nearest])
+    assert [item["logic_file"] for item in error["nearest_logic"]] == [CONVERTED]
+
+
+def test_a_library_build_writes_into_the_directory_the_caller_names(tmp_path, monkeypatch):
+    seen = []
+
+    def build(request, directory, **options):
+        seen.append((directory, directory.is_dir()))
+        return {"outcome": "accepted"}
+
+    monkeypatch.setattr(engine, "build_library", build)  # stands for the build itself
+    work = tmp_path / "work"
+    (tmp_path / "logic").mkdir()
+    server = ready(work, logic_root=str(tmp_path / "logic"))
+    arguments = {"description": LIBRARY_REQUEST, "output_dir": "library", "wait_seconds": 30}
+    job = payload(server.handle(call(1, "kintsugi_build_library", arguments)))
+    assert job["state"] == "succeeded" and seen == [((work / "library").resolve(), True)]
+    assert Path(job["directory"]).parent == work  # the job's record stays in its own directory
 
 
 def test_progress_ends_with_the_request_and_end_of_input_stops_jobs(tmp_path, monkeypatch):
@@ -597,6 +1114,95 @@ def test_parsing_never_recommends_a_build_no_data_type_can_serve(tmp_path, root)
     assert built["needs_input"] == parsed["questions"]
 
 
+def unanswered(*arguments, **options):
+    """Stands for the generator or the scorer when it cannot answer for the target."""
+    raise coverage.CoverageError("no toolchain")
+
+
+UNMET = "Kintsugi cannot satisfy {} on gfx1201. {}. Change the request?"
+
+
+@pytest.mark.parametrize(
+    "stated, module, name, question",
+    [
+        ({}, driver, "served_types", "Kintsugi cannot enumerate gfx1201's types: no toolchain"),
+        (
+            {"scale_ab": True},
+            coverage,
+            "buildable",
+            UNMET.format("scale_ab=True", "The build cannot list its variants (no toolchain)"),
+        ),
+        (
+            {"variants": "all"},
+            coverage,
+            "buildable",
+            UNMET.format("variants=all", "The build cannot list its variants (no toolchain)"),
+        ),
+        (
+            {"mx": True},
+            coverage,
+            "mx_matrix",
+            UNMET.format("mx=True", "The build cannot list its MX cases (no toolchain)"),
+        ),
+        (
+            {"batch": 8},
+            shapes,
+            "domain",
+            UNMET.format(
+                "batch=8", "A (the sampler cannot report a batch range for a (no toolchain))"
+            ),
+        ),
+    ],
+)
+def test_a_library_free_server_asks_when_it_cannot_check_what_a_request_states(
+    tmp_path, monkeypatch, stated, module, name, question
+):
+    """A field the build could not be held to is a question at parse and at build, not a job."""
+    fakes.install(monkeypatch)
+    monkeypatch.setattr(module, name, unanswered)
+    server = ready(tmp_path, library_free=True)
+    arguments = dict(stated, description=EVERY_TYPE)
+    parsed = payload(server.handle(call(1, "kintsugi_parse_request", arguments)))
+    assert (parsed["ready"], parsed["next_tool"], parsed["questions"]) == (False, None, [question])
+    built = payload(server.handle(call(2, "kintsugi_build_library", arguments)))
+    assert built["needs_input"] == [question] and server.jobs.jobs == {}
+
+
+@pytest.mark.parametrize(
+    "words, read, asked",
+    [
+        ("--transA T --transB N", {"spec.trans_a": True, "spec.trans_b": False}, None),
+        ("transpose=tn", {"spec.trans_a": True, "spec.trans_b": False}, None),
+        ("--batch_count 8", {"batch": 8}, None),
+        ("--GroupedGemm today", {"problem_fields.grouped_gemm": True}, None),
+        (
+            "transpose=XY",
+            {"spec.trans_a": None},
+            "Could not read transpose=XY in the description. Give transpose as a structured "
+            "field?",
+        ),
+        (
+            "with fp16 inputs and bf16 inputs",
+            {"spec.a": "H"},
+            "The description gives two values for a_type. Which type?",
+        ),
+    ],
+)
+def test_a_zero_shot_description_states_fields_as_bench_options_and_assignments(
+    tmp_path, words, read, asked
+):
+    """Each is applied or gets a question. No target is named, so no type is looked up."""
+    server = ready(tmp_path, library_free=True)
+    arguments = {"description": f"an Origami library {words}"}
+    parsed = payload(server.handle(call(1, "kintsugi_parse_request", arguments)))
+    for path, value in read.items():
+        found = parsed
+        for key in path.split("."):
+            found = found[key]
+        assert found == value, path
+    assert not parsed["ready"] and (asked is None or asked in parsed["questions"])
+
+
 @needs_generator
 def test_three_modes_end_to_end_over_stdio(tmp_path, root):
     environment = cpu_environment()
@@ -738,6 +1344,107 @@ def test_gpu_mode_end_to_end_through_the_server(tmp_path, root, monkeypatch):
     assert len(calls(sweep)) == 1
 
 
+def test_gpu_mode_times_the_epilogue_and_names_a_faster_kernel_outside_the_pool(
+    tmp_path, root, monkeypatch
+):
+    monkeypatch.setenv("KINTSUGI_SCORER", str(tmp_path / "missing-scorer"))
+    fake_gpu(monkeypatch, tmp_path)
+    logic = corpus.read_logic(root / BIAS)
+    (m, n, batch, k, *_), (slot, _) = logic["ExactLogic"][0]
+    uid = logic["Solutions"][slot]["SolutionUID"]
+    # The second record is of a kernel that no logic file of the family holds.
+    records = [{"index": 4, "uid": uid, "us": 9.5}, {"index": 9, "us": 3.0}]
+    bench, sweep = fake_bench(tmp_path, records)
+    server = ready(tmp_path / "work", logic_root=str(root), bench=str(bench))
+    arguments = {
+        "description": "bf16 NN with bias on gfx942, I have the GPU",
+        "problems": [dict(m=m, n=n, k=k, batch=batch)],
+        "devices": "0",
+        "wait_seconds": 120,
+    }
+    measured = payload(server.handle(call(1, "kintsugi_optimize_gemm", arguments)))
+    assert measured["state"] == "succeeded", measured
+    (size,) = measured["result"]["sizes"]
+    assert size["chosen"]["solution_uid"] == uid and size["chosen"]["measured_us"] == 9.5
+    assert size["fastest_installed"]["index"] == 9
+    assert "not a generator-checked kernel of this problem type's logic files" in size["note"]
+    # The size is an exact row of the shipped file, whose edits a plain GEMM run cannot time.
+    edits = size["runtime_edits"]
+    assert edits["exact_row"] == 0 and Path(edits["logic_file"]).name == Path(BIAS).name
+    assert edits["skipped"].startswith("kintsugi run times the plain GEMM of a row")
+    (argv,) = calls(sweep)
+    epilogue = argv[argv.index("--c_equal_d") + 1 : argv.index("--workspace")]
+    assert epilogue == ["--bias_vector", "--bias_source", "d"]
+
+
+def test_the_sweep_keeps_the_records_of_this_size_timed_on_this_device(tmp_path):
+    """A record of another device, or without a GPU timing, never wins, however fast."""
+    unusable = [
+        {"index": 3, "us": 1.0, "cus": 100},
+        {"index": 4, "us": 1.0, "timing": None},
+        {"index": 5, "us": 0},
+        {"index": 6, "us": 1.0, "timing": {"us": 1.0, "use_gpu_timer": False}},
+    ]
+    usable = [
+        {"index": 1, "uid": "0uSlower", "us": 9.0},
+        {"index": 2, "uid": "0uFaster", "us": 7.0},
+    ]
+    bench, _ = fake_bench(tmp_path, usable + unusable)
+    size = dict(m=64, n=32, k=16, batch=2)
+    found = gpu.sweep(str(bench), BIASED, GemmSpec(), size, arch="gfx942", compute_units=304)
+    assert [record["solution"]["uid"] for record in found["ok"]] == ["0uFaster", "0uSlower"]
+    assert found["rejected"] == {
+        "device has 100 CUs, the logic targets 304": 1,
+        "no timing": 1,
+        "no positive timing": 1,
+        "not timed with the GPU timer": 1,
+    }
+    assert (found["records"], found["failed"]) == (6, 4)
+
+
+PLAIN = (
+    "-m 64 -n 32 -k 16 --batch_count 2 --transA N --transB N --a_type bf16_r --b_type bf16_r "
+    "--c_type bf16_r --d_type bf16_r --compute_type f32_r --alpha 1 --beta 0 --c_equal_d"
+)
+
+
+@pytest.mark.parametrize(
+    "stored, asked, options",
+    [
+        ({}, {}, "--bias_vector --bias_source d"),
+        ({"BiasSrc": "A"}, {}, "--bias_vector --bias_source a"),
+        ({}, {"bias_source": "b"}, "--bias_vector --bias_source b"),
+        ({"UseBias": 0, "Activation": True}, {"activation_type": "gelu"}, "--activation_type gelu"),
+        ({"UseBias": 0, "UseE": True, "Gradient": True}, {}, "--use_e --gradient"),
+        (
+            {"UseBias": 0, "UseScaleAB": "Vector", "UseScaleAlphaVec": 1},
+            {},
+            "--scaleA 2 --scaleB 2 --scaleAlpha_vector",
+        ),
+    ],
+)
+def test_the_sweep_states_the_epilogue_its_logic_file_is_written_for(stored, asked, options):
+    size = dict(m=64, n=32, k=16, batch=2)
+    arguments = gpu.problem_arguments(dict(BIASED, **stored), GemmSpec(**asked), size)
+    assert arguments == [*PLAIN.split(), *options.split()]
+
+
+@pytest.mark.parametrize(
+    "stored, error, said",
+    [
+        ({"Activation": True}, engine.NeedsInput, "Which activation should the GPU run time"),
+        ({"UseScaleAB": "Block"}, ValueError, "cannot time UseScaleAB 'Block' here"),
+        ({"BiasSrc": "E"}, ValueError, "cannot take its bias from 'e'"),
+        ({"DataTypeA": 24}, ValueError, "hipblaslt-bench cannot describe this problem type"),
+    ],
+)
+def test_the_sweep_asks_or_refuses_where_the_bench_cannot_be_told(stored, error, said):
+    size = dict(m=64, n=32, k=16, batch=2)
+    with pytest.raises(error, match=said) as refused:
+        gpu.problem_arguments(dict(BIASED, **stored), GemmSpec(), size)
+    assert type(refused.value) is error  # a question is not a refusal
+
+
 def test_each_wait_description_states_the_default_its_tool_uses():
     """Polling a job waits 0 s by default; only the tools that start a job wait for the server's
     --wait (50 s). A client reads these descriptions to decide how to call."""
@@ -749,8 +1456,10 @@ def test_each_wait_description_states_the_default_its_tool_uses():
         assert "(default 50)" in waits[name]["description"]
 
 
-def test_tools_list_states_the_wait_the_server_was_started_with(tmp_path):
+def test_tools_list_states_the_wait_the_server_was_started_with(tmp_path, monkeypatch):
     """With --wait 3 the job-starting tools advertise 3 s in tools/list; polling stays at 0."""
+    for name in [name for name in os.environ if name.startswith("KINTSUGI_")]:
+        monkeypatch.delenv(name)  # the options default to the caller's settings
     assert server_arguments(["--wait", "3"]).wait == 3.0
     server = ready(tmp_path, default_wait=3.0)
     assert server.default_wait == 3.0
