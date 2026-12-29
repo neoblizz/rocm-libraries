@@ -782,12 +782,14 @@ def _client_types(root, published):
     try:
         from tensilelite.Common.DataType import DataType
 
-        from ...launch import BENCH_TYPES
+        from ...launch import type_names
 
-        found = {}
+        found, known, compute = {}, type_names("storage"), type_names("compute")
         for pair, item in published.items():
             header = _library(root / item["file"])[0]
-            names = tuple(BENCH_TYPES.get(DataType(header[key]).toChar()) for key in HEADER_TYPES)
+            *storage, computed = (DataType(header[key]).toChar() for key in HEADER_TYPES)
+            # the compute type by its own table, where that names it (launch.problem)
+            names = (*map(known.get, storage), compute.get(computed, known.get(computed)))
             if all(names):
                 found.setdefault(names, set()).add(pair[0])
         return found
@@ -1161,8 +1163,8 @@ def check_plan(root, check, plan_sha256=None):
     the frozen guards produce. EvaluationError otherwise: a plan edited after it was issued is
     never read, and nothing it names is derived again before its sha256 is the issued one.
 
-    A plan of an earlier schema (``names.earlier``) was issued under earlier names and holds
-    sentences written with them, which today's derivation cannot repeat. Under today's names
+    A plan of an earlier schema (``names.written_earlier``) was issued under earlier names and
+    holds sentences written with them, which today's derivation cannot repeat. Under today's names
     (``names``) it is held to everything but those sentences (``_operative``), and the plan
     returned is the one derived now; its sha256 is that of the stored plan. A plan of
     today's schema is compared whole, as it is stored."""
@@ -1190,7 +1192,7 @@ def check_plan(root, check, plan_sha256=None):
         raise EvaluationError("the plan is not the one issued under this plan_sha256")
     try:
         planned = decode(data)
-        earlier = names.earlier("plan", planned)
+        earlier = names.written_earlier("plan", planned)
         if earlier:
             planned = names.current("plan", planned)
         if planned["freeze_digest"] != check["digest"]:
@@ -1528,12 +1530,12 @@ def _condition_summaries(planned, by_id):
 def speedup(planned, by_id):
     """Each of the plan's acceptance criteria against the paired measurements of the fresh cases:
     ``pass``, ``fail``, or ``unavailable`` while a fresh case lacks a measurement on a side.
-    The known failing sizes and the cases under a run-time condition are summarized apart and
-    never enter a criterion."""
+    The cases of the known failing sizes (``challenge``) and the cases under a run-time
+    condition are summarized apart and never enter a criterion."""
     measured = _summary(*_speedups(planned, by_id, challenge_module.FRESH))
     result = {
         "fresh": measured,
-        "known_failing_sizes": _summary(*_speedups(planned, by_id, challenge_module.HOLE)),
+        "known_failing_sizes": _summary(*_speedups(planned, by_id, challenge_module.KNOWN_FAILING)),
         "conditions": _condition_summaries(planned, by_id),
         "criteria": None,
         "passes": None,
@@ -1651,7 +1653,7 @@ def same_summary(root, stored, derived):
         latest = records.result_sets(root)[-1]
     except (OSError, ValueError, IndexError):
         return False
-    if not latest["earlier"] or not names.earlier("results", stored):
+    if not latest["earlier"] or not names.written_earlier("results", stored):
         return False
     current = names.current("results", stored)
     sentences = ("reasons", "methodology")

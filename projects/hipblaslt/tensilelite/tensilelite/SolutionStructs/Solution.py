@@ -2032,14 +2032,31 @@ class Solution(collections.abc.Mapping):
   #   state[NumLoadsPerpendicularA]
   #   state[LSCA]
   #   state[LSPA]
+  #   state[NumLoadsCoalescedGivenA] (a transposed load only)
   @staticmethod
   def setGlobalLoadTileDimClassic(state, tc, numLoads, totalVectorsCoalesced, totalElementsPerp, depthU, printRejectionReason: bool):
 
     if state["WaveSeparateGlobalRead%s"%tc]:
       totalElementsPerp = roundupRatio(totalElementsPerp, state["NumThreads"] // state["WavefrontSize"])
 
-    if (tc == "A" or tc == "B") and state["enableGLTr%s"%tc]:
+    isTr = (tc == "A" or tc == "B") and state["enableGLTr%s"%tc]
+    if isTr:
       totalVectorsCoalesced, totalElementsPerp = totalElementsPerp, totalVectorsCoalesced
+      # NumLoadsCoalesced is read on the exchanged axes and written back exchanged (below),
+      # so deriving a derived state again from it selects another split or rejects it.
+      # [given, written] is kept, and a state that still holds the written count is derived
+      # from the given one. Derived counts with nothing kept come from older files, whose
+      # logic relies on the exchange when the library is created: they are read as before
+      # and nothing is kept for them.
+      kept = state.get("NumLoadsCoalescedGiven%s"%tc)
+      if kept is not None and not (isinstance(kept, (list, tuple)) and len(kept) == 2 \
+          and all(type(n) is int for n in kept) and (kept[0] == -1 or kept[0] > 0) and kept[1] > 0):
+        reject(state, printRejectionReason, "%s: NumLoadsCoalescedGiven %s is not [given, written]"%(tc, kept))
+        return False
+      keep = kept is not None or "NumLoadsPerpendicular%s"%tc not in state
+      if kept is not None and state["NumLoadsCoalesced%s"%tc] == kept[1]:
+        state["NumLoadsCoalesced%s"%tc] = kept[0]
+      given = state["NumLoadsCoalesced%s"%tc]
 
     # nlc = 1
     if state["NumLoadsCoalesced%s"%tc] == 1:
@@ -2107,7 +2124,7 @@ class Solution(collections.abc.Mapping):
               % (tc, totalElementsPerp, state["NumLoadsPerpendicular%s"%tc]))
         return False
 
-    if (tc == "A" or tc == "B") and state["enableGLTr%s"%tc]:
+    if isTr:
       state["NumLoadsCoalesced%s"%tc], state["NumLoadsPerpendicular%s"%tc] = state["NumLoadsPerpendicular%s"%tc], state["NumLoadsCoalesced%s"%tc]
 
     # Generalized nlc = 1 case
@@ -2135,6 +2152,9 @@ class Solution(collections.abc.Mapping):
       state["LSP%s"%tc] = roundupRatio(state["LSP%s"%tc], state["NumThreads"] // state["WavefrontSize"])
     elif state["WaveSeparateGlobalRead%s"%tc] == 2:
       state["LSP%s"%tc] = state["NumThreads"] // state["WavefrontSize"]
+
+    if isTr and keep:
+      state["NumLoadsCoalescedGiven%s"%tc] = [given, state["NumLoadsCoalesced%s"%tc]]
 
     return True
 
@@ -3891,11 +3911,36 @@ class Solution(collections.abc.Mapping):
       # Sub-dword types (fp8, int8, fp16, bf16) have correctness issues with flat
       # addressing: tail loop reload uses globalread_gpr_record not populated for
       # flat path, and edge/tail global reads produce wrong results.
-      if problemType["DataType"].numBytes() < 4:
+      # The kernel reads A and B as DataTypeA and DataTypeB, which can differ from DataType.
+      if problemType["DataType"].numBytes() < 4 \
+          or problemType["DataTypeA"].numBytes() < 4 or problemType["DataTypeB"].numBytes() < 4:
         reject(state, printRejectionReason, "BufferLoad=0 does not support sub-dword data types (flat addressing not validated)")
         return
       if state["TDMInst"]:
         reject(state, printRejectionReason, "BufferLoad=0 does not support TDMInst")
+        return
+      # The flat address setup reads split registers, which only a kernel with GlobalSplitU
+      # defines, and the flat Stream-K start offset is a 32-bit product.
+      if isPersistent(state):
+        reject(state, printRejectionReason, "BufferLoad=0 does not support a persistent TileProcessingStrategy (flat loads read split registers a persistent kernel does not define)")
+        return
+      # The flat start offset of a split is GSUSumIdx*DepthU whatever the coalesced bit says,
+      # while the flat step follows the bit: the splits would walk overlapping K ranges.
+      if state["GlobalSplitUCoalesced"]:
+        reject(state, printRejectionReason, "BufferLoad=0 does not support GlobalSplitUCoalesced (the flat start offset of a split ignores it)")
+        return
+      # Flat loads get a mirrored index wrong: the upper word of its start offset multiplies the
+      # stride by the low product, not the coordinate, and a mirrored summation index steps forward.
+      if problemType["MirrorDimsA"] or problemType["MirrorDimsB"]:
+        reject(state, printRejectionReason, "BufferLoad=0 does not support MirrorDims (the flat start offset of a mirrored index is wrong and the flat step is not negated)")
+        return
+      # A flat epilogue vector load takes a pair of 32-bit offset registers as its address: the
+      # vector's base pointer is never added and a null vector is not suppressed before the load.
+      if problemType["UseScaleAlphaVec"]:
+        reject(state, printRejectionReason, "BufferLoad=0 does not support UseScaleAlphaVec (flat loads have no vector base address and no null suppression)")
+        return
+      if problemType["UseScaleAB"] == "Vector":
+        reject(state, printRejectionReason, "BufferLoad=0 does not support UseScaleAB=Vector (flat loads have no vector base address and no null suppression)")
         return
 
     #These modes only work under certain conditions, apply them here:
