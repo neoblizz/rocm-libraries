@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+
 from kintsugi.advisor import models
 from kintsugi.advisor.zeroshot import coverage, driver, evaluation, launch, scoring
 
@@ -676,8 +677,9 @@ def test_the_binding_reads_the_size_mapping_as_the_host_does():
 @needs_scorer
 def test_the_loader_record_is_tensilelites_conversion():
     """A space-filling kernel ranks with the work-group mapping the loader derives for it."""
-    from kintsugi.advisor.zeroshot import synth
     from tensilelite.Contractions import SizeMapping
+
+    from kintsugi.advisor.zeroshot import synth
 
     arch = next(a for a in ARCHS if recorded(a) is not None and recorded(a)["kind"] == "properties")
     synthesis = synth.Synthesis(arch, "f16->f16/f32", "NN", progress=lambda _m: None)
@@ -739,6 +741,48 @@ def test_task_predicates_apply_only_under_uniform_summation_order():
 
 @needs_generator
 @needs_scorer
+def test_a_written_solution_reads_back_with_the_loaders_support_parameters(tmp_path):
+    """A logic file leaves ``KernArgsVersion`` out of a solution. ``oracle.stored_solution``
+    reads the solution back with every support parameter TensileLite's loader gives it, so
+    the scorer's loader conversion and the launch replay read the kernel that was written."""
+    import yaml
+    from tensilelite.Common.GlobalParameters import defaultInternalSupportParams
+    from tensilelite.Kintsugi.logic_loader import load_logic
+
+    from kintsugi.advisor.zeroshot import oracle, synth
+
+    arch = next(a for a in ARCHS if recorded(a) is not None and recorded(a)["kind"] == "properties")
+    synthesis = synth.Synthesis(arch, "f16->f16/f32", "NN", progress=lambda _m: None)
+    synthesis.choose_mode()
+    genome = synth.mi_probe_genome(synthesis.instruction)
+    # a plain kernel and a persistent one: their support parameters differ
+    written = synthesis.oracle.derive_many(
+        synthesis.params([genome, dict(genome, sk=3)], synthesis.instruction)
+    )
+    assert all(kernel.legal for kernel in written), [kernel.reasons for kernel in written]
+    target, data, _, _ = synthesis.write([], tmp_path, certificates=written)
+    target.write_bytes(data)
+    library = yaml.load(data, Loader=yaml.CSafeLoader)
+    loaded = load_logic(target).solutions
+    assert len(loaded) == len(written) == 2
+    for slot, kernel in enumerate(written):
+        in_file = {**library["DefaultSolution"], **library["Solutions"][slot]}
+        assert "KernArgsVersion" not in in_file["InternalSupportParams"]
+        read_back = oracle.stored_solution(library, slot)
+        support = read_back["InternalSupportParams"]
+        assert set(support) >= set(defaultInternalSupportParams)
+        assert support == dict(loaded[slot]["InternalSupportParams"]), slot
+        assert support == kernel.state["InternalSupportParams"], slot
+        derived = dict(synthesis._stored(kernel), SolutionIndex=slot)
+        assert scoring.loader_record(read_back) == scoring.loader_record(derived), slot
+        # the launch replay reads the argument version of the written kernel
+        assert launch.linear_grid(read_back) == launch.linear_grid(derived)
+        assert launch.linear_grid(read_back) == launch.linear_grid(dict(loaded[slot]))
+    assert launch.linear_grid(oracle.stored_solution(library, 0))
+
+
+@needs_generator
+@needs_scorer
 def test_predict_admits_a_stated_workspace_by_the_scorers_own_filter(tmp_path, monkeypatch):
     """``evaluation.predict`` on a written library with the scorer itself: the request's
     workspace and the device's CU count reach the automatic split through
@@ -746,8 +790,7 @@ def test_predict_admits_a_stated_workspace_by_the_scorers_own_filter(tmp_path, m
     fixed here, so that the workspace is known."""
     import dataclasses
 
-    import yaml
-    from kintsugi.advisor.zeroshot import conditions, oracle, synth
+    from kintsugi.advisor.zeroshot import conditions, synth
 
     arch = next(a for a in ARCHS if recorded(a) is not None and recorded(a)["kind"] == "properties")
     synthesis = synth.Synthesis(arch, "f16->f16/f32", "NN", progress=lambda _m: None)
@@ -766,15 +809,6 @@ def test_predict_admits_a_stated_workspace_by_the_scorers_own_filter(tmp_path, m
     target, data, _, uids = synthesis.write([], tmp_path, certificates=written)
     target.write_bytes(data)
     split, plain = uids
-    # The file leaves the argument version to the generator; read back, the kernel has
-    # TensileLite's and is to the loader the kernel that was derived.
-    library = yaml.load(data, Loader=yaml.CSafeLoader)
-    assert "KernArgsVersion" not in library["Solutions"][0]["InternalSupportParams"]
-    read_back = oracle.stored_solution(library, 0)
-    derived = synthesis._stored(written[0])
-    assert read_back["InternalSupportParams"] == derived["InternalSupportParams"]
-    assert scoring.loader_record(read_back) == scoring.loader_record(derived)
-    assert launch.linear_grid(read_back) and launch.linear_grid(derived)
     size = {"m": 128, "n": 128, "k": 4096, "batch": 1}
     request, _ = conditions.request_of("bench", size, "NN")
     stated = {**size, **conditions.replay_fields(request)}

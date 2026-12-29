@@ -576,14 +576,15 @@ def stored_solution(logic_map, slot):
     """A solution as Origami's scorer and the runtime read it: file defaults under the record.
 
     A logic file leaves ``KernArgsVersion`` out of a solution's support parameters
-    (``LibraryIO.dropKernArgsVersion``); TensileLite's loader fills every missing one from its
-    defaults, and so does this.
+    (``LibraryIO.dropKernArgsVersion``). TensileLite's loader gives each support parameter
+    the file lacks its default, and so does this.
     """
     solution = {**logic_map["DefaultSolution"], **logic_map["Solutions"][slot]}
     support = solution.get("InternalSupportParams")
     if isinstance(support, dict):
         from tensilelite.Common.GlobalParameters import defaultInternalSupportParams
 
+        # Only the missing keys, as Solution.__init__ assigns them (SolutionStructs/Solution.py).
         solution["InternalSupportParams"] = {**defaultInternalSupportParams, **support}
     solution["CUCount"] = logic_map.get("CUCount")
     return solution
