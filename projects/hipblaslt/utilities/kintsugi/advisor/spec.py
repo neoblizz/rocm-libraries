@@ -385,6 +385,24 @@ _POST_NEG = (
     r"\s*(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|no|0|not\s+(?:needed|required|used|"
     r"wanted|enabled))(?![a-z0-9])"
 )
+_SWIZZLE = r"(?:pre[ -]?)?swizzl(?:ed?|ing)"
+# Every word the English reader takes for a feature (``_flag``).
+_FEATURE = "|".join(
+    (
+        *problem_words.WORDS.values(),
+        _SWIZZLE,
+        problem_words.MX,
+        *(pattern for values in problem_words.VALUES.values() for pattern in values.values()),
+    )
+)
+# What follows a bare "no" on its line when the "no" is that feature's: the feature word at
+# once, after "longer", "more" or an article at most, and not as the first part of a
+# hyphenated word.
+_REACHES = (
+    r"[ \t]+(?:(?:longer|more)[ \t]+)?(?:(?:an?|any|the)[ \t]+)?"
+    rf"(?:{_FEATURE})(?![a-z0-9]|-[a-z])"
+)
+_LINE_END = r"[\n\r\x0b\x0c\x1c-\x1e\x85\u2028\u2029]"  # str.splitlines
 _WORD_NUMBERS = {
     "a": 1,
     "an": 1,
@@ -444,9 +462,22 @@ def _amount(text):
     return float(sum(_WORD_NUMBERS[part] for part in parts))
 
 
+_CLAUSE_END = r"[,;.!?()\n]|\bbut\b|\bwhile\b"
+
+
 def _clauses(text):
     """Pieces of the text a negation cannot cross: split at punctuation and 'but'."""
-    return [piece for piece in re.split(r"[,;.!?()\n]|\bbut\b|\bwhile\b", text) if piece.strip()]
+    return [piece for piece in re.split(_CLAUSE_END, text) if piece.strip()]
+
+
+def _clause_at(text, span):
+    """The clause of ``text`` (``_clauses``) around ``span``, without the span's own text.
+    Punctuation that closes the span's last word ends the clause there."""
+    before = [found.end() for found in re.finditer(_CLAUSE_END, text[: span[0]])]
+    stop = span[0] + len(text[span[0] : span[1]].rstrip(".)\"'"))
+    after = re.search(_CLAUSE_END, text[stop:])
+    end = stop + after.start() if after else len(text)
+    return text[before[-1] if before else 0 : span[0]] + " " + text[stop:end]
 
 
 def _negated_in_clause(clause, position):
@@ -454,15 +485,33 @@ def _negated_in_clause(clause, position):
     return re.search(_NEGATION, clause[:position]) is not None
 
 
-def _flag(text, words, name, questions):
-    """True if a feature is present, False if it is negated, None if absent."""
+def _moved(feature, rest, found):
+    """Whether the "no" that ``found`` (``_POST_NEG``) matched in ``rest``, the text after
+    ``feature``, negates the feature word right after it and not ``feature``: a bare "no" on
+    one line with both, only spaces or tabs between ("mxfp8 no swizzle", "mxfp8 no longer
+    swizzled"). The texts have their line ends."""
+    if re.search(_LINE_END, feature) or not re.fullmatch(r"[ \t]*no", found[0]):
+        return False
+    return re.match(_REACHES, re.split(_LINE_END, rest[found.end() :], 1)[0]) is not None
+
+
+def _flag(text, words, name, questions, marked=None):
+    """True if a feature is present, False if it is negated, None if absent. ``marked``: the
+    text with its line ends and removed selectors as line ends (``_read``), which a "no" does
+    not reach a feature across."""
     word = rf"(?<![a-z0-9])(?:{words})(?![a-z0-9])"
-    states = set()
-    for clause in _clauses(text):
+    marked = text if marked is None else marked
+    states, start = set(), 0
+    for boundary in (*re.finditer(_CLAUSE_END, text), None):
+        end = boundary.start() if boundary else len(text)
+        clause = text[start:end]
         for found in re.finditer(word, clause):
             before = re.search(rf"{_NEG}(?:[a-z0-9_-]+\s+)?$", clause[: found.start()])
-            after = re.match(_POST_NEG, clause[found.end() :])
-            states.add(not (before or after))
+            feature = marked[start + found.start() : start + found.end()]
+            rest = marked[start + found.end() : end]
+            after = re.match(_POST_NEG, rest)
+            states.add(not (before or (after and not _moved(feature, rest, after))))
+        start = boundary.end() if boundary else end
     if len(states) > 1 and questions is not None:
         questions.append(f"The description both requests and disables {name}. Which setting?")
     return min(states, default=None)
@@ -618,6 +667,9 @@ _READERS = {
     },
     **dict.fromkeys(problem_words.LAYOUT_FLAGS, _transposed),
 }
+# The names a description can assign: the fields, and "swizzle", which only a description
+# states (either operand, or both: ``_swizzle_names``).
+_ASSIGNABLE = {**_READERS, "swizzle": _boolean}
 _KEYS = {key.lower(): key for key in problem_words.WORDS}
 _OPTIONS = {
     name.lower(): name for name in (*problem_words.BENCH_FIELDS, *problem_words.BENCH_UNUSED)
@@ -642,7 +694,7 @@ _API_NAME = re.compile(r"(?<![\w-])hipblaslt_\w+", re.IGNORECASE)
 def _target(name):
     """What a written name selects: a request field, a ProblemType key or a bench option."""
     low = name.lower()
-    if low in _READERS or low == "transpose":
+    if low in _ASSIGNABLE or low == "transpose":
         return low
     if low in _KEYS:
         return problem_words.TYPE_KEYS.get(_KEYS[low], _KEYS[low])
@@ -668,7 +720,7 @@ def _literal(target, word):
             raise ValueError("transpose must be NN, NT, TN or TT")
         return [(name, op == "t") for name, op in zip(("trans_a", "trans_b"), word.lower())]
     try:
-        value = _READERS[target](word)
+        value = _ASSIGNABLE[target](word)
     except KeyError:
         raise ValueError(f"{word!r} is not a value of {target}") from None
     choices = _CHOICES.get(target)
@@ -692,8 +744,12 @@ def _selectors(text, request, zero_shot, properties):
     extra = request.problem_fields
     low = text.lower()
 
-    def state(target, value):
-        stated.setdefault(target, []).append(value)
+    def state(target, value, span=None):
+        names = (target,)
+        if target == "swizzle" and span:  # the operands its own clause names, as in prose
+            names = _swizzle_names(_clause_at(low, span))
+        for name in names:
+            stated.setdefault(name, []).append(value)
 
     def unread(name, word, target):
         request.questions.append(
@@ -715,6 +771,8 @@ def _selectors(text, request, zero_shot, properties):
 
     def bare(name, span):
         target = _target(name)
+        if target == "swizzle" and not zero_shot:
+            target = None  # no field outside a zero-shot request: an unknown option
         word, end = following(span[1])
         if target is None:
             extra["--" + name] = True
@@ -728,9 +786,9 @@ def _selectors(text, request, zero_shot, properties):
                 span = (span[0], end if word else span[1])
             except ValueError:
                 keyed(target, True)
-        elif _READERS[target] is _boolean:
-            state(target, True)
-        elif _READERS[target] is _transposed:
+        elif _ASSIGNABLE[target] is _boolean:
+            state(target, True, span)
+        elif _ASSIGNABLE[target] is _transposed:
             value = {"n": False, "t": True}.get((word or "").lower())
             state(target, True if value is None else value)
             span = (span[0], span[1] if value is None else end)
@@ -761,6 +819,8 @@ def _selectors(text, request, zero_shot, properties):
         span, target = found.span(), _target(name)
         if not free(span):
             continue
+        if sign == ":" and target == "swizzle":
+            continue  # a sentence: the English reader takes it, negations and operands
         if target is None:
             begin, target = _alias_before(low, found.end(1))
             if target is not None:
@@ -780,9 +840,9 @@ def _selectors(text, request, zero_shot, properties):
         else:
             try:
                 for field_name, value in _literal(target, word):
-                    state(field_name, value)
+                    state(field_name, value, span)
             except (ValueError, OverflowError):
-                unread(name, word, target)
+                unread(name, word, "swizzle_a or swizzle_b" if target == "swizzle" else target)
         spans.append(span)
     for found in _DASHED.finditer(text):
         if free(found.span()):
@@ -829,19 +889,31 @@ def _apply(stated, request):
             extra[target] = value
 
 
-def _read_problem_fields(low, request, roles, questions):
+def _swizzle_names(low):
+    """The fields a swizzle stated without an operand sets: both operands' when the
+    description names them together ("A/B swizzle", "swizzled inputs"), else either's."""
+    if re.search(r"\ba\s*(?:/|and|&)\s*b\b|swizzled inputs\b", low):
+        return ("swizzle_a", "swizzle_b")
+    return ("swizzle",)
+
+
+def _read_problem_fields(low, request, roles, questions, marked=None):
     """Keep even selectors which have no equivalent in the shipped-library GemmSpec."""
+
+    def flag(text, words, name, questions):  # every feature of this text, with its marks
+        return _flag(text, words, name, questions, marked)
+
     spec = request.spec
     extra = request.problem_fields
     words = problem_words.WORDS
     for name, key in problem_words.SPEC_FLAGS.items():
-        setattr(spec, name, _flag(low, words[key], name, questions))
+        setattr(spec, name, flag(low, words[key], name, questions))
     for name, key in problem_words.PROBLEM_FLAGS.items():
-        value = _flag(low, words[key], name, questions)
+        value = flag(low, words[key], name, questions)
         if value is not None:
             extra[name] = value
     for name, key in problem_words.LAYOUT_FLAGS.items():  # "transA", "TransposeB"
-        value = _flag(low, words[key], name, questions)
+        value = flag(low, words[key], name, questions)
         if value is not None and getattr(spec, name) is None:
             setattr(spec, name, value)
         elif value is not None and getattr(spec, name) != value and questions is not None:
@@ -850,18 +922,17 @@ def _read_problem_fields(low, request, roles, questions):
         mode = re.search(r"\b(scalar|vector)\s+(?:a/b|scal)|scal\w*\s*[=:]\s*(scalar|vector)", low)
         if mode:
             extra["scale_ab_mode"] = (mode[1] or mode[2]).title()
-    swizzle = _flag(low, r"(?:pre[ -]?)?swizzl(?:ed?|ing)", "swizzle", questions)
+    swizzle = flag(low, _SWIZZLE, "swizzle", questions)
     if swizzle is not None:
-        if re.search(r"\ba\s*(?:/|and|&)\s*b\b|swizzled inputs\b", low):
-            extra.update(swizzle_a=swizzle, swizzle_b=swizzle)
-        elif not ("swizzle_a" in extra or "swizzle_b" in extra):
-            extra["swizzle"] = swizzle
-    mx = _flag(low, problem_words.MX, "mx", questions)
+        names = _swizzle_names(low)
+        if len(names) > 1 or not ("swizzle_a" in extra or "swizzle_b" in extra):
+            extra.update(dict.fromkeys(names, swizzle))
+    mx = flag(low, problem_words.MX, "mx", questions)
     extra.update(problem_words.mx_fields(low, mx))
     for key, values in problem_words.VALUES.items():
         chosen = set()
         for literal, pattern in values.items():
-            value = _flag(low, pattern, key, questions)
+            value = flag(low, pattern, key, questions)
             if value is not None and literal.lower() in BOOLEANS:
                 # A negated true-or-false word states the other value ("no pointer array").
                 chosen.add(_boolean(literal) is value)
@@ -884,7 +955,7 @@ def _read_problem_fields(low, request, roles, questions):
     for key, pattern in words.items():
         if key in parsed:
             continue
-        value = _flag(low, pattern, key, questions)
+        value = flag(low, pattern, key, questions)
         if value is None:
             continue
         if extra.get(key, value) is not value and value is False and questions is not None:
@@ -898,6 +969,9 @@ def _read(text, request, *, zero_shot=False, properties=()):
     request.text = text
     plain, stated = _selectors(text, request, zero_shot, properties)
     low = " " + plain.lower().replace("\n", " ") + " "
+    # The same text with its line ends kept and each selector it lost as line ends.
+    marked = ("\n" if kept == " " and not was.isspace() else kept for kept, was in zip(plain, text))
+    marked = " " + "".join(marked).lower() + " "
     spec = request.spec
     notes = request.assumptions
     conflicts = request.questions if zero_shot else None
@@ -954,7 +1028,7 @@ def _read(text, request, *, zero_shot=False, properties=()):
         elif re.search(positive, low):
             setattr(spec, name, True)
 
-    _read_problem_fields(low, request, roles, conflicts)
+    _read_problem_fields(low, request, roles, conflicts, marked)
     kinds = set(re.findall(r"(?<![a-z])d?(relu|gelu|swish|silu|clamp)(?![a-z])", low))
     other = set(re.findall(r"(?<![a-z])(sigmoid|tanh)(?![a-z])", low)) if zero_shot else set()
     if spec.activation is not False and spec.activation_type is None:
