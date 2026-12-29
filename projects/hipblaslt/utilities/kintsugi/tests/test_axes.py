@@ -903,6 +903,7 @@ def whole(rows, label, layouts):
     )
 
 
+@pytest.mark.slow
 def test_forms_are_probed_in_every_served_layout_with_their_pins():
     found = probed("gfx942", BF16, [16, 16, 16, 1], ("NN", "TN"))  # every form of the type
     assert found["OutputAmaxD"]["layouts"] == {"NN": "scoped", "TN": "scoped"}
@@ -931,6 +932,7 @@ def test_a_form_that_needs_a_larger_tile_is_found_in_the_grid():
     assert found["FusedA2A=GemmA2A"]["layouts"] == {"TN": "scoped"}
 
 
+@pytest.mark.slow
 def test_worker_processes_probe_the_same_rows_under_a_guard():
     rows = [served_row(F16, [16, 16, 16, 1], ("NN",)), served_row(BF16, [16, 16, 16, 1], ("NN",))]
     alone = coverage.variants("gfx1201", rows)
