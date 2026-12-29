@@ -292,10 +292,10 @@ def test_file_without_a_final_newline_keeps_its_diffs_exact(tmp_path):
 
 def test_typed_comparison_reaches_map_keys_and_the_render_cache():
     """The map key ``1`` is not ``True`` or ``"1"``; each renders, and is compared, as itself."""
-    assert canonical({1: 64}) != canonical({True: 64})
-    assert canonical({1: 64}) != canonical({"1": 64})
-    assert canonical({1: [2, 8]}) == canonical({1: (2, 8)})
-    assert canonical({1: 2, "1": 3}) == canonical({"1": 3, 1: 2})  # mixed keys: no TypeError
+    assert not logic_patch._same({1: 64}, {True: 64})
+    assert not logic_patch._same({1: 64}, {"1": 64})
+    assert logic_patch._same({1: [2, 8]}, {1: (2, 8)})
+    assert logic_patch._same({1: 2, "1": 3}, {"1": 3, 1: 2})  # mixed keys: no TypeError
     # A value of any other YAML type keeps its type and its value: a date is not its text.
     day = parse(b"2026-01-02")
     assert canonical(day) != canonical("2026-01-02")
