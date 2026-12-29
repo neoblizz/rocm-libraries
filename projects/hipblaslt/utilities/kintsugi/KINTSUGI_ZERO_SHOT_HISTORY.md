@@ -499,6 +499,6 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
 [d-6.1]: KINTSUGI_ZERO_SHOT.md#61-always-on-settings
 [d-7]: KINTSUGI_ZERO_SHOT.md#7-the-default-evaluation-methodology
 [d-8.2]: KINTSUGI_ZERO_SHOT.md#82-tools
-[r-step8]: KINTSUGI_ZERO_SHOT_RUNBOOK.md#step-8-write-the-promotion-bar-before-any-gpu-job
+[r-step8]: KINTSUGI_ZERO_SHOT_RUNBOOK.md#step-8-write-the-acceptance-criteria-before-any-gpu-job
 [r-step9]: KINTSUGI_ZERO_SHOT_RUNBOOK.md#step-9-draw-the-challenge-set-and-publish-the-plan
 [runbook]: KINTSUGI_ZERO_SHOT_RUNBOOK.md

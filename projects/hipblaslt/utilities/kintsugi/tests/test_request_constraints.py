@@ -193,7 +193,9 @@ def test_all_types_with_output_and_compute_is_a_subset(server, arguments):
     stated = result["scope"]["constraints"]
     assert stated["d_type"] == "B" and stated["compute_type"] == "S"
     assert stated["all_types"] is True
-    gate = server.handlers.call("kintsugi_type_coverage", {"job_id": next(iter(server.jobs.jobs))})
+    gate = server.handlers.call(
+        "kintsugi_problem_type_support", {"job_id": next(iter(server.jobs.jobs))}
+    )
     assert gate["scope"] == "subset"
 
 
@@ -224,7 +226,7 @@ def _example(name, rule):
         "time_budget_s": 600,
         "problems": ["2x3x4"],
         "hardware": {"clock_ghz": 1},
-        "always_on": {"in_process": {"StreamK": 3}, "post_selection": []},
+        "required_settings": {"kernel_parameters": {"StreamK": 3}, "epilogue": []},
         "batch": 32,
         "compute_type": "fp32",
         "variants": ["amax"],
@@ -269,8 +271,11 @@ def test_every_request_property_is_effective_or_gets_a_question(server, name):
             storage = FIELDS[row["type"]]
             key = {"a_type": "DataTypeA", "b_type": "DataTypeB"}[name]
             assert storage.get(key, storage["DataType"]) == expected
-    if name == "always_on":
-        assert result["options"]["always_on"] == value
+    if name == "required_settings":  # what the driver records of them, in its own keys
+        assert result["options"]["always_on"] == {
+            "in_process": {"StreamK": 3},
+            "post_selection": [],
+        }
     agrees(result)
 
 
@@ -570,7 +575,8 @@ def test_an_api_name_is_refused_with_its_reason_or_read_as_its_fields(
     assert set(result["scope"]["constraints"]) == {"description", "arch", "mode", "a_type"}
     server.jobs.jobs.clear()
     name = "HIPBLASLT_FUTURE_NAME"
-    assert "no selector" in refused(server, name, description=f"fp16 with {name}")[0]
+    question = refused(server, name, description=f"fp16 with {name}")[0]
+    assert "cannot select by this field" in question
 
 
 def test_a_bench_option_is_refused_with_its_reason_or_read_as_its_field(server):
@@ -614,16 +620,16 @@ def test_a_selector_the_description_assigns_is_never_dropped(server, words):
     assert name in always_on.IN_PROCESS
     result = job["result"]
     assert result["options"]["always_on"]["in_process"] == {name: 3}
-    assert result["effective_request"]["always_on"]["in_process"] == {name: 3}
+    assert result["effective_request"]["required_settings"]["kernel_parameters"] == {name: 3}
     assert result["scope"]["constraints"][name] == "3"
 
 
 def test_a_pin_in_the_description_must_agree_with_the_always_on_field(server):
-    pins = {"in_process": {"StreamK": 4}}
-    refused(server, "StreamK", description="fp16 StreamK=3", always_on=pins)
+    pins = {"kernel_parameters": {"StreamK": 4}}
+    refused(server, "StreamK", description="fp16 StreamK=3", required_settings=pins)
     refused(server, "StreamK", description="fp16 StreamK=7")
-    same = {"in_process": {"StreamK": 3}}
-    parsed, job = submit(server, description="fp16 StreamK=3", always_on=same)
+    same = {"kernel_parameters": {"StreamK": 3}}
+    parsed, job = submit(server, description="fp16 StreamK=3", required_settings=same)
     assert job["result"]["options"]["always_on"]["in_process"] == {"StreamK": 3}
 
 
@@ -675,7 +681,7 @@ def test_a_field_the_oracle_sets_is_met_by_every_library_or_refused(server, key,
     parsed, job = submit(server, **arguments)
     if key.startswith("Transpose"):
         # Each type serves the four layouts: the driver cannot build half of them.
-        assert "every served layout" in refused(server, name, **arguments)[0]
+        assert "every supported transA/transB" in refused(server, name, **arguments)[0]
     elif "needs_input" in job:
         assert _oracle_switches()[key] is not value
         refused(server, name, **arguments)
@@ -740,7 +746,7 @@ def test_a_layout_is_built_for_a_type_that_serves_only_that_layout(server):
         ("d_type", {"description": "fp8 d_type=bf16 d_type=fp8"}),
         ("d_type", {"description": "fp16 d_type=unknown"}),
         ("hardware", {"description": "fp16 hardware=fast"}),
-        ("scale_ab", {"scale_ab": True, "always_on": {"post_selection": ["UseScaleAB"]}}),
+        ("scale_ab", {"scale_ab": True, "required_settings": {"epilogue": ["UseScaleAB"]}}),
         ("UseScaleAlphaVec", {"description": "fp16 with UseScaleAlphaVec=5"}),
         ("Batched", {"description": "fp16 Batched=false"}),
         ("mx_block_a", {"description": "fp16 with MX block 32e1"}),
@@ -788,15 +794,15 @@ def test_batch_outside_the_advertised_range_is_refused(server, monkeypatch):
 def test_a_sampler_without_a_batch_axis_serves_the_default_count_only(server, monkeypatch):
     only = f"(batch count {spec.DEFAULT_BATCH})"  # the count the sampler does draw
     question = refused(server, "batch", a_type="fp16", batch=2)[0]
-    assert "no batch axis" in question and only in question
+    assert "samples no batch count" in question and only in question
     built(server, [FP16, HALF], a_type="fp16", batch=spec.DEFAULT_BATCH)
     server.jobs.jobs.clear()
     with monkeypatch.context() as patch:  # a sampler that describes no domain at all
         patch.delattr(shapes, "domain")
         question = refused(server, "batch", a_type="fp16", batch=2)[0]
-        assert "no batch axis" in question and only in question
+        assert "samples no batch count" in question and only in question
         question = refused(server, "batch", a_type="fp16", batch=32)[0]
-        assert "no batch axis" in question and only in question
+        assert "samples no batch count" in question and only in question
         arguments = {"description": "fp16 library", "arch": ARCH, "batch": spec.DEFAULT_BATCH}
         assert server.handlers.call("kintsugi_parse_request", arguments)["ready"]
 
@@ -806,7 +812,9 @@ def test_no_gpu_and_mode_are_recorded_without_library_defaults(server):
     stated = result["scope"]["constraints"]
     assert stated["no_gpu"] and stated["mode"] == "library"
     assert result["scope"]["all_types"]
-    assert not {"basis", "time_budget_s", "target_efficiency"}.intersection(stated)
+    assert not {"efficiency_reference", "basis", "time_budget_s", "target_efficiency"}.intersection(
+        stated
+    )
 
 
 def test_all_types_applies_compute_even_when_the_output_matches(server):
@@ -997,7 +1005,7 @@ def test_a_default_bias_source_is_no_evidence_of_a_bias(server, monkeypatch):
         with monkeypatch.context() as patch:
             patch.setattr(constraints, "_defaults", lambda: defaults)
             questions = refused(server, "bias_source", **arguments)
-            _, found, missing = questions[0].partition("o library the driver builds has ")
+            _, found, missing = questions[0].partition("o library the build generates has ")
             assert found and "bias_source=d" in missing, (defaults, questions)
             refused(server, "bias_source", a_type="fp16", bias_source="d")
     # With it, the default source is every library's. It states no bias vector.
@@ -1034,7 +1042,7 @@ def test_a_new_argument_without_a_consumer_cannot_start_a_job(server, monkeypatc
     ):
         monkeypatch.setitem(schema, "future_option", {"type": "boolean"})
     questions = refused(server, "future_option", a_type="fp16", future_option=False)
-    assert "no selector" in questions[0]
+    assert "cannot select by this field" in questions[0]
 
 
 def test_a_stated_name_without_a_field_cannot_start_a_job(server, monkeypatch):
@@ -1046,7 +1054,7 @@ def test_a_stated_name_without_a_field_cannot_start_a_job(server, monkeypatch):
 
     monkeypatch.setattr(spec, "_read", reader)
     questions = refused(server, "future_marker", description="fp16 library")
-    assert "no selector" in questions[0]
+    assert "cannot select by this field" in questions[0]
 
 
 # --- forms: the interface of a driver that builds variants --------------------------------------
@@ -1385,7 +1393,7 @@ def test_coverage_replays_the_jobs_required_forms_without_an_extra_option(
     monkeypatch.setattr(
         server.jobs.get(job["job_id"]), "describe", lambda: dict(job, result=recorded)
     )
-    checked = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    checked = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     assert checked["forms"]["requested"] == selection
 
 
@@ -1457,7 +1465,7 @@ def test_zero_shot_fields_are_not_arguments_of_the_shipped_library_tools(tmp_pat
             with pytest.raises(tools.InvalidArguments, match=f"{name} is not a known field"):
                 server.handlers.call(tool, arguments)
         for tool in ("kintsugi_parse_request", "kintsugi_build_library"):
-            with pytest.raises(tools.InvalidArguments, match=f"{name} applies to zero-shot"):
+            with pytest.raises(tools.InvalidArguments, match=f"{name} applies to a zero-shot"):
                 server.handlers.call(tool, arguments)
     assert not server.jobs.jobs
 
@@ -1605,7 +1613,7 @@ def test_the_gate_replayed_from_the_record_follows_its_mx_scope(server, monkeypa
     output = tmp_path / "gate.json"
     record = Path(result["out_dir"]) / "zero-shot-job.json"
     assert coverage.main(["--arch", ARCH, "--job", str(record), "--output", str(output)]) == 0
-    tool = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    tool = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     for gate in (fakes.load(output), tool):
         assert gate["passes"], gate["reasons"]
         assert gate["mx"]["required"] == gate["mx"]["covered"] == recorded["required"]
@@ -1628,7 +1636,7 @@ def test_the_gate_replayed_from_the_record_follows_its_mx_scope(server, monkeypa
     monkeypatch.setattr(
         server.jobs.get(job["job_id"]), "describe", lambda: dict(described, result=saved)
     )
-    tool = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    tool = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     assert not tool["passes"] and any(why.startswith("MX scope: ") for why in tool["reasons"])
     # A restriction in one of the two places only, either way, is a malformed job.
     clean = fakes.load(record)
@@ -1641,7 +1649,7 @@ def test_the_gate_replayed_from_the_record_follows_its_mx_scope(server, monkeypa
             server.jobs.get(job["job_id"]), "describe", lambda: dict(described, result=broken)
         )
         with pytest.raises(tools.InvalidArguments, match="effective request"):
-            server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+            server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
 
 
 @needs_generator
@@ -1651,13 +1659,14 @@ def test_an_mx_case_that_contradicts_a_stated_layout_is_refused(server):
     mx_cases(swizzled)
     rows = {row["type"]: row for row in coverage.matrix(ARCH)}
     rows[FP4]["layouts"] = {"NN": {"status": "served"}}
-    question = refused(server, "every served layout", a_type="fp4", mx=False, trans_a=False)
+    said = "every supported transA/transB"
+    question = refused(server, said, a_type="fp4", mx=False, trans_a=False)
     assert swizzled["case"] in question[0]
     result = built(server, [FP4], a_type="fp4", mx=False)
     assert [row["mx"] for row in result["mx_libraries"]] == [swizzled["case"]]
     server.jobs.jobs.clear()
     # The case holds trans_a=true; the base library the job builds beside it does not.
-    question = refused(server, "every served layout", a_type="fp4", mx=False, trans_a=True)
+    question = refused(server, said, a_type="fp4", mx=False, trans_a=True)
     assert f"{FP4} NN" in question[0] and swizzled["case"] not in question[0]
 
 

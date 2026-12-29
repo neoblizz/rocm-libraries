@@ -14,24 +14,70 @@ import subprocess
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from types import MappingProxyType
 
 from tensilelite.Kintsugi.parameters import tunable_parameters
 
+from .advisor.zeroshot import methodology
 from .decision import check_spread_limit
 from .schema import decode, encode, require, sha256
 
-BENCH_TYPES = {
-    "S": "f32_r",
-    "D": "f64_r",
-    "H": "f16_r",
-    "B": "bf16_r",
-    "I": "i32_r",
-    "I8": "i8_r",
-    "F8N": "f8_fnuz_r",
-    "B8N": "bf8_fnuz_r",
-    "F8": "f8_r",
-    "B8": "bf8_r",
-}
+# The types a tuning run supports: the real ones the bench times without further options.
+# Which types these are is this tool's; how the bench spells each is the methodology's.
+REAL_TYPES = ("S", "D", "H", "B", "I", "I8", "F8N", "B8N", "F8", "B8")
+
+
+def type_names(kind):
+    """The default methodology's names of the supported types in its ``kind`` table (storage
+    or compute), read on each call, as the document spells them."""
+    names = methodology.default_type_names(kind)
+    return {char: names[char] for char in REAL_TYPES if char in names}
+
+
+def _named(kind):
+    """``type_names`` for a tuning command. Each name must be the one the bench itself writes
+    for the type, its first spelling: a tuning run compares the bench's echo and its cache
+    row with the name it asked for, so another spelling is refused here and not passed on."""
+    found, written = type_names(kind), methodology.BENCH.types[kind]
+    odd = [f"{char} as {name}" for char, name in found.items() if name != written[char][0]]
+    require(
+        not odd,
+        f"the default methodology spells the {kind} type {', '.join(odd)}: a tuning run needs "
+        "the name the bench writes",
+    )
+    return found
+
+
+def bench_types():
+    """The bench's storage name of each type a tuning run supports (``REAL_TYPES``), from the
+    default evaluation methodology (``_named``)."""
+    names = _named("storage")
+    missing = [char for char in REAL_TYPES if char not in names]
+    require(not missing, f"the default methodology names no storage type {', '.join(missing)}")
+    return names
+
+
+def compute_types():
+    """The bench's compute name of each supported type the default methodology has one for
+    (``_named``)."""
+    return _named("compute")
+
+
+def __getattr__(name):
+    # BENCH_TYPES is ``bench_types()``, read on use: importing this module reads no document.
+    if name == "BENCH_TYPES":
+        return bench_types()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+# The request the runtime replays a tuning-cache overlay row for: host scalars alpha 1 and
+# beta 0 that it holds as floats, and C and D in the same memory
+# (ValidatedOverlay::matchesProfile of the library's TuningCacheStore.hpp; a test pins both
+# to it). A measurement whose edit is to become an overlay row makes that request; the sweep
+# and the graph state it too, by choice. These are the runtime's condition, not values of
+# the evaluation methodology.
+OVERLAY_SCALARS = MappingProxyType({"alpha": 1, "beta": 0})
+OVERLAY_STORAGE = "--c_equal_d"
 OUTPUT = "result.jsonl"
 PROBE_OPTIONS = "--api_method c --algo_method heuristic --requested_solution 1 -j 0 -i 1".split()
 
@@ -81,10 +127,21 @@ def _check_extra(extra):
 def problem(problem_type, shape):
     """Only describe the plain GEMM; hipBLASLt resolves the full cache key."""
 
-    def data_type(name):
+    names, compute = bench_types(), compute_types()
+
+    def code_of(name):
         code = problem_type.get(name, problem_type.get("DataType"))
-        require(code in BENCH_TYPES, f"unsupported TensileLite {name}: {code!r}")
-        return BENCH_TYPES[code]
+        require(code in names, f"unsupported TensileLite {name}: {code!r}")
+        return code
+
+    def data_type(name):
+        return names[code_of(name)]
+
+    def compute_type():
+        # The document's compute name where it has one. Another supported type keeps its
+        # storage name, as before: the bench has no compute name of its own for it.
+        code = code_of("ComputeDataType")
+        return compute.get(code, names[code])
 
     return {
         "m": shape["m"],
@@ -97,24 +154,22 @@ def problem(problem_type, shape):
         "b_type": data_type("DataTypeB"),
         "c_type": data_type("DestDataType"),
         "d_type": data_type("DestDataType"),
-        "compute_type": data_type("ComputeDataType"),
-        "alpha": 1,
-        "beta": 0,
+        "compute_type": compute_type(),
+        **OVERLAY_SCALARS,
     }
 
 
-def common_args(problem, workspace):
+def problem_args(problem):
+    """The arguments of one described problem, with C and D in the same memory: the request
+    of a tuning run, of the sweep and of the graph (``OVERLAY_STORAGE``)."""
     command = []
     for name, value in problem.items():
         command.extend([("-" if len(name) == 1 else "--") + name, str(value)])
-    return [
-        *command,
-        "--c_equal_d",
-        "--workspace",
-        str(workspace),
-        "--output_json",
-        OUTPUT,
-    ]
+    return [*command, OVERLAY_STORAGE]
+
+
+def common_args(problem, workspace):
+    return [*problem_args(problem), "--workspace", str(workspace), "--output_json", OUTPUT]
 
 
 def probe_command(common, extra=()):

@@ -3478,9 +3478,12 @@ class KernelWriter(PersistentKernelState, StreamKKernelState, metaclass=abc.ABCM
         emitRemoveGROffsetsSgprs()
         emitGraFinalOffsets()
       else:
-        # Flat addressing: final offsets first (GLOBAL_OFFSET writes byte offset into addr VGPRs),
+        # Flat addressing: a pointer-array batch is first reduced to its own matrix,
+        # then final offsets (GLOBAL_OFFSET writes byte offset into addr VGPRs),
         # then addresses (adds base pointer to get full 64-bit flat address)
         emitRemoveGROffsetsSgprs()
+        if not forceNoTileCode:
+          module.add(self.graGeneralBatched(kernel, tensorParametersA, tensorParametersB))
         emitGraFinalOffsets()
         emitGraAddresses()
 
@@ -12223,6 +12226,13 @@ class KernelWriter(PersistentKernelState, StreamKKernelState, metaclass=abc.ABCM
   ##############################################################################
   @abc.abstractmethod
   def graShift(self, kernel, tP):
+    return ""
+
+  ##############################################################################
+  # Global Read Addresses: General Batched A/B (flat addressing)
+  ##############################################################################
+  @abc.abstractmethod
+  def graGeneralBatched(self, kernel, tPA, tPB):
     return ""
 
   ##############################################################################

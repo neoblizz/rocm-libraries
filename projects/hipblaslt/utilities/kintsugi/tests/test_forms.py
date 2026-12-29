@@ -428,13 +428,13 @@ def test_mcp_builds_named_forms_and_gates_them_like_the_build(tmp_path, monkeypa
     assert result["effective_request"]["variants"]["classes"] == ["amax"]
     assert f"{F16}+OutputAmaxD" in {lib["type"] for lib in result["libraries"]}
     assert result["coverage"]["passes"] and result["coverage"]["forms"]["covered"] == 1
-    gated = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    gated = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     for key in ("passes", "reasons", "counts", "covered", "architecture_complete"):
         assert gated[key] == result["coverage"][key], key
     assert gated["forms"]["requested"] == result["scope"]["variants"]
     # Outside library-free mode nothing would build the forms, so the option is refused.
     plain = Server(tmp_path / "plain")
-    with pytest.raises(InvalidArguments, match="variants applies to zero-shot synthesis"):
+    with pytest.raises(InvalidArguments, match="variants applies to a zero-shot build"):
         plain.handlers.call("kintsugi_build_library", dict(request, variants=["amax"]))
 
 

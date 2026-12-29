@@ -1,13 +1,15 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The kernel genes of a zero-shot search, derived from TensileLite's parameter-space catalog.
+"""The searched parameters of a zero-shot search, derived from TensileLite's parameter-space
+catalog. In this code a searched parameter is a *gene* and one kernel's values of them its
+*genome*; records and reports say searched parameters.
 
 The catalog (``tensilelite.Kintsugi.space.catalog.build_catalog``) lists every solution parameter
 the generator registers, with its typed domain, its default and how its neighbours are probed.
 ``classify`` gives each one exactly one role:
 
-- ``gene``: searched. The domain is the catalog's, narrowed only by the rule the gene names
+- ``searched``: a gene. The domain is the catalog's, narrowed only by the rule the gene names
   (``SELECT``). Which values a target takes is TensileLite's call: its validation accepts or
   refuses each candidate, and the assembler accepts or refuses the kernel (``Space.probe``).
 - ``pinned``: one value, with the reason.
@@ -28,7 +30,7 @@ import json
 import sys
 from dataclasses import dataclass
 
-SCHEMA = "kintsugi.zero-shot-genes/1"
+SCHEMA = "kintsugi.zero-shot-search-space/1"
 # Catalog namespaces that hold kernel parameters: the registry and the keys the matrix
 # instruction converts to.
 NAMESPACES = ("solution", "mi")
@@ -627,8 +629,8 @@ def classify(arch=None):
         if name in by_parameter:
             found = by_parameter[name]
             role = {
-                "role": "gene",
-                "genes": sorted({item.key for item in found}),
+                "role": "searched",
+                "searched_as": sorted({item.key for item in found}),
                 "modes": sorted({mode for item in found for mode in item.modes}),
             }
             if name in MODEL_PINNED:  # a gene of one family, pinned in the other
@@ -697,16 +699,20 @@ def model_coverage(fields, arch=None):
             out[name] = {"role": "support", "reason": MODEL_SUPPORT[name]}
         elif name in MODEL_DERIVED:
             sources = MODEL_DERIVED[name]
-            if all(roles.get(source, {}).get("role") in ("gene", "pinned") for source in sources):
+            if all(
+                roles.get(source, {}).get("role") in ("searched", "pinned") for source in sources
+            ):
                 out[name] = {"role": "derived", "from": list(sources)}
             else:
                 bad.append(name)
-        elif roles.get(name, {}).get("role") in ("gene", "pinned"):
+        elif roles.get(name, {}).get("role") in ("searched", "pinned"):
             out[name] = roles[name]
         else:
             bad.append(name)
     if bad:
-        raise Unclassified(f"the cost model reads fields that are neither a gene nor pinned: {bad}")
+        raise Unclassified(
+            f"the cost model reads fields that are neither searched nor pinned: {bad}"
+        )
     return out
 
 
@@ -1309,7 +1315,8 @@ class Space:
     # --- the record ----------------------------------------------------------------------------
 
     def record(self):
-        """What a job records of the search space: every gene, its source and its domain."""
+        """What a job records of the search space: every searched parameter (gene), its source
+        and its domain."""
         table = {}
         for key, item in self.genes.items():
             domain = self.domains[key]
@@ -1332,7 +1339,7 @@ class Space:
             if item.prefer is not None:
                 entry["preferred"] = item.prefer
             if key in self.seed_values:
-                entry["seeded_at"] = self.seed_values[key]
+                entry["starting_values"] = self.seed_values[key]
             if key in self.pinned:
                 entry["pinned"] = self.pinned[key]
             if item.why:
@@ -1341,10 +1348,10 @@ class Space:
         roles = classify(self.arch)
         return {
             "schema": SCHEMA,
-            "mode": self.mode,
+            "family": self.mode,
             "catalog": catalog(self.arch)["id"],
             "generator": catalog(self.arch)["generator"],
-            "genes": table,
+            "parameters": table,
             "pinned": sum(1 for role in roles.values() if role["role"] == "pinned"),
             "excluded": sum(1 for role in roles.values() if role["role"] == "excluded"),
             "blind_rule": BLIND_RULE,

@@ -162,7 +162,8 @@ def test_simultaneous_callers_share_one_computation():
         thread.join(PATIENCE)
     assert errors == [None] * 5 and len(calls) == 1
     assert all(result is memo[ARCH] for result in results)
-    assert all(m.startswith("waiting for the matrix discovery of gfxX") for m in waiting)
+    said = "waiting for another request's support check of gfxX (data types)"
+    assert all(m.startswith(said) for m in waiting)
     assert discovery._FLIGHTS == {}
     assert discovery.once("matrix", memo, ARCH, compute) is memo[ARCH] and len(calls) == 1
 
@@ -254,7 +255,7 @@ def test_matrix_and_variant_callers_share_one_enumeration(monkeypatch):
         calls["probe"] += 1
         assert release.wait(PATIENCE)
         verdict = {"type": label, "layout": layout, "key": labels[label]["key"]}
-        return dict(verdict, status="served", served=True, reason="", origami_scoreable=True)
+        return dict(verdict, status="served", served=True, reason="", ranked_by_origami=True)
 
     def variants(arch, rows):
         calls["variants"] += 1
@@ -285,8 +286,8 @@ def test_matrix_and_variant_callers_share_one_enumeration(monkeypatch):
 
     found, results, errors = threads(6, ask)
     until(
-        lambda: sum("the matrix discovery" in m for m in waiting) >= 2
-        and sum("the variants discovery" in m for m in waiting) >= 2
+        lambda: sum("support check of gfxX (data types)" in m for m in waiting) >= 2
+        and sum("support check of gfxX (problem-type variants)" in m for m in waiting) >= 2
     )
     release.set()
     for thread in found:
@@ -320,8 +321,9 @@ def test_rows_are_the_serial_rows_for_any_worker_count(stubbed, monkeypatch, wor
     log = entries(stubbed)
     assert os.getpid() not in {entry["pid"] for entry in log}
     assert all(entry["guarded"] for entry in log)
-    begun = [message for message in messages if message.startswith("probing")]
-    assert begun == [f"probing {label} on {ARCH}" for label in stubs.LABELS]  # table order
+    begun = [message for message in messages if message.startswith("checking")]
+    said = "checking TensileLite support for {} on " + ARCH
+    assert begun == [said.format(label) for label in stubs.LABELS]  # table order
     assert len(messages) == 18 and messages[-1].endswith("(9 of 9)")
     assert multiprocessing.active_children() == []
 
@@ -373,8 +375,8 @@ def test_a_type_served_outside_nn_has_one_row_for_any_worker_count(stubbed, monk
     )
     assert (row["status"], row["served"]) == ("gap", True)
     # The details of NT, the first served layout, not of NN's gap.
-    assert row.get("origami_scoreable") is True
-    assert row.get("seeding") == {"mode": "mi", "matrix_instruction": [16, 16, 4, 1]}
+    assert row.get("ranked_by_origami") is True
+    assert row.get("kernel_family") == {"family": "mi", "matrix_instruction": [16, 16, 4, 1]}
 
 
 def test_probes_run_in_several_processes_at_once(tmp_path):
@@ -492,7 +494,7 @@ def test_probe_processes_run_under_the_callers_rules_and_count_in_its_audit(
     assert all(child["complete"] is True for child in children)
     probed = [child for child in children if child["pid"] in pids]
     assert all(c["events_checked"] > 0 and c["distinct_paths"] > 0 for c in probed)
-    assert report["library_free"] is True and report["violations"] == []
+    assert report["clean"] is True and report["violations"] == []
     assert report["events_checked"] >= sum(child["events_checked"] for child in children)
     assert str(opened) in report["paths"]  # opened by the probe processes only
     # a serial enumeration leaves the audit as it was: no child processes
@@ -546,7 +548,7 @@ def test_a_refused_read_fails_the_enumeration_for_any_worker_count(
     assert {refused["path"] for refused in active.violations} == {str(library)}
     assert all(("pid" in refused) is (workers == 2) for refused in active.violations)
     assert in_probe_processes(active.violations) is (workers == 2)
-    assert active.report()["library_free"] is False
+    assert active.report()["clean"] is False
     assert multiprocessing.active_children() == []
     # A clean enumeration is cached, and a caller with another count then reads it: no probe.
     monkeypatch.delenv(stubs.OPEN)
@@ -579,7 +581,7 @@ def test_a_refusal_is_counted_when_its_process_dies_or_is_stopped(
     monkeypatch.setattr(coverage, "candidates", lambda: table)
 
     def progress(message):
-        if kind == "sleeps" and message.startswith("probed excluded"):
+        if kind == "sleeps" and message.startswith("checked TensileLite support for excluded"):
             until(lambda: len(entries(stubbed)) == 2)  # the sleeper has been refused its read
             raise Cancelled("the server stopped this job")
 
@@ -593,7 +595,7 @@ def test_a_refusal_is_counted_when_its_process_dies_or_is_stopped(
     assert session["status"] == "guarded" and session["violations"] == 1
     assert active.children[culprit]["violations"] == 1
     assert all(child["complete"] is False for child in active.children.values())
-    assert active.report()["library_free"] is False
+    assert active.report()["clean"] is False
     assert coverage._MATRIX == {} and gone({culprit})
     assert multiprocessing.active_children() == []
 
@@ -626,7 +628,7 @@ def test_cancelling_stops_the_probe_processes(stubbed, monkeypatch):
     monkeypatch.setattr(coverage, "candidates", lambda: table)
 
     def progress(message):
-        if message.startswith("probed excluded"):
+        if message.startswith("checked TensileLite support for excluded"):
             until(lambda: len(entries(stubbed)) == 3)  # both sleepers are running
             raise Cancelled("the server stopped this job")
 
@@ -652,7 +654,8 @@ def test_a_cancelled_job_stops_probes_that_have_not_ended(stubbed, monkeypatch):
     monkeypatch.setattr(coverage, "candidates", lambda: table)
 
     def progress(message):
-        if message == f"probing {ARCH}: 0 of 2 types done" and len(entries(stubbed)) == 2:
+        waiting = f"checking TensileLite support on {ARCH}: 0 of 2 data types done"
+        if message == waiting and len(entries(stubbed)) == 2:
             raise Cancelled("the server stopped this job")
 
     with pytest.raises(Cancelled):
@@ -688,7 +691,8 @@ def test_cancelling_during_the_variants_stops_their_processes(stubbed, monkeypat
     with pytest.raises(Cancelled):
         coverage.variant_rows(ARCH, progress, workers=3)
     assert coverage._VARIANTS == {} and ARCH in coverage._MATRIX
-    assert f"probing served on {ARCH}" in messages  # progress reaches the nested matrix call
+    # progress reaches the nested matrix call
+    assert f"checking TensileLite support for served on {ARCH}" in messages
     pids = {entry["pid"] for entry in entries(stubbed) if entry["layout"] == "variants"}
     assert pids and gone(pids) and multiprocessing.active_children() == []
 
@@ -701,7 +705,7 @@ def test_cancelling_stops_what_a_probe_started(stubbed, monkeypatch):
         return {entry["child"] for entry in entries(stubbed) if "child" in entry}
 
     def progress(message):
-        if message.startswith("probed excluded"):
+        if message.startswith("checked TensileLite support for excluded"):
             until(started_by_the_probe)
             raise Cancelled("the server stopped this job")
 
@@ -757,7 +761,9 @@ def test_each_types_forms_are_probed_in_a_probe_process_of_its_own(monkeypatch):
     one = (1, coverage._variants_of, discovery.adopt_preflight, (ARCH, {"available": True}), 1)
     assert seen == [one, one]
     assert sorted(messages) == sorted(
-        f"{word} the forms of {name} on {ARCH}" for name in "ab" for word in ("probing", "probed")
+        f"{word} the problem-type variants of {name} on {ARCH}"
+        for name in "ab"
+        for word in ("checking", "checked")
     )
 
     def cancelled(message):
@@ -817,8 +823,8 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
         return {
             "type": name,
             "key": [name.upper()] * 4,
-            "origami_scoreable": name == "a",
-            "seeding": {"matrix_instruction": [16, 16, 4, 1]},
+            "ranked_by_origami": name == "a",
+            "kernel_family": {"matrix_instruction": [16, 16, 4, 1]},
             "layouts": {layout: {"status": status} for layout, status in layouts.items()},
         }
 
@@ -898,7 +904,9 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
     assert coverage.variants(ARCH, rows, 3, three.append) == serial and dispatched()
     assert threads_.pop() == 3 and sorted(three) == sorted(messages)
     assert sorted(messages) == sorted(
-        f"{word} the forms of {name} on {ARCH}" for name in "abd" for word in ("probing", "probed")
+        f"{word} the problem-type variants of {name} on {ARCH}"
+        for name in "abd"
+        for word in ("checking", "checked")
     )
     # one row: the same rows for any worker count, from one process
     assert coverage.variants(ARCH, rows[:1], 3) == expected[:3] and dispatched("a")

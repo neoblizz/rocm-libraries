@@ -31,6 +31,7 @@ from kintsugi.advisor.zeroshot import budget, driver, freeze, identity, mx, synt
 
 from . import helper_cases
 from . import parallel_harness as harness
+from . import zeroshot_fakes as fakes
 
 LABELS = ("b", harness.REFUSE_ALL)  # 8 libraries; every "refused" one fails; none waits
 JOB, FROZEN = identity.JOB, identity.FROZEN
@@ -181,7 +182,7 @@ def built(tmp_path_factory, monkeypatch):
             started = [int(path.read_text()) for path in gate.glob("helpers *")]
             assert started == ([] if pool else [stub_helpers] * len(outcomes))
             for path in root.glob("*/record_*.json"):
-                audit = json.loads(path.read_text())["library_free_audit"]
+                audit = json.loads(path.read_text())["file_read_audit"]
                 assert audit.get("helpers_expected", 0) == len(audit.get("helpers", [])) == pool
         return _BUILT[key]
 
@@ -223,7 +224,7 @@ def _edited(job, target, edit=None):
         library = json.loads(path.read_text())
         if library.get("logic_file"):
             library["loader_check"]["sha256"] = _sha(library["logic_file"])
-        for row in library["library_free_audit"].get("helpers") or []:
+        for row in library["file_read_audit"].get("helpers") or []:
             row["audit"]["sha256"] = _sha(row["audit"]["file"])
         path.write_text(json.dumps(library, indent=1) + "\n")
     record["written"] = {name: _sha(root / name) for name in record["written"]}
@@ -322,13 +323,13 @@ def test_builds_with_other_worker_and_helper_counts_are_identical(built, tmp_pat
     # The helper rows that were normalized were there, each checked against its sealed audit.
     helped = built(3, pool=2)
     assert (helped / "audit" / "b_NN.helper-2.json").is_file()
-    seen = identity.view(helped)[FIRST]["library_free_audit"]
-    assert not set(seen) & set(HELPER_KEYS) and seen["library_free"] is True
+    seen = identity.view(helped)[FIRST]["file_read_audit"]
+    assert not set(seen) & set(HELPER_KEYS) and seen["clean"] is True
 
     def reran(root, job):  # which helper a failing call went to before the library ran it itself
         failed = "helper 2 (pid 77) failed: RuntimeError: stub"
         _rewrite(
-            root / FIRST, lambda record: record["library_free_audit"].update(helpers_failed=failed)
+            root / FIRST, lambda record: record["file_read_audit"].update(helpers_failed=failed)
         )
 
     again = _edited(helped, tmp_path / "reran", reran)
@@ -353,7 +354,7 @@ def test_a_copied_job_is_read_against_the_root_it_recorded(built, tmp_path):
 
         def edit(root, job):
             denied = [SHIPPED, str(tmp_path / "archive" / name / "private")]
-            job["library_free"]["session"] = dict(_session(root, 7, "x"), deny_roots=denied)
+            job["file_read_audit"]["session"] = dict(_session(root, 7, "x"), deny_roots=denied)
 
         return edit
 
@@ -365,7 +366,7 @@ def test_a_copied_job_is_read_against_the_root_it_recorded(built, tmp_path):
         # The copy is the build it is a copy of, with the guard policy that build recorded.
         assert identity.digest(identity.view(copies[-1])) == identity.digest(identity.view(job))
         assert identity.guard_policy(copies[-1]) == identity.guard_policy(job)
-        denied = identity.guard_policy(job)[JOB]["library_free.session.deny_roots"]
+        denied = identity.guard_policy(job)[JOB]["file_read_audit.session.deny_roots"]
         assert denied == [SHIPPED, str(copies[-1] / "private")]
     for pair in (jobs, copies):
         # One build twice; what its two sessions denied is reported apart, as recorded.
@@ -377,7 +378,7 @@ def test_a_copied_job_is_read_against_the_root_it_recorded(built, tmp_path):
         ]
         assert denied == {
             "file": JOB,
-            "path": "library_free.session.deny_roots",
+            "path": "file_read_audit.session.deny_roots",
             "a": [SHIPPED, str(tmp_path / "archive" / "A" / "private")],
             "b": [SHIPPED, str(tmp_path / "archive" / "B" / "private")],
         }
@@ -395,7 +396,13 @@ def test_a_view_keeps_counters_stages_and_provenance_and_orders_the_solution_uid
     assert total == raw["timing"]["total"]["derivations"] == raw["generator_derivations"] > 0
     assert all(stage["wall_s"] == identity.RUN for stage in stages)
     assert all(stage["native_processes_started"] is None for stage in stages)
-    for name in ("seed_legal", "seed_refused", "search", "targets", "refusals_top"):
+    for name in (
+        "starting_kernels_legal",
+        "starting_kernels_refused",
+        "search",
+        "limits",
+        "refusals_top",
+    ):
         assert record[name] == raw[name]
     job_record = json.loads((job / JOB).read_text())
     provenance = json.loads(json.dumps(job_record["provenance"]))
@@ -410,7 +417,8 @@ def test_a_view_keeps_counters_stages_and_provenance_and_orders_the_solution_uid
     uids = [kernel["solution_uid"] for kernel in record["kernels"]]
     assert uids == [f"uid {index}" for index in range(4)]
     rows = [
-        f"- {{SolutionUID: uid {index}, a: {kernel['genome']['a']}, b: {kernel['genome']['b']}}}"
+        f"- {{SolutionUID: uid {index}, a: {kernel['searched_parameters']['a']}, "
+        f"b: {kernel['searched_parameters']['b']}}}"
         for index, kernel in enumerate(raw["kernels"])
     ]
     logic = found[_logic(job, "NN").relative_to(job).as_posix()]
@@ -421,7 +429,7 @@ def test_a_view_keeps_counters_stages_and_provenance_and_orders_the_solution_uid
     # Nothing of the audits, and no hash of a file that holds UIDs or times.
     assert not [name for name in found if name.startswith("audit/")]
     assert found[JOB]["written"] == found[FROZEN]["records"] == identity.RUN
-    assert found[JOB]["library_free"]["worker_audits"] == 8
+    assert found[JOB]["file_read_audit"]["worker_audits"] == 8
     assert json.loads(json.dumps(found)) == found
 
 
@@ -435,7 +443,7 @@ def _kernel_parameter(root, job):
 
 
 def _row(root, job):
-    job["libraries"][1]["heldout_worst_regret"] = 0.25
+    job["libraries"][1]["unseen_worst_loss"] = 0.25
 
 
 def _derivation_counter(root, job):
@@ -454,7 +462,7 @@ def _scorer_calls(root, job):
 
 def _genome(root, job):
     def change(record):
-        record["kernels"][2]["genome"]["b"] += 1
+        record["kernels"][2]["searched_parameters"]["b"] += 1
 
     _rewrite(root / SECOND, change)
 
@@ -481,10 +489,10 @@ def _rejection(root, job):
     "edit, places",
     [
         (_kernel_parameter, [(LOGIC, "b NT", "line 3")]),
-        (_row, [(JOB, "b NT", "libraries[1].heldout_worst_regret")]),
+        (_row, [(JOB, "b NT", "libraries[1].unseen_worst_loss")]),
         (_derivation_counter, [(SECOND, "b NT", "timing.total.derivations")]),
         (_scorer_calls, [(SECOND, "b NT", "timing.stages[-1].scorer_calls")]),
-        (_genome, [(SECOND, "b NT", "kernels[2].genome.b")]),
+        (_genome, [(SECOND, "b NT", "kernels[2].searched_parameters.b")]),
         (
             _source_hash,
             [(FROZEN, None, "provenance.sources.sha256"), (JOB, None, "provenance.sources.sha256")],
@@ -839,7 +847,7 @@ def _scattered(root, job):
         if name in ignored:  # what the freeze leaves out may hold copies of a library
             shutil.copy(_logic(root), root / name / "work")
             shutil.copy(root / FIRST, root / name / "work")
-    job["library_free"]["session"] = _session(root, 4242, "an-earlier-job")
+    job["file_read_audit"]["session"] = _session(root, 4242, "an-earlier-job")
     job["provenance"]["cwd"] = str(root.parent / "started-here")
     # A server lists what it produced for the architecture so far, also for earlier requests.
     earlier = {"wall_s": 9.5, "computed": True, "in_run": False}
@@ -850,7 +858,7 @@ def test_hosts_sessions_and_neighbours_of_a_job_are_not_compared(built, tmp_path
     reference = built(1)
 
     def plain(root, job):
-        job["library_free"]["session"] = _session(root, 77, "another-job")
+        job["file_read_audit"]["session"] = _session(root, 77, "another-job")
         job["provenance"]["cwd"] = "/"
 
     one = _edited(reference, tmp_path / "one" / "job", _scattered)
@@ -858,7 +866,7 @@ def test_hosts_sessions_and_neighbours_of_a_job_are_not_compared(built, tmp_path
     result = identity.compare(one, two)
     assert result["identical"] is True
     # Of a session a view holds its status, the process ids masked, and no guard policy.
-    assert identity.view(one)[JOB]["library_free"]["session"] == {
+    assert identity.view(one)[JOB]["file_read_audit"]["session"] == {
         "status": "guarded",
         "violations": 0,
         "pid": identity.RUN,
@@ -883,7 +891,7 @@ def test_hosts_sessions_and_neighbours_of_a_job_are_not_compared(built, tmp_path
 
     def undenied(root, job):
         plain(root, job)
-        job["library_free"]["session"]["deny_roots"].remove(SHIPPED)
+        job["file_read_audit"]["session"]["deny_roots"].remove(SHIPPED)
 
     three = _edited(reference, tmp_path / "three" / "job", undenied)
     result = identity.compare(one, three)
@@ -908,7 +916,7 @@ def test_the_guard_policy_of_a_session_is_reported_apart_as_it_is_recorded(built
         there, may read it and denies ``denied``."""
 
         def edit(root, job):
-            job["library_free"]["session"] = {
+            job["file_read_audit"]["session"] = {
                 "status": "guarded",
                 "violations": 0,
                 "pid": 5,
@@ -929,8 +937,8 @@ def test_the_guard_policy_of_a_session_is_reported_apart_as_it_is_recorded(built
     assert result["identical"] is True and result["digests"][0] == result["digests"][1]
     assert result["guard_policy"] == {"equal": True, "differences": []}
     recorded = identity.guard_policy(second)
-    assert recorded[JOB]["library_free.session.deny_roots"] == [SHIPPED, private]
-    assert recorded[JOB]["library_free.session.allowed_roots"] == [str(work)]
+    assert recorded[JOB]["file_read_audit.session.deny_roots"] == [SHIPPED, private]
+    assert recorded[JOB]["file_read_audit.session.allowed_roots"] == [str(work)]
     assert recorded[FROZEN] == {"provenance.server.deny_roots": 2}
     digest = result["digests"][0]
 
@@ -947,7 +955,7 @@ def test_the_guard_policy_of_a_session_is_reported_apart_as_it_is_recorded(built
         "differences": [
             {
                 "file": JOB,
-                "path": "library_free.session.deny_roots",
+                "path": "file_read_audit.session.deny_roots",
                 "a": [SHIPPED, inside[0]],
                 "b": [SHIPPED, inside[1]],
             }
@@ -967,7 +975,7 @@ def test_the_guard_policy_of_a_session_is_reported_apart_as_it_is_recorded(built
             {"file": FROZEN, "path": "provenance.server.deny_roots", "a": 2, "b": 1},
             {
                 "file": JOB,
-                "path": "library_free.session.deny_roots",
+                "path": "file_read_audit.session.deny_roots",
                 "a": [SHIPPED, explicit],
                 "b": [SHIPPED],
             },
@@ -979,7 +987,7 @@ def test_the_guard_policy_of_a_session_is_reported_apart_as_it_is_recorded(built
         f"identical: {digest}",
         "guard policy: differs",
         f"  {FROZEN}: provenance.server.deny_roots: 2 | 1",
-        f"  {JOB}: library_free.session.deny_roots: {[SHIPPED, explicit]!r} | {[SHIPPED]!r}",
+        f"  {JOB}: file_read_audit.session.deny_roots: {[SHIPPED, explicit]!r} | {[SHIPPED]!r}",
         f"  {JOB}: provenance.server.deny_roots: 2 | 1",
     ]
     assert identity.main([str(with_it), str(without), "--json"]) == 0
@@ -997,7 +1005,7 @@ def test_the_guard_policy_of_a_session_is_reported_apart_as_it_is_recorded(built
             "differences": [
                 {
                     "file": JOB,
-                    "path": "library_free.session.deny_roots",
+                    "path": "file_read_audit.session.deny_roots",
                     "a": [SHIPPED, SHIPPED, explicit],
                     "b": theirs,
                 }
@@ -1005,7 +1013,7 @@ def test_the_guard_policy_of_a_session_is_reported_apart_as_it_is_recorded(built
         }
     # A job without a session has no policy to show on its side.
     apart = identity.compare(reference, with_it)["guard_policy"]["differences"]
-    assert {"file": JOB, "path": "library_free.session.allowed_roots", "b": [str(work)]} in apart
+    assert {"file": JOB, "path": "file_read_audit.session.allowed_roots", "b": [str(work)]} in apart
 
 
 def test_only_generated_paths_and_diagnostics_are_rewritten(built, tmp_path):
@@ -1039,7 +1047,7 @@ def test_only_generated_paths_and_diagnostics_are_rewritten(built, tmp_path):
     assert found[FROZEN]["provenance"]["scorer"]["executable"] == scorer
     # The paths a build writes of its own files are read from the job,
     assert seen["logic_file"] == f"<job>/{LOGIC}" and found[JOB]["out_dir"] == "<job>"
-    assert seen["library_free_audit"]["file"] == "<job>/audit/b_NT.json"
+    assert seen["file_read_audit"]["file"] == "<job>/audit/b_NT.json"
     # and an error and a log line lose the job's path wherever it stands between path
     # boundaries and leads into the job; an error also the random name of a staging directory
     # of the job and a helper's identity.
@@ -1186,7 +1194,7 @@ def test_two_long_values_never_read_the_same(built, tmp_path, capsys):
     def zero(sign):
         def edit(root, job):
             _rewrite(
-                root / SECOND, lambda record: record.update(regret=sign * 0.0, worst=float("nan"))
+                root / SECOND, lambda record: record.update(loss=sign * 0.0, worst=float("nan"))
             )
 
         return edit
@@ -1201,7 +1209,7 @@ def test_two_long_values_never_read_the_same(built, tmp_path, capsys):
         json.loads(capsys.readouterr().out, parse_constant=pytest.fail)  # no NaN, no Infinity
     assert identity.compare(one, _edited(built(1), tmp_path / "again", zero(1.0)))["identical"]
     result = identity.compare(one, other)  # the digest and the walk agree on -0.0
-    assert _places(result) == [(SECOND, "b NT", "regret")]
+    assert _places(result) == [(SECOND, "b NT", "loss")]
 
 
 # --- jobs that are refused ---------------------------------------------------------------------
@@ -1216,7 +1224,9 @@ def test_a_job_whose_freeze_does_not_verify_is_refused(built, tmp_path, capsys):
     shutil.copytree(job, edited, symlinks=True)
     record = edited / FIRST
     record.chmod(0o644)
-    record.write_text(record.read_text().replace('"seed_legal": ', '"seed_legal": 1'))
+    record.write_text(
+        record.read_text().replace('"starting_kernels_legal": ', '"starting_kernels_legal": 1')
+    )
     with pytest.raises(ValueError, match=f"does not verify: {FIRST}: content changed"):
         identity.view(edited)
     with pytest.raises(ValueError, match="does not verify"):
@@ -2157,9 +2167,7 @@ def test_a_job_whose_audits_or_records_do_not_account_for_it_is_refused(built, t
     refused = harness.REFUSE_ALL
 
     def unclean(root, job):
-        _rewrite(
-            root / "audit" / f"{refused}_NN.json", lambda audit: audit.update(library_free=False)
-        )
+        _rewrite(root / "audit" / f"{refused}_NN.json", lambda audit: audit.update(clean=False))
 
     def another_process(root, job):
         _rewrite(
@@ -2168,9 +2176,7 @@ def test_a_job_whose_audits_or_records_do_not_account_for_it_is_refused(built, t
 
     for name, edit in (("unclean", unclean), ("process", another_process)):
         changed = _edited(built(1), tmp_path / name, edit)
-        with pytest.raises(
-            ValueError, match=f"{FAILED}: its library-free audit is not sealed, clean"
-        ):
+        with pytest.raises(ValueError, match=f"{FAILED}: its file-read audit is not sealed, clean"):
             identity.view(changed)
 
     def unclean_helper(root, job):
@@ -2183,7 +2189,7 @@ def test_a_job_whose_audits_or_records_do_not_account_for_it_is_refused(built, t
 
     def unclean_summary(root, job):  # what the helper told its library, against its own audit
         def change(record):
-            record["library_free_audit"]["helpers"][0]["audit"]["library_free"] = False
+            record["file_read_audit"]["helpers"][0]["audit"]["clean"] = False
 
         _rewrite(root / FAILED, change)
 
@@ -2385,7 +2391,7 @@ def _everything(root, job):
     key a rule names."""
     _with_mx_and_forms(root, job)
     _scattered(root, job)
-    session = job["library_free"]["session"]
+    session = job["file_read_audit"]["session"]
     session["audit_file"] = str(root.parent / "library-free-audit.json")
     session["allowed_roots"] = [str(root), str(root.parent)]
     job["timing"]["discovery"] = {"matrix": {"wall_s": 1.5, "computed": True, "in_run": True}}
@@ -2556,3 +2562,109 @@ def test_the_command_line_compares_two_jobs_or_prints_the_digest_of_one(built, t
     with pytest.raises(SystemExit) as stopped:  # a usage error, as argparse reports one
         identity.main([str(one), str(changed), "--view"])
     assert stopped.value.code == 2 and "--view takes one job" in capsys.readouterr().err
+
+
+# --- jobs written with earlier names -----------------------------------------------------------
+
+
+def _stating(name, settings):
+    """An edit of a job whose request stated what every kernel has to have, under ``name``:
+    the MCP server seals it in the scope, which ``scope.json`` and the freeze hold too, and
+    in the effective request."""
+
+    def edit(root, job):
+        stated = {"arch": harness.ARCH, name: settings}
+        job["scope"]["constraints"] = stated
+        job["effective_request"] = {"constraints": stated, name: settings}
+        _rewrite(root / identity.SCOPE, lambda scope: scope.update(constraints=stated))
+
+    return edit
+
+
+def test_a_job_that_sealed_its_request_under_the_earlier_names_is_the_same_build(built, tmp_path):
+    today = {"kernel_parameters": {"StreamK": 3}, "epilogue": ["bias"]}
+    earlier = {"in_process": {"StreamK": 3}, "post_selection": ["bias"]}
+    new = _edited(built(1), tmp_path / "new" / "job", _stating("required_settings", today))
+    old = _edited(built(1), tmp_path / "old" / "job", _stating("always_on", earlier))
+    # As written: each of its three copies of the scope holds the earlier names.
+    written = {"arch": harness.ARCH, "always_on": earlier}
+    assert json.loads((old / identity.SCOPE).read_text())["constraints"] == written
+    for name in (JOB, FROZEN):
+        assert json.loads((old / name).read_text())["scope"]["constraints"] == written
+    result = identity.compare(new, old)
+    assert result["identical"] is True and result["differences"] == []
+    found = identity.view(old)
+    stated = {"arch": harness.ARCH, "required_settings": today}
+    assert found[identity.SCOPE]["constraints"] == stated
+    assert found[JOB]["scope"]["constraints"] == found[FROZEN]["scope"]["constraints"] == stated
+    assert found[JOB]["effective_request"] == {"constraints": stated, "required_settings": today}
+    # Other settings are another build, under either name.
+    other = _stating("always_on", dict(earlier, post_selection=[]))
+    changed = identity.compare(new, _edited(built(1), tmp_path / "other" / "job", other))
+    assert changed["identical"] is False
+    assert {(item["file"], item["path"]) for item in changed["differences"]} == {
+        (name, f"{place}.required_settings.epilogue[0]")
+        for name, place in (
+            (identity.SCOPE, "constraints"),
+            (FROZEN, "scope.constraints"),
+            (JOB, "scope.constraints"),
+            (JOB, "effective_request"),
+            (JOB, "effective_request.constraints"),
+        )
+    }
+
+
+def test_a_job_written_with_the_earlier_names_is_the_same_build(built, tmp_path):
+    """Every sealed document of a job as it was written before the file-read audit took its
+    name (``fakes.freeze_earlier_names``): its view is that of the job under today's names."""
+    job = built(3, pool=2)
+    old = tmp_path / "earlier" / "job"
+    shutil.copytree(job, old, symlinks=True)
+    fakes.freeze_earlier_names(old)
+    assert freeze.verify(old)["status"] == "verified"
+    # As written: the job record, a library record, every audit and the freeze record.
+    record = json.loads((old / JOB).read_text())
+    assert record["library_free"]["all_library_free"] is True and "file_read_audit" not in record
+    assert {row["library_free"] for row in record["libraries"]} == {True}
+    assert record["provenance"]["server"]["library_free"] is True
+    library = json.loads((old / FIRST).read_text())
+    section = library["library_free_audit"]
+    assert section["library_free"] is True and "file_read_audit" not in library
+    assert [row["audit"]["library_free"] for row in section["helpers"]] == [True, True]
+    audits = [json.loads(path.read_text()) for path in sorted((old / "audit").glob("*.json"))]
+    assert len(audits) == 8 * 3 and all(audit["library_free"] is True for audit in audits)
+    assert {audit["schema"] for audit in audits} == {"kintsugi.library-free-audit/1"}
+    assert not [audit for audit in audits if "clean" in audit]
+    assert json.loads((old / FROZEN).read_text())["provenance"]["server"]["library_free"] is True
+
+    result = identity.compare(job, old)
+    assert result["identical"] is True and result["differences"] == []
+    assert result["guard_policy"] == {"equal": True, "differences": []}
+    seen = identity.view(old)
+    assert seen == identity.view(job)
+    assert seen[FIRST]["file_read_audit"]["clean"] is True
+    assert seen[JOB]["file_read_audit"]["all_clean"] is True
+    assert identity.guard_policy(old) == identity.guard_policy(job)
+
+    # An earlier audit that is not clean is refused as today's is: a worker's own audit, and
+    # what a helper told its library.
+    def unclean(root, job):
+        name = f"{harness.REFUSE_ALL}_NN.json"
+        _rewrite(root / "audit" / name, lambda audit: audit.update(clean=False))
+
+    def unclean_summary(root, job):
+        def change(record):
+            record["file_read_audit"]["helpers"][0]["audit"]["clean"] = False
+
+        _rewrite(root / FAILED, change)
+
+    for name, edit, why in (
+        ("unclean", unclean, "its file-read audit is not sealed, clean and its own"),
+        ("summary", unclean_summary, "helper 1 reported an audit that is not clean"),
+    ):
+        changed = _edited(job, tmp_path / name, edit)
+        fakes.freeze_earlier_names(changed)
+        assert freeze.verify(changed)["status"] == "verified"
+        assert "file_read_audit" not in json.loads((changed / FAILED).read_text())
+        with pytest.raises(ValueError, match=f"{FAILED}: {why}"):
+            identity.view(changed)
