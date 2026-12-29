@@ -37,7 +37,7 @@ from . import shard_cases as cases
 # JSON, see ``worker`` and ``_inject``: {"notes": directory, "die_first": [library],
 # "hold": {library: "before" | "after"}, "release": file, "cheat_first": {library: how},
 # "host": {"stale": {directory: "always" | "flaky"}, "garble": [file, how], "unreadable": true,
-# "manifest": "real", "reads": {part: value}}}
+# "crash": true, "manifest": "real", "reads": {part: value}}}
 STEER = "SHARD_FAILURE_CASES"
 MODULE = "kintsugi.tests.shard_failure_cases"
 MANIFEST = shards.manifest  # the module's own: ``cases.install`` puts the stub's in its place
@@ -51,6 +51,7 @@ PLANTED = "planted by a process that must not be believed"
 HOLD_S = 600.0  # a held library that no one releases goes on after this long
 # Exit status of ``build``: the job was built, or what the build raised.
 BUILT, CANCELLED, REFUSED, FAILED = 0, 7, 8, 9
+CRASHED = 70  # of a build that ``STEER`` ends in the middle of a publication
 
 
 def steering():
@@ -215,6 +216,11 @@ def ended(directory):
 def garbled(directory):
     """The attempts (``"<task>.<attempt>"``) whose claim or outcome a host garbled."""
     return [note["attempt"] for note in _notes(directory, "garble")]
+
+
+def crashed(directory):
+    """The file, by its name in the job, after whose publication a build was ended."""
+    return [note["file"] for note in _notes(directory, "crashed")]
 
 
 def unread(directory):
@@ -410,14 +416,16 @@ GARBLE = {
 }
 
 
-def _inject(patch, host, steer):
+def _inject(patch, host, steer, job=None):
     """Make this process the host ``STEER["host"]`` describes.
 
     ``stale``: ``{name: how}``, shard directories whose listing is empty here, as a stale
     one is: ``always``, or ``flaky`` (every other time it is listed).
     ``garble``: ``[file, how]``, the first ``claim`` or ``outcome`` this process writes is not
     the document it should be, or fails (``GARBLE``). ``unreadable``: the first read of an
-    outcome by this process fails once. ``manifest: "real"``: the manifest is the one
+    outcome by this process fails once. ``crash``: this process, the build of ``job``, ends
+    at once after the first file of a library entered the job (a link from a stage), in the
+    middle of that library's publication. ``manifest: "real"``: the manifest is the one
     ``shards.manifest`` computes, with fixed digests for what the stub does not have, and
     ``reads`` gives what this host reads instead of its own Python version, NumPy version,
     CPU model or package file.
@@ -459,6 +467,17 @@ def _inject(patch, host, steer):
             return plain_write(path, data, overwrite=overwrite)
 
         patch.setattr(schema, "atomic_write", atomic_write)
+    if host.get("crash"):
+        plain_link, root = os.link, Path(os.path.abspath(job))
+
+        def link(source, target, **options):
+            plain_link(source, target, **options)
+            found = Path(os.path.abspath(target))
+            if root in found.parents and found.relative_to(root).parts[0] != shards.DIRECTORY:
+                _note(steer, "crashed-build", {"file": found.relative_to(root).as_posix()})
+                os._exit(CRASHED)
+
+        patch.setattr(os, "link", link)
     if host.get("unreadable"):
         plain_open = os.open
 
@@ -517,7 +536,7 @@ def _build(patch, job, result, settings):
     what the build raised, goes to the file ``result``. With ``cli`` (arguments) the job is
     built by the driver's command instead (``_command``)."""
     install(patch, settings.get("labels", LABELS))
-    _inject(patch, steering().get("host", {}), steering())
+    _inject(patch, steering().get("host", {}), steering(), job)
     if "cli" in settings:
         return _command(patch, job, result, settings["cli"])
     flag, deny = settings.get("cancel"), [Path(root) for root in settings.get("deny", [])]

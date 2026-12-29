@@ -233,19 +233,33 @@ def test_a_library_process_that_dies_once_is_started_again_and_nothing_else_is(
 # --- a host that dies ------------------------------------------------------------------------
 
 
-def test_what_a_dead_host_was_building_is_built_again_by_another(tmp_path, run, notes, plain):
+@pytest.mark.parametrize("built", [False, True], ids=["it-had-built-none", "it-had-built"])
+def test_what_a_dead_host_was_building_is_built_again_by_another(
+    tmp_path, run, notes, plain, built
+):
+    """``built``: the host dies after libraries it built entered the job (it holds two of
+    the last four), else while it builds its first two. Either way the job is the one of a
+    build in which no host died."""
     release = tmp_path / "release"
     steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
     job = tmp_path / "shards" / "job"
-    # Its libraries write every file and then never end; the other hosts wait for that.
-    never = dict(steer, hold=dict.fromkeys(NAMES, "after"), release=str(tmp_path / "never"))
+    # Its held libraries write every file and then never end; the other hosts wait for that.
+    held = LAST if built else NAMES
+    never = dict(steer, hold=dict.fromkeys(held, "after"), release=str(tmp_path / "never"))
     doomed = run.host(job, steer=never)
     other = run.host(job, steer=steer)
     build = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S})
-    failures.until(
-        lambda: len(failures.held(notes, doomed.pid)) == 2, "the host to hold two libraries"
-    )
+
+    def reached():
+        waiting = {note["library"] for note in failures.held(notes)}
+        return len(failures.held(notes, doomed.pid)) == 2 and all(
+            _record(job, name).is_file() for name in set(NAMES) - waiting - set(held)
+        )
+
+    failures.until(reached, "the host to hold two libraries")
     lost = failures.held(notes, doomed.pid)
+    mine = {note["library"] for note in failures.ended(notes) if note["session"] == doomed.pid}
+    assert bool(mine - {note["library"] for note in lost}) == built
     failures.kill(doomed)  # the host with its libraries, as when its node goes down
     release.touch()
     result = _built(run.finish(build))
@@ -876,6 +890,33 @@ def test_an_outcome_the_coordinator_could_not_read_once_is_read_again(tmp_path, 
     assert (outcome["state"], entry["outcome"]) == ("record", "published")
     assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
     _same(result, plain)
+
+
+def test_a_coordinator_that_dies_while_it_publishes_a_library_is_resumed(
+    tmp_path, run, notes, plain
+):
+    """It ends after the first file of the first record it accepted entered the job; the
+    build that resumes the job publishes the rest of that record's files."""
+    release = tmp_path / "release"
+    steer = {"notes": str(notes), "hold": dict.fromkeys(LAST, "before"), "release": str(release)}
+    # Its own host builds nothing: the record it publishes is the worker host's.
+    dying = dict(steer, hold=dict.fromkeys(NAMES, "before"), host={"crash": True})
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    build = run.coordinate(job, steer=dying, shards={"lease_s": LEASE_S})
+    assert build.wait(timeout=120) == failures.CRASHED, build.log.read_text()[-400:]
+    failures.kill(build)  # with the libraries its own host had started
+    lost = {note["library"] for note in failures.starts(notes) if note["session"] == build.pid}
+    (first,) = failures.crashed(notes)
+    files = [path for path in job.rglob("*") if path.is_file()]
+    published = {path.relative_to(job).as_posix() for path in files} - {"scope.json"}
+    assert {name for name in published if not name.startswith("shards/")} == {first}
+    result = _resume(run, job, steer, before=release.touch)
+    worker.wait(timeout=120)
+    _started_once(job, notes, result)
+    assert failures.ran(notes) == {name: 1 + (name in lost) for name in NAMES}
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
 
 
 # --- one coordinator -------------------------------------------------------------------------
