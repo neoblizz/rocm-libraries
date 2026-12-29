@@ -1930,8 +1930,7 @@ outnumber the slots and a worker that dies fails its own library only.
   a time per 24 CPUs of the budget. A check waits for its turn as long as it takes and none is skipped;
   the slot of a worker that died is free at once (a byte-range lock the kernel releases).
 - **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
-  changes a library: the same request gives the same records for any number of slots. `identity.py`
-  compares two finished jobs on exactly that (§3.4).
+  changes a library: the same request gives the same records for any number of slots.
 
 The runs in the table below used the earlier rule, `min(tasks, cpu_count // 3)`: 8 workers on the build
 workstation.
@@ -1945,7 +1944,9 @@ The outer time is from the client's `build-result.json`; the driver time from `z
 per-library times from the per-layout records.
 
 **Stage records** (`stages.py`, schema `kintsugi.stages/1`). Every per-layout record and the job carry
-`timing`: the clock (`monotonic`), `cpus`, the ordered `stages` and a `total`.
+`timing`: the clock (`monotonic`), `cpus`, the ordered `stages` and a `total`. Two builds of one request
+agree in the stages, their order, their facts and their counters, and differ in what was measured:
+`identity.py` compares two finished jobs on exactly that (§3.4).
 
 - **Each stage** has `wall_s`, `cpu_s` (the process, all threads), `thread_cpu_s`, `children_cpu_s`
   (descendants that ended and were waited for during the stage), `peak_rss_mb` and
