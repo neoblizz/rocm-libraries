@@ -254,6 +254,12 @@ class Probes:
                 groups.append(process.pid)
             except (AttributeError, OSError):  # no process groups, or not a leader yet
                 process.terminate()
+        # A process killed while it sends a result leaves the executor's thread reading the
+        # rest of a message that never comes, for as long as a process holds the writing
+        # end of that pipe, and this one does. Given up here, the read ends with the last
+        # of the pool's processes, and the pool can close.
+        with contextlib.suppress(AttributeError, OSError):  # an executor without that pipe
+            self.pool._result_queue._writer.close()
         # Its processes gone, the pool is broken: it fails what is queued and joins them.
         self.pool.shutdown(wait=True, cancel_futures=True)
         deadline = time.monotonic() + STOP_WAIT_S
