@@ -444,6 +444,11 @@ def test_a_floor_without_a_certificates_verdict_is_no_verified_floor(monkeypatch
         assert driver.floor_failures(bare) == [driver.UNVOUCHED_FLOOR]
         assert _readings(bare, tmp_path) == _unverified(pair, found, [driver.UNVOUCHED_FLOOR])
     assert driver.UNVOUCHED_FLOOR.startswith("size domain: ")
+    # The row names what the certificate's floor leaves out, as it states it: an empty list
+    # of a recorded floor stays one, with the sampled sizes on record or without them.
+    for sizes in ({}, {"sizes": {shapes.FLOOR: _recorded_floor([])}}):
+        empty = driver._summary(_record("NN", left_out=[], **sizes))
+        assert empty["no_kernel"] == [] and "floor_failures" not in empty
     # Without a floor there is nothing to vouch for, with a certificate or without one.
     assert driver.floor_failures({"type": pair[0], "layout": pair[1], "outcome": "failed"}) == []
 

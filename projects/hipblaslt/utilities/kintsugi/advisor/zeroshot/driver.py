@@ -325,9 +325,8 @@ def _summary(record):
         "adversarial_worst_regret": certificate.get("adversarial_worst"),
         "residual_holes": certificate.get("residual_holes"),
         # the sizes the hipBLASLt API accepts and no kernel of the library serves, by rule
-        "no_kernel": (
-            published.get("no_kernel") or floor.get("no_kernel") or sampled.get("no_kernel")
-        ),
+        # (of the sampled floor only where the certificate holds none: never dropped)
+        "no_kernel": published.get("no_kernel") or (floor or sampled).get("no_kernel"),
         # Only with a floor that is not verified: the sizes above may then have a kernel.
         **({"floor_failures": failed} if failed else {}),
         "logic_file": record.get("logic_file"),
