@@ -6,6 +6,7 @@ header, pinned to those sources, and checked against the request a command state
 
 import json
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -265,6 +266,79 @@ def test_a_missing_source_is_an_error_not_an_empty_catalog(monkeypatch):
         conditions.runtime_predicates()
 
 
+@pytest.mark.parametrize(
+    "source, edit, read, words",
+    [
+        (
+            "alpha_modes",
+            lambda text: text.replace("ScaleAlphaVecDeviceScalarBit", "DeviceScalarBit"),
+            conditions.alpha_modes,
+            r"ScaleAlphaVec\.hpp: ScaleAlphaVecDeviceScalarBit not found",
+        ),
+        (
+            "predicates",
+            lambda text: text + "\nstruct Open : public Predicate_CRTP<Open, X>\n{\n",
+            conditions.runtime_predicates,
+            r"ContractionProblemPredicates\.hpp: unbalanced \{ at line \d+",
+        ),
+        (
+            "predicates",
+            lambda text: text + '\nstatic std::string Type()\n{\n    return "Stray";\n}\n',
+            conditions.runtime_predicates,
+            r"ContractionProblemPredicates\.hpp:\d+: a predicate type outside any struct",
+        ),
+        (
+            "assertions",
+            lambda text: text.replace("ASSERT_DIM_MAP_PREDICATES", "ASSERT_DIM_PREDICATES"),
+            conditions.stride_assertions,
+            r"Contractions\.py: ASSERT_DIM_MAP_PREDICATES not found",
+        ),
+        (
+            "bench",
+            lambda text: text.replace('("version"', '(std::string("version")', 1),
+            conditions.bench_options,
+            r"client\.cpp:\d+: an option without a name",
+        ),
+        (
+            "bench_cases",
+            lambda text: text.replace(
+                "epilogue[i]    = HIPBLASLT_EPILOGUE_CLAMP_EXT;",
+                "epilogue[i]    = HIPBLASLT_EPILOGUE_TANH;",
+            ),
+            conditions.bench_activations,
+            r"testing_matmul\.hpp:\d+: the client sets epilogue TANH, whose host activation is "
+            "not recorded",
+        ),
+    ],
+)
+def test_a_source_that_no_longer_reads_as_it_did_is_an_error(
+    monkeypatch, source, edit, read, words
+):
+    assert edit(REAL_TEXT(source)) != REAL_TEXT(source)
+    _patched(monkeypatch, {source: edit})
+    with pytest.raises(conditions.CatalogError, match=words):
+        read()
+
+
+@pytest.mark.parametrize(
+    "module, words",
+    [
+        ("tensilelite.Common.DataType", "the generator's data types: "),
+        pytest.param(
+            "tensilelite.Activation",
+            "the generator's activation table: ",
+            marks=pytest.mark.generator,  # the type codes are read first, and for real
+        ),
+    ],
+)
+def test_no_library_header_is_read_without_the_generator(monkeypatch, module, words):
+    """The type codes and the activation whitelist of a header are TensileLite's own tables:
+    a process that cannot import them has no catalog, and says which table it lacks."""
+    monkeypatch.setitem(sys.modules, module, None)
+    with pytest.raises(conditions.CatalogError, match=words):
+        conditions.catalog([("a", "NN", fakes.HEADER, [], None)])
+
+
 # --- the request a command makes the client issue --------------------------------------------
 
 
@@ -343,6 +417,8 @@ def test_stated_options_are_read_with_the_clients_own_layout_rule():
         ("bench --scaleA 3", "--scaleA 3 is not scalar or vector scaling"),
         ("bench --device_scalar_alpha --scaleAlpha_vector", "are both stated"),
         ("bench --beta '1", "the command does not parse"),
+        # another runner may join a value to an option: a switch takes a truth value alone
+        ("mybench run --c_equal_d=maybe", "--c_equal_d maybe is not a value of the option"),
     ],
 )
 def test_a_command_that_misstates_an_option_is_a_problem(command, words):
@@ -410,6 +486,11 @@ def test_a_command_that_states_the_condition_and_nothing_else_is_accepted(name, 
             "--lda 13 --lda 14 --ldb 33 --ldc 13 --ldd 13",
             "--lda is stated twice",
         ),
+        (
+            "bias_f16_r",
+            "--bias_vector --bias_type bf16_r",
+            "BiasDataTypeWhiteList refuses a bf16_r bias: the header enables f32_r, f16_r",
+        ),
     ],
 )
 def test_a_command_that_states_another_request_is_named(name, arguments, words):
@@ -430,6 +511,14 @@ def test_batch_and_stride_cases_are_checked_at_their_planned_batch():
     packed = strides.replace("305", "300")
     problems = _check("padded_batch_strides", packed, size=dict(SIZE, batch=2))
     assert problems == ["stride_a is 300: it must exceed the packed 300"]
+    # a library whose header is not batched refuses a batch, and has no condition on one
+    single = dict(fakes.HEADER, Batched=False)
+    assert _check(None, "--batch_count 4", header=single, size=batched) == [
+        "the library refuses the request: the header has Batched false"
+    ]
+    excluded = _statuses(single)["padded_batch_strides"]
+    assert excluded["status"] == "excluded" and excluded["evidence"] == {"Batched": False}
+    assert excluded["reason"] == "the header has Batched false"
 
 
 BENCH = (
@@ -699,6 +788,10 @@ def test_an_option_of_a_replacement_runner_is_its_own():
     assert _check("beta", "--beta 1 --c_equal_d --custom", command=BENCH) == [
         "--custom is not an option of the client"
     ]
+    # a one-letter word among a condition's arguments could be the client's -i or -m
+    assert _check("beta", "--beta 1 --c_equal_d -i 5", command="mybench run {c}") == [
+        "-i: a condition states an option by its full name"
+    ]
 
 
 @pytest.mark.generator
@@ -888,6 +981,14 @@ def test_every_value_a_header_enables_gets_a_verdict():
     )
     sourced = conditions.conditions(dict(fakes.HEADER, BiasSrc="A"))
     assert dict(next(c for c in sourced if c.name == "bias_f16_r").client)["bias_source"] == "a"
+    # a source the client has no name for gets no case
+    unnamed = _statuses(dict(fakes.HEADER, BiasSrc="E"))["bias_f16_r"]
+    assert unnamed["status"] == "excluded"
+    assert unnamed["reason"] == "the client's --bias_source has no value e"
+    # a type the client does not list by name is requested as its default, if it is the D type
+    double = dict(fakes.HEADER, DestDataType=1, BiasDataTypeList=[1])
+    assert _statuses(double)["bias_f64_r"]["status"] == "planned"
+    assert _check("bias_f64_r", "--bias_vector", header=double) == []
 
 
 @pytest.mark.generator
