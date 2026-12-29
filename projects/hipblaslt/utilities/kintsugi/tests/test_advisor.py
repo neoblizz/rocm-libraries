@@ -205,9 +205,9 @@ def test_structured_fields_override_the_description():
     assert type_char(None) is None  # no type named is no type, not an unknown one
 
 
-def test_a_zero_shot_description_may_still_assign_the_former_efficiency_names():
-    """``basis=pool`` is read as the field ``efficiency_reference`` with the value
-    ``best_kernel``; the request never holds the former name."""
+def test_a_zero_shot_description_assigns_the_efficiency_reference_by_its_name_only():
+    """``efficiency_reference=roofline`` is the field. Its former name ``basis`` and the former
+    value ``pool`` are not read as it."""
     stated = {"arch": "gfx942", "a_type": "fp16", "mode": "library"}
 
     def read(words, zero_shot=True, **fields):
@@ -215,9 +215,6 @@ def test_a_zero_shot_description_may_still_assign_the_former_efficiency_names():
         return from_arguments(asked, zero_shot=zero_shot)
 
     for words, value in (
-        ("basis=pool", "best_kernel"),
-        ("basis: roofline", "roofline"),
-        ("efficiency_reference=pool", "best_kernel"),
         ("efficiency_reference=best_kernel", "best_kernel"),
         ("efficiency_reference: roofline", "roofline"),
     ):
@@ -226,26 +223,71 @@ def test_a_zero_shot_description_may_still_assign_the_former_efficiency_names():
         assert "efficiency_reference" in request.stated and "basis" not in request.stated
         # The value is the field's, not a backend named in a sentence.
         assert request.backend == "auto" and not hasattr(request, "basis"), words
-    assert read("basis=best").questions == [
+    for words in ("basis=pool", "basis: roofline", "efficiency_reference=pool"):
+        request = read(words)
+        assert "efficiency_reference" not in request.stated, words
+        assert request.efficiency_reference != "roofline" and not hasattr(request, "basis"), words
+        assert request.efficiency_reference == "best_kernel", words  # the default, unstated
+    # The former name assigns nothing to the field: its pair is kept as a constraint that no
+    # field holds, as the pair of any unknown name is.
+    for word in ("pool", "roofline", "best"):
+        request = read(f"basis={word}")
+        assert request.problem_fields == {"basis": word} and not request.questions, word
+        assert request.efficiency_reference == "best_kernel" and request.backend == "auto", word
+        assert "basis" in request.stated and "efficiency_reference" not in request.stated, word
+    # With a colon it is a sentence, and its word names a backend as in any other sentence.
+    sentence = read("basis: roofline")
+    assert sentence.backend == "roofline" and "backend" in sentence.stated
+    assert not sentence.problem_fields and not sentence.questions
+    assert "basis" not in sentence.stated
+    # The former value is no value of the field: the pair is asked about, not taken for the
+    # default.
+    for word in ("pool", "best"):
+        unread = read(f"efficiency_reference={word}")
+        assert unread.questions == [
+            f"Could not read efficiency_reference={word} in the description. Give "
+            "efficiency_reference as a structured field?"
+        ]
+        assert unread.backend == "auto" and not unread.problem_fields, word
+    assert read("efficiency_reference=best").questions == [
         "Could not read efficiency_reference=best in the description. Give "
         "efficiency_reference as a structured field?"
     ]
-    # The former name is compared with the field, and with itself, under the current name.
-    assert read("basis=pool", efficiency_reference="roofline").questions == [
+    assert read("efficiency_reference=best_kernel", efficiency_reference="roofline").questions == [
         "efficiency_reference conflicts with the description ('roofline' and 'best_kernel'). "
         "Which value?"
     ]
-    assert read("basis=pool and efficiency_reference=roofline").questions == [
+    assert read("efficiency_reference=best_kernel and efficiency_reference=roofline").questions == [
         "The description gives efficiency_reference more than once (best_kernel, roofline). "
         "Which value?"
     ]
-    # A dashed name is a sentence under either name, and no other request reads a pair.
-    dashed = [read(f"--{name} roofline") for name in ("basis", "efficiency_reference")]
-    for name in ("efficiency_reference", "backend", "stated", "questions"):
-        assert getattr(dashed[0], name) == getattr(dashed[1], name), name
-    plain = read("basis=roofline", zero_shot=False)
-    assert plain.efficiency_reference == "best_kernel"
-    assert "efficiency_reference" not in plain.stated
+    # The former name is compared neither with the field nor with the pair of the current
+    # name, in either order: the value given by the current name stands and nothing is asked.
+    for request in (
+        read("basis=pool", efficiency_reference="roofline"),
+        read("basis=pool and efficiency_reference=roofline"),
+        read("efficiency_reference=roofline and basis=pool"),
+    ):
+        assert request.efficiency_reference == "roofline" and not request.questions
+        assert request.problem_fields == {"basis": "pool"}
+        assert {"basis", "efficiency_reference"} <= set(request.stated)
+    # A dashed name of the field is a sentence: its word names a backend. The former name,
+    # dashed, is an option that no field has, kept as one; the rest reads the same.
+    dashed = read("--efficiency_reference roofline")
+    assert dashed.efficiency_reference == "best_kernel" and dashed.backend == "roofline"
+    assert "efficiency_reference" not in dashed.stated and not dashed.questions
+    assert not dashed.problem_fields
+    former = read("--basis roofline")
+    for name in ("efficiency_reference", "backend", "questions"):
+        assert getattr(former, name) == getattr(dashed, name), name
+    assert former.stated == sorted([*dashed.stated, "--basis"])
+    assert former.problem_fields == {"--basis": True}
+    # No other request reads a pair, under either name.
+    for words in ("basis=roofline", "efficiency_reference=roofline"):
+        plain = read(words, zero_shot=False)
+        assert plain.efficiency_reference == "best_kernel", words
+        assert "efficiency_reference" not in plain.stated and "basis" not in plain.stated, words
+        assert not plain.problem_fields and not hasattr(plain, "basis"), words
 
 
 @pytest.mark.parametrize(

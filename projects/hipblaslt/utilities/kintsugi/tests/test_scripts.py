@@ -428,7 +428,7 @@ TOOLS = {
     "kintsugi_build_library": schema("description", description=TEXT, wait_seconds=WAIT),
     "kintsugi_job": schema("job_id", job_id=TEXT, wait_seconds=WAIT),
     "kintsugi_freeze_check": schema("job_id", job_id=TEXT),
-    "kintsugi_challenge_sizes": schema("job_id", job_id=TEXT, draws={"type": "integer"}),
+    "kintsugi_evaluation_sizes": schema("job_id", job_id=TEXT, draws={"type": "integer"}),
     "kintsugi_evaluation_plan": schema("job_id", "methodology", job_id=TEXT, methodology={}),
 }
 # The answer for a job whose checks passed: its document and the verdict line before it.
@@ -445,7 +445,7 @@ ANSWERS = {
         PASSED,
     ],
     "kintsugi_freeze_check": [{"document": {"verified": True}}],
-    "kintsugi_challenge_sizes": [{"document": {**JOB, "cases": 16}}],
+    "kintsugi_evaluation_sizes": [{"document": {**JOB, "cases": 16}}],
     "kintsugi_evaluation_plan": [{"document": {"plan_sha256": "0" * 64}}],
 }
 START = [
@@ -510,7 +510,7 @@ def test_client_builds_polls_and_calls_the_later_tools(tmp_path):
         "--then",
         "kintsugi_freeze_check",
         "--then",
-        'kintsugi_challenge_sizes={"draws": 16}',
+        'kintsugi_evaluation_sizes={"draws": 16}',
         "--then",
         "kintsugi_capabilities",
     )
@@ -521,14 +521,14 @@ def test_client_builds_polls_and_calls_the_later_tools(tmp_path):
         poll,
         poll,
         CHECK,
-        ("kintsugi_challenge_sizes", {"job_id": "library-1", "draws": 16}),
+        ("kintsugi_evaluation_sizes", {"job_id": "library-1", "draws": 16}),
         ("kintsugi_capabilities", {}),  # takes no job_id, so none is added
     ]
     assert run.saved("capabilities.json")["library_free"] is True
     assert run.saved("parsed-request.json")["ready"] is True
     assert run.saved("build-result.json") == PASSED["document"]
     assert run.saved("kintsugi_freeze_check.json") == {"verified": True}
-    assert run.saved("kintsugi_challenge_sizes.json") == {**JOB, "cases": 16}
+    assert run.saved("kintsugi_evaluation_sizes.json") == {**JOB, "cases": 16}
     # The job's first line stands alone; a poll's line starts with its time.
     for line in ("progress: started", "\njob library-1: running\n", "result: CHECKS PASSED"):
         assert line in run.stdout
@@ -1266,9 +1266,9 @@ def test_client_fails_on_each_kind_of_error(tmp_path, answers, status, stdout, s
         ),
         (["--poll", "601"], TOOLS, "kintsugi_job takes wait_seconds from 0 to 600, not 601"),
         (
-            ["--then", 'kintsugi_challenge_sizes={"drawz": 4}'],
+            ["--then", 'kintsugi_evaluation_sizes={"drawz": 4}'],
             TOOLS,
-            "kintsugi_challenge_sizes takes no drawz",
+            "kintsugi_evaluation_sizes takes no drawz",
         ),
         (
             ["--then", "kintsugi_evaluation_plan"],
@@ -1364,27 +1364,27 @@ def test_each_call_of_a_later_tool_keeps_its_answer(tmp_path):
     run = Run(
         tmp_path,
         "--then",
-        'kintsugi_challenge_sizes={"draws": 4}',
+        'kintsugi_evaluation_sizes={"draws": 4}',
         "--then",
         "kintsugi_freeze_check",
         "--then",
-        'kintsugi_challenge_sizes={"draws": 8}',
+        'kintsugi_evaluation_sizes={"draws": 8}',
         "--then",
-        "kintsugi_challenge_sizes",
-        kintsugi_challenge_sizes=sizes,
+        "kintsugi_evaluation_sizes",
+        kintsugi_evaluation_sizes=sizes,
     )
     assert run.status == 0, run.stderr
-    assert run.saved("kintsugi_challenge_sizes.json") == {"cases": 4}
-    assert run.saved("kintsugi_challenge_sizes-2.json") == {"cases": 8}
-    assert run.saved("kintsugi_challenge_sizes-3.json") == {"cases": 16}
-    assert "kintsugi_challenge_sizes: saved kintsugi_challenge_sizes-2.json" in run.stdout
+    assert run.saved("kintsugi_evaluation_sizes.json") == {"cases": 4}
+    assert run.saved("kintsugi_evaluation_sizes-2.json") == {"cases": 8}
+    assert run.saved("kintsugi_evaluation_sizes-3.json") == {"cases": 16}
+    assert "kintsugi_evaluation_sizes: saved kintsugi_evaluation_sizes-2.json" in run.stdout
 
 
 def test_later_tool_arguments_can_come_from_a_file(tmp_path):
     (tmp_path / "sizes.json").write_text('{"draws": 4}')
-    run = Run(tmp_path, "--then", "kintsugi_challenge_sizes=@sizes.json")
+    run = Run(tmp_path, "--then", "kintsugi_evaluation_sizes=@sizes.json")
     assert run.status == 0, run.stderr
-    assert run.calls()[-1] == ("kintsugi_challenge_sizes", {"job_id": "library-1", "draws": 4})
+    assert run.calls()[-1] == ("kintsugi_evaluation_sizes", {"job_id": "library-1", "draws": 4})
 
 
 @pytest.mark.parametrize(
@@ -1542,6 +1542,22 @@ def test_client_ends_when_the_real_server_refuses_a_request_it_cannot_read(unrea
     assert "server exit status: 0" not in process.stdout  # the session ended on the error
 
 
+def test_client_refuses_a_former_tool_or_argument_name_before_the_build(tmp_path):
+    """The server offers the current names only, and the client checks a ``--then`` call
+    against what it offers."""
+    assert "kintsugi_evaluation_sizes" in TOOLS and "kintsugi_challenge_sizes" not in TOOLS
+    former = Run(tmp_path, "--then", 'kintsugi_challenge_sizes={"draws": 4}')
+    assert former.status == 1 and former.calls() == []
+    assert "the server offers no tool named kintsugi_challenge_sizes" in former.stderr
+    plan = schema("job_id", job_id=TEXT, acceptance_criteria={})
+    tools = {**TOOLS, "kintsugi_evaluation_plan": plan}
+    given = json.dumps({"gates": {"criteria": {"min_speedup": 1.0}}})
+    (tmp_path / "argument").mkdir()
+    run = Run(tmp_path / "argument", "--then", f"kintsugi_evaluation_plan={given}", tools=tools)
+    assert run.status == 1 and run.calls() == []
+    assert "kintsugi_evaluation_plan takes no gates" in run.stderr
+
+
 @pytest.mark.parametrize(
     "offered, asked",
     [
@@ -1550,15 +1566,17 @@ def test_client_ends_when_the_real_server_refuses_a_request_it_cannot_read(unrea
     ],
     ids=["former-name-given", "former-name-offered"],
 )
-def test_client_calls_a_renamed_tool_by_the_name_the_server_offers(tmp_path, offered, asked):
-    tools = {name: rule for name, rule in TOOLS.items() if name != "kintsugi_challenge_sizes"}
+def test_client_never_calls_a_tool_by_another_name_than_the_one_given(tmp_path, offered, asked):
+    """A tool the server offers by its other name only is not the tool asked for: the call is
+    refused before the build, and never made by the name the server has."""
+    tools = {name: rule for name, rule in TOOLS.items() if name != "kintsugi_evaluation_sizes"}
     tools[offered] = schema("job_id", job_id=TEXT, draws={"type": "integer"})
     answers = {offered: [{"document": {**JOB, "cases": 4}}]}
     run = Run(tmp_path, "--then", f'{asked}={{"draws": 4}}', tools=tools, **answers)
-    assert run.status == 0, run.stderr
-    assert run.calls()[-1] == (offered, {"job_id": "library-1", "draws": 4})
-    assert run.saved(f"{asked}.json") == {**JOB, "cases": 4}  # the record keeps the name given
-    # A tool the server offers under neither name is still refused before the build.
+    assert run.status == 1 and f"the server offers no tool named {asked}" in run.stderr
+    assert run.calls() == []
+    assert not list(run.out.glob("kintsugi_*.json"))  # and no record under either name
+    # A tool the server offers under neither name is refused before the build as well.
     gone = {name: rule for name, rule in tools.items() if name != offered}
     (tmp_path / "refused").mkdir()
     refused = Run(tmp_path / "refused", "--then", asked, tools=gone)
@@ -1566,22 +1584,31 @@ def test_client_calls_a_renamed_tool_by_the_name_the_server_offers(tmp_path, off
     assert refused.calls() == []
 
 
-def test_client_gives_a_renamed_argument_the_name_the_tool_advertises(tmp_path):
+def test_client_never_gives_an_argument_another_name_than_the_one_given(tmp_path):
+    """A server of before advertises the former name of an argument: a call that gives the
+    current one is refused before the build, not made with the name the server has."""
+    criteria = {"criteria": {"min_speedup": 1.0}}
+    older = {**TOOLS, "kintsugi_evaluation_plan": schema("job_id", job_id=TEXT, gates={})}
+    given = json.dumps({"acceptance_criteria": criteria})
+    run = Run(tmp_path, "--then", f"kintsugi_evaluation_plan={given}", tools=older)
+    assert run.status == 1 and run.calls() == []
+    assert "kintsugi_evaluation_plan takes no acceptance_criteria" in run.stderr
+
+
+def test_client_calls_a_tool_and_its_arguments_by_the_names_given(tmp_path):
+    """What the server offers is called as it was given, with the job's ID added, and the
+    record of the call keeps the tool's name."""
+    sizes = {"kintsugi_evaluation_sizes": [{"document": {**JOB, "cases": 4}}]}
+    run = Run(tmp_path, "--then", 'kintsugi_evaluation_sizes={"draws": 4}', **sizes)
+    assert run.status == 0, run.stderr
+    assert run.calls()[-1] == ("kintsugi_evaluation_sizes", {"job_id": "library-1", "draws": 4})
+    assert run.saved("kintsugi_evaluation_sizes.json") == {**JOB, "cases": 4}
     criteria = {"criteria": {"min_speedup": 1.0}}
     plan = schema("job_id", job_id=TEXT, acceptance_criteria={})
     tools = {**TOOLS, "kintsugi_evaluation_plan": plan}
-    given = json.dumps({"gates": criteria})
-    run = Run(tmp_path, "--then", f"kintsugi_evaluation_plan={given}", tools=tools)
+    given = json.dumps({"acceptance_criteria": criteria})
+    (tmp_path / "argument").mkdir()
+    run = Run(tmp_path / "argument", "--then", f"kintsugi_evaluation_plan={given}", tools=tools)
     assert run.status == 0, run.stderr
     called = ("kintsugi_evaluation_plan", {"job_id": "library-1", "acceptance_criteria": criteria})
     assert run.calls()[-1] == called
-    # A server of before, which advertises the former name, is called by that one.
-    older = {**TOOLS, "kintsugi_evaluation_plan": schema("job_id", job_id=TEXT, gates={})}
-    given = json.dumps({"acceptance_criteria": criteria})
-    (tmp_path / "older").mkdir()
-    run = Run(tmp_path / "older", "--then", f"kintsugi_evaluation_plan={given}", tools=older)
-    assert run.status == 0, run.stderr
-    assert run.calls()[-1] == (
-        "kintsugi_evaluation_plan",
-        {"job_id": "library-1", "gates": criteria},
-    )

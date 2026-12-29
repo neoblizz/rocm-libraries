@@ -107,7 +107,7 @@ def test_todays_default_holds_the_recipe_of_the_default_before_the_renames():
 
 
 def test_criteria_under_their_earlier_schema_id_are_registered_under_todays(tmp_path, monkeypatch):
-    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=EARLIER_CRITERIA)
+    server, job, out, plan = _planned(tmp_path, monkeypatch, acceptance_criteria=EARLIER_CRITERIA)
     stored = json.loads((out / "evaluation/plan.json").read_text())
     today = dict(EARLIER_CRITERIA, schema=evaluation.CRITERIA_SCHEMA)
     assert stored["acceptance_criteria"]["document"] == today
@@ -124,7 +124,9 @@ def _derived_now(today, earlier):
 
 @pytest.mark.generator
 def test_a_plan_issued_under_earlier_names_reads_as_the_plan_derived_now(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     check = evaluation._verified(out)[1]
     today, _ = evaluation.check_plan(out, check)
     assert today["label"] == "acceptance" and today["diagnostic_reasons"] == []
@@ -187,7 +189,7 @@ EDITS = {
 @pytest.mark.generator
 @pytest.mark.parametrize("part", EDITS)
 def test_an_earlier_plan_is_held_to_everything_but_its_sentences(tmp_path, monkeypatch, part):
-    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _planned(tmp_path, monkeypatch, acceptance_criteria=BAR)
     check = evaluation._verified(out)[1]
     earlier = _earlier_plan(json.loads((out / "evaluation/plan.json").read_text()))
     _reissue(out, earlier)
@@ -224,7 +226,7 @@ def test_an_earlier_plan_is_held_to_everything_but_its_sentences(tmp_path, monke
 )
 def test_a_plan_of_todays_schema_is_compared_whole(tmp_path, monkeypatch, edit):
     """An earlier name in it does not make it an earlier plan: no rule is applied to it."""
-    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _planned(tmp_path, monkeypatch, acceptance_criteria=BAR)
     check = evaluation._verified(out)[1]
     document = json.loads((out / "evaluation/plan.json").read_text())
     edit(document)
@@ -236,7 +238,9 @@ def test_a_plan_of_todays_schema_is_compared_whole(tmp_path, monkeypatch, edit):
 
 @pytest.mark.generator  # the default names the bench's types from TensileLite's table
 def test_a_plan_issued_under_the_default_before_the_renames_reads(tmp_path, monkeypatch):
-    server, job, out, plan = _planned_with_the_default(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _planned_with_the_default(
+        tmp_path, monkeypatch, acceptance_criteria=BAR
+    )
     check = evaluation._verified(out)[1]
     today, _ = evaluation.check_plan(out, check)
     shipped = dict(methodology_module.default_identity(), by="default")
@@ -292,7 +296,9 @@ def _as_recorded_earlier(out):
 
 @pytest.mark.generator
 def test_result_sets_stored_under_their_earlier_name_read_and_grow_in_place(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     rows = _rows(out, receipt)
     first = evaluation.record(out, _write(out, rows[:-1], "first"), plan_sha256=receipt)
@@ -334,7 +340,9 @@ def test_result_sets_stored_under_their_earlier_name_read_and_grow_in_place(tmp_
 
 @pytest.mark.generator
 def test_a_job_that_holds_both_directories_of_result_sets_is_refused(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     evaluation.record(out, _write(out, _rows(out, receipt)), plan_sha256=receipt)
     (out / "evaluation/ingests").mkdir()
@@ -388,7 +396,9 @@ MEASURED = [
 def test_the_summary_of_an_earlier_result_set_is_compared_without_its_sentences(
     tmp_path, monkeypatch
 ):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     recorded = evaluation.record(out, _write(out, _rows(out, receipt)), plan_sha256=receipt)
     assert recorded["status"] == "checks_passed"
@@ -415,7 +425,9 @@ def test_the_summary_of_an_earlier_result_set_is_compared_without_its_sentences(
 @pytest.mark.generator
 def test_the_summary_of_a_result_set_of_today_is_compared_whole(tmp_path, monkeypatch):
     """Earlier names in it, or the earlier schema id, do not make its sentences optional."""
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     evaluation.record(out, _write(out, _rows(out, receipt)), plan_sha256=receipt)
     summary = out / "evaluation/results.json"
