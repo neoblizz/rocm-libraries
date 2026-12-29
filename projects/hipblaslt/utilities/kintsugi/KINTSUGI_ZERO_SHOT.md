@@ -1204,26 +1204,31 @@ exits 1; it exits 2 when a job cannot be read or anything else in it fails. (Pyt
 cannot import the package: read the first word of the output, not the status alone.) Its JSON output is
 valid JSON: a number that JSON cannot hold is written as `{"<non-finite>": "nan"}`.
 
-After the result the command prints `guard policy: equal`, or `guard policy: differs` with the entries
-that differ (`guard_policy` in the JSON output). The guard policy of a job's session is the roots it
+After the result the command prints `guard policy: equal`, or `guard policy: differs` with both recorded
+values of every place that differs, a list of roots whole, in its order and with its repeats
+(`guard_policy` in the JSON output). The guard policy of a job's session is the roots it
 allowed and denied, the path of its audit file and the number of denied roots in both copies of the
 provenance. These are not results of the build: they name the job's own directory and whatever stood
 beside it. So they are not in a view or its digest; they are compared as recorded, with nothing
 normalized, and two builds in two directories normally say `differs` (their own paths). The line is
 information for the operator: that two jobs are the same build is what `identical` states, and neither
-the digest nor the exit status depends on the guard policy.
+the digest nor the exit status depends on the guard policy. Two jobs whose sessions denied different roots
+can be `identical`, with exit status 0.
 
 It compares what two verified freezes seal and attests neither job: a job that someone with the build's
 user id edited and sealed again verifies, and the tool then compares the edited job. Both freezes must
-verify. The tool makes the checks of the freeze itself (`freeze.verified`'s), on bytes it reads once each:
-the job's directory is resolved once, every sealed file is opened without following a link and without
-waiting for the writer of a pipe, and the bytes that were verified are the bytes that are compared. A
-file that is not a regular file is refused; a link that leads elsewhere after the start changes nothing;
-a file exchanged between two reads gives a refusal, never a wait. A job's rows, records, freeze entries,
-logic files and audits must account for each other one to one, with the hashes the job states for them:
-an audit that no record lists, a helper without a sealed clean audit of its own, a manifest that is not
-the sealed files, or a `scope.json` that is not the sealed scope is refused. A job with a `shards/`
-directory needs the freeze of the multi-host build, which leaves that directory out.
+verify. The tool makes the checks of the freeze itself (`freeze.verified`'s), on bytes it reads once each.
+It pins the job's directory once, as a descriptor, and looks up every name and reads every byte through
+descriptors below that root: a directory is opened from its parent's descriptor without following a link,
+a file likewise and without waiting for the writer of a pipe, and what was opened must be a regular file.
+What the reader establishes is this: every byte it compares was read through descriptors below the root
+it pinned, and those are the bytes it verified. A link or a directory that someone exchanges while the
+tool reads is not followed, and the result is a refusal or the view of what was pinned, never a wait.
+A job's rows, records, freeze entries, logic files and audits must account for each other one to one,
+with the hashes the job states for them: an audit that no record lists, a helper without a sealed clean
+audit of its own, a manifest that is not the sealed files, or a `scope.json` that is not the sealed scope
+is refused. A job with a `shards/` directory needs the freeze of the multi-host build, which leaves that
+directory out.
 
 A job is read against the build directory its record states (`out_dir`), wherever it is read from: a
 copied or linked job has the view of the job it is a copy of, and no path is rewritten because it begins
@@ -1242,12 +1247,14 @@ Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, 
 - wall and CPU times, memory, process ids and counts, worker and CPU counts, what discovery cost the
   process that produced it, and the hashes of files that hold UIDs or times (each hash is checked
   against the sealed bytes first);
-- the helper rows of a library's audit and the time prefix of log lines;
+- the helper rows of a library's audit and the time prefix of log lines (a signed time: the wall clock
+  can be set back between its two readings);
 - the output lines kept of the build check: of the build check's retained output only its counts are
   compared (`Total`, `Keep`, `Reject`; a count that the six kept lines no longer hold is the one the check
   recorded). Progress output in any format, warnings and every other line are left out: which of them
-  are among the kept lines follows the load of the machine. The check's other fields (exit status,
-  counts, chip-id failures, status) are compared one by one;
+  are among the kept lines follows the load of the machine, so a warning or a diagnostic line alone
+  cannot change the result. The check's other fields (exit status, counts, chip-id failures, status,
+  command) are compared one by one;
 - the hosts of a multi-host build;
 - the job directory's path in the fields a build writes the paths of its own files to (`out_dir`, a
   library's `logic_file`, the audit directory and a worker's audit file): the directory itself or a path
