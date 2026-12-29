@@ -115,7 +115,8 @@ PEAK_CLASSES = ("f64", "xf32", "i8", "f32", "f16", "f8", "f6", "f4")
 
 def type_class(a, b, compute):
     """The ``peak_tflops`` key for these input and compute type characters."""
-    if compute == "D" or a == "D":
+    # Complex double is double precision; by its 16 bytes alone it would read as fp32.
+    if compute in ("D", "Z") or a in ("D", "Z"):
         return "f64"
     if a == "X" or compute == "X":
         return "xf32"

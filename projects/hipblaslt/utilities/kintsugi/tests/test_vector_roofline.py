@@ -1,14 +1,15 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The vector (no matrix instruction) path on the CPU: the roofline at K = 0. No generator, no
-scorer."""
+"""The vector (no matrix instruction) path on the CPU: the roofline at K = 0 and the peak class
+of complex double. No generator, no scorer."""
 
 import json
 import math
 import types
 
 import numpy as np
+import pytest
 from kintsugi.advisor import models
 from kintsugi.advisor.zeroshot import launch, synth
 
@@ -249,3 +250,66 @@ def test_a_vector_library_has_a_utility_at_an_epilogue_only_size():
         geometry = models.Geometry.of(search._stored(kernel), search.logic_type, stream_k=False)
         expected = _epilogue_only_us(geometry, sizes[0], letters)
         assert utility[row, 0] == sizes[0]["ideal_us"] / expected
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "compute", "expected"),
+    [
+        ("S", "S", "S", "f32"),
+        ("D", "D", "D", "f64"),
+        ("C", "C", "C", "f32"),  # complex single is single precision
+        ("Z", "Z", "Z", "f64"),  # complex double is double precision
+        ("H", "H", "S", "f16"),
+        ("H", "H", "H", "f16"),
+        ("B", "B", "S", "f16"),
+        ("X", "X", "S", "xf32"),
+        ("I8", "I8", "I", "i8"),
+        ("F8", "B8", "S", "f8"),
+        ("H", "F8", "S", "f16"),
+        ("F6", "F6", "S", "f6"),
+        ("F4", "F4", "S", "f4"),
+    ],
+)
+def test_the_peak_class_follows_the_precision(a, b, compute, expected):
+    assert models.type_class(a, b, compute) == expected
+    assert expected in models.PEAK_CLASSES
+
+
+def test_complex_types_take_the_peak_of_their_precision():
+    # A nominal row with different fp32 and fp64 peaks, and one without an fp64 peak.
+    for arch in ("gfx950", "gfx1201"):
+        device = models.hardware(arch)
+        assert device.peak("Z", "Z", "Z") == device.peak("D", "D", "D")
+        assert device.peak("C", "C", "C") == device.peak("S", "S", "S")
+        assert device.peak("Z", "Z", "Z") != device.peak("S", "S", "S")
+    assert models.hardware("gfx950").peak("Z", "Z", "Z") == 78.6
+
+
+def _profiled(letter):
+    """A Synthesis with what ``_device`` and ``ridge`` read: a profile with an fp16 matrix
+    instruction and no fp32 or fp64 one, as Origami's gfx1201 profile has."""
+    search = object.__new__(synth.Synthesis)
+    search.arch, search.types, search.notes = "gfxT", models.Types(*[letter] * 4), []
+    profile = {
+        "N_CU": 64,
+        "compute_clock_ghz": 2.0,
+        "mem3_perf_ratio": 250.0,
+        "lds_capacity": 65536,
+    }
+    table = {"Half": {"bits": 16, "instructions": [(16, 16, 16, 8)]}}
+    search.scorer = types.SimpleNamespace(
+        profile=types.SimpleNamespace(hardware=profile, device=None),
+        native=types.SimpleNamespace(instructions=lambda arch, device: table),
+    )
+    search.device = search._device()
+    return search
+
+
+def test_a_complex_double_library_is_scored_with_the_fp64_peak():
+    single, double, complex_single, complex_double = map(_profiled, "SDCZ")
+    assumed = ["fp64 peak assumed 1/32 of fp32 (Origami lists no fp64 matrix instruction)"]
+    assert double.notes == assumed and complex_double.notes == assumed
+    assert single.notes == [] and complex_single.notes == []
+    assert complex_double.ridge() == double.ridge() == single.ridge() / 32
+    assert complex_single.ridge() == single.ridge()
+    assert complex_double.device.peak_tflops["f64"] == single.device.peak("S", "S", "S") / 32

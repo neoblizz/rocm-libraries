@@ -1733,8 +1733,8 @@ A thread tile reads TT0 + TT1 operands per TT0·TT1 FMAs, so small tiles are LDS
 **This model has never been validated.** It has **no per-tile latency floor**, so it overrates large
 tiles at small sizes. That is the leading **hypothesis** for the measured fp32 losses ([history §3][h-3]); it has not
 been isolated experimentally. For fp64 the peak is assumed to be fp32/32, because no nominal fp64 peak is
-on record. MAC types are flagged `origami_unscoreable` in the records and in
-the MCP answers.
+on record; complex double (f64c) is double precision and takes the same peak. MAC types are flagged
+`origami_unscoreable` in the records and in the MCP answers.
 
 **Scale.** About 9–10 M Origami calls per MI library (run 6).
 
