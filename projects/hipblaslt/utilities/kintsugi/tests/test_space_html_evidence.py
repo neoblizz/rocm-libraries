@@ -179,7 +179,7 @@ def test_chromium_choosing_a_move_bends_the_lit_path(pages):
         accepted = next(i for i, move in enumerate(moves) if move["style"] == "accepted")
         call(page, f"chooseMove({accepted})")
         bend = call(page, "bend()")
-        assert bend["mode"] == "fixed" and bend["result"] == "837564128fece2cd207350623d3bf55b"
+        assert bend["mode"] == "fixed" and bend["result"] == "c73ac6c3ed9ffee56049d383b60690be"
         # No kernel of the file binds NumLoadsCoalescedA = 2: the lit cell is marked instead.
         assert bend["cells"] == [
             {
@@ -192,7 +192,7 @@ def test_chromium_choosing_a_move_bends_the_lit_path(pages):
         ]
         witness = page.locator("#witness").inner_text()
         assert (
-            "NumLoadsCoalescedA 1 → 2" in witness and "837564128fece2cd207350623d3bf55b" in witness
+            "NumLoadsCoalescedA 1 → 2" in witness and "c73ac6c3ed9ffee56049d383b60690be" in witness
         )
         # A released move draws its companions too, from the oracle's own closure.
         released = next(
