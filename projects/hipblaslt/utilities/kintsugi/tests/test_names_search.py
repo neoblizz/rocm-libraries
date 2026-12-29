@@ -347,6 +347,7 @@ def test_a_job_record_with_the_earlier_names_reads_as_todays():
 def test_todays_records_hold_no_earlier_name(monkeypatch, tmp_path):
     """What a build writes today: a library record as ``synth`` writes it, and the rows and the
     build record of a job."""
+    (tmp_path / "library").mkdir()
     record, _ = _synthesize(monkeypatch, tmp_path / "library", final_loss=0.0)
     assert names.current("library", record) == record
     assert set(_earlier(_keys(record))) <= {"new_kernels_from_targeted_search"}
