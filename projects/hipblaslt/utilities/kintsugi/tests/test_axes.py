@@ -162,6 +162,11 @@ def test_enumerated_domains_come_from_the_generator_and_the_api():
     assert not axes.serves("UseScaleAB", "Vector", "Scalar")
     assert axes.serves("UseScaleAlphaVec", 5, 4) and not axes.serves("UseScaleAlphaVec", 1, 4)
     assert not axes.serves("OutputAmaxD", True, False)
+    assert axes.serves("OutputAmaxD", True, True)  # a value serves itself under every rule
+    # Int4 group sizes: a library serves a request of sizes it holds, and no request without.
+    assert axes.serves("ScaleBlockSizesA", (32, 64, 128), (64,))
+    assert not axes.serves("ScaleBlockSizesA", (32,), (64,))
+    assert not axes.serves("ScaleBlockSizesA", (32, 64, 128), ())
     with pytest.raises(KeyError):
         axes.domain("UseBeta")
 
@@ -569,6 +574,11 @@ def test_a_library_admits_a_request_as_the_predicates_do():
     assert not axes.admits(epilogue, state(f"{F16}+UseScaleAlphaVec=5"))
     assert axes.admits(state(f"{F16}+UseScaleAlphaVec=5"), state(f"{F16}+UseScaleAlphaVec=1"))
     assert not axes.admits(state(F16), state(BF16))
+    # Int4 weights: the library with every group size admits a request of one, not the reverse.
+    every = state(f"{F16}+DataTypeA=i4+ScaleBlockSizesA=32.64.128")
+    one = state(f"{F16}+DataTypeA=i4+ScaleBlockSizesA=64")
+    assert axes.admits(every, one) and not axes.admits(one, every)
+    assert not axes.admits(one, state(f"{F16}+DataTypeA=i4+ScaleBlockSizesA=32"))
 
 
 # --- the report and the job plan -------------------------------------------------------------
