@@ -129,6 +129,16 @@ not planned is an error. Without a selection, the queue takes legal removals fir
 5. **Export.** The decision is replayed, the key and kernel identity are copied from hipBLASLt's
    row and the winning override is added.
 
+Every launch states the request the runtime replays an overlay row for: host alpha 1, beta 0,
+and C in the memory of D. This timing is a tuning measurement with its own recipe, not the
+[evaluation methodology](#evaluation-methodology) of a zero-shot library. The two share the
+bench's names of the real types and the default workspace, the methodology's
+`workspace_bytes` (128 MiB, the bench's own default). A kernel whose split needs more is not
+what the probe selects, and an edit that needs more is recorded as an error or skipped: the
+size is counted in whole tiles and can pass 128 MiB below the runtime's cap. Raise
+`--workspace` to measure such an edit. MCP mode `gpu` gives its sweep and its edits the
+default workspace and takes no other.
+
 One worker per GPU takes the next edit. Without `--devices`, busy GPUs are skipped; an explicit
 list or `all` uses them anyway. Results stay in queue order. To resume, repeat the command with
 the same `--receipts` directory; a retried edit restarts at the probe without mixing samples
@@ -806,7 +816,7 @@ Repeating `--report` keeps each report and graph apart in one JSON array.
 | `--devices LIST`, `--max-workers N` | `benchmark`, `run` | GPU indices (`0,2` or `all`; default: every idle GPU) and the worker cap |
 | `--repeats N` | `benchmark`, `run` | Timing pairs per edit (default 5, minimum 2) |
 | `--noise-floor-pct PCT`, `--max-spread-pct PCT` | `benchmark`, `run` | Minimum median change (default 1) and maximum spread of either series (default 5) |
-| `--workspace BYTES`, `--timeout SECONDS` | `benchmark`, `run` | Workspace (default 134217728, 128 MiB: the `workspace_bytes` of the [evaluation methodology](#evaluation-methodology)) and limit per bench process (default 60) |
+| `--workspace BYTES`, `--timeout SECONDS` | `benchmark`, `run` | Workspace (default 134217728, 128 MiB: the `workspace_bytes` of the [evaluation methodology](#evaluation-methodology), one default for every bench launch) and limit per bench process (default 60) |
 | `--launch-retries N` | `benchmark`, `run` | Relaunches per process killed by a signal (default 2) |
 | `--receipts DIR`, `--retry-interrupted`, `--retry-errors` | `benchmark`, `run` | Save and reuse each edit's result; restart interrupted or failed edits from the probe |
 | `--overlay NEW.csv` | `export`, `run` | Write measured wins to a new cache CSV |

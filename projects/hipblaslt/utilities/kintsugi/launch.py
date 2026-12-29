@@ -17,21 +17,25 @@ from pathlib import Path
 
 from tensilelite.Kintsugi.parameters import tunable_parameters
 
+from .advisor.zeroshot import methodology
 from .decision import check_spread_limit
 from .schema import decode, encode, require, sha256
 
-BENCH_TYPES = {
-    "S": "f32_r",
-    "D": "f64_r",
-    "H": "f16_r",
-    "B": "bf16_r",
-    "I": "i32_r",
-    "I8": "i8_r",
-    "F8N": "f8_fnuz_r",
-    "B8N": "bf8_fnuz_r",
-    "F8": "f8_r",
-    "B8": "bf8_r",
-}
+
+def bench_types():
+    """The bench's names of the real storage types, from the default evaluation methodology.
+    A tuning run times a real GEMM: a complex type has no name here."""
+    names = methodology.default()["settings"]["type_names"]["value"]["storage"]
+    return {char: name for char, name in names.items() if name.endswith("_r")}
+
+
+BENCH_TYPES = bench_types()
+# The request the runtime replays a tuning-cache overlay row for: host alpha 1, beta 0, and C
+# and D in the same memory (ValidatedOverlay::matchesProfile of the library's
+# TuningCacheStore.hpp; a test pins both to it). A tuning run measures under that request.
+# These are the runtime's condition, not values of the evaluation methodology.
+OVERLAY_SCALARS = {"alpha": 1, "beta": 0}
+OVERLAY_STORAGE = "--c_equal_d"
 OUTPUT = "result.jsonl"
 PROBE_OPTIONS = "--api_method c --algo_method heuristic --requested_solution 1 -j 0 -i 1".split()
 
@@ -98,23 +102,21 @@ def problem(problem_type, shape):
         "c_type": data_type("DestDataType"),
         "d_type": data_type("DestDataType"),
         "compute_type": data_type("ComputeDataType"),
-        "alpha": 1,
-        "beta": 0,
+        **OVERLAY_SCALARS,
     }
 
 
-def common_args(problem, workspace):
+def problem_args(problem):
+    """The arguments of one described problem, with C and D in the same memory: the request
+    of a tuning run, of the sweep and of the graph (``OVERLAY_STORAGE``)."""
     command = []
     for name, value in problem.items():
         command.extend([("-" if len(name) == 1 else "--") + name, str(value)])
-    return [
-        *command,
-        "--c_equal_d",
-        "--workspace",
-        str(workspace),
-        "--output_json",
-        OUTPUT,
-    ]
+    return [*command, OVERLAY_STORAGE]
+
+
+def common_args(problem, workspace):
+    return [*problem_args(problem), "--workspace", str(workspace), "--output_json", OUTPUT]
 
 
 def probe_command(common, extra=()):

@@ -29,10 +29,10 @@ No bench flag is built in. The methodology gives the arguments of a condition; t
 rendered command makes the client issue is then derived from that command and the client's
 own defaults (``request_of``) and must be the condition and nothing else (``check_case``).
 The dispatch replay reads the same derived request. A condition whose parameters the
-shipped default methodology keeps at the client's default request (``BASE``, read from the
-client's option table) is excluded by the plan (``left_to_base``) when the library's base
-cases issue that request: they time it. A base case that does not issue that request leaves
-the condition planned and named.
+shipped default methodology keeps at the client's default request (``client_defaults``, read
+from the client's option table) is excluded by the plan (``left_to_base``) when the library's
+base cases issue that request: they time it. A base case that does not issue that request
+leaves the condition planned and named.
 """
 
 from __future__ import annotations
@@ -208,10 +208,16 @@ MODEL_FIELDS = (
     + tuple(f"stride_{operand}" for operand in OPERANDS)
     + ("workspace_bytes",)
 )
-# The default of --workspace as the client's option table writes it: the size of its tuning
-# mode when that mode is on, else a product of integers. A timing command clears the mode.
+# A default the client writes as a plain decimal number, which C++ and Python read alike: no
+# leading zero (octal in C++), suffix or exponent. An integer has no sign: a size.
+_INTEGER = r"(?:0|[1-9]\d*)"
+ALPHA_DEFAULT = re.compile(rf"-?{_INTEGER}(?:\.\d+)?")
+# The default of --workspace as the client's option table writes it: a product of such
+# integers, alone or as what the option takes when the client's tuning mode is off. A timing
+# command clears that mode.
 WORKSPACE_DEFAULT = re.compile(
-    r"tuningEnv && tuningMaxWorkSpace \? atoi\(tuningMaxWorkSpace\) : (\d+(?: \* \d+)*)"
+    r"(?:tuningEnv && tuningMaxWorkSpace \? atoi\(tuningMaxWorkSpace\) : )?"
+    rf"({_INTEGER}(?: ?\* ?{_INTEGER})*)"
 )
 
 
@@ -398,7 +404,7 @@ def bench_options():
     option group of the benchmark client. ``flag``: it takes no value. ``list``: it holds
     every value it is given. ``type``: the C++ type of its value, if it has one. ``short``:
     its one-letter spelling, if any. ``default``: its literal default, if any.
-    ``expression``: a default that is no literal, as written on one line."""
+    ``written``: its default as the source writes it, on one line, if it has one."""
     text, code = _text("bench"), _code("bench")
     out = {}
     for group in re.finditer(r"\badd_options\(\)", code):
@@ -414,12 +420,11 @@ def bench_options():
                 raise CatalogError(
                     f"{SOURCES['bench']}:{_line(text, position)}: an option without a name"
                 )
-            default, expression = re.search(r"default_value\(", bare), None
+            default, written = re.search(r"default_value\(", bare), None
             if default:
                 close = _closing(bare, default.end() - 1, "bench", "()")
-                written = entry[default.end() : close]
+                written = " ".join(entry[default.end() : close].split())
                 default = _literal(written)
-                expression = " ".join(written.split()) if default is None else None
             out[name.group(1)] = {
                 "line": _line(text, position),
                 # The client's parser sets a value<bool> without reading a word, and
@@ -430,7 +435,7 @@ def bench_options():
                 "type": (re.search(r"\bvalue(?:Vec)?\s*<\s*([\w:]+)\s*>", bare) or [None, None])[1],
                 "short": name.group(2),
                 "default": default,
-                "expression": expression,
+                "written": written,
                 "help": "".join(re.findall(r'"((?:\\.|[^"\\])*)"', entry)[1:]),
             }
             position = end + 1
@@ -449,34 +454,40 @@ def _listed(option):
     return re.findall(r"[A-Za-z0-9_]+", listed)
 
 
-@functools.lru_cache(maxsize=None)
 def client_defaults():
-    """The value of each parameter in the client's default request (``BASE``), read from its
-    option table: no padding, which is the packed layout, the default of ``--alpha`` and the
-    default of ``--workspace`` outside the tuning mode. CatalogError if the table gives one
-    of them another way."""
+    """The value of each parameter in the client's default request, as a new object.
+
+    The alpha is the default of ``--alpha`` and the workspace the default of ``--workspace``
+    with the tuning mode off, both read from the client's option table. The padding is 0 by
+    the layout the client raises a request to (``client_layout``): no option gives it.
+    CatalogError if the table writes one of the two defaults another way.
+    """
     options = bench_options()
-    alpha = options.get("alpha", {}).get("default")
-    if type(alpha) not in (int, float) or not math.isfinite(alpha):
-        raise CatalogError(f"{SOURCES['bench']}: --alpha has no numeric default")
-    workspace = options.get("workspace", {})
-    size = workspace.get("default")
-    if type(size) is not int:
-        written = WORKSPACE_DEFAULT.fullmatch(workspace.get("expression") or "")
-        if not written:
-            raise CatalogError(f"{SOURCES['bench']}: the default of --workspace changed")
-        size = math.prod(int(factor) for factor in written[1].split("*"))
+    alpha = options.get("alpha", {}).get("written") or ""
+    if not ALPHA_DEFAULT.fullmatch(alpha):
+        raise CatalogError(f"{SOURCES['bench']}: --alpha has no plain numeric default")
+    size = WORKSPACE_DEFAULT.fullmatch(options.get("workspace", {}).get("written") or "")
+    if not size:
+        raise CatalogError(f"{SOURCES['bench']}: the default of --workspace changed")
+    client_layout()  # CatalogError unless the client raises a request to the packed layout
+    value = float(alpha)
     return {
         "padding": 0,
-        "alpha": int(alpha) if alpha == int(alpha) else alpha,
-        "workspace_bytes": size,
+        "alpha": int(value) if value.is_integer() else value,
+        "workspace_bytes": math.prod(int(factor) for factor in size[1].split("*")),
     }
 
 
 def __getattr__(name):
-    # BASE is read on use: importing this module reads no source.
+    # BASE: the value the shipped default methodology gives each parameter, by name, read
+    # from that document on use. No source is needed for it, and no constant states it.
     if name == "BASE":
-        return dict(client_defaults())
+        from . import methodology
+
+        found = {}
+        for entry in methodology.default()["conditions"].values():
+            found.update(entry.get("parameters", {}))
+        return found
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
@@ -1551,8 +1562,8 @@ def _parameters(condition):
 
 
 def _default(condition, name, value):
-    """Whether a parameter holds its value in the client's default request (``BASE``): an
-    integer; the alpha may be written as a real number."""
+    """Whether a parameter holds its value in the client's default request
+    (``client_defaults``): an integer; the alpha may be written as a real number."""
     kinds = (int, float) if name in condition.optional else (int,)
     return type(value) in kinds and value == client_defaults().get(name)
 
@@ -1624,10 +1635,10 @@ def left_to_base(condition, entry, timed=True):
 
     It does when its arguments are the condition's options, each with the placeholder
     computed from a parameter and nothing else, and every parameter holds its value in the
-    client's default request (``BASE``). Each case would then issue the library's base
-    request, which the base cases time: the condition gets no case of its own. Any other
-    entry is checked as a case. This is the shipped default's to say, for the client it is
-    written for (``evaluation``): a replacement methodology states a value to time.
+    client's default request (``client_defaults``). Each case would then issue the library's
+    base request, which the base cases time: the condition gets no case of its own. Any
+    other entry is checked as a case. This is the shipped default's to say, for the client it
+    is written for (``evaluation``): a replacement methodology states a value to time.
     ``timed`` False: the condition needs a batch and no base case of the library has one,
     and the reason says that no case issues such a request.
     """
@@ -1733,7 +1744,6 @@ def clear_cache():
         alpha_modes,
         stride_assertions,
         bench_options,
-        client_defaults,
         bench_activations,
         client_layout,
         client_parser,

@@ -1,8 +1,9 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""One default GPU evaluation methodology: no module states a value of its own for an input
-the default document holds, and the client's default request is read from the client."""
+"""One default GPU evaluation methodology: an input the default document holds has no second
+value in code, the client's default request is read from the client, and the guides restate
+the document."""
 
 import argparse
 import json
@@ -10,24 +11,36 @@ import re
 from pathlib import Path
 
 import pytest
-from kintsugi import bench_runner
+from kintsugi import bench_runner, graph, launch
 from kintsugi.advisor import gpu
 from kintsugi.advisor.zeroshot import conditions, methodology
+from kintsugi.cli import arguments as parsed
 
+from .test_cache_export import measured
 from .test_conditions import REAL_TEXT, _patched
 
 PACKAGE = Path(__file__).resolve().parents[1]
-DEFAULT = methodology.default()
+STORE = PACKAGE.parents[1] / "library/src/amd_detail/rocblaslt/src/include/TuningCacheStore.hpp"
+REAL_DOCUMENT = methodology.DEFAULT_FILE.read_text()
+DEFAULT = json.loads(REAL_DOCUMENT)
 SHIPPED = {
     name: entry["parameters"]
     for name, entry in DEFAULT["conditions"].items()
     if "parameters" in entry
 }
-# A size in bytes written as code: a shift, or a product by 1024 (128 << 20, 256 * 1024 * 1024).
-SIZE = re.compile(r"\d+\s*<<\s*[23]\d\b|\d+(?:\s*\*\s*1024){2,}")
+VALUES = {"padding": 0, "alpha": 1, "workspace_bytes": 134217728}
 # The defaults of --workspace and --alpha, as the client's option table writes them.
 WORKSPACE = "tuningEnv && tuningMaxWorkSpace ? atoi(tuningMaxWorkSpace) : 128 * 1024 * 1024"
 ALPHA = "value<double>(&arg.alpha)->default_value(1.0)"
+# A plain real GEMM, as a logic file's problem type and one of its sizes describe it.
+PROBLEM_TYPE = {
+    "DataType": "S",
+    "DestDataType": "S",
+    "ComputeDataType": "S",
+    "TransposeA": False,
+    "TransposeB": True,
+}
+SHAPE = {"m": 8, "n": 16, "k": 24, "batch": 2}
 
 
 @pytest.fixture(autouse=True)
@@ -43,8 +56,45 @@ def _client(monkeypatch, old, new):
     _patched(monkeypatch, {"bench": lambda text: text.replace(old, new)})
 
 
+def _ship(monkeypatch, edit):
+    """Ship another default document: the real one after ``edit`` changed a copy of it."""
+    document = json.loads(REAL_DOCUMENT)
+    edit(document)
+    monkeypatch.setattr(methodology, "_default_text", lambda: json.dumps(document))
+
+
 def _known():
     return {found.setting or found.name: found for found in conditions.conditions()}
+
+
+def _parser():
+    parser = argparse.ArgumentParser()
+    bench_runner.add_arguments(parser)
+    return parser
+
+
+def _help():
+    return " ".join(_parser().format_help().split())  # one line: argparse wraps the text
+
+
+def _sweeps(monkeypatch):
+    """The commands ``gpu.sweep`` would run, in a list that fills as it is called."""
+    commands = []
+
+    def run(command, **_):
+        commands.append(command)
+        return 0, b"", b""
+
+    monkeypatch.setattr(gpu, "run", run)
+    return commands
+
+
+def _value(command, option):
+    assert command.count(option) == 1, command  # stated once: no later value replaces it
+    return command[command.index(option) + 1]
+
+
+# --- the default document is the one home ----------------------------------------------------
 
 
 def test_the_default_document_is_the_one_home_of_each_parameter():
@@ -61,65 +111,195 @@ def test_the_default_document_is_the_one_home_of_each_parameter():
         methodology.default_parameter("workspace", "padding")
     with pytest.raises(KeyError):
         methodology.default_parameter("beta", "beta")  # a condition without a parameter
+    # by name, without any source of the client at hand
+    assert conditions.BASE == VALUES
 
 
-def test_a_tuning_run_takes_the_workspace_of_the_default_methodology():
-    parser = argparse.ArgumentParser()
-    bench_runner.add_arguments(parser)
+def test_every_bench_command_follows_the_default_document(monkeypatch):
+    """With another document shipped, every default follows it: none is written in code."""
+    sweeps = _sweeps(monkeypatch)
+
+    def edit(document):
+        document["conditions"]["workspace"]["parameters"]["workspace_bytes"] = 3145729
+        document["conditions"]["alpha_host_scalar"]["parameters"]["alpha"] = 3
+        timing = document["steps"]["timing"]
+        assert " --alpha 1 --beta 0 " in timing["command"]
+        timing["command"] = timing["command"].replace("--alpha 1 --beta 0", "--alpha 3 --beta 2")
+        names = document["settings"]["type_names"]["value"]["storage"]
+        names["S"], names["Q"] = "single_r", "quad_r"
+
+    _ship(monkeypatch, edit)
+    # the tuning runs
+    assert _parser().parse_args([]).workspace == 3145729
+    assert "(default: 3145729, the evaluation methodology's)" in _help()
+    described = launch.problem(PROBLEM_TYPE, SHAPE)
+    common = launch.common_args(described, _parser().parse_args([]).workspace)
+    assert _value(common, "--workspace") == "3145729"
+    # the sweep, with the arguments it builds for a real problem
+    gpu.sweep("bench", PROBLEM_TYPE, None, SHAPE, arch="gfx942")
+    assert _value(sweeps[0], "--workspace") == "3145729"
+    # the names of the real storage types, and the shipped values by name
+    names = launch.bench_types()
+    assert names["S"] == "single_r" and names["Q"] == "quad_r" and "C" not in names
+    assert conditions.BASE == {"padding": 0, "alpha": 3, "workspace_bytes": 3145729}
+    # the scalars of a tuning request are the runtime's overlay profile: they stay
+    for command in (common, sweeps[0]):
+        assert (_value(command, "--alpha"), _value(command, "--beta")) == ("1", "0")
+        assert command.count("--c_equal_d") == 1
+
+
+def test_a_request_gives_the_workspace_another_value(monkeypatch):
+    sweeps = _sweeps(monkeypatch)
     shipped = SHIPPED["workspace"]["workspace_bytes"]
-    assert parser.parse_args([]).workspace == shipped
-    assert f"default: {shipped}" in parser.format_help()
-    # a request's own value is the only other one
-    assert parser.parse_args(["--workspace", "268435456"]).workspace == 268435456
+    assert _parser().parse_args([]).workspace == shipped
+    assert f"(default: {shipped}, the evaluation methodology's)" in _help()
+    for size in (0, 4096, 268435456):  # zero too: it is a value, not "none given"
+        assert _parser().parse_args(["--workspace", str(size)]).workspace == size
+        gpu.sweep("bench", PROBLEM_TYPE, None, SHAPE, arch="gfx942", workspace=size)
+        assert _value(sweeps[-1], "--workspace") == str(size)
+    gpu.sweep("bench", PROBLEM_TYPE, None, SHAPE, arch="gfx942")
+    assert _value(sweeps[-1], "--workspace") == str(shipped)
+    assert _value(sweeps[-1], "--algo_method") == "all"
 
 
-def test_the_sweep_takes_the_workspace_of_the_default_methodology(monkeypatch):
-    commands = []
+def test_the_tuning_commands_are_the_ones_they_were():
+    """Reading the type names from the document and sharing one builder changes no command."""
+    assert (
+        launch.BENCH_TYPES
+        == launch.bench_types()
+        == {
+            "S": "f32_r",
+            "D": "f64_r",
+            "H": "f16_r",
+            "B": "bf16_r",
+            "I": "i32_r",
+            "I8": "i8_r",
+            "F8N": "f8_fnuz_r",
+            "B8N": "bf8_fnuz_r",
+            "F8": "f8_r",
+            "B8": "bf8_r",
+        }
+    )
+    described = launch.problem(PROBLEM_TYPE, SHAPE)
+    assert described == {
+        "m": 8,
+        "n": 16,
+        "k": 24,
+        "batch_count": 2,
+        "transA": "N",
+        "transB": "T",
+        "a_type": "f32_r",
+        "b_type": "f32_r",
+        "c_type": "f32_r",
+        "d_type": "f32_r",
+        "compute_type": "f32_r",
+        "alpha": 1,
+        "beta": 0,
+    }
+    assert list(described)[-2:] == ["alpha", "beta"]
+    arguments = (
+        "-m 8 -n 16 -k 24 --batch_count 2 --transA N --transB T --a_type f32_r --b_type f32_r "
+        "--c_type f32_r --d_type f32_r --compute_type f32_r --alpha 1 --beta 0 --c_equal_d"
+    ).split()
+    # one builder for the tuning runs, the sweep and the graph
+    assert launch.problem_args(described) == arguments
+    assert graph.bench_arguments(PROBLEM_TYPE, SHAPE) == arguments
+    assert launch.common_args(described, 7) == [
+        *arguments,
+        "--workspace",
+        "7",
+        "--output_json",
+        "result.jsonl",
+    ]
+    with pytest.raises(ValueError, match="unsupported TensileLite DataTypeA: 'C'"):
+        launch.problem({**PROBLEM_TYPE, "DataType": "C"}, SHAPE)
+    assert graph.bench_arguments({**PROBLEM_TYPE, "DataType": "C"}, SHAPE) is None
 
-    def run(command, **_):
-        commands.append(command)
-        return 0, b"", b""
 
-    monkeypatch.setattr(gpu, "run", run)
-    monkeypatch.setattr(gpu, "problem_arguments", lambda *_: ["-m", "8"])
-    size = {"m": 8, "n": 8, "k": 8, "batch": 1}
-    gpu.sweep("bench", {}, None, size, arch="gfx942")
-    gpu.sweep("bench", {}, None, size, arch="gfx942", workspace=4096)
-    stated = [command[command.index("--workspace") + 1] for command in commands]
-    assert stated == [str(SHIPPED["workspace"]["workspace_bytes"]), "4096"]
+def test_the_scalars_of_a_tuning_request_are_the_runtimes_overlay_profile():
+    """Alpha 1, beta 0 and C in D's memory are no methodology values: the runtime replays a
+    tuning-cache overlay row for that request alone."""
+    assert launch.OVERLAY_SCALARS == {"alpha": 1, "beta": 0}
+    assert all(type(value) is int for value in launch.OVERLAY_SCALARS.values())
+    assert launch.OVERLAY_STORAGE == "--c_equal_d"
+    if not STORE.is_file():
+        pytest.skip("the library sources are not checked out")
+    profile = re.search(
+        r"matchesProfile\(const float\* alpha, const float\* beta, bool deviceAlpha, "
+        r"bool cEqualsD\) \{ ([^{}]*) \}",
+        " ".join(STORE.read_text().split()),
+    )
+    assert profile[1] == (
+        "return !deviceAlpha && cEqualsD && alpha && *alpha == 1.0f && beta && *beta == 0.0f;"
+    )
 
 
-def test_no_module_that_builds_a_bench_command_states_a_workspace_size():
-    for name in ("bench_runner.py", "launch.py", "binding.py", "advisor/gpu.py"):
-        found = SIZE.search((PACKAGE / name).read_text())
-        assert not found, (name, found[0])
-    # the catalog holds no copy of the client's default request either
-    assert "BASE = " not in (PACKAGE / "advisor/zeroshot/conditions.py").read_text()
-    # what the pattern finds: the two sizes that were written before, and no small number
-    assert SIZE.search("workspace=256 << 20") and SIZE.search("default=256 * 1024 * 1024")
-    assert SIZE.search("128 << 20") and not SIZE.search("1 << 3")
-    assert not SIZE.search("4 * 1024")
+def test_a_regenerated_graph_keeps_the_workspace_a_report_was_measured_with():
+    """A report made under another workspace, such as the earlier default: the commands its
+    graph offers state that workspace, so they measure and resume as the report did."""
+    report = measured()
+    (record,) = report["measurements"]
+    assert all(
+        _value(command, "--workspace") == "268435456" for command in record["commands"].values()
+    )
+    built = graph.build_graph(report)
+    assert built["command_template"]["measure"][-2:] == ["--workspace", "268435456"]
+    # every command that measures parses, and asks for that workspace
+    measuring = [c["argv"] for c in built["runnable_commands"] if "--receipts" in c["argv"]]
+    assert measuring and all(parsed(argv[3:]).workspace == 268435456 for argv in measuring)
+    # at the default, as before: the option is left out
+    shipped = str(SHIPPED["workspace"]["workspace_bytes"])
+    for command in record["commands"].values():
+        command[command.index("--workspace") + 1] = shipped
+    assert "--workspace" not in graph.build_graph(report)["command_template"]["measure"]
+    # a launch that states no number, or no command at all, names no workspace
+    record["commands"]["probe"][record["commands"]["probe"].index("--workspace") + 1] = "x"
+    assert "--workspace" not in graph.build_graph(report)["command_template"]["measure"]
+    record["commands"] = {}
+    assert "--workspace" not in graph.build_graph(report)["command_template"]["measure"]
+
+
+# --- the client's default request is read from the client ------------------------------------
 
 
 def test_the_clients_default_request_is_read_from_its_option_table(monkeypatch):
     options = conditions.bench_options()
-    assert options["alpha"]["default"] == 1.0 and options["alpha"]["expression"] is None
-    assert options["workspace"]["default"] is None
-    assert options["workspace"]["expression"] == WORKSPACE
-    assert conditions.client_defaults() == {"padding": 0, "alpha": 1, "workspace_bytes": 128 << 20}
+    assert options["alpha"]["default"] == 1.0 and options["alpha"]["written"] == "1.0"
+    assert options["workspace"]["default"] is None and options["workspace"]["written"] == WORKSPACE
+    assert options["transA"]["written"] == "'N'" and options["help"]["written"] is None
+    assert (options["c_equal_d"]["written"], options["c_equal_d"]["default"]) == ("false", False)
+    assert conditions.client_defaults() == VALUES
     assert type(conditions.client_defaults()["alpha"]) is int
-    assert conditions.BASE == conditions.client_defaults()
-    conditions.BASE["alpha"] = 7  # a copy: the catalog's own values stay
-    assert conditions.BASE["alpha"] == 1
+    # it is the shipped value of each parameter, which is why a plan leaves them to the base
+    assert conditions.client_defaults() == conditions.BASE
+    for parameters in SHIPPED.values():
+        for key, value in parameters.items():
+            assert conditions.client_defaults()[key] == value
+    # a caller that changes what it was given changes nothing here
+    known, stated = _known(), DEFAULT["conditions"]["workspace"]
+    conditions.client_defaults()["workspace_bytes"] = 4096
+    conditions.BASE["workspace_bytes"] = 4096
+    assert conditions.client_defaults() == VALUES == conditions.BASE
+    moved = {**stated, "parameters": {"workspace_bytes": 4096}}
+    assert conditions.left_to_base(known["workspace"], moved) is None
+    assert conditions.left_to_base(known["workspace"], stated)
     with pytest.raises(AttributeError):
         conditions.NO_SUCH_NAME
-    # the values follow the client: another product, a literal, another alpha
+    # the values follow the client: another product, a plain size, another alpha
     _client(monkeypatch, ": 128 * 1024 * 1024)", ": 64 * 1024)")
-    assert conditions.BASE["workspace_bytes"] == 64 * 1024
+    assert conditions.client_defaults() == {**VALUES, "workspace_bytes": 64 * 1024}
     _client(monkeypatch, f"default_value({WORKSPACE})", "default_value(4096)")
-    assert conditions.BASE["workspace_bytes"] == 4096
-    _client(monkeypatch, ALPHA, ALPHA.replace("1.0", "2.5"))
-    assert conditions.BASE == {"padding": 0, "alpha": 2.5, "workspace_bytes": 128 << 20}
+    assert conditions.client_defaults() == {**VALUES, "workspace_bytes": 4096}
+    _client(monkeypatch, f"default_value({WORKSPACE})", "default_value(2 * 1024)")
+    assert conditions.client_defaults() == {**VALUES, "workspace_bytes": 2048}
+    _client(monkeypatch, ": 128 * 1024 * 1024)", ": 128*1024 *1024)")  # the same product
+    assert conditions.client_defaults() == VALUES
+    for written, value in (("2.5", 2.5), ("2", 2), ("-1.0", -1), ("0.0", 0)):
+        _client(monkeypatch, ALPHA, ALPHA.replace("1.0", written))
+        assert conditions.client_defaults() == {**VALUES, "alpha": value}
+        assert type(conditions.client_defaults()["alpha"]) is type(value)
+    # the shipped values do not: they are the document's, with or without the client
+    assert conditions.BASE == VALUES
 
 
 @pytest.mark.parametrize(
@@ -129,25 +309,37 @@ def test_the_clients_default_request_is_read_from_its_option_table(monkeypatch):
         ("tuningEnv && tuningMaxWorkSpace ?", "tuningMaxWorkSpace ?", "of --workspace changed"),
         (": 128 * 1024 * 1024)", ": 128 * 1024 * 1024 + 1)", "of --workspace changed"),
         (f"->default_value({WORKSPACE})", "", "of --workspace changed"),
-        ("(&arg.alpha)->default_value(1.0)", "(&arg.alpha)", "--alpha has no numeric default"),
+        # what C++ and Python read differently, or what is no size: octal, hexadecimal, a
+        # suffix, a sign
+        (": 128 * 1024 * 1024)", ": 010 * 1024 * 1024)", "of --workspace changed"),
+        (": 128 * 1024 * 1024)", ": 0x80 * 1024 * 1024)", "of --workspace changed"),
+        (": 128 * 1024 * 1024)", ": 128ULL * 1024 * 1024)", "of --workspace changed"),
+        (f"default_value({WORKSPACE})", "default_value(-1)", "of --workspace changed"),
+        (f"default_value({WORKSPACE})", "default_value(010)", "of --workspace changed"),
+        (": 128 * 1024 * 1024)", ": 128 * 1024 /* MiB */ * 1024)", "of --workspace changed"),
+        ("(&arg.alpha)->default_value(1.0)", "(&arg.alpha)", "--alpha has no plain numeric"),
         ("(&arg.alpha)->default_value(1.0)", "(&arg.alpha)->default_value(one)", "--alpha has"),
+        ("(&arg.alpha)->default_value(1.0)", "(&arg.alpha)->default_value(010)", "--alpha has"),
+        ("(&arg.alpha)->default_value(1.0)", "(&arg.alpha)->default_value(1.0f)", "--alpha has"),
+        ("(&arg.alpha)->default_value(1.0)", "(&arg.alpha)->default_value(1e0)", "--alpha has"),
     ],
 )
 def test_a_client_default_written_another_way_is_refused(monkeypatch, old, new, problem):
     _client(monkeypatch, old, new)
     with pytest.raises(conditions.CatalogError, match=re.escape(problem)):
         conditions.client_defaults()
-    with pytest.raises(conditions.CatalogError, match=re.escape(problem)):
-        conditions.BASE
     # the plan's question has no answer then: it is not read as left to the base cases
     known = _known()
-    with pytest.raises(conditions.CatalogError, match=re.escape(problem)):
-        conditions.left_to_base(known["workspace"], DEFAULT["conditions"]["workspace"])
+    for name in SHIPPED:
+        with pytest.raises(conditions.CatalogError, match=re.escape(problem)):
+            conditions.left_to_base(known[name], DEFAULT["conditions"][name])
+    assert conditions.BASE == VALUES  # the document's values need no client
 
 
-def test_a_condition_is_left_to_the_base_cases_by_the_clients_default_alone(monkeypatch):
-    """The shipped value is left to the base cases because it is the client's default
-    request, not because it is the shipped one: with another client default it is timed."""
+def test_only_the_clients_default_leaves_a_condition_to_the_base_cases(monkeypatch):
+    """A shipped value is left to the base cases because it is the client's default request,
+    not because it is the shipped one: with another client default ``left_to_base`` gives
+    it up, and takes the client's value instead."""
     stated = DEFAULT["conditions"]
     known = _known()
     for name in SHIPPED:
@@ -167,7 +359,7 @@ def test_a_condition_is_left_to_the_base_cases_by_the_clients_default_alone(monk
     assert conditions.left_to_base(known["workspace"], stated["workspace"])  # and back
 
 
-# --- the guides restate the default: each value they give is the document's ------------------
+# --- the guides restate the default: each value checked here is the document's ---------------
 
 
 def _table(text, header):
@@ -212,16 +404,16 @@ def test_the_readme_tables_give_the_values_of_the_default_document():
             assert status == DEFAULT["conditions"][name]["status"], path
             seen.setdefault(name, {})[key] = SHIPPED[name][key]
     assert seen == SHIPPED
-    # the option of the tuning runs names the same workspace
-    size, mib = map(int, re.search(r"Workspace \(default (\d+), (\d+) MiB", guide).groups())
+    # the row of the tuning runs' option names the same workspace
+    (row,) = [line for line in guide.splitlines() if line.startswith("| `--workspace BYTES`")]
+    size, mib = map(int, re.search(r"Workspace \(default (\d+), (\d+) MiB", row).groups())
     assert size == SHIPPED["workspace"]["workspace_bytes"] == mib << 20
-    assert len(re.findall(r"\(default \d+, \d+ MiB", guide)) == 1
 
 
 def test_the_design_guide_gives_the_values_of_the_default_document():
     guide = (PACKAGE / "KINTSUGI_ZERO_SHOT.md").read_text()
     section = guide[guide.index("## 7. The default evaluation methodology") :]
-    settings = DEFAULT["settings"]
+    settings, command = DEFAULT["settings"], DEFAULT["steps"]["timing"]["command"]
     rows = {row[0]: row[1] for row in _table(section, "| Setting | Default | Evidence |")}
     assert _spans(rows["Initialization"]) == [settings["initialization"]["value"]]
     rotating = f"--rotating {settings['rotating_buffer']['value']}"
@@ -234,6 +426,10 @@ def test_the_design_guide_gives_the_values_of_the_default_document():
     rule = settings["iterations"]["value"]
     assert f"{rule['target_ms']} ms" in rows["Timed iterations"]
     assert f"+ {rule['overhead_us']} µs" in rows["Timed iterations"]
+    # the selection and the scalars are words of the shipped timing command
+    (selection,) = _spans(rows["Solution selection, scalars"])
+    assert f" {selection} " in command and " --alpha 1 --beta 0 " in command
+    assert rows["Solution selection, scalars"] == f"`{selection}`, alpha 1, beta 0"
     count = settings["condition_sizes"]["value"]
     assert count == 1 and rows["Run-time conditions"].startswith("one fresh size each")
     assert rows["Aggregation"].startswith(settings["aggregation"]["value"])

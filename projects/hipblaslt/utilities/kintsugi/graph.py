@@ -25,6 +25,7 @@ from statistics import median
 from tensilelite.Kintsugi.parameters import tunable_parameters
 
 from . import launch
+from .advisor.zeroshot import methodology
 from .logic_patch import LogicText
 from .queue import selector
 from .schema import SchemaError, encode, require, sha256
@@ -600,13 +601,18 @@ def _problem_type(problem_type):
 def bench_arguments(problem_type, problem):
     """hipblaslt-bench arguments that describe one exact problem, or None for an odd type."""
     try:
-        described = launch.problem(problem_type, problem)
+        return launch.problem_args(launch.problem(problem_type, problem))
     except (KeyError, ValueError):
         return None
-    arguments = []
-    for name, value in described.items():
-        arguments += [("-" if len(name) == 1 else "--") + name, str(value)]
-    return [*arguments, "--c_equal_d"]
+
+
+def _workspace_of(record):
+    """The workspace the probe of a recorded measurement stated, or None."""
+    probe = (record.get("commands") or {}).get("probe") or []
+    try:
+        return int(probe[probe.index("--workspace") + 1])
+    except (ValueError, IndexError, TypeError):
+        return None
 
 
 def _geometry(problem, config, problem_type, split, units):
@@ -1537,6 +1543,11 @@ class _Builder:
             ):
                 if value is not None and value != default:
                     self.measure_arguments += [option, f"{value:g}"]
+            # The workspace its launches stated, when they agree on one that is not the default.
+            stated = {_workspace_of(record) for record in bench} - {None}
+            default = methodology.default_parameter("workspace", "workspace_bytes")
+            if len(stated) == 1 and stated != {default}:
+                self.measure_arguments += ["--workspace", str(stated.pop())]
 
     def _run_commands(self):
         report = self.report

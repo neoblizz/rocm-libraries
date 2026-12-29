@@ -45,7 +45,7 @@
     "transA": "N",
     "transB": "N",
     "uniform_summation_order": 0,
-    "workspace": 134217728
+    "workspace": 268435456
   },
   "requested": {
     "splitk": [

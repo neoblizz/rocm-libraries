@@ -1,0 +1,60 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""A plan made from the default methodology when the client's default request cannot be read,
+or is another one than the shipped values; CPU fakes only, under a library-free session guard."""
+
+import pytest
+from kintsugi.advisor.zeroshot import conditions
+
+from .test_conditions import REAL_TEXT, _patched
+from .test_default_conditions import LEFT, _planned, _rows_of
+from .test_mechanized import LABEL, session_guard  # noqa: F401 - the session fixture
+
+SIZE = ": 128 * 1024 * 1024)"  # the end of the client's default of --workspace
+
+
+@pytest.fixture(autouse=True)
+def _fresh_sources():
+    conditions.clear_cache()
+    yield
+    conditions.clear_cache()
+
+
+def _client(monkeypatch, new):
+    assert REAL_TEXT("bench").count(SIZE) == 1
+    _patched(monkeypatch, {"bench": lambda text: text.replace(SIZE, new)})
+
+
+def test_a_plan_says_that_it_cannot_read_the_clients_default(tmp_path, monkeypatch):
+    """Whether the shipped values are the client's default request is then unknown: nothing
+    is taken as left to the base cases, and the plan is diagnostic for that reason."""
+    _client(monkeypatch, ": defaultWorkspace)")
+    _, _, _, plan, document = _planned(tmp_path, monkeypatch)
+    reason = "clients/bench/src/client.cpp: the default of --workspace changed"
+    assert plan["label"] == "diagnostic"
+    assert f"conditions: the catalog is unavailable: {reason}" in plan["diagnostic_reasons"]
+    catalog = document["conditions"]
+    assert (catalog["status"], catalog["reason"]) == ("unavailable", reason)
+    assert not [entry for entry in document["steps"]["timing"] if entry.get("condition")]
+
+
+@pytest.mark.generator
+def test_a_shipped_value_that_is_not_the_clients_default_is_not_left_to_the_base_cases(
+    tmp_path, monkeypatch
+):
+    """The same library and document as the plan that excludes the workspace condition
+    (``test_the_default_leaves_a_split_kernel_the_benchs_own_workspace``), with a client whose
+    default workspace is another size: the base cases no longer time the shipped value."""
+    split = [{"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4}, {}]
+    libraries = {(LABEL, "NT"): {"solutions": split}}
+    _client(monkeypatch, ": 64 * 1024 * 1024)")
+    _, _, _, plan, document = _planned(tmp_path, monkeypatch, libraries=libraries)
+    row = _rows_of(document, "NT")["workspace"]
+    assert row["status"] == "planned" and LEFT not in row.get("reason", "")
+    assert plan["label"] == "diagnostic"
+    assert [reason for reason in plan["diagnostic_reasons"] if "workspace" in reason]
+    # the other parameters are still the client's default request
+    for name in ("padded_leading_dimensions", "alpha_host_scalar"):
+        left = _rows_of(document, "NT")[name]
+        assert left["status"] == "excluded" and LEFT in left["reason"]
