@@ -85,6 +85,16 @@ def test_region_command(capsys, configs):
     )
     assert code == 0 and out.startswith("config_gfx942.yaml: region of 12 permutations over ")
     assert "2 groups kept joint; a region has counts and no line" in out
+    # A wide-open region is counted, never expanded: 11 matrix instructions, 171,072 permutations.
+    wide = ("space", "region", "--config", GEMM / "dtv.yaml", "--arch", "gfx942", "--problem", 4)
+    code, out, _ = cli(capsys, *wide, "--json")
+    record = decode(out.encode())
+    region = {cell["field"]: cell for cell in record["fields"]}
+    values = region["solution/MatrixInstruction"]["values"]
+    assert code == 0 and len(values) == 11 and record["permutations"] == 171072
+    code, out, _ = cli(capsys, *wide)
+    assert code == 0 and out.startswith("dtv.yaml: region of 171072 permutations over ")
+    assert out.endswith("0 groups kept joint; a region has counts and no line\n")
 
 
 def test_light_command_lights_one_permutation(capsys, configs):
@@ -242,10 +252,20 @@ def test_export_joins_logic_files_and_a_config(capsys, tmp_path, configs):
             ("light", "--config", CONFIG, "--arch", "gfx942", "--permutation", 0, "--slot", 0),
             "a config selects --permutation",
         ),
+        (
+            ("light", "--config", CONFIG, "--arch", "gfx942", "--permutation", 0, "--row", 0),
+            "a config permutation has no exact rows",
+        ),
         pytest.param(
             ("region", "--config", CONFIG, "--arch", "gfx942", "--group", 9),
             "no 9",
             marks=needs_generator,  # only the generator can say that there is no group 9
+        ),
+        pytest.param(
+            ("export", "--config", CONFIG, "--arch", "gfx942", "--report", "report.json")
+            + ("--output", "page.html"),
+            "evidence attaches to the kernels of logic files: give --logic",
+            marks=needs_generator,  # asked once the generator's loader is found
         ),
         (
             ("region", "--config", CONFIG, "--output", CONFIG, "--arch", "gfx942"),
@@ -634,7 +654,9 @@ def test_without_playwright_the_browser_tests_skip(monkeypatch):
         conftest.installed()
 
 
-def test_configuring_pytest_changes_no_environment(pytestconfig):
+def test_configuring_pytest_changes_no_environment(pytestconfig, monkeypatch):
+    # The sentinel asks for a browser to be found: configuring must not resolve it into a path.
+    monkeypatch.setenv(conftest.VARIABLE, conftest.AUTOMATIC)
     before = dict(os.environ)
     conftest.pytest_configure(pytestconfig)
     assert os.environ == before
