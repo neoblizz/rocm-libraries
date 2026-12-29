@@ -1841,10 +1841,11 @@ class Handlers:
         except (OSError, ValueError):
             retained = None
         if retained != issued:
+            name = (records.DIRECTORY / records.RECEIPT).as_posix()
             raise InvalidArguments(
-                f"{records.DIRECTORY / records.RECEIPT}, the stored sha256 of the plan this "
-                f"session issued to {job_id}, is missing from its directory or names another "
-                "plan; a plan is never replaced"
+                f"{name} of {job_id}, which stores the sha256 of the plan this session issued, "
+                f"is missing, cannot be read, is not a {records.RECEIPT_SCHEMA} record, or "
+                "holds another plan_sha256; a plan is never replaced"
             )
 
     def _issued_plan(self, job_id, plan_sha256=None):
