@@ -85,6 +85,15 @@ def test_binding_uses_serializer_and_never_changes_solution(incumbents):
     assert solution.getAttributes() == original
     with pytest.raises(UnresolvedSplit, match="pass --compute-units N"):
         AutomaticSplit.bind(solution, None)
+    solution["_GlobalAccumulation"] = "MultipleBuffer"
+    assert AutomaticSplit.bind(solution, 304) == AutomaticSplit(256, 128, 64, 256, 304)
+
+
+@pytest.mark.parametrize("changes", [{}, {"WorkspaceCheck": [[8, 1], [8, 2]]}])
+def test_automatic_split_preserves_independent_workspace_checks(changes):
+    original = deepcopy(changes)
+    AutomaticSplit.record_changes(changes, stored=-1, resolved=4)
+    assert changes == {**original, "AutoGSU": [-1, 4]}
 
 
 @pytest.mark.parametrize(

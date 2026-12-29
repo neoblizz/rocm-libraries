@@ -15,6 +15,7 @@ from .. import (
     canonical_json,
     check_patched,
     evaluate_edit,
+    load_logic,
     plan_structure,
     structural_parameter,
     structural_parameters,
@@ -77,6 +78,7 @@ def test_table_names_stored_parameters_that_no_launch_overrides():
     "change, message",
     [
         (lambda table: table.update(schema="other"), "is not a"),
+        (lambda table: table["groups"].append("other"), "Each group must be a JSON object"),
         (lambda table: table["parameters"][0].update(group="nowhere"), "unknown group"),
         (lambda table: table["parameters"][0].update(neighbors="all"), "unknown neighbors"),
         (lambda table: table["parameters"][0].update(name="GlobalSplitU"), "runtime-tunable"),
@@ -257,6 +259,54 @@ def test_layout_and_lds_limit_follow_the_logic_file(name, layout, limit):
         item for entry in solution["parameters"] for item in entry["candidates"] if item["legal"]
     ]
     assert legal and all(item["lds"]["limit"] == limit for item in legal)
+
+
+@pytest.mark.parametrize(
+    "content, reason",
+    [("[]", "expected TensileLite library logic"), ("Solutions: [0]", "Solutions list of mappings")],
+)
+def test_malformed_stored_solutions_identify_the_input(tmp_path, content, reason):
+    path = tmp_path / "bad.yaml"
+    path.write_text(content)
+    with pytest.raises(ValueError, match=reason) as error:
+        stored_solutions(path)
+    assert str(path) in str(error.value)
+
+
+def test_an_edit_cannot_pair_stored_and_loaded_slots_of_different_tables(logic_file, logic_data):
+    logic_data["Solutions"].pop()
+    logic_data["ExactLogic"].pop()
+    with pytest.raises(ValueError, match="different number of solutions"):
+        plan_structure(logic_file)
+    with pytest.raises(ValueError, match="different number of solutions"):
+        evaluate_edit(logic_file, 0, {"DepthU": 32})
+    with pytest.raises(ValueError, match="stores no solution"):
+        Library(logic_file, [])
+
+
+def test_an_edit_updates_names_generated_by_library_creation(logic_file, logic_data):
+    logic = load_logic(logic_file)
+    logic.library.applyNaming(False)
+    original = logic.library.solutions[0]
+    entry = logic_data["Solutions"][0]
+    entry.update(SolutionNameMin=original.name, KernelNameMin=original.kernelName)
+    incumbent = Incumbent(
+        Library(logic_file, logic.solutions), logic.solutions[0], 0, entry, logic_data["DefaultSolution"]
+    )
+    verdict = incumbent.evaluate({"DepthU": 32})
+    assert verdict["legal"]
+    entry["DepthU"] = 32
+    patched = load_logic(logic_file)
+    patched.library.applyNaming(False)
+    current = patched.library.solutions[0]
+    assert verdict["changes"]["SolutionNameMin"] == [original.name, current.name]
+    assert verdict["changes"]["KernelNameMin"] == [original.kernelName, current.kernelName]
+
+
+def test_type_mismatch_blocks_the_incumbent_before_replay(logic_file, logic_data):
+    logic_data["Solutions"][0]["BufferLoad"] = 1
+    with pytest.raises(ValueError, match="refuses the incumbent's types: .*bool for BufferLoad"):
+        evaluate_edit(logic_file, 0, {"DepthU": 32})
 
 
 def test_unsupported_incumbent_keeps_its_reason(logic_data, logic_file):

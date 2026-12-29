@@ -542,6 +542,19 @@ def test_problem_type_origins_follow_the_file_not_the_entry(logic_data, spaces):
         assert data_type["requested"] == logic_data["ProblemType"]["DataType"] != 0
 
 
+@pytest.mark.parametrize(
+    "row, reason",
+    [
+        ([[8, 16], [True, 1.0]], r"ExactLogic\[0\].*invalid solution slot"),
+        ([[8, 1.5], [0, 1.0]], r"Invalid ExactLogic\[0\] row"),
+    ],
+)
+def test_raw_rows_still_require_integer_sizes_and_valid_slots(logic_data, logic_file, row, reason):
+    logic_data["ExactLogic"] = [row]
+    with pytest.raises(ValueError, match=reason):
+        activate(logic_file)
+
+
 def test_rows_of_different_widths_keep_every_component(logic_data):
     wide = [3, 5, 7, 11, 13, 2**40]
     logic_data["ExactLogic"] = [[[4096, 1024, 1, 16384], [0, 1.0]], [wide, [1, 1.0]]]
