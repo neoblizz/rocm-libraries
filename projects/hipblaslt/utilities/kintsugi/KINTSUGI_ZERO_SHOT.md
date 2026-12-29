@@ -290,7 +290,10 @@ hand.
   it reaches the session's audit even if the process dies or is stopped, and the audit lists every
   process that started with whether its report is complete. An error or a cancelled job kills each
   probe process with everything it had started (its process group); the wait for a probe reports
-  every 30 s, which is where a cancelled job stops.
+  every 30 s, which is where a cancelled job stops. One thing can stay behind: if the pool's own
+  close fails while a probe process may still write its journal, the journals are kept in their
+  temporary directory instead of being read and removed, every process's report is marked
+  incomplete, and the session's audit holds a failure that names the directory.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. Each type's forms still run in a process of their own, and one that dies is
   still isolated down to the form that killed it; that process is now a probe process like the

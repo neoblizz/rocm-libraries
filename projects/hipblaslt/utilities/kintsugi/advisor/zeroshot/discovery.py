@@ -193,6 +193,12 @@ def adopt_preflight(arch, scorer):
         coverage._SCORER[arch] = scorer
 
 
+def _entry(refusal):
+    """A refusal as one text, the same for a journal's line and for the result that reports
+    it: the pool tells by it which journal entries have reached the audit."""
+    return json.dumps(refusal, sort_keys=True, default=str)
+
+
 class Probes:
     """Up to ``workers`` spawned processes that run probes for one enumeration.
 
@@ -202,7 +208,9 @@ class Probes:
     checked in the guard active here, so the session's audit covers the probe processes; a
     read a process was refused is journalled as it happens and counted even if the process
     never reports. Leaving the block waits for the processes; leaving it on an error first
-    kills each one with everything it started.
+    kills each one with everything it started. If the pool's own close fails, the journals
+    are still read and removed once its processes have ended; while one of them may still
+    write, they are kept and the audit says so.
     The processes are spawned: a script that probes this way needs the ``__main__`` guard.
     """
 
@@ -214,14 +222,19 @@ class Probes:
         self.guard = guard.active()
         rules = (self.guard.denied, self.guard.allowed) if self.guard is not None else None
         self.journals = tempfile.mkdtemp(prefix="kintsugi-probes-")
-        self.pool = ProcessPoolExecutor(
-            max_workers=max(1, int(workers)),
-            mp_context=multiprocessing.get_context("spawn"),
-            initializer=_start,
-            initargs=(rules, self.journals, setup, tuple(args)),
-        )
+        try:
+            self.pool = ProcessPoolExecutor(
+                max_workers=max(1, int(workers)),
+                mp_context=multiprocessing.get_context("spawn"),
+                initializer=_start,
+                initargs=(rules, self.journals, setup, tuple(args)),
+            )
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.rmdir(self.journals)  # still empty: no process was started
+            raise
         self.unread = set()  # futures whose audit is not counted yet
-        self.counted = {}  # pid -> refusals of the process counted from its results
+        self.counted = {}  # pid -> the refusals of the process its results brought into the audit
 
     def __enter__(self):
         return self
@@ -229,15 +242,25 @@ class Probes:
     def __exit__(self, kind, error, trace):
         from . import coverage
 
+        # The processes that write the journals, known before the pool is asked to close.
+        writers = list((getattr(self.pool, "_processes", None) or {}).values())
         if kind is None:
-            self.pool.shutdown(wait=True)
+            try:
+                self.pool.shutdown(wait=True)
+            except BaseException:
+                self._unclosed(writers)
+                raise
             self._close(complete=True)
             return False
-        self._stop()
-        # What the abandoned probes that did finish checked still belongs in the audit.
-        for future in list(self.unread):
-            if future.done() and not future.cancelled() and future.exception() is None:
-                self._count(future)
+        try:
+            self._stop()
+            # What the abandoned probes that did finish checked still belongs in the audit.
+            for future in list(self.unread):
+                if future.done() and not future.cancelled() and future.exception() is None:
+                    self._count(future)
+        except BaseException:
+            self._unclosed(writers)
+            raise
         self._close(complete=False)
         if issubclass(kind, BrokenProcessPool):
             raise coverage.ProbeDied(
@@ -273,14 +296,43 @@ class Probes:
                     break
                 time.sleep(0.02)
 
+    def _unclosed(self, writers):
+        """After the pool's own close, its stop, or the counting of its finished probes
+        raised: close the journals if every process that writes them has ended. If one may
+        still write, they are kept where they are and the audit says so: read and removed
+        now, what that process is refused later would be lost. What goes wrong here does not
+        replace the error that led here."""
+        with contextlib.suppress(Exception):
+            try:
+                ended = not any(process.is_alive() for process in writers)
+            except Exception:  # noqa: BLE001 - a process that cannot be asked has not ended
+                ended = False
+            if ended or self.guard is None:  # without a guard nothing counts them
+                self._close(complete=False)
+            else:
+                for process in writers:
+                    if process.pid:
+                        self.guard.absorb(process.pid, 0, [], [], complete=False)
+                reason = "a probe process may still write its journal: the journals are kept"
+                kept = {"event": "journal", "path": self.journals, "reason": reason}
+                self.guard.absorb(0, 0, [], [kept])
+
     def _close(self, complete):
-        """Count the refusals the journals hold that no result reported, note for each process
-        that started whether its audit is ``complete``, and remove the journals. A journal that
-        cannot be read counts as a refusal unless every result was read."""
+        """Count the refusals the journals hold that no result brought into the audit, each
+        once, note for each process that started whether its audit is ``complete``, and remove
+        the journals. A journal that cannot be read, and an entry that is no process's
+        journal, counts as a refusal unless every result was read. If counting itself fails,
+        the journals stay."""
         unreadable = {"event": "journal", "path": None, "reason": "an unreadable journal entry"}
         try:
             for name in sorted(os.listdir(self.journals)):
-                pid, refusals = int(name.partition(".")[0]), []
+                try:
+                    pid, refusals = int(name.partition(".")[0]), []
+                except ValueError:  # not a journal of this pool: the others are still read
+                    if self.guard is not None and not complete:
+                        odd = dict(unreadable, path=os.path.join(self.journals, name))
+                        self.guard.absorb(0, 0, [], [odd])
+                    continue
                 with open(os.path.join(self.journals, name), encoding="utf-8") as journal:
                     for line in journal.read().splitlines()[1:]:
                         try:
@@ -288,13 +340,19 @@ class Probes:
                         except (ValueError, TypeError):  # cut off while a refusal was written
                             refusals.append(dict(unreadable))
                 if self.guard is not None:
-                    late = refusals[self.counted.get(pid, 0) :]
+                    # By what they say, not by their place: results are read in any order.
+                    reached, late = collections.Counter(self.counted.get(pid, ())), []
+                    for refusal in refusals:
+                        entry = _entry(refusal)
+                        if reached[entry]:
+                            reached[entry] -= 1
+                        else:
+                            late.append(refusal)
                     self.guard.absorb(pid, 0, [], late, complete=complete)
         except OSError:
             if self.guard is not None and not complete:
                 self.guard.absorb(0, 0, [], [dict(unreadable, path=self.journals)])
-        finally:
-            shutil.rmtree(self.journals, ignore_errors=True)
+        shutil.rmtree(self.journals, ignore_errors=True)
 
     def submit(self, function, *args):
         """Queue ``function(*args)`` as one probe; read its future with ``result``."""
@@ -307,9 +365,10 @@ class Probes:
         value, error, audit = future.result()
         self.unread.discard(future)
         pid, refused = audit["pid"], audit["violations"]
-        self.counted[pid] = self.counted.get(pid, 0) + len(refused)
         if self.guard is not None:
             self.guard.absorb(**audit)
+        # Booked once they are in the audit: what is not booked is read from the journal.
+        self.counted.setdefault(pid, collections.Counter()).update(map(_entry, refused))
         return value, error, refused
 
     def result(self, future):
