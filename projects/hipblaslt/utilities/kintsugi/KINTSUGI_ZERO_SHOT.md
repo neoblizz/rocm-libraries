@@ -521,12 +521,15 @@ argument names no type or case.
   of that run admitted no size with a leading free size below the wide read (M below 16; 258 and 494
   of 1,024 held-out sizes on gfx950), because no narrow-read seed was legal for them: the seeds sat
   at depths below the K of the 16×16×128 instruction, asked for one 4-bit element (half a byte), and
-  on NT the pinned read width of B replaced the narrow one. All three are fixed (see "MI seeds"). The
-  held-out sizes still uncovered are those every derived kernel is refused at by a 32-bit limit (its
-  buffer offsets or its launch grid), which the certificate counts apart
-  (`uncovered.heldout_beyond_limits`), and N = 1 of a 4-bit B whose leading size is free (NT): one
-  element is no whole byte, and TensileLite refuses that read ("invalid local write block width").
-  No MX library has been built at the default settings.
+  on NT the pinned read width of B replaced the narrow one. All three are fixed (see "MI seeds"):
+  the same reduced search now leaves 0 to 3 held-out sizes per library, each one beyond a 32-bit
+  limit of every derived kernel (its buffer offsets or its launch grid). The exception is fp8×fp4 NT
+  on gfx950: 56, of which 55 have N = 1. B is 4-bit there and its leading size is free; one element
+  is no whole byte, and TensileLite refuses that read ("invalid local write block width"), so it has
+  no kernel for N = 1. The certificate counts such sizes by what stops every derived kernel
+  (`uncovered.heldout_unreachable`: offsets, launch, reads, and the narrowest read derived); any
+  other uncovered size is one a kernel could serve. No MX library has been built at the default
+  settings.
 - **Routing.** On gfx950, 4,719 accepted cases are `conditional`: by default hipBLASLt answers an E8/32
   request from rocRoller (`useRocRoller`), except fp4×fp4 and fp8×fp8 (E4M3) with pre-swizzled scales on
   both operands. Of the 207 served cases 84 are conditional, 60 of them among the 80 pure 8-bit ones:
@@ -1788,10 +1791,33 @@ as much as round 0.
      layout, the four leading dimensions and strides, scaling and workspace. The command is read
      as the client's parser reads it (`clients/bench/include/program_options.hpp`, which
      `conditions.client_parser` checks): an option is an exact name and its value the next word; a
-     `value<bool>` option is a switch; an option stated again takes the later value, so the
-     arguments of a condition can follow a timing command that states alpha 1 and beta 0 itself. A
-     list option (a leading dimension, a stride) stated again would hold both values, which is a
-     problem; so is an option that is abbreviated, joined to its value by `=` or left without one.
+     `value<bool>` option is a switch; a scalar option stated again takes the later value and a
+     list option (a leading dimension, a stride) holds both. After the `hipblaslt-bench` executable
+     every word is read that way: an option by its exact name or one-letter spelling, its value as
+     the next word, and nothing else. Every value is read by the type of its option, and a number
+     is one the client's `sscanf` reads whole and the option's type holds (`sscanf` reports no
+     error for `1e40` read into a `float`). The words of another executable are a replacement
+     runner's: only the client options among them are read, and its own options are left to it,
+     in the arguments of a condition too.
+     - An option is stated once. The one exception is the replacement the parser makes: the
+       timing command states a scalar option (alpha 1, beta 0) and the arguments of a condition,
+       placed after it, state it again, once. Only an option of that condition may be replaced.
+     - The arguments of a condition state options of run-time conditions only. A size, a
+       transpose, a type, an iteration count or an initialization is the timing command's, and
+       the methodology check refuses arguments that restate one.
+     - Alpha and beta are recorded as the client converts them for the library's compute type
+       (single, double or half precision, or a 32-bit integer), so a value that becomes 1 or 0
+       there is not a condition, and one that is not finite there is a problem. The imaginary
+       parts count for a complex problem alone: the client drops them for a real one, so a
+       nonzero one stated there is a problem. A complex alpha or beta is recorded with both parts.
+     - A bias stride above M is a problem for a bias that follows D: the client refuses it.
+     - Scaling is read for each operand: a condition on A and B needs both.
+     - A bias that follows A or B is a problem whatever states it: the client then needs its
+       gradient mode and a bias stride, which this check does not read.
+     - Each side's command is checked. The two must state one request and be one command but
+       for the library each loads: for `hipblaslt-bench` they differ only in the value of
+       `HIPBLASLT_TENSILE_LIBPATH`, the variable that names its library, for another runner in
+       one word. Base cases are held to the same.
      - A base timing case must issue the library's base request: the client's default request (beta
        0, alpha 1, C apart from D, no bias or activation, packed) at the case's batch, with the
        batch layout the header makes mandatory.
@@ -1815,7 +1841,7 @@ as much as round 0.
      | `{condition}` in the timing command | where the rendered arguments go |
      | Placeholders in `arguments` | `{lda}`…`{ldd}`, `{stride_a}`…`{stride_d}`, `{activation}`, `{bias_type}`, `{bias_source}`, `{workspace_bytes}`, computed per case |
      | `parameters` | `padding` (elements), `workspace_bytes` |
-     | `settings.condition_sizes` | sizes per (library, condition) |
+     | `settings.condition_sizes` | at most this many sizes per (library, condition); the catalog's `cases` is the count planned |
      | `settings.request_capture` (optional) | how a result reports the request the client issued; then every timing result must carry it |
 
      A missing entry, a timing command without `{condition}`, no `condition_sizes`, or a rendered
@@ -2168,28 +2194,30 @@ What differs from the earlier runs, and why:
   replacement runner: its commands are checked for structure and against its capture.
 - **Run-time conditions.** A methodology states them in its `conditions` section, placed at
   `{condition}` of the timing command (§3.11), each on `condition_sizes` fresh sizes (default 1,
-  inferred: no document says on how many). No product run times a condition, so the default
-  takes each argument from the bench's option table and the documents in the tree, and states
-  no value that none of them gives:
+  inferred: no document says on how many; a maximum, fewer when fewer fit). No product run times
+  a condition, so the default takes each argument from the bench's option table and a value only
+  from a bench input for timing. The guides show examples of options, which are no values to
+  time:
 
   | Condition entry | Default arguments | Source |
   |---|---|---|
   | `beta`, `c_differs_from_d` | beta 1, with and without `c_equal_d` | The option table; the value 1 is the nonzero beta of geko's bench input and of the tuning how-to's bench commands (**inferred**: no product row holds a nonzero beta) |
   | `c_equals_d` | `c_equal_d` | The option table (a switch) |
-  | `bias` | `bias_vector`, `bias_type`, `bias_source` | The option table; the type and the source come from the frozen library's header |
+  | `bias` | `bias_vector`, `bias_type` | The option table; the type comes from the frozen library's header and the bias follows D, the bench's default. A bias that follows A or B is **not stated**: the bench then needs its gradient mode and a bias stride, and no document gives that recipe |
   | `activation` | `activation_type` | The option table; the bench's name of each activation the library admits |
   | `general_batched` | `batch_mode 1` | The option table; the general-batched how-to |
   | `alpha_vector`, `alpha_device_scalar` | `scaleAlpha_vector`; `device_scalar_alpha` | The option table (switches); the changelog |
   | `scale_ab_scalar`, `scale_ab_vector`, `scale_cd` | `scaleA`/`scaleB` 1 or 2; `scaleC`/`scaleD` 1 | The option table (0 = none, 1 = scalar, 2 = vector); a perf problem set times 2 |
   | `padded_leading_dimensions`, `padded_batch_strides` | the four `ld` or `stride_` options, **no `padding`** | The option table. No document states a padding: the nightly uses the natural minimum stride (`TESTING.md`) |
-  | `workspace` | `workspace`, **no `workspace_bytes`** | The option table. No document states a size to time |
-  | `alpha_host_scalar` | **no entry** | No document states an alpha other than 1 for a bench run |
+  | `workspace` | `workspace`, **no `workspace_bytes`** | The option table. The FP emulation guide's bench commands give 32 GiB, above the runtime's cap: no small size to time is documented |
+  | `alpha_host_scalar` | **no entry** | The general-batched guide gives 1.5 as an example. The product timing recipe specifies no non-unit host alpha across types (an integer scalar would turn 1.5 into 1), so that choice remains with the owner |
 
-  The command keeps its own alpha 1 and beta 0: the bench reads an option stated again with its
-  later value, and `{condition}` comes last. A plan made from the default alone is still
-  `diagnostic`: it names the three kinds of condition without a documented value (a host alpha,
-  the paddings, the workspace size), and an override of `conditions` states them. Which values
-  to time there is the owner's decision.
+  The command keeps its own alpha 1 and beta 0: the bench gives a scalar option stated again
+  its later value, `{condition}` comes last, and a condition may restate an option of its own
+  there. A plan made from the default alone is still `diagnostic`: it names the conditions
+  without a value to time (a host alpha, the paddings, the workspace size, a bias that follows
+  A or B), and an override of `conditions` states them. Which values to time there is the
+  owner's decision.
 - **Not captured.** Run order (both sides back to back on one device, alternating which runs
   first) and unpinned clocks are how [history §3.3][h-3.3] ran, but no setting holds them: the plan cannot
   observe them.

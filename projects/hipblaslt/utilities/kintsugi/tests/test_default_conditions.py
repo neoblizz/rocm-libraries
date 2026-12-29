@@ -88,12 +88,15 @@ def _planned(tmp_path, monkeypatch, libraries=None, **call):
 
 
 def _arguments(document, layout="NN"):
-    """``{condition: the words its cases add to the base command}`` of one library."""
-    return {
-        entry["condition"]: entry["options"].partition(" --print_kernel_info ")[2]
-        for entry in document["steps"]["timing"]
-        if entry.get("condition") and entry["layout"] == layout
-    }
+    """``{condition: the words its cases add to the base command}`` of one library, the same
+    on each side."""
+    found = {side: {} for side in methodology.SIDES}
+    for entry in document["steps"]["timing"]:
+        if entry.get("condition") and entry["layout"] == layout:
+            words = entry["options"].partition(" --print_kernel_info ")[2]
+            assert found[entry["side"]].setdefault(entry["condition"], words) == words
+    assert found["zero-shot"] == found["baseline"]
+    return found["zero-shot"]
 
 
 def _rows_of(document, layout):
@@ -108,7 +111,8 @@ def test_the_default_states_every_condition_a_document_gives_arguments_for():
     stated = DEFAULT["conditions"]
     known = {found.setting or found.name: found for found in conditions.conditions()}
     assert set(stated) <= set(known)
-    # A host alpha other than 1 has no documented value; mode 2 of the alpha vector is never
+    # No document gives a host alpha other than 1 as a value to time (the general-batched
+    # guide shows 1.5 as an example of the option); mode 2 of the alpha vector is never
     # requested by the host, so no library is planned under it.
     assert set(known) - set(stated) == {"alpha_host_scalar", "alpha_vector_mode_2"}
     # A value the methodology must choose is a parameter, and the default chooses none.
@@ -163,6 +167,13 @@ def test_every_literal_of_the_default_conditions_is_in_a_document():
     assert "./hipblaslt-bench --batch_mode 1" in batched
     probset = DOCUMENTS["clients/scripts/performance/problems/matmul_probset2_bench.yaml"]
     assert "scaleA: 2" in probset and "scaleB: 2" in probset
+    # the guides also show options with example values, which are no values to time: the
+    # default takes none of them
+    assert '"``--alpha 1.5``"' in batched and '"``--beta 0.5``"' in batched
+    emulation = _source("docs/how-to/fp-emulation.rst")
+    cap = 128 << 20  # the runtime's cap for a split reduction (models.MAX_GSU_WORKSPACE)
+    stated = {int(size) for size in re.findall(r"--workspace (\d+)", emulation)}
+    assert stated and min(stated) > cap  # no example of a small workspace
     # the client documentation and the bench's README list the scale options with a value
     for name in ("clients/bench/README.md", "docs/conceptual/hipblaslt-clients.rst"):
         for option in ("scaleA", "scaleB"):
@@ -196,8 +207,8 @@ def test_a_plan_from_the_default_alone_times_the_documented_conditions(tmp_path,
         "beta": "--beta 1 --c_equal_d",
         "c_differs_from_d": "--beta 1",
         "c_equals_d": "--c_equal_d",
-        "bias_f32_r": "--bias_vector --bias_type f32_r --bias_source d",
-        "bias_f16_r": "--bias_vector --bias_type f16_r --bias_source d",
+        "bias_f32_r": "--bias_vector --bias_type f32_r",
+        "bias_f16_r": "--bias_vector --bias_type f16_r",
         "activation_gelu": "--activation_type gelu",
         "activation_relu": "--activation_type relu",
         "activation_silu": "--activation_type swish",
@@ -411,3 +422,359 @@ def test_an_override_of_a_condition_is_checked_like_the_default(tmp_path, monkey
                 "kintsugi_evaluation_plan", {"job_id": job["job_id"], "methodology_overrides": call}
             )
         assert not (out / "evaluation/plan.json").exists()
+
+
+# --- what a plan must not accept: the experiment the client would run is another -------------
+
+
+def _refused(tmp_path, monkeypatch, call, words):
+    from kintsugi.mcp.tools import InvalidArguments
+
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
+    _challenge(server, job)
+    with pytest.raises(InvalidArguments, match=words):
+        server.handlers.call(
+            "kintsugi_evaluation_plan", {"job_id": job["job_id"], "methodology_overrides": call}
+        )
+    assert not (out / "evaluation/plan.json").exists()
+
+
+@pytest.mark.parametrize(
+    "more, words",
+    [
+        ("--iters 1", "condition beta: --iters carries iterations of the timing command"),
+        ("-i 1", "condition beta: -i carries iterations of the timing command"),
+        ("--initialization zero", "--initialization carries initialization of the timing"),
+        ("--transA T", "--transA carries trans_a of the timing command"),
+        ("--batch_count 2", "--batch_count carries batch of the timing command"),
+        ("--flush", "--flush carries icache_flush of the timing command"),
+    ],
+)
+def test_a_condition_cannot_restate_the_case_or_a_setting(tmp_path, monkeypatch, more, words):
+    call = {"conditions": {"beta": {"arguments": f"--beta 1 --c_equal_d {more}"}}}
+    _refused(tmp_path, monkeypatch, call, words)
+
+
+CHANGED = [
+    # an option of the bench that is no option of a condition
+    (
+        {"conditions": {"beta": {"arguments": "--beta 1 --c_equal_d --algo_method all"}}},
+        "beta",
+        "--algo_method is not an option of a run-time condition",
+    ),
+    # a word the client reads no option in, with or without a help capture
+    (
+        {"conditions": {"c_equals_d": {"arguments": "--c_equal_d 0"}}},
+        "c_equals_d",
+        "0 is not an option of the client",
+    ),
+    (
+        {"conditions": {"c_equals_d": {"arguments": "--c_equal_d --unexpected"}}},
+        "c_equals_d",
+        "--unexpected is not an option of the client",
+    ),
+    # a value that is no number, of a part that does not count or beside the condition
+    (
+        {"conditions": {"beta": {"arguments": "--beta 1 --betai bad --c_equal_d"}}},
+        "beta",
+        "--betai bad is not a value of the option",
+    ),
+    (
+        {
+            "conditions": {
+                "activation": {"arguments": "--activation_type {activation} --activation_arg1 bad"}
+            }
+        },
+        "activation_gelu",
+        "--activation_arg1 bad is not a value of the option",
+    ),
+    # a bias stride the client refuses
+    (
+        {
+            "conditions": {
+                "bias": {"arguments": "--bias_vector --bias_type {bias_type} --bias_stride 999999"}
+            }
+        },
+        "bias_f32_r",
+        "--bias_stride 999999 is above M",
+    ),
+    # an imaginary part, which the client drops for a real problem
+    (
+        {"conditions": {"alpha_host_scalar": {"arguments": "--alpha 1 --alphai 2"}}},
+        "alpha_host_scalar",
+        "--alphai 2: the client drops the imaginary part for a real problem",
+    ),
+    (
+        {"conditions": {"beta": {"arguments": "--beta 0 --betai 2 --c_equal_d"}}},
+        "beta",
+        "--betai 2: the client drops the imaginary part for a real problem",
+    ),
+    # a finite value the client's scalar type cannot hold: named, and the plan is written
+    (
+        {"conditions": {"alpha_host_scalar": {"arguments": "--alpha 1e40"}}},
+        "alpha_host_scalar",
+        "1e+40 is not finite in the client's float32 scalar",
+    ),
+    (
+        {"conditions": {"beta": {"arguments": "--beta 1e60 --c_equal_d"}}},
+        "beta",
+        "1e+60 is not finite in the client's float32 scalar",
+    ),
+    # a number the client reads another value of
+    (
+        {"conditions": {"alpha_host_scalar": {"arguments": "--alpha 1_000"}}},
+        "alpha_host_scalar",
+        "--alpha 1_000 is not a value of the option",
+    ),
+    # a value the client's single-precision scalar turns into the base request
+    (
+        {"conditions": {"alpha_host_scalar": {"arguments": "--alpha 1.00000001"}}},
+        "alpha_host_scalar",
+        "alpha is 1.0: it must be not 1",
+    ),
+    (
+        {"conditions": {"beta": {"arguments": "--beta 1e-60 --c_equal_d"}}},
+        "beta",
+        "beta is 0.0: it must be nonzero",
+    ),
+    # the condition stated twice, or the command restating it after the arguments
+    (
+        {"steps": {"timing": {"command": TIMING + " {condition}"}}},
+        "beta",
+        "the timing command holds {condition} 2 times: once places it",
+    ),
+    (
+        {"steps": {"timing": {"command": TIMING.replace(" --beta 0", "") + " --beta 0"}}},
+        "beta",
+        "--beta is stated again after the condition's arguments: the client reads the later",
+    ),
+]
+
+
+@pytest.mark.parametrize("call, name, words", CHANGED)
+def test_a_command_the_client_would_read_otherwise_is_named(
+    tmp_path, monkeypatch, call, name, words
+):
+    overrides = {**STATED, **call}
+    if "conditions" in call:
+        overrides["conditions"] = {**STATED["conditions"], **call["conditions"]}
+    _, _, _, plan, document = _planned(tmp_path, monkeypatch, methodology_overrides=overrides)
+    assert plan["label"] == "diagnostic"
+    assert any(
+        reason.startswith(f"methodology: {name}: ") and words in reason
+        for reason in plan["diagnostic_reasons"]
+    ), plan["diagnostic_reasons"]
+    assert _rows_of(document, "NN")[name]["cases"] == 0
+    assert not [e for e in document["steps"]["timing"] if e.get("condition") == name]
+
+
+def test_an_exponent_and_a_sign_are_numbers_to_the_plan_too(tmp_path, monkeypatch):
+    call = {**STATED["conditions"], "beta": {"arguments": "--beta -1E+2 --c_equal_d"}}
+    _, _, _, plan, document = _planned(
+        tmp_path, monkeypatch, methodology_overrides={"conditions": call}
+    )
+    assert plan["label"] == "promotion"
+    beta = next(e for e in document["steps"]["timing"] if e.get("condition") == "beta")
+    assert beta["request"] == {"beta": -100.0, "c_equals_d": True}
+
+
+def test_both_sides_of_a_case_must_state_one_request(tmp_path, monkeypatch):
+    call = {
+        "settings": {"library_dirs": {"value": {"zero-shot": "1", "baseline": "0"}}},
+        "conditions": {
+            **STATED["conditions"],
+            "beta": {"arguments": "--beta {library_dir} --c_equal_d"},
+        },
+    }
+    _, _, _, plan, document = _planned(tmp_path, monkeypatch, methodology_overrides=call)
+    assert plan["label"] == "diagnostic"
+    assert plan["diagnostic_reasons"] == [
+        "methodology: beta: baseline side: beta is 0.0: it must be nonzero",
+        "methodology: beta: the two sides state different requests (beta)",
+        f"methodology: beta: {APART} (1 and 0)",
+    ]
+    assert _rows_of(document, "NN")["beta"]["cases"] == 0
+
+
+APART = "the two sides differ in more than the library they load"
+SIDE_DIRS = {"library_dirs": {"value": {"zero-shot": "1", "baseline": "0"}}}
+
+
+def test_the_sides_of_a_case_run_one_command_but_for_the_library(tmp_path, monkeypatch):
+    # a value the dispatch does not read differs between the sides: no request field shows it
+    arguments = "--activation_type {activation} --activation_arg1 {library_dir}"
+    call = {
+        "settings": SIDE_DIRS,
+        "conditions": {**STATED["conditions"], "activation": {"arguments": arguments}},
+    }
+    _, _, _, plan, document = _planned(tmp_path / "value", monkeypatch, methodology_overrides=call)
+    names = ("activation_gelu", "activation_relu", "activation_silu", "activation_clamp")
+    assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == [
+        f"methodology: {name}: {APART} (1 and 0)" for name in names
+    ]
+    assert not {name for name in _arguments(document) if name.startswith("activation")}
+    # an option of the timing command differs: every case of the plan, its base cases too
+    command = TIMING.replace(" {condition}", " --device {library_dir} {condition}")
+    call = {**STATED, "settings": SIDE_DIRS, "steps": {"timing": {"command": command}}}
+    _, _, _, plan, document = _planned(tmp_path / "device", monkeypatch, methodology_overrides=call)
+    assert plan["label"] == "diagnostic"
+    assert plan["diagnostic_reasons"][: len(fakes.LAYOUTS)] == [
+        f"base cases: {LABEL} {layout}: {APART} (1 and 0)" for layout in fakes.LAYOUTS
+    ]
+    assert not [e for e in document["steps"]["timing"] if e.get("condition")]
+    # a variable of the environment other than the library's differs: another selector
+    command = TIMING.replace("-u TENSILE_PREDICTION_LIB", "TENSILE_PREDICTION_LIB={library_dir}")
+    assert command != TIMING
+    call = {**STATED, "settings": SIDE_DIRS, "steps": {"timing": {"command": command}}}
+    _, _, _, plan, document = _planned(
+        tmp_path / "selector", monkeypatch, methodology_overrides=call
+    )
+    selector = "(TENSILE_PREDICTION_LIB=1 and TENSILE_PREDICTION_LIB=0)"
+    assert plan["label"] == "diagnostic"
+    assert plan["diagnostic_reasons"][: len(fakes.LAYOUTS)] == [
+        f"base cases: {LABEL} {layout}: {APART} {selector}" for layout in fakes.LAYOUTS
+    ]
+    assert not [e for e in document["steps"]["timing"] if e.get("condition")]
+    one = evaluation._one_experiment
+
+    def bench(*environments):
+        commands = (f"env {words} ./hipblaslt-bench -m 1" for words in environments)
+        return dict(zip(methodology.SIDES, commands))
+
+    path = methodology.RUNNERS["hipblaslt-bench"].library
+    assert one(bench(f"{path}=a", f"{path}=b")) is None  # the variable that names the library
+    assert one(bench("L=a", "L=b")) == f"{APART} (L=a and L=b)"
+    assert one(bench(f"L=a {path}=a", f"L=b {path}=b")) == f"{APART} (L=a and L=b)"
+    sides = dict(zip(methodology.SIDES, ("mybench --lib a -m 1", "mybench --lib b -m 1")))
+    assert one(sides) is None  # another runner binds it in one word
+    sides = dict(zip(methodology.SIDES, ("mybench --lib a --dev a", "mybench --lib b --dev b")))
+    assert one(sides) == f"{APART} (a and b)"
+    sides = dict(zip(methodology.SIDES, ("mybench --lib a", "mybench --lib b --fast")))
+    assert one(sides) == "the two sides' commands differ in more than the library they load"
+
+
+def test_the_earlier_spelling_of_the_batch_count_is_read(tmp_path, monkeypatch):
+    readme = DOCUMENTS["clients/bench/README.md"]
+    if readme is None:
+        pytest.skip("the bench sources are not checked out")
+    assert "\n--batch " not in readme  # the help lists the option it is rewritten to
+    command = TIMING.replace("--batch_count {batch}", "--batch {batch}")
+    call = {**STATED, "steps": {"timing": {"command": command}}}
+    _, _, _, plan, document = _planned(
+        tmp_path, monkeypatch, methodology_overrides=call, bench_help=readme
+    )
+    assert plan["label"] == "promotion" and plan["flags_validated"] is True
+    timing = document["steps"]["timing"]
+    assert all(" --batch " in entry["options"] for entry in timing)
+    strided = next(e for e in timing if e.get("condition") == "padded_batch_strides")
+    assert evaluation._case_fields(strided)[2]["batch"] > 1
+    assert fakes.rewrites(CLIENT, "--batch", "--batch_count")
+
+
+def test_a_condition_the_command_cancels_in_part_is_named(tmp_path, monkeypatch):
+    rich = dict(fakes.HEADER, UseScaleAB="Vector", UseScaleCD=True)
+    call = {**STATED, "steps": {"timing": {"command": TIMING + " --scaleA 0 --scaleD 0"}}}
+    _, _, _, plan, document = _planned(
+        tmp_path,
+        monkeypatch,
+        libraries={(LABEL, "TN"): {"header": rich}},
+        methodology_overrides=call,
+    )
+    words = "is stated again after the condition's arguments: the client reads the later value"
+    assert plan["diagnostic_reasons"] == [
+        f"methodology: scale_ab_vector: --scaleA {words}",
+        "methodology: scale_ab_vector: scale_a is none: it must be vector",
+        f"methodology: scale_cd: --scaleD {words}",
+        "methodology: scale_cd: scale_d is none: it must be scalar",
+    ]
+    assert "scale_cd" not in _arguments(document, "TN")
+
+
+@pytest.mark.parametrize("source", "AB")
+def test_a_bias_that_follows_a_or_b_is_named_not_planned(tmp_path, monkeypatch, source):
+    header = dict(fakes.HEADER, Gradient=True, Activation=False, BiasSrc=source)
+    libraries = {(LABEL, "NT"): {"header": header}}
+    lower = source.lower()
+    # the default states the documented bias, which follows D
+    _, _, _, plan, document = _planned(
+        tmp_path / "default", monkeypatch, libraries=libraries, methodology_overrides=STATED
+    )
+    refused = (
+        f"the library refuses the request: BiasSrcWhiteList refuses bias source d: the header "
+        f"has {lower}"
+    )
+    assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == [
+        f"methodology: bias_f32_r: bias_source is d: it must be {lower}",
+        f"methodology: bias_f32_r: {refused}",
+        f"methodology: bias_f16_r: bias_source is d: it must be {lower}",
+        f"methodology: bias_f16_r: {refused}",
+    ]
+    assert not {name for name in _arguments(document, "NT") if name.startswith("bias")}
+    assert "bias_f32_r" in _arguments(document, "NN")  # the libraries whose bias follows D
+    # an override that names the source is not a plan either: the client would refuse it
+    bias = {"arguments": "--bias_vector --bias_type {bias_type} --bias_source {bias_source}"}
+    call = {"conditions": {**STATED["conditions"], "bias": bias}}
+    _, _, _, plan, _ = _planned(
+        tmp_path / "stated", monkeypatch, libraries=libraries, methodology_overrides=call
+    )
+    assert plan["label"] == "diagnostic"
+    assert (
+        all(
+            f"a bias from source {lower} needs the client's gradient mode and a bias stride"
+            in reason
+            for reason in plan["diagnostic_reasons"]
+        )
+        and len(plan["diagnostic_reasons"]) == 2
+    )
+
+
+def test_condition_sizes_is_a_maximum(tmp_path, monkeypatch):
+    call = {**STATED, "settings": {"condition_sizes": {"value": 999}}}
+    _, _, _, plan, document = _planned(tmp_path, monkeypatch, methodology_overrides=call)
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    fresh = [
+        evaluation._case_fields(entry)[2]
+        for entry in document["steps"]["timing"]
+        if entry["sample"] == "fresh" and entry["layout"] == "NN" and entry["side"] == "zero-shot"
+    ]
+    batched = [size for size in fresh if size["batch"] > 1]
+    rows = _rows_of(document, "NN")
+    # every fresh size that fits, and no more: fewer for a condition on a batch
+    assert rows["beta"]["cases"] == len(fresh) < 999
+    assert rows["padded_batch_strides"]["cases"] == len(batched)
+    assert 0 < len(batched) < len(fresh)
+    assert "at most" in DEFAULT["settings"]["condition_sizes"]["note"]
+
+
+def test_the_capture_holds_the_flags_of_the_cases_a_plan_renders(tmp_path, monkeypatch):
+    from kintsugi.mcp.tools import InvalidArguments
+
+    readme = DOCUMENTS["clients/bench/README.md"]
+    if readme is None:
+        pytest.skip("the bench sources are not checked out")
+    capture = "".join(line for line in readme.splitlines(True) if "--workspace" not in line)
+    assert capture != readme
+    # no fixture library splits a kernel: no case states a workspace
+    _, _, _, plan, _ = _planned(
+        tmp_path / "unused", monkeypatch, methodology_overrides=STATED, bench_help=capture
+    )
+    assert plan["label"] == "promotion" and plan["flags_validated"] is True
+    split = {(LABEL, "NT"): {"solutions": [{"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4}, {}]}}
+    call = {**STATED["conditions"], "workspace": {"parameters": {"workspace_bytes": 1 << 20}}}
+    with pytest.raises(InvalidArguments, match="flags absent .*--workspace"):
+        _planned(
+            tmp_path / "split",
+            monkeypatch,
+            libraries=split,
+            methodology_overrides={"conditions": call},
+            bench_help=capture,
+        )
+    _, _, _, plan, document = _planned(
+        tmp_path / "listed",
+        monkeypatch,
+        libraries=split,
+        methodology_overrides={"conditions": call},
+        bench_help=readme,
+    )
+    assert plan["label"] == "promotion" and plan["flags_validated"] is True
+    assert _arguments(document, "NT")["workspace"] == "--workspace 1048576"

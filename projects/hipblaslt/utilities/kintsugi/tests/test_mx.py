@@ -733,21 +733,16 @@ def test_a_stage_that_was_skipped_is_never_a_pass(monkeypatch):
     assert found["status"] == "error" and "skipped" in found["reason"]
 
 
-def unreadable(record, wanted):
-    """How many held-out sizes of a library have a leading free size below the narrowest read
-    of its operand: one element, in whole bytes (``Synthesis.narrow_reads``). TensileLite
-    refuses a narrower read, so no kernel admits such a size."""
+def narrowest_reads(wanted):
+    """The narrowest global read of each operand of a case whose leading size is free: one
+    element, in whole bytes (``Synthesis.narrow_reads``). TensileLite refuses a narrower one."""
     from kintsugi.advisor import models
     from kintsugi.advisor.zeroshot import synth
 
     search = object.__new__(synth.Synthesis)
     search.types = models.Types.of(coverage.fields(wanted.label))
-    read_a, read_b = search.narrow_reads(1).values()
-    lead_a, lead_b = wanted.layout[0] == "N", wanted.layout[1] == "T"
-    return sum(
-        (lead_a and m < read_a) or (lead_b and n < read_b)
-        for m, n, _k, _batch in record["sizes"]["splits"]["heldout"]
-    )
+    leading = (wanted.layout[0] == "N", wanted.layout[1] == "T")
+    return {name: w for (name, w), lead in zip(search.narrow_reads(1).items(), leading) if lead}
 
 
 @needs_generator
@@ -756,9 +751,10 @@ def unreadable(record, wanted):
 def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, tmp_path):
     """The whole catalog, not a sample: every label in table order; every case the API accepts
     ends in a verdict that names its stage and evidence; every kernel that assembled went
-    through TensileLite's loader and the artifact gate. The synthesis path then builds a
-    library of every kernel form (pinned parameters and scale layout) of the served cases,
-    and of the gap cases the scorer ranks and the loader takes, each in a process of its own.
+    through TensileLite's loader and the artifact gate. The synthesis path is then asked for
+    a library of every kernel form (pinned parameters and scale layout) of the served cases,
+    and, from an unscored plan, of the gap cases whose kernel the scorer answers for and the
+    loader takes: each in a process of its own.
     """
     from kintsugi.advisor.zeroshot import synth
 
@@ -793,14 +789,22 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
             assert stage["loader"]["status"] in ("pass", "fail"), row["case"]
             assert stage["publication"]["status"] == "pass", (row["case"], stage["publication"])
             assert stage["launch"]["status"] == "not_run" and stage["launch"]["request"]
-            # Ranked as the scoring stage means it: a latency of an instruction Origami knows.
+            # The scorer answered and the loader took the kernel: synthesis is asked for it.
+            # A latency of an instruction Origami does not know is no rank (the scoring stage
+            # says so itself); such a form is kept apart from the ranked one.
             probe = stage["scoring"].get("probe") or {}
-            ranked = probe.get("status") == "ok" and probe.get("mi_known")
-            if ranked and stage["loader"]["status"] == "pass":
-                unscored.setdefault(form, mx.parse_id(row["case"]))
-    jobs = [(wanted, mx.plan(arch, wanted)) for wanted in served.values()]
-    jobs += [(wanted, mx.plan(arch, wanted, scored=False)) for wanted in unscored.values()]
-    assert all(plan for _, plan in jobs)
+            ranked = bool(probe.get("mi_known"))
+            if probe.get("status") == "ok" and not ranked:
+                assert stage["scoring"]["status"] == "blocked", row["case"]
+                assert "cannot score the kernel" in stage["scoring"]["reason"], row["case"]
+            if probe.get("status") == "ok" and stage["loader"]["status"] == "pass":
+                unscored.setdefault((form, ranked), mx.parse_id(row["case"]))
+    jobs = [(wanted, mx.plan(arch, wanted), True) for wanted in served.values()]
+    jobs += [
+        (wanted, mx.plan(arch, wanted, scored=False), ranked)
+        for (_, ranked), wanted in unscored.items()
+    ]
+    assert all(plan for _, plan, _ in jobs)
     # One reduced synthesis takes minutes: they run side by side, as the matrix probes do.
     workers = int(os.environ.get(mx.WORKERS_ENV) or (os.cpu_count() or 2) // 3) or 1
     directories = []
@@ -809,7 +813,7 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         mp_context=multiprocessing.get_context("spawn"),
     ) as pool:
         pending = []
-        for index, (wanted, plan) in enumerate(jobs):
+        for index, (wanted, plan, _) in enumerate(jobs):
             directories.append(tmp_path / f"{index}-{mx.tag(wanted.layout, mx.case_id(wanted))}")
             directories[-1].mkdir()
             pending.append(
@@ -826,8 +830,17 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
                 )
             )
         records = [job.result() for job in pending]
-    for (wanted, plan), directory, record in zip(jobs, directories, records):
+    holes = {}
+    for (wanted, plan, ranked), directory, record in zip(jobs, directories, records):
         name = plan["case"]
+        if not ranked:
+            # Origami knows no such instruction: synthesis says so, and builds no library on
+            # a placeholder latency.
+            seeding = record["seeding"]
+            assert seeding["mode"] == "mac", (name, seeding)
+            assert any("has no such instruction" in why for why in seeding["refused"]), seeding
+            assert record["outcome"] == "failed" and not record.get("logic_file"), name
+            continue
         assert record["outcome"] == "accepted", (name, record.get("reason") or record["validation"])
         assert record["build_check"]["status"] == "accepted", name
         assert record["mx"]["case"] == name
@@ -836,17 +849,20 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         for split, sizes in record["sizes"]["splits"].items():
             on_lattice = all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps))
             assert on_lattice, (name, split)
-        # Held-out admission: a size no kernel of the library admits is beyond a 32-bit limit
-        # of every kernel TensileLite derived, or shorter than the narrowest read of an operand.
-        # A library that lost its narrow-read kernels leaves every small M or N uncovered.
-        uncovered = record["certificate"]["uncovered"]
-        beyond = sum(uncovered["heldout_beyond_limits"].values())
-        examples = record["rounds"][-1]["heldout_uncovered_examples"]
-        assert uncovered["heldout"] - beyond <= unreadable(record, wanted), (
-            name,
-            uncovered,
-            examples,
-        )
+        # Held-out admission: every size the frontier leaves uncovered is one no kernel of
+        # the search can serve. Each is beyond a limit of every kernel, or has a leading free
+        # size below the narrowest read among them, which then is the narrowest there is: a
+        # search that lost its narrow-read kernels fails here.
+        uncovered, last = record["certificate"]["uncovered"], record["rounds"][-1]
+        stopped = uncovered["heldout_unreachable"]
+        explained = sum(stopped[kind] for kind in ("offsets", "launch", "reads"))
+        narrow = not stopped["reads"] or stopped["narrowest_reads"] == narrowest_reads(wanted)
+        if uncovered["heldout"] != explained or not narrow:
+            holes[name] = (uncovered["heldout"], stopped, last["heldout_uncovered_examples"])
+        # The library itself: its kernels serve every held-out size the frontier serves, and
+        # the loader took each of them.
+        assert last["heldout_unserved_by_set"] == 0, name
+        assert "withdrawn_by_loader" not in record, name
         logic = record["logic_file"]
         assert mx.artifact_problem(arch, wanted, logic, directory.resolve()) is None
         if mx.plain(wanted):
@@ -859,6 +875,7 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         other = wanted._replace(scale_a=PACKED, scale_b=PACKED)
         if other != wanted and wanted.scale_b:
             assert mx.artifact_problem(arch, other, logic, directory.resolve())
+    assert not holes, holes  # every library, so that one run names each that fails
 
 
 # --- narrow reads and the sizes no kernel reaches ---------------------------------------------
@@ -873,6 +890,7 @@ def bare(types, layout="NN", pins=None, instruction=(16, 16, 128, 1)):
     search.types = models.Types(*types, "S", "S")
     search.logic_type = {"TransposeA": layout[0] == "T", "TransposeB": layout[1] == "T"}
     search.mode, search.instruction, search.pins = "mi", list(instruction), dict(pins or {})
+    search.launch = {"uniform_summation_order": True}
     return search
 
 
@@ -963,9 +981,9 @@ def test_the_buffer_offset_limit_is_the_predicate_of_the_runtime_model():
     assert models.offset_limit(dict(kernel, BufferLoad=False), loads, nn, types) is None
 
 
-def test_sizes_beyond_a_limit_of_every_kernel_are_counted_apart(monkeypatch):
-    """A size is beyond the limits only if every kernel derived is: one kernel that could
-    address and launch it makes it a size the library should have covered."""
+def test_uncovered_sizes_no_derived_kernel_can_serve_are_counted_by_what_stops_them(monkeypatch):
+    """A size is unreachable only if every kernel derived is stopped at it: one kernel that
+    could address, launch and read it makes it a size the library should have covered."""
     from kintsugi.advisor.zeroshot import launch
 
     kernel = {"BufferLoad": True, "BufferStore": True, "MacroTile0": 32, "MacroTile1": 32}
@@ -973,24 +991,44 @@ def test_sizes_beyond_a_limit_of_every_kernel_are_counted_apart(monkeypatch):
     kernel.update(WorkGroup=[16, 16, 1], NumThreads=256)
     shallow = dict(kernel, DepthU=32)
     persistent = dict(kernel, persistent=True)
+    narrow = dict(kernel, GlobalReadVectorWidthA=2)
     monkeypatch.setattr(launch, "carries", lambda solution: not solution.get("persistent"))
     loads = {"m": 92242306, "n": 5, "k": 64, "batch": 1}
     batches = {"m": 1, "n": 1, "k": 4, "batch": 540640487}  # 256 threads per batch
-    hole = {"m": 2, "n": 60, "k": 48, "batch": 11}  # below the read width: no limit
+    short = {"m": 6, "n": 60, "k": 48, "batch": 11}  # M below a read of 16 elements
     search = bare(("F8", "F8"))
     search._stored = lambda certificate: certificate
 
-    def count(kernels, shapes=(loads, batches, hole)):
+    def count(kernels, shapes=(loads, batches, short)):
         search.kernels = kernels
-        return search.beyond_limits(list(shapes))
+        found = search.unreachable(list(shapes))
+        return [found[kind] for kind in ("offsets", "launch", "reads")], found["narrowest_reads"]
 
-    assert count([kernel, dict(kernel)]) == {"offsets": 1, "launch": 1}
-    assert count([kernel, shallow]) == {"offsets": 0, "launch": 1}  # 92242306 * 32 fits
-    assert count([kernel, persistent]) == {"offsets": 1, "launch": 0}
+    a, b = "GlobalReadVectorWidthA", "GlobalReadVectorWidthB"
+    assert count([kernel, dict(kernel)]) == ([1, 1, 1], {a: 16})
+    assert count([kernel, shallow]) == ([0, 1, 1], {a: 16})  # 92242306 * 32 fits
+    # A persistent kernel has no launch limit; M = 1 of that size is below every read.
+    assert count([kernel, persistent]) == ([1, 0, 2], {a: 16})
+    # A read of two elements takes M = 6, and no narrower one was derived for M = 1.
+    assert count([kernel, narrow]) == ([1, 1, 0], {a: 2})
+    assert count([kernel, narrow], [dict(short, m=1)]) == ([0, 0, 1], {a: 2})
+    # B's leading size is free only when B is transposed; then N counts too.
+    search.logic_type = {"TransposeA": True, "TransposeB": True}
+    assert count([kernel], [short, dict(short, n=4)]) == ([0, 0, 1], {b: 16})
+    search.logic_type = {"TransposeA": True, "TransposeB": False}
+    assert count([kernel], [short]) == ([0, 0, 0], {})
     # Beyond the offsets of one kernel and the launch grid of the other: no kernel reaches it.
+    search.logic_type = {"TransposeA": False, "TransposeB": False}
     far = dict(batches, m=92242306, n=5, k=64, batch=1 << 24)
-    assert count([dict(kernel, BufferLoad=False), persistent], [far]) == {"offsets": 0, "launch": 1}
-    assert count([], [loads]) == count([kernel], []) == {"offsets": 0, "launch": 0}
+    assert count([dict(kernel, BufferLoad=False), persistent], [far])[0] == [0, 1, 0]
+    assert count([], [loads]) == count([kernel], []) == ([0, 0, 0], {})
+    # Without the summation order the host refuses the launch of a linear grid only.
+    search.launch = {"uniform_summation_order": False}
+    assert count([kernel], [batches])[0] == [0, 0, 1]
+    linear = dict(kernel, InternalSupportParams={"KernArgsVersion": 3})
+    assert count([linear], [batches])[0] == [0, 1, 0]
+    assert not launch.stops(dict(linear, persistent=True), batches, True)
+    assert not launch.stops(linear, short, True)
 
 
 def test_a_narrow_read_limit_is_a_whole_number_of_elements():

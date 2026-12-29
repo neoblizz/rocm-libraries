@@ -48,6 +48,7 @@ def _source(path):
 
 
 CLIENT = _source("clients/bench/src/client.cpp")
+HOST = _source("library/src/amd_detail/rocblaslt/src/tensile_host.cpp")
 README = _source("clients/bench/README.md")
 TYPE_STRINGS = _source("library/src/amd_detail/include/hipblaslt_type_strings.hpp")
 INITIALIZATIONS = _source("clients/common/include/hipblaslt_datatype2string.hpp")
@@ -185,7 +186,7 @@ def test_the_default_is_complete_and_says_where_every_entry_comes_from():
     stated = document["conditions"]
     assert all(len(entry["source"]) > 40 for entry in {**steps, **settings, **stated}.values())
     identity = methodology.default_identity()
-    assert identity["version"] == 2 and identity["sha256"] == methodology.canonical(document)
+    assert identity["version"] == 3 and identity["sha256"] == methodology.canonical(document)
 
 
 def test_the_default_is_one_copy_without_an_architecture_or_a_dataset():
@@ -269,8 +270,18 @@ def test_what_kintsugi_knows_of_the_bench_is_what_its_sources_say():
     for kind, table in names.items():
         assert all(name in bench.types[kind][char] for char, name in table.items())
     assert all(char in TYPE_BYTES for table in bench.types.values() for char in table)
-    if CLIENT is None or TYPE_STRINGS is None or INITIALIZATIONS is None:
+    if CLIENT is None or TYPE_STRINGS is None or INITIALIZATIONS is None or HOST is None:
         pytest.skip("the bench sources are not checked out")
+
+    def bound(host):  # the library reads the variable and loads from the directory it names
+        return re.search(
+            r"const char\* (\w+) = \w*getenv\w*\(\"%s\", \w+\); if\(\1\) \{ "
+            r"(?:if\([^{}]*\) \{[^{}]*\} )?path = \1; \}" % bench.library,
+            " ".join(host.split()),
+        )
+
+    assert bound(HOST) and not bound(HOST.replace("path = env;", ""))
+    assert not bound(HOST.replace("rocblaslt_secure_getenv_impl(", "strchr("))  # no lookup
     options, _ = _options(CLIENT)
     long = {f"-{letter}": name for name, letter in re.findall(r'\("(\w+),(\w)"', CLIENT)}
     for option, placeholder in bench.options.items():
@@ -278,6 +289,12 @@ def test_what_kintsugi_knows_of_the_bench_is_what_its_sources_say():
         assert options[name] is True, option  # it takes a value
         assert bench.options[f"--{name}"] == placeholder  # an alias carries the same thing
     assert all(options[flag[2:]] is False for flag in bench.switches)
+    for earlier, option in bench.legacy.items():  # the bench rewrites it before it parses
+        assert fakes.rewrites(CLIENT, earlier, option)
+        # the pin fails for a client that compares but no longer assigns, or parses first
+        assert not fakes.rewrites(CLIENT.replace("argv[i] = b_c;", ""), earlier, option)
+        assert not fakes.rewrites(CLIENT.replace("    fix_batch(argc, argv);", ""), earlier, option)
+        assert option in bench.options and earlier[2:] not in options
     for name in ("iters", "cold_iters", "rotating"):  # signed 32-bit counts
         assert re.search(rf'\("{name}(,\w)?",\s*value<int32_t>', CLIENT), name
     assert all(high == 2**31 - 1 for _, high in bench.limits.values())
@@ -677,6 +694,22 @@ def test_the_capture_decides_the_options_a_command_may_emit():
     methodology.check(added["document"])  # nothing to check it against
     with pytest.raises(methodology.EvaluationError, match="flags absent .*'--unexpected'"):
         methodology.check(added["document"], BENCH_HELP)
+    # The earlier spelling of the batch count is the option the bench rewrites it to.
+    earlier = methodology.resolve(
+        methodology.select(overrides=_timing("--batch_count {batch}", "--batch {batch}"))
+    )
+    assert methodology.check(earlier["document"], BENCH_HELP)[2] == validated
+    wrong = methodology.resolve(
+        methodology.select(overrides=_timing("--batch_count {batch}", "--batch {m}"))
+    )
+    with pytest.raises(methodology.EvaluationError, match="--batch_count takes {batch}"):
+        methodology.check(wrong["document"])
+    # A negative number is a value, with an exponent in either case and with its sign.
+    for number in ("-1", "-.5", "-1e-3", "-1E+2"):
+        signed = methodology.resolve(
+            methodology.select(overrides=_timing("--alpha 1", f"--alpha {number}"))
+        )
+        assert methodology.check(signed["document"], BENCH_HELP)[2] == validated
     # The capture says which options take a value.
     for patch, words in (
         (_timing("--print_kernel_info", "--print_kernel_info 1"), "takes no value .1."),
@@ -1151,7 +1184,7 @@ def test_a_plan_whose_methodology_record_was_edited_is_never_read(tmp_path, monk
     shipped["settings"]["rotating_buffer"]["value"] = 1024
     monkeypatch.setattr(methodology, "_default_text", lambda: json.dumps(shipped))
     with pytest.raises(
-        evaluation.EvaluationError, match="issued under default methodology version 2"
+        evaluation.EvaluationError, match="issued under default methodology version 3"
     ):
         evaluation.check_plan(out, evaluation._verified(out)[1])
 
