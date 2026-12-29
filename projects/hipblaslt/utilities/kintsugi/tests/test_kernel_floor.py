@@ -681,6 +681,31 @@ def test_narrow_read_seeds_ask_for_the_floors_width():
     assert search.narrow_reads(3) == {a: 3, b: 4}
 
 
+def test_narrow_read_kernels_are_seeded_in_every_launch_form():
+    """M or N of 1 on a launch grid above the host's limit needs a kernel that reads one
+    element and is persistent: each narrow-read kernel is asked for in every Stream-K mode
+    the target takes."""
+    search = _bare()
+    wide = dict(wt0=1, wt1=1, wg0=1, wg1=1, du=128, pgr=2, lds1=0, sk=0, grvw=0)
+    one, two = dict(wide, grvw=1), dict(wide, grvw=2, sk=4)
+    search.kernels = [SimpleNamespace(genome_compact=genome) for genome in (wide, one, two)]
+    search.space = SimpleNamespace(inactive={}, domains={"sk": (0, 3, 4, 5)})
+    assert search.narrow_forms() == [
+        dict(one, sk=3),
+        dict(one, sk=4),
+        dict(one, sk=5),
+        dict(two, sk=0),
+        dict(two, sk=3),
+        dict(two, sk=5),
+    ]
+    # A pinned or untaken mode is not searched, and a vector kernel has no narrow form.
+    search.space = SimpleNamespace(inactive={"sk": "pinned"}, domains={"sk": (3,)})
+    assert search.narrow_forms() == []
+    search.space = None
+    assert search.narrow_forms() == []
+    assert _bare(mode="mac").narrow_forms() == []
+
+
 def test_the_seed_family_reads_the_probe_the_domain_rests_on():
     search = _bare(_floor())
     assert not search.derives_without("BufferLoad") and not search.derives_without("BufferStore")

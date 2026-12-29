@@ -822,6 +822,24 @@ class Synthesis:
             out.append(genome)
         return out
 
+    def narrow_forms(self):
+        """Each narrow-read kernel derived so far, in every Stream-K mode the target takes.
+
+        A narrow read serves a leading free size below the wide read, and a persistent
+        kernel is what the host launches on a grid above its work-item limit: a size that
+        is both needs a kernel that is both. The feature seeds put each mode on a spread of
+        the legal kernels, which may hold no narrow one.
+        """
+        if self.mode != "mi" or self.space is None or "sk" in self.space.inactive:
+            return []
+        narrow = [c.genome_compact for c in self.kernels if c.genome_compact.get("grvw")]
+        return [
+            dict(genome, sk=mode)
+            for genome in narrow
+            for mode in self.space.domains["sk"]
+            if mode != gene_module.stream_k(genome)
+        ]
+
     def dropped_pins(self, genome, state):
         """The pins the derived ``state`` of ``genome`` does not carry. Two are not dropped:
         a pinned read width by a narrow-read genome, which asks for a narrower one, and a
@@ -1686,6 +1704,11 @@ def _synthesize(
         "tried": len(featured),
         "legal": len(synth.kernels) - record["seed_legal"],
     }
+    # A size below the wide read on a launch grid above the host's limit needs a kernel that
+    # is both narrow and persistent.
+    narrow, held = synth.narrow_forms(), len(synth.kernels)
+    synth.add(narrow)
+    record["narrow_seeds"] = {"tried": len(narrow), "legal": len(synth.kernels) - held}
     if not synth.kernels:
         pinned = ", ".join(f"{k}={v}" for k, v in settings.in_process.items())
         record.update(
