@@ -549,8 +549,8 @@ AXES = {
         _fixed(
             "BiasDataTypeList",
             None,
-            "follows UseBias: TensileLite's default list for the types, or the list an "
-            "always-on attachment takes from shipped evidence. A library admits a request "
+            "follows UseBias: TensileLite's default list for the types, or the list a "
+            "required epilogue feature takes from shipped evidence. A library admits a request "
             "with a bias only if its list holds the request's bias types",
             _has("contractions", 'ProblemPredicate("BiasDataTypeWhiteList",'),
             _has("predicates", "if(value[i] == problem.bias().dataType())"),
@@ -1369,8 +1369,8 @@ def header_problem(label, layout, header, attached=None):
     """None if TensileLite reads ``header`` as the problem type of (label, layout), else why.
 
     Every key of the state is compared. The header is the request's own, or the request with
-    the default epilogue where that keeps the equality classes; with validated always-on
-    fields ``attached`` it is the request with exactly those.
+    the default epilogue where that keeps the equality classes; with the validated fields
+    ``attached`` of required epilogue features it is the request with exactly those.
     """
     from . import oracle
 
