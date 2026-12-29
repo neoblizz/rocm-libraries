@@ -824,14 +824,14 @@ def test_a_build_that_began_before_a_merge_made_the_job_writes_nothing_into_it(
 
 
 @pytest.mark.parametrize("what", ["its-shares", "a-share", "an-attempt", "a-file-linked-twice"])
-def test_a_merge_refuses_shares_it_reaches_through_a_link(tmp_path, run, what):
+def test_a_merge_refuses_shares_it_reaches_through_a_link(tmp_path, tmp_path_factory, run, what):
     """The directory of the shares, the directory of one share or the directory of its
-    attempt is a link to where the files really are; or a file of the attempt has a second
-    name elsewhere. Nothing of it is merged."""
+    attempt is a link to where the files really are (not beside the job, where the merge's
+    guard would refuse them anyway); or a file of the attempt has a second name there.
+    Nothing of it is merged."""
     job = tmp_path / "job"
     _shared(run, job, 2)
-    aside = tmp_path / "aside"
-    aside.mkdir()
+    aside = tmp_path_factory.mktemp("aside")
     home, attempt = cases.shares(job), _attempt(job, 1, 2)
     moved = {"its-shares": home, "a-share": home / "1-of-2", "an-attempt": attempt}.get(what)
     if moved is None:
@@ -844,12 +844,13 @@ def test_a_merge_refuses_shares_it_reaches_through_a_link(tmp_path, run, what):
     assert not job.exists()
 
 
-def test_a_share_is_refused_where_the_directory_of_the_shares_is_a_link(tmp_path, run):
+def test_a_share_is_refused_where_the_directory_of_the_shares_is_a_link(
+    tmp_path, tmp_path_factory, run
+):
     """A share makes its directory in a real directory beside the job, not through a link
     someone put there."""
     job = tmp_path / "job"
-    real = tmp_path / "elsewhere"
-    real.mkdir()
+    real = tmp_path_factory.mktemp("elsewhere")
     cases.shares(job).symlink_to(real, target_is_directory=True)
     share = run.start(_share(job, 1, 2))
     assert run.finish(share) == REFUSED, cases.said(share.log)
