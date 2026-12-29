@@ -160,20 +160,27 @@ class _Probe:
         shape = tuple(genome.get("mi") or ())
         return () if shape == tuple(self.instruction or ()) else shape
 
-    def _derive(self, genomes, params):
+    def _derive(self, genomes, params, record=True):
         self.requests += len(params)
         found = self.oracle.derive_many(params)
-        self.states += [
-            (self.family(genome), c.state) for genome, c in zip(genomes, found) if c.legal
-        ]
+        if record:
+            self.record(zip(genomes, found))
         return found
 
-    def ask(self, genomes, extra=None):
-        """Certificates of ``genomes`` with ``extra`` set as asked, after the pins."""
-        params = self.search.params(genomes, self.instruction)
+    def record(self, pairs):
+        """Count the kernel of every legal ``(genome, certificate)`` for the floor."""
+        self.states += [(self.family(genome), c.state) for genome, c in pairs if c.legal]
+
+    def ask(self, genomes, extra=None, record=True):
+        """Certificates of ``genomes`` with ``extra`` set as asked, after the pins. A genome
+        that names an instruction shape is asked as a kernel of that shape."""
+        params = [
+            self.search.params([genome], genome.get("mi") or self.instruction)[0]
+            for genome in genomes
+        ]
         if extra:
             params = [dict(item, **extra) for item in params]
-        return self._derive(genomes, params)
+        return self._derive(genomes, params, record)
 
     def ask_seeds(self, genomes, reads=None):
         """Certificates of seed genomes, asked as the search asks them (``Synthesis.requests``):
@@ -437,6 +444,29 @@ def _minimal(kernels):
     return out
 
 
+def _family(probe, kernels, assembles, final):
+    """``(reference, legal, refused)`` of the kernels a family is tried on, in order: the
+    first that derives and that the assembler takes (``assembles(certificate)`` is None), every
+    ``(genome, certificate)`` that derives, and ``{reason: count}`` of the others. All are
+    asked, unless the first one's refusal is ``final``: one of the generator's instruction
+    tables, or of the instruction itself by the assembler."""
+    reference, legal, refused = None, [], {}
+    for batch in (kernels[:1], kernels[1:]):
+        for genome, certificate in zip(batch, probe.ask(batch, record=False) if batch else ()):
+            if certificate.legal:
+                legal.append((genome, certificate))
+                why = assembles(certificate) if assembles and reference is None else None
+                if why is None:
+                    reference = reference or genome
+                    continue
+            else:
+                why = str((certificate.reasons or ["refused without a reason"])[0])
+            refused[why[:300]] = refused.get(why[:300], 0) + 1
+        if reference is None and final and any(final(why) for why in refused):
+            break
+    return reference, legal, refused
+
+
 def _floor(probe, kernels, problem_type, types, evidence, discarded):
     evidence.update(requests=probe.requests, asked_of=probe.oracle.problem_name)
     if discarded:  # the instruction shapes that are no family, in the generator's words
@@ -453,39 +483,67 @@ def _floor(probe, kernels, problem_type, types, evidence, discarded):
     return floor
 
 
-def derive(search, references, oracle=None, seeds=None, unsearched=None, discarded=None):
+def derive(search, families, oracle=None, seeds=None, assembles=None, final=None, notes=None):
     """The floor of ``search`` (a ``Synthesis`` whose mode is chosen), JSON-ready, or None
-    when no reference kernel is legal: then nothing is known and nothing is claimed.
+    when nothing is claimed: no kernel of the search's own family derives, or the library is
+    a vector one whose type has a matrix-instruction kernel. ``notes`` is told why.
 
-    ``references``: genomes to start from, one per kernel family (the probe kernel of each
-    instruction shape the generator derives; the seeds of a vector library, whose first
-    legal one stands for its one family). ``oracle``: the oracle of the problem type the
-    library is planned to be published with, where it differs from the search's: every
-    request is then asked of it, for the floor is one of the published library. ``seeds``:
-    the genomes the search starts from. They are asked as the search asks them and count
-    like every kernel derived here, so no seed kernel is below the floor; the oracle keeps
-    each answer, so the search pays nothing for them a second time, unless the library is
-    published as another type, whose oracle is not the search's. Without them (None) a
-    floor would rest on a few reference kernels the search may undercut at its first step:
-    nothing is then claimed of the reads, the tiles and the depth, and only the buffers are
-    asked.
-    ``unsearched``: ``{instruction shape: why}`` of the families the search has no kernel of;
-    they count like the others and are named in the evidence. ``discarded``:
-    ``{instruction shape: {reason: count}}`` of the shapes that are no family, recorded.
+    ``families``: the kernel families to ask about, the search's own first. Each names its
+    ``instruction`` shape (none for vector kernels), the ``kernels`` to try in order, why
+    the search has no kernel of it (``unsearched``) and whether it is ``foreign`` to the
+    kernels the library is built from. A family exists when one of its kernels derives and
+    ``assembles(certificate)`` is None; it starts from that kernel, and every kernel of it
+    that derives counts. The search's own family may also start from its first seed that
+    derives. ``final(reason)``: a refusal after which no other kernel of a shape is asked.
+
+    ``oracle``: the oracle of the problem type the library is planned to be published with.
+    Every request here is asked of it, whatever the search's own type: the floor is one of
+    the published library. ``seeds``: the genomes the search starts from. They are asked as
+    the search asks them and count like every kernel derived here, so no seed kernel is
+    below the floor; the oracle keeps each answer, so the search pays nothing for them a
+    second time, unless the library is published as another type than it is searched as.
+    Without them (None) a floor would rest on a few kernels the search may undercut at its
+    first step: nothing is then claimed of the reads, the tiles and the depth, and only the
+    buffers are asked.
     """
     probe = _Probe(search, oracle)
     vector = probe.space.mode != "mi"
-    families = []
-    for genome in references:
-        if probe.ask([genome])[0].legal:
-            shape = genome.get("mi") or probe.instruction
-            families.append({"instruction": shape, "reference": genome})
-            why = (unsearched or {}).get(tuple(shape or ()))
-            if why:
-                families[-1]["unsearched"] = why
-            if vector:
-                break
-    if not families:
+    wide = [genome for genome in seeds or () if vector or not genome.get("grvw")]
+    narrow = [genome for genome in seeds or () if not vector and genome.get("grvw")]
+    asked = probe.ask_seeds(wide) if wide else []
+    candidates, families, discarded, foreign = families, [], {}, []
+    for index, family in enumerate(candidates):
+        reference, legal, refused = _family(probe, family["kernels"], assembles, final)
+        if reference is None and index == 0:
+            # The search's own family: its first seed that derives stands for it.
+            pairs = zip(search.requests(wide)[0], asked)
+            fits = (g for g, c in pairs if c.legal and not (assembles and assembles(c)))
+            reference = next(fits, None)
+        shape = family.get("instruction") or probe.instruction
+        if reference is None:
+            discarded[str(shape)] = refused
+            continue
+        if family.get("foreign"):
+            foreign.append(shape)
+            continue
+        probe.record(legal)
+        families.append({"instruction": shape, "reference": reference})
+        families[-1]["tried"] = {"kernels": len(family["kernels"]), "derived": len(legal)}
+        if refused:
+            families[-1]["tried"]["refused"] = _top(refused)
+        if family.get("unsearched"):
+            families[-1]["unsearched"] = family["unsearched"]
+    why = None
+    if foreign:
+        why = (
+            "TensileLite derives matrix-instruction kernels the search cannot use "
+            f"({', '.join(map(str, foreign))}), and the vector kernels do not bound them"
+        )
+    elif not families or probe.family(families[0]["reference"]) != ():
+        why = "no kernel of the search's own family derives for the published problem type"
+    if why:
+        if notes is not None:  # a note, not a certificate reason: nothing has failed
+            notes.append(f"no floor of the size domain is claimed: {why}")
         return None
     transposes = ("TransposeA", "TransposeB")
     problem_type = {name: bool(search.logic_type.get(name)) for name in transposes}
@@ -507,10 +565,6 @@ def derive(search, references, oracle=None, seeds=None, unsearched=None, discard
             kernel[name] = not off and False not in carried
         kernel.update(dict.fromkeys(MULTIPLES, 1))
         return _floor(probe, [kernel], problem_type, types, evidence, discarded)
-    wide = [genome for genome in seeds if vector or not genome.get("grvw")]
-    narrow = [genome for genome in seeds if not vector and genome.get("grvw")]
-    asked = probe.ask_seeds(wide) if wide else []
-
     # The smallest tile of each family as the generator reads it by default and the family's
     # own reference: the kernels its reads and the buffers are asked on.
     for family in families:
@@ -544,7 +598,7 @@ def derive(search, references, oracle=None, seeds=None, unsearched=None, discard
             {
                 **{
                     key: family[key]
-                    for key in ("instruction", "reference", "unsearched")
+                    for key in ("instruction", "reference", "tried", "unsearched")
                     if key in family
                 },
                 "tiles": dict(tiles, steps=family["steps"]),
