@@ -165,10 +165,11 @@ def _special(path, arch=harness.ARCH):
     return "Experimental" in parts, next((p for p in reversed(parts) if chip.fullmatch(p)), None)
 
 
-def _staged(fake):
+def _staged(fake, edit=None):
     """A fake worker as one that honours its stage, the way ``driver._worker`` does: it
     writes under the stage and names the job's paths. Its record states the settings it was
-    given, and its audit the roots of its guard, as those of a real library do."""
+    given, and its audit the roots of its guard, as those of a real library do. ``edit``
+    changes the record before it is written."""
 
     def run(arch, label, layout, out_dir, deny, options):
         stage = options.get("stage")
@@ -185,6 +186,11 @@ def _staged(fake):
             record["form"] = {theirs: form[mine] for theirs, mine in names}
         if plan:
             record["mx"] = {key: plan.get(key) for key in ("case", "problem", "pins", "lattice")}
+        if "profile" in options:
+            profile = json.dumps(options["profile"], sort_keys=True).encode()
+            record["scorer_profile_sha256"] = hashlib.sha256(profile).hexdigest()
+        if edit:
+            edit(record)
         stem = f"{driver.slug(label)}_{driver._tag(layout, plan)}"
         audit = json.loads(Path(stage, "audit", f"{stem}.json").read_text())
         # As the guard of a library of a share writes it: it denied the job, and names
@@ -272,6 +278,7 @@ def test_shares_and_their_merge_make_the_job_of_one_host(tmp_path, stub, count, 
     assert (not host or host not in sealed) and HOST["cpu"] not in sealed
     # The audits of the merged job read as those of the job of one host: they name the
     # job's own paths, and no path of a share's attempt.
+    opened = []
     for audit in sorted((job / "audit").glob("*.json")):
         text = audit.read_text()
         document = json.loads(text)
@@ -282,7 +289,8 @@ def test_shares_and_their_merge_make_the_job_of_one_host(tmp_path, stub, count, 
         )
         assert not any(str(part.root) in text for part, _ in parts)
         assert not any(path.startswith(str(shares.home(job))) for path in document["paths"])
-        assert any(path.startswith(str(job) + os.sep) for path in document["paths"])
+        opened += [path for path in document["paths"] if path.startswith(str(job) + os.sep)]
+    assert opened  # what a library opened of its own files, as the job has them
     # Nothing of the shares is in the job, and the shares are as they were.
     assert not (job / "shards").exists() and not list(job.glob("*.shares"))
     assert all((part.root / shares.OUTCOME).is_file() for part, _ in parts)
@@ -1095,6 +1103,113 @@ def test_two_values_are_one_by_type_and_by_value():
         assert not shares._same(first, second) and not shares._same(second, first)
 
 
+def test_a_record_states_the_scorer_profile_the_plan_gives(tmp_path, monkeypatch):
+    """Where the build's scorer probe reports a device, every worker ranks on that profile
+    and its record states the profile's sha256: a record that leaves it out, or states
+    another, was not built as this plan builds."""
+    fakes.install(monkeypatch, labels=("a",))
+    _host(monkeypatch)
+    profile = {"device": {"name": "a device"}, "policy": dict.fromkeys(scoring.POLICY_FIELDS, 1)}
+
+    def collect(arch, search=None, **_):
+        found = fakes.complete_provenance(arch, search)
+        found["scorer"]["probe"] = {"runtime_profile": profile}
+        return found
+
+    monkeypatch.setattr(provenance, "collect", collect)
+    job, plain = tmp_path / "job", fakes.Pool.worker
+    digest = hashlib.sha256(json.dumps(profile, sort_keys=True).encode()).hexdigest()
+    for edit, said in (
+        (lambda record: record.pop("scorer_profile_sha256"), "leaves out its scorer profile"),
+        (lambda record: record.update(scorer_profile_sha256="0" * 64), "another scorer profile"),
+    ):
+        monkeypatch.setattr(fakes.Pool, "worker", _staged(plain, edit))
+        part, _ = _share(job, 1, 1)
+        with pytest.raises(shares.ShareError, match=f"build again share 1 .*its record .*{said}"):
+            _merge(job, 1)
+        assert not job.exists()
+        shutil.rmtree(part.root)
+    monkeypatch.setattr(fakes.Pool, "worker", _staged(plain))
+    part, _ = _share(job, 1, 1)
+    stated = {_record(part, row)["scorer_profile_sha256"] for row in _outcome(part)["libraries"]}
+    assert stated == {digest}
+    _merge(job, 1)
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_the_roots_a_build_denies_are_read_once_and_planned_as_a_guard_takes_them(
+    tmp_path, monkeypatch
+):
+    """What a caller gives as the roots to deny is read once: every library's guard gets
+    all of them, from an iterator too, and the plan states them as a guard takes them (an
+    empty one is none, a relative one is the directory it names)."""
+    fakes.install(monkeypatch, labels=("a",))
+    _host(monkeypatch)
+    staged, given = _staged(fakes.Pool.worker), []
+
+    def recording(arch, label, layout, out_dir, deny, options):
+        given.append(list(deny))
+        return staged(arch, label, layout, out_dir, deny, options)
+
+    monkeypatch.setattr(fakes.Pool, "worker", recording)
+    job, root, plans = tmp_path / "job", str(tmp_path / "logic"), {}
+    for name, deny in (
+        ("list", [root]),
+        ("iterator", iter([root])),
+        ("none", [""]),
+        ("here", ["."]),
+    ):
+        del given[:]
+        part = shares.Share(job, 1, 1)
+        part.reserve()
+        driver.build_all(harness.ARCH, job, deny=deny, progress=lambda _: None, shares=part)
+        plans[name] = part.digest
+        if name in ("list", "iterator"):
+            assert given == [[root]] * len(part.records)
+    assert plans["list"] == plans["iterator"]
+    assert len({plans["list"], plans["none"], plans["here"]}) == 3
+
+
+def test_a_share_and_a_merge_probe_within_the_cpu_budget(tmp_path, monkeypatch):
+    """A share and a merge use no cached row, so they always probe: with no more processes
+    than the CPU budget has slots, also where the default of a plain build is a third of
+    the host's CPUs."""
+    fakes.install(monkeypatch, labels=("a",))
+    monkeypatch.setattr(fakes.Pool, "worker", _staged(fakes.Pool.worker))
+    _host(monkeypatch)
+    fakes.machine(monkeypatch)
+    monkeypatch.setattr(os, "cpu_count", lambda: 96)
+    monkeypatch.setenv(budget.LIMIT_VARIABLE, "2")
+    asked = []
+
+    def counted(name):
+        real = getattr(coverage, name)
+
+        def probe(arch, progress=None, workers=None):
+            asked.append((name, workers))
+            return real(arch, progress, workers)
+
+        monkeypatch.setattr(coverage, name, probe)
+
+    for name in ("matrix", "variant_rows", "mx_matrix"):
+        counted(name)
+    job = tmp_path / "job"
+    part = shares.Share(job, 1, 1)
+    part.reserve()
+    quiet = {"progress": lambda _: None, "discovery_workers": 64}
+    driver.build_all(harness.ARCH, job, shares=part, **quiet)
+    part.finish(_session(part))
+    merge = shares.Merge(job, 1)
+    driver.build_all(harness.ARCH, job, attestation=lambda: dict(GUARDED), shares=merge, **quiet)
+    assert {name for name, _ in asked} == {"matrix", "variant_rows", "mx_matrix"}
+    assert all(type(count) is int and 1 <= count <= 2 for _, count in asked), asked
+    del asked[:]
+    driver.build_all(
+        harness.ARCH, tmp_path / "plain", progress=lambda _: None, attestation=lambda: GUARDED
+    )
+    assert ("variant_rows", 32) in asked and ("mx_matrix", None) in asked  # as it was
+
+
 def test_a_share_writes_no_file_through_what_is_in_its_place(tmp_path, stub):
     """What someone puts into a share's directory while it is built (a link where a record
     or an audit is to be written) is not written through. That library ends as one whose
@@ -1444,6 +1559,16 @@ def test_the_driver_cli_builds_shares_and_merges_them(tmp_path, monkeypatch, cap
                 assert driver.main(["--arch", harness.ARCH, "--out", str(cached), *again]) == 0
                 assert f"{coverage.CACHE_ENV} is ignored" in capsys.readouterr().out
     assert freeze.verify(cached)["status"] == "verified" and not (tmp_path / "cache").exists()
+    # What the guard of the merging process denies is not read around the guard: nothing
+    # of that share is listed or opened, and the merge is refused.
+    kept = tmp_path / "kept" / "job"
+    assert driver.main(["--arch", harness.ARCH, "--out", str(kept), "--share", "1/1"]) == 0
+    capsys.readouterr()
+    monkeypatch.setenv("KINTSUGI_DENY_PATHS", str(shares.home(kept) / "1-of-1"))
+    with pytest.raises(SystemExit) as stopped:
+        driver.main(["--arch", harness.ARCH, "--out", str(kept), "--merge-shares", "1"])
+    assert stopped.value.code == 2 and "build again share 1" in capsys.readouterr().err
+    assert not kept.exists()
 
 
 def test_a_plain_build_makes_its_directory_itself_or_not_at_all(tmp_path, monkeypatch, capsys):
