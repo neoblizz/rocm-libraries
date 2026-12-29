@@ -646,8 +646,12 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
             assert stage["publication"]["status"] == "pass", (row["case"], stage["publication"])
             assert stage["launch"]["status"] == "not_run" and stage["launch"]["request"]
             # Ranked as the scoring stage means it: a latency of an instruction Origami knows.
+            # A latency without one is no rank, and the stage says so itself.
             probe = stage["scoring"].get("probe") or {}
             ranked = probe.get("status") == "ok" and probe.get("mi_known")
+            if probe.get("status") == "ok" and not ranked:
+                assert stage["scoring"]["status"] == "blocked", row["case"]
+                assert "cannot score the kernel" in stage["scoring"]["reason"], row["case"]
             if ranked and stage["loader"]["status"] == "pass":
                 unscored.setdefault(form, mx.parse_id(row["case"]))
     jobs = [(wanted, mx.plan(arch, wanted)) for wanted in served.values()]
@@ -678,6 +682,7 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
                 )
             )
         records = [job.result() for job in pending]
+    holes = {}
     for (wanted, plan), directory, record in zip(jobs, directories, records):
         name = plan["case"]
         assert record["outcome"] == "accepted", (name, record.get("reason") or record["validation"])
@@ -693,12 +698,9 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         # A library that lost its narrow-read kernels leaves every small M or N uncovered.
         uncovered = record["certificate"]["uncovered"]
         beyond = sum(uncovered["heldout_beyond_limits"].values())
-        examples = record["rounds"][-1]["heldout_uncovered_examples"]
-        assert uncovered["heldout"] - beyond <= unreadable(record, wanted), (
-            name,
-            uncovered,
-            examples,
-        )
+        if uncovered["heldout"] - beyond > unreadable(record, wanted):
+            examples = record["rounds"][-1]["heldout_uncovered_examples"]
+            holes[name] = (uncovered["heldout"], uncovered["heldout_beyond_limits"], examples)
         logic = record["logic_file"]
         assert mx.artifact_problem(arch, wanted, logic, directory.resolve()) is None
         if mx.plain(wanted):
@@ -711,6 +713,7 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         other = wanted._replace(scale_a=PACKED, scale_b=PACKED)
         if other != wanted and wanted.scale_b:
             assert mx.artifact_problem(arch, other, logic, directory.resolve())
+    assert not holes, holes  # every library, so that one run names each that fails
 
 
 # --- narrow reads and the sizes no kernel reaches ---------------------------------------------

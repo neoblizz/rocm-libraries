@@ -735,11 +735,12 @@ class Synthesis:
         ]
 
     def beyond_limits(self, shapes):
-        """How many of ``shapes`` no kernel derived so far can reach, by the 32-bit limit that
-        stops it: ``offsets`` where every kernel fails a buffer offset check
-        (``models.offset_limit``), ``launch`` where the others are refused for the work items
-        of their launch grid (``launch.reason``). Limits of TensileLite's kernels and of the
-        host's launch, not of the search: no kernel it could add reaches such a size."""
+        """How many of ``shapes`` lie beyond a 32-bit limit of every kernel derived so far:
+        ``offsets`` where each fails a buffer offset check (``models.offset_limit``), ``launch``
+        where the others are refused for the work items of their launch grid
+        (``launch.reason``). These are limits of TensileLite's kernels and of the host's
+        launch. A size one derived kernel is within is not counted, whatever keeps that
+        kernel off it: it is a size the library should have covered."""
         out = {"offsets": 0, "launch": 0}
         if not shapes or not self.kernels:
             return out
@@ -1950,10 +1951,11 @@ def _synthesize(
             "solution); counted as regret 1 holes, never inside the regret statistics; a "
             "size admitted without a model score is in missing_scores instead",
             "heldout_beyond_limits": final["heldout_beyond_limits"],
-            "beyond_limits_meaning": "of the uncovered held-out sizes, those every kernel "
-            "TensileLite derived in this search is refused at by a 32-bit limit: its buffer "
-            "load or store offsets (offsets), else the work items of its launch grid "
-            "(launch). They stay counted above; the others are sizes a kernel could serve",
+            "beyond_limits_meaning": "of the uncovered held-out sizes, those at which every "
+            "kernel TensileLite derived in this search exceeds a 32-bit limit: its buffer load "
+            "or store offsets (offsets), else the work items of its launch grid (launch). They "
+            "stay counted above; at the others a derived kernel is within its limits and "
+            "another of its predicates, such as its read width, keeps it off the size",
         },
         "regret_reference": (
             "the frontier's best kernel at each size (Origami runtime latency)"
