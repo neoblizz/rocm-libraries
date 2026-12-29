@@ -951,7 +951,7 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(
         rows = json.loads(sealed.read_text()) if real_gate else None
         jobs[workers] = (document, frozen["list_digest"], files, gated[-1], rows)
         form_pids = {entry["pid"] for entry in entries(log) if entry["layout"] == "variants"}
-        pids = {entry["pid"] for entry in entries(log)} - form_pids
+        pids = {entry["pid"] for entry in entries(log) if entry["layout"] != "variants"}
         assert pids and form_pids
         assert (pids == {os.getpid()}) is (workers == 1)  # the matrix, in this process or not
         assert (os.getpid() in pids) is (workers == 1)
