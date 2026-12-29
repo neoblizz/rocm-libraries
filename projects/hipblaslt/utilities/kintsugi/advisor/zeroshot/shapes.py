@@ -40,6 +40,10 @@ LARGE = {
 }
 EPILOGUE_ONLY = "epilogue_only"
 FLOOR = "floor"
+FAR = "far"
+# The far strata: the Halton stream of the first (the next takes the next), and how many of
+# their draws go by before one sits at the limit itself.
+FAR_OFFSET, FAR_EDGE = 200, 5
 # The operand whose global read bounds each output size, when its leading size is free.
 READS = {"m": "GlobalReadVectorWidthA", "n": "GlobalReadVectorWidthB"}
 STRATA = (
@@ -248,6 +252,23 @@ def floored(domain, floor):
     return _project(result)
 
 
+def with_far(domain, far):
+    """``domain`` with the far record of a library that holds flat-load kernels
+    (``Synthesis.far_record``): per size that leads an operand, the limit above which no
+    buffer-load kernel addresses it, and the kernel the limits are taken from.
+
+    The record leaves no size out. It says where ``boundary_strata`` draws the far strata: a
+    kernel enters the frontier as the champion of a training size, so without hole rounds a
+    far region that holds no training size keeps its kernels out. No record, or one without
+    a limit, leaves the domain as it is: no key, the same samples.
+    """
+    if not far or not far.get("above"):
+        return domain
+    result = copy.deepcopy(domain)
+    result[FAR] = copy.deepcopy(far)
+    return result
+
+
 def _corner(domain):
     """The least size on every axis."""
     return {axis: domain["box"][axis][0] for axis in AXES}
@@ -313,8 +334,12 @@ def _prime(high, rng):
             return value
 
 
-def boundary_strata(seed, per_stratum, domain, *, excluded=None):
-    """Scrambled Halton strata. Report any infeasible strata at their lower bounds."""
+def boundary_strata(seed, per_stratum, domain, *, excluded=None, far=False):
+    """Scrambled Halton strata. Report any infeasible strata at their lower bounds.
+
+    ``far`` adds the far strata of a domain that records them (``with_far``). They are
+    training sizes of a search (``synth.split_sizes``); another sample draws none.
+    """
     from scipy.stats import qmc
 
     if not per_stratum:
@@ -417,6 +442,31 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None):
         )
     elif excluded is not None:
         excluded[EPILOGUE_ONLY] = "the recorded domain has no K = 0"
+
+    # One stratum per far size of a library with flat-load kernels: that size above its limit
+    # and up to what the domain holds, the operand it leads past the offset, the other sizes
+    # small and the free leading sizes at the tiny values, where a kernel must be both flat
+    # and narrow. One draw in ``FAR_EDGE`` sits at the limit: the last request the smallest
+    # buffer-load kernel serves, so the selection keeps the kernel the limits are taken from.
+    far = (domain.get(FAR) or {}) if far else {}
+    for index, (axis, limit) in enumerate((far.get("above") or {}).items()):
+        low = {**dict.fromkeys(AXES, 1), axis: limit + 1, **far["beside"][axis]}
+        high = {**{name: max(small[name], low[name]) for name in AXES}, axis: box[axis][1]}
+        leads, turn = [name for name in far["leading"] if name != axis], itertools.count()
+
+        def place(shape, axis=axis, limit=limit, leads=leads, turn=turn):
+            at = next(turn)
+            shape.update(dict.fromkeys(leads, tiny[at % len(tiny)]))
+            if at % FAR_EDGE == FAR_EDGE - 1:
+                shape[axis] = limit
+
+        out += draw(
+            f"{FAR}_{axis}",
+            FAR_OFFSET + index,
+            [low[name] for name in AXES],
+            [high[name] for name in AXES],
+            place,
+        )
     return dedupe(out)
 
 
