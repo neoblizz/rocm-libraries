@@ -1,8 +1,9 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The MCP server's ``--coverage-cache``: every server keeps the matrix of kintsugi_type_coverage
-there, library-free or not. Server processes over fake probes; CPU only."""
+"""The MCP server's ``--coverage-cache``: every server keeps the matrix of
+kintsugi_problem_type_support there, whether or not it reads existing logic. Server processes
+over fake probes; CPU only."""
 
 import json
 import os
@@ -17,13 +18,13 @@ from .advisor_cases import cpu_environment
 
 UTILITIES = Path(__file__).resolve().parents[2]
 ARCH = "gfx0000"  # no such architecture: its probes and digests are the fake ones
-MODES = {"normal": [], "library-free": ["--library-free"]}
+MODES = {"normal": [], "no-existing-logic": ["--no-existing-logic"]}
 MARK = "coverage-cache-report "
 WAIT = 300
 
 # The server's ``main`` as the command runs it, up to the transport loop. In its place: the
-# cache directory the session's first call finds, then that call, kintsugi_type_coverage, over
-# probes that are counted.
+# cache directory the session's first call finds, then that call,
+# kintsugi_problem_type_support, over probes that are counted.
 SERVER = """
 import json
 import sys
@@ -55,7 +56,8 @@ def serve(self, *streams):
     coverage.scorer_digest = coverage.profile_digest = lambda arch: "fixed"
     coverage.generator_digest = coverage.source_digest = lambda: "fixed"
     coverage._MX[ARCH] = {}  # no MX case, so none is probed
-    reply = self.call_tool({"name": "kintsugi_type_coverage", "arguments": {"arch": ARCH}})
+    name = "kintsugi_problem_type_support"
+    reply = self.call_tool({"name": name, "arguments": {"arch": ARCH}})
     if reply["isError"]:
         raise SystemExit(reply["content"][0]["text"])
     report = reply["structuredContent"]

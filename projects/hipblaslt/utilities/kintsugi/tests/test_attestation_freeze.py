@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 from kintsugi.advisor import library as advisor_library
-from kintsugi.advisor.zeroshot import attest, driver, freeze, guard, promotion, provenance
+from kintsugi.advisor.zeroshot import acceptance, attest, driver, freeze, guard, provenance
 
 from . import zeroshot_fakes as fakes
 
@@ -93,7 +93,7 @@ def _store(out, document):
 
 
 def _gate(out):
-    return promotion.check(out)["gates"]["attestation"]
+    return acceptance.check(out)["checks"]["external_audit"]
 
 
 def _traced_on_disk(job_path):
@@ -820,7 +820,7 @@ def test_a_worker_returns_the_hash_of_each_file_as_it_wrote_it(tmp_path, monkeyp
             1,
             "evaluation: the job's freeze is not frozen",
         ),
-        ("promotion", ["{job}"], 1, '"eligible": false'),
+        ("acceptance", ["{job}"], 1, '"passes": false'),
     ],
 )
 def test_each_command_of_the_runbook_exits_nonzero_for_a_directory_that_is_not_frozen(

@@ -881,7 +881,7 @@ def test_without_the_loader_a_file_is_written_and_reported_unchecked(tmp_path, r
     found = payload(server.handle(call(1, "kintsugi_capabilities", {})))
     assert found["tensilelite_loader"]["available"] is False
     assert found["modes"]["analytical"]["available"] is True
-    assert "their validation says 'unchecked'" in found["note"]
+    assert "their loader_check says 'unchecked'" in found["note"]
     shipped = corpus.read_logic(root / BIAS)["ExactLogic"][0][0]
     m, n, batch, k = shipped[:4]
     tuned = dict(m=m, n=n, k=k, batch=batch)
@@ -1676,10 +1676,11 @@ def test_a_value_under_both_of_its_names_is_refused(tmp_path, arguments, said):
 
 
 def test_the_verdict_line_prints_a_status_as_words():
-    done = {"state": "succeeded", "result": {"verdict": {"status": "complete", "reasons": []}}}
-    assert _verdict_line(done) == "COMPLETE"
+    done = {"state": "succeeded", "result": {"verdict": {"status": "checks_passed", "reasons": []}}}
+    assert _verdict_line(done) == "CHECKS PASSED"
     two = {"status": "two_words", "reasons": ["a", "b"]}
-    assert _verdict_line({"state": "incomplete", "result": {"verdict": two}}) == "TWO WORDS: a; b"
+    failed = {"state": "checks_failed", "result": {"verdict": two}}
+    assert _verdict_line(failed) == "TWO WORDS: a; b"
     assert _verdict_line({"state": "running", "result": {"verdict": two}}) is None
 
 

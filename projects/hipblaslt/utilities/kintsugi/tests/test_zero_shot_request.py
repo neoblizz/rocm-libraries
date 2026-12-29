@@ -306,5 +306,5 @@ def test_the_build_library_prompt_follows_the_server_mode(tmp_path):
     text = zero_shot["messages"][0]["content"]["text"]
     assert "fp32 on gfx1201" in text and "kintsugi_build_library" in text
     assert "budget sufficed" not in text and "coverage at the target" not in text
-    assert "INCOMPLETE" in text and "no target, time budget or kernel cap" in text
+    assert "CHECKS FAILED" in text and "no target, time budget or kernel cap" in text
     assert Server(tmp_path).dispatch("prompts/get", get)["messages"][0]["content"]["text"] == normal

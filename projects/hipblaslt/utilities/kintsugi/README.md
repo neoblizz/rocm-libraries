@@ -739,7 +739,7 @@ Commands are checked before a plan is published:
 - Every rendered command is checked again, counts included.
 - With a help capture of the bench that will run (`bench_help`), every option a command emits
   must be listed there, and take a value only where the capture says so. Without one the
-  promotion check's `flags` gate stays unavailable.
+  acceptance check's `bench_flags` check stays unavailable.
 
 To see what a plan would use, call `kintsugi_evaluation_methodology` or
 `python3 -m kintsugi.advisor.zeroshot.evaluation methodology`. To change it:
@@ -774,7 +774,7 @@ hipblaslt-kintsugi mcp --no-existing-logic --evaluation-overrides overrides.json
   default`, `built-in default with overrides`, `replacement (call)`, ...), the layers it was
   resolved from, every overridden value with who changed it (`overridden`: path, from, to)
   and what was derived from the architecture. `results.json` repeats the document, the source
-  and the overridden values, and the promotion check's `plan` gate names the source. A plan
+  and the overridden values, and the acceptance check's `plan` check names the source. A plan
   whose record was edited, or that was issued under another version of the default, is refused.
 - **Adding a setting** takes an entry in `methodology.SETTINGS` and one in the default; the
   merge and the record name no setting. A step must also be one the plan renders
@@ -904,16 +904,27 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.always-on/1` | `shipped_patterns.json`: a survey of the epilogue patterns shipped logic carries per architecture and data types |
 | `kintsugi.library-free-audit/1` | Paths checked by Python's audit hook in a library-free session, including attempts it denied (`library-free-audit.json`) |
 | `kintsugi.zero-shot-freeze/1` | `freeze.json`: digests of the published libraries, the job record and each library's record and audit |
+| `kintsugi.shares/1` | `outcome.json` of one share of a job built by several hosts (the plan's digest, the libraries of the share with the names of their record files, every file of its directory with its sha256, the host fingerprint) and the `shards` section of the merged job's record |
 | `kintsugi.challenge-manifest/4` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/2`, the architecture and the freeze's list digest. A set published as `kintsugi.challenge-manifest/3`, which has an earlier name for the known failing sizes, still verifies and is read under today's names |
 | `kintsugi.eval-methodology/2` | The steps and settings of an evaluation, each with a source and a status: the shipped default, an overridden copy of it or a replacement |
-| `kintsugi.eval-plan/3` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/2` document that it records with its source and overridden values, with an optional `kintsugi.promotion-bar/1` |
+| `kintsugi.eval-plan/4` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/2` document that it records with its source and overridden values, with optional acceptance criteria |
+| `kintsugi.acceptance-criteria/1` | The speedups an evaluation must reach (`min_speedup`, `min_geomean_speedup`, `max_slower_fraction`), registered with the plan before anything is measured |
 | `kintsugi.eval-conditions/2` | The `conditions` part of an evaluation plan: the source files read with their digests, the bench client's packed layout, each condition's definition and, per published library, its planned and excluded conditions with the reason and counts |
 | `kintsugi.request-assumptions/1` | The `request_assumptions` part of a job record and of an evaluation plan: what the size model takes a request to be (storage, beta, C equal to D, alpha, workspace), each with the request fields and runtime predicates it stands for |
 | `kintsugi.eval-receipt/1` | `evaluation/receipt.json`: the freeze digest and the sha256 of the plan that was issued, written before the plan |
-| `kintsugi.eval-ingest/2` | One stored set of result rows recorded under a plan, with its number, the sha256 of the ingest before it and the rows that were not read |
-| `kintsugi.eval-results/3` | Per-ingest sha256, status, row and gap counts, with status, reasons, dispatch replay and bar for the latest ingest, whose number and sha256 it names, and the methodology the plan was made with |
+| `kintsugi.eval-result-set/1` | `evaluation/result-sets/NNNN.json`: the result rows of one `record` call under a plan, with its number, the sha256 of the result set before it and the rows that were not read |
+| `kintsugi.eval-results/4` | `evaluation/results.json`: per result set its sha256, status, row and gap counts; for the latest one, whose number and sha256 it names, the status, the reasons, the kernel match (`kernel_match`, `baseline_kernel_match`), the measured speedups against the acceptance criteria (`speedup`) and the methodology the plan was made with |
 | `kintsugi.external-audit/2` | The review of an `strace` of the server, bound to the job's freeze |
-| `kintsugi.promotion-check/2` | The advisory promotion check: each gate as `pass`, `fail` or `unavailable` |
+| `kintsugi.acceptance-check/1` | The advisory acceptance check: each check as `pass`, `fail` or `unavailable` |
+
+Records written before a name changed are read under today's names (`advisor/zeroshot/names.py`); a job that holds `evaluation/ingests/` keeps that directory:
+
+| Earlier | Now |
+| --- | --- |
+| `kintsugi.promotion-bar/1` | `kintsugi.acceptance-criteria/1` |
+| `kintsugi.eval-plan/3` | `kintsugi.eval-plan/4` |
+| `kintsugi.eval-ingest/2` | `kintsugi.eval-result-set/1` |
+| `kintsugi.eval-results/3` | `kintsugi.eval-results/4` |
 
 ### Exit codes
 
