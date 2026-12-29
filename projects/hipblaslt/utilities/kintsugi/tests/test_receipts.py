@@ -238,6 +238,11 @@ def test_claim_guards_attempt_boundaries(tmp_path):
     with pytest.raises(ReceiptError, match="invalid edit ID"):
         with receipts.claim("../elsewhere", INPUTS):
             pytest.fail("unsafe edit ID was accepted")
+    for inputs in (INPUTS.upper(), None):
+        with pytest.raises(ReceiptError, match=rf"{EDIT}\.json: invalid inputs digest"):
+            with receipts.claim(EDIT, inputs):
+                pytest.fail("malformed inputs digest was accepted")
+    assert not list(tmp_path.iterdir())  # a refused claim leaves no file and no lock
     with receipts.claim(EDIT, INPUTS) as receipt:
         with pytest.raises(ReceiptError, match="finish"):
             receipt.finish(RECORD)
