@@ -39,6 +39,7 @@ from kintsugi.advisor.zeroshot import coverage, driver, freeze, mx, provenance
 from . import job_check_cases as cases
 from . import parallel_harness as harness
 from . import zeroshot_fakes as fakes
+from .advisor_cases import needs_generator
 
 ARCH = harness.ARCH
 FILES = (freeze.LIST, freeze.RECORD, freeze.MARK)
@@ -1466,6 +1467,56 @@ def test_the_mx_gate_is_the_same_with_its_parses_made_beside_it(tmp_path, monkey
     # The three accepted files that are YAML were parsed by check processes, the one that
     # is not was parsed again by the gate, for its words; the others were not read.
     assert made == [True, True, False, True, False, False] * 2
+
+
+@pooled
+@needs_generator
+def test_the_gate_with_the_generator_s_header_check_is_the_same(tmp_path, monkeypatch, made):
+    from . import test_mx as real  # its logic files of real MX cases; read only
+
+    root = (tmp_path / "job").resolve()
+    one = real.case(real.F8, "TN", real.PRE, real.PRE)
+    packed = real.case(real.F8, "TN", real.PACKED, real.PACKED)
+    swizzled = real.case(real.F8, "TN", real.PRE, real.PRE, "swizzled")
+    unscaled = real.case(real.FP4, "TN", None, None, "swizzled", "swizzled")
+    files = {
+        one: real.write_mx(root, ARCH, one),
+        packed: real.write_mx(root, ARCH, packed),  # solutions of a layout it cannot use
+        swizzled: real.write_mx(root, ARCH, swizzled, MXBlockA=16),  # another header
+        unscaled: real.write_mx(root, ARCH, unscaled, solutions=(None,)),
+    }
+    found = {
+        real.F8: ([real.mx_row(case) for case in (one, packed, swizzled)], {}),
+        real.FP4: ([real.mx_row(unscaled)], {}),
+    }
+    libraries = [
+        dict(type=case.label, layout=case.layout, mx=mx.case_id(case), outcome="accepted")
+        | dict(logic_file=path)
+        for case, path in files.items()
+    ]
+
+    def gate(workers):
+        with fakes.session(tmp_path) as active, _stating(workers):
+            section = mx.section(ARCH, found, libraries, None, root)
+        assert not active.violations
+        opened = {path: active.accessed.get(path) for path in files.values()}
+        return section, _saved(section), opened
+
+    with _no_pool(monkeypatch):
+        serial = gate(None)
+    assert mx.case_id(one) in serial[0]["covered"]
+    problems = {item["case"]: item["problem"] for item in serial[0]["uncovered"]}
+    assert "MXScaleFormat ['HostPreSwizzle']" in problems[mx.case_id(packed)]
+    assert "MXBlockA" in problems[mx.case_id(swizzled)]
+    assert gate(2) == serial and gate(3) == serial
+    # The libraries whose header TensileLite accepts and whose solutions are checked had
+    # them parsed by a check process; the others were not read further, as without them.
+    assert made == [True, True, False, False] * 2
+    # A library given solutions of another layout after it was accepted: refused the same.
+    Path(files[one]).write_text(real.logic_text(ARCH, one, ("0u0", "0u1"), ("NoSwizzle",)))
+    with _no_pool(monkeypatch):
+        tampered = gate(None)
+    assert mx.case_id(one) not in tampered[0]["covered"] and gate(3) == tampered
 
 
 @pooled
