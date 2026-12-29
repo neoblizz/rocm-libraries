@@ -686,3 +686,6 @@ def test_the_command_line_compares_two_jobs_or_prints_the_digest_of_one(built, t
     )
     assert identity.main([str(one), str(changed), "--json"]) == 1
     assert json.loads(capsys.readouterr().out) == identity.compare(one, changed)
+    with pytest.raises(SystemExit) as stopped:  # a usage error, as argparse reports one
+        identity.main([str(one), str(changed), "--view"])
+    assert stopped.value.code == 2 and "--view takes one job" in capsys.readouterr().err

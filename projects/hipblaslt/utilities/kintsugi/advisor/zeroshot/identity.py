@@ -604,24 +604,25 @@ def main(argv=None):
         "--view", action="store_true", help="with one job: print its canonical view as JSON"
     )
     args = parser.parse_args(argv)
+    if args.view and args.job_b is not None:
+        parser.error("--view takes one job")
     try:
         if args.job_b is None:
             found = view(args.job_a)
             result = {"digest": digest(found), "time_limited": time_limited(found)}
+            text = result["digest"]
+            if args.view:
+                text = json.dumps(found, indent=1, sort_keys=True)
         else:
             result = compare(args.job_a, args.job_b, max(0, args.limit))
+            text = _report(result)
+        if args.json and not args.view:
+            text = json.dumps(result, indent=1)
     except Exception as error:  # noqa: BLE001 - exit 1 must only ever mean that two jobs differ
         why = str(error) if isinstance(error, ValueError) else f"{type(error).__name__}: {error}"
         print(f"identity: {why}", file=sys.stderr)
         return 2
-    if args.job_b is None and args.view:
-        print(json.dumps(found, indent=1, sort_keys=True))
-    elif args.json:
-        print(json.dumps(result, indent=1))
-    elif args.job_b is None:
-        print(result["digest"])
-    else:
-        _report(result)
+    print(text)
     for item in result["time_limited"] if not args.json else ():
         where = f"job {item['job']}, " if "job" in item else ""
         print(
@@ -632,16 +633,17 @@ def main(argv=None):
 
 
 def _report(result):
+    """The lines a comparison prints: the verdict with the digests, then each difference."""
     if result["identical"]:
-        print(f"identical: {result['digests'][0]}")
-        return
-    print(f"different: {result['digests'][0]} {result['digests'][1]}")
+        return f"identical: {result['digests'][0]}"
+    lines = [f"different: {result['digests'][0]} {result['digests'][1]}"]
     for item in result["differences"]:
         library = f" ({item['library']})" if "library" in item else ""
-        print(f"  {item['file']}{library}: {item['path']}: {item['a']!r} | {item['b']!r}")
+        lines.append(f"  {item['file']}{library}: {item['path']}: {item['a']!r} | {item['b']!r}")
     more = result["difference_count"] - len(result["differences"])
     if more > 0:
-        print(f"  and {more} more")
+        lines.append(f"  and {more} more")
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
