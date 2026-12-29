@@ -254,15 +254,29 @@ def _writes_vcc(line):
     return "vcc" in operands[:2]
 
 
+def _unrolled_loop(asm):
+    """The line numbers of the first matrix-instruction slot of the unrolled loop and of the label
+    that ends that loop. The no-load loops and the tail loop lie behind the label."""
+    first = None
+    for number, line in enumerate(asm.splitlines(), 1):
+        if first is None:
+            if _SLOT.search(line):
+                first = number
+        elif line.startswith("label_LoopEnd"):
+            return first, number
+    raise AssertionError("the kernel has no unrolled loop with matrix-instruction slots")
+
+
 def _scheduled_slots(asm):
     """The number of matrix-instruction slots of the unrolled loop that hold an address add."""
+    first, last = _unrolled_loop(asm)
     slots, slot = set(), None
-    for number, line in enumerate(asm.splitlines(), 1):
+    for number, line in enumerate(asm.splitlines()[:last - 1], 1):
+        if number < first:
+            continue
         if _SLOT.search(line):
             slot = number
-        elif slot is not None and line.startswith("label_LoopEnd"):
-            break
-        elif slot is not None and _LOWER.match(line.strip()):
+        elif _LOWER.match(line.strip()):
             slots.add(slot)
     return len(slots)
 
@@ -306,8 +320,10 @@ def test_tf32_inf_guard_does_not_replace_the_carry(gp_gfx950, gfx950_iim, assemb
     sol, asm = emit_asm(iim, assembler, params)
     assert asm is not None, "the kernel was rejected"
     assert not sol["BufferLoad"] and sol["_ScheduleIterAlg"] == 3 and sol["UseF32XEmulation"]
-    loop = asm[asm.index("mfmaIndex:"):]
-    assert re.search(r"^v_cmp_class_f32\s+vcc\s*,", loop, re.M), "the Inf guard is not in the loop"
+    first, last = _unrolled_loop(asm)
+    guards = [text for number, text in _code_lines(asm)
+              if first < number < last and text.startswith("v_cmp_class_f32") and _writes_vcc(text)]
+    assert guards, "the Inf guard is not in the unrolled loop"
     assert _scheduled_slots(asm) > 1
 
     compares = [(number, text) for _, _, between in _address_adds(asm) for number, text in between
