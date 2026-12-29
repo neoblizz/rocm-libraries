@@ -74,10 +74,11 @@ def _serve(channel, rules, audit_path, slots=None):
     or when the owner's end of ``channel`` closes.
 
     With ``slots`` (a pool that starts its helpers for work) the helper computes on a CPU
-    slot it takes itself. It says that it is up and waits. It keeps an install until a call
-    needs it. Before each call it holds a slot (``slots.take()``, asked again each time) or
-    answers at once that it has none, and computes nothing. It gives the slot back when it
-    has answered and no message waits for it.
+    slot it takes itself. It says that it is up and waits. It keeps an install as it came,
+    until a call needs it. Before each call it holds a slot (``slots.take()``, asked again
+    each time) or answers at once that it has none, and computes nothing. It gives the slot
+    back when it has answered and no message waits for it. Without a slot it reads its
+    messages and no more.
     """
     _end_with_owner()
     budget_module.limit_threads()  # a helper is one CPU: before any math library is loaded
@@ -105,7 +106,7 @@ def _serve(channel, rules, audit_path, slots=None):
             if message[0] == "install":
                 if slots is None:
                     functions[message[1]] = _installed(*message[2:])
-                else:  # its factory is CPU work: for the slot of the first call that needs it
+                else:  # setting it up is CPU work: for the slot of the first call that needs it
                     kept[message[1]] = message[2:]
                 continue
             ticket, name, argument = message[1:4]
@@ -115,8 +116,8 @@ def _serve(channel, rules, audit_path, slots=None):
                 try:
                     if slots is not None:
                         if name in kept:
-                            factory, arguments, built[name] = kept.pop(name)
-                            functions[name] = _installed(factory, arguments)
+                            payload, built[name] = kept.pop(name)
+                            functions[name] = _set_up(payload)
                         if built.get(name) != message[4]:  # never another install's function
                             raise RuntimeError(
                                 f"the helper has install {built.get(name)} of {name!r}, "
@@ -150,6 +151,16 @@ def _installed(factory, arguments):
         return factory(*arguments)
     except (Exception, SystemExit) as error:  # noqa: BLE001 - reported on first use
         return _Failed(f"{type(error).__name__}: {error}"[:2000])
+
+
+def _set_up(payload):
+    """The function of an install a helper kept as it came (the pickle of its factory and
+    arguments); one that reports why if it cannot be read or set up."""
+    try:
+        factory, arguments = pickle.loads(payload)
+    except (Exception, SystemExit) as error:  # noqa: BLE001 - reported on first use
+        return _Failed(f"{type(error).__name__}: {error}"[:2000])
+    return _installed(factory, arguments)
 
 
 class _Unlimited:
@@ -232,6 +243,7 @@ class HelperPool:
                 raise ValueError("helpers of a guarded library need the owner's audit path")
         self._cancelled = cancelled
         self._helpers = []  # those that started
+        self._wanted = 0  # helpers the pool last set out to have running
         self._attempted = 0  # helpers a start was attempted for
         self._incomplete = False  # a helper did not start, or was not given what is installed
         self._installed = {}  # name -> its latest install, for the helpers that start later
@@ -260,8 +272,10 @@ class HelperPool:
         and sends it to a helper with the next call of ``name`` it gives that helper."""
         self._usable()
         if self._allowed is not None:
+            # The factory and its arguments stay a pickle until a helper has a slot for them.
             count = self._installs[name] = self._installs.get(name, 0) + 1
-            self._installed[name] = pickle.dumps(("install", name, factory, arguments, count))
+            payload = pickle.dumps((factory, arguments))
+            self._installed[name] = pickle.dumps(("install", name, payload, count))
             return
         message = pickle.dumps(("install", name, factory, arguments))
         running = list(self._helpers)  # one started below has it from ``_start``
@@ -290,8 +304,9 @@ class HelperPool:
         self._usable()
         if self._allowed is not None:
             return self.available()
-        if self.count > len(self._helpers):
-            self._start(self.count)
+        self._wanted = self.count
+        if self._wanted > len(self._helpers):
+            self._start()
         return len(self._helpers)
 
     def map(self, name, arguments, local=None):
@@ -365,7 +380,8 @@ class HelperPool:
                 ):
                     # Work is left, every helper is occupied, one more may run and slots
                     # are to be had. It is given calls once it has said that it is up.
-                    self._start(len(self._helpers) + 1)
+                    self._wanted = len(self._helpers) + 1
+                    self._start()
                     self._slotted = False
                 if todo and local is not None:
                     position = todo.pop()
@@ -460,8 +476,8 @@ class HelperPool:
         if self._stopped is not None:
             raise HelperError(f"the helper pool takes no more work ({self._stopped})")
 
-    def _start(self, wanted):
-        """Start helpers until ``wanted`` are running. Each is given what is installed, or
+    def _start(self):
+        """Start helpers until ``_wanted`` are running. Each is given what is installed, or
         where helpers are started for work says that it is up and is given an install with
         the call that needs it (``_bring``)."""
         active = guard_module.active()
@@ -475,7 +491,7 @@ class HelperPool:
             )
         context = multiprocessing.get_context("spawn")
         first = len(self._helpers)
-        for index in range(first + 1, wanted + 1):
+        for index in range(first + 1, self._wanted + 1):
             self._attempted = index
             audit = None
             if self._audit is not None:
