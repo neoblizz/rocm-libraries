@@ -1204,14 +1204,26 @@ exits 1; it exits 2 when a job cannot be read or anything else in it fails. (Pyt
 cannot import the package: read the first word of the output, not the status alone.) Its JSON output is
 valid JSON: a number that JSON cannot hold is written as `{"<non-finite>": "nan"}`.
 
-It compares what two verified freezes seal and attests neither job. Both freezes must verify, the tool
-reads the bytes that check hashed, and a job's rows, records, freeze entries, logic files and audits must
-account for each other one to one, with the hashes the job states for them: an audit that no record lists,
-a helper without a sealed clean audit of its own, a manifest that is not the sealed files, or a
-`scope.json` that is not the sealed scope is refused. So is a job in which a file that the check or the
-tool would open is not a regular file, before anything is read: a pipe would be read for ever (the names
-are checked, not the open files, so a file exchanged in between is not seen). A job with a `shards/`
-directory needs the freeze check of the multi-host build, which leaves that directory out.
+After the result the command prints `guard policy: equal`, or `guard policy: differs` with the entries
+that differ (`guard_policy` in the JSON output). The guard policy of a job's session is the roots it
+allowed and denied, the path of its audit file and the number of denied roots in both copies of the
+provenance. These are not results of the build: they name the job's own directory and whatever stood
+beside it. So they are not in a view or its digest; they are compared as recorded, with nothing
+normalized, and two builds in two directories normally say `differs` (their own paths). The line is
+information for the operator: that two jobs are the same build is what `identical` states, and neither
+the digest nor the exit status depends on the guard policy.
+
+It compares what two verified freezes seal and attests neither job: a job that someone with the build's
+user id edited and sealed again verifies, and the tool then compares the edited job. Both freezes must
+verify. The tool makes the checks of the freeze itself (`freeze.verified`'s), on bytes it reads once each:
+the job's directory is resolved once, every sealed file is opened without following a link and without
+waiting for the writer of a pipe, and the bytes that were verified are the bytes that are compared. A
+file that is not a regular file is refused; a link that leads elsewhere after the start changes nothing;
+a file exchanged between two reads gives a refusal, never a wait. A job's rows, records, freeze entries,
+logic files and audits must account for each other one to one, with the hashes the job states for them:
+an audit that no record lists, a helper without a sealed clean audit of its own, a manifest that is not
+the sealed files, or a `scope.json` that is not the sealed scope is refused. A job with a `shards/`
+directory needs the freeze of the multi-host build, which leaves that directory out.
 
 A job is read against the build directory its record states (`out_dir`), wherever it is read from: a
 copied or linked job has the view of the job it is a copy of, and no path is rewritten because it begins
@@ -1231,24 +1243,21 @@ Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, 
   process that produced it, and the hashes of files that hold UIDs or times (each hash is checked
   against the sealed bytes first);
 - the helper rows of a library's audit and the time prefix of log lines;
-- the output lines kept of the build check: progress output is dropped wherever it stands, the summary
-  (`Total`, `Keep`, `Reject`) is written from the counts the check recorded, and every other line stays.
-  The check keeps the last six lines of its output, so a diagnostic that long progress output pushed out
-  of them is not in the record;
+- the output lines kept of the build check: of the build check's retained output only its counts are
+  compared (`Total`, `Keep`, `Reject`; a count that the six kept lines no longer hold is the one the check
+  recorded). Progress output in any format, warnings and every other line are left out: which of them
+  are among the kept lines follows the load of the machine. The check's other fields (exit status,
+  counts, chip-id failures, status) are compared one by one;
 - the hosts of a multi-host build;
 - the job directory's path in the fields a build writes the paths of its own files to (`out_dir`, a
   library's `logic_file`, the audit directory and a worker's audit file): the directory itself or a path
-  inside it that is spelled without `.`, `..` or an empty component. In errors, log lines and the lines
-  of the build check the path is replaced wherever it stands between path boundaries and is not followed
-  by a component that steps out of the job, and in them the random name of the directory a library was
-  checked in and the index and process id of a helper. Every other text stays as recorded, also where it
-  begins with the job's path: a note, the request, the path of an external executable such as the scorer;
+  inside it that is spelled without `.`, `..` or an empty component. In errors and log lines the path is
+  replaced wherever it stands between path boundaries, if the whole path there is spelled that way, and
+  in them the random name of the directory a library was checked in and the index and process id of a
+  helper. Every other text stays as recorded, also where it begins with the job's path: a note, the
+  request, the path of an external executable such as the scorer;
 - the job's own summary of its rows' errors (it must be the rows' errors, which are compared);
-- in the session's guard: the entries of the directory whose entries the guard denies by itself, which is
-  the work directory a server session allows around its job, at whatever depth the job stands in it, and
-  for any other session the job's parent (the guard denies each of them, so an explicitly denied one
-  among them is not told apart); and the path of an allowed directory around the job, which is written
-  from the job. Every other denied root stays the path it is, a directory around the job included.
+- the session's guard policy, which is left out and reported apart (above).
 
 Derivation and scorer-call counters, stage names, provenance, search settings, the thread policy and the
 certificate stay. The contents of `audit/`, the guard rules of the workers among them, follow the process
