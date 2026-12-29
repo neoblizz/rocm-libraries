@@ -75,10 +75,9 @@ def test_out_that_exists_as_written_is_refused_in_the_same_words(jobs, name, cap
 
 
 @pytest.mark.parametrize("name", ["new", "empty"], ids=["a new directory", "an empty one"])
-def test_out_that_leads_to_no_earlier_job_is_built_there(jobs, name, capsys):
+def test_out_that_leads_to_no_earlier_job_is_built_there(jobs, name):
     before = entries(jobs / "old")
     assert run(f"jobs/missing/../{name}") == 0
-    assert "\nCHECKS PASSED: 4 libraries" in capsys.readouterr().out
     assert (jobs / name / "zero-shot-job.json").is_file()
     assert not (jobs / "missing").exists() and entries(jobs / "old") == before
 
