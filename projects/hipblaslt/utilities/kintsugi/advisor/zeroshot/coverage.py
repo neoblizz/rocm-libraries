@@ -1709,12 +1709,35 @@ def _same(arguments, call):
 
 
 def _answer(function, call):
-    """In a check process: ``(True, value)`` of one call, or ``(False, None)`` if it raised:
-    the caller makes that call itself."""
+    """In a check process: ``(True, value)`` of one call, or ``(False, None)`` if it raised
+    or its value cannot be sent to the caller: the caller makes that call itself."""
+    import pickle
+
     try:
-        return True, function(*call)
+        value = function(*call)
+        pickle.dumps(value)  # found here, the process's audit of the call still arrives
+        return True, value
     except (Exception, SystemExit):  # noqa: BLE001 - raised again where the caller makes it
         return False, None
+
+
+def _done(future):
+    return future.done()
+
+
+def _unreported(pool):
+    """Note each process ``pool`` has started in the session's audit, as not fully reported
+    until the pool closes: a session that ends first does not take their audits for whole."""
+    if pool.guard is None:
+        return
+    try:
+        names = os.listdir(pool.journals)
+    except (AttributeError, OSError):
+        return
+    for name in names:
+        pid = name.partition(".")[0]
+        if pid.isdigit():
+            pool.guard.absorb(int(pid), 0, [], [])
 
 
 def _answers(count, cancelled, function, calls):
@@ -1723,10 +1746,12 @@ def _answers(count, cancelled, function, calls):
     been given; ``dead`` is the first call, in order, that a process which died, or could
     not start, left without an answer (None: no such call).
 
-    No more calls are handed out than there are processes, in order, and none once a call
-    has raised in its process, or could not be sent to one, or ``cancelled()`` is true; the
-    calls being made are waited for, so that no process is ended while it answers, and then
-    ``jobs.Cancelled`` is raised for a cancelled job. After a death or a failed start, and
+    No more calls are handed out than there are processes, in order, and none once this
+    process has seen that a call raised in its process, or could not be sent to one, or that
+    ``cancelled()`` is true (read before each call is handed out); the calls being made are
+    waited for, so that no process is ended while it answers, and then ``jobs.Cancelled`` is
+    raised for a cancelled job, whose processes are in the session's audit as not fully
+    reported from the moment it is seen cancelled. After a death or a failed start, and
     when a call being made has not ended ``DRAIN_S`` seconds after no more were wanted (it
     reads something that never ends), the pool is left as on an error: what is left of its
     processes is ended and their audits count as not complete."""
@@ -1753,22 +1778,22 @@ def _answers(count, cancelled, function, calls):
     try:
         with pool:
             while True:
-                given_up = given_up or over()
+                if not given_up and over():
+                    given_up = True
+                    _unreported(pool)
                 if (enough or given_up) and since is None:
                     since = time.monotonic()
-                while (
-                    not (enough or given_up)
-                    and dead is None
-                    and position < len(calls)
-                    and len(outstanding) < size
-                ):
+                wanted = not (enough or given_up) and dead is None and position < len(calls)
+                # One call at a time, and none before the answers that have arrived are read.
+                if wanted and len(outstanding) < size and not any(map(_done, outstanding)):
                     try:
                         future = pool.submit(_answer, function, calls[position])
                     except Exception:  # noqa: BLE001 - no process could start, or one died
                         dead = position
-                        break
+                        continue
                     outstanding[future] = position
                     position += 1
+                    continue
                 if not outstanding:
                     break
                 if since is not None and time.monotonic() - since > DRAIN_S:

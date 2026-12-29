@@ -175,7 +175,9 @@ def _reconciling(root, result):
     the rows), and a row that does not agree is reconciled again here, which raises the
     refusal. FreezeError for the first row left unreconciled by a process that died or
     could not start, or by a budget without a slot to give."""
-    from . import coverage
+    coverage = sys.modules.get(f"{__package__}.coverage")
+    if coverage is None:  # never imported: nothing can be stated around this call
+        return _reconcile
 
     def rows():
         found = []

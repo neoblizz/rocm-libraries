@@ -13,7 +13,7 @@ A spawned process imports this module by name. A check is told ``how`` to behave
 - ``die``: the check's process ends; ``die-after``: once the marker is noted. Never the
   caller's own process: there the check fails instead;
 - ``raise``, ``after-raise``: the check fails; ``odd``: with an error that cannot be sent to
-  another process.
+  another process; ``unsendable``: it answers with a value that cannot be.
 
 The freeze's and the gate's checks take theirs from ``STEER`` (JSON, ``{name: how}`` with
 ``marker``, with ``notes`` to list the processes that ran a check, and with ``sign`` to have a
@@ -93,6 +93,8 @@ def answer(position, how=None, marker=None, made=None):
             raise Odd(position, "failed oddly")
         if how in ("raise", "after-raise"):
             raise ValueError(f"check {position} failed in process {os.getpid()}")
+        if how == "unsendable":
+            return position, lambda: os.getpid()
         return position, os.getpid()
     finally:
         if made and _in_worker():
