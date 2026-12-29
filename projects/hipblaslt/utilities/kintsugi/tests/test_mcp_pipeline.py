@@ -692,7 +692,7 @@ def test_an_acceptance_check_during_a_review_waits_for_the_whole_record(tmp_path
     assert review["trace_sha256"] != first["trace_sha256"]
     threads[0].join(60)
     assert waited == [True] and not threads[0].is_alive()
-    assert checks[0]["gates"]["attestation"] == {"status": "pass", "detail": "clean"}
+    assert checks[0]["checks"]["external_audit"] == {"status": "pass", "detail": "clean"}
 
 
 def test_the_trace_is_read_only_inside_the_servers_roots(tmp_path, monkeypatch, session_guard):
@@ -731,28 +731,30 @@ def test_the_trace_is_read_only_inside_the_servers_roots(tmp_path, monkeypatch, 
     assert session_guard.violations == []
 
 
-def test_the_attestation_gate_passes_in_a_session_that_used_only_the_tools(tmp_path, monkeypatch):
+def test_the_external_audit_check_passes_in_a_session_that_used_only_the_tools(
+    tmp_path, monkeypatch
+):
     server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
     known = {"job_id": job["job_id"]}
     assert call(server, "kintsugi_freeze_check", **known)["status"] == "verified"
     before = call(server, "kintsugi_acceptance_check", **known)
-    assert before["gates"]["attestation"] == {
+    assert before["checks"]["external_audit"] == {
         "status": "unavailable",
         "detail": "no external audit (attest the server's trace)",
     }
-    assert "attestation" in before["blocking"]
+    assert "external_audit" in before["not_passed"]
     assert call(server, REVIEW, trace=_trace(out, WORKERS), **known)["status"] == "clean"
     after = call(server, "kintsugi_acceptance_check", **known)
-    assert after["gates"]["attestation"] == {"status": "pass", "detail": "clean"}
-    assert "attestation" not in after["blocking"]
-    # Every other gate is as it was: the review decides this one alone.
-    others = {name: gate for name, gate in after["gates"].items() if name != "attestation"}
-    assert others == {n: g for n, g in before["gates"].items() if n != "attestation"}
-    # A later review replaces the record, and the gate follows it.
+    assert after["checks"]["external_audit"] == {"status": "pass", "detail": "clean"}
+    assert "external_audit" not in after["not_passed"]
+    # Every other check is as it was: the review decides this one alone.
+    others = {n: c for n, c in after["checks"].items() if n != "external_audit"}
+    assert others == {n: c for n, c in before["checks"].items() if n != "external_audit"}
+    # A later review replaces the record, and the check follows it.
     read = _trace(out, WORKERS, extra=[DENIED_READ.format(tmp_path)])
     assert call(server, REVIEW, trace=read, **known)["status"] == "violations"
     failed = call(server, "kintsugi_acceptance_check", **known)
-    assert failed["gates"]["attestation"]["status"] == "fail"
+    assert failed["checks"]["external_audit"]["status"] == "fail"
 
 
 @pytest.mark.generator
@@ -764,13 +766,15 @@ def test_a_session_passes_its_acceptance_check_through_the_tools_alone(tmp_path,
     )
     known = {"job_id": job["job_id"]}
     receipt = plan["plan_sha256"]
-    assert _record(server, job, _write(out, _rows(out, receipt)), receipt)["status"] == "complete"
+    assert (
+        _record(server, job, _write(out, _rows(out, receipt)), receipt)["status"] == "checks_passed"
+    )
     blocked = call(server, "kintsugi_acceptance_check", **known)
-    assert not blocked["eligible"] and blocked["blocking"] == ["attestation"]
+    assert not blocked["passes"] and blocked["not_passed"] == ["external_audit"]
     review = call(server, REVIEW, trace=_trace(out, label=LABEL), **known)
     assert review["status"] == "clean"
     passed = call(server, "kintsugi_acceptance_check", **known)
-    assert passed["eligible"] and passed["blocking"] == []
+    assert passed["passes"] and passed["not_passed"] == []
 
 
 # --- kintsugi_mx_support ---------------------------------------------------------------------
