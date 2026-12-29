@@ -250,7 +250,6 @@ class Synthesis:
     post_selection = ()  # the epilogue patterns attached to the kernels after selection
     _floor = False  # floor.derive of this library, or None; False until it is asked
     _floor_oracle = None  # the oracle the floor was asked of: the published type's
-    floor_added = frozenset()  # the digests of the kernels only a floor's read derived
 
     def __init__(
         self,
@@ -398,12 +397,11 @@ class Synthesis:
             + self.params(seed_genomes("mac")[:24], None)
         )
 
-    def params(self, genomes, instruction, search=False, reads=None):
+    def params(self, genomes, instruction, search=False):
         """Tuning parameters of ``genomes`` (MAC ones without ``instruction``), pins set.
 
         ``search`` leaves out the pins that do not shape the search (``genes.shadow``): what a
-        target takes is probed as the unpinned search would see it. ``reads``: the reads a
-        narrow-read genome is asked with instead of its own (``narrow_reads``).
+        target takes is probed as the unpinned search would see it.
         """
         held = dict(self.pins)
         for name in gene_module.shadow(held) if search else ():
@@ -415,10 +413,7 @@ class Synthesis:
             item = always_on_module.pin(item, pins)
             if instruction is not None and genome.get("grvw") and self.types is not None:
                 # After the pins: a pinned read width is the wide read, which this one narrows.
-                if reads is None:
-                    item.update(self.narrow_reads(genome["grvw"]))
-                else:
-                    item.update(self.narrow_reads(genome["grvw"], reads))
+                item.update(self.narrow_reads(genome["grvw"]))
             out.append(item)
         return out
 
@@ -564,17 +559,10 @@ class Synthesis:
         return [swap[row] for row in rows], [swap.get(row, row) for row in frontier]
 
     def feature_seeds(self):
-        """Each feature value the target takes, on legal kernels found so far: on those the
-        genomes' own requests derived, as without a floor, and beside them on the genomes
-        only a read the floor named derived a kernel of (``floor_reads``)."""
+        """Each feature value the target takes, on legal kernels found so far."""
         if self.space is None:
             return []
-        own = [c.genome_compact for c in self.kernels if c.digest not in self.floor_added]
-        more = [c.genome_compact for c in self.kernels if c.digest in self.floor_added]
-        more = [genome for genome in more if genome not in own]
-        seeds = self.space.feature_seeds(own)
-        beside = self.space.feature_seeds(more) if more else []
-        return seeds + [genome for genome in beside if genome not in seeds]
+        return self.space.feature_seeds([c.genome_compact for c in self.kernels])
 
     def _assembles(self, certificate, oracle=None):
         """``oracle.assembles`` of a certificate (of this search's oracle without one). One
@@ -723,17 +711,24 @@ class Synthesis:
         return self._floor
 
     def known_kernels(self):
-        """``(instruction shape, certificate, assembles)`` of every kernel the search's oracle
-        and the one the floor is asked of have derived (``derived_kernels``), each with the
-        assembler of the oracle it came from. A kernel of the search's type is not one of
-        the published type; it counts all the same, which can only bring the floor down."""
+        """Every kernel the oracle the floor is asked of and the search's own have derived
+        (``derived_kernels``), as ``floor.Known``: each with the assembler of the oracle it
+        came from, and whether that is the floor's. A kernel of the search's type is not one
+        of the published type; it counts all the same, which can only bring the floor down.
+        Assembling one whose oracle kept no solution derives it again there to assemble it:
+        that asks the generator nothing new, and is no request of the floor."""
         known, oracles = [], [self._floor_oracle or self.oracle]
         oracles += [self.oracle] if self.oracle is not oracles[0] else []
         for oracle in oracles:
-            judge = lambda certificate, oracle=oracle: self._assembles(
-                certificate, oracle
-            )  # noqa: E731
-            known += [(shape, kept, judge) for shape, kept in self.derived_kernels(oracle)]
+            mine = oracle is oracles[0]
+
+            def judge(certificate, oracle=oracle):
+                return self._assembles(certificate, oracle)
+
+            known += [
+                floor_module.Known(shape, kept, judge, mine)
+                for shape, kept in self.derived_kernels(oracle)
+            ]
         return known
 
     def derived_kernels(self, oracle=None):
@@ -749,11 +744,13 @@ class Synthesis:
 
     def derives_without(self, name):
         """Whether TensileLite derives a kernel of this library that carries ``name``
-        (``BufferLoad`` or ``BufferStore``) false, for the problem type it is published with.
-        This is the probe the size domain rests on, so a seed family that asks here cannot
-        disagree with the domain. False where nothing is known."""
+        (``BufferLoad`` or ``BufferStore``) false, for the problem type it is published with:
+        whether the oracle of that type derived one, in the requests the size domain rests
+        on or before them. False where nothing is known. The floor's own flag is also off
+        for such a kernel of the search's type, where that is another one: the cautious side
+        for a size, and no answer to this."""
         floor = self.kernel_floor()
-        return floor is not None and not floor_module.least(floor)[name]
+        return floor is not None and bool(floor["evidence"][name].get("without"))
 
     def floor_least(self):
         """The least each field takes over the floor kernels (``floor.least``), or None: what
@@ -819,16 +816,17 @@ class Synthesis:
         unbuilt = floor["evidence"].get("unbuilt") or ()
         judge = lambda certificate: self._assembles(certificate)  # noqa: E731
         derived = [*floor_module.counted(unbuilt, self.known_kernels())]
-        derived += [((), certificate, judge) for certificate in self.kernels]
+        derived += [floor_module.Known((), certificate, judge) for certificate in self.kernels]
         seen, states, refused = set(), [], {}
-        for _, certificate, assembles in derived:
+        for kernel in derived:
+            certificate = kernel.certificate
             if id(certificate) in seen:
                 continue
             seen.add(id(certificate))
             if floor_module.breaches(floor, [certificate.state]):
-                why = assembles(certificate)
-                if why is not None:
-                    refused[why[:160]] = refused.get(why[:160], 0) + 1
+                why = kernel.assembles(certificate)
+                if why is not None:  # the first 300 characters of each refusal, with its count
+                    refused[why[:300]] = refused.get(why[:300], 0) + 1
                     continue
             states.append(certificate.state)
         if refused:
@@ -951,16 +949,12 @@ class Synthesis:
         leading = [index for index, lead in ((0, not trans_a), (1, trans_b)) if lead] or [0, 1]
         return {index: width for index in leading}
 
-    def narrow_reads(self, width, reads=None):
+    def narrow_reads(self, width):
         """The global read widths of a narrow-read genome: ``width`` elements of each operand,
         raised to a whole number of bytes (a read of one 4-bit element is half a byte, which
-        TensileLite refuses). ``reads``: the width to raise an operand to instead, where a
-        floor found the kernels of the genome's family to read so (``floor.seed_reads``)."""
+        TensileLite refuses)."""
         out = {}
         for name, char in zip(READ_WIDTHS, (self.types.a, self.types.b)):
-            if type((reads or {}).get(name)) is int:
-                out[name] = max(width, reads[name])
-                continue
             # The fewest elements that fill whole bytes: 1 of 8 bits or more, 2 of 4, 4 of 6.
             group = 8 // math.gcd(8, int(8 * models.TYPE_BYTES.get(char, 1)))
             out[name] = -(-width // group) * group
@@ -1010,13 +1004,7 @@ class Synthesis:
         """
         if self.mode != "mi" or self.space is None or "sk" in self.space.inactive:
             return []
-        # The kernels of the genomes' own requests: one a floor's read added is another
-        # kernel of a genome, and does not move the spread.
-        narrow = [
-            c.genome_compact
-            for c in self.kernels
-            if c.genome_compact.get("grvw") and c.digest not in self.floor_added
-        ]
+        narrow = [c.genome_compact for c in self.kernels if c.genome_compact.get("grvw")]
         least = min((genome["grvw"] for genome in narrow), default=None)
         narrow = [genome for genome in narrow if genome["grvw"] == least]
         picks = narrow[:: max(1, len(narrow) // NARROW_FORMS)][:NARROW_FORMS]
@@ -1043,49 +1031,14 @@ class Synthesis:
             if name not in free and seen.get(name) != pinned
         ]
 
-    def floor_reads(self, genomes, certificates):
-        """``(genomes, certificates, added)`` with the kernels a narrow-read genome derives
-        for the reads the floor found for its family (``floor.seed_reads``): reads that gave
-        a seed of the family a kernel its own request did not, as where the least read of
-        each operand is not one kernel's. They are asked beside the request the genome
-        always made, never in its place. Of what the genome then derives, its own answer
-        first, one kernel is kept for each least combination of the reads that bound a size
-        (``floor.narrowest``): those among them that its own request did not derive are
-        added, and ``added`` holds their ids. Without such reads, as without a floor,
-        nothing is asked and nothing added."""
-        floor = self._floor or None
-        families = ((floor or {}).get("evidence") or {}).get("families") or ()
-        if self.mode != "mi" or not any(family.get("seed_reads") for family in families):
-            return genomes, certificates, set()
-        out, added = [], set()
-        for genome, certificate in zip(genomes, certificates):
-            out.append((genome, certificate))
-            shape = genome.get("mi") or self.instruction
-            wanted = floor_module.seed_reads(floor, shape) if genome.get("grvw") else []
-            if wanted:
-                asked = [self.requests([genome], reads)[1][0] for reads in wanted]
-                found = [certificate, *self.oracle.derive_many(asked)]
-                kept = [
-                    more for more in floor_module.narrowest(floor, found) if more is not certificate
-                ]
-                out += [(genome, more) for more in kept]
-                added |= {id(more) for more in kept}
-        return [genome for genome, _ in out], [certificate for _, certificate in out], added
-
-    def requests(self, genomes, reads=None):
+    def requests(self, genomes):
         """``(genomes, parameters)`` as ``add`` asks the generator for them: the shaping pins
         on the genomes, and the size gate on a narrow-read kernel. The floor asks the seeds
-        through this, so what it was told of them is what the search derives. ``reads``: the
-        reads a narrow-read genome is asked with instead of its own."""
+        through this, so what it was told of them is what the search derives."""
         shaping = {k: v for k, v in self.pins.items() if k not in gene_module.shadow(self.pins)}
         if shaping:
             genomes = [gene_module.pinned_genome(g, shaping) for g in genomes]
-        instruction = self.instruction if self.mode == "mi" else None
-        # A search asks as it always did; the reads are named only beside that request.
-        if reads is None:
-            params = self.params(genomes, instruction)
-        else:
-            params = self.params(genomes, instruction, reads=reads)
+        params = self.params(genomes, self.instruction if self.mode == "mi" else None)
         if self.mode == "mi":
             for genome, item in zip(genomes, params):
                 if genome.get("grvw"):
@@ -1096,7 +1049,6 @@ class Synthesis:
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
         genomes, params = self.requests(genomes)
         certificates = self.oracle.derive_many(params)
-        genomes, certificates, added = self.floor_reads(genomes, certificates)
         new, rows = [], []
         for genome, certificate in zip(genomes, certificates):
             reasons = certificate.reasons
@@ -1123,8 +1075,6 @@ class Synthesis:
             self.index[certificate.digest] = len(self.kernels) + len(new)
             rows.append(self.index[certificate.digest])
             new.append(certificate)
-            if id(certificate) in added:  # a kernel only a read the floor named derived
-                self.floor_added = self.floor_added | {certificate.digest}
         if new:
             latency, admitted, utility = self._utility(new, self.train)
             launchable = self._launchable(admitted)
