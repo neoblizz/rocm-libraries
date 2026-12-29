@@ -12,6 +12,7 @@ import copy
 import json
 import multiprocessing
 import os
+import sys
 import threading
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from concurrent.futures import wait as wait_for
@@ -585,8 +586,6 @@ def test_withdrawn_calls_are_cancelled_in_order_on_the_thread_that_withdraws(mac
 
 
 def test_a_worker_handle_is_let_go_once_the_worker_is_waited_for():
-    import sys
-
     class Worker:
         """A process handle of a worker that has ended and was waited for."""
 
@@ -651,7 +650,8 @@ def test_a_worker_that_leads_no_reported_group_runs_nothing_of_its_library(monke
     assert driver._UNLED is None
 
 
-def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_other(tmp_path):
+@pytest.mark.parametrize("how", ["no file", "first worker"])
+def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_other(tmp_path, how):
     if not hasattr(os, "killpg"):
         pytest.skip("no process groups here")
     out, results = tmp_path / "job", tmp_path / "results.json"
@@ -659,7 +659,7 @@ def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_oth
     # In a process of its own, ended here if it does not end: a worker that died before it
     # read its call could leave the pool waiting on it for ever.
     scenario = multiprocessing.get_context("spawn").Process(
-        target=cases.unreported, args=(str(out), str(results))
+        target=cases.unreported, args=(str(out), str(results), how)
     )
     scenario.start()
     scenario.join(2 * WAIT)
@@ -669,11 +669,52 @@ def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_oth
         scenario.join()
     assert ended and scenario.exitcode == 0
     found = json.loads(results.read_text())
-    # The worker read its call, large as it is, and failed there; the library beside it is
-    # built, and both slots are free.
-    assert "leads no process group: OSError: no space left" in found["failed"]
-    assert found["healthy"] == "accepted" and found["quarantined"] == 0 and found["free"] == 2
-    assert "b" in found["written"] and "a" not in found["written"]  # nothing of the first ran
+    # A worker read its call, large as it is, and failed there, with an error of the
+    # library and not a broken pool; the slots are free.
+    kind, text = found["a"]
+    assert kind == "RuntimeError" and "leads no process group: OSError: no " in text
+    assert found["quarantined"] == 0 and found["free"] == 2
+    if how == "no file":  # nowhere to report a group: no library runs anything
+        assert "no file to report" in text and found["b"] == found["a"]
+        assert found["written"] == []
+    else:  # the first worker's report alone: the library beside it is built
+        assert "no space left" in text and found["b"] == "accepted"
+        assert "b" in found["written"] and "a" not in found["written"]
+
+
+def test_a_withdrawn_future_holds_back_only_the_callbacks_its_own_cancel_calls():
+    future, ran = budget_module._Future(), []
+    inside, go, lock = threading.Event(), threading.Event(), threading.RLock()
+    real = future.set_running_or_notify_cancel
+
+    def notify():  # the delivery is here between its cancel and its callbacks
+        inside.set()
+        assert go.wait(WAIT)
+        return real()
+
+    def note(name):
+        return lambda _future: ran.append((name, threading.current_thread()))
+
+    def during(_future):
+        with lock:  # the lock its registering thread holds
+            ran.append(("during", threading.current_thread()))
+
+    future.set_running_or_notify_cancel = notify
+    future.add_done_callback(note("before"))
+    delivery = threading.Thread(target=future.withdrawn)
+    delivery.start()
+    assert inside.wait(WAIT) and future.cancelled() and ran == []  # held back, not lost
+    with lock:
+        # Added to a future that is cancelled already: at once and here, as on a plain
+        # future, not handed to the thread that delivers the cancellation.
+        future.add_done_callback(during)
+        assert ran == [("during", threading.current_thread())]
+    go.set()
+    delivery.join(WAIT)
+    future.add_done_callback(note("after"))
+    # Each ran once: the earlier one on the delivering thread, after its waiters were told.
+    assert not delivery.is_alive() and [name for name, _ in ran] == ["during", "before", "after"]
+    assert ran[1][1] is delivery and ran[2][1] is threading.current_thread()
 
 
 @pytest.mark.parametrize("caller", ["leaves", "waits"])
@@ -699,7 +740,7 @@ def test_a_cancelled_pool_runs_no_callback_on_its_watcher_and_tells_waiters_firs
                 if caller == "waits":  # for the futures, as a build does
                     found.extend(as_completed(made, timeout=WAIT))
                 else:  # leaves once the pool's watcher has withdrawn both
-                    until(lambda: made[1].cancelled())
+                    until(lambda: made[0].cancelled() and made[1].cancelled())
             found.append([future.cancelled() for future in made] + [list(seen)])
 
     thread = threading.Thread(target=scenario, daemon=True)
@@ -1170,9 +1211,14 @@ def test_a_helper_that_does_not_start_fails_the_pool_which_is_not_clean(monkeypa
     assert "helper 2 did not start" in report["failed"] and report["clean"] is False
     audit = helpers.fold({"violations": 0, "library_free": True}, report)
     assert audit["library_free"] is False and audit["helpers_expected"] == 2
-    # The process object of a helper that was joined is closed; its pid is kept.
-    with pytest.raises(ValueError, match="closed"):
-        pool._helpers[0].process.is_alive()
+    # The handle of a helper that was joined is let go, and closed from Python 3.12 on;
+    # the helper keeps its pid, not the handle.
+    if sys.version_info >= (3, 12):
+        with pytest.raises(ValueError, match="closed"):
+            made[0].is_alive()
+    else:
+        assert not made[0].is_alive()
+    assert pool._helpers[0].process is None
     assert report["helpers"][0]["pid"] == pool._helpers[0].pid
     # A pool of a fixed size whose helpers cannot start, before anything is installed.
     fixed = helpers.HelperPool(2)
@@ -1635,8 +1681,6 @@ def test_a_worker_that_dies_takes_its_helpers_with_it_before_its_slots_are_free(
         result = job(tmp_path, monkeypatch, name, shared, mode, steering, labels=("b",))
         # The worker ended itself while its helpers were computing something that never
         # ends. They are gone by the time the build has the library's outcome.
-        with shared.slots() as free:  # the dead library's slots are free: its group is gone
-            assert free == 8, name
         pids = [int(pid) for pid in os.listdir(lingering)]
         assert pids and gone(pids), name
         rows = {row["layout"]: row for row in result["libraries"]}

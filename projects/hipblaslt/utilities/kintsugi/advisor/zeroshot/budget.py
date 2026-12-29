@@ -866,20 +866,24 @@ class _Future(Future):
     its callbacks run: a callback that waits for something its caller holds then holds up
     neither the caller, who may be waiting for this very future, nor another call."""
 
-    _held = None  # the callbacks held back while ``withdrawn`` cancels it
+    _held = None  # (thread, callbacks) while ``withdrawn`` cancels it on that thread
 
     def add_done_callback(self, fn):
         def deliver(future):
+            # Held back only when ``withdrawn``'s own cancel calls it, on its thread: the
+            # list is that thread's alone. A callback added to a future that is cancelled
+            # already runs at once where it is added, as on a plain future.
             held = self._held
-            if held is None:
-                fn(future)
+            if held is not None and held[0] == threading.get_ident():
+                held[1].append(fn)
             else:
-                held.append(fn)
+                fn(future)
 
         super().add_done_callback(deliver)
 
     def withdrawn(self):
-        self._held = held = []
+        held = []
+        self._held = threading.get_ident(), held
         try:
             if self.cancel():
                 with contextlib.suppress(RuntimeError):  # told already

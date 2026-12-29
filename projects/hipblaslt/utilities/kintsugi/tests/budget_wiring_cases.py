@@ -214,25 +214,34 @@ class Cells:
         return 0
 
 
-def unreported(out_dir, results):
+def unreported(out_dir, results, how):
     """In a process of its own, which the test ends if it does not end by itself: a pool of
-    two libraries, the first of which has a worker that cannot report its group. What the
-    pool gave is written to ``results`` (JSON)."""
+    two libraries on a machine of two slots. ``how``: "no file" (no worker has a file to
+    report its group in) or "first worker" (the first worker's report cannot be written).
+    What the pool gave is written to ``results`` (JSON): per library the type and text of
+    its error, or its outcome."""
     from kintsugi.advisor.zeroshot import driver
 
-    budget_module.cells = Cells
+    budget_module._available = lambda: 2
+    budget_module._memory_mb = lambda environ: 1 << 20
+    budget_module._files = lambda: None
+    for name in (budget_module.LIMIT_VARIABLE, budget_module.WORKER_MEMORY_VARIABLE):
+        os.environ.pop(name, None)
+    os.environ.pop("SLURM_JOB_ID", None)
+    budget_module.cells = Cells if how == "first worker" else (lambda: None)
     driver._worker = worker
-    shared = budget_module.Budget(2)
+    shared, found = budget_module.Budget(), {}
     # A call too large for the executor's pipe to hold: a worker reads it before it fails.
     deny = [os.path.join(out_dir, f"earlier-{index:05d}") for index in range(4000)]
     with driver.library_pool(shared) as submit:
-        failed = submit(harness.ARCH, "a", "NN", out_dir, deny, {})
-        healthy = submit(harness.ARCH, "b", "NN", out_dir, deny, {})
-        found = {
-            "failed": str(failed.exception(PATIENCE)),
-            "healthy": healthy.result(PATIENCE)["outcome"],
-            "quarantined": shared.quarantined,
-        }
+        futures = [submit(harness.ARCH, label, "NN", out_dir, deny, {}) for label in "ab"]
+        for label, future in zip("ab", futures):
+            error = future.exception(PATIENCE)
+            if error is None:
+                found[label] = future.result()["outcome"]
+            else:
+                found[label] = [type(error).__name__, str(error)]
+        found["quarantined"] = shared.quarantined
     with shared.slots() as free:
         found["free"] = free
     found["written"] = sorted(os.listdir(out_dir))
