@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from kintsugi.advisor.zeroshot import driver, freeze, identity, synth
+from kintsugi.advisor.zeroshot import driver, freeze, identity, mx, synth
 
 from . import helper_cases
 from . import parallel_harness as harness
@@ -33,6 +33,8 @@ LOGIC = f"b/{harness.ARCH}_Stub_b_NT.yaml"  # the logic file of SECOND
 HELPER_KEYS = ("helpers", "helpers_expected", "helpers_failed")
 WHOLE = (identity.UNBESIDE, identity.BESIDE, identity.TAIL)  # rules that rewrite a whole list
 SHIPPED = "/opt/shipped/Logic"  # a root a session denies wherever its job is
+MX_CASE = "b TT e8 row"  # a made-up MX case: of the last accepted library
+FORM_ROWS = [{"type": "b", "form": "plain", "served": True}, {"type": "b", "form": "scaled"}]
 _BUILT = {}
 
 
@@ -506,6 +508,86 @@ def test_a_time_limited_minimum_cover_is_compared_and_reported(built, tmp_path):
     assert identity.time_limited(identity.view(none)) == [dict(report, integer_status=unsolved)]
 
 
+# --- MX libraries and form rows ----------------------------------------------------------------
+
+
+def _with_mx_and_forms(root, job, rows=FORM_ROWS):
+    """Give a job what the stub harness does not build. Its last accepted library becomes an MX
+    library as the driver records one: a row of ``mx_libraries``, the case in its record, and
+    the case's tag in the names of its record and audits. Its gate gets form rows as
+    ``build_all`` writes them: the file, and its name and sha256 in the gate."""
+    tag = mx.tag("TT", MX_CASE)
+    (row,) = [row for row in job["libraries"] if (row["type"], row["layout"]) == ("b", "TT")]
+    job["libraries"].remove(row)
+    job["mx_libraries"] = [dict(row, mx=MX_CASE)]
+    for path in sorted((root / "audit").glob("b_TT.*")):  # the worker's and its helpers'
+        renamed = path.with_name(path.name.replace("b_TT.", f"b_{tag}.", 1))
+        path.rename(renamed)
+        job["written"][f"audit/{renamed.name}"] = job["written"].pop(f"audit/{path.name}")
+    record = root / "b" / f"record_{tag}.json"
+    (root / "b" / "record_TT.json").rename(record)
+    job["written"][f"b/{record.name}"] = job["written"].pop("b/record_TT.json")
+    record.write_text(record.read_text().replace("/audit/b_TT.", f"/audit/b_{tag}."))
+    _rewrite(record, lambda library: library.update(mx={"case": MX_CASE}, mx_library=True))
+    text = json.dumps(rows, indent=1) + "\n"
+    (root / identity.FORMS).write_text(text)
+    gate = job["coverage"].setdefault("variants", {})
+    gate.update(rows_file=identity.FORMS, rows_sha256=hashlib.sha256(text.encode()).hexdigest())
+
+
+def test_an_mx_library_and_the_form_rows_of_the_gate_are_compared(built, tmp_path):
+    reference = built(1)
+    one = _edited(reference, tmp_path / "one", _with_mx_and_forms)
+    same = _edited(reference, tmp_path / "same", _with_mx_and_forms)
+    assert identity.compare(one, same)["identical"] is True
+    assert identity.compare(reference, one)["identical"] is False
+    found = identity.view(one)
+    tag = mx.tag("TT", MX_CASE)
+    assert f"b/record_{tag}.json" in found and "b/record_TT.json" not in found
+    # The MX library is the last of the planned order, after the base libraries of every type.
+    (entry,) = found[FROZEN]["mx_published"]
+    assert entry["mx"] == MX_CASE and entry["solution_uids"] == [f"uid {n}" for n in range(12, 16)]
+    assert entry["sha256"] == entry["record_sha256"] == entry["audit_sha256"] == identity.RUN
+    (row,) = found[JOB]["mx_libraries"]
+    assert row["mx"] == MX_CASE and row["elapsed_s"] == identity.RUN and row["kernels"] == 4
+    assert len(found[FROZEN]["published"]) == 3 and found[identity.FORMS] == FORM_ROWS
+
+    def other_kernel(root, job):
+        _with_mx_and_forms(root, job)
+        path = _logic(root, "TT")
+        path.write_text(
+            re.sub(r"b: (\d+)", lambda held: f"b: {int(held[1]) + 1}", path.read_text(), count=1)
+        )
+
+    result = identity.compare(one, _edited(reference, tmp_path / "kernel", other_kernel))
+    assert _places(result) == [(f"b/{harness.ARCH}_Stub_b_TT.yaml", MX_CASE, "line 3")]
+
+    def other_case(root, job):
+        _with_mx_and_forms(root, job)
+        job["mx_libraries"][0]["certificate_passes"] = False
+
+    result = identity.compare(one, _edited(reference, tmp_path / "case", other_case))
+    assert _places(result) == [(JOB, MX_CASE, "mx_libraries[0].certificate_passes")]
+
+    def other_form(root, job):
+        _with_mx_and_forms(root, job, [FORM_ROWS[0], dict(FORM_ROWS[1], served=False)])
+
+    result = identity.compare(one, _edited(reference, tmp_path / "form", other_form))
+    assert _places(result) == [
+        (identity.FORMS, None, "[1].served"),
+        (JOB, None, "coverage.variants.rows_sha256"),
+    ]
+
+    def other_gate(root, document):  # form rows that are not the ones the gate recorded
+        _rewrite(root / JOB, lambda job: job["coverage"]["variants"].update(rows_sha256="0" * 64))
+
+    forged = _forged(one, tmp_path / "gate", other_gate)
+    with pytest.raises(
+        ValueError, match="coverage-forms.json is not the form rows the gate recorded"
+    ):
+        identity.view(forged)
+
+
 # --- what a run leaves beside the result -------------------------------------------------------
 
 
@@ -859,6 +941,7 @@ def test_a_freeze_that_verifies_but_does_not_account_for_its_libraries_is_refuse
 
 def _everything(root, job):
     """A job in which every rule of ``RUN_DEPENDENT`` has something to normalize."""
+    _with_mx_and_forms(root, job)
     _scattered(root, job)
     session = job["library_free"]["session"]
     session["audit_file"] = str(root.parent / "library-free-audit.json")
@@ -960,8 +1043,9 @@ def test_the_table_is_exactly_what_a_view_normalizes(built, tmp_path):
     records = {path.relative_to(job).as_posix() for path in job.glob("*/record_*.json")}
     logic = {path.relative_to(job).as_posix() for path in job.glob("b/*.yaml")}
     assert len(records) == 8 and len(logic) == 4
-    assert set(found) == {JOB, FROZEN, identity.SCOPE} | records | logic
+    assert set(found) == {JOB, FROZEN, identity.SCOPE, identity.FORMS} | records | logic
     used, texts = set(), {rule.how: rule for rule in identity.RUN_DEPENDENT if not rule.path}
+    groups = set()  # the rows of the job and the entries of the freeze that a rule reached
     (ordinal,) = [rule for rule in identity.RUN_DEPENDENT if identity.LOGIC in rule.where]
     number = 0
     for name in sorted(found, key=lambda name: (name not in logic, name)):
@@ -975,14 +1059,17 @@ def test_the_table_is_exactly_what_a_view_normalizes(built, tmp_path):
             assert found[name] == text.split("\n")
             used.add(ordinal)
             continue
-        kind = name if name in (JOB, FROZEN, identity.SCOPE) else identity.LIBRARY
+        kind = identity.LIBRARY if name in records else name
         for change in _changes(json.loads(text), found[name], kind, str(job)):
             rule = texts.get(change) or _explaining(kind, change)
             assert rule is not None, f"{name}: {change} is normalized without a rule and a reason"
             assert kind in rule.where
             used.add(rule)
+            if isinstance(change, tuple) and isinstance(rule.path[0], tuple):
+                groups.add(change[0])
     # Every rule normalized something here: a new one needs a job that shows what it is for.
     assert used == set(identity.RUN_DEPENDENT)
+    assert groups == {"libraries", "mx_libraries", "published", "mx_published"}
 
 
 # --- the command line --------------------------------------------------------------------------
