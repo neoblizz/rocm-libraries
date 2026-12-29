@@ -87,11 +87,13 @@ def notes(tmp_path):
 
 @pytest.fixture(scope="module")
 def plain(tmp_path_factory):
-    """``failures.comparable`` of the job one host builds of NAMES when nothing fails."""
+    """``failures.comparable`` of the job one host builds of NAMES when nothing fails, on
+    as many slots as the build of a sharded job here has: their records then agree in the
+    slots too."""
     directory = tmp_path_factory.mktemp("single")
     processes = Processes(directory)
     try:
-        return failures.comparable(_built(processes.build(directory / "job", cpus=12)))
+        return failures.comparable(_built(processes.build(directory / "job")))
     finally:
         _end(processes)
 
@@ -678,7 +680,7 @@ def test_a_library_that_fails_is_a_result_and_is_not_started_again(
     tmp_path, monkeypatch, run, notes
 ):
     harness.steer(monkeypatch, failures={"b NT": "raise"})
-    single = failures.comparable(_built(run.build(tmp_path / "single" / "job", cpus=12)))
+    single = failures.comparable(_built(run.build(tmp_path / "single" / "job")))
     steer = {"notes": str(notes)}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
@@ -698,7 +700,7 @@ def test_a_library_whose_every_process_dies_is_the_dead_worker_of_a_build_on_one
     tmp_path, monkeypatch, run, notes, attempts
 ):
     harness.steer(monkeypatch, failures={"a TN": "die"})
-    single = failures.comparable(_built(run.build(tmp_path / "single" / "job", cpus=12)))
+    single = failures.comparable(_built(run.build(tmp_path / "single" / "job")))
     steer = {"notes": str(notes)}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
@@ -1363,7 +1365,7 @@ def test_a_sharded_build_takes_the_deny_roots_a_build_on_one_host_takes(tmp_path
     """``build_all(deny=...)`` gets paths, as it may on one host."""
     denied, release = tmp_path / "denied", tmp_path / "release"
     denied.mkdir()
-    single = _built(run.build(tmp_path / "single" / "job", cpus=12, deny=[str(denied)]))
+    single = _built(run.build(tmp_path / "single" / "job", deny=[str(denied)]))
     steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
@@ -1401,7 +1403,7 @@ def test_a_library_with_lent_helpers_that_dies_is_built_again_and_leaves_no_help
     them is left, the library is built again, and the job is the one built without helpers
     but for the rows that say how many helpers each library had."""
     labels = ["b"]  # four libraries
-    single = _built(run.build(tmp_path / "single" / "job", cpus=4, labels=labels))
+    single = _built(run.build(tmp_path / "single" / "job", labels=labels))
     reference, none = _without_helpers(single)
     assert none == {}
     release, meet = tmp_path / "release", tmp_path / "meet"
