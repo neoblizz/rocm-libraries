@@ -87,6 +87,35 @@ def echo(scale):
     return lambda value: (scale * value, os.getpid())
 
 
+class _Unloadable:
+    def __reduce__(self):
+        return (_refuse_to_load, ())
+
+
+def _refuse_to_load():
+    raise RuntimeError("this result does not load")
+
+
+def unloadable():
+    """A helper function whose result leaves the helper and fails when its owner loads it."""
+    return lambda _value: _Unloadable()
+
+
+def staying(marker):
+    """A helper function that writes its pid to ``marker``, then stays in the call and ignores
+    a termination request."""
+
+    def stay(_value):
+        import signal
+
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        with open(marker, "w") as handle:
+            handle.write(str(os.getpid()))
+        time.sleep(60)  # far longer than the pool waits; bounded, should it never be killed
+
+    return stay
+
+
 def stopped():
     """In a library worker process: whether its job was cancelled."""
     from kintsugi.advisor.zeroshot import driver
