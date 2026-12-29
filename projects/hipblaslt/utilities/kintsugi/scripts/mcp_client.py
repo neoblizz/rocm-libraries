@@ -19,7 +19,8 @@ bounds; types are left to the server), that library mode is available, and that 
 request is ready and is a library request. Every other check of an answer is the caller's.
 
 When the job ends, the client prints the support table of its record (``support_matrix``: what
-was built for each data type and transA/transB) and then the line that says how the job ended.
+was built for each data type and transA/transB), the directory the server wrote the logic files
+to, and then the line that says how the job ended.
 
 DIR receives ``mcp-transcript.jsonl`` (every message in both directions with its time),
 ``capabilities.json``, ``parsed-request.json``, ``build-result.json`` (the last answer about the
