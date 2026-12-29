@@ -408,7 +408,7 @@ def test_a_streamk_synthesis_carries_the_pin_and_the_shipped_epilogue(tmp_path):
         targets={"hole_rounds": 0},
         always_on={"in_process": {"StreamK": 3}, "post_selection": "shipped"},
     )
-    assert record["outcome"] == "accepted", record.get("validation")
+    assert record["outcome"] == "built", record.get("loader_check")
     assert record["build_check"]["status"] == "accepted", record["build_check"]
     assert record["always_on"]["pins_verified"] == record["kernel_count"] >= 1
     assert all(kernel["stream_k"] for kernel in record["kernels"])
@@ -579,7 +579,7 @@ def test_mcp_build_passes_server_and_call_settings_to_the_driver(tmp_path, monke
 
     def build_all(arch, out_dir, **kwargs):
         seen.update(kwargs, arch=arch)
-        return {"arch": arch, "outcome": "accepted", "always_on": kwargs["always_on"].as_dict()}
+        return {"arch": arch, "outcome": "built", "always_on": kwargs["always_on"].as_dict()}
 
     monkeypatch.setattr(driver, "build_all", build_all)
     server = Server(tmp_path, library_free=True, always_on={"in_process": {"StreamK": 3}})
@@ -678,7 +678,7 @@ def test_a_job_passes_settings_to_workers_and_reports_unmet_patterns(tmp_path, m
         record = {
             "type": label,
             "layout": layout,
-            "outcome": "accepted",
+            "outcome": "built",
             "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
         }
         if "always_on" not in options:

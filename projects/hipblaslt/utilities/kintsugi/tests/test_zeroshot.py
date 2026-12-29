@@ -341,20 +341,20 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
         )
     assert not active.violations
     assert record["seeding"]["mode"] == "mi"
-    assert record["outcome"] == "accepted", record.get("validation")
+    assert record["outcome"] == "built", record.get("loader_check")
     # the hipBLASLt build's own logic check, chip-ID header included
     assert record["build_check"]["status"] == "accepted", record["build_check"]
     assert record["build_check"]["chip_id_failures"] == 0
     assert record["kernel_count"] >= 1
-    assert record["certificate"]["regret_reference"].startswith("the frontier's best")
-    assert record["certificate"]["regret_of"].startswith("the kernel the runtime dispatches")
-    assert "reasons" in record["certificate"]
+    assert record["selection_check"]["regret_reference"].startswith("the frontier's best")
+    assert record["selection_check"]["regret_of"].startswith("the kernel the runtime dispatches")
+    assert "reasons" in record["selection_check"]
     sizes = json.loads(json.dumps(record["sizes"]))
     # The domain is the one a request can query without the sizes no kernel of this library
     # serves: its floor, which is what TensileLite answers for fp16 NN on this target. One
     # kernel family (16 x 16 x 16), a read of one element of A, and no kernel without buffer
     # loads (the default epilogue has a bias) or stores (the split needs them).
-    domain = record["certificate"]["domain"]
+    domain = record["selection_check"]["domain"]
     floor = domain["floor"]
     # Of the library's own storage types and layout, stated here: the floor rebuilds the
     # expected domain below, so what it says of them is not taken from the record.
@@ -387,10 +387,10 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
     # a request can query, ceilings and all.
     assert shapes.unfloored(domain) == shapes.domain("gfx1201", "f16->f16/f32")
     assert {**shapes.unfloored(domain), "floor": floor} == domain
-    assert record["certificate"]["floor_breaches"] == []
+    assert record["selection_check"]["floor_breaches"] == []
     # The scorer reports no device memory: the budget is the setting the test session records.
     assert sizes["memory"]["source"] == shapes.MEMORY_SETTING
-    assert sizes["box"] == record["certificate"]["domain"]["box"]
+    assert sizes["box"] == record["selection_check"]["domain"]["box"]
     assert sizes["compute_units"] == scoring.native_module()[0].hardware_profile("gfx1201")["N_CU"]
     reserved = set()
     for name in ("train", "heldout", "validation", "final_test"):
@@ -422,10 +422,10 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
     assert launch["kernel_sizes"]["launch_refused"] > 0
     assert launch["kernel_sizes"]["selected_above_limit"] == 0
     # every sampled size a kernel can serve is either covered or reported as uncovered
-    uncovered = record["certificate"]["uncovered"]
+    uncovered = record["selection_check"]["uncovered"]
     assert set(uncovered) >= {"train", "heldout", "adversarial"}
     if any(uncovered[key] for key in ("train", "heldout", "adversarial")):
-        assert not record["certificate"]["passes"]
+        assert not record["selection_check"]["passes"]
     assert (
         record["facility_location"]["value"]
         <= record["facility_location"]["upper_bound_same_size"] + 1e-12
