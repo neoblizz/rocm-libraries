@@ -381,11 +381,9 @@ _NEGATION = (
 )
 _NEG = _NEGATION + r"\s+(?:an?\s+|any\s+|the\s+|use\s+|using\s+|need\s+|want\s+)?"
 # Negations that follow a feature: "bias disabled", "gradient off", "bias: no", "swizzle no
-# longer allowed". A bare "no" that reaches another feature word, as ``_NEG`` reaches it from
-# that word's side, negates that feature and not the one before it ("mxfp8 no swizzle", "mxfp8
-# no longer swizzled"). Any other word after it leaves it the negation it was, and a joining
-# word in between ends its reach ("bias no and gradient").
-_JOINING = r"(?:on|for|at|in|with|and|or|to)(?![a-z0-9])"
+# longer allowed". A bare "no" with a feature word right after it on its line ("mxfp8 no
+# swizzle", "mxfp8 no longer swizzled") negates that feature and not the one before it. Any
+# other word after it leaves it the negation it was.
 _SWIZZLE = r"(?:pre[ -]?)?swizzl(?:ed?|ing)"
 # Every word the English reader takes for a feature (``_flag``).
 _FEATURE = "|".join(
@@ -397,8 +395,8 @@ _FEATURE = "|".join(
     )
 )
 _REACHES = (
-    r"\s+(?:(?:longer|more)\s+)?(?:an?\s+|any\s+|the\s+|use\s+|using\s+|need\s+|want\s+)?"
-    rf"(?:(?!{_JOINING})[a-z0-9_-]+\s+)?(?:{_FEATURE})(?![a-z0-9])"
+    r"[ \t]+(?:(?:longer|more)[ \t]+)?(?:an?[ \t]+|any[ \t]+|the[ \t]+)?"
+    rf"(?:{_FEATURE})(?![a-z0-9]|-[a-z])"
 )
 _POST_NEG = (
     r"\s*(?:(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|0|"
@@ -946,7 +944,9 @@ def _read(text, request, *, zero_shot=False, properties=()):
     """Fill ``request`` with what the text states, and nothing else."""
     request.text = text
     plain, stated = _selectors(text, request, zero_shot, properties)
-    low = " " + plain.lower().replace("\n", " ") + " "
+    # A line that ends on a feature's "no" ends its clause there ("bias no" on a line of its own).
+    lines = re.sub(rf"(?<![a-z0-9])((?:{_FEATURE})[ \t]+no)[ \t]*\n", r"\1.\n", plain.lower())
+    low = " " + lines.replace("\n", " ") + " "
     spec = request.spec
     notes = request.assumptions
     conflicts = request.questions if zero_shot else None
