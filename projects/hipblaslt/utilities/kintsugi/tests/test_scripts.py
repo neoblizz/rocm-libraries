@@ -603,7 +603,7 @@ def test_client_says_that_a_request_is_not_ready(tmp_path):
 
 
 TABLE = [
-    "gfxX: 1 of 2 libraries built (0 certified), 1 failed; 4 kernels",
+    "gfxX: 1 of 2 libraries built (0 passed the selection check), 1 failed; 4 kernels",
     "data type     NN       NT",
     "f16->f16/f32  built 4  failed",
 ]

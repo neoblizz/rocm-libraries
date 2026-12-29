@@ -36,14 +36,13 @@ PLAIN_LAYOUTS = LAYOUTS[:4]
 STATES = {
     "passed": "a library was built, TensileLite's loader accepts it, and its selection check "
     "passed",
-    "built": "a library was built and TensileLite's loader accepts it; its selection check did "
-    "not pass",
+    "built": "a library was built and TensileLite's loader accepts it; no passed selection "
+    "check is recorded for it",
     "failed": "requested and supported, but the job has no built library for it",
     "not_requested": "supported on the architecture; the request left it out",
     "not_supported": "the hipBLASLt API cannot request it, or TensileLite or the architecture "
     "has no kernel for it",
-    "not_buildable": "TensileLite writes a kernel that assembles, but Kintsugi cannot build a "
-    "library from it",
+    "not_buildable": "a TensileLite kernel assembles, but Kintsugi cannot build a library from it",
     "undetermined": "no kernel assembled and nothing explains why",
     "check_error": "the support check itself failed",
 }
@@ -54,6 +53,10 @@ SELECTION_CHECK = (
     "kernel generated (an Origami model forecast, not a measurement)"
 )
 BUILT = ("passed", "built")  # the states of a cell with a library
+# The states whose cell carries the reason of its problem-type status: what a rule or the
+# generator says. A check error's reason is a tool's text, which can name a path of the host:
+# the table leaves it to the problem-type rows.
+REASONED = ("not_supported", "not_buildable", "undetermined")
 # The state of a (data type, transpose) without a library, by its problem-type status.
 UNBUILT = {"excluded": "not_supported", "gap": "not_buildable", "error": "check_error"}
 # The lists of an MX gate whose cases are neither supported nor not supported, and their state.
@@ -135,6 +138,10 @@ def _problems(entries, name):
     }
 
 
+def _strings(value):
+    return [item for item in value if isinstance(item, str)] if isinstance(value, list) else []
+
+
 def _mx_parts(case):
     """``(data type, transpose, tail)`` of an MX case id, or None for anything else."""
     parts = case.split(" ", 2) if isinstance(case, str) else ()
@@ -150,6 +157,10 @@ def _mx_cells(job, gate, in_scope):
     mx = gate.get("mx") if isinstance(gate.get("mx"), dict) else {}
     required = mx.get("required")
     required = set(required) if isinstance(required, list) else None
+    # Without the check's own list: the cases of the scope's types that the scope does not exclude.
+    scope = job.get("scope") if isinstance(job.get("scope"), dict) else {}
+    stated = scope.get("mx_cases") if isinstance(scope.get("mx_cases"), dict) else {}
+    excluded = {*_strings(stated.get("excluded")), *_strings(mx.get("excluded_by_scope"))}
     rejected = {name for (name,) in _problems(mx.get("uncovered"), ("case",))}
     cells = {}
 
@@ -189,7 +200,10 @@ def _mx_cells(job, gate, in_scope):
         seen.add(case)
         found = cell(parts[0], parts[1])
         found["cases"] += 1
-        wanted = case in required if required is not None else in_scope(parts[0])
+        if required is not None:
+            wanted = case in required
+        else:
+            wanted = in_scope(parts[0]) and case not in excluded
         found["failed" if wanted else "not_requested"] += 1
     for name, state in MX_UNBUILT.items():
         for entry in mx.get(name) or ():
@@ -209,8 +223,8 @@ def matrix(job, probed=None):
     ``rows`` holds every data type of ``probed``, those with a supported transpose first, each
     in TensileLite's table order, then one row per problem-type variant the job built a library
     of (``data type+Key=value``: only the transposes with a library of its own have a cell).
-    A row no transpose of which is supported carries the ``reason``; in any other row a cell
-    that is not supported, not buildable, undetermined or a check error carries its own.
+    A row whose transposes are all not supported carries the ``reason`` once; in any other
+    row a cell that is not supported, not buildable or undetermined carries its own (``REASONED``).
     ``libraries`` counts the job's libraries, MX ones included. ``text`` is ``lines`` of the
     table.
     """
@@ -242,7 +256,7 @@ def matrix(job, probed=None):
                 continue
             state = _probed_state(verdict.get("status"), in_scope(label))
             cells[layout] = {"state": state}
-            if state not in ("failed", "not_requested") and verdict.get("reason"):
+            if state in REASONED and verdict.get("reason"):
                 cells[layout]["reason"] = verdict["reason"]
         row = {"data_type": label, "cells": cells}
         if cells and all(cell["state"] == "not_supported" for cell in cells.values()):
@@ -400,7 +414,7 @@ def lines(table):
         columns = table["mx_columns"]
         out += _wrapped(
             "MX libraries (a block scale mode or a swizzled storage order on A or B): libraries "
-            "built / cases TensileLite supports, with their kernel count:"
+            "built / cases TensileLite supports, with their kernel count (-: no such case):"
         )
         out += _grid(
             "data type",
@@ -447,11 +461,14 @@ def main(argv=None):
             job = job["result"]  # a kintsugi_job answer, as the client saves it
         if not isinstance(job, dict) or job.get("source") != "zero-shot":
             raise ValueError("not a zero-shot job record")
-        table = matrix(job)
+        table = of(job)  # the build's own table where the record has it: it has every data type
+        text = table["text"]
+        if not isinstance(text, list) or not all(isinstance(line, str) for line in text):
+            raise ValueError(f"{KEY} holds no text lines")
     except (OSError, ValueError, AttributeError, TypeError, KeyError) as error:
         print(f"support: {path}: {type(error).__name__}: {error}", file=sys.stderr)
         return 2
-    print(json.dumps(table, indent=1) if args.json else "\n".join(table["text"]))
+    print(json.dumps(table, indent=1) if args.json else "\n".join(text))
     return 0
 
 

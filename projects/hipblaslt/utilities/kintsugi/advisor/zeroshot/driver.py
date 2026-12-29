@@ -1015,7 +1015,7 @@ def main(argv=None):
     built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
     table = support_module.of(result)
-    # The table first: the verdict stays the last line a terminal shows.
+    # The table first: the verdict stays the last line of the output.
     print("\n".join(table["text"]))
     counts = table["libraries"]
     print(
