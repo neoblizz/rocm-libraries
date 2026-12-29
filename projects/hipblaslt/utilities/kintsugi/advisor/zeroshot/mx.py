@@ -1851,8 +1851,16 @@ def _store(arch, label, rows, refused):
 
 
 def _compute(arch, label):
+    """A label's rows, stored unless the library-free guard active here refused a read while
+    they were probed: a probe turns the refusal into a verdict like any failure of its own,
+    and such rows are not TensileLite's answer (``discovery.unrefused``)."""
+    from . import guard
+
+    active = guard.active()
+    before = len(active.violations) if active is not None else 0
     found = _label_rows(arch, label)
-    _store(arch, label, *found)
+    if active is None or len(active.violations) == before:
+        _store(arch, label, *found)
     return found
 
 
