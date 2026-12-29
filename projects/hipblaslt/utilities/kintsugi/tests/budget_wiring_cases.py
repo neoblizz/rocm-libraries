@@ -16,6 +16,7 @@ which the processes inherit:
   first.
 - ``exit``: ``["label layout", "first" or "last"]``. That library derives a batch whose first
   or last candidate makes the generator exit (``SystemExit``), in whichever process derives it.
+- ``dies``: a directory, for ``dies_once``.
 
 The stub stands in for ``synth._synthesize``, behind the real ``synth.synthesize``: a library
 that fails leaves the partial record a real one leaves, with its stages and what they counted.
@@ -200,6 +201,18 @@ def leave_a_tool(arch, label, layout, out_dir, deny, options):
     with open(os.path.join(out_dir, "tools", str(tool.pid)), "w"):
         pass
     os._exit(71)
+
+
+def dies_once(arch, label, layout, out_dir, deny, options):
+    """In place of ``driver._worker``, steered by ``dies``: the first library to start dies
+    as ``leave_a_tool``'s does, with a tool of its own that runs until the file ``end`` is in
+    that directory and is noted in its ``tools``. The others are the stub's libraries."""
+    directory = steering()["dies"]
+    try:
+        os.mkdir(os.path.join(directory, "first"))
+    except FileExistsError:
+        return worker(arch, label, layout, out_dir, deny, options)
+    return leave_a_tool(arch, "dies", layout, directory, deny, options)
 
 
 class Cells:

@@ -823,8 +823,9 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 - Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
   job's). Once it is set, a library not yet
   started is skipped, a running one stops at its next progress message or derivation batch, stops its
-  helpers and waits for them, and `build_all` raises. The libraries a cancelled build has not started
-  are withdrawn at once, and none is taken after that. A worker closes its pool however it ends. The
+  helpers and waits for them, and `build_all` raises. The build's own loop over its libraries looks
+  at the flag's event at least twice a second and then leaves its pool, which cancels the libraries
+  it has not started. A worker closes its pool however it ends. The
   helpers of a worker that died end within half a second of it unless they are stopped or held in
   native code, and a tool it had started ends when it is done: nothing bounds it any more, since the
   900 s limit of a build check was its worker's. The library's slots stay charged until all of
@@ -1973,12 +1974,12 @@ for a thread nor for another library.
 A pool whose block ends cancels the libraries that have not started, one after the other, on the
 thread that leaves the block, as it always did: what a caller attached to such a library's future
 with `add_done_callback` runs on that thread, and must not block on what it holds or on another
-library of the pool. A build that is cancelled withdraws its queued libraries at once. The thread
-that watches the cancellation runs no callback and lets go of nothing a caller submitted: a library
-it refuses ends, on a thread of its own, with `CancelledError` as its exception (its future is done,
-not `cancelled()`), whoever waits for it is told before its callbacks run, by the standard library's
-own order, and what it was submitted with is let go of on that thread, after that. A library
-submitted after the cancellation is cancelled as it is submitted.
+library of the pool. Cancellation is what it was: the thread that watches the caller's flag sets the
+workers' event and does nothing else. The build's own loop over its libraries waits for the next one
+for at most half a second at a time and leaves the pool's block once the event is set; the
+libraries still in the line are cancelled then, by the build's thread, and the block waits for the
+running libraries, which see the event, not for quarantined slots. Something else that uses the pool
+and waits for its futures another way keeps its queued libraries queued until it leaves the block.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the

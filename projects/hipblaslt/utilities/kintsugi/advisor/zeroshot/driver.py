@@ -13,11 +13,12 @@ import itertools
 import json
 import multiprocessing
 import os
+import queue
 import re
 import sys
 import threading
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from ..jobs import Cancelled
@@ -136,18 +137,15 @@ def _unreported(group):
 
 
 @contextlib.contextmanager
-def _relay(cancelled, stop, period=0.5, then=None):
+def _relay(cancelled, stop, period=0.5):
     """Set the workers' event ``stop`` when the block raises or when ``cancelled()``, read
-    every ``period`` seconds, turns true; then raise ``Cancelled`` if the block did not.
-    ``then``: called once the event is set for a cancellation."""
+    every ``period`` seconds, turns true; then raise ``Cancelled`` if the block did not."""
     done = threading.Event()
 
     def watch():
         while not done.wait(period):
             if cancelled():
                 stop.set()
-                if then is not None:
-                    then()
                 return
 
     watcher = threading.Thread(target=watch, name="kintsugi-cancel", daemon=True)
@@ -587,18 +585,16 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
     submitting again.
 
     Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
-    ``cancelled()``, read twice a second, has turned true. The thread that watches
-    ``cancelled`` then refuses the libraries that have not started. It runs no callback and
-    lets go of nothing a caller submitted: each such library ends on a thread of its own
-    with ``CancelledError`` as its exception (its future is done, not ``cancelled()``),
-    whoever waits for it is told before its callbacks run, by the standard library's own
-    order, and its arguments are let go of there, after that. A library submitted after
-    the cancellation is cancelled as it is submitted. The libraries still queued when the
-    block is left are cancelled by the thread that leaves it, as always: their callbacks
-    run on that thread and must not block on what it holds or on another library of the
-    pool. A library's slots are free once its worker has exited and nothing is left of what
-    it started; until then they stay charged to the budget, which does not hold up the
-    block (``_Library``).
+    ``cancelled()``, read twice a second, has turned true. The thread that reads it sets the
+    workers' event and nothing else; ``submit.stopped()`` says whether it is set. The
+    libraries still queued when the block is left are cancelled by the thread that leaves
+    it, as always: their callbacks run on that thread and must not block on what it holds
+    or on another library of the pool. So a caller that waits for its futures inside the
+    block leaves it once ``submit.stopped()`` (``_completed`` waits that way, for
+    ``build_all``): until then a queued library stays queued, also after a cancellation. A
+    library's slots are free once its worker has exited and nothing is left of what it
+    started; until then they stay charged to the budget, which does not hold up the block
+    (``_Library``).
     """
     slots = helper_slots(helpers)
     most = SPARE_MOST if helpers == SPARE else 0
@@ -630,9 +626,28 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
         arguments = (arch, label, layout, str(out_dir), list(deny), mine)
         return pool.submit(_worker, *arguments, slots=slots, most=most)
 
-    with budget.gate(executor, limit) as pool, _relay(cancelled, stop, then=pool.abandon):
-        submit.lend = pool.lend
+    with budget.gate(executor, limit) as pool, _relay(cancelled, stop):
+        submit.lend, submit.stopped = pool.lend, stop.is_set
         yield submit
+
+
+def _completed(futures, stopped, period=0.5):
+    """``futures`` in the order they complete, until ``stopped()`` is true: it is read
+    before each wait, of ``period`` seconds at most, and what has not completed by then is
+    not waited for. So a build that is cancelled leaves its pool's block, which cancels the
+    libraries still queued, instead of waiting for libraries that slots which may not come
+    back keep in the line."""
+    done = queue.SimpleQueue()
+    for future in futures:
+        future.add_done_callback(done.put)  # as each completes, on whichever thread
+    left = len(futures)
+    while left and not stopped():
+        try:
+            future = done.get(timeout=period)
+        except queue.Empty:  # none completed in time: look again
+            continue
+        left -= 1
+        yield future
 
 
 def build_all(
@@ -804,7 +819,7 @@ def build_all(
                 future = submit(arch, label, layout, out_dir, deny, mine)
                 futures[future] = (label, layout, plan)
             submit.lend()  # the batch is in: what no library waits for goes to the running ones
-            for done, future in enumerate(as_completed(futures), 1):
+            for done, future in enumerate(_completed(futures, submit.stopped), 1):
                 label, layout, plan = futures[future]
                 try:
                     record = future.result()

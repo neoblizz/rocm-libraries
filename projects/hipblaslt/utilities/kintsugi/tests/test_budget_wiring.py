@@ -8,14 +8,14 @@ The budget's accounting is tested on threads, the helper pool on real helper pro
 the stub generator and scorer, and jobs on real library workers with their helpers
 (``budget_wiring_cases``). No generator, scorer or GPU."""
 
+import contextlib
 import copy
 import json
 import multiprocessing
 import os
 import sys
 import threading
-import weakref
-from concurrent.futures import CancelledError, ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from concurrent.futures import wait as wait_for
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
@@ -58,14 +58,6 @@ def what_a_worker_is_lent_stays_in_its_test(monkeypatch):
 
 
 # --- the budget lends its free slots ---------------------------------------------------------
-
-
-def abandoned(future):
-    """Whether ``future`` ended as a call that a gate's ``abandon`` took out of the line
-    does: done with ``CancelledError`` as its exception, and not ``cancelled()``."""
-    if not future.done() or future.cancelled():
-        return False
-    return isinstance(future.exception(0), CancelledError)
 
 
 def owned(made):
@@ -266,12 +258,20 @@ def test_a_gates_limit_of_zero_is_no_limit_and_a_bad_one_is_refused(machine):
     with ThreadPoolExecutor(3) as threads_, shared.gate(threads_, 0) as pool:
         futures = [pool.submit(calls.run, name) for name in "abc"]
         assert [future.result(WAIT) for future in futures] == list("abc")
-    for bad in (-1, 1.5, True, "x"):
+
+    class Own(int):
+        """An integer of a caller's own kind: comparing it could run anything."""
+
+    for bad in (-1, 1.5, True, "x", Own(2)):
         with pytest.raises(ValueError, match="worker limit"):
             shared.gate(ThreadPoolExecutor, bad)
         with pytest.raises(ValueError, match="worker limit"):
+            budget_module.Gate(shared, ThreadPoolExecutor, bad)  # made without ``gate``
+        with pytest.raises(ValueError, match="worker limit"):
             with shared.slots(bad):
                 pass
+    assert budget_module.Gate(shared, ThreadPoolExecutor, 0)._claim.limit is None
+    assert budget_module.Gate(shared, ThreadPoolExecutor, 2)._claim.limit == 2
     assert budget_module.cap(None) is None and budget_module.cap(0) is None
     assert budget_module.cap(4) == 4
     for bad in ("", "3", False):  # a number, not text that holds one: that is the environment's
@@ -454,13 +454,20 @@ def test_what_a_dead_worker_left_running_keeps_its_slots_until_it_is_gone(
         # worker started still runs: on the library's slot, which stays charged.
         (tool,) = [int(pid) for pid in os.listdir(tmp_path / "tools")]
         assert not gone([tool]) and shared.quarantined == 1 and shared._used == 1
-        # A build that is cancelled meanwhile is not held up by that slot: the library it
-        # could not start is taken out of the line.
-        cancelled = driver.library_pool(shared, cancelled=cancel.is_set)
+        # A pool that is cancelled meanwhile is not held up by that slot. The thread that
+        # watches the cancellation sets the event and nothing else: the library stays in
+        # the line until its caller, waiting as the build's own loop does, leaves the
+        # block, which cancels it on the caller's thread and waits for no quarantined slot.
+        cancelled, seen = driver.library_pool(shared, cancelled=cancel.is_set), []
         with pytest.raises(Cancelled), cancelled as submit:
             held_up = submit(ARCH, "next", "NN", tmp_path, (), {})
+            held_up.add_done_callback(
+                lambda done: seen.append((done.cancelled(), threading.current_thread()))
+            )
             cancel.set()
-            assert wait_for([held_up], WAIT).done and abandoned(held_up)
+            assert list(driver._completed([held_up], submit.stopped)) == []
+            assert submit.stopped() and not held_up.done() and seen == []
+        assert seen == [(True, threading.current_thread())]
         assert not gone([tool]) and shared.quarantined == 1
         with driver.library_pool(shared) as submit:
             waiting = submit(ARCH, "next", "NN", tmp_path, (), {})
@@ -584,9 +591,6 @@ def test_withdrawn_calls_are_cancelled_in_order_on_the_thread_that_withdraws(mac
         assert seen == [(threading.current_thread(), True, False, 1)]
         assert first.cancelled() and second.cancelled()
         assert wait_for([first, second], WAIT).not_done == set()
-        # The gate takes no more: a call submitted after that is cancelled as it is made.
-        late = pool.submit(calls.run, "late")
-        assert late.cancelled() and wait_for([late], WAIT).done == {late}
         calls.release("running")
         assert running.result(WAIT) == "running"
     assert calls.started == ["running"]
@@ -694,137 +698,64 @@ def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_oth
         assert "b" in found["written"] and "a" not in found["written"]
 
 
-def test_the_callbacks_of_an_abandoned_call_run_once_and_at_once_when_it_is_done(machine):
-    calls, shared, ran, released = Calls(), budget_module.Budget(1), [], []
-    inside, go, lock = threading.Event(), threading.Event(), threading.RLock()
-
-    def note(name):
-        return lambda _future: ran.append((name, threading.current_thread()))
-
-    def first(future):  # on the call's own thread, where the next one waits for it
-        ran.append(("first", threading.current_thread()))
-        future.add_done_callback(note("within"))  # the future is done: at once, here
-        inside.set()
-        released.append(go.wait(WAIT))
-
-    def during(_future):
-        with lock:  # the lock its registering thread holds
-            ran.append(("during", threading.current_thread()))
-
-    with ThreadPoolExecutor(1) as threads, shared.gate(threads) as pool:
-        running, queued = pool.submit(calls.run, "running"), pool.submit(calls.run, "queued")
-        calls.wait_started(1)
-        queued.add_done_callback(first)
-        queued.add_done_callback(note("second"))
-        pool.abandon()  # as a cancellation watcher does: it runs nothing and waits for nothing
-        assert inside.wait(WAIT)
-        # Whoever waits for the call is told while its first callback still waits.
-        assert wait_for([queued], WAIT).done == {queued} and abandoned(queued)
-        delivery = ran[0][1]
-        assert delivery.name == "kintsugi-budget-call"
-        assert ran == [("first", delivery), ("within", delivery)]
-        with lock:
-            # Added to a future that is done: at once and here, as on any future, not
-            # handed to the thread that runs the earlier callbacks.
-            queued.add_done_callback(during)
-            assert ran[2:] == [("during", threading.current_thread())]
-        go.set()
-        delivery.join(WAIT)
-        # The call's own thread was let go on, not timed out, and has ended: it delivers
-        # nothing after this.
-        assert not delivery.is_alive() and released == [True]
-        queued.add_done_callback(note("after"))
-        # Each ran once: those added before the call ended on its own thread, in order.
-        assert [name for name, _ in ran] == ["first", "within", "during", "second", "after"]
-        assert ran[3][1] is delivery and ran[4][1] is threading.current_thread()
-        calls.release("running")
-        assert running.result(WAIT) == "running"
-    assert calls.started == ["running"]  # the abandoned call never ran
-    with shared.slots() as free:
-        assert free == 1
-
-
-@pytest.mark.parametrize("caller", ["leaves", "waits"])
-def test_a_cancelled_pool_runs_no_callback_on_its_watcher_and_tells_waiters_first(
-    tmp_path, monkeypatch, machine, caller
-):
-    monkeypatch.setattr(driver, "_worker", cases.leave_a_tool)  # never started: no slot
-    shared, lock, cancel = budget_module.Budget(1), threading.RLock(), threading.Event()
-    seen, made, found = [], [], []
-
-    def then(future):  # takes the lock its caller holds
-        with lock:
-            seen.append((abandoned(future), threading.current_thread().name))
-
-    def scenario():
-        with lock, shared.slots():  # the caller holds a lock and the budget's one slot
-            pool = driver.library_pool(shared, cancelled=cancel.is_set)
-            with pytest.raises(Cancelled), pool as submit:
-                made.append(submit(ARCH, "a", "NN", tmp_path, (), {}))
-                made.append(submit(ARCH, "b", "NN", tmp_path, (), {}))
-                made[0].add_done_callback(then)
-                cancel.set()
-                if caller == "waits":  # for the futures, as a build does
-                    found.extend(as_completed(made, timeout=WAIT))
-                else:  # leaves once the pool's watcher has taken both out of the line
-                    until(lambda: made[0].done() and made[1].done())
-            found.append([abandoned(future) for future in made] + [list(seen)])
-
-    thread = threading.Thread(target=scenario, daemon=True)
-    thread.start()
-    thread.join(2 * WAIT)
-    # Neither the watcher nor the caller waited for the callback, which needs the caller's
-    # lock: both libraries ended with CancelledError as their exception, whoever waits for
-    # them is told, the block is left.
-    assert not thread.is_alive() and found[-1] == [True, True, []]
-    if caller == "waits":
-        assert set(found[:-1]) == set(made) and len(found) == 3
-    until(lambda: seen == [(True, "kintsugi-budget-call")])  # then, on the call's own thread
-    with shared.slots() as free:
-        assert free == 1
-
-
-def test_a_cancelled_pool_lets_go_of_a_queued_library_on_the_librarys_own_thread(
+def test_a_cancelled_build_leaves_its_pool_though_its_queue_waits_for_quarantined_slots(
     tmp_path, monkeypatch, machine
 ):
-    monkeypatch.setattr(driver, "_worker", cases.leave_a_tool)  # never started: no slot
-    shared, lock, cancel = budget_module.Budget(1), threading.RLock(), threading.Event()
-    seen, made, found = [], [], []
+    if not hasattr(os, "killpg"):
+        pytest.skip("no process groups here")
+    monkeypatch.setattr(driver, "GROUP_WAIT_S", 0.2)
+    monkeypatch.setattr(budget_module, "QUARANTINE_POLL_S", 0.05)
+    harness.install(monkeypatch, ("a",))
+    monkeypatch.setattr(driver, "_worker", cases.dies_once)
+    monkeypatch.setenv(cases.STUB, json.dumps({"dies": str(tmp_path)}))
+    (tmp_path / "tools").mkdir()
+    shared, cancel = budget_module.Budget(1), threading.Event()
+    real, made, seen = driver.library_pool, [], []
 
-    def then(future):  # takes the lock its caller holds
-        with lock:
-            seen.append(("callback", threading.current_thread().name))
+    @contextlib.contextmanager
+    def kept(*arguments):  # the build's pool, with the futures it hands out
+        with real(*arguments) as submit:
 
-    def let_go():  # the argument of the queued library is gone: cancel the library
-        seen.append(("finalizer", threading.current_thread().name, abandoned(made[0])))
-        made[0].cancel()
+            def spy(*call):
+                made.append(submit(*call))
+                made[-1].add_done_callback(
+                    lambda done: seen.append((done.cancelled(), threading.current_thread()))
+                )
+                return made[-1]
 
-    def scenario():
-        with lock, shared.slots():  # the caller holds a lock and the budget's one slot
-            pool = driver.library_pool(shared, cancelled=cancel.is_set)
-            with pytest.raises(Cancelled), pool as submit:
-                taken = {"a uid"}  # once this name is gone, only the queued library has it
-                made.append(submit(ARCH, "a", "NN", tmp_path, (), {"taken_uids": taken}))
-                made.append(submit(ARCH, "b", "NN", tmp_path, (), {}))
-                made[0].add_done_callback(then)
-                weakref.finalize(taken, let_go)
-                del taken
-                cancel.set()
-                found.extend(as_completed(made, timeout=WAIT))
-            found.append([abandoned(future) for future in made] + [list(seen)])
+            spy.lend, spy.stopped = submit.lend, submit.stopped
+            yield spy
 
-    thread = threading.Thread(target=scenario, daemon=True)
-    thread.start()
-    thread.join(2 * WAIT)
-    # The watcher let go of nothing: no finalizer ran on it, so no callback did, and the
-    # caller, who joins it, left the block with both libraries done.
-    assert not thread.is_alive() and found[-1] == [True, True, []]
-    assert set(found[:-1]) == set(made) and len(found) == 3
-    # Then, on the library's own thread: its callback, and once it is done, the finalizer
-    # of what it was submitted with, for which there is nothing left to cancel.
-    own = "kintsugi-budget-call"
-    until(lambda: seen == [("callback", own), ("finalizer", own, True)])
-    assert abandoned(made[0])
+    def progress(message):
+        if message.startswith("[1/"):  # the dead library's outcome: the others wait for its slot
+            cancel.set()
+
+    monkeypatch.setattr(driver, "library_pool", kept)
+    try:
+        with pytest.raises(Cancelled):
+            driver.build_all(
+                harness.ARCH,
+                tmp_path / "job",
+                helpers=0,
+                budget=shared,
+                cancelled=cancel.is_set,
+                progress=progress,
+                attestation=lambda: GUARDED,
+            )
+        # The build is over while the tool of its dead worker runs on, on the one slot.
+        (tool,) = [int(pid) for pid in os.listdir(tmp_path / "tools")]
+        assert not gone([tool]) and shared.quarantined == 1
+        # The three libraries that waited for that slot never started: the build cancelled
+        # them as it left its pool, on its own thread. Nothing of theirs ran on the thread
+        # that watches the cancellation, which only sets the event.
+        assert [future.cancelled() for future in made].count(True) == 3 and len(made) == 4
+        here = threading.current_thread()
+        assert [thread for cancelled, thread in seen if cancelled] == [here, here, here]
+        assert all(thread.name != "kintsugi-cancel" for _, thread in seen) and len(seen) == 4
+        assert not list((tmp_path / "job").glob("a/record_*.json"))
+    finally:
+        (tmp_path / "end").touch()
+    until(lambda: shared.quarantined == 0)  # the tool has ended: the slot is back
     with shared.slots() as free:
         assert free == 1
 

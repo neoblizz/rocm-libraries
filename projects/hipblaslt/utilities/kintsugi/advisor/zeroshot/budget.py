@@ -388,7 +388,6 @@ class _Claim:
         self.spare = 0  # free slots a ``slots`` block takes with its first
         self.lending = False  # whether its running calls may be lent slots (``Gate.lend``)
         self.error = None  # why the request of a ``slots`` block failed, if it did
-        self.closed = False  # a gate that was withdrawn or abandoned takes no more requests
 
 
 class _Grant:
@@ -466,7 +465,7 @@ class Budget:
     def gate(self, pool, limit=None):
         """Calls behind this budget (``Gate``); ``limit`` is the most slots they may hold
         (``cap``: None or 0 for no limit of its own)."""
-        return Gate(self, pool, cap(limit))
+        return Gate(self, pool, limit)
 
     @contextlib.contextmanager
     def slots(self, wanted=None, cancelled=None):
@@ -506,13 +505,10 @@ class Budget:
     def _request(self, claim, slots, start, future=None, grant=None):
         """Call ``start()`` once ``slots`` slots are held for ``claim``; ``grant`` is the
         record of a gate's call, whose own thread frees them. RuntimeError, and no request,
-        if the starter thread cannot start or the lost slots (``_lose``) leave no room.
-        False, and no request, for a claim that was withdrawn for good."""
+        if the starter thread cannot start or the lost slots (``_lose``) leave no room."""
         slots = self._fit(claim, slots)
         request = (slots, start, future, grant)
         with self._lock:  # made whole or not at all: no thread sees a request that is refused
-            if claim.closed:
-                return False
             if slots > self._record["cpus"] - self._lost:
                 raise self._unconfirmed()
             try:
@@ -529,7 +525,6 @@ class Budget:
                 raise
             finally:
                 self._changed.notify_all()
-        return True
 
     def _release(self, claim, slots):
         with self._lock:
@@ -664,49 +659,16 @@ class Budget:
         with contextlib.suppress(Exception):
             start()
 
-    def _withdraw(self, claim, close=False):
+    def _withdraw(self, claim):
         """Drop the requests of ``claim`` that have not started; return ``(future, grant)``
-        of those of a gate. With ``close`` the claim takes no request after this. Nothing
-        of a claim that is closed already is dropped: what ``_abandon`` left in its line
-        has been refused, and each such call takes its own request out."""
-        dropped = []
+        of those of a gate."""
         with self._lock:
-            if not claim.closed:
-                claim.closed = close
-                dropped = [(found[2], found[3]) for found in claim.waiting if found[2] is not None]
-                claim.waiting.clear()
-                if claim in self._claims:
-                    self._claims.remove(claim)
+            dropped = [(found[2], found[3]) for found in claim.waiting if found[2] is not None]
+            claim.waiting.clear()
+            if claim in self._claims:
+                self._claims.remove(claim)
         self._look()
         return dropped
-
-    def _abandon(self, claim):
-        """Close the gate's ``claim`` and refuse each call still in its line, on the call's
-        own thread (``CancelledError``). The line itself is left alone: nothing of it starts
-        any more, and each call takes its own request out once its outcome is published
-        (``_out``). So this thread takes hold of no request, and nothing a caller submitted
-        is let go of here, where a finalizer of the caller's would run."""
-        with self._lock:
-            claim.closed = True
-            if claim in self._claims:
-                self._claims.remove(claim)  # the starter sees none of it any more
-            # By their grants: no name here holds a request, so none is let go of here.
-            for grant in map(lambda found: found[3], claim.waiting):
-                grant.tell(None, None, CancelledError())
-        self._look()
-
-    def _out(self, grant):
-        """On the call's own thread, once its outcome is published: take its request out of
-        its claim's line, if ``_abandon`` left it there, and let go of it here, with the
-        function and the arguments its caller submitted."""
-        line = grant.claim.waiting
-        with self._lock:
-            grants = list(map(lambda found: found[3], line))  # no other request is named
-            if grant not in grants:
-                return
-            request = line[grants.index(grant)]
-            del line[grants.index(grant)]
-        del request  # outside the lock: a finalizer of the caller's may ask the budget
 
     def _lending(self, claim, on):
         with self._lock:
@@ -936,8 +898,7 @@ class Gate:
     The calls that have not started are withdrawn (``withdraw``, leaving the block) by the
     thread that withdraws them, one after the other. The callbacks of a withdrawn call run
     on that thread; they must not block on what that thread holds or on another call of the
-    gate. A thread that must run no caller's callback, such as one that watches for a
-    cancellation, uses ``abandon`` instead: each call then ends on its own thread.
+    gate.
 
     A call submitted with ``most`` may be lent free slots while it runs, once ``lend`` has
     said so; they are freed with its own, after its executor has closed.
@@ -955,7 +916,7 @@ class Gate:
         self._budget = budget
         self._pool = pool
         self._own = callable(pool)
-        self._claim = _Claim(limit)
+        self._claim = _Claim(cap(limit))  # checked here: a gate may be made without ``gate``
 
     def __enter__(self):
         return self
@@ -967,23 +928,11 @@ class Gate:
         return False
 
     def withdraw(self):
-        """Cancel the calls that have not started, on this thread and in their order, and
-        take no more: a call submitted after this is cancelled as it is submitted."""
-        for future, grant in self._budget._withdraw(self._claim, close=True):
+        """Cancel the calls that have not started, on this thread and in their order."""
+        for future, grant in self._budget._withdraw(self._claim):
             future.cancel()
             future.set_running_or_notify_cancel()  # tells wait() and as_completed()
             grant.tell(None, None, None)  # its own thread has nothing to end
-
-    def abandon(self):
-        """Refuse the calls that have not started, and take no more, without running
-        anything of the caller's here, waiting for it or taking hold of a request. A call
-        refused this way ends, on its own thread, with ``CancelledError`` as its exception:
-        its future is done, not ``cancelled()``. Whoever waits for it is told before its
-        callbacks run, by the standard library's own order (``Future.set_exception``): a
-        callback that blocks holds up its own call alone. What the call was submitted with
-        is let go of on that thread, after that. One its caller cancelled meanwhile stays
-        cancelled."""
-        self._budget._abandon(self._claim)
 
     def lend(self, on=True):
         """Let the budget lend the running calls of this gate the slots nothing waits for
@@ -1060,13 +1009,10 @@ class Gate:
                     error = closing
                 elif error.__context__ is None:
                     error.__context__ = closing
-            try:
-                if error is not None:
-                    _refuse(future, error)
-                elif inner is not None:
-                    _publish(future, inner)
-            finally:  # also if a callback of the caller's ends this thread
-                budget._out(grant)
+            if error is not None:
+                _refuse(future, error)
+            elif inner is not None:
+                _publish(future, inner)
 
         def start():
             pool = inner = None
@@ -1092,14 +1038,10 @@ class Gate:
         # The call's thread comes first: a call that cannot have one is not made.
         budget._thread(complete, "kintsugi-budget-call")
         try:
-            queued = budget._request(claim, slots, start, future, grant)
+            budget._request(claim, slots, start, future, grant)
         except BaseException:
             tell(None, None, None)
             raise
-        if not queued:  # the gate was withdrawn: cancelled like the calls it had not started
-            future.cancel()
-            future.set_running_or_notify_cancel()
-            tell(None, None, None)
         return future
 
 
