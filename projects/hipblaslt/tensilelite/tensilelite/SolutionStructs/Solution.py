@@ -1164,6 +1164,22 @@ def subtileMXScaleGeometryReason(state):
     return None
 
 
+def _refuseSubtileMXScalesWithoutGeometry(state, printRejectionReason):
+    """Refuse UseSubtileImpl MX scales the subtile scale geometry does not implement; True when it did.
+
+    No kernel exists for such scales, so the solution is invalid even where NoReject silences
+    the rejection.
+    """
+    if not state["UseSubtileImpl"]:
+        return False
+    reason = subtileMXScaleGeometryReason(state)
+    if reason is None:
+        return False
+    reject(state, printRejectionReason, reason)
+    state["Valid"] = False
+    return True
+
+
 def _defaultVectorWidth(regPerElem):
   """Starting auto VectorWidth: elements per dword, halved to a power of two.
 
@@ -1934,13 +1950,6 @@ class Solution(collections.abc.Mapping):
         else:
           reject(state, printRejectionReason, f"No subtile geometry for dtype {dtype}")
           return
-
-      # No kernel exists for scales the MX scale geometry does not implement, so the solution is
-      # invalid even where NoReject silences the rejection.
-      mxScaleGap = subtileMXScaleGeometryReason(state)
-      if mxScaleGap:
-        reject(state, printRejectionReason, mxScaleGap)
-        state["Valid"] = False
 
       # One scale GR epoch covers the scale period: the fixed 256-K HostPreSwizzle
       # scale swizzle tile in the dual-period path, else the loop DepthU.
@@ -3097,6 +3106,8 @@ class Solution(collections.abc.Mapping):
         # of the derivation is (correctly) skipped for already-derived solutions.
         Solution.assignPostLoopStoreInNll(state)
         Solution.assignStreamKDynamicSupportParams(state, isaInfoMap)
+        # The derivation that refuses these scales did not run for it.
+        _refuseSubtileMXScalesWithoutGeometry(state, printRejectionReason)
         return
     state["AssignedDerivedParameters"] = False
     state["_WaveTileContiguousA"] = False
@@ -4363,6 +4374,10 @@ class Solution(collections.abc.Mapping):
 
     # The scale tensors below take their tiles and read widths from the matrix instruction.
     if _refuseMXWithoutMatrixInstruction(state, printRejectionReason):
+      return
+
+    # With UseSubtileImpl they are read through the subtile MX scale geometry.
+    if _refuseSubtileMXScalesWithoutGeometry(state, printRejectionReason):
       return
 
     if state["ProblemType"]["MXBlockA"]:

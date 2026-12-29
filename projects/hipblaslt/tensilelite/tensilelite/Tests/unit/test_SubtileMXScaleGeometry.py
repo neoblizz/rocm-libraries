@@ -75,7 +75,7 @@ def _mi(k):
     return [16, 16, k, 1, 1, 2, 2, 4, 1]
 
 
-def _derive(dataType, kernel, capsys, scales=True):
+def _derive(dataType, kernel, capsys, scales=True, **problem):
     """Derive one kernel for gfx950 as a benchmark step does.
 
     Returns the Solution (None when it was not accepted), the step's record of the outcome and
@@ -87,7 +87,7 @@ def _derive(dataType, kernel, capsys, scales=True):
 
     shared_isa_info_map_or_skip(_ARCH)
     assembler, isaInfoMap = toolchain_for(_ARCH)
-    problemType = dict(_PROBLEM_TYPE, DataType=dataType, **(_MX if scales else {}))
+    problemType = dict(_PROBLEM_TYPE, DataType=dataType, **(_MX if scales else {}), **problem)
     sizeGroup = {
         "InitialSolutionParameters": None,
         "BenchmarkCommonParameters": [{"KernelLanguage": ["Assembly"]}],
@@ -120,9 +120,15 @@ def _derive(dataType, kernel, capsys, scales=True):
     return derived, outcome, rejections
 
 
-def _assert_refused(dataType, kernel, capsys):
+def _printed(capsys):
+    """The rejections and the swallowed exceptions printed since the last read."""
+    lines = (line.strip() for line in capsys.readouterr().out.splitlines())
+    return [line for line in lines if line.startswith(("reject:", "Error "))]
+
+
+def _assert_refused(dataType, kernel, capsys, **problem):
     """The step refused the kernel without an exception; returns the reasons it printed."""
-    derived, outcome, rejections = _derive(dataType, kernel, capsys)
+    derived, outcome, rejections = _derive(dataType, kernel, capsys, **problem)
     # The step's handler would have recorded an exception, as "TypeError: ...calcLdsPad()...".
     assert "error" not in outcome, outcome["error"]
     assert derived is None
@@ -161,6 +167,65 @@ def test_noreject_does_not_make_the_request_valid(capsys):
     """NoReject silences the reason, and the kernel still cannot be generated."""
     kernel = {"MatrixInstruction": _mi(16), "LocalReadVectorWidth": 8, "NoReject": True}
     assert _assert_refused("H", kernel, capsys) == []
+
+
+def test_noreject_past_an_earlier_refusal_does_not_make_the_request_valid(capsys):
+    """A is column-major: the rule that refuses that layout for half returns first, silenced."""
+    kernel = {"MatrixInstruction": _mi(16), "LocalReadVectorWidth": 8, "NoReject": True}
+    assert _assert_refused("H", kernel, capsys, TransposeA=False) == []
+
+
+def test_the_scales_of_each_tensor_are_asked():
+    """The first tensor whose scales the geometry does not implement gives the reason."""
+    from tensilelite.Common.DataType import DataType
+    from tensilelite.SolutionStructs.Solution import subtileMXScaleGeometryReason
+
+    def reason(typeA, typeB, k=128, blockA=32, blockB=32):
+        problemType = {
+            "DataTypeA": DataType(typeA),
+            "DataTypeB": DataType(typeB),
+            "MXBlockA": blockA,
+            "MXBlockB": blockB,
+        }
+        return subtileMXScaleGeometryReason({"ProblemType": problemType, "MatrixInstK": k})
+
+    assert reason("F8", "F4") is None
+    assert reason("F8", "H") == (
+        "UseSubtileImpl=1 has no MX scale geometry for data type H (MXBlockB=32)"
+    )
+    assert reason("H", "F8") == (
+        "UseSubtileImpl=1 has no MX scale geometry for data type H (MXBlockA=32)"
+    )
+    assert reason("F4", "F8", k=32) == (
+        "UseSubtileImpl=1 applies MX scales of data type F4 (MXBlockA=32) with MatrixInstK 128 "
+        "only, got 32"
+    )
+    # A tensor without an MX block has no scales to read.
+    assert reason("H", "F8", blockA=0) is None
+    assert reason("H", "B", k=16, blockA=0, blockB=0) is None
+
+
+def test_the_refusal_survives_a_second_construction(capsys):
+    """Library creation builds its own Solution from the state of the first one."""
+    from tensilelite.SolutionStructs.Solution import Solution
+
+    kernel = {"MatrixInstruction": _mi(32), "DepthU": 256, "LocalReadVectorWidth": -1}
+    _, outcome, _ = _derive("F8", kernel, capsys)
+    refused = outcome["solution"]
+    assert refused["Valid"] is False
+    assembler, isaInfoMap = toolchain_for(_ARCH)
+    with config_harness._isolated_globals_with_isa(isaInfoMap):
+        again = Solution(
+            deepcopy(refused._state),
+            False,
+            True,
+            False,
+            assembler,
+            isaInfoMap,
+            raiseProblemTypeOnTypeMismatch=False,
+        )
+    assert again["Valid"] is False
+    assert _printed(capsys) == [_OTHER_K % ("F8", 32)]
 
 
 @pytest.mark.parametrize("dataType, width", [("F8", 16), ("F8", -1), ("F4", 32), ("F4", -1)])
@@ -216,8 +281,56 @@ def test_a_solution_pool_drops_the_refused_kernel_and_keeps_the_valid_one(monkey
     assert solutions[0]["Valid"] is True
 
 
-def test_a_logic_file_with_the_kernel_loads_with_its_solution_in_place():
-    """The stored fp4 kernel rewritten onto 16x16x32, loaded without printing as a tool loads it."""
+def test_a_solution_pool_drops_an_already_derived_kernel_too(capsys):
+    """A saved pool entry skips the derivation, so it is asked where the derivation is skipped."""
+    import tensilelite.BenchmarkProblems as benchmarkProblems
+    from tensilelite.Common.Types import makeDebugConfig
+    from tensilelite.SolutionStructs import ProblemType
+
+    # A half kernel without scales derives completely; the pool's problem type has the scales.
+    kernel = {"MatrixInstruction": _mi(16), "LocalReadVectorWidth": 8}
+    derived, _, _ = _derive("H", kernel, capsys, scales=False)
+    saved = dict(derived.getAttributes())
+    del saved["ProblemType"]
+    assert saved["AssignedProblemIndependentDerivedParameters"] is True
+    assert saved["AssignedDerivedParameters"] is True
+
+    assembler, isaInfoMap = toolchain_for(_ARCH)
+    problemType = dict(_PROBLEM_TYPE, DataType="H", **_MX)
+    with config_harness._isolated_globals_with_isa(isaInfoMap):
+        solution = benchmarkProblems._create_solution_from_state(
+            deepcopy(saved),
+            ProblemType(problemType, False),
+            False,
+            True,
+            False,
+            assembler,
+            isaInfoMap,
+            "pool.yaml",
+        )
+        printed = _printed(capsys)
+        stages = benchmarkProblems._poolSolutionStages(
+            [("pool.yaml", {"ProblemType": problemType, "Solutions": [deepcopy(saved)]})],
+            assembler,
+            makeDebugConfig({}),
+            isaInfoMap,
+        )
+        solutions = benchmarkProblems.runBuildStages([stages], 1)[0].result()
+    # Constructed, not dropped for an exception: refused.
+    assert solution is not None and solution["Valid"] is False
+    assert printed == [_NO_GEOMETRY % "H"]
+    assert solutions == []
+
+
+@pytest.mark.parametrize(
+    "omitted", [(), ("PackedC0IndicesX",)], ids=["as-stored", "without-a-derived-field"]
+)
+def test_a_logic_file_with_the_kernel_loads_with_its_solution_in_place(omitted):
+    """The stored fp4 kernel rewritten onto 16x16x32, loaded without printing as a tool loads it.
+
+    Library creation reads derived fields of a refused solution too, and builds its own Solution
+    from the state of the first one.
+    """
     from tensilelite import LibraryIO
 
     shared_isa_info_map_or_skip(_ARCH)
@@ -228,6 +341,8 @@ def test_a_logic_file_with_the_kernel_loads_with_its_solution_in_place():
     state["MatrixInstruction"] = [16, 16, 32, 1]
     state["MatrixInstK"] = 32
     state["MIBlock"] = [16, 16, 32, 1] + list(state["MIBlock"][4:])
+    for key in omitted:
+        del state[key]
 
     with config_harness._isolated_globals_with_isa(isaInfoMap):
         logic = LibraryIO.parseLibraryLogicData(
@@ -236,3 +351,5 @@ def test_a_logic_file_with_the_kernel_loads_with_its_solution_in_place():
     assert len(logic.solutions) == 1
     assert logic.solutions[0]["Valid"] is False
     assert logic.solutions[0]["MatrixInstK"] == 32
+    records = list(logic.library.solutions.values())
+    assert [record.originalSolution["Valid"] for record in records] == [False]
