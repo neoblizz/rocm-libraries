@@ -135,6 +135,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `provenance.py` | What built a job: commit, source, scorer and toolchain hashes, the fixed targets and the search settings |
 | `freeze.py` | Reconciles each published file with its worker's record and audit, seals the job (`libraries.sha256`, `freeze.json`, `FROZEN`) and verifies a freeze |
 | `attest.py` | The session record of a job, and the review of an external `strace` log bound to the job's freeze |
+| `identity.py` | Whether two frozen jobs are the same build: the canonical view of a job (each Solution UID by its order of first appearance, only the listed run-dependent keys normalized), its digest, the comparison, the sessions' guard policies reported apart, and a CLI (§3.4) |
 | `challenge.py` | The challenge set drawn from the freeze |
 | `evaluation.py` | The evaluation plan from a methodology, the stored result ingests, their review and the CPU replay of the dispatch |
 | `promotion.py` | The advisory promotion check |
@@ -1196,6 +1197,120 @@ TensileLite, Origami build, Python dependencies and worker count, the ordered ge
 repeat. Solution UIDs include time and 24 random bits, so file hashes and the challenge seed derived
 from them can change between builds.
 
+Whether two frozen jobs are the same build is therefore not a comparison of bytes.
+`python -m kintsugi.advisor.zeroshot.identity JOB_A JOB_B` (`identity.py`) answers it. It prints
+`identical: DIGEST` and exits 0, or prints `different: ...` with the libraries and places that differ and
+exits 1; it exits 2 when a job cannot be read or anything else in it fails. (Python itself exits 1 when it
+cannot import the package: read the first word of the output, not the status alone.) Its JSON output is
+valid JSON: a number that JSON cannot hold is written as `{"<non-finite>": "nan"}`.
+
+After the result the command prints `guard policy: equal`, or `guard policy: differs` with both recorded
+values of every place that differs, a list of roots whole, in its order and with its repeats
+(`guard_policy` in the JSON output). The guard policy of a job's session is the roots it
+allowed and denied, the path of its audit file and the number of denied roots in both copies of the
+provenance. These are not results of the build: they name the job's own directory and whatever stood
+beside it. So they are not in a view or its digest; they are compared as recorded, with nothing
+normalized, and two builds in two directories normally say `differs` (their own paths). The line is
+information for the operator: that two jobs are the same build is what `identical` states, and neither
+the digest nor the exit status depends on the guard policy. Two jobs whose sessions denied different roots
+can be `identical`, with exit status 0.
+
+It compares what two verified freezes seal and attests neither job: a job that someone with the build's
+user id edited and sealed again verifies, and the tool then compares the edited job. Both freezes must
+verify. The tool has one reader and makes the checks of the freeze itself, on bytes it reads once each.
+It opens the job's directory once, by the name it is given, and pins it as a descriptor; no other path is
+walked, before or after, and how the kernel spells the opened directory is read from the descriptor
+(`/proc/thread-self/fd`; the tool needs that file system, and refuses a job where it cannot read it). It
+looks up every name and reads every byte through descriptors below that root: a directory is opened from
+a descriptor above it without following a link, a file likewise and without waiting for the writer of a
+pipe, and what was opened must be a regular file.
+"Verified", in the tool's answer, means that the freeze's rules hold for the bytes it read through its
+pinned descriptors: the mark, the record's digest, the list, the sha256 of every sealed file, and no
+logic file or record that is not sealed. The product's own check is `freeze.verify`, which reads by path;
+the tool does not call it.
+A link is never looked through, not even to see what it leads to: a link in place of a sealed file, of a
+directory on the way to one, or anywhere at the top of the job (the transport of a multi-host job apart,
+which is not looked into) is a refusal, and what a name stands for is asked of its directory's descriptor
+without following.
+Case-sensitive lookups are required. The reader refuses detected aliases, including either literal glob
+name. Selective case folding can escape the probe, and the reader can return a digest on such a
+filesystem. In detail: the freeze's check finds the two names it writes out in a pattern (the form rows,
+the `audit` directory) by a lookup under one Python and among the listed spellings under another, so
+where one of them answers without being listed that check has no one answer for the tool to agree with.
+The tool therefore asks the job's directory for those two names as they are written, and for the mark and
+the freeze record in two other spellings each (a directory that ignores case for every name lists one of
+them at most); a name that answers without being listed is a refusal (exit status 2), which says
+`its directory answers to names it does not list (case-insensitive lookups)`. For the two pattern names a
+lookup and a match against the listing are then one question. The probe asks for these six names and no
+others: a directory that folds case only for other names, say for the list's, is not detected, and a job
+in it is compared, not refused. Both checks look those other names up, so they still answer alike there.
+A tree that only a reader by path cannot examine is refused where the tool can see the
+reason: a file it reads, a directory, or a name with a logic suffix, whose path below the job's directory
+would be too long for a path (the freeze's check lists every directory, and asks about every such name,
+by its path), and such a name that cannot be examined. Any other such tree is outside what the tool
+decides.
+What the reader establishes is this: every byte it compares was read through descriptors below the root
+it pinned, and those are the bytes it verified; and each directory is one directory for the whole view:
+it is opened once, and what is listed in it and what is read from it come through that one descriptor.
+It establishes no more. The directories are opened one after another, so a job that someone changes while
+the tool reads it can yield a verified collection of bytes that never stood there together: the tool
+compares jobs at rest. At its peak the reader holds one descriptor for the job; one for each directory
+that holds a listed logic file and for each directory above it, until it has been listed; one for each
+top directory that holds a record or an audit, from its listing on; one for each directory on the way
+down in which something is left to examine; and two more, for the directory it lists and for the listing
+or the file it reads. A directory is released before the last thing in it that needs it is entered.
+A job with more of these than the process may hold descriptors is refused (exit status 2), like every
+other job the tool cannot read. The tool never waits for the writer of a pipe; it asks the kernel for
+every name, so a file system that does not answer makes it wait like any other program.
+A job's rows, records, freeze entries, logic files and audits must account for each other one to one,
+with the hashes the job states for them: an audit that no record lists, a helper without a sealed clean
+audit of its own, a manifest that is not the sealed files, or a `scope.json` that is not the sealed scope
+is refused. A job with a `shards/` directory needs the freeze of the multi-host build, which leaves that
+directory out.
+
+A job is read against the build directory its record states (`out_dir`), wherever it is read from: a
+copied or linked job has the view of the job it is a copy of, and no path is rewritten because it begins
+with the directory the job is read from.
+
+The job record, every library record, the scope, the gate's form rows and the freeze record are compared
+as parsed JSON. Every published logic file is compared as text, line by line: TensileLite's loader and
+PyYAML read some scalars differently, so nothing in it is read as a number or a string. Each Solution UID
+is first replaced by its order of first appearance in the job's planned library order, in logic files,
+records and the freeze record alike, so which row names which kernel is compared. A UID is taken as
+TensileLite decodes it, so two spellings of one UID are one UID; in a logic file each solution must hold
+its UID once, as one scalar on one line after its key.
+
+Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, is normalized:
+
+- wall and CPU times, memory, process ids and counts, worker and CPU counts, what discovery cost the
+  process that produced it, and the hashes of files that hold UIDs or times (each hash is checked
+  against the sealed bytes first);
+- the helper rows of a library's audit and the time prefix of log lines (a signed time: the wall clock
+  can be set back between its two readings);
+- the output lines kept of the build check: of the build check's retained output only its counts are
+  compared (`Total`, `Keep`, `Reject`; a count that the six kept lines no longer hold is the one the check
+  recorded). Progress output in any format, warnings and every other line are left out: which of them
+  are among the kept lines follows the load of the machine, so a warning or a diagnostic line alone
+  cannot change the result. The check's other fields (exit status, counts, chip-id failures, status,
+  command) are compared one by one;
+- the hosts of a multi-host build;
+- the job directory's path in the fields a build writes the paths of its own files to (`out_dir`, a
+  library's `logic_file`, the audit directory and a worker's audit file): the directory itself or a path
+  inside it that is spelled without `.`, `..` or an empty component. In errors and log lines the path is
+  replaced wherever it stands between path boundaries, if the whole path there is spelled that way, and
+  in them the random name of the directory a library was checked in and the index and process id of a
+  helper. Every other text stays as recorded, also where it begins with the job's path: a note, the
+  request, the path of an external executable such as the scorer;
+- the job's own summary of its rows' errors (it must be the rows' errors, which are compared);
+- the session's guard policy, which is left out and reported apart (above).
+
+Derivation and scorer-call counters, stage names, provenance, search settings, the thread policy and the
+certificate stay. The contents of `audit/`, the guard rules of the workers among them, follow the process
+layout and are not compared. A path or diagnostic that holds the tool's placeholder `<job>` is refused. A
+library whose minimum-cover solve stopped on its time limit (§3.8) is listed apart: what such a solve
+reports depends on the load of the machine in any build, and it is still compared. With one job the
+command prints the digest of its view.
+
 ### 3.5 Scoring: Origami, roofline and runtime dispatch
 
 **Ideal time and utility** (`models.ideal_us`, `Synthesis._utility`):
@@ -1932,7 +2047,9 @@ The outer time is from the client's `build-result.json`; the driver time from `z
 per-library times from the per-layout records.
 
 **Stage records** (`stages.py`, schema `kintsugi.stages/1`). Every per-layout record and the job carry
-`timing`: the clock (`monotonic`), `cpus`, the ordered `stages` and a `total`.
+`timing`: the clock (`monotonic`), `cpus`, the ordered `stages` and a `total`. Two builds of one request
+agree in the stages, their order, their facts and their counters, and differ in what was measured:
+`identity.py` compares two finished jobs on exactly that (§3.4).
 
 - **Each stage** has `wall_s`, `cpu_s` (the process, all threads), `thread_cpu_s`, `children_cpu_s`
   (descendants that ended and were waited for during the stage), `peak_rss_mb` and
@@ -2766,6 +2883,7 @@ synchronously, which takes minutes on gfx1201.
   - `provenance.py`: `base`, `collect`, `missing`; `freeze.py`: `freeze`, `verify`; `attest.py`:
     `session`, `attest`, `load`; `challenge.py`: `draw`; `evaluation.py`: `plan`, `record`, `review`,
     `parity`; `promotion.py`: `check`;
+  - `identity.py`: `RUN_DEPENDENT`, `view`, `digest`, `compare`, `guard_policy`, `time_limited`, CLI `main`;
   - `select.py`, `scoring.py`, `shapes.py`, `guard.py`.
 - `advisor/models.py`: `Roofline`, `ideal_us`, the hardware tables.
 - `advisor/library.py` (`validate`, `publish`), `advisor/jobs.py` (job states, limits), `advisor/spec.py`
