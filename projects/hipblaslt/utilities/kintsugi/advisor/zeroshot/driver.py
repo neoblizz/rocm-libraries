@@ -35,6 +35,7 @@ from . import helpers as helpers_module
 from . import mx as mx_module
 from . import provenance as provenance_module
 from . import stages as stages_module
+from . import support as support_module
 
 # 2: problem-type labels, a recorded scope and out_dir; 3: verdict
 SCHEMA = "kintsugi.zero-shot-job/3"
@@ -1202,6 +1203,8 @@ def build_all(
         "cpu_budget": budget.record,
         "elapsed_s": round(time.monotonic() - started, 2),
     }
+    # What the job built per data type and transpose, for the end summary and the MCP result.
+    result[support_module.KEY] = support_module.matrix(result, coverage.matrix(arch))
     if request is not None:
         result["effective_request"] = dict(request, types=scope["types"])
     failed = [
@@ -1373,6 +1376,8 @@ def main(argv=None):
     built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
     checked = "verified verdict" if timing["freeze_check"] == "verified" else "verdict"
+    # The table first: the verdict stays the last line of the output.
+    print("\n".join(support_module.of(result)["text"]))
     print(
         f"{status.upper()}: {len(built)} libraries in {result['out_dir']}, "
         f"{checked} after {timing['to_verdict_s']:.1f} s"
