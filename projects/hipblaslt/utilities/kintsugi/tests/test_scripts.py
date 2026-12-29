@@ -621,6 +621,21 @@ def test_client_prints_the_support_table_then_how_the_job_ended(tmp_path):
     assert run.status == 1 and run.saved("build-result.json") == document
 
 
+@pytest.mark.parametrize("stated", ["/work/library-1", None, "", 7])
+def test_client_says_where_the_server_wrote_the_logic_files(tmp_path, stated):
+    result = {"support_matrix": {"text": TABLE}, "out_dir": stated}
+    document = {**JOB, "state": "succeeded", "result": result}
+    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "COMPLETE"}])
+    lines = run.stdout.splitlines()
+    end = lines.index("result: COMPLETE")
+    where = "logic files: /work/library-1 (on the server's host)"
+    if stated == "/work/library-1":
+        assert lines[end - 1] == where and lines[end - 1 - len(TABLE) : end - 1] == TABLE
+    else:  # no directory stated: no line, and the table still ends right before the result
+        assert lines[end - len(TABLE) : end] == TABLE
+        assert not any(line.startswith("logic files:") for line in lines)
+
+
 @pytest.mark.parametrize(
     "result",
     [

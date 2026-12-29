@@ -466,6 +466,13 @@ def _support_table(record):
     return text if isinstance(text, list) and all(isinstance(line, str) for line in text) else []
 
 
+def _directory(record):
+    """Where the server says it wrote the job's logic files (``out_dir``), or None."""
+    result = record.get("result")
+    found = result.get("out_dir") if isinstance(result, dict) else None
+    return found if isinstance(found, str) and found else None
+
+
 def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     """Take ``request`` through parsing, the build and the ``then`` calls; the exit status."""
     hello = session.start()
@@ -537,6 +544,8 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     state = job.document["state"]
     for line in _support_table(job.document):
         print(line)
+    if _directory(job.document):
+        print("logic files:", _directory(job.document), "(on the server's host)")
     print("result:", job.verdict or state)
 
     for later in then:
