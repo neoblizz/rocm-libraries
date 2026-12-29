@@ -579,7 +579,11 @@ def main(argv=None):
         if options.coverage_cache:
             from ..advisor.zeroshot import coverage
 
-            coverage.set_cache_dir(options.coverage_cache.resolve())
+            try:
+                directory = options.coverage_cache.resolve()
+            except (OSError, RuntimeError):  # a link that leads back to itself
+                directory = None  # unusable: no cache, and not the environment's instead
+            coverage.set_cache_dir(directory)
 
     if not options.library_free:
         set_coverage_cache()

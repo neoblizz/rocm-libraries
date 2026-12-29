@@ -122,6 +122,21 @@ def test_the_option_overrides_the_environments_directory(tmp_path, mode):
 
 
 @pytest.mark.parametrize("mode", MODES)
+def test_a_directory_that_cannot_be_resolved_costs_only_the_probes(tmp_path, mode):
+    """A link that leads back to itself: the server starts and probes, keeps nothing, and does
+    not use the environment's directory instead."""
+    loop, environment = tmp_path.resolve() / "loop", tmp_path / "environment"
+    loop.symlink_to(loop)
+    environment.mkdir()
+    named = {coverage.CACHE_ENV: str(environment)}
+    said = start(tmp_path, mode, "--coverage-cache", loop, environment=named)
+    # No directory or, on a Python whose resolve() reports no loop, the link as it is.
+    assert said["cache_dir"] in (None, str(loop)) and said["probes"] == 4
+    assert loop.is_symlink() and not list(environment.iterdir())
+    assert not list(tmp_path.rglob("matrix-*.json"))
+
+
+@pytest.mark.parametrize("mode", MODES)
 def test_without_the_option_the_cache_is_the_environments_or_none(tmp_path, mode):
     none = start(tmp_path, mode)
     assert none["cache_dir"] is None and none["probes"] == 4
