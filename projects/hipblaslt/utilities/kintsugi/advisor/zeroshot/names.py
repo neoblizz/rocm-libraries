@@ -31,10 +31,13 @@ import copy
 
 ROWS = ("libraries[]", "mx_libraries[]")  # the summary rows of a job record
 
-# The kinds of document: a job record (zero-shot-job.json, and the result of an MCP job), a
-# library's record_<layout>.json, zero-shot-freeze.json, a file-read audit, the evaluation's
-# plan, results and criteria, the evaluation sizes, and the required settings of a request or
-# a record (what ``always_on.parse`` takes).
+# The kinds of document: the record of a zero-shot job (zero-shot-job.json, which is also
+# the result its MCP job returns), a library's record_<layout>.json, zero-shot-freeze.json, a
+# file-read audit, the evaluation's plan, results and criteria, the evaluation sizes, and
+# ``build``: the result of a build from the logic tree (one library, or a set with its
+# ``data_types`` rows and ``libraries``). Nothing in the package reads a ``build`` back; the
+# kind is for a caller that kept one. ``required_settings`` is no document of its own: the
+# required settings of a request or of a record, as ``always_on.parse`` takes them.
 KINDS = (
     "job",
     "library",
@@ -44,11 +47,59 @@ KINDS = (
     "results",
     "criteria",
     "sizes",
+    "build",
     "required_settings",
 )
 
 # Verdicts, outcomes and job states.
-VERDICTS = {}
+_STATUS = {"complete": "checks_passed", "incomplete": "checks_failed"}
+_OUTCOME = {
+    "accepted": "built",
+    "unchecked": "written_not_loaded",
+    "withdrawn: library-free audit missing or failed": "withdrawn: file-read audit missing or failed",
+}
+_STOP = {"certificate passes": "round check passed"}
+# Where a build from the logic tree states an outcome and the loader's verdict: the result,
+# each library and each row of a set, and the attempts of each.
+_BUILDS = (
+    "",
+    "attempts[]",
+    "libraries[]",
+    "libraries[].attempts[]",
+    "data_types[]",
+    "data_types[].attempts[]",
+)
+VERDICTS = {
+    "job": (
+        ("verdict", "status", _STATUS),
+        ("", "outcome", {"accepted": "built"}),
+        (ROWS, "outcome", _OUTCOME),
+        (ROWS, "certificate_passes", "selection_check_passed"),
+        (ROWS, "validation", "loader_check"),
+        ("per_type{}", "accepted", "built"),
+        ("per_type{}", "certified", "selection_checks_passed"),
+        ("per_type{}", "mx_accepted", "mx_built"),
+        # the outcome of a library, as the coverage check repeats it for what it misses
+        (
+            ("coverage.uncovered[]", "coverage.forms.uncovered[]", "coverage.mx.uncovered[]"),
+            "outcome",
+            _OUTCOME,
+        ),
+    ),
+    "library": (
+        ("", "outcome", _OUTCOME),
+        ("", "certificate", "selection_check"),
+        ("", "validation", "loader_check"),
+        ("selection_check", "stop", _STOP),
+        ("rounds[]", "stop", _STOP),
+        ("rounds[]", "certificate_reasons", "selection_check_reasons"),
+    ),
+    "freeze": (("verdict", "status", _STATUS),),
+    "build": (
+        (_BUILDS, "outcome", _OUTCOME),
+        (_BUILDS, "validation", "loader_check"),  # of a row or an attempt: its status alone
+    ),
+}
 
 # What the MCP server reports of itself and of a request.
 SERVER = {}
@@ -116,14 +167,9 @@ _CHECKED = (
 
 
 # What a request requires of every kernel of a build (``always_on``): the keys of the
-# settings, and the copies the MCP server writes of a request into a job (``scope`` and
-# ``effective_request``), under its name for the section, the earlier one and today's.
+# settings, and where a job holds the copies the MCP server writes of a request.
 _REQUIRED = (("in_process", "kernel_parameters"), ("post_selection", "epilogue"))
-_STATED = tuple(
-    f"{section}.{name}"
-    for section in ("effective_request", "effective_request.constraints", "scope.constraints")
-    for name in ("always_on", "required_settings")
-)
+_STATED = ("effective_request", "effective_request.constraints", "scope.constraints")
 
 
 def _below(paths, name):
@@ -199,13 +245,11 @@ SEARCH = {
         ("options", "targets", "limits"),
         *_moved(("provenance.limits", "effective_request.limits", "options.limits"), _LIMITS),
         *_family(_TYPES),
-        (("", "options", "provenance", *ROWS), "always_on", "required_settings"),
+        (("", "options", "provenance", *ROWS, *_STATED), "always_on", "required_settings"),
         *_moved(
             (
                 "required_settings",
-                "options.required_settings",
-                "provenance.required_settings",
-                *_STATED,
+                *_below(("options", "provenance", *_STATED), "required_settings"),
             ),
             _REQUIRED,
         ),
@@ -214,8 +258,8 @@ SEARCH = {
     "freeze": [
         ("provenance", "certificate_targets", "limits"),
         *_moved("provenance.limits", _LIMITS),
-        ("provenance", "always_on", "required_settings"),
-        *_moved(("provenance.required_settings", *_STATED), _REQUIRED),
+        (("provenance", "scope.constraints"), "always_on", "required_settings"),
+        *_moved(_below(("provenance", "scope.constraints"), "required_settings"), _REQUIRED),
     ],
     "required_settings": _moved("", _REQUIRED),
 }

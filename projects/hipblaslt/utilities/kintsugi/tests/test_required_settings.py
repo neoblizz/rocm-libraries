@@ -113,7 +113,7 @@ def test_a_library_record_with_the_earlier_names_reads_as_todays():
     today = {
         "type": "a",
         "layout": "NN",
-        "outcome": "accepted",
+        "outcome": "built",
         "kernel_count": 4,
         "post": "a key of the record itself keeps its name",
         "required_settings": {
@@ -137,7 +137,7 @@ def test_a_library_record_with_the_earlier_names_reads_as_todays():
 def test_a_job_record_and_its_freeze_with_the_earlier_names_read_as_todays():
     rows = [{"type": "a", "layout": "NN", "required_settings": {"kernel_parameters_verified": 4}}]
     unmet = [{"type": "a", "layout": "TT", "refused": {"UseBias": "shipped ..."}}]
-    stated = {"always_on": dict(TODAY), "d_type": "f16"}  # as the MCP server names the copy
+    stated = {"required_settings": dict(TODAY), "d_type": "f16"}  # the request's own copy
     today = {
         "libraries": rows,
         "mx_libraries": copy.deepcopy(rows),
@@ -145,12 +145,14 @@ def test_a_job_record_and_its_freeze_with_the_earlier_names_read_as_todays():
         "required_settings": {**TODAY, "unmet": unmet},
         "provenance": {"search": {"seed": 1}, "required_settings": dict(TODAY)},
         "scope": {"types": ["a"], "constraints": copy.deepcopy(stated)},
-        "effective_request": {"always_on": dict(TODAY), "constraints": copy.deepcopy(stated)},
+        "effective_request": {"required_settings": dict(TODAY), "constraints": stated},
     }
     before = _job_before(copy.deepcopy(today))
     for section in (before["scope"], before["effective_request"]):
-        section["constraints"]["always_on"] = dict(BEFORE)
-    before["effective_request"]["always_on"] = dict(BEFORE)
+        _rename(section["constraints"])
+    _rename(before["effective_request"])
+    assert before["effective_request"]["always_on"] == BEFORE
+    assert before["scope"]["constraints"] == {"always_on": BEFORE, "d_type": "f16"}
     assert "required_settings" not in json.dumps(before) and "epilogue" not in json.dumps(before)
     assert names.current("job", before) == today
     assert names.current("job", today) == today
@@ -251,7 +253,7 @@ def test_the_mx_gate_reads_a_callers_settings_under_the_earlier_keys(tmp_path, m
     monkeypatch.setattr(always_on, "plan", lambda arch, key, names: shipped)
     found = {F8: ([mx_row(wanted)], {})}
     name = mx.case_id(wanted)
-    built_row = dict(type=F8, layout="TN", mx=name, outcome="accepted", logic_file=logic)
+    built_row = dict(type=F8, layout="TN", mx=name, outcome="built", logic_file=logic)
     libraries = [dict(built_row, required_settings={"fields": attached})]
 
     def gate(settings):

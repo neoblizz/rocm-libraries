@@ -210,7 +210,7 @@ RECORD = {
             "worst_sizes": [dict(SIZE, loss=0.2, regime="square", stratum="worst_case_local")],
             "uncovered_sizes": [dict(SIZE, regime="square", stratum="worst_case")],
             "unscored_sizes": [dict(SIZE, regime="square", stratum="worst_case")],
-            "certificate_reasons": ["heldout: worst 0.0700 > 0.05"],
+            "selection_check_reasons": ["heldout: worst 0.0700 > 0.05"],
             "stop": "stalled: hole-targeted search found no new kernel",
             "new_kernels_from_targeted_search": 0,
             "focused_elites": 0,
@@ -230,7 +230,7 @@ RECORD = {
     ],
     "kernels": [{"searched_parameters": {"wt0": 2}, "solution_uid": "u"}],
     "withdrawn_by_loader": [{"searched_parameters": {"wt0": 1}}],
-    "certificate": dict(CHECK),
+    "selection_check": dict(CHECK),
 }
 EARLIER_ROW = {
     "type": "f16->f16/f32",
@@ -352,7 +352,7 @@ def test_todays_records_hold_no_earlier_name(monkeypatch, tmp_path):
     assert names.current("library", record) == record
     assert set(_earlier(_keys(record))) <= {"new_kernels_from_targeted_search"}
     assert set(record["limits"]) == set(LIMITS) == set(synth.DEFAULT_LIMITS)
-    assert set(CHECK) - {"final_test"} <= set(record["certificate"])
+    assert set(CHECK) - {"final_test"} <= set(record["selection_check"])
     fakes.install(monkeypatch)
     result = driver.build_all("gfx1201", tmp_path / "job", progress=lambda _m: None)
     assert names.current("job", result) == result

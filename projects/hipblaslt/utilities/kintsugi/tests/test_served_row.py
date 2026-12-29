@@ -292,7 +292,7 @@ def test_the_build_writes_the_served_layouts_of_types_served_outside_nn(server):
         job = _build(server, **arguments)
         assert job["state"] == "succeeded", job
         libraries = job["result"]["libraries"]
-        assert all(library["outcome"] == "accepted" for library in libraries), libraries
+        assert all(library["outcome"] == "built" for library in libraries), libraries
         return job["result"], [(library["type"], library["layout"]) for library in libraries]
 
     result, pairs = built(**EVERY)

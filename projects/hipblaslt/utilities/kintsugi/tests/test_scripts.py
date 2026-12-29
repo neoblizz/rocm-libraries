@@ -715,6 +715,348 @@ def test_client_reads_the_request_from_a_file_and_can_stop_after_parsing(tmp_pat
     assert not (run.out / "build-result.json").exists()
 
 
+# What the server offers, in the client's words. The payloads have the shapes that
+# ``capabilities`` of mcp/tools.py answers with; their paths and architectures are made up.
+BENCH_SOURCE = "server option --bench or KINTSUGI_BENCH"
+NO_GPU = {
+    "available": False,
+    "does": "a measurement: hipblaslt-bench times the kernel on a GPU",
+    "bench": None,
+    "bench_source": BENCH_SOURCE,
+    "device_nodes": [],
+    "masked_by": list(MASKS),
+    "likely_available": False,
+}
+A_GPU = {**NO_GPU, "available": True, "bench": "/opt/rocm/bin/hipblaslt-bench"}
+A_GPU.update(device_nodes=["/dev/kfd"], masked_by=[], likely_available=True)
+SCORER = {"available": True, "executable": "origami-score", "does": "Origami's model"}
+NO_SCORER = {**SCORER, "available": False, "archs": []}
+AUTO = (
+    "origami-analytical for the archs origami-score models when it is installed, roofline otherwise"
+)
+ROOFLINE = {"available": True, "does": "a bound on a kernel's time", "kind": "analytical"}
+BACKENDS = {
+    "roofline": {**ROOFLINE, "archs": ["gfx1201", "gfx90a", "gfx942"]},
+    "origami-analytical": {**SCORER, "archs": ["gfx1201", "gfx942", "gfx950"]},
+    "formocast": {**SCORER, "archs": ["gfx942", "gfx950"]},
+    "gpu": NO_GPU,
+    "auto": {"uses": "origami-analytical", "does": "picks a backend", "detail": AUTO},
+}
+SAID_OF_BACKENDS = [
+    "backend: roofline is available for gfx1201, gfx90a, gfx942",
+    "backend: origami-analytical is available for gfx1201, gfx942, gfx950",
+    "backend: formocast is available for gfx942, gfx950",
+]
+SAID_OF_NO_GPU = [
+    "backend: gpu is not available: no GPU device node",
+    "backend: gpu is not available: masked by HIP_VISIBLE_DEVICES, ROCR_VISIBLE_DEVICES, "
+    "CUDA_VISIBLE_DEVICES",
+    f"backend: gpu is not available: no bench program ({BENCH_SOURCE})",
+]
+EDITS_NEED = "hipblaslt-bench, a GPU, origami-score and TensileLite's loader"
+LIBRARY_NEEDS = (
+    "TensileLite's generator and origami-score's ranking module for the architecture "
+    "(origami_ranking). The acceptance check after a GPU evaluation needs a CPU replay"
+)
+TREE = "this server reads no logic tree or built library (--no-existing-logic)"
+UNREAD = "the logic tree, which this server does not read (--no-existing-logic)"
+# A server that reads no existing logic, on a CPU node: the two modes that read the logic tree
+# are off, the Origami backend is on, and the GPUs are hidden.
+NO_EXISTING_LOGIC = {
+    "no_existing_logic": True,
+    "modes": {
+        "analytical": {"available": False, "does": "chooses a kernel", "needs": UNREAD},
+        "gpu": {"available": False, "does": "times the installed kernels", "needs": UNREAD},
+        "library": {
+            "available": True,
+            "does": "builds an Origami (Prediction) library. Here the build is zero-shot",
+            "origami_ranking": {"gfx1201": {"available": True, "module": "m.so", "detail": ""}},
+            "source": "zero-shot",
+            "needs": LIBRARY_NEEDS,
+            "writes": "Origami (Prediction) logic YAML",
+            "required_settings": {"server_default": {}, "kernel_parameters": {}, "epilogue": {}},
+        },
+    },
+    "backends": BACKENDS,
+    "logic_tree": {"no_existing_logic": True, "detail": TREE},
+    "tensilelite_loader": {"available": True},
+}
+# A server that reads a logic tree, on a GPU host.
+GPU_MODE = {
+    "available": True,
+    "does": "times the installed kernels on a GPU",
+    "kernel_timing": {"available": True, "needs": "hipblaslt-bench and a GPU"},
+    "runtime_edits": {"available": True, "needs": EDITS_NEED},
+    "writes": "Equality logic YAML of measured winners",
+}
+WITH_A_TREE = {
+    "no_existing_logic": False,
+    "modes": {
+        "analytical": {"available": True, "does": "chooses a kernel", "writes": "Equality"},
+        "library": {"available": True, "does": "builds a library", "writes": "Origami"},
+        "gpu": GPU_MODE,
+    },
+    "backends": {**BACKENDS, "gpu": A_GPU},
+    "logic_tree": {"root": "/logic", "files": 12, "unreadable_files": 0, "architectures": {}},
+    "tensilelite_loader": {"available": True},
+}
+# The same host without origami-score: the GPU mode times kernels, but cannot measure edits.
+WITHOUT_A_SCORER = {
+    **WITH_A_TREE,
+    "modes": {
+        **WITH_A_TREE["modes"],
+        "gpu": {**GPU_MODE, "runtime_edits": {"available": False, "needs": EDITS_NEED}},
+    },
+    "backends": {
+        "roofline": BACKENDS["roofline"],
+        "origami-analytical": NO_SCORER,
+        "formocast": NO_SCORER,
+        "gpu": A_GPU,
+        "auto": {"uses": "roofline", "does": "picks a backend", "detail": AUTO},
+    },
+}
+# A logic-tree host without a GPU: the GPU mode is off and says what it needs.
+GPU_MODE_OFF = {
+    **GPU_MODE,
+    "available": False,
+    "kernel_timing": {"available": False, "needs": "hipblaslt-bench and a GPU"},
+    "runtime_edits": {"available": False, "needs": EDITS_NEED},
+}
+WITHOUT_A_GPU = {
+    **WITH_A_TREE,
+    "modes": {
+        **WITH_A_TREE["modes"],
+        "gpu": {**GPU_MODE_OFF, "needs": "hipblaslt-bench and a GPU"},
+    },
+    "backends": {**BACKENDS, "gpu": {**A_GPU, "available": False, "device_nodes": []}},
+}
+
+
+@pytest.mark.parametrize(
+    "capabilities, said",
+    [
+        (
+            NO_EXISTING_LOGIC,
+            [
+                f"capabilities: {TREE}",
+                "mode: library is available",
+                f"mode: analytical is not available: it needs {UNREAD}",
+                f"mode: gpu is not available: it needs {UNREAD}",
+                *SAID_OF_BACKENDS,
+                *SAID_OF_NO_GPU,
+                f"backend: auto is {AUTO}",
+            ],
+        ),
+        (
+            WITH_A_TREE,
+            [
+                "capabilities: this server reads existing logic",
+                "mode: analytical is available",
+                "mode: library is available",
+                "mode: gpu is available",
+                *SAID_OF_BACKENDS,
+                "backend: gpu is available",
+                f"backend: auto is {AUTO}",
+            ],
+        ),
+        # A part of a mode is not a mode: the GPU mode's runtime edits are not reported.
+        (
+            WITHOUT_A_SCORER,
+            [
+                "capabilities: this server reads existing logic",
+                "mode: analytical is available",
+                "mode: library is available",
+                "mode: gpu is available",
+                "backend: roofline is available for gfx1201, gfx90a, gfx942",
+                "backend: gpu is available",
+                "backend: origami-analytical is not available",
+                "backend: formocast is not available",
+                f"backend: auto is {AUTO}",
+            ],
+        ),
+        (
+            WITHOUT_A_GPU,
+            [
+                "capabilities: this server reads existing logic",
+                "mode: analytical is available",
+                "mode: library is available",
+                "mode: gpu is not available: it needs hipblaslt-bench and a GPU",
+                *SAID_OF_BACKENDS,
+                "backend: gpu is not available: no GPU device node",
+                f"backend: auto is {AUTO}",
+            ],
+        ),
+        # A server of before the fields were renamed (``library_free``, ``resolves_to``, no rule
+        # for ``auto``), with a GPU it sees but cannot use: each reason it states is one line.
+        (
+            {
+                "library_free": True,
+                "modes": {"library": {"available": True}},
+                "backends": {
+                    "gpu": {**A_GPU, "available": False, "masked_by": ["HIP_VISIBLE_DEVICES"]},
+                    "second-gpu": {"available": False, "bench": None, "device_nodes": ["/dev/dxg"]},
+                    "auto": {"resolves_to": "roofline"},
+                },
+            },
+            [
+                "capabilities: this server reads no existing logic",
+                "mode: library is available",
+                "backend: gpu is not available: masked by HIP_VISIBLE_DEVICES",
+                "backend: second-gpu is not available: no bench program",
+                "backend: auto uses roofline",
+            ],
+        ),
+        # The new field wins over the former one; ``auto`` without its rule says what it uses.
+        (
+            {
+                "no_existing_logic": False,
+                "library_free": True,
+                "modes": {"library": {"available": True}},
+                "backends": {"auto": {"uses": "origami-analytical", "resolves_to": "roofline"}},
+            },
+            [
+                "capabilities: this server reads existing logic",
+                "mode: library is available",
+                "backend: auto uses origami-analytical",
+            ],
+        ),
+        # An odd server: what it does not state is left out, never read as "no".
+        (
+            {
+                "library_free": "yes",
+                "modes": {
+                    "analytical": {"available": "no"},
+                    "gpu": None,
+                    "sweep": {"available": False, "needs": 3, "masked_by": "all", "bench": 0},
+                    "": {"available": False, "needs": " a  name\nof its own "},
+                    "library": {"available": True, "archs": "gfx942"},
+                },
+                "backends": ["roofline"],
+                "note": ["no text"],
+            },
+            [
+                "capabilities: the server does not say whether it reads existing logic",
+                "mode: library is available",
+                "mode: analytical is listed without an availability",
+                "mode: gpu is listed without an availability",
+                "mode: sweep is not available",
+                "mode: (unnamed) is not available: it needs a name of its own",
+            ],
+        ),
+        (
+            {"modes": {"library": {"available": True}}},
+            [
+                "capabilities: the server does not say whether it reads existing logic",
+                "mode: library is available",
+            ],
+        ),
+    ],
+    ids=["no-logic", "logic-tree", "no-scorer", "no-gpu", "before", "both-names", "odd", "sparse"],
+)
+def test_client_says_what_the_server_offers(tmp_path, capabilities, said):
+    """Modes and backends in words, the available ones first, with the server's own reasons."""
+    run = Run(tmp_path, "--parse-only", kintsugi_capabilities=[{"document": capabilities}])
+    assert run.status == 0, run.stderr
+    lines = run.stdout.splitlines()
+    assert lines == [
+        'server: {"name": "stand-in", "version": "0"}',
+        *said,
+        "parsed: ready True mode library next tool kintsugi_build_library",
+        "server exit: 0",
+    ]
+    assert not [line for line in lines[1:-2] if len(line) > 116]
+    assert "False" not in run.stdout and "None" not in "".join(lines[1:-2])
+
+
+NO_GENERATOR = {**NO_EXISTING_LOGIC["modes"]["library"], "available": False}
+NO_FILE = "a logic tree with a readable logic file"
+NO_LOGIC = {"available": False, "does": "builds a library", "writes": "Origami", "needs": NO_FILE}
+
+
+@pytest.mark.parametrize(
+    "capabilities, said",
+    [
+        # No generator on a server that reads no existing logic: the long reason continues
+        # indented.
+        (
+            {
+                **NO_EXISTING_LOGIC,
+                "modes": {**NO_EXISTING_LOGIC["modes"], "library": NO_GENERATOR},
+                "tensilelite_loader": {"available": False, "detail": "ModuleNotFoundError"},
+            },
+            [
+                f"capabilities: {TREE}",
+                f"mode: analytical is not available: it needs {UNREAD}",
+                f"mode: gpu is not available: it needs {UNREAD}",
+                "mode: library is not available: it needs TensileLite's generator and "
+                "origami-score's ranking module for the",
+                "  architecture (origami_ranking). The acceptance check after a GPU evaluation "
+                "needs a CPU replay",
+                *SAID_OF_BACKENDS,
+                *SAID_OF_NO_GPU,
+                f"backend: auto is {AUTO}",
+                "kintsugi_capabilities: library mode is not available: " + json.dumps(NO_GENERATOR),
+            ],
+        ),
+        # A logic tree without a readable file, on a host that has the GPU, the bench and the
+        # scorer: every mode says the one thing it needs, and the server's note follows.
+        (
+            {
+                **WITH_A_TREE,
+                "modes": {
+                    "analytical": {**NO_LOGIC, "does": "chooses a kernel", "writes": "Equality"},
+                    "library": NO_LOGIC,
+                    "gpu": {**GPU_MODE_OFF, "needs": NO_FILE},
+                },
+                "note": "The logic tree has no readable logic file: no mode can run.",
+            },
+            [
+                "capabilities: this server reads existing logic",
+                f"mode: analytical is not available: it needs {NO_FILE}",
+                f"mode: library is not available: it needs {NO_FILE}",
+                f"mode: gpu is not available: it needs {NO_FILE}",
+                *SAID_OF_BACKENDS,
+                "backend: gpu is available",
+                f"backend: auto is {AUTO}",
+                "note: The logic tree has no readable logic file: no mode can run.",
+                "kintsugi_capabilities: library mode is not available: " + json.dumps(NO_LOGIC),
+            ],
+        ),
+    ],
+    ids=["no-generator", "no-logic-file"],
+)
+def test_client_says_why_it_cannot_build_before_it_stops(tmp_path, capabilities, said):
+    """A server without library mode: what it states, then the line the client stops with."""
+    run = Run(tmp_path, kintsugi_capabilities=[{"document": capabilities}])
+    assert run.status == 1 and run.calls() == START[:1]
+    assert run.stdout.splitlines()[1:] == [*said, "server exit: 0"]
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "ascii"])
+def test_client_can_always_print_what_the_server_says(tmp_path, monkeypatch, encoding):
+    """A terminal escape, a lone surrogate and a character the output's encoding lacks are
+    written as escapes: the server's text neither moves the cursor nor stops the client."""
+    monkeypatch.setenv("PYTHONIOENCODING", encoding)
+    modes = {
+        "gpu\x1b[2J": {"available": False, "needs": "a \ud800 GPU"},
+        "library": {"available": True},
+    }
+    note = {"note": "caf\u00e9"} if encoding == "ascii" else {}
+    capabilities = {"modes": modes, **note}
+    run = Run(tmp_path, "--parse-only", kintsugi_capabilities=[{"document": capabilities}])
+    assert run.status == 0, run.stderr
+    assert run.stdout.splitlines() == [
+        'server: {"name": "stand-in", "version": "0"}',
+        "capabilities: the server does not say whether it reads existing logic",
+        "mode: library is available",
+        "mode: gpu\\x1b[2J is not available: it needs a \\ud800 GPU",
+        *(["note: caf\\xe9"] if note else []),
+        "parsed: ready True mode library next tool kintsugi_build_library",
+        "server exit: 0",
+    ]
+    assert run.saved("capabilities.json") == capabilities  # the record keeps the text as sent
+
+
 OTHER = {**JOB, "job_id": "library-2", "state": "succeeded"}
 STUCK = {"code": -32603, "message": "stuck"}
 
@@ -1104,6 +1446,28 @@ def test_a_request_for_another_mode_is_not_ready_to_build(another_mode):
     assert "mode analytical, next tool kintsugi_optimize_gemm" in process.stdout
     parsed = json.loads((directory / "out" / "parsed-request.json").read_text())
     assert parsed["ready"] is True  # ready, but for a tool this client does not call
+
+
+def test_the_client_says_what_the_real_server_offers(another_mode):
+    """The real server's answer in the client's words: the scripted payloads have its shape."""
+    directory, process = another_mode
+    said = process.stdout.replace("\n  ", " ").splitlines()  # a long line continues indented
+    stated = json.loads((directory / "out" / "capabilities.json").read_text())
+    assert said[1] == f"capabilities: {TREE}"
+    for mode in ("analytical", "gpu"):
+        assert f"mode: {mode} is not available: it needs {UNREAD}" in said
+    needs = stated["modes"]["library"]["needs"]
+    library = "available" if library_mode(directory) else f"not available: it needs {needs}"
+    assert f"mode: library is {library}" in said
+    # The launcher hides the GPUs, whatever the host has.
+    assert f"backend: gpu is not available: masked by {', '.join(MASKS)}" in said
+    for name in ("roofline", "origami-analytical", "formocast"):
+        backend = stated["backends"][name]
+        archs = ", ".join(backend["archs"])
+        available = "available" + (f" for {archs}" if archs else "")
+        state = available if backend["available"] else "not available"
+        assert f"backend: {name} is {state}" in said
+    assert f"backend: auto is {AUTO}" in said
 
 
 def test_the_client_stops_on_a_request_the_real_server_cannot_read(unreadable):

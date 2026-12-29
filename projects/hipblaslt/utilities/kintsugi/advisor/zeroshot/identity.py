@@ -81,7 +81,7 @@ ROOTED, DERIVED = (
 )
 DIAGNOSED = "job path, staging name and helper identity replaced"
 LIMIT = 50  # differences ``compare`` lists
-VERDICTS = ("complete", "incomplete")  # of a job that was frozen
+VERDICTS = ("checks_passed", "checks_failed")  # of a job that was frozen
 
 
 class Rule(NamedTuple):
@@ -170,7 +170,7 @@ RUN_DEPENDENT = (
     Rule((LOGIC,), ("Solutions", ANY, "SolutionUID"), ORDINAL, "the time and random bits"),
     Rule((LIBRARY,), ("kernels", ANY, "solution_uid"), ORDINAL, "a SolutionUID"),
     Rule((FROZEN,), (_PUBLISHED, ANY, "solution_uids", ANY), ORDINAL, "a SolutionUID"),
-    Rule((LIBRARY,), ("validation", "sha256"), MASKED, "of the logic file, which holds UIDs"),
+    Rule((LIBRARY,), ("loader_check", "sha256"), MASKED, "of the logic file, which holds UIDs"),
     Rule(
         (JOB,),
         ("written",),
@@ -184,7 +184,7 @@ RUN_DEPENDENT = (
     Rule((FROZEN,), ("frozen_at",), MASKED, "when the job was frozen"),
     # Diagnostics: the only texts in which a path of the job is looked for.
     Rule((LIBRARY,), ("error",), DIAGNOSED, "an error names a check's directory or a helper"),
-    Rule((LIBRARY,), ("validation", "detail"), DIAGNOSED, "the loader names the checked file"),
+    Rule((LIBRARY,), ("loader_check", "detail"), DIAGNOSED, "the loader names the checked file"),
     Rule((JOB,), (_ROWS, ANY, "error"), DIAGNOSED, "a library's error, as its row repeats it"),
     Rule(
         (JOB,),
@@ -1190,7 +1190,7 @@ def _view(given, tree):
         listed = [k.get("solution_uid") if isinstance(k, dict) else None for k in kernels]
         item = published.get(name)
         if item is None and (
-            record.get("logic_file") or "sha256" in (record.get("validation") or {})
+            record.get("logic_file") or "sha256" in (record.get("loader_check") or {})
         ):
             raise ValueError(f"{name}: it names a logic file that the job does not publish")
         if item is not None:
@@ -1198,7 +1198,7 @@ def _view(given, tree):
             if (
                 _library(item, row=True) != _library(record)
                 or not record.get("logic_file") == row.get("logic_file") == path
-                or (record.get("validation") or {}).get("sha256") != item["sha256"]
+                or (record.get("loader_check") or {}).get("sha256") != item["sha256"]
                 or (item.get("record_sha256"), item.get("audit")) != (hashes[name], audit)
                 or item.get("audit_sha256") != hashes[audit]
                 or not len(listed) == record.get("kernel_count") == row.get("kernels") > 0

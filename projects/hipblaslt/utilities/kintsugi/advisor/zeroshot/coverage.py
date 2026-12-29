@@ -52,7 +52,12 @@ from . import stages as stages_module
 # 3: every ProblemType key classified; forms per layout and class
 SCHEMA = "kintsugi.type-coverage/3"
 ALL_FORMS = "all"
-JOB_SCHEMAS = ("kintsugi.zero-shot-job/1", "kintsugi.zero-shot-job/2", "kintsugi.zero-shot-job/3")
+JOB_SCHEMAS = (
+    "kintsugi.zero-shot-job/1",
+    "kintsugi.zero-shot-job/2",
+    "kintsugi.zero-shot-job/3",
+    "kintsugi.zero-shot-job/4",
+)
 LAYOUTS = ("NN", "NT", "TN", "TT")
 CONJUGATE_LAYOUTS = ("NC", "CN", "TC", "CT", "CC")  # C: transposed and conjugated
 FAILING = ("gap", "inconclusive", "error")
@@ -85,7 +90,7 @@ VARIANT_SCOPE = (
     "refuses the problem type, or the target does not compute a storage type's encoding; "
     "'unreachable': the public API cannot request it in that layout; 'unresolved': no kernel "
     "assembled in the probe's search and nothing refused the form, so the architecture is "
-    "not complete. A form counts as covered only by an accepted library the runtime's "
+    "not complete. A form counts as covered only by a built library the runtime's "
     "predicates admit it to"
 )
 # TensileLite's printExit while it writes a kernel (oracle.Oracle._codegen).
@@ -944,7 +949,7 @@ def accepted_headers(libraries):
     TensileLite reads each logic file's header; a form's library is under its type."""
     out = {}
     for lib in libraries:
-        if lib.get("outcome") != "accepted" or not lib.get("logic_file"):
+        if lib.get("outcome") != "built" or not lib.get("logic_file"):
             continue
         try:
             state = axes.state(_header(lib["logic_file"])[1], header=True)
@@ -1622,7 +1627,7 @@ def _admitted(accepted):
     from . import oracle as oracle_module
 
     headers = accepted_headers(
-        {"type": label, "layout": layout, "outcome": "accepted", "logic_file": logic}
+        {"type": label, "layout": layout, "outcome": "built", "logic_file": logic}
         for (label, layout), logic in accepted.items()
     )
 
@@ -1676,7 +1681,7 @@ def no_kernel(libraries, verified=True):
     kernel."""
     listed = []
     for lib in libraries:
-        if lib.get("outcome") != "accepted" or not lib.get("no_kernel"):
+        if lib.get("outcome") != "built" or not lib.get("no_kernel"):
             continue
         reasons = _floor_reasons(lib)
         if (reasons is None) == verified:
@@ -1783,7 +1788,7 @@ def report(
     selection = form_selection(forms)
     if libraries is not None:
         for lib in libraries:
-            if lib.get("outcome") != "accepted" or lib.get("mx"):
+            if lib.get("outcome") != "built" or lib.get("mx"):
                 continue
             pair = (lib.get("type"), lib.get("layout"))
             why = (
@@ -1909,7 +1914,7 @@ def report(
                 result["forms"].update(covered=len(wanted) - len(missing), uncovered=missing)
                 reasons += [
                     f"uncovered form: {u['type']} {u['layout']}: "
-                    + u.get("problem", f"{u['outcome']}; no accepted library admits it")
+                    + u.get("problem", f"{u['outcome']}; no built library admits it")
                     for u in missing
                 ]
         unserved = [
@@ -1922,7 +1927,7 @@ def report(
             "count": len(unserved),
             "examples": unserved[:20],
             "reason": (
-                "a kernel assembles for the form, and no accepted library of the job admits it"
+                "a kernel assembles for the form, and no built library of the job admits it"
                 if libraries is not None
                 else "a kernel assembles for the form; a probe has no library to admit it"
             )

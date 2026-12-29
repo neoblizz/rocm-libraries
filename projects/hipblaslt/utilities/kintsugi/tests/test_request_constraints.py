@@ -1541,7 +1541,7 @@ def test_a_request_for_mx_builds_the_served_cases_beside_the_base_libraries(serv
         assert result["scope"]["mx_cases"] == recorded
         assert result["effective_request"]["mx_cases"] == recorded
         assert mx.problem(mx.parse_id(names[0]))["MXBlockA"]
-        assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+        assert result["verdict"] == {"status": "checks_passed", "reasons": []}, result["verdict"]
         assert result["coverage"]["mx"]["covered"] == names
         assert not result["coverage"]["architecture_complete"]
         server.jobs.jobs.clear()
@@ -1601,7 +1601,7 @@ def test_the_gate_replayed_from_the_record_follows_its_mx_scope(server, monkeypa
         "required": [swizzled["case"]],
         "excluded": sorted([fp4_scaled["case"], gap["case"]]),
     }
-    assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+    assert result["verdict"] == {"status": "checks_passed", "reasons": []}, result["verdict"]
     # An unrestricted probe still answers for every MX case of the architecture.
     probe = coverage.report(ARCH)
     assert any(gap["case"] in why for why in probe["reasons"])

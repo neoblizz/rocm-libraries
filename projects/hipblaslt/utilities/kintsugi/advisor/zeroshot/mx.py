@@ -2076,7 +2076,7 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
         accepted, problems = {}, {}
         for lib in libraries:
             name = lib.get("mx")
-            if not name or lib.get("outcome") != "accepted":
+            if not name or lib.get("outcome") != "built":
                 continue
             if name not in by_case:
                 problems[name] = "not an MX case of the job's scope"
