@@ -821,8 +821,7 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   job's). Once it is set, a build that waits for a slot to probe on stops waiting, a library not yet
   started is skipped, a running one stops at its next progress message or derivation batch, stops its
   helpers and waits for them, and `build_all` raises. A worker closes its pool however it ends. The
-  helpers of a worker that died are ended with it, and its slots wait for them (§3.11); a helper whose
-  owner disappears where the kernel does not end it exits at its next message.
+  helpers of a worker that died end within half a second of it, and its slots wait for them (§3.11).
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
@@ -1926,10 +1925,18 @@ Each one imports fresh, installs its own guard and exits when its library is don
 outnumber the slots and a worker that dies fails its own library only. A slot is one live process of
 any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot), a
 discovery probe (§3.1) or a process that checks a library's files for the gate or the freeze (the job's
-stages, below). A worker leads a process group of its own, and the kernel ends a helper whose
-worker is gone (the parent-death signal of Linux; elsewhere a helper stops at its next message). When
-a worker has exited, its slots are free once that group is empty, or after ten seconds; nothing is
-signalled by number. A library's slots are free before its outcome is handed to the build.
+stages, below). A worker leads a process group of its own, which it reports as it starts, and
+a helper watches its worker: it ends within half a second of it, unless it is stopped or held in
+native code. When a worker has exited, its slots are free once that group is empty. If something is
+still in it after ten seconds (a tool the worker had started, a helper that could not end itself), the
+library's outcome is handed to the build and its slots stay charged to the budget, quarantined, until
+the group is seen empty: no other library, helper or probe is started on them, and the build does
+not wait for them. Nothing is signalled by number. A worker that could not report a group (none on
+the platform, not allowed) cannot be watched: its executor's confirmation that the worker has exited
+frees its slots. If an executor fails to close, nothing confirms the worker's exit: the library fails
+with that error, and its slots are not given out again in this process; a request they leave no room
+for fails instead of waiting. Otherwise a library's slots are free, or quarantined, before its
+outcome is handed to the build.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the

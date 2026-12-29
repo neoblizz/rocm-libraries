@@ -21,7 +21,7 @@ import multiprocessing
 import os
 import pickle
 import signal
-import sys
+import threading
 import time
 from multiprocessing import connection as mp_connection
 from pathlib import Path
@@ -44,21 +44,21 @@ class HelperError(RuntimeError):
 
 
 def _end_with_owner():
-    """Have the kernel end this helper when its owner is gone, whatever the helper is doing
-    then (Linux: the parent-death signal, which follows the thread that started the helper).
-    Elsewhere a helper notices at its next message. One that is an orphan already ends here."""
+    """Watch this helper's owner: when that process is gone, the helper ends within
+    ``POLL_SECONDS``, whatever it is computing. It was started as the owner's child and is
+    another process's once the owner has died. One that is an orphan already ends here."""
     owner = multiprocessing.parent_process()
-    if owner is None or not sys.platform.startswith("linux"):
+    if owner is None or not hasattr(os, "getppid"):
         return
-    try:
-        import ctypes
 
-        if ctypes.CDLL(None, use_errno=True).prctl(1, int(signal.SIGKILL)):  # PR_SET_PDEATHSIG
-            return
-    except (OSError, AttributeError):
-        return
+    def watch():
+        while os.getppid() == owner.pid:
+            time.sleep(POLL_SECONDS)
+        os._exit(1)
+
     if os.getppid() != owner.pid:
         os._exit(1)
+    threading.Thread(target=watch, name="kintsugi-owner", daemon=True).start()
 
 
 def _serve(channel, rules, audit_path):
@@ -273,7 +273,7 @@ class HelperPool:
                         results[position] = local(arguments[position])
                     except Cancelled:
                         raise
-                    except Exception as error:
+                    except (Exception, SystemExit) as error:  # what a helper reports too
                         self._stopped = f"{type(error).__name__}: {error}"
                         self._in_order(local, arguments, results, position)  # an earlier one
                         raise
