@@ -503,6 +503,13 @@ TOOLS = [
                     "description": "Runtime edits to measure for each size that is a row of a "
                     "shipped Equality logic file (gpu mode, default 3)",
                 },
+                "workspace_bytes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2**64 - 1,  # the bench's size_t, as a recorded workspace is read
+                    "description": "Workspace of every bench launch in bytes (gpu mode; "
+                    "default: workspace_bytes of the evaluation methodology)",
+                },
                 "time_budget_s": BUDGET,
                 **WAIT,
             }
@@ -1482,6 +1489,7 @@ class Handlers:
                     edits=arguments.get("edits", 3),
                     hardware_override=hardware,
                     progress=job.progress,
+                    workspace=arguments.get("workspace_bytes"),
                 )
             return engine.analytical(
                 request,
