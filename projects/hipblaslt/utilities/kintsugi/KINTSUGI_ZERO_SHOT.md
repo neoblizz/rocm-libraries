@@ -34,7 +34,7 @@ The documents and the tools use these names. Each is defined again where it is f
 | zero-shot build | A library built without tuning: TensileLite's generator writes the kernels and the Origami model chooses among them, on the CPU. No kernel runs on a GPU, and no logic file or built library that already exists is read |
 | file-read audit | The record of the files a build opened and of the reads it refused. A Python audit hook (the read guard) keeps one in the server and in every worker; it shows that the build read no existing logic |
 | problem type | A GEMM problem type as TensileLite defines it. A library is built per data types, written input->output/compute as in `f16->f16/f32` (the records' `type`), and per transposes of A and B, written `NN`, `NT`, `TN`, `TT`, with `C` for a conjugate transpose (the records' `layout`) |
-| supported | TensileLite generates and assembles a kernel for the problem type on the architecture and hipBLASLt's API can request it. The other statuses are not buildable, undetermined, not supported and check error (§3.1) |
+| supported | Kintsugi can build a library for the problem type on the architecture: TensileLite generates a kernel for it that assembles, and hipBLASLt's API can request it. The other statuses are not buildable (a kernel assembles, but Kintsugi cannot build the library), undetermined (no kernel assembled and nothing explains why), not supported (hipBLASLt's API cannot request it, or TensileLite or the architecture has no kernel for it) and check error (§3.1) |
 | MI kernel, MAC kernel | A kernel built on the architecture's matrix instructions, and a vector kernel built on multiply-accumulate where no matrix instruction serves the data types |
 | searched parameters | The TensileLite solution parameters the search varies (a tuning YAML calls them fork parameters). The values one kernel has for them are its parameter set |
 | starting kernels | The kernels the search starts from, enumerated from TensileLite's parameter registry |
@@ -42,6 +42,7 @@ The documents and the tools use these names. Each is defined again where it is f
 | throughput loss | At one size, the fraction of the best shortlisted kernel's predicted throughput that the library gives up: 1 - (the kernel hipBLASLt dispatches) / (the best shortlisted kernel). A forecast of the model, not a measurement |
 | limits | The fixed upper bounds on throughput loss: 0.05 at any sampled size and 0.03 at the 95th percentile |
 | unseen sizes | A sample of sizes that is never used to select kernels. The limits are checked on it after every round |
+| routing sizes | A sample of sizes on which the routing of a vector (MAC) library is chosen: whether it routes sizes to kernels by bands of arithmetic intensity, and by how many. It is never used to select kernels |
 | worst-case search | A search for the sizes where the library loses most. A size it finds above the limit, a size no kernel accepts and a size the model cannot score are the failing sizes given to the next round |
 | selection check | Per library, by the model and not by a measurement: on the unseen sizes and in the worst-case search the throughput loss stays within the limits, and every sampled size has a kernel |
 | required settings | What a request requires of every kernel of a build: kernel parameters set to one value, and epilogue features attached after selection |
@@ -91,7 +92,7 @@ MCP request ─► kintsugi_parse_request ─► kintsugi_build_library (server 
         └─ ProcessPoolExecutor (spawn), one task per served (type, layout); each worker under LibraryFree
               synth.synthesize(arch, type, layout):
                 Oracle (TensileLite derive + codegen) → epilogue probe → choose_mode (MI or MAC)
-                → make_sizes (train / unseen / validation / final test) → starting kernels → MAP-Elites → shortlist
+                → make_sizes (train / unseen / routing / final test) → starting kernels → MAP-Elites → shortlist
                 → choose (MI: Saturate → refine;  MAC: fallback greedy → optional AI bands)
                 → first round and extra rounds: throughput loss (unseen, train) → worst-case search → verdict
                                           → stop, or feed the failing sizes back → focused MAP-Elites → choose
@@ -1342,9 +1343,9 @@ deduplication and exclusion.
 |---|---|---|
 | train | 512 Sobol at `seed` plus boundary strata | Selection; it grows by the failing sizes fed back |
 | unseen | 1,024 Sobol at `seed + 7919`, excluding train | The verdict and stopping; never selection |
-| validation | 512 Sobol at `seed + 31337`, excluding the preceding splits | MAC route and band count |
+| routing | 512 Sobol at `seed + 31337`, excluding the preceding splits | MAC route and band count |
 | final test | 1,024 Sobol at `seed + 1000003`, excluding the preceding splits | One evaluation after the rounds stop (§3.10) |
-| worst-case | 4,096 Sobol at `seed + 104729 + len(train)` plus local refinements on all four axes, excluding unseen, validation and final test | The worst-case search (§3.9) |
+| worst-case | 4,096 Sobol at `seed + 104729 + len(train)` plus local refinements on all four axes, excluding unseen, routing and final test | The worst-case search (§3.9) |
 
 The four fixed splits come from one builder, `synth.split_sizes(seed, domain)`. The record stores
 their tuples in `sizes.splits` in the order given by `sizes.axes`. Each round stores its dense
@@ -1862,18 +1863,18 @@ against 1–12 in the 12-25 baseline.
   - A dynamic program, exact over those cuts, finds for each band count ≤ 24 the partition and the one
     kernel per band that maximize Σ E. A heuristic post-pass then repairs duplicate kernels across bands;
     the logged `train_mean` is the pre-repair optimum.
-  - **Eligible** band counts have validation worst ≤ fallback worst + 1e-9. Among them, the fewest bands
-    within `flat` of the best eligible **validation** mean are chosen.
+  - **Eligible** band counts have routing worst ≤ fallback worst + 1e-9. Among them, the fewest bands
+    within `flat` of the best eligible **routing** mean are chosen.
   - Bands are used only if that mean beats the fallback order's by **strictly** more than `flat`. Both
     interval endpoints of a band are inclusive.
   - The 24-band limit is a local cap of this route; there is still no global kernel-count cap.
-  - **Outcome:** used in some libraries. Run 6 fp32 TT used **2 bands** (edge AI 15.8749): validation
-    efficiency 0.806303 → 0.819870 and validation worst throughput loss 0.767837 → 0.724548. Run 7 fp32 NT used
+  - **Outcome:** used in some libraries. Run 6 fp32 TT used **2 bands** (edge AI 15.8749): routing
+    efficiency 0.806303 → 0.819870 and routing worst throughput loss 0.767837 → 0.724548. Run 7 fp32 NT used
     15 bands. Run 8 used none.
   - **Caveat:** the runtime's AI includes beta, so with beta ≠ 0 a size near a band edge can route to the
     neighbouring band. The dispatch replays (`dispatched_train` on train; `regret_on` on the unseen,
     worst-case and final test sizes) admit a kernel only inside its band, as the emitted library does.
-    The validation sizes go through neither: `choose_bands` routes them by each candidate partition and
+    The routing sizes go through neither: `choose_bands` routes them by each candidate partition and
     compares that with the unbanded order (`fallback_validation`). The best-member reference ignores the
     bands, so for a banded library the dispatch loss includes what the routing gives up.
 
@@ -1939,7 +1940,7 @@ greedy floor cover, not from refinement.
 
 ### 3.9 The worst-case search (`Synthesis.hunt`)
 
-1. Draw 4,096 Sobol sizes (seed + 104729 + |train|), excluding unseen and validation.
+1. Draw 4,096 Sobol sizes (seed + 104729 + |train|), excluding unseen and routing sizes.
 2. Score the selected set by **dispatched** throughput loss against the shortlist's best kernel.
 3. Take the 24 worst servable sizes. Perturb each multiplicatively by e^{±0.5}, e^{±0.2} and e^{±0.05}
    per axis, and additively by ±1 per axis. Score everything.
@@ -2030,7 +2031,7 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
    - Run focused MAP-Elites (§3.6), merge the elites into the shortlist, and run `choose` again.
 
 7. **Final test** (after the loop stops): a Sobol sample with its own seed offset
-   (`FINAL_TEST_SEED`), disjoint from train, unseen and validation and excluded from worst-case search, is
+   (`FINAL_TEST_SEED`), disjoint from train, unseen and routing sizes and excluded from worst-case search, is
    evaluated once on the final set (`selection_check.final_test`). The selection check passes only if the loop
    stopped on `round check passed` and the final test meets the same limits with no unserved,
    uncovered or unscored size.
@@ -2392,8 +2393,8 @@ agree in the stages, their order, their facts and their counters, and differ in 
   0.001975–0.003517 in run 6 and 0.001842–0.003090 in run 8; the largest unseen means were 0.006070
   (int8 TN) and 0.006603 (fp8×bf8 NN). The thresholds are policy choices; they were not derived from
   data.
-- **Disjoint splits:** unseen and validation sizes never enter the **kernel-choice objective**. That
-  does not make them unbiased: validation picks the MAC route and band count, unseen results decide
+- **Disjoint splits:** unseen and routing sizes never enter the **kernel-choice objective**. That
+  does not make them unbiased: the routing sample picks the MAC route and band count, unseen results decide
   when to stop (up to five looks), and train grows with the failing sizes found (finding M3, §3.4).
 
 ### 4.3 What holds, and what does not
@@ -2436,8 +2437,8 @@ agree in the stages, their order, their facts and their counters, and differ in 
 5. **Replay the runtime's order** for the verdict, stopping and MAC selection. This was needed for MAC from the start
    and for MI after runs 4 and 6.
 6. **Encode model blind spots as runtime predicates** (read width, MAC size predicates).
-7. **Unseen and validation never enter the kernel-choice objective.** They still influence the run:
-   validation picks the MAC route, and unseen decides stopping (§3.4).
+7. **Unseen and routing sizes never enter the kernel-choice objective.** They still influence the run:
+   the routing sample picks the MAC route, and the unseen sizes decide stopping (§3.4).
 8. **Capability rule for inconclusive searches.** "Exhausted search = excluded" was rejected as a false
    exclusion, and "exhausted = fail" as too strict. Assembling the bare mnemonic separates "instruction
    missing" from "search failed".
