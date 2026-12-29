@@ -768,6 +768,26 @@ def test_a_late_helper_is_given_the_latest_install_of_each_name():
     assert len(pids) == 3 and {pid for _, pid in echoed} == {pid for _, pid in other} == pids
 
 
+def test_helpers_outlive_the_thread_that_started_them():
+    pool, started = helpers.HelperPool(2), []
+
+    def start():
+        pool.install("divide", cases.divide, 12)  # a pool of a fixed size starts its helpers
+        started.append(len(pool.report()["helpers"]))
+
+    thread = threading.Thread(target=start)
+    thread.start()
+    thread.join(WAIT)
+    try:
+        assert not thread.is_alive() and started == [2]
+        # A helper watches its owner process, not the thread that started it: both are
+        # alive after that thread has ended, and compute.
+        assert pool.map("divide", [1, 2, 3, 4, 6, 12]) == [12, 6, 4, 3, 2, 1]
+    finally:
+        report = pool.close()
+    assert report["clean"] and [row["exit"] for row in report["helpers"]] == [0, 0]
+
+
 def test_a_pool_without_a_helper_computes_in_its_owner_or_refuses():
     pool = helpers.HelperPool(2, allowed=lambda: 0)
     pool.install("echo", helper_cases.echo, 3)
