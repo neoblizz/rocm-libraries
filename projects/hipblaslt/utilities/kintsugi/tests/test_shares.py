@@ -56,7 +56,7 @@ class Commands:
     def wait(self, condition, what):
         """``cases.until``; if the wait runs out, what every command said is printed."""
         try:
-            run.wait(condition, what)
+            cases.until(condition, what)
         except BaseException:
             for process in self.started:
                 print(
