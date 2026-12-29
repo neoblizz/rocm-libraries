@@ -397,8 +397,10 @@ def _depth(probe, references, variants):
 
 def _buffer(probe, references, name):
     """Whether the generator derives a kernel that carries ``name`` false: requested off
-    beside each value of what the generator ties to it. ``(derives, entry)``; a request that
-    is legal and comes back with the buffer on is no such kernel."""
+    beside each value of what the generator ties to it, on every reference. ``(derives,
+    entry)``; a request that is legal and comes back with the buffer on is no such kernel.
+    Every request is made, also after one derived the buffer off: each kernel they derive
+    counts for the floor's other fields."""
     if name == "BufferLoad":
         requests = [
             ([dict(genome, pgr=prefetch) for genome in references], {name: False})
@@ -412,14 +414,13 @@ def _buffer(probe, references, name):
         found = probe.ask(genomes, extra)
         entry["requests"] += len(found)
         off = [c for c in found if c.legal and c.state.get(name) is False]
-        if off:
+        if off and "derived_off_with" not in entry:
             asked = off[0].genome
             entry["derived_off_with"] = {key: asked[key] for key in BUFFER_KEYS if key in asked}
-            return True, entry
-        entry["kept_on"] += sum(1 for c in found if c.legal)
+        entry["kept_on"] += sum(1 for c in found if c.legal) - len(off)
         _merge(refused, _why(found))
     entry["refused"] = _top(refused)
-    return False, entry
+    return "derived_off_with" in entry, entry
 
 
 def _minimal(kernels):

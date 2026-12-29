@@ -894,7 +894,22 @@ def test_a_buffer_the_generator_derives_off_bounds_nothing():
         "GlobalSplitU": 1,
     }
     stores = [r for r in split.asked if r.get("BufferStore") is False]
-    assert {(r.get("GlobalSplitU"), r["sk"]) for r in stores} == {(None, 0), (1, 0)}
+    assert {(r.get("GlobalSplitU"), r["sk"]) for r in stores} == {(None, 0), (1, 0), (None, 3)}
+
+    # Every listed request is made, also after one derived the buffer off: a kernel only a
+    # later one derives counts for the floor all the same. Here flat loads derive at every
+    # prefetch, and one element of A is read at the last only.
+    def late(request, tile):
+        if request.get("BufferLoad") is False:
+            request.setdefault(A, 1 if request["pgr"] == 2 else 4)
+
+    lazy = Generator(late, loads=None, stores=None, tile1=16, reads={A: (4, (1, 2, 3)), B: (8, ())})
+    found = _derive(_search(lazy), [dict(PROBE, pgr=1)])
+    assert found["evidence"]["BufferLoad"]["derived_off_with"] == {"BufferLoad": False}
+    assert {r["pgr"] for r in lazy.asked if r.get("BufferLoad") is False} == {0, 1, 2}
+    assert found["evidence"]["BufferLoad"]["requests"] == 6
+    assert found["kernels"][0][A] == 1 and found["evidence"][A]["derived"] == 1
+    assert [step["asked"] for step in found["evidence"][A]["narrower"]] == [1, 2, 3]
 
 
 @needs_generator
