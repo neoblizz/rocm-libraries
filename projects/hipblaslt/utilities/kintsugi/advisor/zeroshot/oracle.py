@@ -213,7 +213,19 @@ class Oracle:
         with self._generator():
             # The pool grows before the batch is shared, to the helpers it may run now.
             if len(unique) > 1 and self._helpers.grow():
-                found = self._helpers.map("derive", list(unique.values()), local=self._derive)
+                counters = self.derived, self.codegens
+
+                def alone():
+                    """The batch as this process alone derives it: a derivation that raises
+                    leaves the counters, the cache and the error it leaves without helpers."""
+                    self.derived, self.codegens = counters
+                    for key, genome in unique.items():
+                        if key not in self.cache:
+                            self.cache[key] = self._derive(genome)
+
+                found = self._helpers.map(
+                    "derive", list(unique.values()), local=self._derive, replay=alone
+                )
             else:  # nothing to share, or no helper to share it with
                 found = [self._derive(genome) for genome in unique.values()]
         for (key, genome), result in zip(unique.items(), found):

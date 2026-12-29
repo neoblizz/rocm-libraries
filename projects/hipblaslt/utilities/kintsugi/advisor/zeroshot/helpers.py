@@ -225,7 +225,7 @@ class HelperPool:
             self._start()
         return len(self._helpers)
 
-    def map(self, name, arguments, local=None):
+    def map(self, name, arguments, local=None, replay=None):
         """The results of ``name`` for each of ``arguments``, in their order.
 
         ``local`` computes one argument in this process, as the helpers' function does; with it
@@ -237,6 +237,11 @@ class HelperPool:
         computes the arguments in order: the owner computes what has no result yet, in order
         up to the argument that raised, and the first error it meets is the one raised. Only
         if it meets none is a helper's report the helper's own failure (``HelperError``).
+
+        ``replay`` takes the place of that: the caller's whole request as this process alone
+        computes it, counters included, called when a call has raised. What it raises is what
+        the ``map`` raises, so a failed request leaves what it leaves without helpers. A
+        helper that died is its own failure: nothing is computed again for it.
         """
         self._usable()
         if name not in self._installed:
@@ -275,7 +280,8 @@ class HelperPool:
                         raise
                     except (Exception, SystemExit) as error:  # what a helper reports too
                         self._stopped = f"{type(error).__name__}: {error}"
-                        self._in_order(local, arguments, results, position)  # an earlier one
+                        # An earlier one, or the request's own failure as one process has it.
+                        self._again(replay, local, arguments, results, position)
                         raise
                     self._collect(flying, results, 0)
                 else:
@@ -286,7 +292,7 @@ class HelperPool:
             if local is not None:
                 # The owner's own error, if it has one: a library's record must not depend
                 # on which process was given which argument. Else the failure is the helper's.
-                self._in_order(local, arguments, results, failure.position + 1)
+                self._again(replay, local, arguments, results, failure.position + 1)
             raise HelperError(reported) from None
         except HelperError as error:
             self._failed = self._stopped = str(error)
@@ -297,9 +303,13 @@ class HelperPool:
         return results
 
     @staticmethod
-    def _in_order(local, arguments, results, end):
-        """Compute in the owner, in order, the arguments before ``end`` that have no result:
-        the first error is the one a single process would have raised."""
+    def _again(replay, local, arguments, results, end):
+        """After a call that raised: ``replay()`` if the caller has one, else compute in the
+        owner, in order, the arguments before ``end`` that have no result. The first error
+        is the one a single process would have raised."""
+        if replay is not None:
+            replay()
+            return
         for position in range(end):
             if results[position] is _NONE:
                 local(arguments[position])

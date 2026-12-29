@@ -901,6 +901,27 @@ def test_a_call_that_fails_everywhere_fails_with_the_owners_own_error():
             pool.map("divide", [0, 1])
 
 
+def test_a_derivation_batch_that_fails_leaves_what_it_leaves_without_helpers():
+    good = [{"a": 1, "b": b, "pad": 0} for b in range(1, 7)]
+    for poison, error in ((harness.RAISE, RuntimeError), (cases.EXIT, SystemExit)):
+        bad = {"a": poison, "b": 1, "pad": 0}
+        for batch in ([bad] + good, good + [bad], good[:3] + [bad] + good[3:]):
+            alone = cases.Oracle(ARCH, {"label": "a", "layout": "NN"})
+            with pytest.raises(error) as serial:
+                alone.derive_many(batch)
+            with helpers.HelperPool(2) as pool:
+                shared = cases.Oracle(ARCH, {"label": "a", "layout": "NN"})
+                shared.use_helpers(pool)
+                with pytest.raises(error) as failure:
+                    shared.derive_many(batch)
+            # The generator's own error, whoever was given the candidate, with the count of
+            # the derivations up to it and the certificates before it: those of one process.
+            assert type(failure.value) is type(serial.value) is error, (poison, batch)
+            assert str(failure.value) == str(serial.value)
+            assert (shared.derived, shared.codegens) == (alone.derived, alone.codegens)
+            assert alone.derived == batch.index(bad) + 1 and list(shared.cache) == list(alone.cache)
+
+
 # --- scoring on a pool that grows ------------------------------------------------------------
 
 TILES = [1, 9, 2, 14, 3, 6, 20, 5, 11, 4, 8, 17, 0, 13, 7, 12, 10, 15, 16, 19, 18, 21, 22]
@@ -966,6 +987,47 @@ def test_scoring_is_the_same_on_a_pool_that_grows_between_requests(every_request
     # in this process first, then on two helpers, then on four: the blocks follow the pool
     assert started == [0, 2, 4, 4]
     assert report["clean"] and report["expected"] == 4 and report["failed"] is None
+
+
+def test_a_scoring_request_that_fails_fails_as_it_does_in_one_piece(every_request):
+    kernels = score_cases.kernels(TILES[:9] + [cases.FAIL] + TILES[9:])
+    sizes = score_cases.sizes(37)
+
+    def failed(pool):
+        synthesis = score_cases.StubSynthesis(pool, cases.FailingScorer)
+        with pytest.raises(RuntimeError, match="the ranking failed") as failure:
+            synthesis._utility(kernels, sizes)
+        kept = dict(synthesis.refusals), dict(synthesis.launch["kernel_sizes"])
+        return type(failure.value), str(failure.value), synthesis.scorer.calls, kept
+
+    alone = failed(None)
+    with helpers.HelperPool(2) as pool:
+        # The scorer's own error and the calls of the kernels ranked before it, whichever
+        # process was given the block: no helper is named, and no count of a block is kept.
+        assert failed(pool) == alone
+    assert alone[0] is RuntimeError and alone[2] == 9 * len(sizes)
+
+
+def test_a_selection_step_that_fails_fails_as_its_trials_do_in_one_process(every_request):
+    kernels = score_cases.kernels(TILES[:9] + [cases.FAIL] + TILES[9:])
+    sizes = score_cases.sizes(40)
+    rng = np.random.default_rng(3)
+    admitted = rng.random((len(kernels), len(sizes))) < 0.5
+    order = ([dict(kernel.state) for kernel in kernels], sizes, admitted)
+    efficiency = rng.random(admitted.shape)
+    candidates = list(range(1, len(kernels)))
+
+    def failed(pool):
+        scorer = cases.FailingScorer("stub", {"Type": "stub"})
+        trials = score_helpers.Trials(pool, scorer, order, efficiency)
+        with pytest.raises(RuntimeError, match="the ranking failed") as failure:
+            list(trials.served([0], candidates))
+        return type(failure.value), str(failure.value), scorer.calls
+
+    alone = failed(None)
+    with helpers.HelperPool(2) as pool:
+        assert failed(pool) == alone
+    assert alone[0] is RuntimeError and alone[2] == 9 * len(sizes)  # the ninth trial fails
 
 
 def fallback(pool):
@@ -1134,6 +1196,11 @@ def test_a_job_is_the_same_for_any_helper_mode_and_budget(tmp_path, monkeypatch,
     assert len(rows) == 8 and [r["outcome"] for r in rows.values()].count("accepted") == 7
     # The library fails with the generator's error, whoever derived: no helper is named.
     assert rows["b", "NT"]["error"] == "RuntimeError: stub: the derivation failed"
+    # Its record is the partial one of a real synthesis: the stages it reached, with what
+    # each derived, which the comparison below holds every build to.
+    record = json.loads((Path(results["alone"]["out_dir"]) / "b/record_NT.json").read_text())
+    stages = {stage["stage"]: stage for stage in record["timing"]["stages"]}
+    assert stages["search"]["derivations"] > 0 and "sizes" in record
     # The budgets differ: the worker count and the budget are left out, nothing else is
     # (the stages of the job and of every library, with what each derived, are compared).
     reference, none = without_helpers(harness.comparable(results["alone"], across_workers=True))
@@ -1157,6 +1224,34 @@ def test_a_job_is_the_same_for_any_helper_mode_and_budget(tmp_path, monkeypatch,
         # live processes, libraries and helpers together, never outnumbered the slots
         assert most_alive(spans(Path(results[name]["out_dir"]))) <= cpus, name
         assert results[name]["options"] == results["alone"]["options"]
+
+
+@pytest.mark.parametrize("where", ["first", "last"])
+def test_a_generator_exit_fails_its_library_alike_with_and_without_helpers(
+    tmp_path, monkeypatch, machine, where
+):
+    steering = {"exit": ["b NT", where]}
+    builds = {"alone": (0, 4), "one each": (1, 8), "spare": (driver.SPARE, 8)}
+    results = {
+        name: job(
+            tmp_path, monkeypatch, name, budget_module.Budget(cpus), mode, steering, labels=("b",)
+        )
+        for name, (mode, cpus) in builds.items()
+    }
+    # The exit is a failed library with the record of one: the job goes on to its verdict.
+    rows = {row["layout"]: row for row in results["alone"]["libraries"]}
+    assert rows["NT"]["error"] == "RuntimeError: SystemExit: stub: the generator exited"
+    assert results["alone"]["verdict"]["status"] == "incomplete"
+    assert [rows[layout]["outcome"] for layout in ("NN", "TN", "TT")] == ["accepted"] * 3
+    record = json.loads((Path(results["alone"]["out_dir"]) / "b/record_NT.json").read_text())
+    stages = {stage["stage"]: stage for stage in record["timing"]["stages"]}
+    assert stages["seeds"]["derivations"] == (1 if where == "first" else 9) and "sizes" in record
+    reference, none = without_helpers(harness.comparable(results["alone"], across_workers=True))
+    assert none == {}
+    for name in builds:
+        found, listed = without_helpers(harness.comparable(results[name], across_workers=True))
+        assert found == reference, name
+        assert (name == "alone") is (listed == {}), name
 
 
 def test_spare_slots_become_helpers_and_every_slot_is_used(tmp_path, monkeypatch, machine):

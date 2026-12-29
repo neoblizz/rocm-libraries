@@ -211,7 +211,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 progress=progress,
                 **options,
             )
-        except Exception as error:  # one failed type must not stop the others
+        except (Exception, SystemExit) as error:  # one failed type must not stop the others
             record = {
                 "type": label,
                 "layout": layout,

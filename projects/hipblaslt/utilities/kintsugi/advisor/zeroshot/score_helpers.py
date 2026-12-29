@@ -86,7 +86,17 @@ def blocks(synth, certificates, shapes):
         finally:
             scorer.calls = calls
 
-    found = pool.map("score", rows, local=local)
+    before = scorer.calls
+
+    def alone():
+        """The request scored in one piece: if that raises, the request fails with its
+        error and its call count, as without helpers (admission of every kernel comes
+        before any ranking there). If it does not, the failure counts nothing."""
+        scorer.calls = before
+        synth._score(certificates, shapes)
+        scorer.calls = before
+
+    found = pool.map("score", rows, local=local, replay=alone)
     scorer.calls += sum(calls for _, _, calls in found)
     arrays = tuple(np.vstack(parts) for parts in zip(*(item[0] for item in found)))
     return arrays, tuple(_summed(parts) for parts in zip(*(item[1] for item in found)))
@@ -199,7 +209,17 @@ class Trials:
             (list(chosen), candidates[start : start + size])
             for start in range(0, len(candidates), size)
         ]
-        found = self.pool.map("trial", blocks, local=self._block)
+        before = self.scorer.calls
+
+        def alone():
+            """The trials ranked in one process, in the candidates' order: what fails there
+            fails the step, with its call count."""
+            self.scorer.calls = before
+            for candidate in candidates:
+                served(self.scorer, self.order, self.efficiency, chosen + [candidate])
+            self.scorer.calls = before
+
+        found = self.pool.map("trial", blocks, local=self._block, replay=alone)
         # The scorer's call count is that of the trials ranked in one process.
         self.scorer.calls += sum(calls for _, calls in found)
         return [row for rows, _ in found for row in rows]
