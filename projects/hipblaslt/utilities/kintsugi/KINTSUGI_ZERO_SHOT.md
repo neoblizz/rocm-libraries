@@ -2761,9 +2761,13 @@ and of no other type through a form, and the words it joins are not read as type
 own. Any other word that touches an arrow gets a question, as do two labels and a type the
 rest of the text gives another value; a bare `fp8` beside a label is the label's encoding of
 it, and TF32 math restates the label that computes in TF32 but is no output type. An arrow
-between blanks that joins no label is left to the sentence. The words of a label are accepted
-as values of the type fields, and `f32c` and `f64c` read as `f32_c` and `f64_c` do there and
-in a zero-shot sentence.
+between blanks that joins no label is left to the sentence. A pair may have blanks around its
+`x` (`f8 x b8->f16/f32`); anything else that a sign (`x`, `×`, `*`, `-`, `+`, `&`, `/`) joins
+to the input of a label gets a question, never the row of that input alone. The words of a
+label are accepted as values of the type fields, and `f32c` and `f64c` read as `f32_c` and
+`f64_c` do there and in a zero-shot sentence. Beside a label, `b8`, `f8n` and `b8n` are read
+as `bf8`, `f8_fnuz` and `bf8_fnuz` are, so one that contradicts the label is asked about; in
+a text without a label they are values of a type field only.
 
 | Effect | Fields |
 |---|---|
