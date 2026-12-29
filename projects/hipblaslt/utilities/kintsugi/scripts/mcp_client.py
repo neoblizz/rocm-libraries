@@ -89,8 +89,8 @@ class Answer(NamedTuple):
     """What a tool returned.
 
     ``document`` is its JSON document, ``failed`` the tool's own error flag (``isError``) and
-    ``verdict`` the leading text block of a finished zero-shot job (``COMPLETE``,
-    ``INCOMPLETE: reasons`` or ``FAILED: reasons``), else None.
+    ``verdict`` the leading text block of a finished zero-shot job (``CHECKS PASSED``,
+    ``CHECKS FAILED: reasons`` or ``FAILED: reasons``), else None.
     """
 
     document: object
