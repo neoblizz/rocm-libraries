@@ -203,10 +203,11 @@ class HelperPool:
     Leaving the pool as a context manager closes it.
 
     ``allowed`` makes the pool one that starts its helpers for work: a callable that says how
-    many helper processes may run now (a CPU budget's ``lent``). ``map`` starts one when it
-    has work that the running ones do not take and fewer run than may, ``count`` at most;
-    none stops before ``close``. A helper is sent an install with the first call that needs
-    it. Having no helper is the pool's normal state, so its ``map`` needs ``local``.
+    many helper processes may run now (a CPU budget's ``lent``). ``map`` starts one, ``count``
+    at most, when fewer run than may, it has work the running ones do not take, and the last
+    of them to answer had a CPU slot; none stops before ``close``. A helper is sent an
+    install with the first call that needs it. Having no helper is the pool's normal state,
+    so its ``map`` needs ``local``.
 
     ``slots``, for such a pool: what each helper takes a CPU slot with before it computes
     (a CPU budget's ``spare_slots``; ``take()`` says whether it holds one, ``give()`` returns
@@ -236,6 +237,7 @@ class HelperPool:
         self._installed = {}  # name -> its latest install, for the helpers that start later
         self._installs = {}  # name -> how often it was installed, where installs follow calls
         self._refused = False  # a helper had no CPU slot for a call: none is offered for now
+        self._slotted = False  # a helper computed a call since one started or had no slot
         self._ticket = 0
         self._stopped = None  # why the pool takes no more work
         self._failed = None  # the helper failure that stopped it, if one did
@@ -359,10 +361,12 @@ class HelperPool:
                     and len(todo) > (local is not None)
                     and len(self._helpers) < may
                     and all(helper.ready and helper.load for helper in self._helpers)
+                    and (self._slotted or not self._helpers)
                 ):
-                    # Work is left, every helper is occupied and one more may run. It is
-                    # given calls once it has said that it is up.
+                    # Work is left, every helper is occupied, one more may run and slots
+                    # are to be had. It is given calls once it has said that it is up.
                     self._start(len(self._helpers) + 1)
+                    self._slotted = False
                 if todo and local is not None:
                     position = todo.pop()
                     try:
@@ -558,13 +562,13 @@ class HelperPool:
                 if ok is None:  # it had no CPU slot: not computed
                     helper.load -= 1
                     todo.appendleft(sent[1])
-                    self._refused = True
+                    self._refused, self._slotted = True, False
                     continue
                 if not ok:
                     raise _CallFailed(helper, sent[1], value)
                 helper.load -= 1
                 results[sent[1]] = value
-                self._refused = False
+                self._refused, self._slotted = False, True
 
     def _finish(self, helper, deadline):
         """Read the helper's audit summary, then wait for its exit; kill it at the deadline."""
