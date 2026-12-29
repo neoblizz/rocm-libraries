@@ -81,13 +81,19 @@ UNASKED_FLOOR = (
 )
 UNREADABLE_FLOOR = "size domain: the selection check cannot be read ({})"
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
-# ``helpers``: instead of a count, the free CPU slots the budget lends each running library.
+# What the command line says of each result of the freeze verification (``checked_verdict``).
+FREEZE_CHECKS = {
+    "verified": "freeze verified",
+    "failed": "freeze verification failed",
+    "skipped": "not frozen",
+}
+# ``helpers``: instead of a count, helper processes the budget lends each running library,
+# which compute on the CPU slots no library holds itself.
 SPARE = "spare"
-# The most helpers a library is lent: with its own process, twelve. A generation derives 48
-# candidates at once (``synthesize``'s offspring), four for each of twelve processes, and a
-# scoring request is cut into four blocks a process of at least 1,000 pairs (``score_helpers``),
-# which a generation's 48 kernels over a thousand sizes fill for twelve.
-SPARE_MOST = 11
+# The most helper processes a library is lent: with its own, twenty-four. A generation
+# derives 48 candidates at once (``synthesize``'s offspring), two for each of them. A helper
+# holds a CPU only while it computes, so what one library's helpers leave idle another's use.
+SPARE_MOST = 23
 
 
 def slug(label):
@@ -231,12 +237,13 @@ def _worker(arch, label, layout, out_dir, deny, options):
 
     ``options["helpers"]`` is the number of helper processes that derive candidates and score
     beside this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
-    exits count in the library's ``library_free_audit``. With ``SPARE`` the pool starts without
-    a helper and grows to the slots the budget lends this process (``budget.lent``); a library
-    lent none has the record and the audit of one without helpers. ``options["stage"]`` (a
-    library of a share, ``shares.Share``) is the directory every file is written under instead
-    of ``out_dir``, with the names it has in the job; the record and ``written`` name the job's
-    paths either way.
+    exits count in the library's ``file_read_audit``. With ``SPARE`` the pool starts without
+    a helper and starts, for work, as many as the budget lends this process (``budget.lent``),
+    each computing on a spare CPU slot it takes itself (``budget.spare_slots``); a library
+    that started none has the record and the audit of one without helpers. ``options["stage"]``
+    (a library of a share, ``shares.Share``) is the directory every file is written under
+    instead of ``out_dir``, with the names it has in the job; the record and ``written`` name
+    the job's paths either way.
     """
     if _UNLED is not None:  # no helper and no tool of a worker that cannot be watched
         raise RuntimeError(
@@ -266,7 +273,11 @@ def _worker(arch, label, layout, out_dir, deny, options):
     count, pool = options.pop("helpers", 0), None
     if count == SPARE:
         pool = helpers_module.HelperPool(
-            SPARE_MOST, guard=guard, cancelled=_stopped, allowed=budget_module.lent
+            SPARE_MOST,
+            guard=guard,
+            cancelled=_stopped,
+            allowed=budget_module.lent,
+            slots=budget_module.spare_slots(),
         )
     elif count:
         pool = helpers_module.HelperPool(count, guard=guard, cancelled=_stopped)
@@ -302,17 +313,17 @@ def _worker(arch, label, layout, out_dir, deny, options):
             }
     stages.close()
     record.setdefault("timing", stages.record())  # of a library that failed without one
-    record["library_free_audit"] = {
+    record["file_read_audit"] = {
         "file": str(audit_path),
         "violations": len(guard.violations),
         "distinct_paths": len(guard.accessed),
-        "library_free": not guard.violations,
+        "clean": not guard.violations,
         "pid": os.getpid(),
     }
     if pool is not None:
         report = pool.close()
         if count != SPARE or report["expected"]:  # none tried: the audit of a library alone
-            helpers_module.fold(record["library_free_audit"], report)
+            helpers_module.fold(record["file_read_audit"], report)
     record["log"] = log
     if options.get("mx"):
         record.setdefault("mx", {"case": options["mx"]["case"]})
@@ -329,7 +340,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
     files = {record_path: hashlib.sha256(data).hexdigest(), audit_path: guard.log_sha256}
     if record.get("logic_file"):
         files[Path(record["logic_file"])] = (record.get("loader_check") or {}).get("sha256")
-    for helper in record["library_free_audit"].get("helpers") or []:
+    for helper in record["file_read_audit"].get("helpers") or []:
         if helper.get("audit"):  # each helper sends the sha256 of the audit it wrote
             files[Path(helper["audit"]["file"])] = helper["audit"].get("sha256")
     record["written"] = {
@@ -342,6 +353,34 @@ def _worker(arch, label, layout, out_dir, deny, options):
 def _tag(layout, plan):
     """The file tag of a worker's record and audit, from its layout and its MX plan if any."""
     return mx_module.tag(layout, None if not plan or plan.get("base") else plan["case"])
+
+
+def _narrow_plan(arch, label, layout):
+    """The MX plan that the base library of ``label``, a type with a 4- or 6-bit input, is
+    built from in ``layout``: what ``mx.plan`` makes of the staged verdict of its plain case.
+
+    The type's matrix row calls the pair served on that verdict (``mx.base_probe``), as the
+    process that probed the types found it. This process asks for it once, which probes the
+    pair unless it holds its stages. CoverageError unless the verdict is served here too (a
+    probe that failed is not): the library is not built by other rules than those its pair
+    was found served under."""
+    case = mx_module.plain_case(label, layout)
+    found = mx_module.verdict(arch, case)
+    kernel = found["stages"]["generation"].get("kernel")
+    if found["status"] == "served" and kernel:
+        # ``mx.plan`` of this verdict. Asked again, ``mx`` may answer with the verdict another
+        # build of this process kept meanwhile.
+        return mx_module._plan(case, kernel)
+    stage = found["stage"]
+    why = found["stages"][stage]["reason"] if stage else found["reason"]
+    if found["status"] == "served":
+        why = "its generation stage holds no kernel"
+    raise coverage.CoverageError(
+        f"{label} {layout} was found served, but the MX plan its base library is built from "
+        f"cannot be made in this process: {found['case']} is {found['status']}"
+        + (f" at the {stage} stage" if stage else "")
+        + (f" ({str(why)[:300]})" if why else "")
+    )
 
 
 def _recorded_floors(record):
@@ -477,7 +516,7 @@ def _summary(record):
             ),
             "selected": (space.get("usage") or {}).get("selected"),
         },
-        "origami_scoreable": (
+        "ranked_by_origami": (
             (record.get("kernel_family") or {}).get("family") == "mi"
             if record.get("kernel_family")
             else None
@@ -500,7 +539,7 @@ def _summary(record):
         "logic_file": record.get("logic_file"),
         # what TensileLite's library loader said of the written logic file
         "loader_check": (record.get("loader_check") or {}).get("status"),
-        "library_free": (record.get("library_free_audit") or {}).get("library_free"),
+        "file_read_audit_clean": (record.get("file_read_audit") or {}).get("clean"),
         # what the worker ran with, for the check against the job's recorded configuration
         "search": dict(record.get("search") or {}, limits=record.get("limits")),
         "elapsed_s": record.get("elapsed_s"),
@@ -521,6 +560,8 @@ def verdict(result):
     is never read. ``checks_passed``: every library was built and every build check passed.
     ``checks_failed``: logic files were written and a check did not pass; ``reasons`` names
     each one. ``failed``: no logic file was written, or the freeze was refused.
+    ``result`` has today's names: a record read from disk goes through ``names.current``
+    first, and one that did not passes none of the checks.
 
     This is the verdict the freeze seals. A finished job is published with ``final_verdict``.
     """
@@ -538,10 +579,10 @@ def verdict(result):
         reasons += [
             f"problem-type coverage: {why}" for why in gate.get("reasons") or ["check not passed"]
         ]
-    library_free = result.get("library_free") or {}
-    if library_free.get("all_library_free") is not True:
+    audit = result.get("file_read_audit") or {}
+    if audit.get("all_clean") is not True:
         reasons.append("file-read audit: missing or failed for the build of a library")
-    session = library_free.get("session") or {}
+    session = audit.get("session") or {}
     if session.get("status") != "guarded":
         reasons.append(
             f"file-read audit: the session has none ({session.get('status') or 'not recorded'})"
@@ -660,7 +701,7 @@ def _expected_cost(served):
     """The order key that starts the libraries expected to take longest first: those of
     matrix-instruction kernels, which a (type, layout) the scorer models gets."""
     modelled = {
-        (row["type"], layout): bool(found.get("origami_scoreable"))
+        (row["type"], layout): bool(found.get("ranked_by_origami"))
         for row in served
         for layout, found in row["layouts"].items()
     }
@@ -790,7 +831,8 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
 
     Yields ``submit(arch, label, layout, out_dir, deny, options)``, which returns a future of
     the library's record (``_worker``). A library starts when its slots are free; ``limit`` is
-    the most slots the block holds, helpers included (None or 0: the budget's). ``helpers``
+    the most slots the block holds, helpers included (None or 0: the budget's; below the
+    budget's CPUs it bounds the lent helper processes too, ``budget``). ``helpers``
     is the helper processes of each library, whatever ``options`` say: a count or ``SPARE``
     (a worker without helpers is given no such option).
 
@@ -798,10 +840,11 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
     (``helper_slots``). The request is cut to what the budget and ``limit`` can ever grant,
     so a count they cannot hold still runs, alone and on more CPUs than it holds slots. A
     ``SPARE`` library starts on one slot, and once ``submit.lend()`` has said that nothing
-    more is to be submitted the budget lends the running ones the slots nothing waits for,
-    ``SPARE_MOST`` each at most, as helpers: it never runs more processes than it holds
-    slots. A lent slot comes back when its library ends: call ``submit.lend(False)`` before
-    submitting again.
+    more is to be submitted the budget lends the running ones helper processes,
+    ``SPARE_MOST`` each at most. A helper computes on a slot no library holds itself, which
+    it takes for as long as it has work, so the processes that compute do not outnumber the
+    slots (``budget``, with what is excepted). A helper process stays until its library
+    ends: call ``submit.lend(False)`` before submitting again.
 
     Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
     ``cancelled()``, read twice a second, has turned true. The thread that reads it sets the
@@ -926,8 +969,8 @@ def build_all(
     ``helpers``: processes that
     derive candidates and score beside each library's worker. A count gives every library
     exactly that many, and the library holds a slot for each as far as the budget has them;
-    ``SPARE`` lends the running libraries the slots no library waits for, so that the build
-    never runs more processes than it holds slots (``library_pool``). The libraries and
+    ``SPARE`` lends the running libraries helper processes that compute on the slots no
+    library holds itself, each only while it has work (``library_pool``). The libraries and
     their records do not depend on it. ``cancelled``: a callable
     read twice a second; once true, unstarted libraries are skipped, running ones stop with
     their helpers, and ``jobs.Cancelled`` is raised. A caller on the main thread that leaves
@@ -940,7 +983,7 @@ def build_all(
     ``search_configuration``. ``always_on``: see ``always_on.parse``; omitted, the build is
     unchanged. ``session``: ``provenance.base`` taken before a guard started (collected here if
     omitted); ``probe``: the scorer probe of ``arch``; ``attestation``: returns the session's
-    library-free record at job end (``attest.session``); ``request``: the effective request,
+    part of the file-read audit at job end (``attest.session``); ``request``: the effective request,
     recorded in the job with the scope's types before the freeze seals it. ``variants``: the
     forms to build beside the base types (``coverage.form_selection``: ``"all"`` or class and
     form names; ``coverage.buildable`` lists them). Each named form with a kernel gets a
@@ -1043,7 +1086,7 @@ def build_all(
     provenance = provenance_module.collect(
         arch, session=session, probe=probe, settings=settings, deny_roots=deny, search=search
     )
-    resolved = ((provenance.get("scorer") or {}).get("probe") or {}).get("runtime_profile") or {}
+    resolved = ((provenance.get("scorer") or {}).get("probe") or {}).get("device_profile") or {}
     if resolved.get("device"):
         from .scoring import POLICY_FIELDS
 
@@ -1063,9 +1106,7 @@ def build_all(
     # A base library of a type with a 4- or 6-bit input is built from its MX plan (its kernel
     # rules); an MX case is a task of its own: (type, layout, plan).
     narrow = {
-        (verdict["type"], layout): mx_module.plan(
-            arch, mx_module.plain_case(verdict["type"], layout)
-        )
+        (verdict["type"], layout): _narrow_plan(arch, verdict["type"], layout)
         for verdict in served
         if mx_module.narrow(verdict["key"])
         for layout, v in verdict["layouts"].items()
@@ -1089,12 +1130,17 @@ def build_all(
     # What the gate grants a library, and so how many run at once on the build's slots.
     capacity = min(limit or budget.cpus, budget.cpus)
     held = min(helper_slots(helpers), capacity)
+    counted = support_module.counted
     progress(
-        f"zero-shot: {len(served)} problem types, {count} libraries "
-        f"({len(mx_tasks)} of MX cases), {max(1, min(count, capacity // held))} at a time "
-        f"on {capacity} CPU slots"
-        + (", spare slots lent to them as helpers" if helpers == SPARE else "")
-        + (f", {helpers} helpers each" if helpers and helpers != SPARE else "")
+        f"building {counted(count, 'library', 'libraries')} ({len(mx_tasks)} of them for MX "
+        f"cases) for {counted(len(served), 'data type')} on {arch}, "
+        f"{max(1, min(count, capacity // held))} at a time on {counted(capacity, 'CPU slot')}"
+        + (", their helper processes computing on the spare ones" if helpers == SPARE else "")
+        + (
+            f", {counted(helpers, 'helper process', 'helper processes')} each"
+            if helpers and helpers != SPARE
+            else ""
+        )
         + ": "
         + ", ".join(v["type"] for v in served)
     )
@@ -1137,13 +1183,7 @@ def build_all(
                     record.setdefault("mx", {"case": plan["case"]})
                     record["mx_library"] = not plan["base"]
                 records.append(record)
-                row = _summary(record)
-                progress(
-                    f"[{done}/{len(batch)}] {label} {layout}: {row['outcome']}, "
-                    f"{row['kernels']} kernels; worst throughput loss "
-                    f"{row['unseen_worst_loss']} at unseen sizes, "
-                    f"{row['sizes_above_limit']} sizes above the limit"
-                )
+                progress(f"[{done}/{len(batch)}] {support_module.library_line(_summary(record))}")
 
     if shares is None:
         run(tasks + mx_tasks)
@@ -1199,7 +1239,10 @@ def build_all(
         again, served_by = coverage.plan_forms(probed, selection, in_scope, built)
         late = [task for task in again if task not in tasks]
         if late:
-            progress(f"zero-shot: {len(late)} form libraries no accepted library admits")
+            progress(
+                f"building {counted(len(late), 'more library', 'more libraries')} for "
+                "problem-type variants that no built library covers"
+            )
             tasks += late
             run(late)
     order = {task: index for index, task in enumerate(tasks)}
@@ -1237,20 +1280,20 @@ def build_all(
         entry["built"] += row["outcome"] == "built"
         entry["selection_checks_passed"] += bool(row["selection_check_passed"])
         entry["layouts"][row["layout"]] = row["kernels"]
-        if row["origami_scoreable"] is not None:
-            entry["origami_scoreable"] = row["origami_scoreable"]
-    audits = [r.get("library_free_audit") or {} for r in records]
+        if row["ranked_by_origami"] is not None:
+            entry["ranked_by_origami"] = row["ranked_by_origami"]
+    audits = [r.get("file_read_audit") or {} for r in records]
     # Straight from the workers, never read back from the job directory.
     written = {name: sha256 for r in records for name, sha256 in (r.get("written") or {}).items()}
     audited = len(audits) == len(tasks) + len(mx_tasks) and all(
-        a.get("library_free") is True
+        a.get("clean") is True
         and Path(a.get("file", "")).is_file()
         and helpers_module.unaccounted(a) is None
         for a in audits
     )
     if not audited:
         # A missing or failed audit withdraws every library of the job: nothing is published
-        # whose synthesis cannot be shown library-free.
+        # whose synthesis has no clean file-read audit.
         quarantine = out_dir / "withdrawn-audit"
         quarantine.mkdir(exist_ok=True)
         _withdraw_unreported(out_dir, quarantine, records)
@@ -1307,10 +1350,10 @@ def build_all(
         "per_type": per_type,
         "libraries": rows,
         "mx_libraries": mx_rows,
-        "library_free": {
+        "file_read_audit": {
             "worker_audits": sum(1 for audit in audits if audit),  # those that exist
             "violations": sum(a.get("violations", 0) for a in audits),
-            "all_library_free": audited,
+            "all_clean": audited,
             "audit_dir": str(out_dir / "audit"),
             "session": (attestation or (lambda: attest_module.session(None)))(),
         },
@@ -1429,14 +1472,19 @@ def main(argv=None):
     )
     parser.add_argument("--arch", required=True)
     parser.add_argument("--out", required=True, help="a new directory for the job")
-    parser.add_argument("--type", action="append", dest="types", help="label (repeatable)")
+    parser.add_argument(
+        "--type",
+        action="append",
+        dest="types",
+        help="data type, such as f16->f16/f32 (repeatable)",
+    )
     parser.add_argument(
         "--variant",
         action="append",
         dest="variants",
-        metavar="CLASS|FORM|all",
-        help="also build these forms (repeatable): a class such as scale or amax, a form "
-        "such as UseScaleAB=Scalar, or all",
+        metavar="CLASS|VARIANT|all",
+        help="also build libraries for these problem-type variants (repeatable): a class "
+        "such as scale or amax, one variant such as UseScaleAB=Scalar, or all",
     )
     parser.add_argument(
         "--workers",
@@ -1444,7 +1492,7 @@ def main(argv=None):
         help="the most CPU slots the build holds at once, for its libraries and their helpers "
         "together (default, and 0: every CPU the process may use, within KINTSUGI_CPU_BUDGET, "
         "its Slurm allocation, its memory and its open-file limit) and, when given, the "
-        "processes for probing the types too",
+        "processes of the support check too",
     )
     parser.add_argument(
         "--helpers",
@@ -1452,9 +1500,10 @@ def main(argv=None):
         default=SPARE,
         metavar=f"N|{SPARE}",
         help="helper processes per library that derive candidates and score beside its worker. "
-        f"{SPARE} (the default): the CPU slots no library waits for are lent to the running "
-        f"libraries, {SPARE_MOST} each at most, until each ends, and the build never runs more "
-        "workers and helpers than it has slots (a tool a worker waits for holds none). "
+        f"{SPARE} (the default): the running libraries are lent helper processes once none "
+        f"waits for a CPU slot, {SPARE_MOST} each at most and as many as memory holds, and a "
+        "helper computes only while it holds a slot no library holds itself (a tool a worker "
+        "waits for holds none). "
         "N: exactly N per library, which is charged N + 1 slots or, if the build has fewer, "
         "all it has: such a count still starts, on more CPUs than the build was given. "
         "The libraries are the same either way",
@@ -1599,7 +1648,7 @@ def main(argv=None):
             said = {
                 "sha256": guard.log_sha256,
                 "violations": len(guard.violations),
-                "library_free": not guard.violations,
+                "clean": not guard.violations,
             }
             done = part.finish(said)
     except shares_module.ShareError as error:
@@ -1621,13 +1670,14 @@ def main(argv=None):
     status = result["verdict"]["status"]
     built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
-    checked = "freeze verified, verdict" if timing["freeze_check"] == "verified" else "verdict"
+    table = support_module.of(result)
     # The table first: the verdict stays the last line of the output.
-    print("\n".join(support_module.of(result)["text"]))
+    print("\n".join(table["text"]))
+    counts = table["libraries"]
     print(
-        f"{printed(status)}: {len(built)} libraries in {result['out_dir']}, "
-        f"{checked} after {timing['to_verdict_s']:.1f} s"
-        + ("" if checked != "verdict" else f" (freeze verification {timing['freeze_check']})")
+        f"{printed(status)}: {counts['built']} of {counts['requested']} "
+        f"libraries built for {result['arch']} in {result['out_dir']} "
+        f"({timing['to_verdict_s']:.0f} s); {FREEZE_CHECKS[timing['freeze_check']]}"
     )
     for reason in result["verdict"]["reasons"]:
         print(f"  {reason}", file=sys.stderr)
@@ -1639,7 +1689,8 @@ def main(argv=None):
             )
             if row["refusal"]:
                 print(
-                    f"    leading refusal ({row['refusal'][1]}x): {row['refusal'][0]}",
+                    f"    most frequent TensileLite rejection ({row['refusal'][1]} starting "
+                    f"kernels): {row['refusal'][0]}",
                     file=sys.stderr,
                 )
     return 0 if status == "checks_passed" else 1

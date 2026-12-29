@@ -30,7 +30,7 @@ def test_real_libraries_built_in_two_shares_are_merged_into_one_job(tmp_path, mo
 
     fakes.install(monkeypatch, labels=(LABEL,))
     for layout, verdict in coverage._MATRIX[ARCH][0]["layouts"].items():
-        verdict["origami_scoreable"] = True
+        verdict["ranked_by_origami"] = True
         if layout not in LAYOUTS:
             verdict["status"] = "excluded"
     monkeypatch.setattr(driver, "ProcessPoolExecutor", ProcessPoolExecutor)

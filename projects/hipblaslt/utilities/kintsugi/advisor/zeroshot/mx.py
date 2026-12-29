@@ -1748,7 +1748,7 @@ def base_probe(arch, label, layout):
     if kernel:
         out["legal_matrix_instruction"] = kernel["instruction"]
     if found["status"] == "served":
-        out.update(stages["scoring"]["details"], origami_scoreable=True, reason="")
+        out.update(stages["scoring"]["details"], ranked_by_origami=True, reason="")
     elif found["status"] == "gap":
         out["reason"] = (
             f"legal on {arch} ({kernel.get('instruction')} assembles), but {found['reason']}"
@@ -1917,16 +1917,19 @@ def matrix(arch, only=None, progress=None, workers=None):
                         active.accessed[path] = active.accessed.get(path, 0) + count
                 if found is None:
                     raise coverage.CoverageError(
-                        f"the MX probe of {label} read a path the library-free guard denies: "
+                        f"the MX probe of {label} read a path the file-read guard denies: "
                         f"{audit['violations'][-1]['path']}"
                     )
                 memo[label] = found
                 if progress:
-                    progress(f"MX cases of {label} on {arch} ({done}/{len(missing)})")
+                    progress(
+                        f"checked TensileLite support for the MX cases of {label} on {arch} "
+                        f"({done} of {len(missing)})"
+                    )
     else:
         for label in missing:
             if progress:
-                progress(f"probing the MX cases of {label} on {arch}")
+                progress(f"checking TensileLite support for the MX cases of {label} on {arch}")
             memo[label] = _compute(arch, label)
     return {label: memo[label] for label in wanted}
 
@@ -2117,6 +2120,41 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
     return result
 
 
+def counted(counts):
+    """The counts of ``section`` as a line says them: the cases the API accepts by status, in
+    the words of ``coverage.STATUS_WORDS``, with how many of the unsupported ones only a
+    hand-written kernel reads; the cases the API refuses; and, apart, how many of all of
+    them the API accepts only under a condition. A count without words here is printed by
+    its name; one the counts lack is left out."""
+    left = dict(counts)
+    said = []
+    for status, word in coverage.STATUS_WORDS.items():
+        if status not in left:
+            continue
+        text = f"{left.pop(status)} {word}"
+        if status == "excluded" and "custom_kernel" in left:
+            text += f" ({left.pop('custom_kernel')} of them left to a hand-written kernel)"
+        said.append(text)
+    if "api_refused" in left:
+        said.append(f"{left.pop('api_refused')} refused by the hipBLASLt API")
+    conditional = left.pop("conditional", None)
+    said += [f"{name} {count}" for name, count in left.items()]
+    line = ", ".join(said)
+    if conditional is not None:
+        line += f"; {conditional} accepted by the API only under a condition"
+    return line
+
+
+def summary(found):
+    """The line a command prints of ``section``: the MX cases of the architecture by status,
+    and for a job the MX libraries its scope requires with how many are missing."""
+    line = "MX cases of the architecture: " + counted(found["counts"])
+    if "uncovered" in found:
+        required = coverage.some(len(found["required"]), "MX library", "MX libraries")
+        line += f"; {required} required in scope, {len(found['uncovered'])} missing"
+    return line
+
+
 def plans(found, types=None, excluded=()):
     """The plans of the served MX cases of ``types`` in ``matrix`` output: the MX libraries a
     job must build. ``excluded``: the case ids its scope leaves out (``scope_cases``)."""
@@ -2170,13 +2208,19 @@ def scope_cases(found, types, cases):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.mx",
-        description="Staged verdicts of an architecture's MX and 4-/6-bit cases. Exit 0 when no "
-        "case is a gap, inconclusive or an error, 1 otherwise, 2 when the probe cannot run or "
-        "an argument names no type or case.",
+        description="The support check of an architecture's MX and 4-/6-bit cases, stage by "
+        "stage. Exit 0 when no listed case is not buildable, undetermined or a check error, 1 "
+        "otherwise, 2 when the check cannot run or an argument names no data type or case. "
+        "With a single case to print, exit 0 whatever its status.",
     )
     parser.add_argument("--arch")
-    parser.add_argument("--type", action="append", dest="types", help="label (repeatable)")
-    parser.add_argument("--case", help="print the full verdict of one case id")
+    parser.add_argument(
+        "--type",
+        action="append",
+        dest="types",
+        help="data type, such as f8->f32/f32 (repeatable)",
+    )
+    parser.add_argument("--case", help="print every stage's result for one case id")
     parser.add_argument("--output", help="write the report as JSON here")
     parser.add_argument("--coverage-cache", metavar="DIR")
     parser.add_argument("--workers", type=int)
@@ -2206,15 +2250,20 @@ def main(argv=None):
     result["axes"] = axes()
     if args.output:
         Path(args.output).write_text(json.dumps(result, indent=1, default=str) + "\n")
+    some = coverage.some
     print(
-        f"{args.arch} MX: {result['cases']} cases of {result['labels']} types, "
-        + ", ".join(f"{k} {v}" for k, v in result["counts"].items())
+        f"{args.arch} MX support check: {some(result['cases'], 'case')} of "
+        f"{some(result['labels'], 'data type')}: {counted(result['counts'])}"
     )
+    words = coverage.STATUS_WORDS
     for group in result["excluded"][:12]:
-        print(f"  excluded x{group['cases']} at {group['stage']}: {group['reason']}"[:240])
-    for name in ("gaps", "inconclusive", "errors"):
+        print(
+            f"  {words['excluded']} ({some(group['cases'], 'case')}, at {group['stage']}): "
+            f"{group['reason']}"[:240]
+        )
+    for name, status in (("gaps", "gap"), ("inconclusive", "inconclusive"), ("errors", "error")):
         for item in result[name][:20]:
-            print(f"  {name}: {item['case']}: {item['reason']}"[:240])
+            print(f"  {words[status]}: {item['case']}: {item['reason']}"[:240])
     return 0 if result["complete"] else 1
 
 

@@ -141,7 +141,7 @@ def _verdict(arch, label, layout):
     return out(
         "served" if layout == "NN" or kind not in ("mixed", NARROW) else "gap",
         "" if layout == "NN" else f"probed in {layout}",
-        origami_scoreable=True,
+        ranked_by_origami=True,
         kernel_family={"family": "mi", "matrix_instruction": [16, 16, 4, 1]},
     )
 

@@ -74,7 +74,7 @@ def matrix_row(name, key, layouts, served=None, instruction=(16, 16, 4, 1)):
     return {
         "type": name,
         "key": list(key),
-        "origami_scoreable": instruction is not None,
+        "ranked_by_origami": instruction is not None,
         "kernel_family": {"matrix_instruction": list(instruction) if instruction else None},
         "layouts": {
             layout: {"status": "served" if served is None or layout in served else "gap"}
@@ -511,9 +511,9 @@ def test_progress_hears_of_each_piece_and_of_each_whole_type(faked):
     coverage.variants(ARCH, ROWS, 1, messages.append)
     # One worker: each type whole, in row order, as before the forms were cut.
     assert messages == [
-        f"{word} the forms of {name} on {ARCH}"
+        f"{word} the problem-type variants of {name} on {ARCH}"
         for name in ("real", "small", "complex", "partly", "mx")
-        for word in ("probing", "probed")
+        for word in ("checking", "checked")
     ]
     # More: a report of each piece of a type that is cut, and of each whole type.
     expected = []
@@ -521,7 +521,8 @@ def test_progress_hears_of_each_piece_and_of_each_whole_type(faked):
         for turn in range(1, count + 1):
             part = f" (piece {turn} of {count})" if count > 1 else ""
             expected += [
-                f"{word} the forms of {name} on {ARCH}{part}" for word in ("probing", "probed")
+                f"{word} the problem-type variants of {name} on {ARCH}{part}"
+                for word in ("checking", "checked")
             ]
     three = []
     coverage.variants(ARCH, ROWS, 3, three.append)
@@ -551,9 +552,9 @@ def test_a_cancelled_job_and_an_error_of_the_caller_stop_the_enumeration(faked):
     with pytest.raises(coverage.ProbeDied, match="raised by the caller"):
         coverage.variants(ARCH, ROWS[:1], 2, failing)
     assert sorted(heard) == sorted(
-        f"{word} the forms of real on {ARCH} (piece {turn} of 4)"
+        f"{word} the problem-type variants of real on {ARCH} (piece {turn} of 4)"
         for turn in (1, 2, 3, 4)
-        for word in ("probing", "probed")
+        for word in ("checking", "checked")
     )
     assert len(faked.asked) == PIECES["real"] and whole_calls()["real"] not in faked.asked
 
@@ -605,7 +606,7 @@ def test_a_cancel_heard_of_one_piece_stops_another_that_is_sending_its_rows(tmp_
 
     def progress(message):
         said.append(message)
-        if message.startswith("probed") or over.is_set():
+        if message.startswith("checked") or over.is_set():
             raise Cancelled("the server stopped this job")
 
     def enumeration():
@@ -627,8 +628,8 @@ def test_a_cancel_heard_of_one_piece_stops_another_that_is_sending_its_rows(tmp_
         assert not thread.is_alive(), "the cancelled enumeration did not end"
         assert len(ended) == 1 and isinstance(ended[0], Cancelled), ended
         # The caller heard of the end of the first piece, once; the other never ended.
-        assert [message for message in said if message.startswith("probed")] == [
-            f"probed the forms of a type on {ARCH} (piece 1 of 2)"
+        assert [message for message in said if message.startswith("checked")] == [
+            f"checked the problem-type variants of a type on {ARCH} (piece 1 of 2)"
         ]
         started = [process for _, processes in made for process in processes.values()]
         assert len(senders) == 1 and len(started) == 2
@@ -647,7 +648,7 @@ def test_the_real_generator_gives_the_rows_of_one_process_per_type(monkeypatch):
     row = {
         "type": label,
         "key": coverage.candidates()[label]["key"],
-        "origami_scoreable": True,
+        "ranked_by_origami": True,
         "kernel_family": {"matrix_instruction": [16, 16, 16, 1]},
         "layouts": {layout: {"status": "served"} for layout in ("NN", "TN")},
     }

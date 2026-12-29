@@ -11,6 +11,8 @@ import math
 import os
 import re
 import shutil
+import stat
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -37,11 +39,11 @@ ask the person which one applies when the request does not say:
    bias, gradient, ...), Kintsugi chooses how many kernels an Origami library needs and writes
    the library as logic YAML. On a server that reads the logic tree the kernels are those of
    the shipped logic: every size of a coverage set must reach a target fraction of the best
-   candidate kernel at that size (or of the roofline bound, with basis roofline) within a
-   time budget, and all data types means every input type the shipped logic has. On a server
-   that reads no existing logic (below) the build is zero-shot: it takes no target, time
-   budget or kernel cap, and all data types means every data type of TensileLite's typed-GEMM
-   table that the architecture supports.
+   candidate kernel at that size (or of the roofline bound, with efficiency_reference
+   roofline) within a time budget, and all data types means every input type the shipped
+   logic has. On a server that reads no existing logic (below) the build is zero-shot: it
+   takes no target, time budget or kernel cap, and all data types means every data type of
+   TensileLite's typed-GEMM table that the architecture supports.
 
 Servers that read no existing logic (started with --no-existing-logic): no tool reads a logic
 file or a built library that already exists, and a file-read audit refuses and records any
@@ -91,7 +93,7 @@ and HIPBLASLT_ names: each is applied or gets a question.
 
 Steps of a zero-shot build (servers that read no existing logic). Each step is done or
 checked by the server; a step whose precondition fails is refused, never skipped:
-1. kintsugi_build_library. A stated target, duration, efficiency basis, backend, CU count,
+1. kintsugi_build_library. A stated target, duration, efficiency reference, backend, CU count,
    hardware, size list or kernel cap gets a question. The server asks about any constraint it
    cannot enforce. The result records the constraints in effective_request and scope, and the
    freeze includes the effective_request. The build runs its build checks (every library is
@@ -135,6 +137,13 @@ recorded). Without a library that counts: failed, not_requested, not_supported,
 not_buildable, undetermined or check_error. The MX cases are counted per transpose. Its text
 lines say what each state means; show them to the person as they are.
 
+Beside these steps, for a job of this session whose freeze verifies: kintsugi_strace_review
+reviews the strace log of a traced server against the job and writes the external audit that
+kintsugi_acceptance_check needs (without it that check is unavailable, which is not a pass);
+kintsugi_job_identity gives the digest by which two jobs are the same build or not, or
+compares two jobs. kintsugi_mx_support gives the status of every stage for the MX cases of
+an architecture, or for one case.
+
 Workflow: call kintsugi_capabilities first, then kintsugi_parse_request on the person's words.
 If it returns questions, ask them; never invent an architecture, data type or mode. Long work runs
 as a job: poll kintsugi_job until it finishes. Report analytical numbers as forecasts, measured
@@ -168,8 +177,14 @@ FORMER_TOOLS = {
     "kintsugi_challenge_sizes": "kintsugi_evaluation_sizes",
     "kintsugi_promotion_check": "kintsugi_acceptance_check",
 }
-FORMER_ARGUMENTS = {"always_on": "required_settings", "gates": "acceptance_criteria"}
+FORMER_ARGUMENTS = {
+    "always_on": "required_settings",
+    "gates": "acceptance_criteria",
+    "basis": "efficiency_reference",
+}
 FORMER_SETTINGS = {"in_process": "kernel_parameters", "post_selection": "epilogue"}
+# Former values of an argument, by its current name.
+FORMER_VALUES = {"efficiency_reference": {"pool": "best_kernel"}}
 
 
 def current_tool(name):
@@ -178,12 +193,16 @@ def current_tool(name):
 
 
 def current_arguments(arguments):
-    """``arguments`` with former argument and setting names replaced by the current ones. A call
-    that gives a value under both names keeps both, and the tool's schema refuses the former."""
+    """``arguments`` with former argument, value and setting names replaced by the current
+    ones. A call that gives a value under both names of an argument keeps both, and the tool's
+    schema refuses the former."""
     found = dict(arguments)
     for former, name in FORMER_ARGUMENTS.items():
         if former in found and name not in found:
             found[name] = found.pop(former)
+    for name, values in FORMER_VALUES.items():
+        if isinstance(found.get(name), str):
+            found[name] = values.get(found[name], found[name])
     settings = found.get("required_settings")
     if isinstance(settings, dict):
         found["required_settings"] = reported_settings(settings)
@@ -429,11 +448,11 @@ LIBRARY_PROPERTIES = {
     "target_efficiency": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
     "time_budget_s": BUDGET,
     "max_kernels": {"type": "integer", "minimum": 1, "maximum": 10000},
-    "basis": {
+    "efficiency_reference": {
         "type": "string",
-        "enum": ["pool", "roofline"],
+        "enum": ["best_kernel", "roofline"],
         "description": "What the target efficiency is measured against: the best candidate "
-        "kernel at the size (pool, the default) or the size's roofline bound",
+        "kernel at the size (best_kernel, the default) or the size's roofline bound (roofline)",
     },
     "required_settings": _required_settings_schema(),
     **ZERO_SHOT_PROPERTIES,
@@ -561,6 +580,42 @@ TOOLS = [
         },
     },
     {
+        "name": "kintsugi_mx_support",
+        "title": "MX cases of an architecture, stage by stage (CPU)",
+        "description": "The report of python -m kintsugi.advisor.zeroshot.mx (schema "
+        "kintsugi.mx-coverage/2): every MX block-scaling and 4-/6-bit case of the architecture "
+        "that the hipBLASLt API accepts, with one verdict per stage from the API to "
+        "publication (the launch stage needs a GPU and is never run), counted as served, gap, "
+        "inconclusive, error or excluded; the failing cases one by one, the exclusions grouped "
+        "by reason, and the catalog's axes with their sources. With types, the cases of those "
+        "data types only. With case, the full verdict of that one case, every attempt "
+        "included, and nothing else. kintsugi_problem_type_support holds the same section for "
+        "the whole architecture and checks a job's MX libraries with it.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "arch": REQUEST_PROPERTIES["arch"],
+                "types": {
+                    "type": "array",
+                    "maxItems": 256,
+                    "items": {"type": "string", "minLength": 1, "maxLength": 64},
+                    "description": "Data type labels as kintsugi_problem_type_support lists "
+                    "them, such as f8->bf16/f32 (default, also for an empty list: every type "
+                    "with an MX case)",
+                },
+                "case": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "A case id as the report lists it: 'TYPE LAYOUT "
+                    "SCALE_A+SCALE_B STORAGE_A/STORAGE_B'",
+                },
+            },
+            "required": ["arch"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "kintsugi_freeze_check",
         "title": "Verify a zero-shot job's freeze",
         "description": "Recompute the SHA-256 of every file that the freeze of a finished "
@@ -573,6 +628,69 @@ TOOLS = [
             "type": "object",
             "properties": {"job_id": _JOB_ID},
             "required": ["job_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "kintsugi_job_identity",
+        "title": "Whether two frozen jobs are the same build",
+        "description": "What python -m kintsugi.advisor.zeroshot.identity answers, for finished "
+        "zero-shot jobs of this session whose freeze verifies. One job: the digest of its "
+        "canonical view (the job record, every library record, the scope, the gate's form "
+        "rows, the freeze record and every published logic file, each SolutionUID replaced by "
+        "its order of first appearance and only the run-dependent entries normalized). Two "
+        "jobs are the same build exactly when their digests are equal, whatever their worker, "
+        "helper, CPU and host counts were: keep it to compare with a build of another "
+        "session. With "
+        "other_job_id: whether the two jobs are identical, both digests and verdicts, the "
+        "places that differ, and the two sessions' guard policies, which are compared apart "
+        "and are no part of the result. Either answer lists the libraries whose minimum-cover "
+        "solve stopped on its time limit. It attests neither job and writes nothing.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "job_id": _JOB_ID,
+                "other_job_id": dict(_JOB_ID, description="The job to compare it with"),
+                "limit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000,
+                    "description": "The most differences a comparison lists (default 50, the "
+                    "identity command's)",
+                },
+            },
+            "required": ["job_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "kintsugi_strace_review",
+        "title": "Review the server's strace log against a frozen job",
+        "description": "What python -m kintsugi.advisor.zeroshot.attest does, for a frozen "
+        "zero-shot job of this session: review an strace -f log of the server against the "
+        "deny roots the job recorded and write evaluation/external-audit.json (schema "
+        "kintsugi.external-audit/2) with a gzip copy of the reviewed trace beside it. "
+        "kintsugi_acceptance_check needs that record for its external audit check and reviews "
+        "the kept trace again. status is clean, violations (a denied path was opened or executed) "
+        "or inconclusive (a line that cannot be read or a path that cannot be resolved), "
+        "which never counts as clean. Refused: a job whose session did not run under a "
+        "tracer, and a trace that does not show this job's server, its job record and every "
+        "worker writing its record and exiting. The log of a server that is still running "
+        "is reviewed as far as it is written; a later review, also by the command line once "
+        "the server has exited, replaces the record.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "job_id": _JOB_ID,
+                "trace": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "description": "The strace -o file, as written or gzip (.gz), inside the "
+                    "work directory or an --evaluation-root",
+                },
+            },
+            "required": ["job_id", "trace"],
             "additionalProperties": False,
         },
     },
@@ -688,8 +806,9 @@ TOOLS = [
                 "acceptance_criteria": {
                     "type": "object",
                     "description": "Acceptance criteria, fixed with the plan before any "
-                    "measurement (schema kintsugi.promotion-bar/1): criteria with min_speedup, "
-                    "min_geomean_speedup or max_slower_fraction over the fresh evaluation sizes",
+                    "measurement (schema kintsugi.acceptance-criteria/1): criteria with "
+                    "min_speedup, min_geomean_speedup or max_slower_fraction over the fresh "
+                    "evaluation sizes",
                 },
             },
             "required": ["job_id"],
@@ -1059,7 +1178,8 @@ class Handlers:
             raise InvalidArguments(str(error)) from None
 
     def _zero_shot_notes(self, result, settings=None, variants=None):
-        """Replace the notes that describe a pool, a target or a budget, which zero-shot has not.
+        """Replace the notes that describe candidate kernels, a target or a budget, which
+        zero-shot has not.
 
         ``settings``: the required settings the build carries (default: the server's).
         ``variants``: the problem-type variants the build adds, if any."""
@@ -1067,7 +1187,7 @@ class Handlers:
         drop = (
             "data types:",
             "time budget:",
-            "efficiency basis:",
+            "efficiency reference:",
             "performance goal:",
             "output type ",
             "compute type ",
@@ -1290,8 +1410,9 @@ class Handlers:
                     "needs": "TensileLite's generator and origami-score's ranking module for "
                     "the architecture (origami_ranking). The acceptance check after a GPU "
                     "evaluation always needs a passing CPU replay of hipBLASLt's kernel "
-                    "selection, and only a device profile (runtime_profile) with status "
-                    "'reported' passes its own check without one ('nominal' and 'unknown' do not)",
+                    "selection, and only a device profile (device_profile) with status "
+                    "'matches_runtime' passes its own check without one ('nominal' and "
+                    "'unknown' do not)",
                     "writes": "Origami (Prediction) logic YAML: one base library per supported "
                     "transA/transB of each data type, and one per variant and MX case the "
                     "request needs; each with the record of its selection check and a file-read "
@@ -1419,7 +1540,7 @@ class Handlers:
             "requested": spec.__dict__,
             "exact": sum(1 for item in matches if item.exact),
             "matches": [item.describe(root) for item in matches[:limit]],
-            "pool_family": [
+            "candidate_logic_files": [
                 item.describe(root)["logic_file"] for item in corpus.problem_family(matches)
             ],
         }
@@ -1522,7 +1643,7 @@ class Handlers:
             )
         request = self._request(arguments, mode="library")
         if self._library_free():
-            # Before the normal-mode answers: those echo a pool, a target and a budget.
+            # Before the normal-mode answers: those echo a target, a reference and a budget.
             return self._zero_shot_build(request, arguments, listener)
         if request.backend == "gpu":
             return {
@@ -1553,7 +1674,7 @@ class Handlers:
                 request,
                 directory,
                 logic_root=root,
-                basis=request.basis,
+                efficiency_reference=request.efficiency_reference,
                 hardware_override=hardware,
                 progress=job.progress,
             )
@@ -1728,19 +1849,24 @@ class Handlers:
             "manifest": drawn["manifest"],
         }
 
-    def _evaluation_input(self, name, value):
+    def _evaluation_input(self, name, value, instead=None, spelled=False):
         """An evaluation input the caller names, resolved: inside the work directory or one of
         the operator's evaluation roots, and not a path this session's guard denies (which is
-        checked without touching it). InvalidArguments otherwise."""
+        checked without touching it). InvalidArguments otherwise; ``instead`` is what it tells
+        the caller to do with a denied input (default: the evaluation command line).
+        ``spelled``: ``value`` is the path the kernel has for an open file, which holds no
+        link, and is held to the rule as it is written, not resolved again."""
         path = Path(os.path.abspath(os.path.expanduser(value)))
         guard = getattr(self.server, "session_guard", None)
         if guard is not None and guard.reason(str(path)):
-            raise InvalidArguments(
-                f"{name} is denied to this server, which reads no existing logic: register or "
-                "record it in a separate process, after the freeze, with "
+            instead = instead or (
+                "register or record it in a separate process, after the freeze, with "
                 "python -m kintsugi.advisor.zeroshot.evaluation"
             )
-        resolved = path.resolve()
+            raise InvalidArguments(
+                f"{name} is denied to this server, which reads no existing logic: {instead}"
+            )
+        resolved = path if spelled else path.resolve()
         roots = [self.server.work_dir, *getattr(self.server, "evaluation_roots", ())]
         if not any(resolved.is_relative_to(Path(root).resolve()) for root in roots):
             raise InvalidArguments(
@@ -1822,7 +1948,7 @@ class Handlers:
                 help_text=arguments.get("bench_help"),
                 dataset=self._evaluation_input("dataset", dataset) if dataset else None,
                 acknowledge=arguments.get("acknowledge"),
-                gates=arguments.get("acceptance_criteria"),
+                acceptance_criteria=arguments.get("acceptance_criteria"),
                 freeze_digest=issued,
             )
         except evaluation.EvaluationError as error:
@@ -1852,7 +1978,8 @@ class Handlers:
             "flags_detail": document["flags_detail"],
             "counts": {"timing": len(document["steps"]["timing"])},
             "dataset": document["dataset"],
-            "acceptance_criteria": document["gates"] and document["gates"]["sha256"],
+            "acceptance_criteria": document["acceptance_criteria"]
+            and document["acceptance_criteria"]["sha256"],
             "diagnostic_reasons": document["diagnostic_reasons"],
             "conditions": document["conditions"].get("counts")
             or {"status": document["conditions"].get("status")},
@@ -1875,30 +2002,146 @@ class Handlers:
                     result["out_dir"],
                     results_dir,
                     plan_sha256=receipt,
-                    ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
+                    result_set_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
                     freeze_digest=issued,
                 )
             except evaluation.EvaluationError as error:
                 raise InvalidArguments(str(error)) from None
-            self.server.recorded_ingests[arguments["job_id"]] = document["ingest_sha256"]
+            self.server.recorded_ingests[arguments["job_id"]] = document["result_set_sha256"]
         return dict(document, job_id=arguments["job_id"])
 
     def acceptance_check(self, arguments, listener=None):
-        from ..advisor.zeroshot import promotion, records
+        from ..advisor.zeroshot import acceptance, records
 
         result = self._zero_shot_job(arguments["job_id"])
         receipt = self._issued_plan(arguments["job_id"], arguments.get("plan_sha256"))
         # Read under the lock a record call keeps the session's digest under.
         with records.locked(result["out_dir"], shared=True):
-            found = promotion.check(
+            found = acceptance.check(
                 result["out_dir"],
                 receipt,
                 # A job that was never frozen issued no digest: no freeze in its directory is
                 # its own.
                 freeze_digest=(result.get("freeze") or {}).get("digest") or "",
-                ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
+                result_set_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
             )
         return dict(found, job_id=arguments["job_id"])
+
+    def mx_support(self, arguments, listener=None):
+        from ..advisor.zeroshot import coverage, mx
+
+        arch = arguments["arch"]
+        try:
+            coverage.preflight(arch)
+            if "case" in arguments:
+                return mx.verdict(arch, mx.parse_id(arguments["case"]))
+            # No type named is every type, as the command without a type.
+            found = mx.section(arch, mx.matrix(arch, only=arguments.get("types") or None))
+            return dict(found, axes=mx.axes())
+        except ImportError as error:
+            raise InvalidArguments(f"TensileLite's generator is not importable: {error}") from None
+        except (coverage.CoverageError, ValueError) as error:
+            raise InvalidArguments(str(error)) from None
+
+    def job_identity(self, arguments, listener=None):
+        from ..advisor.zeroshot import identity
+
+        ids = {name: arguments[name] for name in ("job_id", "other_job_id") if name in arguments}
+        jobs, views = [], []
+        try:
+            for job_id in ids.values():
+                result = self._zero_shot_job(job_id)
+                # One read, by the identity reader, which pins what it reads and never waits
+                # for the writer of a pipe: the view, and the digest of the freeze its bytes
+                # verified under. The view of another freeze is never reported under this ID.
+                view, digest = identity.frozen_view(result["out_dir"])
+                self._same_freeze(job_id, (result.get("freeze") or {}).get("digest"), digest)
+                jobs.append(result["out_dir"])
+                views.append(view)
+            if len(views) == 1:
+                found = {
+                    "digest": identity.digest(views[0]),
+                    "time_limited": identity.time_limited(views[0]),
+                }
+            else:
+                found = identity.compare(*jobs, arguments.get("limit", identity.LIMIT))
+                # The comparison read the jobs again: it is of the two builds only if its
+                # views are the ones that were held to their freezes.
+                if found["digests"] != [identity.digest(view) for view in views]:
+                    raise InvalidArguments("a job changed while it was compared")
+        except ValueError as error:
+            raise InvalidArguments(str(error)) from None
+        return dict(found, **ids)
+
+    @contextlib.contextmanager
+    def _evaluation_turn(self, out_dir):
+        """The evaluation lock of a job (``records.locked``), which the plan, record and
+        acceptance tools take, for a call that writes under ``evaluation``. Never through a
+        link: where ``evaluation`` is one nothing is locked, and the writer refuses the link
+        itself. InvalidArguments for a lock file that is no regular file: a pipe would wait."""
+        from ..advisor.zeroshot import records
+
+        directory = Path(out_dir) / records.DIRECTORY
+        lock = directory / records.LOCK
+        if directory.is_symlink():
+            yield
+            return
+        if lock.is_symlink() or (lock.exists() and not lock.is_file()):
+            raise InvalidArguments(f"{records.DIRECTORY / records.LOCK} is not a regular file")
+        with records.locked(out_dir):
+            yield
+
+    @contextlib.contextmanager
+    def _opened(self, name, value, instead):
+        """A path under which a reader gets the file the caller named, which is opened here,
+        once: by the path the rule of ``_evaluation_input`` accepted, not by the name, and
+        with no link followed at its end. What was opened must be a regular file, and the
+        path the kernel has for the descriptor is held to that rule as it is written: it
+        holds no link, so nothing on it is resolved again, and a name exchanged before or
+        after the open cannot stand in for the file. A file without a name by then (removed)
+        is refused. The path is a link to the open file that ends as ``value`` ends (a reader
+        may tell the format by the suffix), in a directory of this call inside the work
+        directory. Linux: it needs ``/proc``."""
+        given = os.path.abspath(os.path.expanduser(value))
+        # First: a denied path is never touched.
+        accepted = self._evaluation_input(name, given, instead)
+        # No wait for the writer of a pipe.
+        descriptor = os.open(str(accepted), os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        try:
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                raise InvalidArguments(f"{name} is not a regular file")
+            opened = f"/proc/{os.getpid()}/fd/{descriptor}"
+            held = os.readlink(opened)
+            if not os.path.isabs(held) or held.endswith(" (deleted)"):
+                raise InvalidArguments(f"{name} was removed while it was opened: {held}")
+            self._evaluation_input(name, held, instead, spelled=True)
+            with tempfile.TemporaryDirectory(dir=self.server.work_dir, prefix=".input-") as own:
+                link = Path(own) / f"{name}{Path(given).suffix}"
+                link.symlink_to(opened)
+                yield link
+        finally:
+            os.close(descriptor)
+
+    def strace_review(self, arguments, listener=None):
+        import zlib
+
+        from ..advisor.zeroshot import attest
+
+        result, issued = self._frozen_job(arguments["job_id"])
+        instead = (
+            "review it with python -m kintsugi.advisor.zeroshot.attest once the server has "
+            "exited, or start the server with the trace under an --evaluation-root that is "
+            "not denied to it"
+        )
+        try:
+            # The turn first, then the trace: nothing waits between its check and its read.
+            with self._evaluation_turn(result["out_dir"]):
+                with self._opened("trace", arguments["trace"], instead) as trace:
+                    document = attest.attest(trace, result["out_dir"])
+        except (OSError, RuntimeError, ValueError, EOFError, zlib.error) as error:
+            raise InvalidArguments(str(error)) from None
+        self._same_freeze(arguments["job_id"], issued, document["freeze_digest"])
+        return dict(document, job_id=arguments["job_id"])
 
     def job(self, arguments, listener=None):
         job = self.server.jobs.get(arguments["job_id"])
@@ -1912,7 +2155,7 @@ _NORMAL_MODE_FIELDS = (
     "max_kernels",
     "target_efficiency",
     "time_budget_s",
-    "basis",
+    "efficiency_reference",
     "backend",
     "compute_units",
     "hardware",
@@ -1920,7 +2163,8 @@ _NORMAL_MODE_FIELDS = (
 
 
 def _drop_normal_mode_fields(result, request, arguments):
-    """Take the pool, target, budget, basis, backend and cap fields out of a parsed request.
+    """Take the target, budget, efficiency reference, backend and cap fields out of a parsed
+    request.
 
     A server that reads no existing logic has none of them, so their defaults are never
     echoed; the ones the person stated move to ``stated_but_unused`` (a zero-shot build asks
@@ -1956,14 +2200,14 @@ def _unranked(row):
     (vector kernels, where the architecture has no matrix instruction it models). A
     transA/transB that carries no flag has the row's."""
     return any(
-        not (v["origami_scoreable"] if "origami_scoreable" in v else row["origami_scoreable"])
+        not (v["ranked_by_origami"] if "ranked_by_origami" in v else row["ranked_by_origami"])
         for v in row["layouts"].values()
         if v["status"] == "served"
     )
 
 
 def _effective_request(selection, served):
-    """What a zero-shot build will use, without pool, target or time budget defaults."""
+    """What a zero-shot build will use, without target, reference or time budget defaults."""
     from ..advisor.zeroshot import driver
 
     constants = driver.search_constants()
