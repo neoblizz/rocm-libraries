@@ -920,91 +920,6 @@ def build_all(
     return result
 
 
-def _logic_roots():
-    """The roots a command of this module denies beside its own: the operator's logic tree."""
-    return [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
-
-
-def _use_cache(parser, args, rules):
-    """Use the coverage cache the command names, else the one the environment names.
-
-    A build that names none and is not told to read it only is left as it was: the
-    environment's cache, read and written. Otherwise a usage error without a cache, if
-    ``rules``, the guard of the command's session, would refuse to read it (each read
-    would be a violation and a miss), or if it is to be read only and is no directory."""
-    named = args.coverage_cache is not None
-    if not (named or args.read_only_cache or args.prepare):
-        return
-    cache = Path(args.coverage_cache) if named else coverage._cache_dir()
-    if cache is None:
-        option = "--prepare" if args.prepare else "--read-only-cache"
-        parser.error(f"{option} needs --coverage-cache or {coverage.CACHE_ENV}")
-    cache = cache.resolve()
-    why = rules.reason(str(cache))
-    if why:
-        parser.error(
-            f"{'--coverage-cache' if named else coverage.CACHE_ENV} {cache}: the library-free "
-            f"guard of this command refuses to read it ({why}). A directory that stands "
-            "beside the job is denied as an earlier job: keep the cache elsewhere"
-        )
-    if args.read_only_cache and not cache.is_dir():
-        parser.error(f"--read-only-cache: {cache} is no directory, so nothing was prepared there")
-    coverage.set_cache_dir(cache, read_only=args.read_only_cache)
-
-
-def _prepare(parser, args):
-    """``--prepare``: probe the architecture into the coverage cache, under a guard with the
-    rules of a build's session, and print what the cache then holds. Nothing is built."""
-    unused = [
-        option
-        for option, given in (
-            ("--out", args.out),
-            ("--type", args.types),
-            ("--variant", args.variants),
-            ("--pin", args.pin),
-            ("--attach", args.attach),
-            ("--read-only-cache", args.read_only_cache),
-        )
-        if given
-    ]
-    if unused:
-        parser.error(
-            "--prepare probes the whole architecture and builds nothing: it takes --arch, "
-            f"--coverage-cache and --workers, not {', '.join(unused)}"
-        )
-    budget_module.limit_threads()  # this process and every probe process it starts
-    try:
-        workers = budget_module.cpus(args.workers)
-    except ValueError as error:
-        parser.error(str(error))
-    table = always_on_module.SHIPPED_FILE
-    guard = guard_module.LibraryFree(
-        denied_roots=_logic_roots(), allowed_roots=[table, os.path.realpath(table)]
-    )
-    _use_cache(parser, args, guard)
-    try:
-        with guard:
-            found = coverage.prepare(args.arch, workers, print)
-    except coverage.CoverageError as error:
-        print(f"NOT PREPARED: {error}", file=sys.stderr)
-        return 1
-    entries = found["entries"]
-    states = [entry["state"] for entry in entries]
-    counts = ", ".join(f"{states.count(state)} {state}" for state in dict.fromkeys(states))
-    print(
-        f"{'PREPARED' if found['complete'] else 'NOT PREPARED'}: {args.arch} in "
-        f"{found['directory']}: {len(entries)} entries ({counts})"
-    )
-    for entry in entries:
-        name = entry["name"]
-        what = {"matrix": "problem types", "variants": "form rows"}.get(name)
-        what = what or f"MX cases of {name.partition(' ')[2]}"
-        print(f"  {entry['state']:8} {entry['file']}: {entry['rows']} {what}")
-    if not found["complete"]:
-        print("  a build that reads this cache probes what it does not hold", file=sys.stderr)
-    return 0 if found["complete"] else 1
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.driver",
@@ -1136,6 +1051,91 @@ def main(argv=None):
                     file=sys.stderr,
                 )
     return 0 if status == "complete" else 1
+
+
+def _logic_roots():
+    """The roots a command of this module denies beside its own: the operator's logic tree."""
+    return [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
+
+
+def _use_cache(parser, args, rules):
+    """Use the coverage cache the command names, else the one the environment names.
+
+    A build that names none and is not told to read it only is left as it was: the
+    environment's cache, read and written. Otherwise a usage error without a cache, if
+    ``rules``, the guard of the command's session, would refuse to read it (each read
+    would be a violation and a miss), or if it is to be read only and is no directory."""
+    named = args.coverage_cache is not None
+    if not (named or args.read_only_cache or args.prepare):
+        return
+    cache = Path(args.coverage_cache) if named else coverage._cache_dir()
+    if cache is None:
+        option = "--prepare" if args.prepare else "--read-only-cache"
+        parser.error(f"{option} needs --coverage-cache or {coverage.CACHE_ENV}")
+    cache = cache.resolve()
+    why = rules.reason(str(cache))
+    if why:
+        parser.error(
+            f"{'--coverage-cache' if named else coverage.CACHE_ENV} {cache}: the library-free "
+            f"guard of this command refuses to read it ({why}). A directory that stands "
+            "beside the job is denied as an earlier job: keep the cache elsewhere"
+        )
+    if args.read_only_cache and not cache.is_dir():
+        parser.error(f"--read-only-cache: {cache} is no directory, so nothing was prepared there")
+    coverage.set_cache_dir(cache, read_only=args.read_only_cache)
+
+
+def _prepare(parser, args):
+    """``--prepare``: probe the architecture into the coverage cache, under a guard with the
+    rules of a build's session, and print what the cache then holds. Nothing is built."""
+    unused = [
+        option
+        for option, given in (
+            ("--out", args.out),
+            ("--type", args.types),
+            ("--variant", args.variants),
+            ("--pin", args.pin),
+            ("--attach", args.attach),
+            ("--read-only-cache", args.read_only_cache),
+        )
+        if given
+    ]
+    if unused:
+        parser.error(
+            "--prepare probes the whole architecture and builds nothing: it takes --arch, "
+            f"--coverage-cache and --workers, not {', '.join(unused)}"
+        )
+    budget_module.limit_threads()  # this process and every probe process it starts
+    try:
+        workers = budget_module.cpus(args.workers)
+    except ValueError as error:
+        parser.error(str(error))
+    table = always_on_module.SHIPPED_FILE
+    guard = guard_module.LibraryFree(
+        denied_roots=_logic_roots(), allowed_roots=[table, os.path.realpath(table)]
+    )
+    _use_cache(parser, args, guard)
+    try:
+        with guard:
+            found = coverage.prepare(args.arch, workers, print)
+    except coverage.CoverageError as error:
+        print(f"NOT PREPARED: {error}", file=sys.stderr)
+        return 1
+    entries = found["entries"]
+    states = [entry["state"] for entry in entries]
+    counts = ", ".join(f"{states.count(state)} {state}" for state in dict.fromkeys(states))
+    print(
+        f"{'PREPARED' if found['complete'] else 'NOT PREPARED'}: {args.arch} in "
+        f"{found['directory']}: {len(entries)} entries ({counts})"
+    )
+    for entry in entries:
+        name = entry["name"]
+        what = {"matrix": "problem types", "variants": "form rows"}.get(name)
+        what = what or f"MX cases of {name.partition(' ')[2]}"
+        print(f"  {entry['state']:8} {entry['file']}: {entry['rows']} {what}")
+    if not found["complete"]:
+        print("  a build that reads this cache probes what it does not hold", file=sys.stderr)
+    return 0 if found["complete"] else 1
 
 
 if __name__ == "__main__":
