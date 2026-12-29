@@ -98,7 +98,7 @@ def _guard(out_dir, deny, audit_path, stage=None, also=()):
 
 
 _CANCELLED = None  # in a library worker: the event its job sets when it is cancelled
-_MADE = set()  # the job directories the command of this process made for its own build
+_MADE = set()  # the job directory a command of this process made, while its build runs
 
 
 def _start_worker(cancelled, initializer=None, initargs=()):
@@ -499,6 +499,12 @@ def build_all(
     a ``shares.Merge`` takes those libraries from the shares of the job instead of building
     them, makes ``out_dir`` itself and goes on as any build does. See ``shares``.
     """
+    if isinstance(shares, (shares_module.Share, shares_module.Merge)) and not shares.building:
+        # The hosts of a job share nothing: for as long as this build runs, and in every
+        # process it starts, no coverage cache is used (``shares.alone``).
+        given = dict(locals())
+        with shares.alone():
+            return build_all(given.pop("arch"), given.pop("out_dir"), **given)
     share = shares if isinstance(shares, shares_module.Share) else None
     merge = shares if isinstance(shares, shares_module.Merge) else None
     if shares is not None and share is None and merge is None:
@@ -508,6 +514,7 @@ def build_all(
             "zero-shot: a share and a merge do not use the coverage cache: "
             f"{coverage.CACHE_ENV} is ignored"
         )
+    deny = list(deny)  # read once: every guard, the provenance and the plan get the same
     started = time.monotonic()
     stages = stages or stages_module.Stages()
     stages.lap("discovery")
@@ -536,6 +543,12 @@ def build_all(
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
+    if shares is not None:
+        # A share and a merge probe everything themselves, whatever a cache holds: within
+        # the CPU budget, as the libraries are built.
+        workers = min(workers or budget.cpus, budget.cpus)
+        if not callable(discovery_workers):
+            discovery_workers = min(discovery_workers, budget.cpus)
     served, not_served = served_types(arch, progress, discovery_workers)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
@@ -681,7 +694,8 @@ def build_all(
             ],
             {
                 "options": options,
-                "deny": sorted(os.path.abspath(str(root)) for root in deny),
+                # as a guard takes them (``guard.LibraryFree``)
+                "deny": sorted({os.path.abspath(str(root)) for root in deny if root}),
                 "request": None if request is None else dict(request, types=scope["types"]),
             },
         )
@@ -968,7 +982,6 @@ def main(argv=None):
             parser.error(f"--out {out} exists: a job is made once, by the merge of its shares")
     elif out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")
-    existed = os.path.lexists(out)
     if args.helpers < 0:
         parser.error("--helpers must not be negative")
     try:
@@ -980,6 +993,8 @@ def main(argv=None):
     except ValueError as error:
         parser.error(str(error))
     out = out.resolve()
+    # Decided once, on the path the build writes to: a link that leads nowhere is not there.
+    existed = os.path.lexists(out)
     deny = [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
     part = None
     try:  # refused before anything is scanned: what a job built as shares may not be
@@ -1021,7 +1036,7 @@ def main(argv=None):
                     os.mkdir(out)
                 except FileExistsError:
                     parser.error(f"--out {out} was made by another build meanwhile")
-                _MADE.add(out.resolve())
+                _MADE.add(out)  # for this command's build, and no longer
             # The parent runs under the workers' rules, as an MCP session does under its guard.
             audit = out / "library-free-audit.json"
             guard = _guard(out, deny, audit)
@@ -1050,6 +1065,8 @@ def main(argv=None):
             done = part.finish(said)
     except shares_module.ShareError as error:
         parser.error(str(error))
+    finally:
+        _MADE.discard(out)
     if args.share:
         print(
             f"SHARE {done['share']}/{done['shares']}: {done['libraries']} libraries in "

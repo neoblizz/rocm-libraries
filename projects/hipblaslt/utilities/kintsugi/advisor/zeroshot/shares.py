@@ -22,13 +22,14 @@ hundred bytes for each library. A share without that file is not complete.
 complete attempt that it can take, and creates nothing before every share is checked whole.
 It trusts no summary a share states of itself: the directory must hold exactly the files
 the outcome lists, with those bytes; every record, read from its file as it is hashed, must
-be the record file its library wrote, be of the task
-the merge's own plan has there and state the settings that plan gave its worker; every
-audit is parsed from the bytes that were hashed, the session's too, and what the job says
-of a share's session is derived from them. It then makes JOB, in one exclusive step (a JOB
-that exists is refused: a job has one merge, ever), copies the libraries' own files in plan
-order, checking the bytes it copies, and goes on as any build does after synthesis: the
-late form libraries, the gate, the job record, the freeze.
+be the record file its library wrote, be of the task the merge's own plan has there and,
+of a library that was synthesized, state every setting that plan gave its worker; every
+audit is parsed from the bytes that were hashed, the session's too, must be the audit of a
+guard with the roots the plan gives it, and what a record and the job say of an audit is
+derived from it. It then makes JOB, in one exclusive step (a JOB that exists is refused: a
+job has one merge, ever), copies the trees of the shares, checking the bytes it copies,
+and goes on as any build does after synthesis: the late form libraries, the gate, the job
+record, the freeze.
 
 A host that dies, an allocation that is cancelled, a share that is killed before its
 outcome: that share is built again, into a new directory (the old one is never read), and
@@ -37,7 +38,7 @@ then the job is merged. Nothing waits for anything, so there is no lease, heartb
 
 from __future__ import annotations
 
-import collections
+import contextlib
 import errno
 import hashlib
 import json
@@ -46,6 +47,7 @@ import platform
 import re
 import shutil
 import stat
+import sys
 from pathlib import Path
 
 SCHEMA = "kintsugi.shares/1"
@@ -54,13 +56,17 @@ OUTCOME = "outcome.json"  # the last file of a share: without it the share is no
 AUDIT = "library-free-audit.json"  # the session audit of the process that built a share
 TREE = "tree"  # a share's files, under the job's own name and the names they have in it
 RECORDS = "records"  # each library's record as its worker returned it, by its plan number
+ATTEMPT = re.compile(r"[0-9a-f]{16}")  # the name ``Share.reserve`` gives an attempt
 MOST = 1 << 28  # bytes of a file of a share
 MOST_OUTCOME = 1 << 24  # bytes of an outcome: it lists files, and holds none
+ROOM = 1024  # bytes of path a library writes below the tree of its share, at most
 # No link is followed, and what is not a regular file (a pipe) is opened without waiting.
 _READ = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
 _INTO = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_DIRECTORY", 0)
+_NEW = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
 # What the generator reads of the environment besides its own Tensile_* and TENSILE_*
-# variables: where its toolchain is and which HIP version it builds for.
+# variables: where its toolchain is, which HIP version it builds for, and the switches of
+# its own tools.
 GENERATOR_ENV = (
     "ROCM_VERSION",
     "ROCM_PATH",
@@ -71,9 +77,25 @@ GENERATOR_ENV = (
     "CMAKE_C_COMPILER",
     "GPU_TARGET",
     "HSA_MODEL_MEMFILE",
+    "TENSILELITE_SOURCE_REVISION",
+    "MAX_FREQ",
+    "MAX_MT",
+    "CU",
+    "XCC",
+    "DUCTILE_LOG_VALIDATION",
+    "PyTestBuildArchNames",
 )
+# A launcher is a program of the host that runs in front of the compiler: a fingerprint
+# states the compiler, not it. No share and no merge is built with one.
+LAUNCHERS = ("Tensile_ASM_COMPILER_LAUNCHER", "Tensile_CXX_COMPILER_LAUNCHER")
+# With one of these set the generator writes its debug output into the working directory,
+# which the hosts of a job may share. No share and no merge is built with one.
+DEBUG_OUTPUT = ("ENABLE_DEBUG_STINKYTOFU_ASM", "ENABLE_DEBUG_STINKYTOFU_LOGICAL")
 RESOURCES = (".yaml", ".yml", ".json", ".txt", ".toml", ".cfg", ".csv")  # beside its sources
-GUARD_AUDIT = "kintsugi.library-free-audit/1"  # what a session's guard writes
+GUARD_AUDIT = "kintsugi.library-free-audit/1"  # what a guard writes
+# The keys of the record a worker returns for a library that raised (``driver._worker``);
+# it may hold ``sizes`` too, and what says that it is of an MX plan.
+FAILED = {"type", "layout", "outcome", "error", "timing", "library_free_audit", "log", "written"}
 
 
 class ShareError(RuntimeError):
@@ -178,6 +200,24 @@ def _yaml():
     import yaml
 
     return {"version": yaml.__version__, "libyaml": bool(yaml.__with_libyaml__)}
+
+
+def _scanned():
+    """The directories a host reads whole to say what it is: the installed package, the
+    generator and the rocisa module. One that cannot be found is left out: a host without
+    it states no fingerprint, and builds no share."""
+    import importlib.util
+
+    from .provenance import PACKAGE
+
+    roots = [PACKAGE]
+    with contextlib.suppress(Exception):
+        from tensilelite.Kintsugi.space import catalog
+
+        roots.append(catalog.GENERATOR)
+    with contextlib.suppress(Exception):
+        roots.append(Path(importlib.util.find_spec("rocisa").origin).parent)
+    return [Path(root).resolve() for root in roots]
 
 
 def _denied():
@@ -309,20 +349,17 @@ def _sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _plain(value):
-    """``value`` with its tuples as lists and its mappings as sorted pairs, keys of any kind."""
-    if isinstance(value, (list, tuple)):
-        return [_plain(item) for item in value]
-    if isinstance(value, dict):
-        pairs = ([repr(key), _plain(item)] for key, item in value.items())
-        return sorted(pairs, key=lambda pair: pair[0])
-    return value
-
-
 def _same(first, second):
-    """Whether two values are one but for what a record file cannot tell apart: a tuple
-    and a list of the same items."""
-    return _plain(first) == _plain(second)
+    """Whether two values are one, by type and by value, but for what a record file cannot
+    tell apart: a tuple and a list of the same items. True is not 1, and a mapping is not a
+    list of pairs."""
+    if isinstance(first, (list, tuple)) and isinstance(second, (list, tuple)):
+        return len(first) == len(second) and all(map(_same, first, second))
+    if isinstance(first, dict) and isinstance(second, dict):
+        mine = {(type(key), key): value for key, value in first.items()}
+        theirs = {(type(key), key): value for key, value in second.items()}
+        return mine.keys() == theirs.keys() and all(_same(mine[k], theirs[k]) for k in mine)
+    return type(first) is type(second) and first == second
 
 
 def _object(pairs):
@@ -349,37 +386,77 @@ def _opened(inside, name, path, flags):
     return descriptor
 
 
-def _into(anchor, steps):
-    """An open descriptor of the directory ``steps`` below the directory ``anchor``: each
-    step a directory that is no link, and the entry of the directory before it
-    (``_opened``). OSError if one is not that."""
-    path = Path(anchor)
-    inside = os.open(path, _INTO)
-    try:
-        for step in steps:
-            path = path / step
-            deeper = _opened(inside, step, path, _INTO)
+def _listed(inside, path):
+    """The names in the open directory ``inside``, which is ``path``: listed through the
+    descriptor, so that they are the names of the directory that was entered, after a guard
+    of this process was told the path (a directory it denies is not listed)."""
+    sys.audit("os.listdir", str(path))
+    return sorted(os.listdir(inside))
+
+
+class _Reached:
+    """How the directories of a job's shares are reached: from the directory the job lies
+    in, step by step, each step a real directory and never a link (``_opened``), and each
+    the directory it was when it was first entered: one put in its place since then is not
+    entered."""
+
+    def __init__(self, anchor):
+        self.anchor, self._seen = Path(anchor), {}
+
+    def into(self, steps):
+        """An open descriptor of the directory ``steps`` below the anchor; OSError if a step
+        is not what it has to be."""
+        path = self.anchor
+        inside = os.open(path, _INTO)
+        try:
+            self._known(path, inside)
+            for step in steps:
+                path = path / step
+                deeper = _opened(inside, step, path, _INTO)
+                os.close(inside)
+                inside = deeper
+                self._known(path, inside)
+        except BaseException:
             os.close(inside)
-            inside = deeper
-    except BaseException:
-        os.close(inside)
-        raise
-    return inside
+            raise
+        return inside
+
+    def _known(self, path, descriptor):
+        status = os.fstat(descriptor)
+        identity = (status.st_dev, status.st_ino)
+        if self._seen.setdefault(str(path), identity) != identity:
+            raise OSError(errno.ESTALE, "another directory is in its place", str(path))
+
+
+def _longest():
+    """The bytes a path has at most on this host, its end included."""
+    try:
+        return os.pathconf(os.sep, "PC_PATH_MAX")
+    except (AttributeError, OSError, ValueError):
+        return 4096
+
+
+def _steps(name):
+    """The steps of the name ``name`` of a file of a share. ShareError unless each is the
+    name of an entry."""
+    steps = name.split("/")
+    if any(step in ("", ".", "..") for step in steps):
+        raise ShareError(f"{name} is not under real directories of its share")
+    return steps
 
 
 def _staged(place, name, most=MOST, names=1):
-    """The bytes of the regular file ``name`` under ``place``, ``(anchor, steps)`` of a
+    """The bytes of the regular file ``name`` under ``place``, ``(reached, steps)`` of a
     directory, ``most`` at most. ShareError unless every directory down to it is a real
     directory and it is a regular file (never a link; a pipe is not waited for) with no
     more than ``names`` names: a file that is also a file of something else is not the
     share's alone."""
-    steps = name.split("/")
-    if any(step in ("", ".", "..") for step in steps):
-        raise ShareError(f"{name} is not under real directories of its share")
+    steps = _steps(name)
     try:
-        inside = _into(place[0], [*place[1], *steps[:-1]])
+        inside = place[0].into([*place[1], *steps[:-1]])
         try:
-            descriptor = _opened(inside, steps[-1], Path(place[0], *place[1], *steps), _READ)
+            path = Path(place[0].anchor, *place[1], *steps)
+            descriptor = _opened(inside, steps[-1], path, _READ)
         finally:
             os.close(inside)
         try:
@@ -401,44 +478,138 @@ def _staged(place, name, most=MOST, names=1):
         raise ShareError(f"{name} cannot be read: {error}") from None
 
 
-def _held(place):
-    """``{name: (device, inode, names)}`` of everything below ``place`` but its real
-    directories; a link to a directory is a name, and no directory is listed through one."""
-    found, left = {}, [""]
-    while left:
-        inside = left.pop()
-        descriptor = _into(place[0], [*place[1], *(inside.split("/") if inside else [])])
+def _created(place, name, data):
+    """Write ``data`` to the new file ``name`` under ``place``: never in place of anything
+    and never through a link, by its full path (a guard of this process sees it), and the
+    file made must be that entry of the directory that was entered. OSError otherwise."""
+    steps = _steps(name)
+    inside = place[0].into([*place[1], *steps[:-1]])
+    try:
+        descriptor = os.open(Path(place[0].anchor, *place[1], *steps), _NEW, 0o644)
         try:
-            with os.scandir(descriptor) as entries:
-                for entry in entries:
-                    name = f"{inside}/{entry.name}" if inside else entry.name
-                    if entry.is_dir(follow_symlinks=False):
-                        left.append(name)
-                    else:
-                        status = entry.stat(follow_symlinks=False)
-                        found[name] = (status.st_dev, status.st_ino, status.st_nlink)
+            made = os.fstat(descriptor)
+            listed = os.stat(steps[-1], dir_fd=inside, follow_symlinks=False)
+            if (made.st_dev, made.st_ino) != (listed.st_dev, listed.st_ino):
+                raise OSError(errno.ESTALE, "it was made somewhere else", name)
+            view = memoryview(data)
+            while view:
+                view = view[os.write(descriptor, view) :]
         finally:
             os.close(descriptor)
+    finally:
+        os.close(inside)
+
+
+def _held(place):
+    """``{name: (device, inode, names)}`` of everything below ``place`` but its real
+    directories; a link to a directory is a name, and no directory is listed through one.
+    A name that is gone by the time it is looked at (the name an outcome was written
+    under) is not held."""
+    found, left = {}, [""]
+    while left:
+        below = left.pop()
+        steps = [*place[1], *(below.split("/") if below else [])]
+        inside = place[0].into(steps)
+        try:
+            for entry in _listed(inside, Path(place[0].anchor, *steps)):
+                name = f"{below}/{entry}" if below else entry
+                try:
+                    status = os.stat(entry, dir_fd=inside, follow_symlinks=False)
+                except FileNotFoundError:
+                    continue
+                if stat.S_ISDIR(status.st_mode):
+                    left.append(name)
+                else:
+                    found[name] = (status.st_dev, status.st_ino, status.st_nlink)
+        finally:
+            os.close(inside)
     return found
 
 
-def _audit(data, what, schema=None):
-    """``(pid, violations)`` of a guard's audit, from its bytes: the process it is of and
-    how many reads its guard refused. ShareError unless it is such an audit (of ``schema``,
-    if one is asked for) and its own word of being clean agrees with its list."""
+def _audit(data, what):
+    """The document of a guard's audit, from its bytes. ShareError unless it is what a
+    guard writes (``guard.LibraryFree.write``): one object of that schema, of one process,
+    with the reads it refused (those of the processes that reported to it among them), its
+    own word of being clean as that list has it, and the roots it allowed and denied."""
     try:
-        document = json.loads(data)
+        document = json.loads(data, object_pairs_hook=_object)
     except ValueError:
         document = None
-    violations = document.get("violations") if type(document) is dict else None
-    if (
-        type(violations) is not list
-        or type(document.get("pid")) is not int
-        or document.get("library_free") is not (not violations)
-        or (schema is not None and document.get("schema") != schema)
+    document = document if type(document) is dict else {}
+    violations, children = document.get("violations"), document.get("child_processes", [])
+    roots = [document.get("allowed_roots"), document.get("denied_roots")]
+    if not (
+        document.get("schema") == GUARD_AUDIT
+        and type(document.get("pid")) is int
+        and type(violations) is list
+        and document.get("library_free") is (not violations)
+        and all(type(r) is list and all(type(root) is str for root in r) for r in roots)
+        and type(children) is list
+        and all(type(c) is dict and type(c.get("violations")) is int for c in children)
+        and 0 <= sum(c["violations"] for c in children) <= len(violations)
     ):
         raise ShareError(f"{what} is no audit of a guard")
-    return document["pid"], len(violations)
+    return document
+
+
+def _guarded(document, allowed, denied):
+    """Whether the guard of the audit ``document`` allowed the directory ``allowed`` and
+    denied every one of ``denied``."""
+    return allowed in document["allowed_roots"] and set(denied) <= set(document["denied_roots"])
+
+
+def _accounted(said, own, helpers):
+    """Why ``said``, the ``library_free_audit`` of a record, is not what a worker derives
+    from the audit of its own guard (``own``, its document) and of its helpers' guards
+    (``helpers``: each one's document by its number), else None: the process, what it
+    opened, the reads refused, and whether the library is library-free
+    (``driver._worker``, ``helpers.fold``)."""
+    refused, clean = len(own["violations"]), not own["violations"]
+    if "helpers" in said or "helpers_expected" in said:
+        rows = said.get("helpers")
+        if type(rows) is not list or type(said.get("helpers_expected")) is not int:
+            return "its record does not list the helpers of its library"
+        clean = clean and len(rows) == said["helpers_expected"]
+        for row in rows:
+            summary = row.get("audit") if type(row) is dict else None
+            if not summary:
+                clean = False  # a helper that left no audit
+                continue
+            document = helpers.get(row.get("helper"))
+            if not (
+                type(summary) is dict
+                and document is not None
+                and _same(row.get("pid"), document["pid"])
+                and _same(summary.get("violations"), len(document["violations"]))
+                and summary.get("library_free") is (not document["violations"])
+                and _same(summary.get("distinct_paths"), document.get("distinct_paths"))
+            ):
+                return (
+                    f"the audit of its helper {row.get('helper')} is not the one its record is of"
+                )
+            refused += len(document["violations"])
+            clean = clean and row.get("exit") == 0 and not document["violations"]
+    if not (
+        _same(said.get("pid"), own["pid"])
+        and _same(said.get("violations"), refused)
+        and said.get("library_free") is clean
+        and _same(said.get("distinct_paths"), own.get("distinct_paths"))
+    ):
+        return "its audit is not the one its record is of"
+    return None
+
+
+def _placed(record, plan):
+    """Whether ``record`` says of being an MX library exactly what the plan does (``plan``:
+    the MX plan of its task, or None): the plan decides which libraries are MX libraries."""
+    if not plan:
+        return "mx" not in record and "mx_library" not in record
+    stated = record.get("mx")
+    return (
+        record.get("mx_library") is (not plan["base"])
+        and type(stated) is dict
+        and _same(stated.get("case"), plan["case"])
+    )
 
 
 def _dead(record, plan):
@@ -456,42 +627,57 @@ def _dead(record, plan):
     )
 
 
-def _unplanned(record, spec, arch):
-    """What ``record`` states of how its library was built that is not what the plan gave
-    its worker (``spec``), else None: the architecture, the search settings, the pins and
-    attachments, the form, the MX plan."""
-    from . import always_on
+def _failed(record, plan):
+    """Whether ``record`` is exactly the record a worker returns for a library that raised
+    (``driver._worker``): the keys of ``FAILED``, the sizes its search had seen if it kept
+    them and, of a library with an MX plan, the plan's case. It names no logic file."""
+    more = {"mx", "mx_library"} if plan else set()
+    return (
+        FAILED | more <= set(record) <= FAILED | more | {"sizes"}
+        and record["outcome"] == "failed"
+        and type(record["error"]) is str
+        and (not plan or _same(record["mx"], {"case": plan["case"]}))
+    )
 
-    if "arch" in record and record["arch"] != arch:
-        return "another architecture"
-    search = record.get("search")
-    if search is not None and not (
-        type(search) is dict and all(_same(spec.get(key), value) for key, value in search.items())
-    ):
-        return "other search settings"
-    if "always_on" in record:
-        stated = record["always_on"] if type(record["always_on"]) is dict else {}
-        wanted = always_on.parse(spec.get("always_on")).as_dict()
-        if not all(_same(stated.get(key), value) for key, value in wanted.items()):
-            return "other pins or attachments"
-    form, stated = spec.get("form"), record.get("form")
-    if stated is not None:
+
+def _unplanned(record, spec, arch):
+    """Why ``record``, of a library that was synthesized, was not built with what the plan
+    gave its worker (``spec``), else None. Each setting must be stated by the record and be
+    the plan's: the architecture, the search settings, the pins and attachments, the scorer
+    profile if the plan gives one, and the form and the MX plan, each stated exactly when
+    the plan gives one. A record that leaves one out states nothing to hold to the plan."""
+    from . import always_on, driver
+
+    missing = object()
+    wanted = always_on.parse(spec.get("always_on")).as_dict()
+    settings = record.get("always_on", missing)
+    if type(settings) is dict:  # it also holds what the library did with them
+        settings = {key: settings.get(key) for key in wanted}
+    form, plan = spec.get("form"), spec.get("mx")
+    search = {name: spec.get(name) for name in driver.SEARCH_OPTIONS}
+    checks = [
+        ("its architecture", "another architecture", record.get("arch", missing), arch),
+        ("its search settings", "other search settings", record.get("search", missing), search),
+        ("its pins and attachments", "other pins or attachments", settings, wanted),
+    ]
+    if "profile" in spec:
+        digest = _sha256(json.dumps(spec["profile"], sort_keys=True).encode())
+        stated = record.get("scorer_profile_sha256", missing)
+        checks.append(("its scorer profile", "another scorer profile", stated, digest))
+    if form:
         names = (("name", "name"), ("class", "cls"), ("fields", "fields"), ("pins", "pins"))
-        if not (
-            form
-            and type(stated) is dict
-            and all(_same(stated.get(theirs), form.get(mine)) for theirs, mine in names)
-        ):
-            return "another form"
-    plan, stated = spec.get("mx"), record.get("mx")
-    if stated is not None or plan:
-        if not (
-            plan
-            and type(stated) is dict
-            and "case" in stated
-            and all(_same(plan.get(key), value) for key, value in stated.items())
-        ):
-            return "another MX plan"
+        planned = {theirs: form.get(mine) for theirs, mine in names}
+        checks.append(("its form", "another form", record.get("form", missing), planned))
+    elif "form" in record:
+        return "states a form, and the plan gave its worker none"
+    if plan:
+        planned = {key: plan.get(key) for key in ("case", "problem", "pins", "lattice")}
+        checks.append(("its MX plan", "another MX plan", record.get("mx", missing), planned))
+    for left_out, other, stated, planned in checks:
+        if stated is missing:
+            return f"leaves out {left_out}"
+        if not _same(stated, planned):
+            return f"states {other} than the plan gave its worker"
     return None
 
 
@@ -515,11 +701,14 @@ def _written(arch, job, record):
         raise ShareError("its record does not name the audit of its library in the job")
     for helper in found.get("helpers") or []:
         if type(helper) is dict and helper.get("audit"):
-            if type(helper.get("helper")) is not int or helper["helper"] < 0:
+            name = f"{audit}.helper-{helper.get('helper')}.json"
+            if type(helper.get("helper")) is not int or helper["helper"] < 0 or name in names:
                 raise ShareError("its record does not number the helpers of its library")
-            names.add(f"{audit}.helper-{helper['helper']}.json")
-            if type(helper["audit"]) is dict:
-                stated[f"{audit}.helper-{helper['helper']}.json"] = helper["audit"].get("sha256")
+            summary = helper["audit"]
+            if type(summary) is not dict or summary.get("file") != str(Path(job) / name):
+                raise ShareError("its record does not name the audit of a helper in the job")
+            names.add(name)
+            stated[name] = summary.get("sha256")
     logic = record.get("logic_file")
     if logic:
         path, problem = Path(str(logic)), record.get("problem_type")
@@ -552,20 +741,31 @@ def _written(arch, job, record):
 class _Plan:
     """What a share and the merge of a job have in common: the job, how many shares it has,
     and, once the build has planned it (``plan``), the libraries in the order they are
-    dealt, what each worker is given, and the digest of all that. Making one switches a
-    configured coverage cache off (``uncached``): a share and a merge use none."""
+    dealt, what each worker is given, and the digest of all that. Making one changes
+    nothing in the process; while its build runs (``alone``) the process uses no coverage
+    cache."""
 
     def __init__(self, job, shares):
-        from . import coverage, provenance
-
         if type(shares) is not int or shares < 1:
             raise ValueError("a job has one share or more")
         self.job, self.shares = Path(job).resolve(), shares
         self.arch = self.tasks = self.digest = self.fingerprint = None
-        # The hosts of a job share nothing: a coverage cache is not used. One inside the
-        # job or its shares is refused; any other is switched off, for this process and
-        # the ones it starts (``uncached`` then says which it was).
-        self.uncached = None
+        self.uncached, self.building = None, False
+        self._reached = _Reached(self.job.parent)
+        self._refuse()
+
+    def _refuse(self):
+        """ShareError if the job cannot be built as shares where it is, or not by a process
+        set up as this one is now."""
+        from . import coverage
+
+        for root in _scanned():
+            if root in self.job.parents:
+                raise ShareError(
+                    f"{self.job} lies inside {root} (the installed package, the generator "
+                    "or the rocisa module), which every host reads whole to say what it "
+                    "is: build the job elsewhere"
+                )
         cache = coverage._cache_dir()
         if cache is not None:
             cache = Path(cache).resolve()
@@ -575,14 +775,51 @@ class _Plan:
                         f"the coverage cache {cache} lies inside {root}: a share writes into "
                         "its own directory only, and the job is its merge's to make"
                     )
-            self.uncached = str(cache)
-            coverage.set_cache_dir(None)
-            os.environ.pop(coverage.CACHE_ENV, None)
-        package = provenance.PACKAGE
-        if package == self.job.parent or package in self.job.parents:
+        launchers = [name for name in LAUNCHERS if os.environ.get(name, "").strip()]
+        if launchers:
             raise ShareError(
-                f"{self.job} lies inside the installed package ({package}), which every "
-                "host reads to say what it is: build the job elsewhere"
+                f"{', '.join(launchers)} is set: a share and a merge are built without a "
+                "compiler launcher, a program of the host that no host states of itself"
+            )
+        debug = [name for name in DEBUG_OUTPUT if name in os.environ]
+        if debug:
+            raise ShareError(
+                f"{', '.join(debug)} is set: the generator then writes its debug output "
+                "into the working directory, which the hosts of a job may share"
+            )
+
+    @contextlib.contextmanager
+    def alone(self):
+        """The time the build of a share or of a merge runs: the hosts of a job share
+        nothing, so this process and the ones it starts use no coverage cache then
+        (``uncached`` says which directory was configured), and the setting is put back
+        when the build ends. ShareError as ``_refuse``."""
+        from . import coverage
+
+        self._refuse()
+        cache = coverage._cache_dir()
+        kept = (coverage.CACHE_DIR, coverage._CACHE_DIR_SET, os.environ.get(coverage.CACHE_ENV))
+        self.uncached = None if cache is None else str(Path(cache).resolve())
+        coverage.set_cache_dir(None)
+        os.environ.pop(coverage.CACHE_ENV, None)
+        self.building = True
+        try:
+            yield
+        finally:
+            self.building = False
+            coverage.CACHE_DIR, coverage._CACHE_DIR_SET = kept[:2]
+            if kept[2] is not None:
+                os.environ[coverage.CACHE_ENV] = kept[2]
+
+    def _uncached(self):
+        """ShareError if a coverage cache is in use now: none was to be, from the start of
+        the build to this moment."""
+        from . import coverage
+
+        if coverage._cache_dir() is not None:
+            raise ShareError(
+                "a coverage cache was switched on while the job was built: a share and a "
+                "merge use none"
             )
 
     def place(self, share):
@@ -590,10 +827,10 @@ class _Plan:
         return home(self.job) / f"{share}-of-{self.shares}"
 
     def _steps(self, share, nonce=None):
-        """``(anchor, steps)`` of the directory of ``share``'s attempts, or of its attempt
-        ``nonce``: opened from the job's own parent directory, step by step."""
+        """``(reached, steps)`` of the directory of ``share``'s attempts, or of its attempt
+        ``nonce``: entered from the job's own parent directory, step by step."""
         steps = [home(self.job).name, f"{share}-of-{self.shares}"]
-        return self.job.parent, steps + ([nonce] if nonce else [])
+        return self._reached, steps + ([nonce] if nonce else [])
 
     def plan(self, arch, scope, tasks, common=None):
         """Take the build's plan: ``tasks`` is ``[label, layout, options]`` of every library
@@ -603,6 +840,7 @@ class _Plan:
         is (``fingerprint``) or the plan cannot be written down."""
         self.arch, self.tasks = arch, [(label, layout) for label, layout, _ in tasks]
         self._specs = [options for _, _, options in tasks]
+        self._deny = list((common or {}).get("deny") or [])
         document = {
             "schema": SCHEMA,
             "arch": arch,
@@ -646,23 +884,33 @@ class Share(_Plan):
     def reserve(self):
         """Make this attempt's directory: a new one, by one exclusive step, below real
         directories (``JOB.shares`` and ``K-of-N`` are made if they are not there, and are
-        never links). Nothing of the share is written outside it."""
+        never links). Nothing of the share is written outside it. ShareError, and nothing
+        made, if a library could not write below its tree for the length of the path: on
+        one host its path is shorter, and it would be built."""
         if os.path.lexists(self.job):
             raise ShareError(f"{self.job} exists: its shares were merged, or it is another build's")
-        anchor, steps = self._steps(self.share)
+        reached, steps = self._steps(self.share)
+        tree = Path(self.place(self.share), "0" * 16, TREE, self.job.name)
+        longest, most = len(os.fsencode(tree)) + ROOM, _longest()
+        if longest >= most:
+            raise ShareError(
+                f"a library of this share is written below {tree.parent.parent.parent}, in a "
+                f"directory of its own: {longest} bytes of path with the {ROOM} it needs "
+                f"below it, and a path has less than {most} here; build the job under a "
+                "shorter path"
+            )
         try:
-            os.makedirs(anchor, exist_ok=True)
-            inside, path = os.open(anchor, _INTO), Path(anchor)
-            try:
-                for step in steps:
-                    try:
-                        os.mkdir(step, dir_fd=inside)
-                    except FileExistsError:
-                        pass
-                    path = path / step
-                    deeper = _opened(inside, step, path, _INTO)
+            os.makedirs(reached.anchor, exist_ok=True)
+            for depth, step in enumerate(steps):
+                inside = reached.into(steps[:depth])
+                try:
+                    os.mkdir(step, dir_fd=inside)
+                except FileExistsError:
+                    pass
+                finally:
                     os.close(inside)
-                    inside = deeper
+            inside = reached.into(steps)
+            try:
                 for _ in range(8):
                     self.nonce = os.urandom(8).hex()
                     try:
@@ -693,6 +941,7 @@ class Share(_Plan):
 
     def built(self, records):
         """Take the records of this share's libraries, as their workers returned them."""
+        self._uncached()
 
         def number(record):
             case = (record.get("mx") or {}).get("case") if record.get("mx_library") else None
@@ -719,25 +968,29 @@ class Share(_Plan):
         merge reads the audit itself. ShareError, and no outcome, if a file of a library is
         not what its worker reported, if the directory holds anything that is no regular
         file of its own (a link, a pipe, a file with a second name), a file of more than
-        ``MOST`` bytes, or if the outcome itself would be larger than a merge reads
-        (``MOST_OUTCOME``). A file no library reported (what a worker that died or failed
-        left) is listed like the others and goes into the job with them, where the build's
-        own rules meet it as on one host. Returns ``{share, shares, nonce, directory, outcome_sha256, libraries,
-        failed}``."""
+        ``MOST`` bytes, records already (an attempt is finished once), or if the outcome
+        itself would be larger than a merge reads (``MOST_OUTCOME``). A file no library
+        reported (what a worker that died or failed left) is listed like the others and
+        goes into the job with them, where the build's own rules meet it as on one host.
+        Returns ``{share, shares, nonce, directory, outcome_sha256, libraries, failed}``."""
         from ...schema import atomic_write
         from . import coverage
 
         if self.records is None:
             raise ShareError("the share was not built")
-        # Each record as its worker returned it (a tuple stays a tuple), in a file of its
-        # own: the outcome names it, and a merge reads it from there.
-        libraries = []
+        # Each record as its worker returned it (a tuple stays a tuple), in a new file of
+        # its own in a new directory: the outcome names it, and a merge reads it from there.
+        place, libraries = self._steps(self.share, self.nonce), []
         try:
-            (self.root / RECORDS).mkdir(exist_ok=True)
+            inside = place[0].into(place[1])
+            try:
+                os.mkdir(RECORDS, dir_fd=inside)
+            finally:
+                os.close(inside)
             for number, record in self.records:
                 name = f"{RECORDS}/{number}.json"
                 text = json.dumps(coverage._encode(record), separators=(",", ":"))
-                (self.root / name).write_bytes(text.encode())
+                _created(place, name, text.encode())
                 libraries.append(
                     {
                         "task": number,
@@ -748,6 +1001,12 @@ class Share(_Plan):
                 )
         except (TypeError, ValueError) as error:
             raise ShareError(f"a record of the share cannot be written: {error}") from None
+        except FileExistsError:
+            raise ShareError(
+                f"{self.root} holds records already: an attempt is finished once"
+            ) from None
+        except OSError as error:
+            raise ShareError(f"the records of the share cannot be written: {error}") from None
         # Everything the directory holds now, the libraries' own files marked: the merge
         # takes the share only as it is at this moment.
         inside = f"{TREE}/{self.job.name}/"
@@ -756,7 +1015,6 @@ class Share(_Plan):
             for _, record in self.records
             for name, sha256 in (record.get("written") or {}).items()
         }
-        place = self._steps(self.share, self.nonce)
         try:
             held = {name: _sha256(_staged(place, name)) for name in sorted(_held(place))}
         except OSError as error:
@@ -786,7 +1044,14 @@ class Share(_Plan):
                 f"the outcome of the share would hold {len(data)} bytes, more than the "
                 f"{MOST_OUTCOME} a merge reads: build the job in more shares"
             )
-        atomic_write(self.root / OUTCOME, data, overwrite=False)
+        try:
+            atomic_write(self.root / OUTCOME, data, overwrite=False)
+        except OSError as error:
+            # If it is there, it is whole, and a merge takes it: what failed came after.
+            how = "was written, and" if os.path.lexists(self.root / OUTCOME) else "was not written:"
+            raise ShareError(
+                f"the outcome of the share {how} its writer failed ({error})"
+            ) from None
         return {
             "share": self.share,
             "shares": self.shares,
@@ -817,17 +1082,16 @@ class Merge(_Plan):
     def _attempt(self, share, nonce):
         """One complete attempt, checked whole against this merge's own plan: of this job,
         plan and share, of a host like this one, its directory a real one holding exactly
-        the files its outcome lists, with those bytes; every record the record file of the
-        library the plan has there, built with the settings the plan gave it; every audit
-        an audit of the process its record names. What the job will say of the share's
-        session is read from the session audit itself. ShareError says what is not."""
+        the files its outcome lists, with those bytes; every record of the library the
+        plan has there, the record file that library wrote, and of one of three kinds: the
+        row of a library whose worker died, the record of one that raised, or the record
+        of a synthesized library, which states every setting the plan gave its worker;
+        every audit the audit of a guard with the roots the plan gives it, and what its
+        record says of it derived from it. What the job will say of the share's session
+        is read from the session audit itself. ShareError says what is not."""
         from . import coverage, driver, freeze
 
-        place = self._steps(share, nonce)
-        try:
-            os.close(_into(*place))
-        except OSError:
-            raise ShareError("it is no directory of its own (a link, or a file)") from None
+        place, root = self._steps(share, nonce), self.place(share) / nonce
         data = _staged(place, OUTCOME, MOST_OUTCOME, names=2)
         try:
             outcome = json.loads(data, object_pairs_hook=_object)
@@ -842,7 +1106,7 @@ class Merge(_Plan):
                 f"it was built for the job {str(outcome.get('job'))[:300]!r}: every host must "
                 f"resolve the job to one path, and this one resolves it to {self.job}"
             )
-        if tuple(outcome.get(name) for name in names) != wanted:
+        if not _same(tuple(outcome.get(name) for name in names), wanted):
             raise ShareError("its outcome is of another plan, job or share")
         theirs = outcome.get("fingerprint")
         differs = differences(
@@ -859,24 +1123,33 @@ class Merge(_Plan):
             for entry in files.values()
         ):
             raise ShareError("its outcome does not list the files of the share")
-        libraries = outcome.get("libraries")
-        if type(libraries) is not list or [
-            (entry.get("task"), entry.get("record")) if type(entry) is dict else None
-            for entry in libraries
-        ] != [(number, f"{RECORDS}/{number}.json") for number in self.dealt(share)]:
+        dealt = [
+            {
+                "task": number,
+                "type": self.tasks[number][0],
+                "layout": self.tasks[number][1],
+                "record": f"{RECORDS}/{number}.json",
+            }
+            for number in self.dealt(share)
+        ]
+        if not _same(outcome.get("libraries"), dealt):
             raise ShareError("its outcome does not hold exactly the libraries of its share")
         # The directory holds exactly what the outcome lists, with those bytes: what was
         # there when the share ended, and nothing that came, went or changed since. A
         # second name of the outcome itself (its writer was killed before it removed the
-        # name it wrote under) is the outcome. Records and audits are kept as they are
-        # hashed: what is checked below is what was read here.
-        there = _held(place)
-        itself = there.pop(OUTCOME, (None, None, 0))
-        second = [name for name, inode in there.items() if inode[:2] == itself[:2]]
-        if itself[2] != 1 + len(second):
-            raise ShareError("its outcome has a name outside the share")
+        # name it wrote under) is the outcome; one its writer removes just now is looked
+        # for once more. Records and audits are kept as they are hashed: what is checked
+        # below is what was read here.
+        for once_more in (True, False):
+            there = _held(place)
+            itself = there.pop(OUTCOME, (None, None, 0))
+            second = [name for name, inode in there.items() if inode[:2] == itself[:2]]
+            if itself[2] == 1 + len(second):
+                break
+            if not once_more:
+                raise ShareError("its outcome has a name outside the share")
         there = set(there) - set(second)
-        inside, found, audits, kept = f"{TREE}/{self.job.name}/", [], {}, {}
+        inside, found, kept = f"{TREE}/{self.job.name}/", [], {}
         for name in sorted(there | files.keys()):
             if name not in files:
                 raise ShareError(f"{name} is in the share, and its outcome does not list it")
@@ -887,26 +1160,28 @@ class Merge(_Plan):
                 raise ShareError(f"{name} is not the bytes its outcome states")
             if name == AUDIT or name.startswith((f"{RECORDS}/", f"{inside}audit/")):
                 kept[name] = content
+        # What the guards of this share had to allow and to deny, by the merge's own plan.
+        tree, denied, stems = str(root / TREE / self.job.name), [str(self.job), *self._deny], []
         for number in self.dealt(share):
+            (label, layout), spec = self.tasks[number], self._specs[number]
+            plan = spec.get("mx")
             try:
-                record = coverage._decode(json.loads(kept.pop(f"{RECORDS}/{number}.json")))
+                text = json.loads(kept.pop(f"{RECORDS}/{number}.json"), object_pairs_hook=_object)
+                record = coverage._decode(text)
             except (KeyError, ValueError):
                 raise ShareError(f"the record of its library {number} cannot be read") from None
-            label, layout = self.tasks[number]
-            case = (
-                (record.get("mx") or {}).get("case")
-                if type(record) is dict and record.get("mx_library")
-                else None
-            )
-            if type(record) is not dict or (record.get("type"), record.get("layout"), case) != (
-                label,
-                layout,
-                self._case(number),
+            # The plan says which library it is, and whether it is an MX library.
+            if (
+                type(record) is not dict
+                or not _same((record.get("type"), record.get("layout")), (label, layout))
+                or not _placed(record, plan)
             ):
                 raise ShareError(f"its record of library {number} is of another library")
+            stem = f"{driver.slug(label)}_{driver.mx_module.tag(layout, self._case(number))}"
+            stems.append(stem)
             if "written" not in record:
                 # Its worker died: only the row a build writes then, with nothing to read.
-                if not _dead(record, self._specs[number].get("mx")):
+                if not _dead(record, plan):
                     raise ShareError(
                         f"{label} {layout}: its record names no files and is not the row "
                         "of a library whose worker died"
@@ -915,19 +1190,43 @@ class Merge(_Plan):
                 continue
             try:
                 written = _written(self.arch, self.job, record)
+                for name, sha256 in written.items():
+                    entry = files.get(inside + name)
+                    if entry is None or entry["sha256"] != sha256 or not entry["published"]:
+                        raise ShareError(
+                            f"{inside}{name} is not in the share as its record names it"
+                        )
+                if not _failed(record, plan):
+                    unplanned = _unplanned(record, spec, self.arch)
+                    if unplanned:
+                        raise ShareError(f"its record {unplanned}")
+                # Its audits: of guards that allowed the share's tree and denied the job
+                # and what the plan denies, and what the record says of them is theirs.
+                documents = {
+                    name: _audit(kept[inside + name], inside + name)
+                    for name in written
+                    if name.startswith("audit/")
+                }
+                for name, document in sorted(documents.items()):
+                    if not _guarded(document, tree, denied):
+                        raise ShareError(f"{inside}{name} is of no guard of this share's libraries")
+                said = record["library_free_audit"]
+                helpers = {
+                    row["helper"]: documents[f"audit/{stem}.helper-{row['helper']}.json"]
+                    for row in said.get("helpers") or []
+                    if type(row) is dict and row.get("audit")
+                }
+                unaccounted = _accounted(said, documents[f"audit/{stem}.json"], helpers)
+                if unaccounted:
+                    raise ShareError(unaccounted)
+                driver._summary(record)  # what the build reads of a record, read here first
             except ShareError as error:
                 raise ShareError(f"{label} {layout}: {error}") from None
-            unplanned = _unplanned(record, self._specs[number], self.arch)
-            if unplanned:
+            except (LookupError, TypeError, AttributeError, ValueError) as error:
                 raise ShareError(
-                    f"{label} {layout}: its record states {unplanned} than the plan gave "
-                    "its worker"
-                )
-            tag = driver.mx_module.tag(layout, case)
-            audits[f"{inside}audit/{driver.slug(label)}_{tag}.json"] = (
-                f"{label} {layout}",
-                record["library_free_audit"],
-            )
+                    f"{label} {layout}: its record is not one the build can read "
+                    f"({type(error).__name__})"
+                ) from None
             found.append((number, record, written))
         named = {
             inside + name: sha256 for _, _, written in found for name, sha256 in written.items()
@@ -935,7 +1234,9 @@ class Merge(_Plan):
         if named != {name: entry["sha256"] for name, entry in files.items() if entry["published"]}:
             raise ShareError("its outcome does not mark exactly the files its records name")
         # What else the tree holds (a file a worker that died or failed left): it goes into
-        # the job with the libraries, and the build's own rules meet it there as on one host.
+        # the job with the libraries, and the build's own rules meet it there as on one
+        # host. It is a file at the top of the tree, in the directory of a library of this
+        # share or an audit of one, and never where the build itself writes.
         left = {
             name[len(inside) :]: entry["sha256"]
             for name, entry in files.items()
@@ -950,33 +1251,45 @@ class Merge(_Plan):
             freeze.RECORD,
             freeze.MARK,
         }
+        folders = {driver.slug(self.tasks[number][0]) for number in self.dealt(share)}
         for name in sorted(left):
-            if name in own or name.split("/")[0] in freeze.UNFROZEN:
+            steps = name.split("/")
+            if steps[0] in own or steps[0] in freeze.UNFROZEN:
                 raise ShareError(
-                    f"{inside}{name} has the name of a file the build itself writes in the "
-                    "job: no library leaves one"
+                    f"{inside}{name} has the name of what the build itself writes in the "
+                    "job: no library leaves it"
                 )
-        # Each library's audit is the audit of the process its record names, and is clean
-        # where the record says so.
-        for name, (library, said) in sorted(audits.items()):
-            pid, violations = _audit(kept[name], name)
-            if pid != said.get("pid") or (said.get("library_free") is True and violations):
-                raise ShareError(f"{library}: {name} is not the audit its record is of")
+            if len(steps) == 1:
+                fits = name != "audit" and Path(name).suffix not in freeze.LOGIC
+            elif steps[0] == "audit":
+                fits = len(steps) == 2 and any(
+                    re.fullmatch(re.escape(stem) + r"(\.helper-[0-9]+)?\.json", steps[1])
+                    for stem in stems
+                )
+            else:
+                fits = steps[0] in folders
+            if not fits:
+                raise ShareError(
+                    f"{inside}{name} is where no library of this share leaves a file: not "
+                    "in the directory of one, and no audit of one"
+                )
         # The session of the share, from its audit: what a share says of itself is only
-        # held to it.
+        # held to it. Its guard allowed the attempt's whole directory, as no library's does.
         session = None
         if AUDIT in kept:
-            _, violations = _audit(kept[AUDIT], AUDIT, GUARD_AUDIT)
+            document = _audit(kept[AUDIT], AUDIT)
+            if not _guarded(document, str(root), denied):
+                raise ShareError(f"{AUDIT} is not the audit of the guard of this share's session")
             session = {
                 "sha256": files[AUDIT]["sha256"],
-                "violations": violations,
-                "library_free": not violations,
+                "violations": len(document["violations"]),
+                "library_free": not document["violations"],
             }
-        if outcome.get("session") is not None and outcome["session"] != session:
+        if outcome.get("session") is not None and not _same(outcome["session"], session):
             raise ShareError(
                 "its outcome's word of its session is not what its session audit holds"
             )
-        host = outcome.get("host")
+        host, cpu = outcome.get("host"), theirs.get("cpu")
         return {
             "share": share,
             "host_sha256": _sha256(host.encode()) if type(host) is str and host else None,
@@ -987,43 +1300,77 @@ class Merge(_Plan):
             "left": left,
             "session": session,
             "fingerprint_sha256": _sha256(_canonical(theirs).encode()),
-            "cpu": theirs.get("cpu"),
+            "cpu_sha256": _sha256(cpu.encode()) if type(cpu) is str else None,
         }
+
+    def _attempts(self, share):
+        """The names of the complete attempts of ``share``, sorted: the real directories
+        that ``Share.reserve`` named and that hold an outcome. No link is followed, nothing
+        of an attempt without an outcome is read, and what else lies there is noted."""
+        place, found = self._steps(share), []
+        try:
+            inside = place[0].into(place[1])
+        except OSError:
+            return found  # no directory of this share's attempts, or a link in its place
+        try:
+            for name in _listed(inside, self.place(share)):
+                attempt = None
+                if ATTEMPT.fullmatch(name):
+                    with contextlib.suppress(OSError):
+                        attempt = _opened(inside, name, self.place(share) / name, _INTO)
+                if attempt is None:
+                    self.notes.append(
+                        f"zero-shot: share {share}: {name[:80]!r} is no attempt of a share (a "
+                        "directory of its own, named by 16 hex digits): not read"
+                    )
+                    continue
+                try:
+                    os.stat(OUTCOME, dir_fd=attempt, follow_symlinks=False)
+                    found.append(name)
+                except OSError:
+                    pass  # no outcome: nothing of it is read
+                finally:
+                    os.close(attempt)
+        except OSError as error:
+            self.notes.append(f"zero-shot: share {share}: its attempts cannot be listed ({error})")
+        finally:
+            os.close(inside)
+        return found
 
     def check(self):
         """Choose, for every share, its first complete attempt (by the name of its
         directory) that is whole and of this plan, having read and hashed every file of
-        it. Nothing is created. ShareError names every share that has none, with the
-        reason: those are the shares to build again."""
+        it, and that brings no file into the job that a share chosen before it brings, or
+        has as a directory. Nothing is created. ShareError names every share that has
+        none, with the reason: those are the shares to build again."""
+        self._uncached()
         taken, again, self.notes = {}, [], []
+        files, folders = {}, {}  # of what the shares taken so far bring: whose each is
+
+        def clash(names):
+            for name in sorted(names):
+                steps = name.split("/")
+                above = ["/".join(steps[:depth]) for depth in range(1, len(steps))]
+                if name in files:
+                    return f"{name} is also in share {files[name]}: no job holds both files"
+                if name in folders:
+                    return f"{name} is a file, and a directory in share {folders[name]}"
+                for part in above:
+                    if part in files:
+                        return f"{name} lies in {part}, which is a file in share {files[part]}"
+            return None
+
         for share in range(1, self.shares + 1):
-            passed, complete = [], []
-            try:
-                inside = _into(*self._steps(share))
-            except OSError:
-                inside = None  # no directory of this share's attempts, or a link in its place
-            links = set()
-            if inside is not None:
-                try:
-                    for name in sorted(os.listdir(inside)):
-                        try:
-                            entry = os.stat(name, dir_fd=inside, follow_symlinks=False)
-                            if stat.S_ISLNK(entry.st_mode):
-                                links.add(name)  # never followed: it is no attempt's directory
-                            elif stat.S_ISDIR(entry.st_mode):
-                                os.stat(f"{name}/{OUTCOME}", dir_fd=inside, follow_symlinks=False)
-                            else:
-                                continue
-                            complete.append(name)
-                        except OSError:
-                            continue  # no outcome: nothing of it is read
-                finally:
-                    os.close(inside)
+            passed, complete = [], self._attempts(share)
             for name in complete:
                 try:
-                    if name in links:
-                        raise ShareError("it is no directory of its own (a link, or a file)")
-                    taken[share] = self._attempt(share, name)
+                    found = self._attempt(share, name)
+                    names = {n for _, _, written in found["libraries"] for n in written}
+                    names |= set(found["left"])
+                    clashing = clash(names)
+                    if clashing:
+                        raise ShareError(clashing)
+                    taken[share] = dict(found, names=names)
                     break
                 except (
                     ShareError,
@@ -1043,23 +1390,19 @@ class Merge(_Plan):
                 why = "; ".join(f"{p['nonce']}: {p['reason']}" for p in passed)
                 again.append(f"{share} ({why or 'no complete attempt'})")
                 continue
+            for name in taken[share]["names"]:
+                steps = name.split("/")
+                files[name] = share
+                for depth in range(1, len(steps)):
+                    folders.setdefault("/".join(steps[:depth]), share)
             taken[share].update(
-                complete=len(set(complete) - links),
+                complete=len(complete),
                 passed_over=[{"nonce": p["nonce"]} for p in passed],
             )
         if again:
             raise ShareError(
                 f"{self.job} cannot be merged; build again share {', '.join(again)} of {self.shares}"
             )
-        names = collections.Counter(
-            name
-            for found in taken.values()
-            for group in (*(written for _, _, written in found["libraries"]), found["left"])
-            for name in group
-        )
-        twice = sorted(name for name, count in names.items() if count > 1)
-        if twice:
-            raise ShareError(f"{twice[0]} is in the job twice: no job holds both files")
         self._taken = taken
 
     def make(self):
@@ -1117,10 +1460,10 @@ class Merge(_Plan):
     def section(self):
         """The ``shards`` section of the job record: the sha256 of the fingerprint the merge
         held the shares to and, for each share, the attempt that was taken (the name of its
-        directory, the sha256 of its outcome, of its host's name and of its fingerprint,
-        what its session's guard recorded as its audit holds it), how many complete
-        attempts there were and which were passed over. It holds no host's name, no path
-        and no text of a share."""
+        directory, the sha256 of its outcome, of its host's name, of its fingerprint and
+        of its CPU model, what its session's guard recorded as its audit holds it), how
+        many complete attempts there were and which were passed over. It holds no host's
+        name, no path and no text of a share: an attempt's name is 16 hex digits."""
         return {
             "schema": SCHEMA,
             "shares": self.shares,
@@ -1137,7 +1480,7 @@ class Merge(_Plan):
                         "outcome_sha256",
                         "session",
                         "fingerprint_sha256",
-                        "cpu",
+                        "cpu_sha256",
                         "complete",
                         "passed_over",
                     )
