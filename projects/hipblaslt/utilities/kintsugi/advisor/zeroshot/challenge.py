@@ -32,6 +32,7 @@ import tempfile
 from pathlib import Path
 
 from . import freeze as freeze_module
+from . import names
 from . import shapes as shape_module
 
 DOMAIN = "kintsugi.challenge/2"
@@ -129,8 +130,8 @@ def _evidence(root, check):
     """
     from .driver import slug
 
-    document = json.loads((root / freeze_module.RECORD).read_text())
-    job = json.loads((root / freeze_module.JOB).read_text())
+    document = names.current("freeze", json.loads((root / freeze_module.RECORD).read_text()))
+    job = names.current("job", json.loads((root / freeze_module.JOB).read_text()))
     published = {(item["type"], item["layout"]): item for item in check["published"]}
     domains, reserved, holes, doubted = {}, set(), {}, {}
     for row in job.get("libraries") or []:
@@ -140,7 +141,7 @@ def _evidence(root, check):
         try:
             if name not in document["records"]:
                 raise ValueError(f"no frozen {name}")
-            record = json.loads((root / name).read_text())
+            record = names.current("library", json.loads((root / name).read_text()))
             if (record["type"], record["layout"]) != (label, layout):
                 raise ValueError("the library record belongs to another type or layout")
             reserved.update(shape_module.key(problem) for problem in synthesis_sizes(record))
