@@ -25,7 +25,7 @@ from kintsugi.advisor.zeroshot import axes, coverage, discovery
 
 from . import form_piece_cases as cases
 from .advisor_cases import needs_generator
-from .test_discovery import gone
+from .test_discovery import gone, until
 
 ARCH = "gfxX"
 REAL_ARCH = "gfx1201"
@@ -589,6 +589,8 @@ def test_a_cancel_heard_of_one_piece_stops_another_that_is_sending_its_rows(tmp_
                 recv = reader.recv
 
                 def late():
+                    # The executor lists a process only once its start has returned.
+                    until(lambda: over.is_set() or processes)
                     senders[:] = processes.values()
                     sentinels = [process.sentinel for process in senders]
                     sending.touch()
