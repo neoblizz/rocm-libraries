@@ -18,6 +18,7 @@ import contextlib
 import datetime
 import functools
 import hashlib
+import io
 import json
 import multiprocessing
 import os
@@ -48,11 +49,12 @@ LAYOUTS = ("NN", "NT", "TN", "TT")
 MX_LABEL = "f8->bf16/f32"
 MX_MODE = "BLOCK"  # a block scale mode, to the stubbed catalog below
 WAIT = 60  # seconds a test waits for a thread before it fails
-# The tests that need check processes: none is started on an older Python, where the loops
-# are the plain ones (the tests of that, and of every equality, run everywhere).
+# The tests that need check processes: none is started on an older Python or where a new
+# pipe holds less than the usual, and the loops are the plain ones there (the tests of
+# that, and of every equality, run everywhere).
 pooled = pytest.mark.skipif(
-    sys.version_info < coverage.POOLED_PYTHON,
-    reason="no check process is started on a Python older than 3.12",
+    sys.version_info < coverage.POOLED_PYTHON or coverage._pipe_bytes() < coverage.PIPE_BYTES,
+    reason="no check process is started on a Python older than 3.12 or with small pipes",
 )
 
 
@@ -347,8 +349,12 @@ def test_nothing_stated_is_the_plain_loop(tmp_path, monkeypatch, made):
                 patched.setattr(coverage, "POOLED_PYTHON", (99, 0))
                 assert _loop(files) == here
             with monkeypatch.context() as patched:
-                # A pipe that holds less than what starts a process: plain.
+                # A pipe that holds less than the usual: plain.
                 patched.setattr(coverage, "_pipe_bytes", lambda: 4096)
+                assert _loop(files) == here
+            with monkeypatch.context() as patched:
+                # More to send a new process at its start than half a pipe: plain.
+                patched.setattr(sys, "argv", [*sys.argv, "x" * coverage.PIPE_BYTES])
                 assert _loop(files) == here
     assert not any(made)
 
@@ -358,9 +364,9 @@ def test_a_pool_has_no_more_processes_than_a_pipe_holds_their_last_messages(
     tmp_path, monkeypatch, made, pools
 ):
     files = _files(tmp_path, [f"file {index}".encode() for index in range(8)])
-    assert coverage._pipe_bytes() >= coverage.PIPE_BYTES > 100 * coverage.EXIT_BYTES
-    # Were a process's last message a third of a pipe, three processes would be the most.
-    monkeypatch.setattr(coverage, "EXIT_BYTES", coverage._pipe_bytes() // 3)
+    # As many as the smallest pipe, one page, holds last messages of: 128.
+    assert coverage.MOST == 4096 // coverage.EXIT_BYTES == 128 and coverage.EXIT_BYTES > 21
+    monkeypatch.setattr(coverage, "MOST", 3)
     with _stating(8):
         _loop(files)
     assert pools == [3] and made == [True] * 8
@@ -481,8 +487,6 @@ def test_only_a_plain_parse_is_taken_from_a_check_process():
         float("inf"),
         "text",
         b"bytes",
-        datetime.date(2026, 12, 25),
-        datetime.datetime(2026, 12, 25, 12, tzinfo=zone),
         [],
         {},
         (),
@@ -509,6 +513,8 @@ def test_only_a_plain_parse_is_taken_from_a_check_process():
         bytearray(b"bytes"),
         {"key": cases.Thing(1)},
         3 + 4j,
+        datetime.date(2026, 12, 25),  # pickled as whatever is registered to reduce it
+        [datetime.datetime(2026, 12, 25, 12, tzinfo=zone)],
     ]
     for value in other:
         assert not coverage._plain(value), value
@@ -524,9 +530,23 @@ def test_a_loader_is_told_by_all_it_holds_in_its_order():
     # closes over something and an object of another kind cannot be told.
     own = yaml.constructor.SafeConstructor.construct_yaml_int
     assert "construct_yaml_int" in told(own) and told(own) != told(yaml.safe_load)
-    for other in (cases.parse, functools.wraps(own)(lambda *given: own(*given)), object()):
+
+    class Table(dict):
+        pass
+
+    others = (
+        cases.parse,
+        functools.wraps(own)(lambda *given: own(*given)),
+        object(),
+        cases.Thing,  # a class that is neither PyYAML's nor a builtin
+        Table(a=1),  # a table of another type than dict
+        {"tag": len},  # what the interpreter provides, where a loader's own code belongs
+    )
+    for other in others:
         with pytest.raises(coverage._Unverifiable):
             told(other)
+    assert told(dict) == "class builtins.dict" and "ScalarNode" in told(yaml.ScalarNode)
+    assert "native" in told(len, native=True)
     # PyYAML as it is installed can be told, and is told the same every time.
     assert coverage._parser() == coverage._fingerprint() == coverage._fingerprint()
 
@@ -545,6 +565,8 @@ def test_a_parse_made_by_another_parser_is_not_taken(tmp_path, monkeypatch, made
     loaders = {
         # A constructor a new process does not have.
         "another tag": {**constructors, "!thing": lambda loader, node: None},
+        # A class as a constructor: what it makes of a node cannot be told.
+        "a class": {**constructors, "!thing": cases.Thing},
         # The integer constructor wrapped, under its own name.
         "wrapped": {
             **constructors,
@@ -566,10 +588,69 @@ def test_a_parse_made_by_another_parser_is_not_taken(tmp_path, monkeypatch, made
         patched.setattr(yaml.SafeLoader, "yaml_path_resolvers", {(path, yaml.MappingNode): integer})
         with _stating(3):
             assert _loop(files) == here
-    assert made == [False] * 12
+    assert made == [False] * 15
     with _stating(3):
         assert _anywhere(_loop(files)) == _anywhere(here)
-    assert made[12:] == [True] * 3
+    assert made[15:] == [True] * 3
+
+
+def test_a_check_process_whose_parser_cannot_be_told_does_not_parse(monkeypatch):
+    parsed = []
+
+    def parse(data):
+        parsed.append(data)
+        return len(data)
+
+    answer, audit = coverage._answer(None, parse, b"data", 100)
+    assert parsed == [b"data"] and answer[0] == coverage._fingerprint() and not audit["violations"]
+    # A loader with a constructor that is not PyYAML's: nothing is parsed, nothing answered.
+    table = {**yaml.SafeLoader.yaml_constructors, "!thing": cases.Thing}
+    monkeypatch.setattr(yaml.SafeLoader, "yaml_constructors", table)
+    assert coverage._answer(None, parse, b"more", 100)[0] is None and parsed == [b"data"]
+
+
+def test_a_pool_that_fails_still_counts_what_its_parses_checked(monkeypatch):
+    from concurrent.futures.process import BrokenProcessPool
+
+    counted, ended = [], []
+    audit = {"pid": 7, "events": 3, "paths": ["a file"], "violations": []}
+
+    class Guard:
+        def absorb(self, pid, events, paths, violations, complete=None):
+            counted.append((pid, events, paths, violations, complete))
+
+    class Pool:
+        _processes = {9: None}
+
+        def submit(self, *given):
+            return concurrent.futures.Future()
+
+        def shutdown(self, **options):
+            ended.append(options)
+
+    done, died, queued = (concurrent.futures.Future() for _ in range(3))
+    done.set_result((("a parser", b"pickled"), audit))
+    died.set_exception(BrokenProcessPool("a process died"))
+    with _stating(2), coverage.window(cases.parse, 4) as ahead:
+        ahead.pool, ahead.guard, ahead.count = Pool(), Guard(), 2
+        ahead.pending = {died: (10, "a parser"), done: (10, "a parser"), queued: (10, "a parser")}
+        # A process the wake-up call started is in the audit, as not complete.
+        ahead.pending.clear()
+        ahead.poke()
+        assert counted == [(9, 0, [], [], False)]
+        ahead.pending = {died: (10, "a parser"), done: (10, "a parser"), queued: (10, "a parser")}
+        ahead.collect()
+        # The pool is over; what the parse that was done checked is counted all the same.
+        assert ahead.pool is None and ahead.over and not ahead.pending and not ahead.answers
+        assert counted[1:] == [(7, 3, ["a file"], [], None)]
+        assert ended == [{"wait": True, "cancel_futures": True}]
+
+
+def test_a_freeze_beside_a_coverage_module_that_is_being_imported_is_the_plain_one(monkeypatch):
+    # Another thread has put the module in place and not yet run it.
+    unready = types.ModuleType("kintsugi.advisor.zeroshot.coverage")
+    monkeypatch.setitem(sys.modules, "kintsugi.advisor.zeroshot.coverage", unready)
+    assert freeze._beside([]) is False
 
 
 @pooled
@@ -1363,6 +1444,7 @@ def test_a_file_that_fails_while_it_is_read_is_judged_as_the_parser_would_meet_i
     assert _halves(paths, case, None) == serial
     kept = mx._solutions_read("a read fails", case)[2]
     assert (kept.name, kept.pieces, kept.failed, kept.text()) == ("the file", [good], "read", None)
+    assert kept.stream() is kept  # the pieces it has, then the read's error
 
 
 def test_a_file_is_read_for_the_gate_as_the_parser_reads_it(tmp_path, monkeypatch):
@@ -1379,7 +1461,11 @@ def test_a_file_is_read_for_the_gate_as_the_parser_reads_it(tmp_path, monkeypatc
             continue
         assert kept.failed is None and kept.text() == text and kept.name == name
         assert [len(piece) for piece in kept.pieces[:-1]] == [mx.PIECE] * (len(text) // mx.PIECE)
-        assert [kept.read(mx.PIECE) for _ in range(len(kept.pieces) + 2)] == [*kept.pieces, "", ""]
+        # Read whole, the parser is given a text stream of the interpreter's own, under
+        # the file's name, that gives the same pieces.
+        again = kept.stream()
+        assert type(again) is io.StringIO and again.name == name
+        assert [again.read(mx.PIECE) for _ in range(len(kept.pieces) + 2)] == [*kept.pieces, "", ""]
 
 
 def _gate_job(tmp_path, monkeypatch):
@@ -1533,7 +1619,7 @@ def test_a_parse_made_beside_the_loop_is_the_parse_in_every_value(tmp_path, monk
     # a byte order mark and both kinds of line end, as the gate reads them from the text.
     texts = [
         "DefaultSolution: {MXScaleFormat: &one [1, 2.5, 0x1F, 1.0e+3, .inf, ~, true]}\n"
-        "Solutions:\n- {}\n- {MXScaleFormat: *one}\n- {MXScaleFormat: {day: 2026-12-25}}\n",
+        "Solutions:\n- {}\n- {MXScaleFormat: *one}\n- {MXScaleFormat: {text: [a, 'b']}}\n",
         "\ufeffSolutions:\r\n- {MXScaleFormat: café}\r\n- {MXScaleFormat: 12345678901234567890}\r\n",
         "Solutions:\n- {MXScaleFormat: !!binary aGVsbG8=}\n- {MXScaleFormat: 2026-12-25 12:00:00+01:00}\n",
     ]
@@ -1551,8 +1637,9 @@ def test_a_parse_made_beside_the_loop_is_the_parse_in_every_value(tmp_path, monk
     del made[:]
     with _stating(3), contextlib.closing(reading()) as turns:
         beside = [(text, parse_made) for text, parse_made in turns]
-    assert made == [True] * 3
-    for text, parse_made in beside:
+    # The third holds bytes, which are plain, and a date, which is not: parsed here.
+    assert made == [True, True, False]
+    for text, parse_made in beside[:2]:
         formats = mx.solution_formats(text)
         assert parse_made[0] == formats and _typed(parse_made[0]) == _typed(formats)
     shared = beside[0][1][0]

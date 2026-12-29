@@ -2096,16 +2096,25 @@ agree in the stages, their order, their facts and their counters, and differ in 
     library's file to its end to hand its text out, where the parser alone stops at what it
     refuses. A library's helper audits, read while it is judged, come after the files of the
     libraries read ahead. An error of a read is raised at its library's turn, and nothing is
-    read after it. Leaving the stage waits for the parses being made and ends no process. Both
+    read after it. Leaving the stage waits for the parses being made and ends no process; a
+    check process that dies ends the use of the others (the interpreter's pool ends them) and
+    the loop goes on in place. Both
     stages keep `workers` 1, which counts library and probe processes: their check processes
     show in `processes_started` and `children_cpu_s`.
-  - No check process is started before the loop has read 256 KiB, on a Python older than 3.12,
-    where a new pipe holds less than 64 KiB, in a build with one worker, or in a build an MCP
-    server runs (until its discovery runs on the same CPU budget): there the two loops are the
-    statements they are without this, and a caller of `freeze.freeze` or `coverage.report` gets
-    them too unless it states check processes as the command line does (`coverage.beside` and
-    `coverage.checking`). `verify` always reads and hashes in its caller's process (2 to 3 ms a
-    file).
+  - What the check processes rest on. No check process is started before the freeze's loop has
+    read 256 KiB or the gate has an MX library to check, on a Python older than 3.12, where a
+    new pipe holds less than 64 KiB or the interpreter's path and arguments take more than
+    half of that, in a build with one worker, or in a build an MCP server runs (until its
+    discovery runs on the same CPU budget): there the two loops are the statements they are
+    without this, and a caller of `freeze.freeze` or `coverage.report` gets them too unless it
+    states check processes as the command line does (`coverage.beside` and `coverage.checking`).
+    There are at most `min(items, the build's workers, 128)` check processes. A parse is taken
+    only from PyYAML as it is installed: a process in which PyYAML was changed at run time
+    where the comparison sees it (a constructor or resolver added, a function or class
+    replaced) parses in place; a change it cannot see (another object under a name a function
+    of PyYAML uses, code run during a parse that answers differently in another process) is
+    outside what this supports, and the gate or the freeze of such a build can differ from the
+    plain one. `verify` always reads and hashes in its caller's process (2 to 3 ms a file).
 - **`discovery`** (beside the stages) says what producing the matrix and the variants cost, measured
   where they were produced: the same figures as a stage, `computed` (false: read from the disk cache)
   and `in_run` (false: an earlier request of the same server produced them, so this job paid nothing).

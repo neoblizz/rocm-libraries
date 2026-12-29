@@ -172,8 +172,8 @@ def _reconcile(root, row, read=None, made=()):
 def _beside(rows):
     """Whether rows are read ahead of the row being reconciled (``_read_ahead``): in a build
     of the driver's command line (``coverage.stated``), rows that are a list."""
-    coverage = sys.modules.get(f"{__package__}.coverage")
-    return coverage is not None and coverage.stated() and isinstance(rows, (list, tuple))
+    stated = getattr(sys.modules.get(f"{__package__}.coverage"), "stated", None)
+    return stated is not None and stated() and isinstance(rows, (list, tuple))
 
 
 def _read_ahead(root, rows):

@@ -1994,8 +1994,7 @@ class _Read:
     """A logic file as the parser of ``solutions_problem`` is given it by the open file,
     read to its end (``_solutions_read``): the name of the file object, the pieces of
     ``PIECE`` characters the parser asks for, and the error that opening it, a read or
-    closing it raised. ``read`` gives a parser the same pieces again and then raises the
-    read's error."""
+    closing it raised. ``stream()`` is what the parser is given in the file's place."""
 
     def __init__(self, name, pieces, failed, error):
         self.name, self.pieces, self.failed, self.error = name, pieces, failed, error
@@ -2004,6 +2003,19 @@ class _Read:
     def text(self):
         """The whole text, or None if the file was not read to its end."""
         return None if self.failed else "".join(self.pieces)
+
+    def stream(self):
+        """A file that gives a parser the pieces read, under the file's name. Read whole,
+        in full pieces: a text stream of the interpreter's own, whose ``read`` is no frame
+        of Python, as the open file's is not. Else this object, which gives the pieces it
+        has and then raises the read's error."""
+        import io
+
+        if self.failed or any(len(piece) != PIECE for piece in self.pieces[:-1]):
+            return self
+        again = io.StringIO("".join(self.pieces), newline="")
+        again.name = self.name
+        return again
 
     def read(self, size=-1):
         for piece in self.left:
@@ -2059,7 +2071,7 @@ def _solutions_judged(read, made=()):
         if made:
             found = made[0]
         else:
-            logic = yaml.safe_load(kept)
+            logic = yaml.safe_load(kept.stream())
             default = (logic.get("DefaultSolution") or {}).get("MXScaleFormat")
             found = [s.get("MXScaleFormat", default) for s in logic.get("Solutions") or []]
     except Exception as error:  # noqa: BLE001 - an unreadable file is not a library
@@ -2082,14 +2094,15 @@ def _artifact_judged(begun, made=()):
 
 def _libraries_ahead(arch, libraries, by_case, out_dir, always_on):
     """``((lib, name, begun), made)`` of every accepted MX library of ``libraries``, in their
-    order, for the loop of ``section`` in a build of the driver's command line. While
-    check processes run (``coverage.window``), a library that ``artifact_problem`` would
-    check is begun here, up to one per check process ahead of the one judged: its header is
-    checked and, where the header has no answer, its solutions are read (``begun``: the
-    reading half of ``artifact_problem``), in the order and at the depth they are there,
-    and the text read is parsed by a check process meanwhile. Otherwise ``begun`` is None
-    and the library is checked in its turn by ``artifact_problem``. An error of a reading
-    half is raised at its library's turn, and no library after it is read."""
+    order, for the loop of ``section`` in a build of the driver's command line. Check
+    processes are asked for at the first library ``artifact_problem`` would check. While
+    they run and this process's parser can be told (``coverage.window``), such a library is
+    begun here, up to one per check process ahead of the one judged: its header is checked
+    and, where the header has no answer, its solutions are read (``begun``: the reading
+    half of ``artifact_problem``), in the order and at the depth they are there, and the
+    text read is parsed by a check process meanwhile. Otherwise ``begun`` is None and the
+    library is checked in its turn by ``artifact_problem``. An error of a reading half is
+    raised at its library's turn, and no library after it is read."""
     with coverage.window(solution_formats, len(libraries)) as ahead:
         for lib in libraries:
             try:
@@ -2098,10 +2111,7 @@ def _libraries_ahead(arch, libraries, by_case, out_dir, always_on):
                     continue
                 begun = text = None
                 if name in by_case and out_dir is not None:
-                    try:  # what the loop has read is counted by the size of its own file
-                        ahead.reading(os.path.getsize(lib.get("logic_file")))
-                    except (OSError, TypeError, ValueError):
-                        pass
+                    ahead.ask()  # a library to check: its solutions are a whole file to parse
                     if ahead.pooled():
                         case, path = parse_id(name), lib.get("logic_file")
                         attached = (lib.get("always_on") or {}).get("fields")
