@@ -1501,6 +1501,58 @@ def test_two_resumes_started_at_once_are_one_build(tmp_path, run, notes, plain):
     assert freeze.verify(job)["status"] == "verified"
 
 
+def test_a_publication_that_takes_longer_than_the_lease_costs_no_healthy_attempt(
+    tmp_path, run, notes, plain
+):
+    """One host runs every library and holds them all; one is let go, and the coordinator,
+    which finds outcomes only when it checks leases (its listing of them is empty), is held
+    in the middle of publishing it for two leases, as over a slow link. The host renewed
+    its heartbeat all along: none of its other attempts may be given up."""
+    release, go = tmp_path / "release", tmp_path / "go"
+    steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, cpus=len(NAMES), steer=steer)
+    slow = dict(steer, host={"stale": {"outcome": "always"}, "stall": str(go)})
+    build = run.coordinate(job, steer=slow, others=True, shards={"lease_s": LEASE_S})
+    failures.until(
+        lambda: len(failures.held(notes, worker.pid)) == len(NAMES), "the host to hold them all"
+    )
+    # By their task numbers: the host has tasks before the first one let go and after it.
+    order = sorted(failures.held(notes), key=lambda note: int(note["attempt"].split(".")[0]))
+    middle, last = order[2]["library"], order[-1]["library"]
+
+    def let_go(name):
+        (tmp_path / f"release-{name.replace(' ', '-')}").touch()
+
+    def beat():
+        heartbeat = job / "shards" / "hosts" / f"{_hosts(job)[worker.pid]}.json"
+        return json.loads(heartbeat.read_text())["beat"]
+
+    def again():
+        return any(count > 1 for count in failures.ran(notes).values())
+
+    let_go(middle)
+    failures.until(lambda: failures.stalled(notes), "the coordinator to publish that library")
+    (placed,) = failures.stalled(notes)
+    assert placed.split("/")[0] == middle.split()[0]  # a file of that library
+    since = beat()
+    failures.until(lambda: beat() >= since + 8, "two leases of the host's heartbeats to pass")
+    go.touch()
+    # The coordinator publishes the last library only after it looked at the leases again.
+    let_go(last)
+    failures.until(
+        lambda: _record(job, last).is_file() or again(), "the last library to be published"
+    )
+    release.touch()
+    result = _built(run.finish(build))
+    assert worker.wait(timeout=120) == 0
+    _started_once(job, notes, result)
+    assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
+    assert all(_outcomes(entries) == ["published"] for entries in _attempts(result).values())
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
 # --- one coordinator -------------------------------------------------------------------------
 
 

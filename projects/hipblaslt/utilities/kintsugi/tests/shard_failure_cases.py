@@ -41,8 +41,9 @@ from . import shard_cases as cases
 # "die_one": true, "trespass_first": [library],
 # "hold": {library: "before" | "after" | "deaf"}, "release": file,
 # "cheat_first": {library: how}, "host": {"stale": {directory: "always" | "flaky"},
-# "garble": [file, how], "unreadable": true, "crash": file, "violate": file, "cached": true,
-# "lookups": "noted", "pause": [file, release], "manifest": "real", "reads": {part: value}}}
+# "garble": [file, how], "unreadable": true, "crash": file, "stall": release, "violate": file,
+# "cached": true, "lookups": "noted", "pause": [file, release], "manifest": "real",
+# "reads": {part: value}}}
 STEER = "SHARD_FAILURE_CASES"
 MODULE = "kintsugi.tests.shard_failure_cases"
 MANIFEST = shards.manifest  # the module's own: ``cases.install`` puts the stub's in its place
@@ -325,6 +326,12 @@ def produced(directory, attempt):
     return {uid for note in ended(directory) if note["attempt"] == attempt for uid in note["uids"]}
 
 
+def stalled(directory):
+    """The files, by their names in the job, after which a process waits in the middle of a
+    publication (``stall``)."""
+    return [note["file"] for note in _notes(directory, "stalled")]
+
+
 def paused(directory):
     """The pids of the processes that wait before they write a file (``pause``)."""
     return [note["pid"] for note in _notes(directory, "paused")]
@@ -600,7 +607,8 @@ def _inject(patch, host, steer, job=None):
     read of an outcome by this process fails once. ``crash``: this process, the build of
     ``job``, ends at once after it gave a file its name (a link or a rename): the file of
     that name in the job, or with ``PUBLICATION`` the first file that enters the job outside
-    its shard directory, in the middle of a library's publication. ``violate``: once this
+    its shard directory, in the middle of a library's publication; ``stall``: instead, the
+    process waits there, once, until this file exists. ``violate``: once this
     file exists, the guard of this process records a violation. ``cached``: a lookup under
     the shard directory that finds nothing is remembered, and answered from memory, until
     this process itself changes that directory, as the client of a network filesystem does
@@ -663,8 +671,8 @@ def _inject(patch, host, steer, job=None):
                 _note(steer, f"garble-{found.name}", {"file": what, "attempt": found.name})
 
         patch.setattr(schema, "atomic_write", atomic_write)
-    if host.get("crash"):
-        root = Path(os.path.abspath(job))
+    if host.get("crash") or host.get("stall"):
+        root, stalled = Path(os.path.abspath(job)), []
 
         def ending(name):
             plain_step = getattr(os, name)
@@ -675,11 +683,16 @@ def _inject(patch, host, steer, job=None):
                 if root not in found.parents:
                     return
                 placed = found.relative_to(root).as_posix()
-                if placed == host["crash"] or (
-                    host["crash"] == PUBLICATION and not placed.startswith(f"{shards.DIRECTORY}/")
-                ):
+                published = not placed.startswith(f"{shards.DIRECTORY}/")
+                if placed == host.get("crash") or (host.get("crash") == PUBLICATION and published):
                     _note(steer, "crashed-build", {"file": placed})
                     os._exit(CRASHED)
+                if host.get("stall") and published and not stalled:
+                    stalled.append(placed)
+                    _note(steer, f"stalled-{os.getpid()}", {"file": placed, "pid": os.getpid()})
+                    deadline = time.monotonic() + HOLD_S
+                    while not os.path.exists(host["stall"]) and time.monotonic() < deadline:
+                        time.sleep(0.02)
 
             return step
 
@@ -838,12 +851,15 @@ def _remember(patch, steer, root, remembered=True):
 def _build(patch, job, result, settings):
     """One job of the stub built in this process: ``settings`` holds ``workers``, ``labels``
     (default ``LABELS``), ``unserved`` (libraries of those that discovery finds no kernel
-    for), ``helpers``, ``types``, ``options``, ``deny`` (roots, given to the build as
-    paths), ``cancel`` (the build is cancelled once this file exists) and ``shards``
-    (settings of ``shards.Coordinator``; a build on one host without it). The result, or
-    what the build raised, goes to the file ``result``. With ``cli`` (arguments) the job is
-    built by the driver's command instead (``_command``)."""
+    for), ``others`` (the coordinating process builds no library itself), ``helpers``,
+    ``types``, ``options``, ``deny`` (roots, given to the build as paths), ``cancel`` (the
+    build is cancelled once this file exists) and ``shards`` (settings of
+    ``shards.Coordinator``; a build on one host without it). The result, or what the build
+    raised, goes to the file ``result``. With ``cli`` (arguments) the job is built by the
+    driver's command instead (``_command``)."""
     install(patch, settings.get("labels", LABELS))
+    if settings.get("others"):
+        cases.others_build(patch)
     for name in settings.get("unserved", ()):
         label, layout = name.split()
         row = next(row for row in coverage._MATRIX[harness.ARCH] if row["type"] == label)
