@@ -32,7 +32,8 @@ from . import parallel_harness as harness
 # JSON: {"notes": directory, "labels": [label], "hold": [library], "release": file,
 # "refuse": file, "pause": [directory, release] or [directory, release, "made"],
 # "watch": [directory], "forms": {"names": [form], "epilogue": bool},
-# "fingerprint": {part: value}, "leftover": [library], "package": directory}
+# "fingerprint": {part: value}, "leftover": [library], "package": directory,
+# "cache": bool}
 STEER = "SHARE_CASES"
 MODULE = "kintsugi.tests.share_cases"
 ARCH = harness.ARCH
@@ -238,7 +239,9 @@ def _inject(patch, steer):
 
 def _host(patch, steer):
     """What every command of a test is: a session without a server, and a host with the
-    fingerprint of this module, but for the parts ``steer`` changes. With ``package`` the
+    fingerprint of this module, but for the parts ``steer`` changes. With ``cache`` it
+    probes the types (the fakes' rows) and keeps them where its environment says, which
+    no command does else. With ``package`` the
     process states its session itself, as a command does, and takes that directory for the
     package whose sources it states: no test puts a file into the real one."""
     if steer.get("package"):
@@ -248,7 +251,15 @@ def _host(patch, steer):
             patch.setattr(function, "__defaults__", (package, *function.__defaults__[1:]))
     else:
         patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
-    patch.delenv(coverage.CACHE_ENV, raising=False)
+    if steer.get("cache"):
+        # The types as a host has them that did not probe them yet: the rows of the fakes,
+        # by way of the cache directory its environment names.
+        rows = coverage._MATRIX[ARCH]
+        patch.setattr(coverage, "_MATRIX", {})
+        patch.setattr(coverage, "_compute_matrix", lambda arch, progress, workers=1: rows)
+        patch.setattr(coverage, "_cache_key", lambda arch: {"arch": arch, "generator": "stub"})
+    else:
+        patch.delenv(coverage.CACHE_ENV, raising=False)
     with contextlib.suppress(ImportError):  # a tree without shares builds on one host
         from kintsugi.advisor.zeroshot import shares as module
 
@@ -305,12 +316,15 @@ def _called(asked):
     """``driver.build_all`` as a Python caller makes it, with the stub: ``asked`` holds
     ``job``, what to build there (``share``: ``[K, N]``; ``merge``: N; neither: a build on
     one host), ``out`` (the directory given to ``build_all`` if not the job) and the
-    caller's ``deny``, ``request`` and ``types``. The command's status for the same end:
+    caller's ``deny``, ``request`` and ``types``; with ``mcp`` the build is the MCP call's
+    (``_served``). The command's status for the same end:
     REFUSED for what ``build_all`` refuses before it writes (a ShareError, a ValueError, a
     directory that exists)."""
     from kintsugi.advisor.zeroshot import shares
 
     job = asked["job"]
+    if asked.get("mcp"):
+        return _served(job)
     given = {
         "workers": 2,
         "progress": lambda message: print(message, file=sys.stderr, flush=True),
@@ -330,6 +344,34 @@ def _called(asked):
     except (shares.ShareError, ValueError, FileExistsError) as error:
         print(f"refused: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
         return REFUSED
+
+
+def _served(job):
+    """The MCP call that builds a library of every type, in a session without a logic tree
+    whose work directory holds ``job``, into that directory. REFUSED if the call refused
+    its arguments or its job failed."""
+    from kintsugi.mcp.server import Server
+
+    job = Path(job)
+    arguments = {
+        "description": f"an Origami library of every data type for {ARCH}",
+        "output_dir": job.name,
+        "wait_seconds": 600,
+    }
+    try:
+        found = Server(job.parent, library_free=True).handlers.call(
+            "kintsugi_build_library", arguments
+        )
+    except ValueError as error:
+        print(f"refused: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
+        return REFUSED
+    said = json.dumps(found, default=str)[:4000]
+    if found.get("state") == "failed":
+        print(f"refused: {said}", file=sys.stderr, flush=True)
+        return REFUSED
+    if found.get("state") != "succeeded":
+        raise RuntimeError(f"the call built nothing: {said}")
+    return 0 if found["result"]["verdict"]["status"] == "complete" else 1
 
 
 def main(argv=None):

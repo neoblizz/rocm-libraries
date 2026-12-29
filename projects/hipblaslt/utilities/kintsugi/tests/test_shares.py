@@ -1095,6 +1095,7 @@ def test_a_merge_refuses_an_attempt_without_a_file_that_it_reaches_through_a_lin
 WRITERS = {
     "the-command": lambda job: _build(job),
     "a-python-caller": lambda job: _call(job=job),
+    "the-mcp-call": lambda job: _call(job=job, mcp=True),
 }
 
 
@@ -1102,18 +1103,19 @@ def _rows(job):
     return [(row["type"], row["layout"], row["outcome"]) for row in cases.record(job)["libraries"]]
 
 
+@pytest.mark.parametrize("writer", ["a-python-caller", "the-mcp-call"])
 def test_a_caller_s_build_that_began_before_a_merge_made_the_job_writes_nothing_into_it(
-    tmp_path, run, notes, single
+    tmp_path, run, notes, single, writer
 ):
-    """As for the command: ``build_all`` of a Python caller is held where it makes the job
-    directory, the merge makes the job, and the caller's build goes on. It is refused, and
-    the job is the merge's, file for file."""
+    """As for the command: the build of a Python caller, or of the MCP call, is held where
+    it makes the job directory, the merge makes the job, and that build goes on. It is
+    refused, and the job is the merge's, file for file."""
     _, status, expected = single
     job = tmp_path / "job"
     _shared(run, job, 2)
     go = tmp_path / "go"
     steer = {"notes": str(notes), "pause": [str(job), str(go)]}
-    plain = run.start(_call(job=job), steer=steer)
+    plain = run.start(WRITERS[writer](job), steer=steer)
     run.wait(lambda: plain.pid in cases.paused(notes), "the build to come to the job directory")
     assert run.run(_merge(job, 2)) == status
     before = cases.listing(job)
@@ -1216,3 +1218,45 @@ def test_a_pipe_in_an_attempt_that_was_never_finished_holds_no_command_up(tmp_pa
     arguments = _share(job, 1, 2) if command == "a-share" else _merge(job, 2)
     process = run.start(arguments, steer={"package": str(package)})
     assert run.finish(process, timeout=60) in (0, 1, REFUSED), cases.said(process.log)
+
+
+def test_a_place_to_keep_the_probes_beside_the_job_changes_no_verdict(tmp_path, run):
+    """Every command is given a directory beside the job to keep what it probed, which is
+    not there at first. A build on one host makes it. Shares built one after the other,
+    and their merge, find it made by the first: the merged job is the job of that one
+    host all the same, with its verdict."""
+    steer = {"cache": True}
+    alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
+
+    def kept(place):
+        return {coverage.CACHE_ENV: str(place.parent / "probed")}
+
+    def answer(found):
+        verdict = cases.record(found)["verdict"]
+        return verdict["status"], [r for r in verdict["reasons"] if r.startswith("library-free")]
+
+    status = run.built(_build(alone), steer=steer, environment=kept(alone))
+    assert cases.listing(alone.parent / "probed") != {}
+    for share in (1, 2):
+        run.built(_share(job, share, 2), steer=steer, environment=kept(job))
+    merge = run.start(_merge(job, 2), steer=steer, environment=kept(job))
+    assert run.finish(merge) == status, cases.said(merge.log)
+    assert answer(job) == answer(alone)
+    assert cases.comparable(job) == cases.comparable(alone)
+
+
+def test_a_merge_that_is_refused_makes_no_file_anywhere(tmp_path, run):
+    """One share was never built. The merge is given a directory to keep what it probes,
+    which is not there. It is refused, and has made no file and no directory."""
+    work = tmp_path / "work"
+    job = work / "job"
+    run.built(_share(job, 2, 2))
+
+    def held():
+        return sorted(path.relative_to(work).as_posix() for path in work.rglob("*"))
+
+    before = held(), cases.listing(work)
+    kept = {coverage.CACHE_ENV: str(work / "probed")}
+    merge = run.start(_merge(job, 2), steer={"cache": True}, environment=kept)
+    assert run.finish(merge) == REFUSED, cases.said(merge.log)
+    assert (held(), cases.listing(work)) == before
