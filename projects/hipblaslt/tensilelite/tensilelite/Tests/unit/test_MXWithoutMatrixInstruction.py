@@ -192,6 +192,15 @@ def test_the_reported_request_is_refused_with_a_reason(capsys):
     assert rejections == [_reason(problemType)]
 
 
+@pytest.mark.parametrize("arch", ["gfx950", "gfx1250"])
+def test_a_subtile_request_is_refused_before_the_subtile_derivation(arch, capsys):
+    """UseSubtileImpl, kept on gfx950 and gfx1250, reads matrix-instruction keys of its own."""
+    problemType = dict(_PROBLEM_TYPE, **_MX["both"])
+    kernel = dict(_VECTOR_KERNEL, UseSubtileImpl=True)
+    rejections = _assert_refused(arch, problemType, kernel, capsys)
+    assert rejections == [_reason(problemType)]
+
+
 def test_noreject_does_not_make_the_request_valid(capsys):
     """NoReject silences the reason, and the kernel still cannot exist."""
     problemType = dict(_PROBLEM_TYPE, **_MX["b"])
