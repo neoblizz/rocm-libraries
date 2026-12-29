@@ -91,8 +91,9 @@ def counted(number, noun, plural=None):
 def library_line(row):
     """What a build says when a library ends, from its row of the job record: its data type
     and transA/transB (an MX library: its case), whether it was built, and for a built one
-    the kernel count and what its selection check found. The two numbers are read under the
-    names the driver writes now and the ones they are being renamed to."""
+    the kernel count and what its selection check found. The two numbers of that check are
+    read under the keys the driver writes now (``heldout_worst_regret``, ``residual_holes``)
+    and under the ones they are being renamed to, so the line is right whichever lands first."""
     name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
     state = _library_state(row, False)
     if state == "failed":
@@ -103,7 +104,7 @@ def library_line(row):
         f"worst throughput loss on unseen sizes {loss:.1%}" if _number(loss) else None,
         f"{counted(above, 'size')} above the limit" if _number(above) else None,
     ]
-    passed = row.get("selection_check_passed", row.get("certificate_passes"))
+    passed = row.get("selection_check_passed")
     check = {True: "passed", False: "not passed"}.get(passed, "not recorded")
     detail = ", ".join(filter(None, found))
     return (
@@ -117,13 +118,12 @@ def _failure(row):
     loader said of the file, else an outcome that says more than "failed"."""
     if row.get("error"):
         return str(row["error"]).splitlines()[0]
-    loader = row.get("loader_check", row.get("validation"))  # the key is being renamed
-    if loader in ("refused", "rejected"):
-        return f"TensileLite's loader {loader} the logic file"
+    if row.get("loader_check") in ("refused", "rejected"):
+        return f"TensileLite's loader {row['loader_check']} the logic file"
     outcome = row.get("outcome")
-    if outcome in ("built", "accepted", "failed", None):  # what "failed" already says
+    if outcome in ("built", "failed", None):  # what "failed" already says
         return "no library file"
-    return str(outcome)
+    return str(outcome).replace("_", " ")
 
 
 def _number(value):

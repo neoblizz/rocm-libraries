@@ -48,9 +48,9 @@ def library(label, layout, kernels=2, passed=False, mx=None, **changes):
         "type": label,
         "layout": layout,
         "mx": mx,
-        "outcome": "accepted",
+        "outcome": "built",
         "kernels": kernels,
-        "certificate_passes": passed,
+        "selection_check_passed": passed,
         "logic_file": f"/job/{label}/{layout}.yaml",
         "elapsed_s": 1.5,
         **changes,
@@ -135,11 +135,11 @@ def test_a_cell_says_what_the_job_has_for_a_data_type_and_transpose():
     "changes",
     [
         {"outcome": "failed"},
-        {"outcome": "unchecked"},  # a file TensileLite's loader did not load
-        {"outcome": "withdrawn: library-free audit missing or failed", "logic_file": None},
+        {"outcome": "written_not_loaded"},  # a file TensileLite's loader did not load
+        {"outcome": "withdrawn: file-read audit missing or failed", "logic_file": None},
         {"logic_file": None},
     ],
-    ids=["failed", "unchecked", "withdrawn", "no file"],
+    ids=["failed", "not loaded", "withdrawn", "no file"],
 )
 def test_only_a_library_the_loader_accepts_with_its_file_is_built(changes):
     record = job([probed("a", {"NN": "served"})], libraries=[library("a", "NN", **changes)])
@@ -155,27 +155,26 @@ def test_a_selection_check_counts_only_when_it_is_true():
         assert cells(table, "a")["NN"]["state"] == "built", value
 
 
-def test_a_row_reads_the_same_under_the_names_it_is_being_renamed_to():
-    """The outcome ``accepted`` becomes ``built``, ``certificate_passes`` becomes
-    ``selection_check_passed`` and the status ``served`` becomes ``supported``: a record with
-    either set of names gives the same table."""
-    old = job(
+def test_a_record_written_with_earlier_names_gives_the_same_table():
+    """An earlier record says ``accepted`` for ``built`` and ``certificate_passes`` for
+    ``selection_check_passed``: the table reads it through ``names.current``. The status
+    ``supported``, which ``served`` is to become, is read like it."""
+    new = job(
         [probed("a", {"NN": "served", "NT": "served", "TN": "served"})],
         libraries=[library("a", "NN", passed=True), library("a", "NT")],
         types=["a"],
     )
-    new = copy.deepcopy(old)
-    for row in new["libraries"]:
-        row["outcome"] = "built"
-        row["selection_check_passed"] = row.pop("certificate_passes")
-    for verdict in new["served_types"][0]["layouts"].values():
+    old = copy.deepcopy(new)
+    for row in old["libraries"]:
+        row["outcome"] = "accepted"
+        row["certificate_passes"] = row.pop("selection_check_passed")
+    later = copy.deepcopy(new)
+    for verdict in later["served_types"][0]["layouts"].values():
         verdict["status"] = "supported"
-    table = support.matrix(old)
-    assert table == support.matrix(new)
+    table = support.matrix(new)
+    assert table == support.matrix(old) == support.matrix(later)
     assert [cell["state"] for cell in cells(table, "a").values()] == ["passed", "built", "failed"]
-    # The new name wins where a row holds both.
-    new["libraries"][0]["certificate_passes"] = False
-    assert cells(support.matrix(new), "a")["NN"]["state"] == "passed"
+    assert old["libraries"][0]["outcome"] == "accepted"  # the record given is not rewritten
 
 
 def test_a_library_the_coverage_check_rejects_is_not_built():
@@ -186,7 +185,7 @@ def test_a_library_the_coverage_check_rejects_is_not_built():
         libraries=[library("a", "NN"), library("a", "NT")],
         coverage={
             "uncovered": [
-                {"type": "a", "layout": "NT", "outcome": "accepted", "problem": "wrong header"},
+                {"type": "a", "layout": "NT", "outcome": "built", "problem": "wrong header"},
                 {"type": "a", "layout": "NN", "outcome": "failed"},  # states no problem
             ]
         },
@@ -521,11 +520,7 @@ def test_the_cli_prints_the_table_and_ends_with_the_verdict(tmp_path, monkeypatc
         f"{ARCH}: 4 of 4 libraries built (4 passed the selection check), 0 failed; 8 kernels"
     )
     assert printed[-1 - len(text) : -1] == text
-    # The verdict's word is being renamed (COMPLETE to CHECKS PASSED): either, then the rest.
-    said = (
-        rf"(COMPLETE|CHECKS PASSED): 4 of 4 libraries built for {ARCH} in {re.escape(str(out))} \("
-    )
-    assert re.match(said, printed[-1]), printed[-1]
+    assert printed[-1].startswith(f"CHECKS PASSED: 4 of 4 libraries built for {ARCH} in {out} (")
 
 
 @pytest.mark.parametrize(
@@ -565,10 +560,13 @@ def test_the_cli_prints_the_table_and_ends_with_the_verdict(tmp_path, monkeypatc
             library("a", "TT", outcome="failed", logic_file=None, error="KeyError: 'x'\nmore"),
             "a TT: failed: KeyError: 'x'",
         ),
-        (library("a", "TT", outcome="unchecked"), "a TT: failed: unchecked"),
-        # No error on the row: what TensileLite's loader said of the file, under either key.
         (
-            library("a", "TT", outcome="failed", logic_file=None, validation="rejected"),
+            library("a", "TT", outcome="written_not_loaded"),
+            "a TT: failed: written not loaded",
+        ),
+        # No error on the row: what TensileLite's loader said of the file.
+        (
+            library("a", "TT", outcome="failed", logic_file=None, loader_check="rejected"),
             "a TT: failed: TensileLite's loader rejected the logic file",
         ),
         (
@@ -576,7 +574,7 @@ def test_the_cli_prints_the_table_and_ends_with_the_verdict(tmp_path, monkeypatc
             "a TT: failed: TensileLite's loader refused the logic file",
         ),
         (
-            library("a", "TT", outcome="failed", logic_file=None, validation="unchecked"),
+            library("a", "TT", outcome="failed", logic_file=None, loader_check="unchecked"),
             "a TT: failed: no library file",
         ),
         (library("a", "TT", logic_file=None), "a TT: failed: no library file"),
