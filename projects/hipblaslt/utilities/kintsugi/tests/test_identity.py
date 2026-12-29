@@ -27,7 +27,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-
 from kintsugi.advisor.zeroshot import budget, driver, freeze, identity, mx, synth
 
 from . import helper_cases
@@ -168,7 +167,7 @@ def built(tmp_path_factory, monkeypatch):
             assert freeze.verify(root)["status"] == "verified"
             outcomes = [row["outcome"] for row in result["libraries"]]
             refused = [label == harness.REFUSE_ALL for label in labels for _ in range(4)]
-            assert outcomes == ["failed" if no else "accepted" for no in refused]
+            assert outcomes == ["failed" if no else "built" for no in refused]
             # The build was as wide as asked, in its record and in fact: every library passed
             # the gate, which opens only when ``workers`` libraries are in flight at once,
             # and never more than ``workers`` were.
@@ -223,7 +222,7 @@ def _edited(job, target, edit=None):
     for path in sorted(root.glob("*/record_*.json")):
         library = json.loads(path.read_text())
         if library.get("logic_file"):
-            library["validation"]["sha256"] = _sha(library["logic_file"])
+            library["loader_check"]["sha256"] = _sha(library["logic_file"])
         for row in library["library_free_audit"].get("helpers") or []:
             row["audit"]["sha256"] = _sha(row["audit"]["file"])
         path.write_text(json.dumps(library, indent=1) + "\n")
@@ -314,7 +313,7 @@ def test_builds_with_other_worker_and_helper_counts_are_identical(built, tmp_pat
         result = identity.compare(reference, other)
         assert result["differences"] == [] and result["difference_count"] == 0
         assert result["identical"] is True and result["digests"] == [digest, digest]
-        assert result["verdicts"] == ["incomplete", "incomplete"]  # the all-refused type
+        assert result["verdicts"] == ["checks_failed", "checks_failed"]  # the all-refused type
         assert result["time_limited"] == [] and result["normalized"] == identity.normalized()
         assert result["guard_policy"] == {"equal": True, "differences": []}
         # No two builds give the same bytes.
@@ -396,7 +395,13 @@ def test_a_view_keeps_counters_stages_and_provenance_and_orders_the_solution_uid
     assert total == raw["timing"]["total"]["derivations"] == raw["generator_derivations"] > 0
     assert all(stage["wall_s"] == identity.RUN for stage in stages)
     assert all(stage["native_processes_started"] is None for stage in stages)
-    for name in ("seed_legal", "seed_refused", "search", "targets", "refusals_top"):
+    for name in (
+        "starting_kernels_legal",
+        "starting_kernels_refused",
+        "search",
+        "limits",
+        "refusals_top",
+    ):
         assert record[name] == raw[name]
     job_record = json.loads((job / JOB).read_text())
     provenance = json.loads(json.dumps(job_record["provenance"]))
@@ -411,7 +416,8 @@ def test_a_view_keeps_counters_stages_and_provenance_and_orders_the_solution_uid
     uids = [kernel["solution_uid"] for kernel in record["kernels"]]
     assert uids == [f"uid {index}" for index in range(4)]
     rows = [
-        f"- {{SolutionUID: uid {index}, a: {kernel['genome']['a']}, b: {kernel['genome']['b']}}}"
+        f"- {{SolutionUID: uid {index}, a: {kernel['searched_parameters']['a']}, "
+        f"b: {kernel['searched_parameters']['b']}}}"
         for index, kernel in enumerate(raw["kernels"])
     ]
     logic = found[_logic(job, "NN").relative_to(job).as_posix()]
@@ -436,7 +442,7 @@ def _kernel_parameter(root, job):
 
 
 def _row(root, job):
-    job["libraries"][1]["heldout_worst_regret"] = 0.25
+    job["libraries"][1]["unseen_worst_loss"] = 0.25
 
 
 def _derivation_counter(root, job):
@@ -455,7 +461,7 @@ def _scorer_calls(root, job):
 
 def _genome(root, job):
     def change(record):
-        record["kernels"][2]["genome"]["b"] += 1
+        record["kernels"][2]["searched_parameters"]["b"] += 1
 
     _rewrite(root / SECOND, change)
 
@@ -482,10 +488,10 @@ def _rejection(root, job):
     "edit, places",
     [
         (_kernel_parameter, [(LOGIC, "b NT", "line 3")]),
-        (_row, [(JOB, "b NT", "libraries[1].heldout_worst_regret")]),
+        (_row, [(JOB, "b NT", "libraries[1].unseen_worst_loss")]),
         (_derivation_counter, [(SECOND, "b NT", "timing.total.derivations")]),
         (_scorer_calls, [(SECOND, "b NT", "timing.stages[-1].scorer_calls")]),
-        (_genome, [(SECOND, "b NT", "kernels[2].genome.b")]),
+        (_genome, [(SECOND, "b NT", "kernels[2].searched_parameters.b")]),
         (
             _source_hash,
             [(FROZEN, None, "provenance.sources.sha256"), (JOB, None, "provenance.sources.sha256")],
@@ -520,20 +526,20 @@ def test_a_changed_job_is_different_and_the_difference_names_library_and_path(
 
 def test_two_valid_verdicts_are_a_difference(built, tmp_path):
     def complete(root, job):
-        job["verdict"] = {"status": "complete", "reasons": []}
+        job["verdict"] = {"status": "checks_passed", "reasons": []}
 
     reference = built(1)
     result = identity.compare(reference, _edited(reference, tmp_path / "complete", complete))
-    assert result["identical"] is False and result["verdicts"] == ["incomplete", "complete"]
+    assert result["identical"] is False and result["verdicts"] == ["checks_failed", "checks_passed"]
     places = _places(result)
     assert (JOB, None, "verdict.status") in places and (FROZEN, None, "verdict.status") in places
-    # A build of the accepted type alone has the driver's own verdict "complete": against the
+    # A build of the accepted type alone has the driver's own verdict "checks_passed": against the
     # build with a refused type it is another build, and its verdict is the one reported.
     accepted = built(1, labels=("b",))
     verdict = json.loads((accepted / JOB).read_text())["verdict"]
-    assert verdict["status"] == "complete", verdict["reasons"]
+    assert verdict["status"] == "checks_passed", verdict["reasons"]
     result = identity.compare(reference, accepted)
-    assert result["identical"] is False and result["verdicts"] == ["incomplete", "complete"]
+    assert result["identical"] is False and result["verdicts"] == ["checks_failed", "checks_passed"]
     assert identity.compare(accepted, built(3, labels=("b",)))["identical"] is True
 
 
@@ -786,10 +792,10 @@ def test_an_mx_library_and_the_form_rows_of_the_gate_are_compared(built, tmp_pat
 
     def other_case(root, job):
         _with_mx_and_forms(root, job)
-        job["mx_libraries"][0]["certificate_passes"] = False
+        job["mx_libraries"][0]["selection_check_passed"] = False
 
     result = identity.compare(one, _edited(reference, tmp_path / "case", other_case))
-    assert _places(result) == [(JOB, MX_CASE, "mx_libraries[0].certificate_passes")]
+    assert _places(result) == [(JOB, MX_CASE, "mx_libraries[0].selection_check_passed")]
 
     def other_form(root, job):
         _with_mx_and_forms(root, job, [FORM_ROWS[0], dict(FORM_ROWS[1], served=False)])
@@ -1187,7 +1193,7 @@ def test_two_long_values_never_read_the_same(built, tmp_path, capsys):
     def zero(sign):
         def edit(root, job):
             _rewrite(
-                root / SECOND, lambda record: record.update(regret=sign * 0.0, worst=float("nan"))
+                root / SECOND, lambda record: record.update(loss=sign * 0.0, worst=float("nan"))
             )
 
         return edit
@@ -1202,7 +1208,7 @@ def test_two_long_values_never_read_the_same(built, tmp_path, capsys):
         json.loads(capsys.readouterr().out, parse_constant=pytest.fail)  # no NaN, no Infinity
     assert identity.compare(one, _edited(built(1), tmp_path / "again", zero(1.0)))["identical"]
     result = identity.compare(one, other)  # the digest and the walk agree on -0.0
-    assert _places(result) == [(SECOND, "b NT", "regret")]
+    assert _places(result) == [(SECOND, "b NT", "loss")]
 
 
 # --- jobs that are refused ---------------------------------------------------------------------
@@ -1217,7 +1223,9 @@ def test_a_job_whose_freeze_does_not_verify_is_refused(built, tmp_path, capsys):
     shutil.copytree(job, edited, symlinks=True)
     record = edited / FIRST
     record.chmod(0o644)
-    record.write_text(record.read_text().replace('"seed_legal": ', '"seed_legal": 1'))
+    record.write_text(
+        record.read_text().replace('"starting_kernels_legal": ', '"starting_kernels_legal": 1')
+    )
     with pytest.raises(ValueError, match=f"does not verify: {FIRST}: content changed"):
         identity.view(edited)
     with pytest.raises(ValueError, match="does not verify"):
@@ -2234,7 +2242,7 @@ def test_a_job_whose_audits_or_records_do_not_account_for_it_is_refused(built, t
         identity.view(changed)
 
     def unpublished(root, job):  # a failed library that claims a validated file
-        _rewrite(root / FAILED, lambda record: record.update(validation={"sha256": "0" * 64}))
+        _rewrite(root / FAILED, lambda record: record.update(loader_check={"sha256": "0" * 64}))
 
     changed = _edited(built(1), tmp_path / "unpublished", unpublished)
     with pytest.raises(ValueError, match=f"{FAILED}: it names a logic file that the job does not"):
@@ -2260,7 +2268,7 @@ def test_a_freeze_that_verifies_but_does_not_account_for_its_libraries_is_refuse
         document["published"][0]["audit"] = document["published"][1]["audit"]
 
     def another_verdict(root, document):
-        document["verdict"] = {"status": "complete", "reasons": []}
+        document["verdict"] = {"status": "checks_passed", "reasons": []}
 
     def no_manifest(root, document):  # the files the workers reported writing
         _rewrite(root / JOB, lambda record: record.update(written={}))
@@ -2405,7 +2413,7 @@ def _everything(root, job):
         record["build_check"] = check
         record["log"] = ["     2.5s b NN: 24 seeds", "   12.25s b NN: written"]
         record["error"] = failed
-        record["validation"]["detail"] = f"checked in {root}/b/.staging-k3_9zq0a/x.yaml"
+        record["loader_check"]["detail"] = f"checked in {root}/b/.staging-k3_9zq0a/x.yaml"
 
     _rewrite(root / FIRST, check)
 

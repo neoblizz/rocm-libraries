@@ -1,8 +1,9 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Certificate statistics on the CPU with fakes: missing model scores, the dense/local hole
-split, the untouched final test sample and its place in ``synthesize``."""
+"""Certificate statistics on the CPU with fakes: missing model scores, the sizes above the limit
+by the dense and the local sample, the untouched final test sample and its place in
+``synthesize``."""
 
 import types
 
@@ -11,7 +12,7 @@ import pytest
 from kintsugi.advisor import models
 from kintsugi.advisor.zeroshot import launch, scoring, select, shapes, synth
 
-TARGETS = {"worst": 0.05, "p95": 0.03}
+LIMITS = {"worst_loss": 0.05, "p95_loss": 0.03}
 CUS = 304  # the fake scorer's CU count: not the 64 the order once assumed
 ORDER_ON = {"uniform_summation_order": True}
 
@@ -33,9 +34,9 @@ def _bare(seed=11):
     search.seed = seed
     device = {"N_CU": 80, "totalGlobalMem": 16 << 30}
     search.domain = shapes.domain("test", models.Types("H", "H", "H", "S"), profile=device)
-    search.targets = dict(synth.DEFAULT_TARGETS)
+    search.limits = dict(synth.DEFAULT_LIMITS)
     search.bands = {}
-    search.train, search.heldout, search.validation, search.final_test = [], [], [], []
+    search.train, search.unseen, search.routing, search.final_test = [], [], [], []
     search.last_unserved = search.last_missing_scores = 0
     search.last_unscored = np.zeros(0, dtype=bool)
     search.scorer = types.SimpleNamespace(compute_units=CUS)
@@ -45,14 +46,14 @@ def _bare(seed=11):
 
 def test_certificate_verdict_fails_on_missing_scores():
     clean = _summary(0.0, 0.0)
-    arguments = dict(train=clean, heldout=clean, targets=TARGETS, uncovered={})
-    assert select.certificate_verdict(**arguments, holes_above_target=0)["passes"]
-    verdict = select.certificate_verdict(**arguments, holes_above_target=0, missing_scores=2)
+    arguments = dict(train=clean, unseen=clean, limits=LIMITS, uncovered={})
+    assert select.certificate_verdict(**arguments, sizes_above_limit=0)["passes"]
+    verdict = select.certificate_verdict(**arguments, sizes_above_limit=0, missing_scores=2)
     assert not verdict["passes"]
     assert any("without a model score" in reason for reason in verdict["reasons"])
 
 
-def test_regret_on_counts_admitted_sizes_without_a_model_score():
+def test_loss_on_counts_admitted_sizes_without_a_model_score():
     search = _bare()
     search.kernels = ["k0", "k1"]
     # size 0 scored; size 1 admitted without a score; size 2 admitted by nothing
@@ -65,9 +66,9 @@ def test_regret_on_counts_admitted_sizes_without_a_model_score():
         seen["members"] = list(members)
         return np.array([0, -1, -1])
 
-    search.stored = lambda frontier: [None] * 2
+    search.stored = lambda shortlist: [None] * 2
     search.scorer.picks = picks
-    regret, servable, _, _ = search.regret_on(
+    loss, servable, _, _ = search.loss_on(
         [{"m": 1, "n": 1, "k": 1, "batch": 1}] * 3, [0, 1], [0, 1]
     )
     assert servable.tolist() == [True, False, False]
@@ -84,7 +85,7 @@ def test_the_dispatch_order_is_only_the_scorers():
         assert not hasattr(module, "runtime_order") and not hasattr(module, "runtime_pick")
 
 
-def test_regret_on_gives_no_credit_for_a_selected_kernel_the_host_cannot_launch(monkeypatch):
+def test_loss_on_gives_no_credit_for_a_selected_kernel_the_host_cannot_launch(monkeypatch):
     search = _bare()
     search.kernels = ["k0", "k1"]
     admitted = np.ones((2, 3), dtype=bool)
@@ -94,81 +95,91 @@ def test_regret_on_gives_no_credit_for_a_selected_kernel_the_host_cannot_launch(
     utility = np.where(launchable, [[1.0] * 3, [0.5] * 3], 0.0)
     search._utility = lambda certificates, found: (np.ones((2, 3)), admitted, utility)
     search._last_launchable = launchable  # what the real ``_utility`` leaves for the replay
-    search.stored = lambda frontier: [None] * 2
+    search.stored = lambda shortlist: [None] * 2
     search.scorer.picks = lambda *args, **kwargs: np.array([0, 0, 0])
-    regret, servable, got, _ = search.regret_on(
+    loss, servable, got, _ = search.loss_on(
         [{"m": 1, "n": 1, "k": 1, "batch": 1}] * 3, [0, 1], [0, 1]
     )
     assert servable.tolist() == [True, True, False]
     assert got.tolist() == [1.0, 0.0, 0.0]
-    assert regret[:2].tolist() == [0.0, 1.0] and np.isnan(regret[2])
-    assert search.last_unserved == 1  # size 1: the frontier serves it, the selection does not
+    assert loss[:2].tolist() == [0.0, 1.0] and np.isnan(loss[2])
+    assert search.last_unserved == 1  # size 1: the shortlist serves it, the selection does not
     assert search.last_missing_scores == 0  # size 2 is uncovered, not unscored
 
 
-def _fake_regret(by_stratum, calls, unscored=2, unadmitted=0):
-    """``regret_on`` by stratum; the first sizes of each sample are unscored, then unadmitted."""
+def _fake_loss(by_stratum, calls, unscored=2, unadmitted=0):
+    """``loss_on`` by stratum; the first sizes of each sample are unscored, then unadmitted."""
 
-    def regret_on(found, chosen_rows, frontier):
+    def loss_on(found, chosen_rows, shortlist):
         calls.append(found[0]["stratum"] if found else None)
         values = np.array([by_stratum.get(s["stratum"], 0.0) for s in found])
         servable = np.ones(len(found), bool)
         servable[: unscored + unadmitted] = False
         mask = np.zeros(len(found), bool)
         mask[:unscored] = True
-        regret_on.owner.last_unserved = 1
-        regret_on.owner.last_unscored = mask
-        regret_on.owner.last_missing_scores = int(mask.sum())
+        loss_on.owner.last_unserved = 1
+        loss_on.owner.last_unscored = mask
+        loss_on.owner.last_missing_scores = int(mask.sum())
         return values, servable, None, None
 
-    return regret_on
+    return loss_on
 
 
-def test_hunt_reports_dense_and_local_holes_and_sums_missing_scores():
+def test_the_worst_case_search_reports_sizes_above_the_limit_by_sample_and_sums_missing_scores():
     search = _bare()
     calls = []
-    # every dense size is a hole; local refinements are not
-    fake = _fake_regret({"adversarial": 0.5, "adversarial-refine": 0.0}, calls)
+    # every dense size is above the limit; local refinements are not
+    fake = _fake_loss({"worst_case": 0.5, "worst_case_local": 0.0}, calls)
     fake.owner = search
-    search.regret_on = fake
-    hunt = search.hunt([0], [0], count=64, refine_top=2)
-    assert calls == ["adversarial", "adversarial-refine"]
-    assert hunt["hole_counts"]["local"] == 0
-    assert 0 < hunt["hole_counts"]["dense"] < hunt["searched"]
-    assert hunt["hole_counts"]["dense"] == len(hunt["holes"])
-    assert hunt["unserved"] == 2 and hunt["missing_scores"] == 4
+    search.loss_on = fake
+    worst_case = search.worst_case_search([0], [0], count=64, refine_top=2)
+    assert calls == ["worst_case", "worst_case_local"]
+    assert worst_case["above_limit_by_sample"]["local"] == 0
+    assert 0 < worst_case["above_limit_by_sample"]["dense"] < worst_case["searched"]
+    assert worst_case["above_limit_by_sample"]["dense"] == len(worst_case["above_limit"])
+    assert worst_case["unserved"] == 2 and worst_case["missing_scores"] == 4
     assert search.last_missing_scores == 4
-    # admitted without a score: holes of regret 1, but not uncovered
-    assert len(hunt["unscored_holes"]) == 4 and hunt["unservable_holes"] == hunt["unscored_holes"]
-    assert hunt["uncovered"] == 0 and hunt["uncovered_holes"] == []
-    assert hunt["worst"] == 1.0
+    # admitted without a score: failing sizes of throughput loss 1, but not uncovered
+    assert (
+        len(worst_case["unscored_sizes"]) == 4
+        and worst_case["unservable_sizes"] == worst_case["unscored_sizes"]
+    )
+    assert worst_case["uncovered"] == 0 and worst_case["uncovered_sizes"] == []
+    assert worst_case["worst"] == 1.0
 
-    fake = _fake_regret({"adversarial": 0.0, "adversarial-refine": 0.5}, calls)
+    fake = _fake_loss({"worst_case": 0.0, "worst_case_local": 0.5}, calls)
     fake.owner = search
-    search.regret_on = fake
-    hunt = search.hunt([0], [0], count=64, refine_top=2)
-    assert hunt["hole_counts"]["dense"] == 0 and hunt["hole_counts"]["local"] > 0
+    search.loss_on = fake
+    worst_case = search.worst_case_search([0], [0], count=64, refine_top=2)
+    assert (
+        worst_case["above_limit_by_sample"]["dense"] == 0
+        and worst_case["above_limit_by_sample"]["local"] > 0
+    )
 
 
-def test_hunt_counts_unadmitted_and_unscored_sizes_apart():
+def test_the_worst_case_search_counts_unadmitted_and_unscored_sizes_apart():
     search = _bare()
-    fake = _fake_regret({"adversarial": 0.5}, [], unscored=1, unadmitted=2)
+    fake = _fake_loss({"worst_case": 0.5}, [], unscored=1, unadmitted=2)
     fake.owner = search
-    search.regret_on = fake
-    hunt = search.hunt([0], [0], count=64, refine_top=2)
-    assert hunt["missing_scores"] == 2 and hunt["uncovered"] == 4
-    assert all(h["uncovered"] and "unscored" not in h for h in hunt["uncovered_holes"])
-    assert all(h["unscored"] and "uncovered" not in h for h in hunt["unscored_holes"])
+    search.loss_on = fake
+    worst_case = search.worst_case_search([0], [0], count=64, refine_top=2)
+    assert worst_case["missing_scores"] == 2 and worst_case["uncovered"] == 4
+    assert all(h["uncovered"] and "unscored" not in h for h in worst_case["uncovered_sizes"])
+    assert all(h["unscored"] and "uncovered" not in h for h in worst_case["unscored_sizes"])
     # the feedback list keeps both, in sample order (dense, then local)
-    flags = [bool(h.get("unscored")) for h in hunt["unservable_holes"]]
+    flags = [bool(h.get("unscored")) for h in worst_case["unservable_sizes"]]
     assert flags == [True, False, False] * 2
-    assert all(h["regret"] == 1.0 for h in hunt["unservable_holes"])
+    assert all(h["loss"] == 1.0 for h in worst_case["unservable_sizes"])
 
-    clean = _fake_regret({}, [], unscored=0)
+    clean = _fake_loss({}, [], unscored=0)
     clean.owner = search
-    search.regret_on = clean
-    hunt = search.hunt([0], [0], count=64, refine_top=2)
-    assert hunt["worst"] == 0.0 and not hunt["unservable_holes"] and hunt["missing_scores"] == 0
+    search.loss_on = clean
+    worst_case = search.worst_case_search([0], [0], count=64, refine_top=2)
+    assert (
+        worst_case["worst"] == 0.0
+        and not worst_case["unservable_sizes"]
+        and worst_case["missing_scores"] == 0
+    )
 
 
 def test_the_training_split_reports_unscored_and_unadmitted_sizes():
@@ -181,7 +192,7 @@ def test_the_training_split_reports_unscored_and_unadmitted_sizes():
     # size 2: admitted by kernel 0 without a score; size 3: admitted by no kernel
     search.util = np.array([[1.0, 0.5, 0.0, 0.0], [0.5, 1.0, 0.0, 0.0]])
     search.adm = np.array([[True, True, True, False], [True, True, False, False]])
-    summary = search.choose([0, 1])["train_regret"]
+    summary = search.choose([0, 1])["train_loss"]
     assert summary["unservable_sizes"] == 2
     assert summary["missing_scores"] == 1 and summary["unadmitted_sizes"] == 1
 
@@ -201,51 +212,51 @@ def test_final_test_is_disjoint_and_has_its_own_seed(monkeypatch):
     assert len(set(by_stratum.values())) == len(by_stratum)
     assert by_stratum["final_test"] == 5 + synth.FINAL_TEST_SEED
     assert search.final_test
-    taken = {shapes.key(s) for s in search.train + search.heldout + search.validation}
+    taken = {shapes.key(s) for s in search.train + search.unseen + search.routing}
     assert not taken & {shapes.key(s) for s in search.final_test}
     assert len({shapes.key(s) for s in search.final_test}) == len(search.final_test)
 
-    # the hunt never samples a final test size
+    # the worst-case search never samples a final test size
     calls = []
-    fake = _fake_regret({}, calls, unscored=0)
+    fake = _fake_loss({}, calls, unscored=0)
     fake.owner = search
-    search.regret_on = fake
+    search.loss_on = fake
     seen = []
     exclude = shapes.exclude
     monkeypatch.setattr(
         shapes, "exclude", lambda found, reserved: seen.append(reserved) or exclude(found, reserved)
     )
-    search.hunt([0], [0], count=32, refine_top=1)
+    search.worst_case_search([0], [0], count=32, refine_top=1)
     final = {shapes.key(s) for s in search.final_test}
     assert all(final <= {shapes.key(s) for s in reserved} for reserved in seen)
 
 
 def test_final_test_is_evaluated_once_and_fails_the_certificate(monkeypatch):
     search = _bare()
-    search.targets = dict(synth.DEFAULT_TARGETS, **TARGETS)
+    search.limits = dict(synth.DEFAULT_LIMITS, **LIMITS)
     search.final_test = [
         {"m": i + 1, "n": 1, "k": 1, "batch": 1, "stratum": "final_test", "regime": "r"}
         for i in range(40)
     ]
     calls = []
 
-    def regret_on(found, chosen_rows, frontier):
+    def loss_on(found, chosen_rows, shortlist):
         calls.append(found)
         search.last_unserved = search.last_missing_scores = 0
         search.last_unscored = np.zeros(len(found), bool)
         return np.full(len(found), 0.2), np.ones(len(found), bool), None, None
 
-    search.regret_on = regret_on
+    search.loss_on = loss_on
     result = search.evaluate_final_test([0], [0])
     assert len(calls) == 1 and calls[0] is search.final_test
     assert result["sizes"] == 40
-    assert result["worst"] == pytest.approx(0.2)
+    assert result["worst_loss"] == pytest.approx(0.2)
     assert not result["passes"]
     assert any("worst" in reason for reason in result["reasons"])
     assert set(result) == {
         "sizes",
-        "worst",
-        "p95",
+        "worst_loss",
+        "p95_loss",
         "unserved",
         "uncovered",
         "missing_scores",
@@ -260,9 +271,9 @@ def test_final_test_counts_unadmitted_and_unscored_sizes_apart():
         {"m": i + 1, "n": 1, "k": 1, "batch": 1, "stratum": "final_test", "regime": "r"}
         for i in range(10)
     ]
-    fake = _fake_regret({}, [], unscored=2, unadmitted=1)
+    fake = _fake_loss({}, [], unscored=2, unadmitted=1)
     fake.owner = search
-    search.regret_on = fake
+    search.loss_on = fake
     result = search.evaluate_final_test([0], [0])
     assert result["uncovered"] == 1 and result["missing_scores"] == 2
     assert not result["passes"]
@@ -272,12 +283,12 @@ def test_final_test_counts_unadmitted_and_unscored_sizes_apart():
 def test_final_verdict_passes_only_when_clean():
     clean = _summary(0.0, 0.0)
     kwargs = dict(sizes=100, unserved=0, uncovered=0, missing_scores=0)
-    assert select.final_verdict(clean, TARGETS, **kwargs)["passes"]
-    assert not select.final_verdict(_summary(0.04, 0.04), TARGETS, **kwargs)["passes"]
+    assert select.final_verdict(clean, LIMITS, **kwargs)["passes"]
+    assert not select.final_verdict(_summary(0.04, 0.04), LIMITS, **kwargs)["passes"]
     for name in ("unserved", "uncovered", "missing_scores"):
-        verdict = select.final_verdict(clean, TARGETS, **dict(kwargs, **{name: 1}))
+        verdict = select.final_verdict(clean, LIMITS, **dict(kwargs, **{name: 1}))
         assert not verdict["passes"] and any(name in r for r in verdict["reasons"]), name
-    assert not select.final_verdict({"all": None, "regimes": {}}, TARGETS, **kwargs)["passes"]
+    assert not select.final_verdict({"all": None, "regimes": {}}, LIMITS, **kwargs)["passes"]
 
 
 # --- the final test sample inside synthesize -------------------------------------------------
@@ -289,11 +300,11 @@ def _size(index, stratum):
     return {"m": index + 1, "n": 1, "k": 1, "batch": 1, "stratum": stratum, "regime": "r"}
 
 
-def _synthesize(monkeypatch, tmp_path, final_regret, build_check=None):
+def _synthesize(monkeypatch, tmp_path, final_loss, build_check=None):
     """``synth.synthesize`` over a Synthesis with a faked model: ``(record, calls)``.
 
     Every round split is clean, so the last round's certificate passes; the final test sample
-    has ``final_regret`` at every size. No generator and no scorer. ``build_check`` is what
+    has ``final_loss`` at every size. No generator and no scorer. ``build_check`` is what
     TensileLite's build-time check answers (by default it accepts).
     """
     calls = []
@@ -304,9 +315,9 @@ def _synthesize(monkeypatch, tmp_path, final_regret, build_check=None):
         digest = "0" * 64
 
     class Fake(synth.Synthesis):
-        def __init__(self, arch, label, layout, *, seed, targets=None, **_):
+        def __init__(self, arch, label, layout, *, seed, limits=None, **_):
             self.arch, self.seed = arch, seed
-            self.targets = dict(synth.DEFAULT_TARGETS, **(targets or {}))
+            self.limits = dict(synth.DEFAULT_LIMITS, **(limits or {}))
             self.oracle = types.SimpleNamespace(
                 problem_name="P", requested_type={}, facts={}, derived=0
             )
@@ -329,15 +340,15 @@ def _synthesize(monkeypatch, tmp_path, final_regret, build_check=None):
             self.launch = launch.record(arch, types.SimpleNamespace(policy=ORDER_ON))
 
         def choose_mode(self):
-            return {"mode": "mac"}
+            return {"family": "mac"}
 
         def open_space(self):  # no generator: no gene space, so no feature seeds and no swap
             return {}
 
         def make_sizes(self):
             self.train = [_size(i, "sobol") for i in range(8)]
-            self.heldout = [_size(100 + i, "heldout") for i in range(40)]
-            self.validation = []
+            self.unseen = [_size(100 + i, "unseen") for i in range(40)]
+            self.routing = []
             self.final_test = [_size(1000 + i, "final_test") for i in range(40)]
 
         def ridge(self):
@@ -349,10 +360,10 @@ def _synthesize(monkeypatch, tmp_path, final_regret, build_check=None):
         def map_elites(self, generations, offspring, **_):
             return {"all": [0]}, []
 
-        def frontier(self, archive):
+        def shortlist(self, archive):
             return [0]
 
-        def choose(self, frontier):
+        def choose(self, shortlist):
             count = len(self.train)
             summary = select.stats(np.ones(count), [s["regime"] for s in self.train])
             summary.update(
@@ -366,42 +377,42 @@ def _synthesize(monkeypatch, tmp_path, final_regret, build_check=None):
                 "servable": np.ones(count, bool),
                 "saturate": [],
                 "refine": [],
-                "train_regret": summary,
-                "floor": 1 - self.targets["worst"],
+                "train_loss": summary,
+                "floor": 1 - self.limits["worst_loss"],
             }
 
-        def regret_on(self, found, chosen_rows, frontier):
+        def loss_on(self, found, chosen_rows, shortlist):
             stratum = found[0]["stratum"]
             calls.append(stratum)
             self.last_unserved = self.last_missing_scores = 0
             self.last_unscored = np.zeros(len(found), bool)
             self.last_member_best = np.ones(len(found))
-            regret = np.full(len(found), final_regret if stratum == "final_test" else 0.0)
-            return regret, np.ones(len(found), bool), 1 - regret, np.ones(len(found))
+            loss = np.full(len(found), final_loss if stratum == "final_test" else 0.0)
+            return loss, np.ones(len(found), bool), 1 - loss, np.ones(len(found))
 
-        def dispatched_train(self, rows, frontier):
+        def dispatched_train(self, rows, shortlist):
             return np.ones(len(self.train)), np.ones(len(self.train), bool), None
 
-        def hunt(self, rows, frontier):
-            calls.append("hunt")
+        def worst_case_search(self, rows, shortlist):
+            calls.append("worst_case")
             return {
-                "unique_holes": 0,
-                "hole_counts": {"dense": 0, "local": 0},
+                "distinct_above_limit": 0,
+                "above_limit_by_sample": {"dense": 0, "local": 0},
                 "unserved": 0,
                 "missing_scores": 0,
                 "searched": 16,
-                "sizes": [shapes.key(_size(2000 + i, "adversarial")) for i in range(16)],
+                "sizes": [shapes.key(_size(2000 + i, "worst_case")) for i in range(16)],
                 "worst": 0.0,
-                "holes": [],
+                "above_limit": [],
                 "uncovered": 0,
-                "uncovered_holes": [],
-                "unscored_holes": [],
-                "unservable_holes": [],
+                "uncovered_sizes": [],
+                "unscored_sizes": [],
+                "unservable_sizes": [],
             }
 
-        def evaluate_final_test(self, rows, frontier):
+        def evaluate_final_test(self, rows, shortlist):
             calls.append("evaluate_final_test")
-            return super().evaluate_final_test(rows, frontier)
+            return super().evaluate_final_test(rows, shortlist)
 
         def write(self, rows, out_dir, **_):
             return tmp_path / "library.yaml", b"x: 1\n", {}, [7]
@@ -430,36 +441,42 @@ def _job_reasons(record):
 def test_synthesize_evaluates_the_final_test_once_and_a_failure_fails_the_library(
     monkeypatch, tmp_path
 ):
-    record, calls = _synthesize(monkeypatch, tmp_path, final_regret=0.2)
+    record, calls = _synthesize(monkeypatch, tmp_path, final_loss=0.2)
     # one clean round, then the one evaluation of the test sample
-    assert calls == ["heldout", "hunt", "evaluate_final_test", "final_test"]
-    certificate = record["certificate"]
-    assert certificate["stop"] == "certificate passes"  # the round's own certificate passed
+    assert calls == ["unseen", "worst_case", "evaluate_final_test", "final_test"]
+    certificate = record["selection_check"]
+    assert certificate["stop"] == "round check passed"  # the round's own certificate passed
     assert certificate["passes"] is False
-    assert [r for r in certificate["reasons"] if r.startswith("final_test: worst 0.2000")]
+    assert [
+        r
+        for r in certificate["reasons"]
+        if r.startswith("final_test: worst throughput loss 0.2000")
+    ]
     assert certificate["final_test"]["sizes"] == 40 and not certificate["final_test"]["passes"]
     assert certificate["missing_scores_by_split"]["train"] == 0
     # the library is written and loads, and the job is still not complete
-    assert record["outcome"] == "accepted" and record["logic_file"]
-    assert f"certificate {LABEL} {LAYOUT}: not passed" in _job_reasons(record)
+    assert record["outcome"] == "built" and record["logic_file"]
+    assert f"selection check {LABEL} {LAYOUT}: not passed" in _job_reasons(record)
 
 
 def test_synthesize_passes_the_certificate_when_the_final_test_passes(monkeypatch, tmp_path):
-    record, calls = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
+    record, calls = _synthesize(monkeypatch, tmp_path, final_loss=0.0)
     assert calls.count("evaluate_final_test") == 1 and calls.count("final_test") == 1
-    assert record["certificate"]["passes"] is True and record["certificate"]["reasons"] == []
-    assert record["certificate"]["final_test"]["passes"]
-    assert f"certificate {LABEL} {LAYOUT}: not passed" not in _job_reasons(record)
+    assert (
+        record["selection_check"]["passes"] is True and record["selection_check"]["reasons"] == []
+    )
+    assert record["selection_check"]["final_test"]["passes"]
+    assert f"selection check {LABEL} {LAYOUT}: not passed" not in _job_reasons(record)
 
 
 def test_a_library_the_build_check_rejects_is_not_published(monkeypatch, tmp_path):
     """TensileLite's build-time check has the last word: the loader accepts this library and
     its certificate passes, the check rejects one solution, and no logic file is published."""
     answer = {"status": "rejected", "keep": 0, "reject": 1, "chip_id_failures": 0}
-    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0, build_check=answer)
-    assert record["certificate"]["passes"] is True
+    record, _ = _synthesize(monkeypatch, tmp_path, final_loss=0.0, build_check=answer)
+    assert record["selection_check"]["passes"] is True
     assert record["build_check"] == answer
-    assert record["validation"] == {"status": "rejected", "reason": "build_check"}
+    assert record["loader_check"] == {"status": "rejected", "reason": "build_check"}
     assert record["outcome"] == "failed" and record["logic_file"] is None
     assert list(tmp_path.glob("*.yaml")) == []
-    assert _job_reasons(record) == ["no library file was written"]
+    assert _job_reasons(record) == ["no logic file was written"]

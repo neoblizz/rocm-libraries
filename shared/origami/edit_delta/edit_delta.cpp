@@ -50,7 +50,7 @@ double simulation(const problem_t& problem, const hardware_t& hardware, config_t
   for (auto type : {problem.a_dtype, problem.b_dtype, problem.d_dtype, problem.mi_dtype})
     if (datatype_to_bits(type) % 8)
       throw std::invalid_argument("unsupported data type: Formocast models whole-byte types");
-  const auto& params   = config.tensile();
+  const auto& params = config.tensile();
   if (params.global_split_u > 1 && params.global_accumulation != 2 &&
       params.global_accumulation != 3)
     throw std::invalid_argument("Formocast models GlobalSplitU > 1 only with _GlobalAccumulation "
