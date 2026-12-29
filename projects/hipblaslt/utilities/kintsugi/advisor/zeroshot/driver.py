@@ -1262,18 +1262,23 @@ def build_all(
                 record["outcome"] = "withdrawn: file-read audit missing or failed"
         rows, mx_rows = listed(False), listed(True)
     stages.lap("gate")
-    gate = coverage.report(
-        arch,
-        coverage.matrix(arch),
-        rows + mx_rows,
-        types=None if scope["all_types"] else scope["types"],
-        out_dir=out_dir,
-        variant_list=variant_list,
-        always_on=settings.as_dict(),
-        forms=selection,
-        mx_rows=cases,
-        **({"mx_cases": scope["mx_cases"]} if "mx_cases" in scope else {}),
-    )
+    # Under the driver's command line (``coverage.beside``) the gate and the freeze read the
+    # logic files a few rows ahead of the row they judge and have them parsed meanwhile by
+    # check processes on the build's slots, within its worker count.
+    slots = (lambda most: budget.slots(min(most, workers))) if workers > 1 else None
+    with coverage.checking(slots, cancelled):
+        gate = coverage.report(
+            arch,
+            coverage.matrix(arch),
+            rows + mx_rows,
+            types=None if scope["all_types"] else scope["types"],
+            out_dir=out_dir,
+            variant_list=variant_list,
+            always_on=settings.as_dict(),
+            forms=selection,
+            mx_rows=cases,
+            **({"mx_cases": scope["mx_cases"]} if "mx_cases" in scope else {}),
+        )
     built = rows + mx_rows
     if "forms" in gate:
         gate["forms"]["served_by"] = [
@@ -1360,7 +1365,8 @@ def build_all(
         # The last step, so it cannot be skipped: the freeze seals the sha256 of these bytes.
         try:
             sealed = hashlib.sha256(data).hexdigest()
-            result["freeze"] = freeze_module.freeze(out_dir, result, sealed)
+            with coverage.checking(slots, cancelled):
+                result["freeze"] = freeze_module.freeze(out_dir, result, sealed)
         except freeze_module.FreezeError as error:
             result["freeze"] = {"status": "refused", "reason": str(error)}
             record.write_text(json.dumps(result, indent=1, default=str) + "\n")
@@ -1576,9 +1582,9 @@ def main(argv=None):
             # The parent runs under the workers' rules, as an MCP session does under its guard.
             audit = out / "library-free-audit.json"
             guard = _guard(out, deny, audit)
-        # An interrupt cancels the build like any caller's flag, and is raised once it has
-        # ended.
-        with guard, _interrupts() as interrupted:
+        # A build of this command line has its gate and freeze parsed beside their loops. An
+        # interrupt cancels the build like any caller's flag, and is raised once it has ended.
+        with guard, coverage.beside(), _interrupts() as interrupted:
             result = build_all(
                 args.arch,
                 out,
