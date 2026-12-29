@@ -783,6 +783,33 @@ def test_a_coordinator_superseded_during_its_merge_writes_no_job_record(tmp_path
     assert shards._document(job / "shards" / "coordinator.json")["token"].endswith("abcdef")
 
 
+@pytest.mark.parametrize("how", ["removed", "changed"])
+def test_a_job_changed_under_its_coordinator_is_not_frozen(tmp_path, monkeypatch, how):
+    """The fence of a coordinator rests on time. One that was stopped between its fence and
+    the step after it, for longer than half a lease, while the job was resumed, wakes and
+    takes that step in a job that is another coordinator's now. What both wrote is not
+    sealed: the freeze of that job fails."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    report = coverage.report
+
+    def late(*arguments, **options):
+        found = report(*arguments, **options)
+        # The step the stopped coordinator had pending lands after the library was accepted.
+        target = job / "a" / "record_NN.json"
+        if how == "removed":
+            target.unlink()
+        else:
+            target.write_text(target.read_text() + " ")
+        return found
+
+    monkeypatch.setattr(coverage, "report", late)
+    result = cases.build(job)
+    assert result["freeze"]["status"] == "refused"
+    assert "a/record_NN.json" in result["freeze"]["reason"]
+    assert freeze.verify(job)["status"] != "verified"
+
+
 def test_two_builds_that_begin_at_once_in_one_directory_are_one(tmp_path, monkeypatch):
     cases.install(monkeypatch, LABELS)
     job = tmp_path / "shards" / "job"

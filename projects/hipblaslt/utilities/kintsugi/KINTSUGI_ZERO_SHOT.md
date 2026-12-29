@@ -2096,7 +2096,7 @@ text, number, boolean or null does not go: the attempt ends with the value named
 
 | File | Written by | Holds |
 |---|---|---|
-| `plan.json` | the coordinator, with the first library | Architecture, deny roots, lease, attempts, helper mode, whether CPU models may differ, and the manifest every host must match |
+| `plan.json` | the coordinator, with the first library | Architecture, deny roots, lease, attempts, helper mode, the search settings, whether CPU models may differ, and the manifest every host must match |
 | `owner` | the coordinator that begins the build | Its name: of two builds that begin at once in one directory, one is refused |
 | `owner.<r>` | the coordinator of resume r, or the one before it | Who has the job after coordinator r - 1 (0 began it): the coordinator that resumes it for the r-th time, written when its first batch was found to be the stored one, or coordinator r - 1 itself, written before it writes the job record. Of two that want the job at once, one is refused |
 | `coordinator.json` | the coordinator | Its heartbeat and the name of its own host, until the build wrote its job record: a job has one coordinator at a time |
@@ -2145,7 +2145,8 @@ text, number, boolean or null does not go: the attempt ends with the value named
   publication in the journal, links the copies into place (never in place of a file), removes the
   copies and removes the stage's tree last, in one step. A coordinator that stopped anywhere in between
   left a state the next one completes: an attempt with a journal and no tree is published if the job
-  holds every file the journal names with its sha256 (or the build withdrew its logic file), one
+  holds every file the journal names with its sha256 (or `withdrawn-audit` holds its logic file with
+  that sha256: a job whose libraries a stopped coordinator had withdrawn stays withdrawn), one
   with a tree is taken up where it was, and copies left beside their places are removed by the
   coordinator that resumes the job. A record that fails a check, or that the merge could not read
   (`driver._summary`), is `refused`; what its publication had put into the job is removed before its
@@ -2175,7 +2176,7 @@ text, number, boolean or null does not go: the attempt ends with the value named
   exits; an attempt declared dead while its host lives is left to finish, its outcome loses, and what
   it wrote stays in its stage. A worker that is stopped (SIGTERM, as a scheduler sends before it kills)
   takes nothing more, publishes its attempts dead first and then ends its libraries with their process
-  groups, since a library deep in a derivation does not look at the event that stops it; the
+  groups (the signal only sets a flag: the host acts on it at its next look, within a second), since a library deep in a derivation does not look at the event that stops it; the
   coordinator's own host waits for its libraries, as a build on one host does. Trouble is bounded by
   the lease, per attempt and per thing that fails: an outcome that cannot be written is given up by
   its host (it stops listing the attempt, and the coordinator offers the task again), a claim that
@@ -2219,10 +2220,11 @@ text, number, boolean or null does not go: the attempt ends with the value named
   no `zero-shot-job.json` yet. Discovery runs again (the driver CLI keeps its cache in `shards/cache`
   unless one is configured), and the plan, the scope and every batch must be the stored ones. The
   scope is held to the job's `scope.json`, which must be there and is not written again, and to the
-  first batch, the offers to the attempts they are of. That is checked before the resuming
-  coordinator writes anything: it takes the job, its heartbeat starts, and the stopped build's
-  `closed` is removed, only once the first batch was found to be the stored one and its offers were
-  read. A stored later batch that the resumed build does not plan ends it with an error. A refused
+  first batch, the offers to the attempts they are of; the search settings are part of the plan.
+  That is checked before the resuming coordinator writes anything: it compares the stored task and
+  batch files without writing, reads the stored offers, and only then takes the job, starts its
+  heartbeat, writes the task and batch files the stopped build had not written, and removes the
+  stopped build's `closed`. A stored later batch that the resumed build does not plan ends it with an error. A refused
   resume changes no file of the job, and a resume that fails leaves the session audit of the stopped
   build; what its discovery had to
   probe anew is added to the cache, whose entries are facts of the toolchain and no part of the job.
@@ -2276,6 +2278,14 @@ hosts use one checkout at one path. A job whose libraries were withdrawn (an aud
 that had planned form libraries may plan them differently when it is resumed, and is then refused.
 A generator that gives one layout the problem and file name of another is refused at the second
 publication, where a build on one host has both workers write one file and the freeze refuse it.
+The fence rests on time: a coordinator process stopped at one instruction, between its fence and
+the system call after it, for longer than half a lease (tens of seconds), while an operator resumes
+the job, is not excluded by any step a plain shared directory offers. It then takes its pending
+step in a job that is another coordinator's, and the freeze of that job fails: nothing two
+coordinators wrote is sealed, and no mixed job is published (`tests/test_shards.py` removes and
+changes a published file under a build and requires the refusal). A header that cannot be read when
+the forms are planned again (`coverage.accepted_headers` skips it, as on one host) plans a library
+that a resume will not plan; the resume is then refused, never merged differently.
 In the default helper mode a host takes as many libraries as it has slots, so where the hosts
 together have more slots than the build has libraries the first hosts are full and the last get
 none: give such a build an exact helper count, so that each host takes fewer libraries. A host does

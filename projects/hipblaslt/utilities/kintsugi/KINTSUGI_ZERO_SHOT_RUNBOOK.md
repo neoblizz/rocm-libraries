@@ -228,6 +228,11 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --shards
   after the lease, and `status` then shows it as lost.
 - The layer handles faults (dead processes and hosts, stale views of the directory, interrupted
   writes), not an adversary running with the build's own uid, exactly as a build on one host.
+- One coordinator at a time rests on time as well as on files: a resume takes a job only after the
+  coordinator's heartbeat stood still for half the lease. A coordinator process that is stopped at
+  one instruction for tens of seconds while an operator resumes the job can still take its pending
+  step when it wakes; the freeze of that job then fails, and nothing two coordinators wrote is
+  sealed. Resume a job only when its coordinator's process is gone.
 - Over a slow link to the job directory the transport sets the pace: a host takes a library every few
   seconds, since every claim is a file written whole and flushed, and the coordinator reads each file
   of a library again for its sha256 before it enters the job. Keep the job directory on a filesystem
