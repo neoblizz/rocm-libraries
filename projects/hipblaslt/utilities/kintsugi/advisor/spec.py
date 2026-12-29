@@ -381,17 +381,29 @@ _NEGATION = (
 )
 _NEG = _NEGATION + r"\s+(?:an?\s+|any\s+|the\s+|use\s+|using\s+|need\s+|want\s+)?"
 # Negations that follow a feature: "bias disabled", "gradient off", "bias: no", "swizzle no
-# longer allowed", "bias no more". "No longer" or "no more" with its participle is complete
-# whatever follows. A bare "no", "no longer" or "no more" before another word of the clause
-# negates that word instead ("mxfp8 no swizzle", "mxfp8 no longer swizzled"; "no more than"
-# is a limit), unless the word only joins what follows ("bias no on this target").
+# longer allowed". A bare "no" that reaches another feature word, as ``_NEG`` reaches it from
+# that word's side, negates that feature and not the one before it ("mxfp8 no swizzle", "mxfp8
+# no longer swizzled"). Any other word after it leaves it the negation it was, and a joining
+# word in between ends its reach ("bias no and gradient").
 _JOINING = r"(?:on|for|at|in|with|and|or|to)(?![a-z0-9])"
-_DONE = r"(?:allowed|enabled|needed|required|supported|used|wanted)(?![a-z0-9])"
-_NO = rf"no(?:\s+(?:longer|more)\s+{_DONE}|(?:\s+(?:longer|more))?(?!\s+(?!{_JOINING})[a-z0-9]))"
+_SWIZZLE = r"(?:pre[ -]?)?swizzl(?:ed?|ing)"
+# Every word the English reader takes for a feature (``_flag``).
+_FEATURE = "|".join(
+    (
+        *problem_words.WORDS.values(),
+        _SWIZZLE,
+        problem_words.MX,
+        *(pattern for values in problem_words.VALUES.values() for pattern in values.values()),
+    )
+)
+_REACHES = (
+    r"\s+(?:(?:longer|more)\s+)?(?:an?\s+|any\s+|the\s+|use\s+|using\s+|need\s+|want\s+)?"
+    rf"(?:(?!{_JOINING})[a-z0-9_-]+\s+)?(?:{_FEATURE})(?![a-z0-9])"
+)
 _POST_NEG = (
     r"\s*(?:(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|0|"
     r"not\s+(?:needed|required|used|wanted|enabled))|(?:is\s+|=\s*|:\s*)no|"
-    rf"{_NO})(?![a-z0-9])"
+    rf"no(?!{_REACHES}))(?![a-z0-9])"
 )
 _WORD_NUMBERS = {
     "a": 1,
@@ -789,6 +801,8 @@ def _selectors(text, request, zero_shot, properties):
         span, target = found.span(), _target(name)
         if not free(span):
             continue
+        if sign == ":" and target == "swizzle":
+            continue  # a sentence: the English reader takes it, negations and operands
         if target is None:
             begin, target = _alias_before(low, found.end(1))
             if target is not None:
@@ -886,7 +900,7 @@ def _read_problem_fields(low, request, roles, questions):
         mode = re.search(r"\b(scalar|vector)\s+(?:a/b|scal)|scal\w*\s*[=:]\s*(scalar|vector)", low)
         if mode:
             extra["scale_ab_mode"] = (mode[1] or mode[2]).title()
-    swizzle = _flag(low, r"(?:pre[ -]?)?swizzl(?:ed?|ing)", "swizzle", questions)
+    swizzle = _flag(low, _SWIZZLE, "swizzle", questions)
     if swizzle is not None:
         names = _swizzle_names(low)
         if len(names) > 1 or not ("swizzle_a" in extra or "swizzle_b" in extra):
