@@ -1468,3 +1468,43 @@ def test_the_libraries_expected_to_take_longest_are_dealt_first(tmp_path, run, o
     started = _shared(run, job, of, steer={"modelled": MODELLED})
     dealt = {name: share for share in started for name in cases.built(_attempt(job, share, of))}
     assert dealt == expected
+
+
+def _restated(attempt, change):
+    """Change the record of one accepted library of ``attempt`` (``change(record)``) and
+    bring along all that states it: the record file of the library, and its sha256 in
+    what the record lists as written and in what the outcome lists."""
+
+    def stored(record):
+        stated = coverage._decode({key: value for key, value in record.items() if key != "written"})
+        return (json.dumps(stated, indent=1, default=str) + "\n").encode()
+
+    def edit(document):
+        found = (_record(attempt, document, entry) for entry in document["libraries"])
+        record, store = next(pair for pair in found if pair[0].get("logic_file"))
+        name = next(name for name in record["written"] if "/record_" in name)
+        listed = next(
+            key
+            for key in document["files"]
+            if key.startswith(f"{cases.TREE}/") and key.endswith(f"/{name}")
+        )
+        assert (attempt / listed).read_bytes() == stored(record)  # the file, as it is written
+        change(record)
+        (attempt / listed).write_bytes(stored(record))
+        digest = hashlib.sha256(stored(record)).hexdigest()
+        record["written"][name] = document["files"][listed]["sha256"] = digest
+        store()
+
+    _edited(attempt, edit)
+
+
+@pytest.mark.parametrize("field", ["always_on", "arch", "search"])
+def test_a_record_that_leaves_out_how_its_library_was_built_is_not_merged(tmp_path, run, field):
+    """The record of an accepted library of the first share no longer states the always-on
+    settings it was built with (or its architecture, or its search settings); its record
+    file and every sha256 that states it follow. What a record does not state cannot be
+    held to the plan: the share is refused."""
+    job = tmp_path / "job"
+    _shared(run, job, 2)
+    _restated(_attempt(job, 1, 2), lambda record: record.pop(field))
+    _refused(run, job, 2, names=[1])

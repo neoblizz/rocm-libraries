@@ -386,22 +386,51 @@ def install_forms(patch, names, epilogue, steer=None):
     _host(patch, steer or {})
 
 
+def _spare():
+    """The number of a process that was this one's child and has ended: the fake libraries
+    are made in the command's own process, and a library's audit is another process's."""
+    child = os.fork()
+    if child == 0:
+        os._exit(0)
+    os.waitpid(child, 0)
+    return child
+
+
 def _staged(fake):
-    """The fake worker ``fake`` as one that is given a stage: like ``driver._worker`` it
-    then writes every file under the stage, while its record, and the record file it
-    stores, name the paths of the job."""
+    """The fake worker ``fake`` as a library's worker of the driver is. Its record states
+    the architecture, the always-on settings and the form it was given; its audit is the
+    document a worker's guard writes, of a process of its own; and given a stage it
+    writes every file under the stage, while its record, and the record file it stores,
+    name the paths of the job."""
 
     def staged(arch, label, layout, out_dir, deny, options):
         stage = options.get("stage")
-        if not stage:
-            return fake(arch, label, layout, out_dir, deny, options)
+        place = Path(stage or out_dir)
         rest = {name: value for name, value in options.items() if name != "stage"}
-        made = fake(arch, label, layout, stage, deny, rest)
+        made = fake(arch, label, layout, str(place), deny, rest)
         written = made.pop("written")
-        named = driver._renamed(made, str(Path(stage)), str(out_dir))
-        stored = f"{driver.slug(label)}/record_{driver._tag(layout, options.get('mx'))}.json"
+        tag = driver._tag(layout, options.get("mx"))
+        audit = place / "audit" / f"{driver.slug(label)}_{tag}.json"
+        report = dict(driver._guard(out_dir, deny, None, stage).report(), pid=_spare(), paths=[])
+        data = (json.dumps(report, indent=1, sort_keys=True) + "\n").encode()
+        audit.write_bytes(data)
+        written[f"audit/{audit.name}"] = hashlib.sha256(data).hexdigest()
+        made["library_free_audit"] = {
+            "file": str(audit),
+            "violations": 0,
+            "distinct_paths": 0,
+            "library_free": True,
+            "pid": report["pid"],
+        }
+        made.update(arch=arch, always_on=always_on.parse(options.get("always_on")).as_dict())
+        if options.get("form"):
+            form = options["form"]
+            names = (("name", "name"), ("class", "cls"), ("fields", "fields"), ("pins", "pins"))
+            made["form"] = {stated: form[given] for stated, given in names}
+        named = driver._renamed(made, str(place), str(out_dir)) if stage else made
+        stored = f"{driver.slug(label)}/record_{tag}.json"
         data = (json.dumps(named, indent=1, default=str) + "\n").encode()
-        Path(stage, stored).write_bytes(data)
+        (place / stored).write_bytes(data)
         return dict(named, written={**written, stored: hashlib.sha256(data).hexdigest()})
 
     return staged
