@@ -7,9 +7,10 @@ Scrambled Sobol and Halton points propose sizes in log M, N, K and batch. The sa
 limits apply to those proposals, local refinement and the post-freeze challenge. K = 0 is a
 stratum of its own: the runtime still dispatches a kernel for the epilogue.
 
-A library's domain may carry a floor (``floor.derive``): the least any kernel TensileLite derives
-for it asserts of a size. A size the floor refuses is accepted by the hipBLASLt API and served
-by no kernel, so it is outside the domain, for the generator's reason.
+A library's domain may carry a floor (``floor.derive``): the least the kernels TensileLite
+derives for it assert of a size, as a short list of floor kernels. A size every one of them
+refuses is accepted by the hipBLASLt API and served by no kernel, so it is outside the domain,
+for the generator's reason.
 """
 
 from __future__ import annotations
@@ -97,17 +98,26 @@ def operand_bytes(shape, domain):
 
 
 def no_kernel_reason(shape, floor):
-    """The predicate of a floor's kernel that refuses a packed problem, or None: every kernel
-    of the library asserts at least as much, so none serves a size refused here."""
-    types = models.Types(**floor["types"])
-    return models.runtime_predicates(floor["kernel"], shape, floor["problem_type"], types)
+    """The predicates by which every kernel of a floor refuses a packed problem, or None if
+    one of them takes it: each kernel of the library asserts at least as much as some floor
+    kernel, so none serves a size all of them refuse."""
+    types, reasons = models.Types(**floor["types"]), []
+    for kernel in floor["kernels"]:
+        reason = models.runtime_predicates(kernel, shape, floor["problem_type"], types)
+        if reason is None:
+            return None
+        if reason not in reasons:
+            reasons.append(reason)
+    return ", ".join(reasons)
 
 
 def least_sizes(floor):
-    """``{axis: least}`` of M and N: the smallest size the reads of a floor's kernel admit."""
+    """``{axis: least}`` of M and N: the smallest size the reads of a floor admit. Every
+    floor kernel carries the same reads."""
     types, unit, out = models.Types(**floor["types"]), dict.fromkeys(AXES, 1), {}
+    kernel = floor["kernels"][0]
     for axis, name in READS.items():
-        reads = {name: floor["kernel"][name]} if name in floor["kernel"] else {}
+        reads = {name: kernel[name]} if name in kernel else {}
         value = 1
         while models.runtime_predicates(reads, {**unit, axis: value}, floor["problem_type"], types):
             value += 1
@@ -212,7 +222,8 @@ def domain(arch, label, *, profile=None, floor=None):
 
 
 def floored(domain, floor):
-    """``domain`` without the sizes a floor's kernel refuses, with the floor recorded in it.
+    """``domain`` without the sizes every kernel of a floor refuses, with the floor recorded
+    in it.
 
     The narrowest read of an operand whose leading size is free raises that axis's lower
     bound; the buffer offset limits are joint and stay with ``outside_reason``. A floor that
@@ -222,7 +233,9 @@ def floored(domain, floor):
         return domain
     least = least_sizes(floor)
     if max(least.values()) == 1 and not any(
-        floor["kernel"].get(name) is True for name in ("BufferLoad", "BufferStore")
+        kernel.get(name) is True
+        for kernel in floor["kernels"]
+        for name in ("BufferLoad", "BufferStore")
     ):
         return domain
     result = copy.deepcopy(domain)

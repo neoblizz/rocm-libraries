@@ -16,6 +16,7 @@ from .test_zeroshot import needs_scorer
 
 A, B = floor.READS
 NT = {"TransposeA": False, "TransposeB": True}
+TN = {"TransposeA": True, "TransposeB": False}
 DEVICE = {"N_CU": 80, "totalGlobalMem": 16 << 30}
 # The generator's words for one 4-bit element (SolutionStructs/Solution.py).
 HALF_BYTE = "invalid local write block width (nwcv=1, bpe=0.5, bpr=4, localWriteWidth=0.125)"
@@ -27,23 +28,24 @@ def _types(a="F8", b="F4", d="S"):
     return models.Types(a, b, d, "S")
 
 
-def _floor(kernel=None, problem_type=NT, types=None, **evidence):
-    """A floor as ``floor.derive`` records it, around ``kernel``."""
+KERNEL = {
+    A: 1,
+    B: 2,
+    "DepthU": 128,
+    "MacroTile0": 16,
+    "MacroTile1": 32,
+    "BufferLoad": True,
+    "BufferStore": True,
+    "AssertFree0ElementMultiple": 1,
+    "AssertFree1ElementMultiple": 1,
+}
+
+
+def _floor(*kernels, problem_type=NT, types=None, **evidence):
+    """A floor as ``floor.derive`` records it: ``KERNEL`` with each of ``kernels`` set on it
+    (one floor kernel each; ``KERNEL`` itself without any)."""
     found = {
-        "kernel": dict(
-            {
-                A: 1,
-                B: 2,
-                "DepthU": 128,
-                "MacroTile0": 16,
-                "MacroTile1": 32,
-                "BufferLoad": True,
-                "BufferStore": True,
-                "AssertFree0ElementMultiple": 1,
-                "AssertFree1ElementMultiple": 1,
-            },
-            **(kernel or {}),
-        ),
+        "kernels": [dict(KERNEL, **kernel) for kernel in kernels or ({},)],
         "problem_type": dict(problem_type),
         "types": vars(types or _types()).copy(),
         "evidence": {
@@ -102,6 +104,7 @@ def test_the_buffer_offset_limit_is_the_predicate_of_the_runtime_model():
 def test_a_floor_raises_the_least_size_and_names_the_rule():
     plain, domain = _domain(), _domain(_floor())
     assert shapes.FLOOR not in plain and domain[shapes.FLOOR] == _floor()
+    assert domain[shapes.FLOOR]["kernels"] == [KERNEL]
     # B is transposed and read two elements at a time: N = 1 has no kernel. A reads one.
     assert [domain["box"][axis][0] for axis in shapes.AXES] == [1, 2, 1, 1]
     size = {"m": 5, "n": 1, "k": 9, "batch": 153}
@@ -117,7 +120,7 @@ def test_a_floor_raises_the_least_size_and_names_the_rule():
     assert "budget" in shapes.outside_reason(dict(size, m=1 << 28, k=1 << 10, batch=1), domain)
     assert "stride" in shapes.outside_reason(dict(size, m=1 << 28, k=1 << 10), domain)
     # Neither operand's leading size is free when A is transposed and B is not.
-    tn = _domain(_floor(problem_type={"TransposeA": True, "TransposeB": False}))
+    tn = _domain(_floor(problem_type=TN))
     assert [tn["box"][axis][0] for axis in "mn"] == [1, 1]
     assert shapes.outside_reason(size, tn) is None
 
@@ -138,6 +141,7 @@ def test_sizes_beyond_the_offsets_of_the_floor_have_no_kernel():
         assert shapes.no_kernel_reason(shape, domain[shapes.FLOOR]) == rule
     # A kernel without buffer loads has no load limit; the store limit of D still holds.
     flat = _domain(_floor({"BufferLoad": False}))
+    assert flat[shapes.FLOOR]["kernels"][0]["BufferLoad"] is False
     reasons = [shapes.outside_reason(dict(zip(shapes.AXES, size)), flat) for size in cases]
     assert reasons == [None, None, "no kernel: BufferStoreOffsetLimitCheck"]
     # The box is the projection of what is left: with N at its least value of 2, M ends at
@@ -149,6 +153,46 @@ def test_sizes_beyond_the_offsets_of_the_floor_have_no_kernel():
         assert shapes.outside_reason(dict(corner, **{axis: high}), domain) is None
         if high < shapes.INDEX_MAX and axis != "batch":
             assert shapes.outside_reason(dict(corner, **{axis: high + 1}), domain)
+
+
+def test_a_size_is_outside_only_when_every_floor_kernel_refuses_it():
+    """Two kernel families, neither below the other: TensileLite derives a 16 x 32 and a
+    32 x 16 macro tile and no 16 x 16 one. A size one of them takes is inside; a size that
+    would need the least of both at once has no kernel."""
+    types = _types("F8", "F8")
+    tall, wide = {"MacroTile0": 16, "MacroTile1": 32}, {"MacroTile0": 32, "MacroTile1": 16}
+    found = _floor(tall, wide, problem_type=TN, types=types)
+    assert [(k["MacroTile0"], k["MacroTile1"]) for k in found["kernels"]] == [(16, 32), (32, 16)]
+    plain, domain = _domain(types=types), _domain(found, types=types)
+    # K * min(MacroTile0, M) bytes of the transposed A, K * min(MacroTile1, N) bytes of B.
+    both = {"m": 45, "n": 35, "k": 145129952, "batch": 1}
+    assert shapes.outside_reason(both, plain) is None
+    assert shapes.outside_reason(both, domain) == (
+        "no kernel: BufferLoadOffsetLimitCheck B, BufferLoadOffsetLimitCheck A"
+    )
+    assert shapes.no_kernel_reason(dict(both, n=10), found) is None  # the 16 x 32 tile reads it
+    assert shapes.no_kernel_reason(dict(both, m=10), found) is None  # the 32 x 16 tile
+    assert shapes.outside_reason(dict(both, m=10), domain) is None
+    # Each family alone refuses more than the two together, and one kernel of the least
+    # values of both (16 x 16, which no kernel has) would refuse less.
+    for alone in (tall, wide):
+        one = _domain(_floor(alone, problem_type=TN, types=types), types=types)
+        assert shapes.outside_reason(both, one).startswith("no kernel: BufferLoadOffsetLimitCheck")
+    least = floor.least(found)
+    assert [least[name] for name in floor.EXTENT] == [128, 16, 16]
+    pointwise = _floor({"MacroTile0": 16, "MacroTile1": 16}, problem_type=TN, types=types)
+    assert shapes.no_kernel_reason(both, pointwise) is None
+    # The box is the union of what the families take: the longer K of the two.
+    assert domain["box"]["k"][1] == max(
+        _domain(_floor(alone, problem_type=TN, types=types), types=types)["box"]["k"][1]
+        for alone in (tall, wide)
+    )
+    sample = shapes.sobol(256, 5, domain) + shapes.boundary_strata(5, 8, domain)
+    assert all(shapes.no_kernel_reason(s, found) is None for s in sample)
+    assert found["no_kernel"][0]["sizes"] == (
+        "A or B beyond the 32-bit buffer load offsets of every floor kernel (DepthU 128 with "
+        "macro tile 16 x 32; DepthU 128 with macro tile 32 x 16)"
+    )
 
 
 def test_a_recorded_floor_decides_from_its_json_alone():
@@ -182,8 +226,9 @@ def test_a_floor_that_asserts_nothing_changes_no_sample():
     assert synth.split_sizes(11, _domain(empty), excluded) == synth.split_sizes(11, plain, same)
     assert excluded == same
     # A wide read of an operand whose leading size is not free asserts nothing either.
-    nn = _floor({A: 1, B: 16, "BufferLoad": False, "BufferStore": False}, {"TransposeB": False})
-    assert _domain(nn) == plain
+    nn = {"TransposeA": False, "TransposeB": False}
+    wide = _floor({A: 1, B: 16, "BufferLoad": False, "BufferStore": False}, problem_type=nn)
+    assert _domain(wide) == plain
 
 
 def test_every_stratum_is_kept_and_starts_at_the_least_size():
@@ -268,14 +313,14 @@ def test_the_sizes_left_out_are_listed_with_the_generators_words():
             "api": "accepted",
         },
         {
-            "sizes": "A or B beyond the 32-bit buffer load offsets of the shallowest loop "
-            "(DepthU 128) and the smallest macro tile (16 x 32)",
+            "sizes": "A or B beyond the 32-bit buffer load offsets of every floor kernel "
+            "(DepthU 128 with macro tile 16 x 32)",
             "rule": "BufferLoadOffsetLimitCheck",
             "why": NO_FLAT_LOADS,
             "api": "accepted",
         },
         {
-            "sizes": "D beyond the 32-bit buffer store offset of the smallest macro tile "
+            "sizes": "D beyond the 32-bit buffer store offset of every floor kernel "
             "(MacroTile1 32)",
             "rule": "BufferStoreOffsetLimitCheck",
             "why": NO_FLAT_STORES,
@@ -284,6 +329,9 @@ def test_the_sizes_left_out_are_listed_with_the_generators_words():
     ]
     flat = _floor({B: 1, "BufferLoad": False})
     assert [item["rule"] for item in flat["no_kernel"]] == ["BufferStoreOffsetLimitCheck"]
+    # A request TensileLite answers with the buffer on has no refusal to quote.
+    kept = _floor(BufferStore={"refused": {}, "kept_on": 6})
+    assert kept["no_kernel"][-1]["why"] == floor.KEPT_ON
 
 
 # --- asking the generator ---------------------------------------------------------------------
@@ -291,12 +339,12 @@ def test_the_sizes_left_out_are_listed_with_the_generators_words():
 
 class Generator:
     """A stand-in for TensileLite: it answers each request by rules of its own, in its own
-    words, and counts what it was asked. Requests are the genomes with the parameters set."""
+    words, and keeps what it was asked. A request is the genome with the parameters set."""
 
     problem_name = "Cijk_fake"
     facts = {"wave32": False}
 
-    def __init__(self, **rules):
+    def __init__(self, *extra, **rules):
         self.rules = dict(
             depth=128,  # the instruction sums 128 K per call
             tile1=32,  # one 4-bit element per lane is no read
@@ -305,20 +353,27 @@ class Generator:
             stores="kept",
         )
         self.rules.update(rules)
+        self.extra = extra  # further rules: (request, macro tile) -> its refusal, or None
         self.asked = []
 
     def derive_many(self, requests):
         self.asked += requests
         return [self._derive(request) for request in requests]
 
+    @staticmethod
+    def tile(request):
+        sides = (request.get("mi") or [16, 16])[:2]
+        return [side * request[f"wt{i}"] * request[f"wg{i}"] for i, side in enumerate(sides)]
+
     def _derive(self, request):
         why = self._refusal(request)
         if why:
             return oracle.Certificate(request, False, [why])
+        tile = self.tile(request)
         state = {
             "DepthU": request["du"],
-            "MacroTile0": 16 * request["wt0"] * request["wg0"],
-            "MacroTile1": 16 * request["wt1"] * request["wg1"],
+            "MacroTile0": tile[0],
+            "MacroTile1": tile[1],
             "BufferLoad": request.get("BufferLoad", True),
             # Asked for flat stores of an unsplit kernel, the generator turns them back on.
             "BufferStore": request.get("BufferStore", True) or self.rules["stores"] == "kept",
@@ -330,14 +385,18 @@ class Generator:
         return oracle.Certificate(request, True, [], state, None, json.dumps(state))
 
     def _refusal(self, request):
-        rules = self.rules
-        if request["du"] % rules["depth"]:
+        rules, tile = self.rules, self.tile(request)
+        if request["du"] % (request.get("mi") or [0, 0, rules["depth"]])[2]:
             return "LoopIters need to greater than 0"
-        if 16 * request["wt1"] * request["wg1"] < rules["tile1"]:
+        if tile[1] < rules["tile1"]:
             return "Could not find valid memory instruction for operation=LocalRead"
         for name, (_, refused) in rules["reads"].items():
             if request.get(name) in refused:
                 return HALF_BYTE if request[name] == 1 else f"{name} {request[name]} is odd"
+        for rule in self.extra:
+            why = rule(request, tile)
+            if why:
+                return why
         if request.get("BufferLoad") is False and rules["loads"]:
             return rules["loads"]
         if request.get("BufferStore") is False and rules["stores"] != "kept":
@@ -363,38 +422,39 @@ def _search(generator, layout=NT, types=None, pins=None):
 PROBE = dict(wt0=2, wt1=2, wg0=2, wg1=2, du=256, pgr=2, lds1=0, sk=0)
 
 
+def _extents(found):
+    return [[kernel[name] for name in floor.EXTENT] for kernel in found["kernels"]]
+
+
 @needs_generator
 def test_the_floor_is_what_the_generator_derives_and_says():
     generator = Generator()
     found = floor.derive(_search(generator, pins={B: 16}), [PROBE])
-    assert found["kernel"] == {
-        A: 1,
-        B: 2,
-        "DepthU": 128,
-        "MacroTile0": 16,
-        "MacroTile1": 32,
-        "BufferLoad": True,
-        "BufferStore": True,
-        "AssertFree0ElementMultiple": 1,
-        "AssertFree1ElementMultiple": 1,
-    }
+    assert found["kernels"] == [KERNEL]
     assert found["problem_type"] == NT and found["types"] == vars(_types())
+    assert "only when every one of these kernels refuses it" in found["rule"]
     evidence = found["evidence"]
     # A reads one element at once; B is refused at one and derived at two, as asked.
     assert evidence[A]["default"] == 8 and evidence[A]["narrower"][0]["derived_with"] == {A: 1}
     one, two = evidence[B]["narrower"]
     assert one["asked"] == 1 and list(one["refused"]) == [HALF_BYTE]
     assert two["asked"] == 2 and two["derived_with"] == {B: 2}
+    assert evidence[A]["derived"] == 1 and evidence[B]["derived"] == 2
+    (family,) = evidence["families"]
+    assert family["instruction"] == [16, 16, 128, 1] and family["reference"] == PROBE
     # Every registry depth below 128 was asked and refused in the generator's words.
     asked = {request["du"] for request in generator.asked}
-    assert set(range(2, 128)) <= asked and evidence["DepthU"]["derived_at"] == 128
-    assert list(evidence["DepthU"]["refused"]) == ["LoopIters need to greater than 0"]
-    # The smaller tile of side 1 was asked beside every partner, also with the narrow reads.
-    assert evidence["MacroTile0"]["derived_at"] == 1
-    assert evidence["MacroTile1"]["derived_at"] == 2
-    assert "LocalRead" in next(iter(evidence["MacroTile1"]["refused"]))
-    narrow = evidence["MacroTile1"]["with_narrow_reads"]
-    assert len(narrow) == 2 and not any("derived_at" in entry for entry in narrow)
+    assert set(range(2, 129)) <= asked
+    assert family["DepthU"]["default"] == 256 and family["DepthU"]["derived_at"] == 128
+    assert list(family["DepthU"]["refused"]) == ["LoopIters need to greater than 0"]
+    # Every pair of smaller tiles was asked, also with the narrow reads: the 16-wide tile of
+    # side 1 has no kernel, the 16 x 32 pair is the smallest that has.
+    (step,) = family["tiles"]["steps"]
+    assert step["products"] == [1, 2] and [step[name] for name in floor.TILES] == [16, 32]
+    assert "LocalRead" in next(iter(family["tiles"]["refused"]))
+    small = [r for r in generator.asked if Generator.tile(r) == [16, 16]]
+    assert {(r.get(A), r.get(B)) for r in small} >= {(None, 16), (1, 16), (None, 2), (1, 2)}
+    assert {tuple(Generator.tile(r)) for r in generator.asked} >= {(32, 16), (48, 16), (64, 16)}
     # Flat loads are refused; flat stores come back on, which is no kernel without them.
     assert evidence["BufferLoad"]["refused"] == {NO_FLAT_LOADS: 6}
     assert evidence["BufferLoad"]["asked_of"] == "Cijk_fake"
@@ -406,6 +466,7 @@ def test_the_floor_is_what_the_generator_derives_and_says():
         "BufferStoreOffsetLimitCheck",
     ]
     assert found["no_kernel"][0]["why"] == HALF_BYTE
+    assert found["no_kernel"][2]["why"] == floor.KEPT_ON
     assert json.loads(json.dumps(found)) == found
     # Asked again, the generator is asked the same and the floor is the same.
     again = Generator()
@@ -418,18 +479,94 @@ def test_the_floor_is_what_the_generator_derives_and_says():
 
 
 @needs_generator
+def test_each_kernel_family_has_a_floor_kernel_of_its_own():
+    """Neither the least depth nor the least tile is every kernel's: the floor keeps one
+    kernel per family, and a size is left out only when all of them refuse it."""
+    nn = {"TransposeA": False, "TransposeB": False}
+    # Two instruction shapes: 16 x 16 summing 128 of K per call, 32 x 32 summing 64.
+    other = dict(PROBE, du=64, mi=[32, 32, 64, 1])
+    shapes_ = floor.derive(_search(Generator(tile1=16), layout=nn), [PROBE, other])
+    assert _extents(shapes_) == [[128, 16, 16], [64, 32, 32]]
+    assert [f["instruction"] for f in shapes_["evidence"]["families"]] == [
+        [16, 16, 128, 1],
+        [32, 32, 64, 1],
+    ]
+    assert [f["DepthU"]["derived"] for f in shapes_["evidence"]["families"]] == [128, 64]
+    least = floor.least(shapes_)
+    assert [least[name] for name in floor.EXTENT] == [64, 16, 16] and least[A] == 1
+    # M * min(DepthU, K) bytes of A and M * min(MacroTile1, N) * 4 bytes of D: the shallow
+    # loop comes with the wide tile only.
+    size = {"m": 50000000, "n": 40, "k": 100, "batch": 1}
+    assert shapes.no_kernel_reason(size, shapes_) == (
+        "BufferLoadOffsetLimitCheck A, BufferStoreOffsetLimitCheck"
+    )
+    assert shapes.no_kernel_reason(dict(size, n=20), shapes_) is None
+    assert shapes.no_kernel_reason(dict(size, k=80), shapes_) is None
+    # A shape the generator refuses is no family.
+    refused = dict(PROBE, du=100, mi=[32, 32, 64, 1])
+    assert _extents(floor.derive(_search(Generator(tile1=16)), [PROBE, refused])) == [[128, 16, 16]]
+
+    # Two smallest tiles of one shape: the generator has no 16 x 16 kernel.
+    def corner(request, tile):
+        return "Number of defined SGPRS (117) overflowed max SGPRS (106)." * (tile == [16, 16])
+
+    search = _search(Generator(corner, tile1=16), layout=TN, types=_types("F8", "F8"))
+    stairs = floor.derive(search, [PROBE])
+    assert _extents(stairs) == [[128, 16, 32], [128, 32, 16]]
+    steps = stairs["evidence"]["families"][0]["tiles"]["steps"]
+    assert [step["products"] for step in steps] == [[1, 2], [2, 1]]
+    assert list(stairs["evidence"]["families"][0]["tiles"]["refused"]) == [corner({}, [16, 16])]
+    both = {"m": 45, "n": 35, "k": 145129952, "batch": 1}
+    assert shapes.no_kernel_reason(both, stairs) is not None
+    assert shapes.no_kernel_reason(dict(both, m=10), stairs) is None
+
+
+@needs_generator
+def test_a_depth_or_a_tile_only_some_kernels_take_is_found():
+    # The shallowest loop needs a wave tile of three or more on a side.
+    def deep(request, tile):
+        if request["du"] % 256 and max(request["wt0"], request["wt1"]) < 3:
+            return "needs a dimension of at least 3 MFMA tiles per wave"
+
+    found = floor.derive(_search(Generator(deep, tile1=16)), [PROBE])
+    assert _extents(found) == [[128, 16, 16]]
+    family = found["evidence"]["families"][0]
+    assert family["DepthU"]["derived_at"] == 128 and family["tiles"]["steps"][0]["products"] == [
+        1,
+        1,
+    ]
+    assert set(family["DepthU"]["refused"]) == {deep({"du": 1, "wt0": 1, "wt1": 1}, None)} | {
+        "LoopIters need to greater than 0"
+    }
+
+    # The 16-wide tile of side 0 takes a read of at most 16 elements of A; the default is 32.
+    def coalesced(request, tile):
+        if tile[0] == 16 and request.get(A, 32) > 16:
+            return "GRVWA(32) > Coaleased(16)"
+
+    reads = {A: (32, (1, 2, 3)), B: (8, ())}
+    found = floor.derive(_search(Generator(coalesced, tile1=16, reads=reads)), [PROBE])
+    assert _extents(found) == [[128, 16, 16]] and found["kernels"][0][A] == 4
+    (step,) = found["evidence"]["families"][0]["tiles"]["steps"]
+    assert step["products"] == [1, 1] and step["with"] == {A: 4}
+    assert found["evidence"][A]["default"] == 32
+    assert [item["sizes"] for item in found["no_kernel"]][0] == "M < 4"
+
+
+@needs_generator
 def test_a_buffer_the_generator_derives_off_bounds_nothing():
     plain = Generator(loads=None, stores=None, reads={A: (8, ()), B: (8, ())}, tile1=16, depth=4)
     found = floor.derive(_search(plain), [dict(PROBE, du=32)])
-    assert found["kernel"]["BufferLoad"] is False and found["kernel"]["BufferStore"] is False
+    (kernel,) = found["kernels"]
+    assert kernel["BufferLoad"] is False and kernel["BufferStore"] is False
     assert found["evidence"]["BufferLoad"]["derived_off_with"] == {"BufferLoad": False}
-    assert found["kernel"]["DepthU"] == 4 and found["evidence"]["DepthU"]["derived_at"] == 4
-    assert [found["kernel"][name] for name in (A, B, "MacroTile0", "MacroTile1")] == [1, 1, 16, 16]
+    assert found["evidence"]["families"][0]["DepthU"]["derived_at"] == 4
+    assert [kernel[name] for name in (A, B, *floor.EXTENT)] == [1, 1, 4, 16, 16]
     assert found["no_kernel"] == [] and _domain(found) == _domain()
     # Flat stores need an unsplit kernel that is not persistent: asked beside each.
     split = Generator(loads=None, stores=NO_FLAT_STORES, tile1=16)
     found = floor.derive(_search(split), [PROBE])
-    assert found["kernel"]["BufferStore"] is False
+    assert found["kernels"][0]["BufferStore"] is False
     assert found["evidence"]["BufferStore"]["derived_off_with"] == {
         "BufferStore": False,
         "GlobalSplitU": 1,
@@ -440,7 +577,7 @@ def test_a_buffer_the_generator_derives_off_bounds_nothing():
     published = Generator()
     published.problem_name = "Cijk_fake_Bias"
     found = floor.derive(_search(Generator(loads=None, stores=None)), [PROBE], published)
-    assert found["kernel"]["BufferLoad"] is True and found["kernel"]["BufferStore"] is True
+    assert found["kernels"][0]["BufferLoad"] is True and found["kernels"][0]["BufferStore"] is True
     assert found["evidence"]["BufferLoad"]["asked_of"] == "Cijk_fake_Bias"
     assert published.asked and all(
         request.get("BufferLoad") is False or request.get("BufferStore") is False
@@ -457,33 +594,45 @@ def test_no_legal_reference_kernel_is_no_floor(monkeypatch):
     refuses = Generator(depth=1 << 20)
     assert floor.derive(_search(refuses), [PROBE, dict(PROBE, du=512)]) is None
     assert len(refuses.asked) == 2
-    # A side whose smaller tiles could not all be asked claims nothing.
+    # A family whose smaller tiles could not all be asked claims nothing of its tile.
     monkeypatch.setattr(floor, "TILE_REQUESTS", 4)
     found = floor.derive(_search(Generator()), [PROBE])
-    assert found["kernel"]["MacroTile1"] == 1 and found["kernel"]["MacroTile0"] == 16
-    assert found["evidence"]["MacroTile1"]["cut_short_at"] == 1
+    assert _extents(found) == [[128, 1, 1]]
+    tiles = found["evidence"]["families"][0]["tiles"]
+    assert tiles["steps"] is None and tiles["cut_short_at"] == [1, 1]
+    assert shapes.no_kernel_reason({"m": 35264320, "n": 96, "k": 9, "batch": 1}, found) is None
 
 
-def test_a_kernel_below_the_floor_is_a_breach():
+def test_a_kernel_no_floor_kernel_bounds_is_a_breach():
     found = _floor()
-    kernel = dict(found["kernel"])
-    assert floor.breaches(found, [kernel, dict(kernel, DepthU=256, MacroTile1=64)]) == []
-    assert floor.breaches(found, [dict(kernel, DepthU=64), dict(kernel, DepthU=32)]) == [
-        "a derived kernel has DepthU 32, below the floor's 128"
+    assert floor.breaches(found, [KERNEL, dict(KERNEL, DepthU=256, MacroTile1=64)]) == []
+    shallow = [dict(KERNEL, DepthU=64), dict(KERNEL, DepthU=32)]
+    assert floor.breaches(found, shallow) == [
+        "a derived kernel has DepthU 32 with macro tile 16 x 32: no floor kernel asserts as little"
     ]
-    below = dict(kernel, BufferLoad=False, MacroTile1=16)
+    below = dict(KERNEL, BufferLoad=False, MacroTile1=16)
     below[B] = 1
     assert floor.breaches(found, [below]) == [
         "a derived kernel has BufferLoad False, below the floor's True",
         f"a derived kernel has {B} 1, below the floor's 2",
-        "a derived kernel has MacroTile1 16, below the floor's 32",
+        "a derived kernel has DepthU 128 with macro tile 16 x 16: no floor kernel asserts as "
+        "little",
     ]
     # A larger element multiple undoes the pointer shift the floor counts for B.
-    lattice = dict(kernel, AssertFree1ElementMultiple=32)
+    lattice = dict(KERNEL, AssertFree1ElementMultiple=32)
     assert floor.breaches(found, [lattice]) == [
         "a derived kernel has AssertFree1ElementMultiple 32, above the floor's 1"
     ]
-    assert floor.breaches(found, [dict(kernel, AssertFree0ElementMultiple=32)]) == []
+    assert floor.breaches(found, [dict(KERNEL, AssertFree0ElementMultiple=32)]) == []
+    # With several floor kernels a derived kernel must assert as much as one of them, field
+    # by field: the least of each field taken from different floor kernels bounds nothing.
+    two = _floor({"MacroTile0": 16, "MacroTile1": 32}, {"MacroTile0": 32, "MacroTile1": 16})
+    fine = [dict(KERNEL, MacroTile0=16, MacroTile1=64), dict(KERNEL, MacroTile0=48, MacroTile1=16)]
+    assert floor.breaches(two, fine) == []
+    assert floor.breaches(two, [*fine, dict(KERNEL, DepthU=256, MacroTile0=16, MacroTile1=16)]) == [
+        "a derived kernel has DepthU 256 with macro tile 16 x 16: no floor kernel asserts as "
+        "little"
+    ]
 
 
 # --- the synthesis ----------------------------------------------------------------------------
@@ -525,7 +674,7 @@ def test_narrow_read_seeds_ask_for_the_floors_width():
     assert search.narrow_reads(1) == {a: 1, b: 4} and search.narrow_reads(8) == {a: 8, b: 8}
     # An operand the floor says nothing of keeps the whole-byte rule.
     nn = _floor(problem_type={"TransposeA": False, "TransposeB": False})
-    del nn["kernel"][B]
+    del nn["kernels"][0][B]
     search._floor = nn
     assert search.narrow_reads(1) == {a: 1, b: 2}
     search._floor = None
@@ -537,8 +686,14 @@ def test_the_seed_family_reads_the_probe_the_domain_rests_on():
     assert not search.derives_without("BufferLoad") and not search.derives_without("BufferStore")
     search._floor = _floor({"BufferLoad": False})
     assert search.derives_without("BufferLoad") and not search.derives_without("BufferStore")
+    # The least of each field over the floor kernels, for a gate that is a necessary condition.
+    search._floor = _floor(
+        {"MacroTile0": 16, "MacroTile1": 32}, {"MacroTile0": 32, "MacroTile1": 16}
+    )
+    least = search.floor_least()
+    assert [least[name] for name in floor.EXTENT] == [128, 16, 16] and least[B] == 2
     search._floor = None  # no legal reference kernel: nothing is known to derive
-    assert not search.derives_without("BufferLoad")
+    assert not search.derives_without("BufferLoad") and search.floor_least() is None
     assert search.floor_breaches() == [] and search.floor_drift(SimpleNamespace()) is None
 
 
@@ -560,8 +715,10 @@ def test_a_published_type_that_answers_otherwise_fails_the_certificate():
     drift = search.floor_drift(Generator(loads=None))
     assert "asked of Cijk_fake_Bias" in drift and "BufferLoad" in drift
     assert "BufferStore" not in drift.split("otherwise for")[1]
-    search.kernels = [SimpleNamespace(state=dict(found["kernel"], DepthU=64))]
-    assert search.floor_breaches() == ["a derived kernel has DepthU 64, below the floor's 128"]
+    search.kernels = [SimpleNamespace(state=dict(KERNEL, DepthU=64))]
+    assert search.floor_breaches() == [
+        "a derived kernel has DepthU 64 with macro tile 16 x 32: no floor kernel asserts as little"
+    ]
 
 
 def test_the_job_names_the_sizes_without_a_kernel():
@@ -630,7 +787,7 @@ def _asked(arch, case_id):
 def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready):
     ready("gfx950")
     search, found = _asked("gfx950", NT_CASE)
-    kernel, evidence = found["kernel"], found["evidence"]
+    kernel, evidence = floor.least(found), found["evidence"]
     assert found["problem_type"] == NT
     # A is 8-bit and read one element at a time; B is 4-bit: one element is refused, two derive.
     assert kernel[A] == 1 and kernel[B] == 2
@@ -644,9 +801,13 @@ def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready
     # bias, and flat stores for a split.
     assert kernel["BufferLoad"] is True and kernel["BufferStore"] is True
     assert "UseBias" in next(iter(evidence["BufferLoad"]["refused"]))
-    # The instruction sums 128 K per call: every registry depth below was asked and refused.
-    assert kernel["DepthU"] == 128 and kernel["MacroTile0"] == 16
-    assert evidence["DepthU"]["requests"] >= 126 and evidence["DepthU"]["refused"]
+    # The 16 x 16 x 128 instruction sums 128 K per call: every registry depth below was asked
+    # of its kernels and refused. TensileLite reads a 16-wide tile of A, none of the 4-bit B.
+    first = evidence["families"][0]
+    assert first["instruction"] == [16, 16, 128, 1] and first["DepthU"]["derived"] == 128
+    assert first["DepthU"]["requests"] >= 126 and first["DepthU"]["refused"]
+    assert kernel["MacroTile0"] == 16 and kernel["MacroTile1"] == 32
+    assert all(k["MacroTile1"] >= 32 for k in found["kernels"])
     search.make_sizes()
     assert search.domain["box"]["n"][0] == 2 and search.domain["box"]["m"][0] == 1
     assert search.domain[shapes.FLOOR] == found
@@ -667,7 +828,7 @@ def test_an_8_bit_operand_is_read_one_element_at_a_time(ready):
     search, found = _asked("gfx1250", NN_CASE)
     # A's leading size is free and one 8-bit element is a read: M = 1 has a kernel. B is not
     # transposed, so its read bounds no size and the floor says nothing of it.
-    assert found["kernel"][A] == 1 and B not in found["kernel"]
+    assert all(kernel[A] == 1 and B not in kernel for kernel in found["kernels"])
     assert [item["rule"] for item in found["no_kernel"]] == [
         "BufferLoadOffsetLimitCheck",
         "BufferStoreOffsetLimitCheck",
@@ -708,7 +869,8 @@ def test_a_library_serves_every_size_of_its_floored_domain(ready, tmp_path):
     assert not [why for why in certificate["reasons"] if why.startswith("size domain")]
     found = certificate["domain"][shapes.FLOOR]
     assert sizes[shapes.FLOOR] == found and sizes["box"] == certificate["domain"]["box"]
-    assert found["kernel"][B] == 2 and sizes["box"]["n"][0] == 2
+    assert floor.least(found)[B] == 2 and sizes["box"]["n"][0] == 2
+    assert certificate["floor_breaches"] == []
     assert sizes["excluded_strata"]["tiny_n = 1"] == "no kernel: LeadingFree1SizesGreaterOrEqual 2"
     recorded = json.loads(json.dumps(sizes))
     for name, rows in recorded["splits"].items():

@@ -637,7 +637,14 @@ class Synthesis:
         This is the probe the size domain rests on, so a seed family that asks here cannot
         disagree with the domain. False where nothing is known."""
         floor = self.kernel_floor()
-        return floor is not None and not floor["kernel"][name]
+        return floor is not None and not floor_module.least(floor)[name]
+
+    def floor_least(self):
+        """The least each field takes over the floor kernels (``floor.least``), or None: what
+        every kernel of this library asserts at least. A size gate built from it is a
+        necessary condition only; the floor kernels together decide a size."""
+        floor = self.kernel_floor()
+        return None if floor is None else floor_module.least(floor)
 
     def floor_drift(self, oracle):
         """Why the floor does not hold for the problem type a library was published with
@@ -650,7 +657,8 @@ class Synthesis:
         if oracle.problem_name == asked:
             return None
         found = floor_module.buffers(self, floor["evidence"]["references"], oracle)
-        moved = [name for name, off in found.items() if off == floor["kernel"][name]]
+        required = floor_module.least(floor)
+        moved = [name for name, off in found.items() if off == required[name]]
         if not moved:
             return None
         return (
@@ -782,7 +790,7 @@ class Synthesis:
         raised to the narrowest read TensileLite derives for it where the floor has asked
         (the search then holds what its size domain promises), else to a whole number of
         bytes (a read of one 4-bit element is half a byte, which TensileLite refuses)."""
-        out, least = {}, (self._floor or {}).get("kernel", {})
+        out, least = {}, floor_module.least(self._floor) if self._floor else {}
         for name, char in zip(READ_WIDTHS, (self.types.a, self.types.b)):
             if type(least.get(name)) is int:
                 out[name] = max(width, least[name])
@@ -1908,7 +1916,8 @@ def _synthesize(
     if settings.in_process:
         record["always_on"]["pins_verified"] = len(rows)
     # The floor holds for the type the library is written with, and no kernel undercut it.
-    floor_reasons = [synth.floor_drift(oracle or synth.oracle), *synth.floor_breaches()]
+    breaches = synth.floor_breaches()
+    floor_reasons = [synth.floor_drift(oracle or synth.oracle), *breaches]
     floor_reasons = [f"size domain: {why}" for why in floor_reasons if why]
     # write and load with TensileLite's own library creation path
     written = certificates or selected
@@ -1995,6 +2004,8 @@ def _synthesize(
         and not withdrawn
         and not floor_reasons,
         "reasons": reasons,
+        # kernels this search derived that assert less than every floor kernel of the domain
+        "floor_breaches": breaches,
         "stop": final.get("stop"),
         "regret_of": "the kernel the runtime dispatches (runtime-parity Origami order)",
         "heldout_worst_best_member": (final.get("heldout_regret_best_member") or {}).get("worst"),

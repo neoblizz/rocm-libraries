@@ -1,22 +1,23 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The floor of a zero-shot library: the least any of its kernels asserts of a size.
+"""The floor of a zero-shot library: the least its kernels assert of a size.
 
 Every kernel TensileLite derives carries size predicates: a leading free size is at least the
 kernel's global read width, and the operands lie within its 32-bit buffer load and store
-offsets. The floor takes, field by field, the least value the generator derives for the
-library (its problem type, its instruction shapes and its pins): the narrowest read of each
-operand, the shallowest loop, the smallest macro tile, and whether a kernel without buffer
-loads or stores exists. Each predicate only grows with those fields, so a size the floor
-refuses is refused by every kernel: the hipBLASLt API accepts the request and no kernel serves
-it. ``shapes.domain`` leaves such sizes out and records the floor with the generator's words.
+offsets. Each predicate only grows with the read widths, the loop depth and the macro tile.
+The floor is a short list of floor kernels, one per kernel family the generator derives for
+the library (each instruction shape, and each smallest pair of macro tiles of it), holding the
+least values of the family: every derived kernel asserts at least as much as one of them. A
+size every floor kernel refuses is refused by every kernel: the hipBLASLt API accepts the
+request and no kernel serves it. ``shapes.domain`` leaves such sizes out and records the floor
+with the generator's words.
 
 The generator is asked, never copied. Each smaller value is requested on legal reference
 kernels in a fixed order, through the library's own oracle and pins, and what the generator
-derives or says decides. The least value any derived kernel carries is the floor; a field
-whose smaller values were not all asked claims nothing. Nothing here reads what a search
-finds: ``breaches`` is the check that a search derived no kernel below the floor.
+derives or says decides. A family whose smaller tiles were not all asked claims nothing of
+its tile. Nothing here reads what a search finds: ``breaches`` is the check that a search
+derived no kernel below the floor.
 """
 
 from __future__ import annotations
@@ -37,7 +38,9 @@ MULTIPLES = ("AssertFree0ElementMultiple", "AssertFree1ElementMultiple")
 # The gene that makes a macro tile side with the group side: wave tile or thread tile.
 TILE_GENE = {"mi": "wt", "mac": "tt"}
 REFERENCES = 3  # legal kernels the reads and the buffers are requested on
-TILE_REQUESTS = 96  # requests spent on the smaller tiles of one side before it claims nothing
+TILE_SIDE = 4  # the tile and group products of a side are asked at least up to here
+TILE_REQUESTS = 192  # requests spent on the tiles of a family before it claims nothing
+DEPTH_BATCH = 16  # registry depths asked at once, while all of them are refused
 # What the generator ties to the buffers: the prefetching read path to loads, the split and
 # persistent execution to stores.
 LOAD_PREFETCH = (0, 1, 2)
@@ -45,13 +48,15 @@ STORE_SPLITS = ({}, {"GlobalSplitU": 1})
 PERSISTENT = 3
 # The parameters of a request that say how a buffer was turned off.
 BUFFER_KEYS = (*BUFFERS, "PrefetchGlobalRead", "GlobalSplitU", "StreamK")
+KEPT_ON = "asked for it off, TensileLite derives the kernel with it on"
 SOURCE = (
     "TensileLite's generator, asked through the library's oracle with its pins "
     "(advisor/zeroshot/floor.py)"
 )
 RULE = (
-    "a size this kernel refuses (models.runtime_predicates) is refused by every kernel "
-    "TensileLite derives for the library: each predicate only grows with these fields"
+    "a size is outside only when every one of these kernels refuses it "
+    "(models.runtime_predicates): each predicate only grows with these fields, and every "
+    "kernel TensileLite derives for the library asserts at least as much as one of them"
 )
 
 
@@ -75,6 +80,14 @@ def _top(counts, limit=3):
     return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:limit])
 
 
+def _factors(product):
+    return [(size, product // size) for size in range(1, product + 1) if product % size == 0]
+
+
+def _once(genomes):
+    return [genome for index, genome in enumerate(genomes) if genome not in genomes[:index]]
+
+
 class _Probe:
     """Requests of one library's generator, and the state of every kernel it derived."""
 
@@ -84,8 +97,14 @@ class _Probe:
         self.space = gene_module.Space(
             search.mode, search.arch, wavefront=32 if search.oracle.facts["wave32"] else 64
         )
+        self.tile = TILE_GENE[search.mode]
         self.requests = 0
-        self.states = []
+        self.states = []  # (family, derived state) of every legal kernel, in request order
+
+    @staticmethod
+    def family(genome):
+        """The kernel family of a genome: its instruction shape (one family without any)."""
+        return tuple(genome.get("mi") or ())
 
     def ask(self, genomes, extra=None, oracle=None):
         """Certificates of ``genomes`` with ``extra`` set as asked, after the pins."""
@@ -96,80 +115,103 @@ class _Probe:
         asked = oracle or self.search.oracle
         found = asked.derive_many(params)
         if asked is self.search.oracle:
-            self.states += [certificate.state for certificate in found if certificate.legal]
+            self.states += [
+                (self.family(genome), c.state) for genome, c in zip(genomes, found) if c.legal
+            ]
         return found
 
-    def least(self, name):
-        values = [state[name] for state in self.states if type(state.get(name)) is int]
+    def least(self, name, family=None):
+        """The least value of a field among the kernels derived (of one family)."""
+        values = [
+            state[name]
+            for owner, state in self.states
+            if type(state.get(name)) is int and (family is None or family == owner)
+        ]
         return min(values, default=None)
+
+    def products(self, genome):
+        return [genome[f"{self.tile}{side}"] * genome[f"wg{side}"] for side in (0, 1)]
 
     def admits(self, genome):
         """Whether the tile and group genes of ``genome`` are in the gene space."""
-        genes, tile = self.space.genes, TILE_GENE[self.space.mode]
+        genes = self.space.genes
         return all(
-            self.space.admits(genes[f"{tile}{side}"], genome[f"{tile}{side}"]) for side in (0, 1)
+            self.space.admits(genes[f"{self.tile}{side}"], genome[f"{self.tile}{side}"])
+            for side in (0, 1)
         ) and self.space.admits(genes["wg"], (genome["wg0"], genome["wg1"]))
 
-    def partners(self, genome, side, group):
-        """The other side's (tile, group) values a smaller side is requested beside, small
-        ones first. A vector work group is a registry grid, so its other side takes what the
-        registry pairs with ``group``."""
-        tile, other = TILE_GENE[self.space.mode], 1 - side
-        own = (genome[f"{tile}{other}"], genome[f"wg{other}"])
-        if self.space.mode == "mi":
-            options = {(1, 1), (1, 2), (2, 1), (2, 2), own}
-        else:
-            paired = sorted(grid[other] for grid in self.space.grids if grid[side] == group)
-            tiles = {self.space.domains[f"{tile}{other}"][0], own[0]}
-            options = {(t, g) for t in tiles for g in [*paired[:2], own[1]]}
-        return sorted(options, key=lambda option: (option[0] * option[1], option))
-
-    def smaller_tiles(self, genome, side, product):
-        """The requests of ``genome`` whose tile and group genes of ``side`` multiply to
-        ``product``, each at the genome's depth and twice it, small partners first."""
-        tile, other = TILE_GENE[self.space.mode], 1 - side
+    def tiles(self, genome, products):
+        """The requests of ``genome`` whose tile and group genes multiply to ``products`` on
+        the two sides, each at the genome's depth and twice it."""
         depths = [d for d in (genome["du"], 2 * genome["du"]) if d in self.space.domains["du"]]
-        for size in (t for t in range(1, product + 1) if product % t == 0):
-            for partner in self.partners(genome, side, product // size):
-                request = dict(genome)
-                request[f"{tile}{side}"], request[f"wg{side}"] = size, product // size
-                request[f"{tile}{other}"], request[f"wg{other}"] = partner
+        out = []
+        for tile0, group0 in _factors(products[0]):
+            for tile1, group1 in _factors(products[1]):
+                request = dict(genome, wg0=group0, wg1=group1)
+                request[f"{self.tile}0"], request[f"{self.tile}1"] = tile0, tile1
                 if self.admits(request):
-                    yield [dict(request, du=depth) for depth in depths]
+                    out += [dict(request, du=depth) for depth in depths]
+        return out
+
+    def spread(self, genome):
+        """``genome`` at the far corners of the seed lattice of its tile genes: a depth the
+        small tiles refuse may be one the large ones take."""
+        low, high = gene_module.SEED_OCTAVES[self.space.mode][self.tile]
+        out = []
+        for tile0, tile1 in ((high, high), (low, high), (high, low)):
+            request = dict(genome)
+            request[f"{self.tile}0"], request[f"{self.tile}1"] = tile0, tile1
+            if self.admits(request):
+                out.append(request)
+        return out
 
 
-def _tile(probe, references, side, reads=None, below=None):
-    """The smaller macro tiles of ``side``: every product of its tile and group genes below
-    the references' own (or ``below``), ascending, until the generator derives one.
+def _stairs(probe, genome, variants):
+    """The smallest macro tiles of the family of ``genome``: the pairs of side products
+    (tile gene times group gene) the generator derives a kernel for with no smaller pair
+    derived, found by asking every pair from the smallest up.
 
-    ``(found, genome, entry)``: True with the first genome derived, False when every smaller
-    product was refused, None when the requests ran out first (the side then claims nothing).
+    ``(steps, entry)``: per pair its products, a genome and the derived tile. ``steps`` is
+    None when the requests ran out first: the family then claims nothing of its tile. Each
+    pair is asked as it is and then with each of ``variants`` (read widths as asked).
     """
-    tile = TILE_GENE[probe.space.mode]
-    own = max(genome[f"{tile}{side}"] * genome[f"wg{side}"] for genome in references)
-    entry, refused = {"requests": 0}, {}
-    for product in range(1, below or own):
-        for genome in references:
-            for step in probe.smaller_tiles(genome, side, product):
-                if entry["requests"] + len(step) > TILE_REQUESTS:
-                    entry.update(cut_short_at=product, refused=_top(refused))
-                    return None, None, entry
-                found = probe.ask(step, reads)
-                entry["requests"] += len(step)
-                legal = [g for g, certificate in zip(step, found) if certificate.legal]
+    sides = [max(product, TILE_SIDE) for product in probe.products(genome)]
+    entry, refused, steps = {"requests": 0}, {}, []
+    below = sides[1] + 1  # a pair is a step only with a smaller second side than the last
+    for first in range(1, sides[0] + 1):
+        for second in range(1, below):
+            requests = probe.tiles(genome, (first, second))
+            derived = None
+            for extra in (None, *variants) if requests else ():
+                if entry["requests"] + len(requests) > TILE_REQUESTS:
+                    entry.update(cut_short_at=[first, second], refused=_top(refused))
+                    return None, entry
+                found = probe.ask(requests, extra)
+                entry["requests"] += len(requests)
+                legal = [(g, c.state) for g, c in zip(requests, found) if c.legal]
                 if legal:
-                    entry.update(derived_at=product, refused=_top(refused))
-                    return True, legal[0], entry
+                    derived = (*legal[0], extra)
+                    break
                 _merge(refused, _why(found))
+            if derived:
+                request, state, extra = derived
+                step = {"products": [first, second], "genome": request}
+                step.update({name: state[name] for name in TILES})
+                if extra:
+                    step["with"] = extra
+                steps.append(step)
+                below = second
+                break
+        if below == 1:
+            break
     entry["refused"] = _top(refused)
-    return False, None, entry
+    return steps, entry
 
 
 def _reads(probe, references, name, other):
     """The narrower reads of one operand: each registry width below the references' own,
     ascending, as asked; beside the other operand as it is, then at each of its registry
-    widths. ``(request, entry)``: the parameters a narrower read was first derived with
-    (None if none was), and the evidence."""
+    widths. The evidence: the least width any derived kernel carries is then the floor."""
     widths = [
         value
         for value in gene_module.registry(name, probe.search.arch)
@@ -186,28 +228,33 @@ def _reads(probe, references, name, other):
             step["requests"] += len(found)
             if any(c.legal and c.state.get(name) == width for c in found):
                 step["derived_with"] = request
-                return request, entry
+                return entry
             _merge(refused, _why(found))
         step["refused"] = _top(refused)
-    return None, entry
+    return entry
 
 
-def _depth(probe, references, narrow):
-    """The shallower loops: every registry depth below the least one derived so far,
-    ascending, on the reference kernels and the narrow-read forms of the first, until the
-    generator derives one."""
-    least = probe.least("DepthU")
+def _depth(probe, references, variants):
+    """The shallower loops of a family: every registry depth below the least one derived so
+    far, ascending, on the reference kernels and on the first of them with each of
+    ``variants``, until the generator derives one. Depths are asked a few at once while all
+    are refused."""
+    least = probe.least("DepthU", probe.family(references[0]))
     entry, refused = {"default": least, "requests": 0}, {}
-    for depth in (d for d in probe.space.domains["du"] if least is None or d < least):
-        batch = [dict(genome, du=depth) for genome in references]
-        found = probe.ask(batch)
-        for request in narrow:
-            found += probe.ask(batch[:1], request)
+    depths = [d for d in probe.space.domains["du"] if least is None or d < least]
+    start, count = 0, 1
+    while start < len(depths):
+        batch = depths[start : start + count]
+        found = probe.ask([dict(genome, du=depth) for depth in batch for genome in references])
+        for extra in variants:
+            found += probe.ask([dict(references[0], du=depth) for depth in batch], extra)
         entry["requests"] += len(found)
-        if any(certificate.legal for certificate in found):
-            entry["derived_at"] = depth
+        derived = [c.state["DepthU"] for c in found if c.legal]
+        if derived:
+            entry["derived_at"] = min(derived)
             break
         _merge(refused, _why(found))
+        start, count = start + count, min(DEPTH_BATCH, 2 * count)
     entry["refused"] = _top(refused)
     return entry
 
@@ -246,79 +293,99 @@ def buffers(search, references, oracle):
     return {name: _buffer(probe, references, name, oracle)[0] for name in BUFFERS}
 
 
+def _minimal(kernels):
+    """``kernels`` without repeats and without any that asserts at least as much as another:
+    it refuses whatever that one refuses."""
+    extents = [[kernel[name] for name in EXTENT] for kernel in kernels]
+    out = []
+    for kernel, extent in zip(kernels, extents):
+        covered = any(
+            other != extent and all(a <= b for a, b in zip(other, extent)) for other in extents
+        )
+        if not covered and kernel not in out:
+            out.append(kernel)
+    return out
+
+
 def derive(search, references, oracle=None):
     """The floor of ``search`` (a ``Synthesis`` whose mode is chosen), JSON-ready, or None
     when no reference kernel is legal: then nothing is known and nothing is claimed.
 
-    ``references``: genomes to start from (one probe kernel per usable instruction shape, or
-    the first seeds of a vector library). ``oracle``: the oracle of the problem type the
-    library is published with, where it differs from the search's; the buffers are asked
-    of it.
+    ``references``: genomes to start from, one per kernel family (the probe kernel of each
+    usable instruction shape; the seeds of a vector library, whose first legal one stands
+    for its one family). ``oracle``: the oracle of the problem type the library is published
+    with, where it differs from the search's; the buffers are asked of it.
     """
     probe = _Probe(search)
-    found = probe.ask(references)
-    base = [genome for genome, certificate in zip(references, found) if certificate.legal]
-    if not base:
-        return None
-    if probe.space.mode != "mi":  # vector seeds: a few stand for the family
-        base = base[:REFERENCES]
-    problem_type = {
-        name: bool(search.logic_type.get(name)) for name in ("TransposeA", "TransposeB")
-    }
-    types = dataclasses.asdict(search.types)
-    evidence = {}
-
-    # Smaller tiles first: they are the references of everything else.
-    small, cut = [], set()
-    for side, name in enumerate(TILES):
-        smaller, genome, evidence[name] = _tile(probe, base, side)
-        if smaller is None:
-            cut.add(name)
-        elif smaller and genome not in small:
-            small.append(genome)
-    everywhere = small + [genome for genome in base if genome not in small]
-    references = everywhere[:REFERENCES]
-
-    # The read of an operand matters where it bounds a size: the one implementation says.
-    unit, narrow = dict.fromkeys(shape_module.AXES, 1), []
-    for name, other in zip(READS, reversed(READS)):
-        if models.runtime_predicates({name: 2}, unit, problem_type, models.Types(**types)):
-            request, evidence[name] = _reads(probe, references, name, other)
-            if request is not None:
-                narrow.append(request)
-
-    # A narrower read may take a tile the wide one does not.
-    for side, name in enumerate(TILES):
-        for request in narrow:
-            below = evidence[name].get("derived_at")
-            if name in cut or below == 1:
+    vector = probe.space.mode != "mi"
+    families = []
+    for genome in references:
+        if probe.ask([genome])[0].legal:
+            shape = genome.get("mi") or probe.instruction
+            families.append({"instruction": shape, "reference": genome})
+            if vector:
                 break
-            smaller, _, entry = _tile(probe, base, side, request, below)
-            evidence[name].setdefault("with_narrow_reads", []).append(entry)
-            if smaller is None:
-                cut.add(name)
+    if not families:
+        return None
+    transposes = ("TransposeA", "TransposeB")
+    problem_type = {name: bool(search.logic_type.get(name)) for name in transposes}
+    types = dataclasses.asdict(search.types)
 
-    evidence["DepthU"] = _depth(probe, everywhere, narrow)
+    # The smallest tiles as the generator reads them by default: the references of the reads.
+    small = []
+    for family in families:
+        steps, _ = _stairs(probe, family["reference"], ())
+        small += [step["genome"] for step in (steps or [])[:1]]
+    bases = [family["reference"] for family in families]
+    references = _once(small + bases)[:REFERENCES]
+    evidence = {}
+    for name, other in zip(READS, reversed(READS)):
+        evidence[name] = _reads(probe, references, name, other)
+    least = {name: probe.least(name) for name in READS}
+    variants = [{name: least[name]} for name in READS if type(least[name]) is int]
+    if len(variants) == 2:
+        variants.append({**variants[0], **variants[1]})
 
-    kernel = {}
-    asked_of = oracle or search.oracle
-    for name in BUFFERS:
-        off, evidence[name] = _buffer(probe, references, name, asked_of)
-        kernel[name] = not off
+    # A tile or a depth the default read refuses may be one a narrower read takes.
+    evidence["families"] = []
+    for family in families:
+        family["steps"], tiles = _stairs(probe, family["reference"], variants)
+        around = [step["genome"] for step in family["steps"] or []]
+        around = _once(around + [family["reference"]] + probe.spread(family["reference"]))
+        depth = _depth(probe, around, variants)
+        depth["derived"] = probe.least("DepthU", probe.family(family["reference"]))
+        evidence["families"].append(
+            {
+                "instruction": family["instruction"],
+                "reference": family["reference"],
+                "tiles": dict(tiles, steps=family["steps"]),
+                "DepthU": depth,
+            }
+        )
+
+    shared, unit = {}, dict.fromkeys(shape_module.AXES, 1)
     for name in READS:
-        if name in evidence:
-            kernel[name] = evidence[name]["derived"] = probe.least(name)
-    for name in EXTENT:
-        # A side whose smaller tiles were not all asked claims nothing.
-        kernel[name] = evidence[name]["derived"] = 1 if name in cut else probe.least(name)
+        evidence[name]["derived"] = least[name]
+        # A read is asserted where it bounds a size: the one implementation says where.
+        if models.runtime_predicates({name: 2}, unit, problem_type, models.Types(**types)):
+            shared[name] = least[name]
+    for name in BUFFERS:
+        off, evidence[name] = _buffer(probe, references, name, oracle or search.oracle)
+        shared[name] = not off
     for name in MULTIPLES:
-        values = [state[name] for state in probe.states if type(state.get(name)) is int]
-        kernel[name] = max(values, default=1)
+        values = [state[name] for _, state in probe.states if type(state.get(name)) is int]
+        shared[name] = max(values, default=1)
+    kernels = []
+    for family, found in zip(families, evidence["families"]):
+        # A family whose smaller tiles were not all asked claims nothing of its tile.
+        for step in family["steps"] or [dict.fromkeys(TILES, 1)]:
+            kernel = {name: shared[name] for name in READS if name in shared}
+            kernel.update(DepthU=found["DepthU"]["derived"], **{name: step[name] for name in TILES})
+            kernel.update({name: shared[name] for name in (*BUFFERS, *MULTIPLES)})
+            kernels.append(kernel)
     evidence.update(references=references, requests=probe.requests)
     floor = {
-        "kernel": {
-            name: kernel[name] for name in (*READS, *EXTENT, *BUFFERS, *MULTIPLES) if name in kernel
-        },
+        "kernels": _minimal(kernels),
         "problem_type": problem_type,
         "types": types,
         "rule": RULE,
@@ -329,47 +396,62 @@ def derive(search, references, oracle=None):
     return floor
 
 
-def _words(counts):
+def least(floor):
+    """The least value of each field over the floor kernels: what every kernel of the library
+    asserts at least, field by field (a necessary condition; the kernels decide a size)."""
+    kernels = floor["kernels"]
+    out = dict(kernels[0])
+    for name in EXTENT:
+        out[name] = min(kernel[name] for kernel in kernels)
+    return out
+
+
+def _words(entry):
     """The generator's most frequent refusal: why no kernel asserts less."""
-    return next(iter(counts), "") if counts else ""
+    refused = entry.get("refused") or {}
+    return next(iter(refused), KEPT_ON if entry.get("kept_on") else "")
 
 
 def no_kernel(floor):
     """The sizes a floor leaves out, in plain language: each with the predicate that refuses
     them, the generator's words for why no kernel asserts less, and what the API does."""
-    kernel, evidence, out = floor["kernel"], floor["evidence"], []
-    least = shape_module.least_sizes(floor)
-    corner = dict(dict.fromkeys(shape_module.AXES, 1), **least)
-    for axis, value in least.items():
+    kernels, evidence, out = floor["kernels"], floor["evidence"], []
+    least_sizes = shape_module.least_sizes(floor)
+    corner = dict(dict.fromkeys(shape_module.AXES, 1), **least_sizes)
+    for axis, value in least_sizes.items():
         if value > 1:
             steps = evidence[shape_module.READS[axis]]["narrower"]
-            refused = [step["refused"] for step in steps if step.get("refused")]
+            refused = [step for step in steps if step.get("refused")]
             out.append(
                 {
                     "sizes": f"{axis.upper()} < {value}",
                     "rule": shape_module.no_kernel_reason({**corner, axis: value - 1}, floor),
-                    "why": _words(refused[-1] if refused else None),
+                    "why": _words(refused[-1]) if refused else "",
                     "api": "accepted",
                 }
             )
-    tile = f"{kernel['MacroTile0']} x {kernel['MacroTile1']}"
-    if kernel["BufferLoad"]:
+    loops = "; ".join(
+        f"DepthU {kernel['DepthU']} with macro tile {kernel['MacroTile0']} x {kernel['MacroTile1']}"
+        for kernel in kernels
+    )
+    if kernels[0]["BufferLoad"]:
         out.append(
             {
-                "sizes": "A or B beyond the 32-bit buffer load offsets of the shallowest loop "
-                f"(DepthU {kernel['DepthU']}) and the smallest macro tile ({tile})",
+                "sizes": "A or B beyond the 32-bit buffer load offsets of every floor kernel "
+                f"({loops})",
                 "rule": "BufferLoadOffsetLimitCheck",
-                "why": _words(evidence["BufferLoad"].get("refused")),
+                "why": _words(evidence["BufferLoad"]),
                 "api": "accepted",
             }
         )
-    if kernel["BufferStore"]:
+    if kernels[0]["BufferStore"]:
+        tiles = ", ".join(str(tile) for tile in sorted({k["MacroTile1"] for k in kernels}))
         out.append(
             {
-                "sizes": "D beyond the 32-bit buffer store offset of the smallest macro tile "
-                f"(MacroTile1 {kernel['MacroTile1']})",
+                "sizes": "D beyond the 32-bit buffer store offset of every floor kernel "
+                f"(MacroTile1 {tiles})",
                 "rule": "BufferStoreOffsetLimitCheck",
-                "why": _words(evidence["BufferStore"].get("refused")),
+                "why": _words(evidence["BufferStore"]),
                 "api": "accepted",
             }
         )
@@ -377,25 +459,40 @@ def no_kernel(floor):
 
 
 def breaches(floor, states):
-    """What derived kernels (``states``) assert below ``floor``: a floor the generator
-    undercuts is no lower bound, and the sizes it left out may have had a kernel."""
-    kernel, found = floor["kernel"], {}
+    """What derived kernels (``states``) assert below ``floor``: each must assert at least as
+    much, field by field, as some floor kernel. A floor the generator undercuts is no lower
+    bound, and the sizes it left out may have had a kernel."""
+    kernels, found = floor["kernels"], {}
+    first = kernels[0]  # the reads, the buffers and the multiples are those of every kernel
     for state in states:
-        for name in (*READS, *EXTENT):
-            least, value = kernel.get(name), state.get(name)
-            if type(least) is int and type(value) is int and value < least:
+        for name in READS:
+            lowest, value = first.get(name), state.get(name)
+            if type(lowest) is int and type(value) is int and value < lowest:
                 found[name] = min(value, found.get(name, value))
         for name in BUFFERS:
-            if kernel[name] and state.get(name) is False:
+            if first[name] and state.get(name) is False:
                 found[name] = False
         for read, name in zip(READS, MULTIPLES):
             # A larger element multiple matters only where the floor shifts the pointer.
-            least, value = kernel.get(name), state.get(name)
-            shifts = type(kernel.get(read)) is int and type(least) is int and least < kernel[read]
-            if shifts and type(value) is int and value > least:
+            lowest, value = first.get(name), state.get(name)
+            shifts = type(first.get(read)) is int and type(lowest) is int and lowest < first[read]
+            if shifts and type(value) is int and value > lowest:
                 found[name] = max(value, found.get(name, value))
-    return [
+        extent = [state.get(name) for name in EXTENT]
+        if all(type(value) is int for value in extent) and not any(
+            all(kernel[name] <= value for name, value in zip(EXTENT, extent)) for kernel in kernels
+        ):
+            found["tile"] = min(extent, found.get("tile", extent))
+    out = [
         f"a derived kernel has {name} {value}, "
-        f"{'above' if name in MULTIPLES else 'below'} the floor's {kernel[name]}"
+        f"{'above' if name in MULTIPLES else 'below'} the floor's {first[name]}"
         for name, value in sorted(found.items())
+        if name != "tile"
     ]
+    if "tile" in found:
+        depth, tile0, tile1 = found["tile"]
+        out.append(
+            f"a derived kernel has DepthU {depth} with macro tile {tile0} x {tile1}: no floor "
+            "kernel asserts as little"
+        )
+    return out
