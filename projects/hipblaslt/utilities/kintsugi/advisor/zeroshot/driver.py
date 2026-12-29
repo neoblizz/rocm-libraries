@@ -13,6 +13,7 @@ import json
 import multiprocessing
 import os
 import re
+import signal
 import sys
 import threading
 import time
@@ -105,9 +106,12 @@ _CANCELLED = None  # in a library worker: the event its job sets when it is canc
 
 
 def _start_worker(cancelled, initializer=None, initargs=()):
-    """Initializer of a library worker process: keep the job's cancellation event, then run
-    ``initializer``, if any."""
+    """Initializer of a library worker process: lead a process group of its own, which its
+    helpers and tools join (``_Library`` ends what a dead worker leaves in it), keep the
+    job's cancellation event, then run ``initializer``, if any."""
     global _CANCELLED
+    if multiprocessing.parent_process() is not None and hasattr(os, "setpgid"):
+        os.setpgid(0, 0)
     _CANCELLED = cancelled
     if initializer is not None:
         initializer(*initargs)
@@ -218,7 +222,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
     }
     if pool is not None:
         report = pool.close()
-        if count != SPARE or report["helpers"]:  # lent none: the audit of a library alone
+        if count != SPARE or report["expected"]:  # none tried: the audit of a library alone
             helpers_module.fold(record["library_free_audit"], report)
     record["log"] = log
     if options.get("mx"):
@@ -433,22 +437,55 @@ def _expected_cost(served):
     return lambda task: modelled.get(tuple(task[:2]), False)
 
 
-def helper_slots(helpers, budget, limit=None):
-    """The slots a library with ``helpers`` starts on: its own and one for each helper of a
-    count, one in ``SPARE`` mode. ValueError for anything else, and for a count ``budget``
-    can never grant a library within ``limit`` slots: it would run more processes than it
-    holds slots."""
+def helper_slots(helpers):
+    """The slots a library with ``helpers`` asks for: its own and one for each helper of a
+    count, one in ``SPARE`` mode. ValueError for anything else."""
     if helpers == SPARE:
         return 1
     if type(helpers) is not int or helpers < 0:
         raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
-    if helpers and helpers + 1 > min(budget.cpus, limit or budget.cpus):
-        raise ValueError(
-            f"helpers must leave a library within its CPUs: {helpers} helpers and the "
-            f"library's own process need {helpers + 1} slots, and the budget grants "
-            f"{min(budget.cpus, limit or budget.cpus)}"
-        )
     return helpers + 1
+
+
+GROUP_WAIT_S = 10.0  # the most a library's slots wait for what its worker left to be gone
+
+
+class _Library:
+    """The executor of one library's worker. Closing it also ends what the worker left in
+    its process group: nothing after a worker that returned, the helpers that were computing
+    and the tools they ran after one that died. The library's slots are free only then."""
+
+    def __init__(self, pool):
+        self._pool, self._group = pool, None
+
+    def __enter__(self):
+        self._pool.__enter__()
+        return self
+
+    def submit(self, function, *arguments):
+        future = self._pool.submit(function, *arguments)
+        # The one worker the executor started: it leads its group (``_start_worker``).
+        self._group = next(iter(getattr(self._pool, "_processes", None) or ()), None)
+        return future
+
+    def __exit__(self, *details):
+        try:
+            return self._pool.__exit__(*details)
+        finally:
+            self._end()
+
+    def _end(self):
+        """Kill the worker's process group if anything is left in it, and wait for it."""
+        if self._group is None or not hasattr(os, "killpg"):
+            return
+        deadline, kill = time.monotonic() + GROUP_WAIT_S, signal.SIGKILL
+        while time.monotonic() < deadline:
+            try:
+                os.killpg(self._group, kill)
+            except OSError:  # no such group (any more), or not one of ours
+                return
+            kill = 0  # asked once; from now on only whether it is empty
+            time.sleep(0.02)
 
 
 @contextlib.contextmanager
@@ -457,29 +494,38 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
 
     Yields ``submit(arch, label, layout, out_dir, deny, options)``, which returns a future of
     the library's record (``_worker``). A library starts when its slots are free; ``limit`` is
-    the most slots the block holds, helpers included. ``helpers`` is the helper processes of
-    each library: a count, which the library holds a slot for from its start (``helper_slots``),
-    or ``SPARE``. A ``SPARE`` library starts on one slot, and once ``submit.lend()`` has said
-    that nothing more is to be submitted the budget lends the running ones the slots nothing
-    waits for, ``SPARE_MOST`` each at most, as helpers. A lent slot comes back when its
-    library ends: call ``submit.lend(False)`` before submitting again. Leaving the block waits
-    for the running libraries, and raises ``jobs.Cancelled`` once ``cancelled()``, read twice
-    a second, has turned true.
+    the most slots the block holds, helpers included (None or 0: the budget's). ``helpers``
+    is the helper processes of each library, whatever ``options`` say: a count or ``SPARE``.
+
+    A count starts that many with the library, which asks for a slot for each and its own
+    (``helper_slots``). The request is cut to what the budget and ``limit`` can ever grant,
+    so a count they cannot hold still runs, alone and on more CPUs than it holds slots. A
+    ``SPARE`` library starts on one slot, and once ``submit.lend()`` has said that nothing
+    more is to be submitted the budget lends the running ones the slots nothing waits for,
+    ``SPARE_MOST`` each at most, as helpers: it never runs more processes than it holds
+    slots. A lent slot comes back when its library ends: call ``submit.lend(False)`` before
+    submitting again.
+
+    Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
+    ``cancelled()``, read twice a second, has turned true. A library's slots are free once
+    its worker has exited and nothing is left of what it started.
     """
-    slots = helper_slots(helpers, budget, limit)
+    slots = helper_slots(helpers)
     most = SPARE_MOST if helpers == SPARE else 0
     context = multiprocessing.get_context("spawn")
     stop = context.Event()
 
     def executor(lent=None):
         start = (stop, budget_module.start_worker, budget.pool_options(lent)["initargs"])
-        return ProcessPoolExecutor(
-            max_workers=1, mp_context=context, initializer=_start_worker, initargs=start
+        return _Library(
+            ProcessPoolExecutor(
+                max_workers=1, mp_context=context, initializer=_start_worker, initargs=start
+            )
         )
 
     def submit(arch, label, layout, out_dir, deny, options):
         # What a worker is given; the job's recorded options hold the search settings only.
-        mine = dict(options, helpers=helpers) if helpers else options
+        mine = dict(options, helpers=helpers)
         arguments = (arch, label, layout, str(out_dir), list(deny), mine)
         return pool.submit(_worker, *arguments, slots=slots, most=most)
 
@@ -514,15 +560,17 @@ def build_all(
 
     A library starts when ``budget`` (a ``budget.Budget``, shared by the builds of one process;
     made from ``workers`` if omitted) has a free CPU slot, the longest first, in a worker
-    process of its own. ``workers`` is the most processes this build runs at once, libraries
-    and their helpers together. Neither changes a library's record.
+    process of its own. ``workers`` is the most slots this build holds at once, for its
+    probes, its libraries and their helpers (None or 0: the budget's). Neither changes a
+    library's record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
-    derive candidates and score beside each library's worker. A count gives every library that
-    many, on ``helpers + 1`` slots of the budget (ValueError if it never has them); ``SPARE``
-    lends the running libraries the slots no library waits for (``library_pool``). The
-    libraries and their records do not depend on it. ``cancelled``: a callable
+    derive candidates and score beside each library's worker. A count gives every library
+    exactly that many, and the library holds a slot for each as far as the budget has them;
+    ``SPARE`` lends the running libraries the slots no library waits for, so that the build
+    never runs more processes than it holds slots (``library_pool``). The libraries and
+    their records do not depend on it. ``cancelled``: a callable
     read twice a second; once true, unstarted libraries are skipped, running ones stop with
     their helpers, and ``jobs.Cancelled`` is raised. ``options``: see
     ``search_configuration``. ``always_on``: see ``always_on.parse``; omitted, the build is
@@ -551,9 +599,8 @@ def build_all(
         raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
     selection = coverage.form_selection(variants)  # ValueError before anything is written
     budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
-    limit = workers  # the operator's cap on the slots of this build, helpers included
-    if helpers:
-        helper_slots(helpers, budget, limit)  # ValueError before anything is written
+    # The operator's cap on the slots of this build, helpers and probes included.
+    limit = budget_module.cap(workers)
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     search = search_configuration(options)
@@ -562,7 +609,7 @@ def build_all(
         options["always_on"] = settings.as_dict()
     # Probes run on the budget's slots, within the build's own cap, claimed only if they
     # run. A count the caller states is the caller's: that many processes.
-    slots = functools.partial(budget.slots, limit)
+    slots = functools.partial(budget.slots, limit, cancelled)
     probes = slots if discovery_workers is None else discovery_workers
     served, not_served = served_types(arch, progress, probes)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
@@ -629,10 +676,17 @@ def build_all(
         tasks += form_tasks
     count = len(tasks) + len(mx_tasks)
     workers = budget.workers(count, workers)
+    # What the gate grants a library, and so how many run at once on the build's slots.
+    capacity = min(limit or budget.cpus, budget.cpus)
+    held = min(helper_slots(helpers), capacity)
     progress(
         f"zero-shot: {len(served)} problem types, {count} libraries "
-        f"({len(mx_tasks)} of MX cases) "
-        f"on {workers} worker processes: " + ", ".join(v["type"] for v in served)
+        f"({len(mx_tasks)} of MX cases), {max(1, min(count, capacity // held))} at a time "
+        f"on {capacity} CPU slots"
+        + (", spare slots lent to them as helpers" if helpers == SPARE else "")
+        + (f", {helpers} helpers each" if helpers and helpers != SPARE else "")
+        + ": "
+        + ", ".join(v["type"] for v in served)
     )
     stages.lap("synthesis", workers=workers, libraries=count)
     records = []
@@ -875,17 +929,21 @@ def main(argv=None):
     parser.add_argument(
         "--workers",
         type=int,
-        help="the most processes the build runs at once, probes, libraries and their helpers "
-        "together (default: every CPU the process may use, see KINTSUGI_CPU_BUDGET)",
+        help="the most CPU slots the build holds at once, for its probes, its libraries and "
+        "their helpers together (default, and 0: every CPU the process may use, within "
+        "KINTSUGI_CPU_BUDGET, its Slurm allocation and its memory)",
     )
     parser.add_argument(
         "--helpers",
         type=_helpers_argument,
         default=SPARE,
         metavar=f"N|{SPARE}",
-        help="helper processes per library that derive candidates and score beside its worker: "
-        f"exactly N, or {SPARE} (the default): the CPUs no library waits for, lent to the "
-        "running libraries; the libraries are the same either way",
+        help="helper processes per library that derive candidates and score beside its worker. "
+        f"{SPARE} (the default): the CPU slots no library waits for are lent to the running "
+        f"libraries, {SPARE_MOST} each at most, until each ends, and the build never runs more "
+        "processes than it has slots. N: exactly N per library, which holds N + 1 slots; "
+        "a count the slots cannot hold still starts, on more CPUs than the build was given. "
+        "The libraries are the same either way",
     )
     parser.add_argument(
         "--pin",
@@ -910,10 +968,10 @@ def main(argv=None):
         parser.error(f"--out {out} exists and is not an empty directory")
     if args.helpers != SPARE and args.helpers < 0:
         parser.error("--helpers must not be negative")
-    try:  # a count the CPUs cannot hold, or a bad limit, before the job directory is made
-        helper_slots(args.helpers, budget_module.Budget(args.workers), args.workers)
+    try:  # a bad limit is refused before the job directory is made
+        budget_module.cap(args.workers)
     except ValueError as error:
-        parser.error(str(error))
+        parser.error(f"--workers: {error}")
     try:
         settings = always_on_module.from_cli(args.pin, args.attach)
     except always_on_module.AlwaysOnError as error:
