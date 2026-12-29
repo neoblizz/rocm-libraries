@@ -588,12 +588,14 @@ def test_origamis_order_ranks_rejected_kernels_by_tile_intensity():
         scored = [
             _half_kernel(native, profile, tile, 32, index=index) for index, tile in enumerate(tiles)
         ]
-        mixed = [rejected[0], scored[1], scored[2]]
-        latency = {index: status(mixed[index]) for index in (1, 2)}
-        assert all(found["status"] == "ok" for found in latency.values()), (profile.arch, latency)
-        assert abs(latency[1]["us"] - latency[2]["us"]) > 1e-6, (profile.arch, latency)
-        expected = sorted(latency, key=lambda index: latency[index]["us"]) + [0]
-        assert _ranked(native, profile, mixed, problem)[0] == expected, profile.arch
+        found = [status(kernel) for kernel in scored[1:]]
+        assert [item["status"] for item in found] == ["ok"] * 2, (profile.arch, found)
+        assert found[0]["us"] != found[1]["us"], (profile.arch, found)
+        faster = scored[1:][found[1]["us"] < found[0]["us"]]
+        slower = scored[1:][found[1]["us"] > found[0]["us"]]
+        # in either library order: the faster one, the slower one, then the rejected one
+        assert _ranked(native, profile, [rejected[0], faster, slower], problem)[0] == [1, 2, 0]
+        assert _ranked(native, profile, [rejected[0], slower, faster], problem)[0] == [2, 1, 0]
         picks = native.rank_picks(
             profile.native, FP16, rejected, [problem], [[True], [False], [True]]
         )
@@ -602,27 +604,38 @@ def test_origamis_order_ranks_rejected_kernels_by_tile_intensity():
 
 @needs_scorer
 def test_origamis_order_breaks_identical_tiles_by_occupancy():
-    """Two copies of one tile at occupancies 2 and 1, in either order in the library: the copy
-    whose occupancy is nearest the grid's waves per compute unit ranks first and is picked, on
-    the compute units of the device."""
+    """Two copies of one tile at occupancies 2 and 1, in either order in the library: where
+    they score alike, the copy whose occupancy is nearest the grid's waves per compute unit
+    ranks first and is picked, on the compute units of the device."""
     native, _ = scoring.native_module()
-    record = next(dict(d) for d in native.reference_devices() if d["kind"] == "nominal")
+    # A device whose latency has no occupancy term of its own, at 64 and at 256 compute units.
+    record = next(dict(d) for d in native.reference_devices() if d["arch"] == "gfx942")
+    assert record["kind"] == "nominal"
 
-    def first(units, m, n, occupancies):
+    def first(units, m, n, occupancies, policy=None, **fields):
         """The occupancy ranked first, where it stands in the library, and the two scores."""
-        profile = scoring.profile(native, record["arch"], dict(record, compute_units=units))
+        device = dict(record, compute_units=units)
+        profile = scoring.profile(native, record["arch"], device, policy)
         assert profile.compute_units == units
         pair = [
-            _half_kernel(native, profile, (64, 64), 32, CUOccupancy=occupancy, index=index)
+            _half_kernel(
+                native, profile, (64, 64), 32, CUOccupancy=occupancy, index=index, **fields
+            )
             for index, occupancy in enumerate(occupancies)
         ]
         shape = {"m": m, "n": n, "k": 1024, "batch": 1}
+        alone = [native.rank_latency(profile.native, FP16, kernel, shape) for kernel in pair]
+        assert [found["status"] for found in alone] == ["ok"] * 2, alone
         order, latency = _ranked(native, profile, pair, shape)
         assert sorted(order) == [0, 1]
         picks = native.rank_picks(profile.native, FP16, pair, [shape], [[True], [True]])
         assert list(picks) == [order[0]]
         return occupancies[order[0]], order[0], latency
 
+    # A static Stream-K grid held to 33 compute units is the same grid at either occupancy,
+    # so the two score alike although 100 tiles do not fit 64 compute units.
+    capped = {"policy": {"num_cus": 33}, "tileProcessingStrategy": "StreamK"}
+    capped["globalAccumulation"] = 4
     for occupancies in ((2, 1), (1, 2)):
         one = occupancies.index(1)
         # one tile on 64 CUs: the two score alike, and the occupancy-1 copy fits the grid better
@@ -632,6 +645,11 @@ def test_origamis_order_breaks_identical_tiles_by_occupancy():
         found = first(64, 640, 640, occupancies)
         assert found[:2] == (2, 1 - one), found
         found = first(256, 640, 640, occupancies)
+        assert found[:2] == (1, one) and found[2][0] == found[2][1], found
+        # the same with equal scores on both devices: only the tie-break tells them apart
+        found = first(64, 640, 640, occupancies, **capped)
+        assert found[:2] == (2, 1 - one) and found[2][0] == found[2][1], found
+        found = first(256, 640, 640, occupancies, **capped)
         assert found[:2] == (1, one) and found[2][0] == found[2][1], found
 
 
@@ -644,6 +662,7 @@ def test_the_scorers_order_and_picks_are_origamis_over_a_library(arch):
     the pick from a sub-library, given in another order, is an index into the whole list."""
     rng = np.random.default_rng(5)
     scorer = pick_cases.synthesis(arch).scorer
+    assert scorer.compute_units == models.HARDWARE[arch].compute_units
     solutions = []
     for index in range(40):
         mt0, mt1 = (int(v) for v in rng.choice([16, 32, 64, 128, 256], size=2))
@@ -677,7 +696,10 @@ def test_the_scorers_order_and_picks_are_origamis_over_a_library(arch):
         part = scorer.native_order([solutions[k] for k in members], shape)
         expected = next((members[i] for i in part if admitted[members[i], column]), -1)
         assert picks[column] == expected, (shape, [members[i] for i in part[:5]])
-    assert len(set(picks.tolist())) > 1  # the sizes do not all go to one kernel
+    # one member admitted at each size, a different one each time: the pick is that member
+    single = np.zeros(latency.shape, dtype=bool)
+    single[members[: len(found)], np.arange(len(found))] = True
+    assert scorer.picks(solutions, found, single, members).tolist() == members[: len(found)]
 
 
 @needs_generator
@@ -689,6 +711,7 @@ def test_identical_tiles_tie_break_on_occupancy_by_the_device_cu_count(arch):
     CU, on the CU count of the device the scorer ranks on."""
     scorer = pick_cases.synthesis(arch).scorer
     cus = scorer.compute_units
+    assert cus == models.HARDWARE[arch].compute_units
     occupancy = (2, 1)
     solutions = [
         pick_cases.kernel(arch, 10 + i, (64, 64, 32), occ) for i, occ in enumerate(occupancy)
@@ -721,6 +744,7 @@ def test_zero_k_requests_are_admitted_scored_and_routed_by_the_scorer(arch):
     """K = 0 still dispatches a kernel: the scorer's own filter admits both requests to stored
     kernels, scores them and picks as Origami orders."""
     scorer = pick_cases.synthesis(arch).scorer
+    assert scorer.compute_units == models.HARDWARE[arch].compute_units
     narrow = {"GlobalReadVectorWidthA": 1, "GlobalReadVectorWidthB": 1}
     solutions = [
         pick_cases.kernel(arch, index, (tile, tile, 32), **narrow)

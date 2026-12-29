@@ -30,13 +30,21 @@ NATIVE = _native()
 needs_scorer = pytest.mark.skipif(NATIVE is None, reason="requires the current origami-score")
 
 
+def reference(arch):
+    """The scorer's reference record of ``arch``: the first one it lists."""
+    return next(dict(d) for d in NATIVE.reference_devices() if d["arch"] == arch)
+
+
 @functools.cache
 def synthesis(arch, label=FP16[0], layout=FP16[1]):
     """A synthesis with its mode chosen: the generator's oracle, the library's problem type
-    and a ``RuntimeScorer`` on the scorer's reference device of ``arch``."""
+    and a ``RuntimeScorer`` on the scorer's reference device of ``arch``, whatever device
+    record the environment names."""
     from kintsugi.advisor.zeroshot import synth
 
-    found = synth.Synthesis(arch, label, layout, progress=lambda _message: None)
+    snapshot = scoring.profile(NATIVE, arch, reference(arch)).snapshot()
+    progress = lambda _message: None  # noqa: E731
+    found = synth.Synthesis(arch, label, layout, progress=progress, profile=snapshot)
     found.choose_mode()
     return found
 

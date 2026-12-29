@@ -651,8 +651,15 @@ def test_predict_admits_a_stated_request_and_marks_what_it_cannot_decide(tmp_pat
 
     assert Scorer.admits is scoring.RuntimeScorer.admits
     monkeypatch.setattr(scoring, "RuntimeScorer", Scorer)
-    # The kernels are sketches, not stored solutions: the loader's conversion is not theirs.
-    monkeypatch.setattr(scoring, "loader_record", lambda _: {"tileProcessingStrategy": "Default"})
+
+    def sketched(solution):
+        """Of the loader's record, what the filter reads: the kernels here are sketches,
+        not stored solutions, so the whole conversion is not theirs."""
+        from tensilelite.ExecutionPolicy import resolve_policy
+
+        return {"tileProcessingStrategy": resolve_policy(solution).strategy.value}
+
+    monkeypatch.setattr(scoring, "loader_record", sketched)
     size = {"m": 128, "n": 128, "k": 4096, "batch": 1}
     request, _ = conditions.request_of("bench", size, "NN")
     plain = {**size, **conditions.replay_fields(request)}

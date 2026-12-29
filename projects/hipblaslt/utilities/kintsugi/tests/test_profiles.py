@@ -18,7 +18,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
 from kintsugi.advisor import models
 from kintsugi.advisor.zeroshot import coverage, driver, evaluation, launch, scoring
 
@@ -677,9 +676,8 @@ def test_the_binding_reads_the_size_mapping_as_the_host_does():
 @needs_scorer
 def test_the_loader_record_is_tensilelites_conversion():
     """A space-filling kernel ranks with the work-group mapping the loader derives for it."""
-    from tensilelite.Contractions import SizeMapping
-
     from kintsugi.advisor.zeroshot import synth
+    from tensilelite.Contractions import SizeMapping
 
     arch = next(a for a in ARCHS if recorded(a) is not None and recorded(a)["kind"] == "properties")
     synthesis = synth.Synthesis(arch, "f16->f16/f32", "NN", progress=lambda _m: None)
@@ -746,10 +744,9 @@ def test_a_written_solution_reads_back_with_the_loaders_support_parameters(tmp_p
     reads the solution back with every support parameter TensileLite's loader gives it, so
     the scorer's loader conversion and the launch replay read the kernel that was written."""
     import yaml
+    from kintsugi.advisor.zeroshot import oracle, synth
     from tensilelite.Common.GlobalParameters import defaultInternalSupportParams
     from tensilelite.Kintsugi.logic_loader import load_logic
-
-    from kintsugi.advisor.zeroshot import oracle, synth
 
     arch = next(a for a in ARCHS if recorded(a) is not None and recorded(a)["kind"] == "properties")
     synthesis = synth.Synthesis(arch, "f16->f16/f32", "NN", progress=lambda _m: None)
@@ -779,6 +776,13 @@ def test_a_written_solution_reads_back_with_the_loaders_support_parameters(tmp_p
         assert launch.linear_grid(read_back) == launch.linear_grid(derived)
         assert launch.linear_grid(read_back) == launch.linear_grid(dict(loaded[slot]))
     assert launch.linear_grid(oracle.stored_solution(library, 0))
+    # a support parameter the file states is kept, whatever its value
+    stated = {"KernArgsVersion": 0, "SupportUserGSU": False}
+    sketch = {"DefaultSolution": {}, "Solutions": [{"InternalSupportParams": stated}]}
+    assert oracle.stored_solution(sketch, 0)["InternalSupportParams"] == {
+        **defaultInternalSupportParams,
+        **stated,
+    }
 
 
 @needs_generator

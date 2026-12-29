@@ -170,7 +170,8 @@ def test_the_runtime_scorers_pick_follows_the_host_under_either_order():
 
     def replay(order, kernels=solutions):
         policy = {"uniform_summation_order": int(order)}
-        scorer = scoring.RuntimeScorer(arch, search.logic_type, policy=policy)
+        device = pick_cases.reference(arch)
+        scorer = scoring.RuntimeScorer(arch, search.logic_type, device=device, policy=policy)
         record = launch.record(arch, scorer)
         assert record["uniform_summation_order"] is order
         rows = len(kernels)
