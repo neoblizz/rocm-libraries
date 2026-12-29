@@ -207,8 +207,8 @@ Then:
   is written then (a trace file under an evaluation root of the server). The review needs the
   job's server, its job record and its workers to their exit: it is refused until the trace
   holds them, and a line that is cut off makes it `inconclusive`. A clean review lets the
-  promotion check's `attestation` gate pass in that session. The review above, after the server
-  has exited, covers the whole trace and replaces that record.
+  `attestation` gate of `kintsugi_acceptance_check` pass in that session. The review above, after
+  the server has exited, covers the whole trace and replaces that record.
 - A failed gate is frozen with its incomplete verdict, or the job is rebuilt.
 
 ---

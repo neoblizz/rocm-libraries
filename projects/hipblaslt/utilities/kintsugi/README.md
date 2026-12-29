@@ -533,7 +533,7 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_mx_support` | Lists the MX block-scaling and 4-/6-bit cases of an architecture with a verdict for every stage, for all data types or the named ones, or gives the full verdict of one case |
 | `kintsugi_freeze_check` | Recomputes every hash of a zero-shot job's freeze |
 | `kintsugi_job_identity` | Gives the digest of a job's canonical view, by which two jobs are the same build or not, and for two jobs of the session says where they differ |
-| `kintsugi_strace_review` | Reviews an `strace` log of the server against a frozen job of the session and writes the external audit that the promotion check needs |
+| `kintsugi_strace_review` | Reviews an `strace` log of the server against a frozen job of the session and writes the external audit that the acceptance check needs |
 | `kintsugi_evaluation_sizes` | Draws the sizes the GPU evaluation of a frozen job times, from its freeze hash; they are fixed once drawn |
 | `kintsugi_evaluation_methodology` | Shows the evaluation methodology a plan would use (the shipped default with the server's and the given changes) and where each entry comes from; plans nothing |
 | `kintsugi_evaluation_plan` | Publishes the GPU evaluation plan of a frozen job, once, from the default methodology, overrides of it or a replacement, and returns its `plan_sha256` |
@@ -600,8 +600,8 @@ runs outside the server. Each refuses when its precondition fails, and none test
 output: a configuration TensileLite accepts is taken as valid. Three more tools answer what
 the command lines of `advisor/zeroshot/attest.py`, `identity.py` and `mx.py` answer, with the
 same functions: `kintsugi_strace_review` (the external audit of a job of the session, which
-the promotion check's `attestation` gate needs), `kintsugi_job_identity` (whether two jobs are
-the same build) and `kintsugi_mx_support` (the MX cases stage by stage). Required settings
+`kintsugi_acceptance_check` requires), `kintsugi_job_identity` (whether two jobs are the same
+build) and `kintsugi_mx_support` (the MX cases stage by stage). Required settings
 (`required_settings` of `kintsugi_build_library`, or the server's `--required-settings JSON`) fix
 solution parameters on every kernel (`kernel_parameters`) or attach shipped epilogue features
 after the kernels are chosen (`epilogue`).

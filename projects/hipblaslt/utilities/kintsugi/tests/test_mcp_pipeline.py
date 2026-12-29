@@ -52,7 +52,8 @@ DENIED_READ = 'openat(AT_FDCWD, "{}/denied/a.yaml", O_RDONLY) = 3'  # of the ses
 
 @pytest.fixture(autouse=True)
 def session_guard(tmp_path):
-    """Every test runs as a library-free session does: under an active guard."""
+    """Every test runs as a session that reads no existing logic does: under an active
+    guard."""
     with fakes.session(tmp_path) as active:
         yield active
 
@@ -542,8 +543,8 @@ def test_a_trace_exchanged_while_a_review_waits_for_its_turn_is_checked_as_it_is
     assert not (out / attest.OUTPUT).exists() and session_guard.violations == []
 
 
-def test_a_promotion_check_during_a_review_waits_for_the_whole_record(tmp_path, monkeypatch):
-    """The reviewer's exchange: a promotion check that runs between the two files a review
+def test_an_acceptance_check_during_a_review_waits_for_the_whole_record(tmp_path, monkeypatch):
+    """The reviewer's exchange: an acceptance check that runs between the two files a review
     replaces would read the new kept trace with the old record."""
     from kintsugi import schema
 
@@ -555,7 +556,7 @@ def test_a_promotion_check_during_a_review_waits_for_the_whole_record(tmp_path, 
     write, threads, waited, checks = schema.atomic_write, [], [], []
 
     def check():
-        checks.append(call(server, "kintsugi_promotion_check", **known))
+        checks.append(call(server, "kintsugi_acceptance_check", **known))
 
     def between(path, data, **options):
         write(path, data, **options)
@@ -589,7 +590,9 @@ def test_the_trace_is_read_only_inside_the_servers_roots(tmp_path, monkeypatch, 
         with pytest.raises(InvalidArguments, match=rule):
             call(server, REVIEW, trace=str(path), **known)
     denied = tmp_path / "denied" / "trace.txt"  # the session cannot even create it
-    with pytest.raises(InvalidArguments, match="trace is denied to this library-free") as refused:
+    with pytest.raises(
+        InvalidArguments, match="trace is denied to this server, which reads no existing logic"
+    ) as refused:
         call(server, REVIEW, trace=str(denied), **known)
     assert "python -m kintsugi.advisor.zeroshot.attest" in str(refused.value)
     # Refused without opening the file: the session opened none of them, and the one this
@@ -613,14 +616,14 @@ def test_the_attestation_gate_passes_in_a_session_that_used_only_the_tools(tmp_p
     server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
     known = {"job_id": job["job_id"]}
     assert call(server, "kintsugi_freeze_check", **known)["status"] == "verified"
-    before = call(server, "kintsugi_promotion_check", **known)
+    before = call(server, "kintsugi_acceptance_check", **known)
     assert before["gates"]["attestation"] == {
         "status": "unavailable",
         "detail": "no external audit (attest the server's trace)",
     }
     assert "attestation" in before["blocking"]
     assert call(server, REVIEW, trace=_trace(out, WORKERS), **known)["status"] == "clean"
-    after = call(server, "kintsugi_promotion_check", **known)
+    after = call(server, "kintsugi_acceptance_check", **known)
     assert after["gates"]["attestation"] == {"status": "pass", "detail": "clean"}
     assert "attestation" not in after["blocking"]
     # Every other gate is as it was: the review decides this one alone.
@@ -629,24 +632,26 @@ def test_the_attestation_gate_passes_in_a_session_that_used_only_the_tools(tmp_p
     # A later review replaces the record, and the gate follows it.
     read = _trace(out, WORKERS, extra=[DENIED_READ.format(tmp_path)])
     assert call(server, REVIEW, trace=read, **known)["status"] == "violations"
-    failed = call(server, "kintsugi_promotion_check", **known)
+    failed = call(server, "kintsugi_acceptance_check", **known)
     assert failed["gates"]["attestation"]["status"] == "fail"
 
 
 @pytest.mark.generator
-def test_a_session_reaches_an_eligible_promotion_through_the_tools_alone(tmp_path, monkeypatch):
+def test_a_session_passes_its_acceptance_check_through_the_tools_alone(tmp_path, monkeypatch):
     status = {"status": "ok", "traced": True, "pid": 99, "comm": "strace"}
     monkeypatch.setattr(attest, "tracer", lambda _path=None: status)
-    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _planned(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     known = {"job_id": job["job_id"]}
     receipt = plan["plan_sha256"]
     assert _record(server, job, _write(out, _rows(out, receipt)), receipt)["status"] == "complete"
-    blocked = call(server, "kintsugi_promotion_check", **known)
+    blocked = call(server, "kintsugi_acceptance_check", **known)
     assert not blocked["eligible"] and blocked["blocking"] == ["attestation"]
     review = call(server, REVIEW, trace=_trace(out, label=LABEL), **known)
     assert review["status"] == "clean"
-    promotion = call(server, "kintsugi_promotion_check", **known)
-    assert promotion["eligible"] and promotion["blocking"] == []
+    passed = call(server, "kintsugi_acceptance_check", **known)
+    assert passed["eligible"] and passed["blocking"] == []
 
 
 # --- kintsugi_mx_support ---------------------------------------------------------------------

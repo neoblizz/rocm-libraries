@@ -132,12 +132,12 @@ checked by the server; a step whose precondition fails is refused, never skipped
 kintsugi_problem_type_support with the job_id lists what the job built, what it did not and
 what is not supported.
 
-Beside the sequence, for a job of this session whose freeze verifies: kintsugi_strace_review
+Beside these steps, for a job of this session whose freeze verifies: kintsugi_strace_review
 reviews the strace log of a traced server against the job and writes the external audit that
-the attestation gate of kintsugi_promotion_check needs (without it that gate is unavailable,
-which blocks); kintsugi_job_identity gives the digest by which two jobs are the same build or
-not, or compares two jobs. kintsugi_mx_support gives the verdict of every stage for the MX
-cases of an architecture, or for one case.
+kintsugi_acceptance_check needs (without it that check is unavailable, which is not a pass);
+kintsugi_job_identity gives the digest by which two jobs are the same build or not, or
+compares two jobs. kintsugi_mx_support gives the status of every stage for the MX cases of
+an architecture, or for one case.
 
 Workflow: call kintsugi_capabilities first, then kintsugi_parse_request on the person's words.
 If it returns questions, ask them; never invent an architecture, data type or mode. Long work runs
@@ -567,8 +567,8 @@ TOOLS = [
         "inconclusive, error or excluded; the failing cases one by one, the exclusions grouped "
         "by reason, and the catalog's axes with their sources. With types, the cases of those "
         "data types only. With case, the full verdict of that one case, every attempt "
-        "included, and nothing else. kintsugi_type_coverage holds the same section for the "
-        "whole architecture and gates a job's MX libraries with it.",
+        "included, and nothing else. kintsugi_problem_type_support holds the same section for "
+        "the whole architecture and checks a job's MX libraries with it.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -577,9 +577,9 @@ TOOLS = [
                     "type": "array",
                     "maxItems": 256,
                     "items": {"type": "string", "minLength": 1, "maxLength": 64},
-                    "description": "Data type labels as kintsugi_type_coverage lists them, "
-                    "such as f8->bf16/f32 (default, also for an empty list: every type with an "
-                    "MX case)",
+                    "description": "Data type labels as kintsugi_problem_type_support lists "
+                    "them, such as f8->bf16/f32 (default, also for an empty list: every type "
+                    "with an MX case)",
                 },
                 "case": {
                     "type": "string",
@@ -648,8 +648,8 @@ TOOLS = [
         "zero-shot job of this session: review an strace -f log of the server against the "
         "deny roots the job recorded and write evaluation/external-audit.json (schema "
         "kintsugi.external-audit/2) with a gzip copy of the reviewed trace beside it. "
-        "kintsugi_promotion_check needs that record for its attestation gate and reviews the "
-        "kept trace again. status is clean, violations (a denied path was opened or executed) "
+        "kintsugi_acceptance_check needs that record for its external audit check and reviews "
+        "the kept trace again. status is clean, violations (a denied path was opened or executed) "
         "or inconclusive (a line that cannot be read or a path that cannot be resolved), "
         "which never counts as clean. Refused: a job whose session did not run under a "
         "tracer, and a trace that does not show this job's server, its job record and every "
@@ -2046,7 +2046,7 @@ class Handlers:
     @contextlib.contextmanager
     def _evaluation_turn(self, out_dir):
         """The evaluation lock of a job (``records.locked``), which the plan, record and
-        promotion tools take, for a call that writes under ``evaluation``. Never through a
+        acceptance tools take, for a call that writes under ``evaluation``. Never through a
         link: where ``evaluation`` is one nothing is locked, and the writer refuses the link
         itself. InvalidArguments for a lock file that is no regular file: a pipe would wait."""
         from ..advisor.zeroshot import records
