@@ -1,14 +1,13 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""One CPU budget for everything a zero-shot build runs: discovery probes on its slots, spare
-slots lent to running libraries as helper processes, and the same job whatever was lent.
+"""Spare CPU slots of the one budget become helper processes of the running libraries: what
+the budget lends, what a call leaves behind, and the same job whatever was lent.
 
 The budget's accounting is tested on threads, the helper pool on real helper processes with
 the stub generator and scorer, and jobs on real library workers with their helpers
 (``budget_wiring_cases``). No generator, scorer or GPU."""
 
-import contextlib
 import copy
 import json
 import multiprocessing
@@ -23,31 +22,19 @@ import numpy as np
 import pytest
 from kintsugi.advisor.jobs import Cancelled
 from kintsugi.advisor.zeroshot import budget as budget_module
-from kintsugi.advisor.zeroshot import (
-    coverage,
-    discovery,
-    driver,
-    guard,
-    helpers,
-    mx,
-    provenance,
-    score_helpers,
-    scoring,
-)
+from kintsugi.advisor.zeroshot import driver, guard, helpers, provenance, score_helpers, scoring
 from kintsugi.mcp.server import Server
 
 from . import budget_wiring_cases as cases
-from . import discovery_stubs as stubs
 from . import helper_cases
 from . import parallel_harness as harness
 from . import score_cases
 from . import zeroshot_fakes as fakes
 from .test_budget import WAIT, Calls
-from .test_discovery import entries, fresh, gone, threads, until
+from .test_discovery import gone, until
 
-ARCH = "gfxX"  # the stub probes' target
+ARCH = "gfxX"  # a made-up architecture
 GUARDED = {"status": "guarded", "violations": 0}
-SERVED = ["slow-served", "served", "mixed", "served-2", "served-3"]  # of the stub probes
 
 
 @pytest.fixture
@@ -69,6 +56,22 @@ def what_a_worker_is_lent_stays_in_its_test(monkeypatch):
 
 
 # --- the budget lends its free slots ---------------------------------------------------------
+
+
+def ended(pids):
+    """Whether none of ``pids`` runs any more: each is gone, or has ended and only waits to
+    be collected by whoever inherited it."""
+    if not os.path.exists("/proc/self"):
+        return gone(pids)
+    for pid in pids:
+        try:
+            with open(f"/proc/{pid}/stat", "rb") as file:
+                state = file.read().rpartition(b")")[2].split()[0]
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        if state != b"Z":
+            return False
+    return True
 
 
 def owned(made):
@@ -432,11 +435,18 @@ def test_a_calls_slots_are_free_when_its_future_is_done(machine):
 # --- what a call leaves behind, and threads or a line that fail ------------------------------
 
 
+@pytest.mark.parametrize("report", ["read", "unreadable"])
 def test_what_a_dead_worker_left_running_keeps_its_slots_until_it_is_gone(
-    tmp_path, monkeypatch, machine
+    tmp_path, monkeypatch, machine, report
 ):
     if not hasattr(os, "killpg"):
         pytest.skip("no process groups here")
+    if report == "unreadable":  # the group is the worker's own number: known from its handle
+
+        def unreadable(self, cell):
+            raise OSError("input/output error")
+
+        monkeypatch.setattr(budget_module._Lent, "read", unreadable)
     monkeypatch.setattr(driver, "GROUP_WAIT_S", 0.2)
     monkeypatch.setattr(budget_module, "QUARANTINE_POLL_S", 0.05)
     monkeypatch.setattr(driver, "_worker", cases.leave_a_tool)
@@ -464,7 +474,8 @@ def test_what_a_dead_worker_left_running_keeps_its_slots_until_it_is_gone(
             assert not gone([tool]) and shared.quarantined == 1
             (tmp_path / "end").touch()  # the tool ends: the slot is free, the library starts
             assert waiting.result(WAIT) == "next"
-        assert gone([tool]) and shared.quarantined == 0
+        assert ended([tool]) and shared.quarantined == 0
+        until(lambda: gone([tool]))  # what has ended is collected in a moment
     finally:
         (tmp_path / "end").touch()
     with shared.slots() as free:
@@ -500,6 +511,131 @@ def test_a_worker_its_executor_left_behind_is_ended_and_its_slot_comes_back(
     assert set(multiprocessing.active_children()) <= before
     with shared.slots() as free:
         assert free == 1
+
+
+def test_a_refused_group_query_confirms_nothing(monkeypatch):
+    group = (1 << 22) + 1  # no process has this number
+
+    def refuse(_group, _signal):
+        raise PermissionError("not permitted")
+
+    def none(_group, _signal):
+        raise ProcessLookupError("no such process")
+
+    monkeypatch.setattr(os, "killpg", refuse, raising=False)
+    monkeypatch.setattr(driver, "_listed", lambda: False)
+    assert driver._occupied(group)  # nowhere to look: not confirmed empty
+    monkeypatch.setattr(driver, "_listed", lambda: True)
+    monkeypatch.setattr(driver, "_running", lambda _group: True)
+    assert driver._occupied(group)
+    monkeypatch.setattr(driver, "_running", lambda _group: None)
+    assert driver._occupied(group)  # an entry could not be read: the answer is open
+    looks = iter([False, None])
+    monkeypatch.setattr(driver, "_running", lambda _group: next(looks))
+    assert driver._occupied(group)  # also in the second look
+    monkeypatch.setattr(driver, "_running", lambda _group: False)
+    assert not driver._occupied(group)  # every entry read, twice: none of the group runs
+    monkeypatch.setattr(driver, "_running", lambda _group: True)
+    monkeypatch.setattr(os, "killpg", none)
+    assert not driver._occupied(group)  # the kernel's word needs nothing else
+    monkeypatch.undo()
+    # A process that has ended and waits to be collected runs nothing; this one runs.
+    assert driver._listed() is os.path.exists("/proc/self")
+    if not driver._listed():
+        return
+    assert driver._running(os.getpgid(0)) is True and driver._running(group) is False
+    real, mine = open, f"/proc/{os.getpid()}/stat"
+
+    def unreadable(path, *rest):
+        if path == mine:
+            raise PermissionError("not permitted")
+        return real(path, *rest)
+
+    monkeypatch.setattr("builtins.open", unreadable)
+    assert driver._running(group) is None  # not "none runs": one entry was not read
+
+
+@pytest.mark.parametrize("fate", ["gone", "lost"])
+def test_a_callback_that_waits_for_slots_cannot_hold_a_quarantined_slot(machine, monkeypatch, fate):
+    monkeypatch.setattr(budget_module, "QUARANTINE_POLL_S", 0.01)
+    monkeypatch.setattr(budget_module, "QUARANTINE_S", 1000.0 if fate == "gone" else 1.0)
+    calls, shared, ended, seen = Calls(), budget_module.Budget(1), threading.Event(), []
+
+    class Leaves(ThreadPoolExecutor):
+        """An executor whose call leaves something running until ``ended`` is set."""
+
+        def __init__(self):
+            super().__init__(1)
+
+        def left(self):
+            return ended.is_set
+
+    def then(_future):  # on the call's thread, as its outcome is published
+        try:
+            with shared.slots() as free:  # the one slot, which is quarantined
+                seen.append(free)
+        except RuntimeError as error:
+            seen.append(str(error))
+
+    with shared.gate(Leaves) as pool:
+        future = pool.submit(calls.run, "a")
+        future.add_done_callback(then)
+        calls.wait_started(1)
+        calls.release("a")
+        assert future.result(WAIT) == "a"
+    if fate == "gone":
+        until(lambda: len(shared._claims) == 1)  # the callback waits for the slot
+        assert seen == [] and shared.quarantined == 1
+        ended.set()  # what the call left is gone: the slot is free, the callback has it
+        until(lambda: seen == [1])
+        assert shared.quarantined == 0
+    else:  # nothing confirms it: the slot is lost, and the callback's request fails
+        until(lambda: seen)
+        assert "could not be confirmed" in seen[0] and shared.quarantined == 1
+
+
+def test_a_callback_of_one_withdrawn_call_cannot_keep_another_from_being_cancelled(machine):
+    calls, shared, seen = Calls(), budget_module.Budget(1), []
+    with shared.gate(lambda: ThreadPoolExecutor(1)) as pool:
+        running = pool.submit(calls.run, "running")
+        calls.wait_started(1)
+        first = pool.submit(calls.run, "first")
+        second = pool.submit(calls.run, "second")
+        # Once the first is cancelled its callback waits for the second, withdrawn with it.
+        first.add_done_callback(lambda _future: seen.append(wait_for([second], WAIT).done))
+        pool.withdraw()
+        assert first.cancelled() and second.cancelled() and seen == [{second}]
+        # The gate takes no more: a call submitted after that is cancelled too.
+        late = pool.submit(calls.run, "late")
+        assert wait_for([late], WAIT).done and late.cancelled()
+        calls.release("running")
+        assert running.result(WAIT) == "running"
+    assert calls.started == ["running"]
+    with shared.slots() as free:
+        assert free == 1
+
+
+def test_a_worker_handle_is_let_go_once_the_worker_is_waited_for():
+    import sys
+
+    class Worker:
+        """A process handle of a worker that has ended and was waited for."""
+
+        pid, closed = None, False
+
+        def is_alive(self):
+            return False
+
+        def close(self):
+            self.closed = True
+
+    worker = Worker()
+    workers = [worker]
+    assert driver._Library(None).left() is None  # an executor that started no process
+    assert driver._Library(None, None, workers).left() is None
+    # Its descriptors go with it: closed where that cannot disturb another thread that
+    # starts a process (Python 3.11 on), let go for the collector before that.
+    assert workers == [] and worker.closed is (sys.version_info >= (3, 11))
 
 
 def test_a_library_worker_that_cannot_lead_or_report_its_group_fails_at_start(monkeypatch):
@@ -999,24 +1135,6 @@ def test_a_helper_that_does_not_start_fails_the_pool_which_is_not_clean(monkeypa
     }
 
 
-def test_a_probe_pool_that_cannot_be_made_leaves_no_journal_directory(tmp_path, monkeypatch):
-    made = []
-
-    def directory(**options):
-        made.append(tmp_path / f"journals-{len(made)}")
-        made[-1].mkdir()
-        return str(made[-1])
-
-    def refuse(**_options):
-        raise OSError("no more processes")
-
-    monkeypatch.setattr(discovery.tempfile, "mkdtemp", directory)
-    monkeypatch.setattr(discovery, "ProcessPoolExecutor", refuse)
-    with pytest.raises(OSError, match="no more processes"):
-        discovery.Probes(2)
-    assert len(made) == 1 and not made[0].exists()
-
-
 def test_a_call_that_fails_everywhere_fails_with_the_owners_own_error():
     with helpers.HelperPool(2) as pool:
         pool.install("divide", cases.divide, 12)
@@ -1050,13 +1168,16 @@ def test_a_call_that_fails_everywhere_fails_with_the_owners_own_error():
 
 def test_a_derivation_batch_that_fails_leaves_what_it_leaves_without_helpers():
     good = [{"a": 1, "b": b, "pad": 0} for b in range(1, 7)]
-    for poison, error in ((harness.RAISE, RuntimeError), (cases.EXIT, SystemExit)):
+    poisons = ((harness.RAISE, RuntimeError), (cases.EXIT, SystemExit))
+    # Two helpers, and a pool that may start two and has been lent none.
+    for (poison, error), lent in ((p, n) for p in poisons for n in (None, 0)):
         bad = {"a": poison, "b": 1, "pad": 0}
         for batch in ([bad] + good, good + [bad], good[:3] + [bad] + good[3:]):
             alone = cases.Oracle(ARCH, {"label": "a", "layout": "NN"})
             with pytest.raises(error) as serial:
                 alone.derive_many(batch)
-            with helpers.HelperPool(2) as pool:
+            allowed = None if lent is None else (lambda: lent)
+            with helpers.HelperPool(2, allowed=allowed) as pool:
                 shared = cases.Oracle(ARCH, {"label": "a", "layout": "NN"})
                 shared.use_helpers(pool)
                 with pytest.raises(error) as failure:
@@ -1464,10 +1585,12 @@ def test_a_worker_that_dies_takes_its_helpers_with_it_before_its_slots_are_free(
         # The worker ended itself while its helpers were computing something that never
         # ends. They are gone by the time the build has the library's outcome.
         pids = [int(pid) for pid in os.listdir(lingering)]
-        assert pids and gone(pids), name
+        assert pids and ended(pids), name
+        until(lambda: gone(pids))  # what has ended is collected in a moment
         rows = {row["layout"]: row for row in result["libraries"]}
         assert rows["NT"]["error"].startswith("worker: "), name
         assert result["library_free"]["all_library_free"] is False, name
+        assert result["library_free"]["worker_audits"] == 3, name  # the audits that exist
         saved = sorted(path.name for path in Path(result["out_dir"]).glob("b/record_*.json"))
         assert saved == ["record_NN.json", "record_TN.json", "record_TT.json"], name
         with shared.slots() as free:
@@ -1550,255 +1673,6 @@ def test_a_late_helper_that_dies_fails_its_library_as_one_of_an_exact_count_does
     assert outcomes["spare"] == outcomes["exact"]
 
 
-# --- discovery on the budget -----------------------------------------------------------------
-
-
-def stub_probes(tmp_path, monkeypatch):
-    """``coverage`` with the stub probes and nothing known yet; returns the stubs' call log."""
-    log = tmp_path / "probes.log"
-    monkeypatch.setenv(stubs.LOG, str(log))
-    for name in (stubs.OPEN, stubs.OPEN_FOR, stubs.WORKERS):
-        monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(coverage, "candidates", stubs.candidates)
-    monkeypatch.setattr(coverage, "layouts", stubs.layouts)
-    monkeypatch.setattr(coverage, "probe", stubs.probe)
-    monkeypatch.setattr(coverage, "_same_kernel", stubs.same_kernel)
-    monkeypatch.setattr(coverage, "variants", stubs.variants)
-    monkeypatch.setattr(coverage, "preflight", lambda arch: None)
-    monkeypatch.setattr(coverage, "_SCORER", {})
-    monkeypatch.setattr(coverage, "CACHE_DIR", None)
-    monkeypatch.setattr(coverage, "_CACHE_DIR_SET", True)
-    fresh(monkeypatch)
-    return log
-
-
-def probes_at_once(log):
-    """The most stub probes of the matrix that ran at the same time."""
-    edges = [
-        (entry["at"], -1 if entry.get("ended") else 1)
-        for entry in entries(log) + entries(log, True)
-        if entry["layout"] in stubs.LAYOUTS
-    ]
-    running = most = 0
-    for _, step in sorted(edges):
-        running += step
-        most = max(most, running)
-    return most
-
-
-def test_a_build_probes_on_the_slots_of_its_budget_within_its_cap(tmp_path, monkeypatch, machine):
-    fakes.install(monkeypatch, arch=ARCH)
-    log = stub_probes(tmp_path, monkeypatch)
-    budgets, asked = {}, []
-
-    def enumerate_cases(arch, only=None, progress=None, workers=None):
-        """In place of ``mx.matrix`` with cases to probe: it enters the claim it is given,
-        and notes the count and the slots held meanwhile."""
-        with discovery.held(workers) as count:
-            asked.append((count, budgets["now"]._used))
-        return {}
-
-    monkeypatch.setattr(mx, "matrix", enumerate_cases)
-    found = {}
-    # The budget's slots, the build's cap and a stated discovery count; then the most
-    # processes that probe the types and the forms, and the count the MX enumeration is
-    # given with the slots held while it runs.
-    for name, cpus, cap, count, types_most, forms_most, cases_asked in (
-        ("three", 3, None, None, 3, 3, (3, 3)),
-        ("capped", 6, 2, None, 2, 2, (2, 2)),
-        ("one", 1, None, None, 1, 1, (1, 1)),
-        # A count the caller states is the caller's own: no slot is held for it. With one,
-        # the types are probed in this process and the forms on the job's slots.
-        ("stated", 6, None, 2, 2, 2, (2, 0)),
-        ("stated one", 4, None, 1, 1, 4, (1, 0)),
-    ):
-        fresh(monkeypatch)
-        monkeypatch.setattr(coverage, "_MX", {})
-        shared = budgets["now"] = budget_module.Budget(cpus)
-        result = driver.build_all(
-            ARCH,
-            tmp_path / name,
-            progress=lambda _message: None,
-            budget=shared,
-            workers=cap,
-            discovery_workers=count,
-            attestation=lambda: GUARDED,
-        )
-        started = entries(log)
-        types = {e["pid"] for e in started if e["layout"] in stubs.LAYOUTS}
-        forms = {e["pid"] for e in started if e["layout"] == "variants"}
-        # In this process on one slot, else in probe processes: never more of them than the
-        # slots discovery may take.
-        assert types and 1 <= probes_at_once(log) <= types_most, name
-        assert (types == {os.getpid()}) is (types_most == 1) and len(types) <= types_most, name
-        assert (os.getpid() in types) is (types_most == 1), name
-        assert forms and (forms == {os.getpid()}) is (forms_most == 1), name
-        assert (os.getpid() in forms) is (forms_most == 1) and len(forms) <= forms_most, name
-        # The MX cases are enumerated once.
-        assert asked == [cases_asked], name
-        asked.clear()
-        log.unlink()
-        with shared.slots() as free:  # discovery holds nothing once it is done
-            assert free == cpus
-        found[name] = (
-            result["verdict"],
-            result["scope"],
-            [row["type"] for row in result["served_types"]],
-            [(row["type"], row["layout"], row["outcome"]) for row in result["libraries"]],
-        )
-    assert all(job == found["one"] for job in found.values())
-    assert found["one"][0] == {"status": "complete", "reasons": []} and found["one"][2] == SERVED
-
-
-def test_the_mx_enumeration_claims_slots_only_for_labels_it_has_to_probe(monkeypatch, machine):
-    shared, probed = budget_module.Budget(3), []
-    found = (["a row"], {"refused": 1})
-
-    def compute(arch, label):
-        probed.append((label, shared._used))
-        return found
-
-    monkeypatch.setattr(mx, "_known", lambda only: ("x", "y", "z"))
-    monkeypatch.setattr(mx, "_load", lambda arch, label: found if label == "x" else None)
-    monkeypatch.setattr(mx, "_compute", compute)
-    monkeypatch.setattr(mx, "_MATRIX", {ARCH: {"y": found}})
-    monkeypatch.setattr(coverage, "_MX", {})
-    with shared.slots(2) as held:
-        # One label to probe, one slot free: probed on it, in this process.
-        assert held == 2
-        assert coverage.mx_matrix(ARCH, workers=shared.slots) == dict.fromkeys("xyz", found)
-    assert probed == [("z", 3)]
-    # Everything is memoized or in the cache: no slot is asked for, with every one held.
-    monkeypatch.setattr(coverage, "_MX", {})
-    answers = []
-
-    def known():
-        answers.append(mx.matrix(ARCH, workers=shared.slots))
-        answers.append(coverage.mx_matrix(ARCH, workers=shared.slots))
-
-    with shared.slots() as held:
-        assert held == 3
-        thread = threading.Thread(target=known)
-        thread.start()
-        thread.join(WAIT)
-        assert not thread.is_alive()
-    assert answers == [dict.fromkeys("xyz", found)] * 2 and probed == [("z", 3)]
-
-
-def test_a_known_result_takes_no_slot_while_every_slot_is_held(tmp_path, monkeypatch, machine):
-    fakes.install(monkeypatch, arch=ARCH)
-    log = stub_probes(tmp_path, monkeypatch)
-    shared = budget_module.Budget(2)
-    rows = coverage.matrix(ARCH, workers=shared.slots)
-    forms = coverage.variant_rows(ARCH, workers=shared.slots)
-    assert os.getpid() not in {entry["pid"] for entry in entries(log)}  # probed on two slots
-    log.unlink()
-    answers = []
-
-    def known():
-        answers.append(coverage.matrix(ARCH, workers=shared.slots))
-        answers.append(coverage.variant_rows(ARCH, workers=shared.slots))
-        answers.append(coverage.mx_matrix(ARCH, workers=shared.slots))
-        with discovery.stated(shared.slots):
-            answers.append(driver.served_types(ARCH)[0])
-
-    with shared.slots() as held:
-        assert held == 2
-        thread = threading.Thread(target=known)
-        thread.start()
-        thread.join(WAIT)
-        assert not thread.is_alive()  # none of them waited for a slot
-    assert answers == [rows, forms, {}, [row for row in rows if row["served"]]]
-    assert not log.exists()
-
-
-def test_a_stated_worker_count_is_its_threads_and_ends_with_its_block():
-    claimed = []
-
-    @contextlib.contextmanager
-    def slots():
-        claimed.append(True)
-        yield 5
-
-    def count(workers=None):
-        with discovery.held(workers) as found:
-            return found
-
-    assert count() is None and count(2) == 2
-    with discovery.stated(slots):
-        assert count() == 5 and count(3) == 3  # a count the caller names is the caller's
-        elsewhere = []
-        thread = threading.Thread(target=lambda: elsewhere.append(count()))
-        thread.start()
-        thread.join(WAIT)
-        assert elsewhere == [None]  # another thread states its own
-        with discovery.stated(4):
-            assert count() == 4
-        assert count() == 5
-    assert count() is None and len(claimed) == 2
-
-
-REQUEST = "an Origami library of every data type for {}"
-
-
-def test_mcp_calls_enumerate_on_the_servers_budget(tmp_path, monkeypatch, machine):
-    first, second = "gfx1201", "gfx1100"
-    fakes.install(monkeypatch, arch=first)
-    log = stub_probes(tmp_path, monkeypatch)
-    monkeypatch.setattr(coverage, "_MX", {first: {}, second: {}})
-    with fakes.session(tmp_path):
-        server = fakes.server(tmp_path, cpu_budget=3)
-
-        def parse(arch):
-            arguments = {"description": REQUEST.format(arch), "mode": "library"}
-            return server.handlers.call("kintsugi_parse_request", arguments)
-
-        # Two calls that both have to enumerate: on the three slots of the server between
-        # them.
-        running, results, errors = threads(2, lambda index: parse((first, second)[index]))
-        for thread in running:
-            thread.join(2 * WAIT)
-        assert errors == [None, None] and not any(thread.is_alive() for thread in running)
-        assert [result["data_types"]["served"] for result in results] == [SERVED, SERVED]
-        # Whichever call is granted first takes every free slot unless the other already
-        # waits; with one slot a call probes in this process. Either way some of the probes
-        # ran in probe processes, and never more than three probes at once.
-        pids = {entry["pid"] for entry in entries(log)}
-        assert len(pids - {os.getpid()}) >= 2 and probes_at_once(log) <= 3
-        log.unlink()
-        # What is known by now is answered while every slot is held, without a probe.
-        with server.budget.slots() as held:
-            assert held == 3
-            running, results, errors = threads(1, lambda _index: parse(first))
-            running[0].join(WAIT)
-            assert not running[0].is_alive() and errors == [None]
-        assert results[0]["data_types"]["served"] == SERVED and not log.exists()
-
-
-def test_the_base_plan_of_a_narrow_type_is_read_from_the_discovered_cases(monkeypatch):
-    label, layout = "f4->f32/f32", "TN"
-    case = mx.plain_case(label, layout)
-    kernel = {"pins": {"DepthU": 8}, "instruction": [16, 16, 4, 1], "probe": {}, "lattice": {}}
-
-    def row(status, found=kernel, name=mx.case_id(case)):
-        return {"case": name, "status": status, "stages": {"generation": {"kernel": found}}}
-
-    monkeypatch.setattr(mx, "plan", lambda arch, wanted: ("probed again", arch, wanted))
-    other = mx.case_id(mx.plain_case(label, "NN"))
-    known = {label: ([row("served", name=other), row("served")], {})}
-    plan = driver._narrow_plan(ARCH, known, label, layout)
-    assert plan == mx._plan(case, kernel) and plan["base"] and plan["case"] == mx.case_id(case)
-    # Without a served row of the case, the generator is asked, as it was before.
-    for cases_ in (
-        {},
-        {label: ([row("served", name=other)], {})},
-        {label: ([row("gap")], {})},
-        {label: ([row("served", found=None)], {})},
-        {label: ([{"case": mx.case_id(case), "status": "served"}], {})},
-    ):
-        assert driver._narrow_plan(ARCH, cases_, label, layout) == ("probed again", ARCH, case)
-
-
 # --- the entry points ------------------------------------------------------------------------
 
 
@@ -1833,7 +1707,6 @@ def test_the_cli_and_the_mcp_build_lend_spare_slots_by_default(
         with pytest.raises(SystemExit) as stopped:
             driver.main(["--arch", ARCH, "--out", str(tmp_path / f"job{index}"), *arguments])
         assert stopped.value.code == 7 and seen[-1]["helpers"] == mode
-        assert "discovery_workers" not in seen[-1]  # probes draw on the budget
     assert [options["workers"] for options in seen] == [None, None, 5, 0, None]
     assert len(raised) == 5  # the descriptor limit, before the budget is detected
     for arguments, words in (

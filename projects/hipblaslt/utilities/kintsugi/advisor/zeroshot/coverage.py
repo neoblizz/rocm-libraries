@@ -1346,12 +1346,11 @@ def _shared(kind, memo, arch, compute, progress, extra=None):
     return discovery.once(kind, memo, arch, produce, progress, CoverageError)
 
 
-def matrix(arch, progress=None, workers=None):
+def matrix(arch, progress=None, workers=1):
     """The problem-type matrix of ``arch``: every candidate with its verdicts, in table order.
 
     ``workers`` above 1 probes in that many processes; the rows are the same for any count.
-    It may be a function instead (``discovery.held``), called only if probes have to run.
-    Omitted, it is the count stated around the call (``discovery.stated``), else 1."""
+    It may be a function instead (``discovery.held``), called only if probes have to run."""
 
     def compute():
         from . import discovery
@@ -1363,18 +1362,13 @@ def matrix(arch, progress=None, workers=None):
 
 
 def mx_matrix(arch, progress=None, workers=None):
-    """The MX cases of ``arch`` with their staged verdicts (``mx.matrix``), probed once, also
-    for callers that ask at the same time. ``workers``: as for ``matrix``, claimed only if
-    cases have to be probed; with none given and none stated, ``mx.matrix`` chooses."""
-    from . import discovery
-
-    def compute():
-        return mx_module().matrix(arch, progress=progress, workers=discovery.named(workers))
-
-    return discovery.once("MX case", _MX, arch, compute, progress, CoverageError)
+    """The MX cases of ``arch`` with their staged verdicts (``mx.matrix``), probed once."""
+    if arch not in _MX:
+        _MX[arch] = mx_module().matrix(arch, progress=progress, workers=workers)
+    return _MX[arch]
 
 
-def variant_rows(arch, progress=None, workers=None):
+def variant_rows(arch, progress=None, workers=1):
     """The form rows of ``arch`` (``variants`` of its matrix), computed once for the owners
     registered now. ``workers``: as for ``matrix``."""
     owners = axes.providers()
