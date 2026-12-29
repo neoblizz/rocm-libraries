@@ -2760,9 +2760,10 @@ states all four types with the 8-bit encodings it names, selects the libraries o
 and of no other type through a form, and the words it joins are not read as types of their
 own. Any other word that touches an arrow gets a question, as do two labels and a type the
 rest of the text gives another value; a bare `fp8` beside a label is the label's encoding of
-it. An arrow between blanks that joins no label is left to the sentence. As values of the
-type fields the words of a label are accepted: `f32c` and `f64c` read there as `f32_c` and
-`f64_c` do, and are no words of a sentence.
+it, and TF32 math restates the label that computes in TF32 but is no output type. An arrow
+between blanks that joins no label is left to the sentence. The words of a label are accepted
+as values of the type fields, and `f32c` and `f64c` read as `f32_c` and `f64_c` do there and
+in a zero-shot sentence.
 
 | Effect | Fields |
 |---|---|

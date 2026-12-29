@@ -132,8 +132,8 @@ _TYPE_WORDS = [
     ("f64_c", "Z"),
 ]
 _TYPE_BY_WORD = dict(_TYPE_WORDS)
-# The complex types as a zero-shot job's labels spell them: values of a type field, not words
-# of a sentence.
+# The complex types as a zero-shot job's labels spell them: values of a type field, and words
+# of a zero-shot sentence only.
 _LABEL_WORDS = {"f32c": "C", "f64c": "Z"}
 # One type word with the suffixes of hipBLASLt's type names ("f8_fnuz_r"), longest word first.
 _TYPE_PATTERN = (
@@ -141,6 +141,7 @@ _TYPE_PATTERN = (
     + "|".join(sorted(map(re.escape, _TYPE_BY_WORD), key=len, reverse=True))
     + r")(?:_fnuz)?(?:_r)?"
 )
+_ZERO_SHOT_TYPE_PATTERN = "(?:" + "|".join(_LABEL_WORDS) + "|" + _TYPE_PATTERN[3:]
 # "all data types", "every supported type", "each precision": one library per type.
 _ALL_TYPES = re.compile(
     r"(?<![a-z0-9])(?:all|every|each)[\s_-]+(?:of\s+)?(?:the\s+|its\s+|their\s+)?"
@@ -586,9 +587,10 @@ def _type_roles(low, questions=None):
         low = re.sub(
             r"\bhalf(?=\s+an?\s+(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)\b)", " ", low
         )
+    word = _TYPE_PATTERN if questions is None else _ZERO_SHOT_TYPE_PATTERN
     mentions = [
         (found.start(1), found.end(1), type_char(found.group(1)))
-        for found in re.finditer(rf"(?<![a-z0-9_])({_TYPE_PATTERN})(?![a-z0-9_])", low)
+        for found in re.finditer(rf"(?<![a-z0-9_])({word})(?![a-z0-9_])", low)
     ]
     used, roles = set(), {}
 
@@ -608,23 +610,23 @@ def _type_roles(low, questions=None):
 
     for role, words in _WORD_ROLES:  # "int8 inputs", "fp32 accumulate"
         for found in re.finditer(
-            rf"(?<![a-z0-9_])({_TYPE_PATTERN})\s+(?:for\s+(?:the\s+)?)?(?:{words})"
+            rf"(?<![a-z0-9_])({word})\s+(?:for\s+(?:the\s+)?)?(?:{words})"
             r"(?![a-z0-9_]|\s*[:=])",
             low,
         ):
             bind(role, found.start(1))
     for role, words in (*_WORD_ROLES, *_LETTER_ROLES):  # "output fp32", "A: bf16"
         for found in re.finditer(
-            rf"(?<![a-z0-9])(?:{words}){_FILLER}({_TYPE_PATTERN})(?![a-z0-9_])", low
+            rf"(?<![a-z0-9])(?:{words}){_FILLER}({word})(?![a-z0-9_])", low
         ):
             bind(role, found.start(1))
     free = [char for index, (_, _, char) in enumerate(mentions) if index not in used]
     return roles, free
 
 
-# An arrow and the words it joins: how a zero-shot job writes a problem type,
+# An arrow and the two words it joins: how a zero-shot job writes a problem type,
 # A[xB]->D/compute ("f8xb8->f16/f32").
-_ARROW = re.compile(r"[\w/>-]*\s*->\s*[\w/>-]*")
+_ARROW = re.compile(r"([\w/]*)(\s*)->(\s*)([\w/]*)")
 
 
 def _label(low, questions):
@@ -633,9 +635,9 @@ def _label(low, questions):
 
     A label is a candidate of TensileLite's typed-GEMM table as ``coverage.candidates`` writes
     it, with or without blanks around its arrow. Any other word that touches an arrow names
-    no type, and neither do two labels: both are asked about, and the words they join are not
-    read as types of their own. An arrow that stands between blanks and joins no label is
-    left to the sentence."""
+    no type, and neither do two labels: both are asked about, and the words an arrow joins
+    are not read as types of their own. An arrow that stands between blanks and joins no
+    label is left to the sentence."""
     if "->" not in low:
         return low, None
     try:
@@ -647,11 +649,11 @@ def _label(low, questions):
     labels, unread = [], []
 
     def blank(found):
-        word = re.sub(r"\s", "", found[0])
-        if word in table:
-            labels.append(word)
-        elif re.search(r"[\w/]->|->[\w/]", found[0]):
-            unread.append(word)
+        left, before, after, right = found.groups()
+        if f"{left}->{right}" in table:
+            labels.append(f"{left}->{right}")
+        elif (left and not before) or (right and not after):
+            unread.append(("" if before else left) + "->" + ("" if after else right))
         else:
             return found[0]
         return " " * len(found[0])
@@ -684,16 +686,17 @@ def _label_roles(label, roles, free, questions):
     types = models.Types.of(coverage.fields(label))
     named = {"a": types.a, "b": types.b, "d": types.d, "compute": types.compute}
 
-    def same(char, mine):
-        # A bare 8-bit float is the label's encoding of it, and fp32 is the storage of TF32.
-        tf32 = types.a == "X" and {char, mine} <= {"S", "X"}
-        return char == mine or _fnuz(char) == mine or tf32
+    def same(char, name):
+        # A bare 8-bit float is the label's encoding of it. TF32 math shows as the input type
+        # of fp32 storage and is a way to accumulate: never an output type.
+        tf32 = types.a == "X" and name != "d" and char in ("S", "X")
+        return char == named[name] or _fnuz(char) == named[name] or tf32
 
     for role, char in roles.items():
         for name in ("a", "b") if role == "inputs" else (role,):
-            if not same(char, named[name]):
+            if not same(char, name):
                 questions.append(f"The description gives two values for {name}_type. Which type?")
-    return {**roles, **named}, [c for c in free if not any(same(c, n) for n in named.values())]
+    return {**roles, **named}, [c for c in free if not any(same(c, name) for name in named)]
 
 
 def parse_text(text):

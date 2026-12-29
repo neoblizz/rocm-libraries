@@ -126,24 +126,25 @@ def test_the_labels_once_read_as_fp32_are_read_as_themselves(server, label):
 
 
 @pytest.mark.parametrize(
-    "word",
+    "word,unread",
     [
-        "b9->f32/f32",  # a misspelled type
-        "fp8->bf16/fp32",  # the names of a sentence in the shape of a label
-        "f8->bf16/f64",  # type words, and no row of the table
-        "f8->bf16/f32->f32/f32",  # two arrows
-        "b8->/f32",  # no output
-        "->f32/f32",  # no input
-        "b8->",  # an arrow and nothing after it
+        ("b9->f32/f32", "b9->f32/f32"),  # a misspelled type
+        ("fp8->bf16/fp32", "fp8->bf16/fp32"),  # the names of a sentence in the shape of a label
+        ("f8->bf16/f64", "f8->bf16/f64"),  # type words, and no row of the table
+        ("f8->bf16/f32->f32/f32", "->f32/f32"),  # a label, and a second arrow on it
+        ("b8->/f32", "b8->/f32"),  # no output
+        ("->f32/f32", "->f32/f32"),  # no input
+        ("b8->", "b8->"),  # an arrow and nothing after it
+        ("b9-> f32/f32", "b9->"),  # a blank on one side only
     ],
 )
-def test_a_word_with_an_arrow_that_is_no_label_is_asked_about(server, word):
+def test_a_word_with_an_arrow_that_is_no_label_is_asked_about(server, word, unread):
     assert word not in coverage.candidates()
     request = read(description=sentence(word))
     # None of the type words it joins is read on its own.
     assert types_of(request) == (None, None, None, None) and request.label is None
     asked = [q for q in request.questions if "Kintsugi cannot read" in q]
-    assert len(asked) == 1 and f"{word} as a problem type" in asked[0], request.questions
+    assert len(asked) == 1 and f"read {unread} as a problem type" in asked[0], request.questions
     parsed = parse(server, description=sentence(word))
     assert not parsed["ready"] and served(parsed) == [] and parsed["next_tool"] is None
 
@@ -166,6 +167,7 @@ def test_a_type_beside_a_label_must_agree_with_it(server):
         (OCP, "with f8_fnuz inputs", "a_type"),  # another encoding than the label's
         ("f8xb8->bf16/f32", "with both inputs fp8", "b_type"),  # B is bf8
         ("f32->f32/f32", "with TF32 math", "compute_type"),  # the label computes in fp32
+        (TF32, "with TF32 output", "d_type"),  # TF32 is no storage type of an output
     ):
         request = read(description=f"{sentence(label)} {clause}")
         asked = f"The description gives two values for {name}. Which type?"
@@ -207,9 +209,12 @@ def test_a_label_names_its_8_bit_encodings(server, monkeypatch):
     for label in (OCP, FNUZ, "b8xf8->f16/f32", "f16->f8/f32"):
         parsed = parse(server, description=sentence(label))
         assert parsed["ready"] and served(parsed) == [label], label
-    # The selection uses the label the parser read, whatever else the text held.
-    noisy = f"library for {ARCH} {OCP}, HIPBLASLT_ORDER_COL->HIPBLASLT_ORDER_COL"
-    assert served(parse(server, description=noisy)) == [OCP]
+    # The selection uses the label the parser read, whatever else the text held: here an
+    # arrow between two names the selector pass takes out, after a comma and after a blank.
+    for label, mark in ((OCP, ","), (FNUZ, "")):
+        noisy = f"library for {ARCH} {label}{mark} HIPBLASLT_ORDER_COL->HIPBLASLT_ORDER_COL"
+        parsed = parse(server, description=noisy)
+        assert parsed["ready"] and served(parsed) == [label], (noisy, parsed.get("questions"))
     # A bare word beside a label is the label's encoding of it.
     restated = parse(server, description=f"{sentence(FNUZ)} That is fp8 inputs.")
     assert restated["ready"] and served(restated) == [FNUZ], restated.get("questions")
@@ -277,11 +282,12 @@ def test_the_complex_types_are_field_values_as_their_labels_spell_them(word, cha
     assert types_of(field) == (char, None, char, char)
     assigned = read(description=f"library for {ARCH} a_type={word}, d_type={word}")
     assert (assigned.spec.a, assigned.spec.d) == (char, char)
-    # They are no words of a sentence: one that names them outside a label is asked for its
-    # type, and a request that is not zero-shot reads the label's words as it did.
+    # In a zero-shot sentence they are type words too, also after an option of the bench.
     prose = read(description=f"library for {ARCH} with {word} inputs and {word} output")
-    assert types_of(prose) == (None, None, None, None)
-    assert any("Which input data type" in q for q in prose.questions)
+    assert (prose.spec.a, prose.spec.d) == (char, char) and prose.questions == []
+    option = read(description=f"{sentence('f32->f32/f32')} --d_type {word}")
+    assert "The description gives two values for d_type. Which type?" in option.questions
+    # A request that is not zero-shot reads the words of the label as it did.
     plain = spec.parse_text(f"library for {ARCH} {word}->{word}/{word}")
     assert plain.spec.a is None and plain.label is None
     assert any("Which input data type" in q for q in plain.questions)
