@@ -556,6 +556,20 @@ def _same_kernel(arch, label, layout, nn):
     )
 
 
+def _inherited(label):
+    """``_same_kernel`` for a type whose other layouts may take NN's served verdict; None for a
+    type with a 4- or 6-bit input: its kernel rules vary by layout, so every layout gets its
+    own staged verdict (``mx.base_probe``)."""
+    return None if mx_module().narrow(candidates()[label]["key"]) else _same_kernel
+
+
+def _other_layout(inherit, full, arch, label, layout, nn):
+    """One non-NN layout of a type from its NN verdict ``nn``: NN's where ``inherit``
+    (``_inherited``) gives it, else the ``full`` probe's. Serial and parallel discovery both
+    decide here; the functions are arguments so that a probe process runs the caller's."""
+    return (inherit(arch, label, layout, nn) if inherit else None) or full(arch, label, layout)
+
+
 _RANK = {"error": 0, "inconclusive": 1, "gap": 2, "served": 3, "excluded": 4}
 
 
@@ -1295,13 +1309,11 @@ def _compute_matrix(arch, progress, workers=1):
             progress(f"probing {label} on {arch}")
         nn = probe(arch, label, "NN")
         verdicts = {"NN": nn}
-        own = mx_module().narrow(candidates()[label]["key"])  # its kernel rules vary by layout
         for layout in layouts(label)[1:]:
             verdicts[layout] = (
                 dict(nn, layout=layout)
                 if nn.get("layout_independent")
-                else (None if own else _same_kernel(arch, label, layout, nn))
-                or probe(arch, label, layout)
+                else _other_layout(_inherited(label), probe, arch, label, layout, nn)
             )
         rows.append(_row(label, verdicts))
     return rows
