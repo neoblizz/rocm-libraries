@@ -2408,12 +2408,13 @@ module lists what a caller would have to supply for that.
   the budget's slots unless their count is a function that claims them (§3.1). A stated count is the
   most of them at once, as it is: `--workers N` on the driver CLI for all three,
   `build_all(workers=N)` for the forms and the MX cases, `discovery_workers=N` for the types and,
-  above 1, the forms. Without a count the types are probed in the calling process and the MX cases
-  as `mx.matrix` chooses (`KINTSUGI_MX_WORKERS`, else a third of the machine's CPUs). The forms take
-  the CPUs of the budget when the build made that budget itself (the driver CLI, a direct call), not
-  a third of the machine's, of which an allocation can be a small part. A build on a budget it was
-  given (a server's) keeps the third: the CPUs of that budget are other builds' too. The job is the
-  same for any count.
+  above 1, the forms, before `workers`. Without a count the types are probed in the calling process
+  and the MX cases as `mx.matrix` chooses (`KINTSUGI_MX_WORKERS`, else a third of the machine's
+  CPUs). The forms take the CPUs of the budget when the build made that budget itself (the driver
+  CLI, a direct call), not a third of the machine's, of which an allocation can be a small part. A
+  build on a budget it was given (a server's) keeps the third: the CPUs of that budget are other
+  builds' too. What a job builds is the same for any count; the `workers` and `cpu_budget` it
+  records follow a stated count.
 - **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound).
   `workers` is the libraries that run at once when each holds one slot; with an exact helper count
   fewer do (four libraries on four slots with one helper each run two at a time), which the build's

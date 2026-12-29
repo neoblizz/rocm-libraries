@@ -106,7 +106,7 @@ def test_the_command_line_probes_the_forms_with_its_budget_unless_a_count_is_sta
     host(cpus)
     out = tmp_path / "job"
     assert driver.main(["--arch", ARCH, "--out", str(out), *options]) == 0
-    assert "\nCOMPLETE: 4 libraries" in capsys.readouterr().out
+    assert "\nCHECKS PASSED: 4 libraries" in capsys.readouterr().out
     assert counts(handed) == expected
     # The budget is the one the job records.
     job = fakes.load(out / "zero-shot-job.json")
@@ -135,7 +135,7 @@ def test_a_build_probes_the_forms_with_the_budget_it_made_unless_a_count_is_stat
     fakes.install(monkeypatch)
     host(CPUS)
     result = build(tmp_path / "job", **stated)
-    assert result["verdict"] == {"status": "complete", "reasons": []}
+    assert result["verdict"] == {"status": "checks_passed", "reasons": []}
     assert counts(handed) == expected
 
 
@@ -264,7 +264,7 @@ def test_a_build_without_a_count_probes_its_forms_within_its_budget_and_is_the_s
     # rows (sealed, and as the gate was handed them) and library records.
     assert jobs["default"] == jobs["stated"]
     job, _, files, forms, records, handed = jobs["default"]
-    assert job["verdict"] == {"status": "complete", "reasons": []}
+    assert job["verdict"] == {"status": "checks_passed", "reasons": []}
     assert job["workers"] == job["cpu_budget"]["cpus"] == STUB_CPUS
     assert len(files) == len(records) == len(job["libraries"]) == 3 * 4
     assert [row["type"] for row in forms] == [
@@ -296,7 +296,7 @@ def test_the_command_line_audits_the_form_probes_it_starts_without_a_count(
     out = tmp_path / "work" / "job"
     scope = [option for label in discovery_tests.SCOPE for option in ("--type", label)]
     assert driver.main(["--arch", STUB_ARCH, "--out", str(out), *scope]) == 0
-    assert "\nCOMPLETE: 12 libraries" in capsys.readouterr().out
+    assert "\nCHECKS PASSED: 12 libraries" in capsys.readouterr().out
     assert widths == [STUB_CPUS]  # a third of the machine would be sixteen
     calls = discovery_tests.entries(log)
     types, forms = probe_processes(log)
