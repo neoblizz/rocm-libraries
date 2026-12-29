@@ -353,6 +353,30 @@ def test_a_narrow_input_is_probed_per_layout_for_any_worker_count(stubbed, monke
     assert layouts["NT"]["reason"] == "probed in NT"
 
 
+@pytest.mark.parametrize("workers", [2, 4])
+def test_a_type_served_outside_nn_has_one_row_for_any_worker_count(stubbed, monkeypatch, workers):
+    """A type that is a gap in NN and served in the other layouts: each of those gets its own
+    probe, and the row says how the type is served, from worker processes as from this one."""
+    table = {name: stubs.KEYS[name] for name in ("served", stubs.LATE)}
+    monkeypatch.setattr(coverage, "candidates", lambda: table)
+    found = {}
+    for count in (1, workers):
+        fresh(monkeypatch)
+        stubbed.unlink(missing_ok=True)
+        found[count] = coverage.matrix(ARCH, workers=count)
+        calls = {e["layout"] for e in entries(stubbed) if e["label"] == stubs.LATE}
+        assert calls >= set(stubs.LAYOUTS)  # a full probe of every layout: none takes NN's gap
+    assert found[workers] == found[1] and repr(found[workers]) == repr(found[1])
+    row = found[workers][1]
+    assert {layout: v["status"] for layout, v in row["layouts"].items()} == dict(
+        NN="gap", NT="served", TN="served", TT="served"
+    )
+    assert (row["status"], row["served"]) == ("gap", True)
+    # The details of NT, the first served layout, not of NN's gap.
+    assert row.get("origami_scoreable") is True
+    assert row.get("seeding") == {"mode": "mi", "matrix_instruction": [16, 16, 4, 1]}
+
+
 def test_probes_run_in_several_processes_at_once(tmp_path):
     meeting = tmp_path / "meeting"
     pids = discovery.each(2, stubs.meet, [(str(meeting), 2)] * 2)
