@@ -514,7 +514,7 @@ def test_the_floor_is_what_the_generator_derives_and_says():
     # side 1 has no kernel, the 16 x 32 pair is the smallest that has.
     (step,) = family["tiles"]["steps"]
     assert step["products"] == [1, 2] and [step[name] for name in floor.TILES] == [16, 32]
-    assert "LocalRead" in next(iter(family["tiles"]["refused"]))
+    assert any("LocalRead" in why for why in family["tiles"]["refused"])
     small = [r for r in generator.asked if Generator.tile(r) == [16, 16]]
     assert {(r.get(A), r.get(B)) for r in small} >= {(None, 16), (1, 16), (None, 2), (1, 2)}
     assert {tuple(Generator.tile(r)) for r in generator.asked} >= {(32, 16), (48, 16), (64, 16)}
@@ -577,7 +577,7 @@ def test_each_kernel_family_has_a_floor_kernel_of_its_own():
     assert _extents(stairs) == [[128, 16, 32], [128, 32, 16]]
     steps = stairs["evidence"]["families"][0]["tiles"]["steps"]
     assert [step["products"] for step in steps] == [[1, 2], [2, 1]]
-    assert list(stairs["evidence"]["families"][0]["tiles"]["refused"]) == [corner({}, [16, 16])]
+    assert corner({}, [16, 16]) in stairs["evidence"]["families"][0]["tiles"]["refused"]
     both = {"m": 45, "n": 35, "k": 145129952, "batch": 1}
     assert shapes.no_kernel_reason(both, stairs) is not None
     assert shapes.no_kernel_reason(dict(both, m=10), stairs) is None
@@ -613,6 +613,24 @@ def test_a_depth_or_a_tile_only_some_kernels_take_is_found():
     assert step["products"] == [1, 1] and step["with"] == {A: 4}
     assert found["evidence"][A]["default"] == 32
     assert [item["sizes"] for item in found["no_kernel"]][0] == "M < 4"
+
+    # The smallest tile at one depth only, which is neither the reference's nor twice it: it
+    # is asked at every depth a search starts from and at every registry depth below those.
+    def shallow(request, tile):
+        if tile == [16, 16] and request["du"] != 128:
+            return "the 16 x 16 tile takes DepthU 128 only"
+
+    generator = Generator(shallow, tile1=16)
+    found = floor.derive(_search(generator), [PROBE])
+    tiles = found["evidence"]["families"][0]["tiles"]
+    (step,) = tiles["steps"]
+    assert step["products"] == [1, 1] and step["genome"]["du"] == 128
+    assert _extents(found) == [[128, 16, 16]]
+    depths = {256, 512, *range(2, 16), 16, 32, 64, 128}
+    assert set(tiles["depths"]) == depths and tiles["depths"][:2] == [256, 512]
+    refused = Generator(lambda request, tile: "no 16 x 16 tile" * (tile == [16, 16]), tile1=16)
+    floor.derive(_search(refused), [PROBE])
+    assert {r["du"] for r in refused.asked if Generator.tile(r) == [16, 16]} >= depths
 
 
 @needs_generator

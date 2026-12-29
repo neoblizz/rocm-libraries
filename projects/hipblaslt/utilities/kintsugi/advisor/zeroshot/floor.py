@@ -39,7 +39,7 @@ MULTIPLES = ("AssertFree0ElementMultiple", "AssertFree1ElementMultiple")
 TILE_GENE = {"mi": "wt", "mac": "tt"}
 REFERENCES = 3  # legal kernels the reads and the buffers are requested on
 TILE_SIDE = 4  # the tile and group products of a side are asked at least up to here
-TILE_REQUESTS = 512  # requests spent on the tiles of a family before it claims nothing
+TILE_REQUESTS = 8192  # requests spent on the tiles of a family before it claims nothing
 DEPTH_BATCH = 16  # registry depths asked at once, while all of them are refused
 LATTICE_BATCH = 8  # kernels of the tile lattice asked at once for a power-of-two depth
 # What the generator ties to the buffers: the prefetching read path to loads, the split and
@@ -157,18 +157,30 @@ class _Probe:
             for side in (0, 1)
         ) and self.space.admits(genes["wg"], (genome["wg0"], genome["wg1"]))
 
+    def depths(self, genome):
+        """``(near, far)``: the depths a smaller tile of ``genome`` is asked at. Its own and
+        twice it; then the depths a search starts from (the seed lattice) and every registry
+        depth below them: a tile may be one only some depths take."""
+        domain = self.space.domains["du"]
+        low, high = gene_module.SEED_OCTAVES[self.space.mode]["du"]
+        near = [depth for depth in (genome["du"], 2 * genome["du"]) if depth in domain]
+        far = [d for d in domain if d < low or (d <= high and d & (d - 1) == 0)]
+        return near, [depth for depth in far if depth not in near]
+
     def tiles(self, genome, products):
         """The requests of ``genome`` whose tile and group genes multiply to ``products`` on
-        the two sides, each at the genome's depth and twice it."""
-        depths = [d for d in (genome["du"], 2 * genome["du"]) if d in self.space.domains["du"]]
-        out = []
+        the two sides, at each depth of ``depths``: the near ones, then the far ones."""
+        shaped = []
         for tile0, group0 in _factors(products[0]):
             for tile1, group1 in _factors(products[1]):
                 request = dict(genome, wg0=group0, wg1=group1)
                 request[f"{self.tile}0"], request[f"{self.tile}1"] = tile0, tile1
                 if self.admits(request):
-                    out += [dict(request, du=depth) for depth in depths]
-        return out
+                    shaped.append(request)
+        return [
+            [dict(request, du=depth) for request in shaped for depth in depths]
+            for depths in self.depths(genome)
+        ]
 
     def lattice(self, genome):
         """``genome`` on the seed lattice of its tile genes, with the smallest groups and with
@@ -196,16 +208,22 @@ def _stairs(probe, genome, variants):
 
     ``(steps, entry)``: per pair its products, a genome and the derived tile. ``steps`` is
     None when the requests ran out first: the family then claims nothing of its tile. Each
-    pair is asked as it is and then with each of ``variants`` (read widths as asked).
+    pair is asked as it is and then with each of ``variants`` (read widths as asked), at the
+    depths of ``_Probe.depths``: the near ones first, the far ones while none derives.
     """
     sides = [max(product, TILE_SIDE) for product in probe.products(genome)]
-    entry, refused, steps = {"requests": 0}, {}, []
+    entry, refused, steps = {"requests": 0, "depths": sum(probe.depths(genome), [])}, {}, []
     below = sides[1] + 1  # a pair is a step only with a smaller second side than the last
     for first in range(1, sides[0] + 1):
         for second in range(1, below):
-            requests = probe.tiles(genome, (first, second))
             derived = None
-            for extra in (None, *variants) if requests else ():
+            asks = [
+                (requests, extra)
+                for requests in probe.tiles(genome, (first, second))
+                for extra in (None, *variants)
+                if requests
+            ]
+            for requests, extra in asks:
                 if entry["requests"] + len(requests) > TILE_REQUESTS:
                     entry.update(cut_short_at=[first, second], refused=_top(refused))
                     return None, entry
