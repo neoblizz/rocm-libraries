@@ -381,13 +381,13 @@ _NEGATION = (
 )
 _NEG = _NEGATION + r"\s+(?:an?\s+|any\s+|the\s+|use\s+|using\s+|need\s+|want\s+)?"
 # Negations that follow a feature: "bias disabled", "gradient off", "bias: no", "swizzle no
-# longer allowed", "bias no more". A bare "no", "no longer" or "no more" before another word
-# of the clause negates that word instead ("mxfp8 no swizzle", "mxfp8 no longer swizzled";
-# "no more than" is a limit), unless the word only joins what follows ("bias no on this
-# target").
+# longer allowed", "bias no more". "No longer" or "no more" with its participle is complete
+# whatever follows. A bare "no", "no longer" or "no more" before another word of the clause
+# negates that word instead ("mxfp8 no swizzle", "mxfp8 no longer swizzled"; "no more than"
+# is a limit), unless the word only joins what follows ("bias no on this target").
 _JOINING = r"(?:on|for|at|in|with|and|or|to)(?![a-z0-9])"
-_DONE = r"(?:allowed|enabled|needed|required|supported|used|wanted)"
-_NO = rf"no(?:\s+(?:longer|more)(?:\s+{_DONE})?)?(?!\s+(?!{_JOINING})[a-z0-9])"
+_DONE = r"(?:allowed|enabled|needed|required|supported|used|wanted)(?![a-z0-9])"
+_NO = rf"no(?:\s+(?:longer|more)\s+{_DONE}|(?:\s+(?:longer|more))?(?!\s+(?!{_JOINING})[a-z0-9]))"
 _POST_NEG = (
     r"\s*(?:(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|0|"
     r"not\s+(?:needed|required|used|wanted|enabled))|(?:is\s+|=\s*|:\s*)no|"
@@ -461,11 +461,13 @@ def _clauses(text):
 
 
 def _clause_at(text, span):
-    """The clause of ``text`` (``_clauses``) around ``span``, without the span's own text."""
+    """The clause of ``text`` (``_clauses``) around ``span``, without the span's own text.
+    Punctuation that closes the span's last word ends the clause there."""
     before = [found.end() for found in re.finditer(_CLAUSE_END, text[: span[0]])]
-    after = re.search(_CLAUSE_END, text[span[1] :])
-    end = span[1] + after.start() if after else len(text)
-    return text[before[-1] if before else 0 : span[0]] + " " + text[span[1] : end]
+    stop = span[0] + len(text[span[0] : span[1]].rstrip(".)\"'"))
+    after = re.search(_CLAUSE_END, text[stop:])
+    end = stop + after.start() if after else len(text)
+    return text[before[-1] if before else 0 : span[0]] + " " + text[stop:end]
 
 
 def _negated_in_clause(clause, position):
