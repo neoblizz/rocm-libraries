@@ -381,7 +381,8 @@ def verdict(result):
             isinstance(audit, dict)
             and not (audit.get("library_free") is True and audit.get("violations") == 0)
         )
-        if host.get("published") and not host.get("local") and dirty:
+        # The session of the coordinator that wrote the record is the job's own (above).
+        if host.get("published") and not host.get("session") and dirty:
             reasons.append(
                 f"library-free: the guard of the host {host.get('host')} recorded a violation"
             )
@@ -1208,6 +1209,10 @@ def main(argv=None):
                 )
             except shards_module.ShardError:
                 guard.log_path = None  # a refused build leaves the job's session audit alone
+                raise
+            except BaseException:
+                if args.resume:
+                    guard.log_path = None  # so does a resume that failed: the stopped build's
                 raise
     except shards_module.ShardError as error:
         parser.error(str(error))

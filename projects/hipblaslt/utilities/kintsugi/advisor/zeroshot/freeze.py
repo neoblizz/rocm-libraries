@@ -54,12 +54,18 @@ def unfrozen(sharded=False):
     return (*UNFROZEN, SHARDS) if sharded else UNFROZEN
 
 
-def _logic_files(root, sharded=False):
+def _of_job(names, sharded):
+    """``names`` (relative to a job) without those under the transport of a job built by
+    several hosts (``sharded``); every name of a job built on one host."""
+    return [name for name in names if not (sharded and name.split("/")[0] == SHARDS)]
+
+
+def _logic_files(root):
     """Every logic YAML under ``root`` outside the unfrozen directories, relative and sorted."""
-    found, skipped = [], unfrozen(sharded)
+    found = []
     for path in root.rglob("*"):
         parts = path.relative_to(root).parts
-        if parts[0] in skipped or parts[0].startswith(".staging-"):
+        if parts[0] in UNFROZEN or parts[0].startswith(".staging-"):
             continue
         if path.suffix in LOGIC and path.is_file():
             found.append(path.relative_to(root).as_posix())
@@ -70,17 +76,14 @@ def _digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _record_names(root, sharded=False):
+def _record_names(root):
     """The per-library records, the worker audits and the gate's form rows under ``root``, by
-    the name each has there; of a job built by several hosts (``sharded``) none of its
-    transport. ValueError for one reached through a symbolic link: it would stand for another
-    file."""
+    the name each has there. ValueError for one reached through a symbolic link: it would
+    stand for another file."""
     names = []
     paths = [*root.glob("*/record_*.json"), *root.glob("audit/*.json"), *root.glob(FORMS)]
     for path in sorted(paths):
         name = path.relative_to(root).as_posix()
-        if sharded and name.split("/")[0] == SHARDS:
-            continue
         if path.resolve() != path:
             raise ValueError(f"{name}: a symbolic link, not a file a worker wrote")
         names.append(name)
@@ -220,11 +223,11 @@ def freeze(out_dir, result, job_sha256=None):
     if len(published) != len(every):
         raise FreezeError("two libraries of the job publish the same logic file")
     sharded = result.get("shards") is not None
-    unlisted = sorted(set(_logic_files(root, sharded)) - set(published))
+    unlisted = sorted(set(_of_job(_logic_files(root), sharded)) - set(published))
     if unlisted:
         raise FreezeError(f"logic files that are not published libraries: {', '.join(unlisted)}")
     try:
-        records = {name: _sha(root / name) for name in _record_names(root, sharded)}
+        records = {name: _sha(root / name) for name in _of_job(_record_names(root), sharded)}
     except ValueError as error:
         raise FreezeError(str(error)) from None
     for item in every:  # as hashed from the bytes that were parsed
@@ -325,10 +328,10 @@ def verified(out_dir):
         # The sealed record says whether the job was built through a shard directory.
         sealed = json.loads(files[job["file"]])
         sharded = isinstance(sealed, dict) and sealed.get("shards") is not None
-        added = sorted(set(_logic_files(root, sharded)) - set(listed))
+        added = sorted(set(_of_job(_logic_files(root), sharded)) - set(listed))
         if added:
             return mismatch(f"{added[0]}: not in the frozen list")
-        names = _record_names(root, sharded)
+        names = _of_job(_record_names(root), sharded)
         for name, sha in sorted(document["records"].items()):
             if name not in names:
                 return mismatch(f"{name}: missing")
