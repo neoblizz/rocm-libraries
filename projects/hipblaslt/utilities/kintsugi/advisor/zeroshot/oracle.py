@@ -211,7 +211,7 @@ class Oracle:
         for key, genome in missing:
             unique.setdefault(key, genome)
         with self._generator():
-            # The pool grows before the batch is shared, to the helpers it may run now.
+            # Shared if helpers may run now: one without a CPU slot leaves its genomes here.
             if len(unique) > 1 and self._helpers.grow():
                 counters = self.derived, self.codegens
 
