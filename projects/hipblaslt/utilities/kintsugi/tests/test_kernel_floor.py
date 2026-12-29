@@ -5,6 +5,7 @@
 leave its size domain, by the generator's own answers, and nothing else changes."""
 
 import json
+import random
 from types import SimpleNamespace
 
 import pytest
@@ -408,6 +409,18 @@ class Generator:
 def _search(generator, layout=NT, types=None, pins=None):
     """What ``floor.derive`` reads of a synthesis, over ``generator``."""
     pins = dict(pins or {})
+
+    def requests(genomes, reads=None):
+        """As ``Synthesis.requests``: a narrow-read genome asks for its width of each operand,
+        raised to the narrowest read the floor found."""
+        out = []
+        for genome in genomes:
+            item = dict(genome, **pins)
+            for name in floor.READS if genome.get("grvw") else ():
+                item[name] = max(genome["grvw"], (reads or {}).get(name, 1))
+            out.append(item)
+        return genomes, out
+
     return SimpleNamespace(
         mode="mi",
         arch=None,
@@ -416,6 +429,7 @@ def _search(generator, layout=NT, types=None, pins=None):
         logic_type=dict(layout),
         types=types or _types(),
         params=lambda genomes, instruction: [dict(genome, **pins) for genome in genomes],
+        requests=requests,
     )
 
 
@@ -551,6 +565,41 @@ def test_a_depth_or_a_tile_only_some_kernels_take_is_found():
     assert step["products"] == [1, 1] and step["with"] == {A: 4}
     assert found["evidence"][A]["default"] == 32
     assert [item["sizes"] for item in found["no_kernel"]][0] == "M < 4"
+
+
+@needs_generator
+@pytest.mark.parametrize("seed", range(6))
+def test_no_seed_kernel_is_below_the_floor(seed):
+    """Whatever part of the seed grid the generator derives, the floor that asked the seeds
+    bounds every one of them: a search can only undercut it with a kernel its seeds did not
+    hold (a feature seed, a mutation). The generator here answers every request, seed or
+    not, by a coin of its own."""
+    from kintsugi.advisor.zeroshot import genes
+
+    def coin(request, tile):
+        if request != PROBE:
+            words = json.dumps(request, sort_keys=True)
+            return "refused" * (random.Random(f"{seed} {words}").random() < 0.6)
+
+    rules = dict(depth=1, tile1=16, reads={A: (8, ()), B: (8, ())}, loads=None, stores=None)
+    generator = Generator(coin, **rules)
+    search = _search(generator)
+    seeds = genes.Space("mi", None, wavefront=64).seeds()
+    assert sum(1 for genome in seeds if genome["grvw"]) > 100 < len(seeds) - 100
+    found = floor.derive(search, [PROBE], seeds=seeds)
+    told = {json.dumps(request, sort_keys=True) for request in generator.asked}
+    # The search asks the seeds with the floor's reads: exactly what the floor asked, so the
+    # oracle has every answer, and each kernel among them is bounded by a floor kernel.
+    reads = {name: found["kernels"][0][name] for name in floor.READS}
+    _, requests = search.requests(seeds, reads)
+    assert all(json.dumps(request, sort_keys=True) in told for request in requests)
+    states = [c.state for c in generator.derive_many(requests) if c.legal]
+    assert len(states) > 100 and floor.breaches(found, states) == []
+    assert found["evidence"]["seeds"] == {"asked": len(seeds), "derived": len(states)}
+    # Without the seeds the same generator leaves seed kernels below the floor.
+    alone = floor.derive(_search(Generator(coin, **rules)), [PROBE])
+    assert alone["evidence"]["seeds"] == {"asked": 0, "derived": 0}
+    assert _extents(found) != _extents(alone) or floor.breaches(alone, states) == []
 
 
 @needs_generator

@@ -218,6 +218,7 @@ class Synthesis:
     form = None  # the form a variant label names; a base label has none
     types = None  # models.Types of the problem type, once the oracle has resolved it
     mode = None  # ``mi`` or ``mac``, once choose_mode has run
+    seeds = ()  # the genomes a search starts from, once known: the floor asks them too
     post_selection = ()  # the epilogue patterns attached to the kernels after selection
     _floor = False  # floor.derive of this library, or None; False until it is asked
 
@@ -367,11 +368,12 @@ class Synthesis:
             + self.params(seed_genomes("mac")[:24], None)
         )
 
-    def params(self, genomes, instruction, search=False):
+    def params(self, genomes, instruction, search=False, reads=None):
         """Tuning parameters of ``genomes`` (MAC ones without ``instruction``), pins set.
 
         ``search`` leaves out the pins that do not shape the search (``genes.shadow``): what a
-        target takes is probed as the unpinned search would see it.
+        target takes is probed as the unpinned search would see it. ``reads``: the narrowest
+        reads a narrow-read genome asks for (``narrow_reads``), while the floor is asked.
         """
         held = dict(self.pins)
         for name in gene_module.shadow(held) if search else ():
@@ -383,7 +385,7 @@ class Synthesis:
             item = always_on_module.pin(item, pins)
             if instruction is not None and genome.get("grvw") and self.types is not None:
                 # After the pins: a pinned read width is the wide read, which this one narrows.
-                item.update(self.narrow_reads(genome["grvw"]))
+                item.update(self.narrow_reads(genome["grvw"], reads))
             out.append(item)
         return out
 
@@ -594,11 +596,16 @@ class Synthesis:
         search can use, or the first seeds of a vector library."""
         if self.mode != "mi":
             return seed_genomes("mac")[:24]
+        if self.space is not None:  # the shapes the open space already found usable
+            others = self.space.shapes[1:]
+        else:
+            others = [
+                shape
+                for shape in coverage.mi_shapes(coverage.fields(self.label))
+                if shape != self.instruction and self._usable(shape)["status"] == "legal"
+            ]
         found = [self.probe_genome(self.instruction)]
-        for shape in coverage.mi_shapes(coverage.fields(self.label)):
-            if shape != self.instruction and self._usable(shape)["status"] == "legal":
-                found.append(dict(mi_probe_genome(shape), mi=list(shape)))
-        return found
+        return found + [dict(mi_probe_genome(shape), mi=list(shape)) for shape in others]
 
     def published_oracle(self):
         """The oracle of the problem type the library is to be published with: the search's
@@ -628,7 +635,7 @@ class Synthesis:
             return None
         if self._floor is False:
             self._floor = floor_module.derive(
-                self, self.floor_references(), self.published_oracle()
+                self, self.floor_references(), self.published_oracle(), self.seeds
             )
         return self._floor
 
@@ -786,12 +793,15 @@ class Synthesis:
         leading = [index for index, lead in ((0, not trans_a), (1, trans_b)) if lead] or [0, 1]
         return {index: width for index in leading}
 
-    def narrow_reads(self, width):
+    def narrow_reads(self, width, least=None):
         """The global read widths of a narrow-read genome: ``width`` elements of each operand,
         raised to the narrowest read TensileLite derives for it where the floor has asked
-        (the search then holds what its size domain promises), else to a whole number of
-        bytes (a read of one 4-bit element is half a byte, which TensileLite refuses)."""
-        out, least = {}, floor_module.least(self._floor) if self._floor else {}
+        (``least``, the floor's own once it is known: the search then holds what its size
+        domain promises), else to a whole number of bytes (a read of one 4-bit element is
+        half a byte, which TensileLite refuses)."""
+        if least is None:
+            least = floor_module.least(self._floor) if self._floor else {}
+        out = {}
         for name, char in zip(READ_WIDTHS, (self.types.a, self.types.b)):
             if type(least.get(name)) is int:
                 out[name] = max(width, least[name])
@@ -859,16 +869,24 @@ class Synthesis:
             if name not in free and seen.get(name) != pinned
         ]
 
-    def add(self, genomes):
-        """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
+    def requests(self, genomes, reads=None):
+        """``(genomes, parameters)`` as ``add`` asks the generator for them: the shaping pins
+        on the genomes, and the size gate on a narrow-read kernel. The floor asks the seeds
+        through this, so what it was told of them is what the search derives."""
         shaping = {k: v for k, v in self.pins.items() if k not in gene_module.shadow(self.pins)}
         if shaping:
             genomes = [gene_module.pinned_genome(g, shaping) for g in genomes]
-        params = self.params(genomes, self.instruction if self.mode == "mi" else None)
+        instruction = self.instruction if self.mode == "mi" else None
+        params = self.params(genomes, instruction, reads=reads)
         if self.mode == "mi":
             for genome, item in zip(genomes, params):
                 if genome.get("grvw"):
                     item["AssertAnySizeLessThan"] = self.narrow_limits()
+        return genomes, params
+
+    def add(self, genomes):
+        """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
+        genomes, params = self.requests(genomes)
         certificates = self.oracle.derive_many(params)
         new, rows = [], []
         for genome, certificate in zip(genomes, certificates):
@@ -1654,6 +1672,18 @@ def _synthesize(
     stages.lap("mode")
     record["seeding"] = synth.choose_mode()
     stages.lap("sizes")
+    # The gene space and the seeds come before the sizes: the floor of the size domain asks
+    # the seeds themselves, so no seed kernel is below it. The space's probe assembles
+    # kernels, which needs their Solutions: it runs before helpers derive (a helper's
+    # certificate carries none).
+    genes = synth.open_space()
+    if helpers is not None:
+        synth.oracle.use_helpers(helpers)
+        synth.helpers = helpers
+    seeds = seed_genomes(synth.mode)
+    if synth.space is not None:
+        seeds = synth.space.seeded(seeds)
+    synth.seeds = seeds = synth.placed(seeds)
     synth.make_sizes()
     record["sizes"] = {
         **synth.domain,
@@ -1687,16 +1717,7 @@ def _synthesize(
             "selection_model": "advisor roofline (explicit, not Origami), chosen under the "
             "runtime's fallback order",
         }
-    # The probe assembles kernels, which needs their Solutions: it runs here, before helpers
-    # derive (a helper's certificate carries none).
-    record["genes"] = synth.open_space()
-    if helpers is not None:
-        synth.oracle.use_helpers(helpers)
-        synth.helpers = helpers
-    seeds = seed_genomes(synth.mode)
-    if synth.space is not None:
-        seeds = synth.space.seeded(seeds)
-    seeds = synth.placed(seeds)
+    record["genes"] = genes
     say(f"seeding {len(seeds)} first-principles genomes ({synth.mode})")
     stages.lap("seeds")
     synth.add(seeds)

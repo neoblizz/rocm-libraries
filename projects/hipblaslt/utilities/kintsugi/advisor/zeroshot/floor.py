@@ -121,6 +121,17 @@ class _Probe:
             ]
         return found
 
+    def ask_seeds(self, genomes, reads=None):
+        """Certificates of seed genomes, asked as the search asks them (``Synthesis.requests``):
+        the search then derives nothing below what the floor was told."""
+        genomes, params = self.search.requests(genomes, reads)
+        self.requests += len(params)
+        found = self.search.oracle.derive_many(params)
+        self.states += [
+            (self.family(genome), c.state) for genome, c in zip(genomes, found) if c.legal
+        ]
+        return found
+
     def least(self, name, family=None):
         """The least value of a field among the kernels derived (of one family)."""
         values = [
@@ -332,14 +343,17 @@ def _minimal(kernels):
     return out
 
 
-def derive(search, references, oracle=None):
+def derive(search, references, oracle=None, seeds=()):
     """The floor of ``search`` (a ``Synthesis`` whose mode is chosen), JSON-ready, or None
     when no reference kernel is legal: then nothing is known and nothing is claimed.
 
     ``references``: genomes to start from, one per kernel family (the probe kernel of each
     usable instruction shape; the seeds of a vector library, whose first legal one stands
     for its one family). ``oracle``: the oracle of the problem type the library is published
-    with, where it differs from the search's; the buffers are asked of it.
+    with, where it differs from the search's; the buffers are asked of it. ``seeds``: the
+    genomes the search starts from. They are asked as the search asks them and count like
+    every kernel derived here, so no seed kernel is below the floor; the oracle keeps each
+    answer, so the search pays nothing for them a second time.
     """
     probe = _Probe(search)
     vector = probe.space.mode != "mi"
@@ -355,6 +369,9 @@ def derive(search, references, oracle=None):
     transposes = ("TransposeA", "TransposeB")
     problem_type = {name: bool(search.logic_type.get(name)) for name in transposes}
     types = dataclasses.asdict(search.types)
+    unit = dict.fromkeys(shape_module.AXES, 1)
+    wide = [genome for genome in seeds if vector or not genome.get("grvw")]
+    asked = probe.ask_seeds(wide) if wide else []
 
     # The smallest tiles as the generator reads them by default: the references of the reads.
     small = []
@@ -377,7 +394,6 @@ def derive(search, references, oracle=None):
         family["steps"], tiles = _stairs(probe, family["reference"], variants)
         around = [step["genome"] for step in family["steps"] or []]
         depth = _depth(probe, _once(around + [family["reference"]]), variants)
-        depth["derived"] = probe.least("DepthU", probe.family(family["reference"]))
         evidence["families"].append(
             {
                 "instruction": family["instruction"],
@@ -386,25 +402,34 @@ def derive(search, references, oracle=None):
                 "DepthU": depth,
             }
         )
-
-    shared, unit = {}, dict.fromkeys(shape_module.AXES, 1)
-    for name in READS:
-        evidence[name]["derived"] = narrowest[name]
-        # A read is asserted where it bounds a size: the one implementation says where.
-        if models.runtime_predicates({name: 2}, unit, problem_type, models.Types(**types)):
-            shared[name] = narrowest[name]
+    shared = {}
     for name in BUFFERS:
         off, evidence[name] = _buffer(probe, references, name, oracle or search.oracle)
         shared[name] = not off
+
+    # The floor is the least of everything derived above, whoever asked for it.
+    for name in READS:
+        evidence[name]["derived"] = probe.least(name)
+        # A read is asserted where it bounds a size: the one implementation says where.
+        if models.runtime_predicates({name: 2}, unit, problem_type, models.Types(**types)):
+            shared[name] = evidence[name]["derived"]
+    # The narrow-read seeds ask for these reads, as the search asks once the floor is known.
+    narrow = [genome for genome in seeds if not vector and genome.get("grvw")]
+    reads = {name: shared[name] for name in READS if name in shared}
+    asked += probe.ask_seeds(narrow, reads) if narrow else []
+    evidence["seeds"] = {"asked": len(asked), "derived": sum(1 for c in asked if c.legal)}
     for name in MULTIPLES:
         values = [state[name] for _, state in probe.states if type(state.get(name)) is int]
         shared[name] = max(values, default=1)
     kernels = []
     for family, found in zip(families, evidence["families"]):
-        # A family whose smaller tiles were not all asked claims nothing of its tile.
-        for step in family["steps"] or [dict.fromkeys(TILES, 1)]:
-            kernel = {name: shared[name] for name in READS if name in shared}
-            kernel.update(DepthU=found["DepthU"]["derived"], **{name: step[name] for name in TILES})
+        owner = probe.family(family["reference"])
+        found["DepthU"]["derived"] = probe.least("DepthU", owner)
+        # Every tile the generator derived for the family counts; a family whose smaller
+        # tiles were not all asked claims nothing of its tile.
+        tiles = [[state[name] for name in TILES] for held, state in probe.states if held == owner]
+        for tile in _once(tiles) if family["steps"] else [[1, 1]]:
+            kernel = dict(reads, DepthU=found["DepthU"]["derived"], **dict(zip(TILES, tile)))
             kernel.update({name: shared[name] for name in (*BUFFERS, *MULTIPLES)})
             kernels.append(kernel)
     evidence.update(references=references, requests=probe.requests)
