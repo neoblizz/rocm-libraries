@@ -1733,6 +1733,10 @@ def _parse(parse, data):
         return False, None
 
 
+def _nothing():
+    """In a check process: nothing. Handing it out makes the pool look at its processes."""
+
+
 def _read_ahead(path, text=False, inside=None):
     """What the regular file ``path`` holds now (bytes; ``text``: the text ``open(path)``
     reads), or None: it is not read ahead.
@@ -1823,14 +1827,27 @@ class _Ahead:
                 self.dead, self.failure = True, error
             elif error is None:
                 value, raised, refused = self.pool._count(future)
-                if raised is None and not refused and value and value[0]:
+                if key is not None and raised is None and not refused and value and value[0]:
                     self.made[key] = value[1]
+
+    def wait(self, every=False):
+        """Wait for a parse being made (``every``: for all of them) and collect what is
+        done. The pool notices a process that died only when something reaches it: each
+        second without an answer it is handed nothing to do."""
+        from concurrent.futures import ALL_COMPLETED, FIRST_COMPLETED, wait
+
+        done = wait(self.making, 1.0, ALL_COMPLETED if every else FIRST_COMPLETED).done
+        if not done and not self.dead:
+            try:
+                self.making[self.pool.submit(_nothing)] = None
+            except Exception as error:  # noqa: BLE001 - a process died
+                self.dead, self.failure = True, error
+        self.collect(done)
 
     def take(self, parse, data):
         """``(True, parse)`` of exactly ``data`` if a check process made one, waiting for
         it if it is being made; else ``(False, None)``."""
         import pickle
-        from concurrent.futures import FIRST_COMPLETED, wait
 
         key = _key(parse, data)
         while not self.dead:
@@ -1838,7 +1855,7 @@ class _Ahead:
             self.feed()
             if key in self.made or key not in self.making.values():
                 break
-            self.collect(wait(self.making, None, FIRST_COMPLETED).done)
+            self.wait()
         if self.dead or key not in self.made:
             return False, None
         try:
@@ -1850,7 +1867,6 @@ class _Ahead:
         """Hand out nothing more, wait for the parses being made, count their audits, let
         the processes go and give the slots back. A pool in which a process died is left as
         on an error, which counts its audits as not complete."""
-        from concurrent.futures import wait
         from concurrent.futures.process import BrokenProcessPool
 
         try:
@@ -1860,7 +1876,7 @@ class _Ahead:
                 future.cancel()
             try:
                 while self.making:
-                    self.collect(wait(self.making).done)
+                    self.wait(every=True)
             finally:
                 if self.dead:
                     error = self.failure
