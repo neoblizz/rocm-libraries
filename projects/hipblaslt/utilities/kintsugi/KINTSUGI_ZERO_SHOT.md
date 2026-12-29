@@ -814,34 +814,36 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   digest and `generator_derivations` stay with the library's process. `tests/test_helpers.py` compares
   the records and logic files of a stub generator and of one MI and one MAC library with and without
   helpers; the job record's `options` hold the search settings only, not the helper count.
-- The feature probe of the gene space (`Space.probe`, §3.3) is answered in batches. The requests each
-  of its three loops is certain to make are answered before the loop runs: one `derive_many` of all
-  their genomes, then one `Oracle.assemble_many` of all the kernels they have assembled, each on the
-  helpers the pool may run then (`HelperPool.grow`; a pool that is lent none answers in the library's
-  process). The third loop is answered in rounds, the next companion of every value still not taken,
-  so nothing is derived that the loop does not ask for. The loops are those of a library without
-  helpers, which still asks one request at a time, and they take the answers: the census, the domains
-  and the counters are the same. A helper assembles a kernel with the function it derives with: it
-  derives the genome again for its `Solution`, which no counter counts, and returns
-  `Oracle.assembles`'s verdict. A helper's assembly attempt can only give an answer or no answer; a
-  helper's failure is never the library's. What no helper answered, the library's own process
-  assembles itself, once per kernel, in the order asked, after the batch, with every helper idle;
-  what that attempt raises is the library's failure, exactly as the one attempt of a library without
-  helpers. So a library with helpers ends as the library without helpers ends, given the same
-  outcomes of the library process's own tool attempts. Batches are derived in another order than one
-  request at a time, so `Oracle.in_order` then puts the certificates the probe cached in the order of
-  the requests made one at a time: the floor of the size domain reads the kernels an oracle derived
-  in the order of its cache. A probe that fails while it is answered in batches has derived more than
-  a probe asked one request at a time: it is asked again that way by the library's process alone,
-  from the oracle and the space as they were and with the attempts that process has made kept, so it
-  fails with the error, and after the derivations, of a library without helpers. `Synthesis.add` has
-  the kernels of a batch that carry a fragile value assembled as one batch too, under the same rule.
-  Two limits follow. The helpers are alive during the probe, so where a process limit leaves no room
-  for the assembler beside them the probe fails, where a library without helpers might have had
-  room. And a tool that fails in the library's own attempt fails the library, with helpers as
-  without. `tests/test_probe_batches.py` compares the batched probe with the one-at-a-time probe on a
-  stub generator that takes it through every outcome and fails it, on pools of a fixed size and
-  pools that grow, and the gene space and a library with and without helpers on TensileLite's.
+- The feature probe of the gene space (`Space.probe`, §3.3) and `Synthesis.add` have the helpers
+  assemble too, under one rule. With helpers, the loops of the probe and of `add` run exactly as
+  without helpers: same order, same points, same counters, caches and exceptions, produced by the
+  same code. The only difference is at an assembly point: where a helper has a verdict for that
+  kernel (it assembles, or it does not), the loop takes it instead of running the assembler; where
+  there is none, the loop makes the library's own attempt there, as without helpers. A batch sent to
+  helpers ahead of a loop only fills those verdicts (`Oracle.assemble_many`): it raises nothing,
+  changes no counter and no cache, and a helper's failure of any kind is no verdict. A verdict is
+  taken once, by one request that carries the kernel. A helper assembles with the function it
+  derives with: it derives the genome again for its `Solution`, which no counter counts.
+- The probe is also derived ahead. Before each of its three loops, the requests the loop is certain
+  to make are derived as one `derive_many`, on the helpers the pool may run then
+  (`HelperPool.grow`; a pool that is lent none derives in the library's process). The third loop is
+  derived in rounds, the next companion of every value still not taken, while the value's requests
+  so far have their verdicts and none took it, so nothing is derived that the loop does not ask
+  for: the census, the domains and the counters are the same. Derived ahead, the certificates are
+  cached in another order than one request at a time, so `Oracle.in_order` then puts them in the
+  order of the requests the loops made: the floor of the size domain reads the kernels an oracle
+  derived in the order of its cache. A probe that fails has derived more than a probe asked one
+  request at a time derives before the same failure: it is asked again that way by the library's
+  process alone, from the oracle and the space as they were, and is given at each assembly point
+  what that point gave before, so it assembles nothing a second time and fails with the error, and
+  after the derivations, of a library without helpers.
+- Two limits follow. The helpers are alive during the probe, so where a process limit leaves no
+  room for the assembler beside them the probe fails, where a library without helpers might have
+  had room. And a tool that fails in the library's own attempt fails the library, with helpers as
+  without. `tests/test_probe_batches.py` compares the probe derived ahead with the one-at-a-time
+  probe on a stub generator that takes it through every outcome and fails it, on pools of a fixed
+  size and pools that grow, and the gene space and a library with and without helpers on
+  TensileLite's.
 - The helpers also score (`score_helpers.py`). `Synthesis._utility` cuts a request of at least 4,000
   (kernel, size) pairs and 32 sizes into blocks of whole kernels. The helpers and the library's process
   score the blocks with `Synthesis._score`, and the rows (latency, admitted, utility and the launchable

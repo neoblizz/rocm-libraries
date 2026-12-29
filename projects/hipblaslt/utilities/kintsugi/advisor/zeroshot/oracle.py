@@ -47,6 +47,12 @@ class ProblemRefused(ValueError):
     """TensileLite's ProblemType refused the problem type (its own words)."""
 
 
+def answered(verdict):
+    """Whether ``verdict`` is the assembler's on a kernel (None: it assembles; else its words)
+    and not a helper's ``(UNANSWERED, why)``."""
+    return verdict is None or type(verdict) is str
+
+
 @functools.lru_cache(maxsize=None)
 def toolchain(arch):
     """TensileLite's assembler and ISA capabilities of ``arch``, probed once: for callers that
@@ -368,41 +374,27 @@ class Oracle:
                     return f"{lines[0]}: {code}"[:200]
         return None
 
-    def assemble_many(self, certificates, assembles=None):
-        """What ``assembles`` says of each of ``certificates``, in their order; each kernel is
-        assembled once, however often it is listed.
+    def assemble_many(self, certificates):
+        """What the helpers say of each of ``certificates``, in their order: the assembler's
+        verdict on its kernel as ``assembles`` gives it (None, or its words), or
+        ``(UNANSWERED, why)`` where there is none (``answered`` tells them apart).
 
-        With helpers, those the pool may run now assemble the kernels side by side: each
-        derives the genome again to have its Solution, which no counter counts, and answers
-        as ``assembles`` does. A helper's assembly attempt can only give an answer or no
-        answer; a helper's failure is never the library's. What no helper answered, the
-        library's own process (this one) assembles itself, once per kernel, in the order
-        asked, after the batch, with every helper idle; what that attempt raises is the
-        library's failure, exactly as the one attempt of a library without helpers. So a
-        library with helpers ends as the library without helpers ends, given the same
-        outcomes of the library process's own tool attempts.
-
-        ``assembles`` is how this process assembles one certificate (the method of that name
-        without it): give one that also takes a certificate a helper derived. Assembling
-        counts nothing, whatever it raises.
+        The helpers the pool may run now assemble the kernels side by side, each kernel once
+        however often it is listed. A helper derives the genome again to have its Solution,
+        which no counter counts. This only fills verdicts ahead of a loop that assembles
+        (``Space.probe``'s, ``Synthesis.add``'s): it raises nothing of the tool or the
+        generator, changes no counter and no cache, and a helper's failure of any kind is no
+        verdict. This process assembles nothing here: where there is no verdict, the loop
+        makes the library's own attempt at its own point, as without helpers.
         """
-        assembles = assembles or self.assembles
         certificates = list(certificates)
         keys = [genome_key(certificate.genome) for certificate in certificates]
         unique = dict(zip(keys, certificates))
-        counters = self.derived, self.codegens
-        try:
-            found = [(UNANSWERED, "no helper was asked")] * len(unique)
-            # The pool grows before the batch is shared, as before a batch of derivations.
-            if self._helpers is not None and len(unique) > 1 and self._helpers.grow():
-                requests = [(ASSEMBLE, certificate.genome) for certificate in unique.values()]
-                found = self._helpers.map("derive", requests)
-            found = [
-                assembles(certificate) if type(verdict) is tuple else verdict
-                for certificate, verdict in zip(unique.values(), found)
-            ]
-        finally:  # a certificate derived again for its Solution is not counted, raised or not
-            self.derived, self.codegens = counters
+        found = [(UNANSWERED, "no helper was asked")] * len(unique)
+        # The pool grows before the batch is shared, as before a batch of derivations.
+        if self._helpers is not None and unique and self._helpers.grow():
+            requests = [(ASSEMBLE, certificate.genome) for certificate in unique.values()]
+            found = self._helpers.map("derive", requests)
         verdicts = dict(zip(unique, found))
         return [verdicts[key] for key in keys]
 
@@ -483,8 +475,8 @@ def _helper(cls, arch, ptype, toolchain, isa_data):
     returns what synthesis reads of a certificate, ``(legal, reasons, state, digest, codegens)``.
     Given ``(ASSEMBLE, genome)`` it derives the genome and returns what ``assembles`` says of
     it: one oracle, and one kernel writer, serve both. Whatever fails here on the way is no
-    answer, ``(UNANSWERED, why)``, never the owner's failure: the owner assembles that kernel
-    itself (``Oracle.assemble_many``).
+    verdict, ``(UNANSWERED, the error's type)``, never the owner's failure
+    (``Oracle.assemble_many``).
 
     The oracle is set up from the owner's toolchain and ISA data, and nothing is cached: the
     owner keeps every answer.
@@ -502,7 +494,7 @@ def _helper(cls, arch, ptype, toolchain, isa_data):
                     found = oracle._derive(genome)
                 return oracle.assembles(found)
             except (Exception, SystemExit) as error:  # the tool, its files, the generator
-                return UNANSWERED, f"{type(error).__name__}: {error}"[:200]
+                return UNANSWERED, type(error).__name__  # not its text: printing it can fail
         before = oracle.codegens
         with oracle._generator():
             found = oracle._derive(genome)

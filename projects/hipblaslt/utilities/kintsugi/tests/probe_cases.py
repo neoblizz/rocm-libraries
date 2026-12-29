@@ -111,6 +111,8 @@ class ProbeOracle(helper_cases.StubOracle):
       written, ``"exit"`` the generator exits while the kernel is written again,
       ``"crowded"`` the tool fails in a helper only, as when too many run at once,
       ``"flaky"`` it fails in a helper and, in the owner, ``owner_failures`` more times,
+      ``"mute"`` a helper only fails, with an error that cannot be printed,
+      ``"twice"`` the tool fails in a helper, and in the owner from its second attempt on,
       ``"beside"`` it fails in the owner only, and only while a helper still has work, and
       ``"reread"`` it fails in a helper only, and the generator fails when the owner derives
       the genome a second time (for the Solution of a certificate a helper derived);
@@ -159,9 +161,13 @@ class ProbeOracle(helper_cases.StubOracle):
                 raise SystemExit("the stub generator exited on a trapped kernel")
             if trap[0] == "files":
                 raise OSError(28, "No space left on device for a trapped kernel")
+            if trap[0] == "mute" and helper_cases.in_helper():
+                raise KeyError(Mute(4))
             failing = trap[0] == "assemble" or helper_cases.in_helper()
             if trap[0] == "beside":
                 failing = working
+            if trap[0] == "twice" and self.assembled.count(key) > 1:
+                failing = True
             if trap[0] == "flaky" and not failing and type(self).owner_failures > 0:
                 type(self).owner_failures -= 1
                 failing = True
