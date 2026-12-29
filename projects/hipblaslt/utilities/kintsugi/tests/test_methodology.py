@@ -977,7 +977,7 @@ def test_a_plan_without_a_methodology_uses_the_default(tmp_path, monkeypatch):
     )
     assert record["derived"]["device"]["name"] == models.hardware(ARCH).name
     assert "document" not in plan["methodology"]
-    assert document["schema"] == "kintsugi.eval-plan/3"
+    assert document["schema"] == "kintsugi.eval-plan/4"
     for entry in document["steps"]["timing"]:
         m, n, k, batch = entry["case"].split("@")[0].split(":")[2].split("x")
         trans_a, trans_b = entry["layout"]
@@ -1092,8 +1092,8 @@ def test_each_side_reports_the_command_of_its_own_library(tmp_path, monkeypatch)
     one = _rows(out, receipt)
     one[0]["options"] = one[0]["options"].replace("--alpha 1", "--alpha 2")
     found = _record(server, job, _write(out, one, name="one"), receipt)
-    assert [why for why in found["reasons"] if "mismatch" in why] == [
-        f"option mismatch: {timing[0]['id']}"
+    assert [why for why in found["reasons"] if "mismatch" in why or "differs" in why] == [
+        f"the command differs from the planned one: {timing[0]['id']}"
     ]
 
 
@@ -1249,7 +1249,7 @@ def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, mon
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
     assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
     stored = fakes.load(out / "evaluation/results.json")
-    assert stored["schema"] == "kintsugi.eval-results/3"
+    assert stored["schema"] == "kintsugi.eval-results/4"
     found = stored["methodology"]
     assert found == recorded["methodology"]
     assert found["source"] == "built-in default with overrides"

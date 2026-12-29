@@ -672,7 +672,7 @@ def test_without_a_batched_size_the_default_asks_for_no_strided_case(tmp_path, m
             tmp_path / f"{name}-asked", monkeypatch, methodology_overrides=asked
         )
         assert plan["label"] == "diagnostic" and sorted(plan["diagnostic_reasons"]) == sorted(
-            f"methodology: padded_batch_strides: no challenge size of {LABEL} {layout} fits it"
+            f"methodology: padded_batch_strides: no evaluation size of {LABEL} {layout} fits it"
             for layout in fakes.LAYOUTS
         )
         for layout in fakes.LAYOUTS:

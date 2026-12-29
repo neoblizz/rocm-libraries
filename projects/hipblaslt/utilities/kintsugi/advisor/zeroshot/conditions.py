@@ -60,8 +60,8 @@ SOURCES = {
     "bench_cases": "clients/common/include/testing_matmul.hpp",
     "bench_layout": "clients/common/src/hipblaslt_arguments.cpp",
 }
-# What the hipBLASLt host makes of a request, copied from HOST_SOURCE: a library-free session
-# is denied that directory, so the catalog cannot read it. ``host_facts`` reads the file where
+# What the hipBLASLt host makes of a request, copied from HOST_SOURCE: a session that reads no
+# existing logic is denied that directory, so the catalog cannot read it. ``host_facts`` reads the file where
 # it is allowed, and a test pins these copies to it.
 HOST_SOURCE = "library/src/amd_detail/rocblaslt/src/tensile_host.cpp"
 HOST_VECTOR_MODE = 1  # an alpha vector is requested as mode 1; a device scalar as its own bit
@@ -331,8 +331,8 @@ def alpha_modes():
 
 def host_facts():
     """``{vector_mode, activations}`` as ``HOST_SOURCE`` states them, for the test that pins
-    ``HOST_VECTOR_MODE`` and ``HOST_ACTIVATIONS``. Not for a library-free session: it is
-    denied the file."""
+    ``HOST_VECTOR_MODE`` and ``HOST_ACTIVATIONS``. Not for a session that reads no existing
+    logic: it is denied the file."""
     try:
         host = (PROJECT / HOST_SOURCE).read_text()
     except OSError as error:

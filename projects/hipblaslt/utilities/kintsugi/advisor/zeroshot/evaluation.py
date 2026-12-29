@@ -751,8 +751,8 @@ DATASET_FIELDS = {
 }
 DATASET_TYPES = ("a_type", "b_type", "d_type", "compute_type")  # the client's type options
 HEADER_TYPES = ("DataTypeA", "DataTypeB", "DestDataType", "ComputeDataType")
-# The reason of a floor whose certificate was not read with its domain: it verifies nothing.
-UNREAD = "size domain: the certificate was not read with the domain"
+# The reason of a floor whose selection check was not read with its domain: it verifies nothing.
+UNREAD = "size domain: the selection check was not read with the domain"
 # The reason of a library whose record states no sampling domain, for the rows it may
 # serve that another library's floor leaves out: nothing says that it has no kernel for them.
 WITHOUT_DOMAIN = (
@@ -797,7 +797,7 @@ def _client_types(root, published):
 
 class _Recorded(dict):
     """``{pair: domain}`` with what the read that gave each domain says of its floor:
-    ``failed`` is ``{pair: reasons}`` of the libraries whose certificate found the floor of
+    ``failed`` is ``{pair: reasons}`` of the libraries whose selection check found the floor of
     the size domain not to hold (``challenge.floor_failures``)."""
 
     def __init__(self):
@@ -809,7 +809,7 @@ def _domains(root, pairs):
     """``{pair: domain}``: the sampling domain each frozen library's record states (its
     ``sizes``, as ``shapes.domain`` wrote them), for the libraries whose record holds one.
 
-    Each record is read once. Whether its certificate found the floor of that domain to
+    Each record is read once. Whether its selection check found the floor of that domain to
     hold is taken from the same read (the mapping's ``failed``): read apart, a record that
     could not be read the second time would pass for a floor that holds.
     """
@@ -842,9 +842,9 @@ def _disclosure(dataset, root, published, timing):
     A planned case is a distinct shape (M, N, K and batch) of a planned timing entry. A row
     is outside a domain for the reason ``shapes.outside_reason`` gives, as a packed problem.
     A row whose library records no domain is counted under that and the library is named in
-    ``gaps``. A row outside for want of a kernel, by a floor its library's certificate found
+    ``gaps``. A row outside for want of a kernel, by a floor its library's selection check found
     not to hold, is counted under that reason marked ``unverified``, and ``unverified`` names
-    the libraries with their certificates' reasons: the row may have a kernel. A least size
+    the libraries with the reasons of their checks: the row may have a kernel. A least size
     of M or N above 1 is a floor's doing too: a row outside such a library only by it is
     marked the same. So is a row a floor leaves out that also matches a library whose record
     states no domain: it may have a kernel there. ``unverified`` names that library, and the
@@ -1100,13 +1100,16 @@ def _registered(dataset, root, job):
 
 
 def _operative(plan):
-    """What a plan makes a GPU run execute and what the checks count, without its sentences:
-    the digests it is bound to, its label, the covered pairs, every timing entry, the command
-    and the files of the library-load proof, the acceptance criteria, the bench help, the
-    dataset it registers, and each condition's status and count of cases."""
+    """What a plan makes a GPU run execute and collect and what the checks count, without the
+    sentences an earlier version worded otherwise: its keys, the digests it is bound to, its
+    label, the covered pairs, every timing entry, the library-load proof, what a run must
+    capture, the acceptance criteria, the bench help, the dataset it registers, each
+    condition's status and count of cases, and its methodology: the recipe of the effective
+    document, whether that document has the digest the plan states, what was derived and
+    which entries were overridden. A sentence listed here must stay as it was issued."""
     steps = plan.get("steps") or {}
-    proof = steps.get("library_load_proof") or {}
     dataset, catalog = plan.get("dataset"), plan.get("conditions") or {}
+    record = plan.get("methodology") or {}
     bound = (
         "label",
         "freeze_digest",
@@ -1117,14 +1120,17 @@ def _operative(plan):
         "covered",
         "bench_help",
         "flags_validated",
+        "working_directory",
+        "uid_capture",
         REQUEST_CAPTURE,
+        "acceptance_criteria",
     )
     registered = ("path", "sha256", "bytes", "withheld_from_build")
     return {
+        "keys": sorted(plan),
         **{key: plan.get(key) for key in bound},
         "timing": steps.get("timing"),
-        "library_load_proof": {key: proof.get(key) for key in ("id", "command", "libraries")},
-        "acceptance_criteria": plan.get("acceptance_criteria"),
+        "library_load_proof": steps.get("library_load_proof"),
         "dataset": dataset and {key: dataset.get(key) for key in registered},
         "conditions": [
             {
@@ -1136,6 +1142,15 @@ def _operative(plan):
             }
             for row in catalog.get("libraries") or []
         ],
+        "methodology": {
+            "recipe": methodology_module.recipe(record["document"]),
+            "digest": record.get("sha256") == _canonical(record["document"]),
+            "derived": record.get("derived"),
+            "overridden": [
+                (change.get("path"), change.get("by")) for change in record.get("overridden") or []
+            ],
+            "not_applied": record.get("not_applied"),
+        },
     }
 
 
@@ -1146,10 +1161,11 @@ def check_plan(root, check, plan_sha256=None):
     the frozen guards produce. EvaluationError otherwise: a plan edited after it was issued is
     never read, and nothing it names is derived again before its sha256 is the issued one.
 
-    A plan issued under earlier names (``names``) holds sentences written with them, which
-    today's derivation cannot repeat. It is held to what it makes a GPU run execute and what
-    the checks count (``_operative``), and the plan returned is the one derived now; its
-    sha256 is that of the stored plan."""
+    A plan of an earlier schema (``names.earlier``) was issued under earlier names and holds
+    sentences written with them, which today's derivation cannot repeat. Under today's names
+    (``names``) it is held to everything but those sentences (``_operative``), and the plan
+    returned is the one derived now; its sha256 is that of the stored plan. A plan of
+    today's schema is compared whole, as it is stored."""
     path = root / DIRECTORY / "plan.json"
     if not path.exists():
         if _issued(root) is not None:
@@ -1173,9 +1189,10 @@ def check_plan(root, check, plan_sha256=None):
     if plan_sha256 not in (None, digest):
         raise EvaluationError("the plan is not the one issued under this plan_sha256")
     try:
-        stored = decode(data)
-        planned = names.current("plan", stored)
-        earlier = planned != stored  # issued under earlier names
+        planned = decode(data)
+        earlier = names.earlier("plan", planned)
+        if earlier:
+            planned = names.current("plan", planned)
         if planned["freeze_digest"] != check["digest"]:
             raise EvaluationError("the plan belongs to another freeze")
         job = _job(root)
@@ -1511,7 +1528,7 @@ def _condition_summaries(planned, by_id):
 def speedup(planned, by_id):
     """Each of the plan's acceptance criteria against the paired measurements of the fresh cases:
     ``pass``, ``fail``, or ``unavailable`` while a fresh case lacks a measurement on a side.
-    Residual-hole cases and the cases under a run-time condition are summarized apart and
+    The known failing sizes and the cases under a run-time condition are summarized apart and
     never enter a criterion."""
     measured = _summary(*_speedups(planned, by_id, challenge_module.FRESH))
     result = {
@@ -1622,13 +1639,21 @@ def _derive(root, check, plan_sha256, result_set_sha256, replay, identity):
     }
 
 
-def same_summary(stored, derived):
-    """Whether a stored ``results.json`` is the summary ``derived`` (``review``). One written
-    under earlier names (``names``) holds sentences written with them: it is compared without
-    its reasons and its methodology."""
+def same_summary(root, stored, derived):
+    """Whether the stored ``results.json`` of the job in ``root`` is the summary ``derived``
+    (``review``): equal, whole. One exception: where the result set it evaluates was stored
+    under earlier names, the summary was written with them too and holds sentences of that
+    time. A summary of an earlier schema is then compared under today's names (``names``),
+    without its reasons and its methodology."""
+    if stored == derived:
+        return True
+    try:
+        latest = records.result_sets(root)[-1]
+    except (OSError, ValueError, IndexError):
+        return False
+    if not latest["earlier"] or not names.earlier("results", stored):
+        return False
     current = names.current("results", stored)
-    if current == stored or not isinstance(current, dict):
-        return stored == derived
     sentences = ("reasons", "methodology")
     return all(
         current.get(key) == derived.get(key)

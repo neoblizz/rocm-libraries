@@ -167,8 +167,9 @@ def ordered(names):
 
 
 def result_sets(root):
-    """Every stored result set in order, under today's names, each with its file ``name`` and
-    ``sha256`` (of the stored bytes).
+    """Every stored result set in order, each with its file ``name``, its ``sha256`` (of the
+    stored bytes) and ``earlier``: whether it states the schema id of an earlier name, and
+    was read under today's names (``names``). One of today's schema is read as it stands.
 
     ValueError, whose text starts with the file name, for a result set that cannot be read,
     repeats a JSON field, is out of sequence or does not name the sha256 of the one before it.
@@ -178,10 +179,13 @@ def result_sets(root):
     for number, path in enumerate((paths[name] for name in ordered(paths)), 1):
         try:
             data = path.read_bytes()
-            document = names.current("result_set", decode(data))
+            document = decode(data)
         except (OSError, ValueError, RecursionError) as error:
             detail = f"{type(error).__name__}: {error}"[:200]
             raise ValueError(f"{path.name} is unreadable: {detail}") from None
+        earlier = names.earlier("result_set", document)
+        if earlier:
+            document = names.current("result_set", document)
         if path.name != f"{number:04d}.json" or not _well_formed(document, number):
             raise ValueError(f"{path.name} is unreadable or out of sequence")
         if document.get("previous") != previous:
@@ -191,5 +195,5 @@ def result_sets(root):
                 "it was recorded"
             )
         previous = sha256(data)
-        found.append(dict(document, name=path.name, sha256=previous))
+        found.append(dict(document, name=path.name, sha256=previous, earlier=earlier))
     return found

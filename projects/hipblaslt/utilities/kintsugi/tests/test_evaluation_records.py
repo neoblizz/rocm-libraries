@@ -406,7 +406,7 @@ def _not_a_row(document):
         ),
         (_not_a_row, "0001.json: row 1: not an object: it is not a row that was recorded"),
         (
-            lambda document: document.update(schema="kintsugi.eval-result set/1"),
+            lambda document: document.update(schema="kintsugi.eval-ingest/1"),
             "0001.json is unreadable or out of sequence",
         ),
     ],

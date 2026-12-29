@@ -354,7 +354,7 @@ def test_a_batched_condition_no_drawn_size_fits_is_named_and_has_no_case(tmp_pat
     assert {size["layout"] for size in sizes} == set(fakes.LAYOUTS)
     assert {size["batch"] for size in sizes} == {1}
     plan = _plan_call(server, job, gates=BAR)
-    unfit = [f"no challenge size of {LABEL} {layout} fits it" for layout in fakes.LAYOUTS]
+    unfit = [f"no evaluation size of {LABEL} {layout} fits it" for layout in fakes.LAYOUTS]
     assert plan["label"] == "diagnostic"
     assert plan["diagnostic_reasons"] == [
         f"methodology: padded_batch_strides: {reason}" for reason in unfit
@@ -634,7 +634,7 @@ RECORD_GAPS = [
     (
         "frozen-baseline",
         lambda rows: _first(rows, ":baseline").update(solution_uid=fakes.uid("f", "NT", 1)),
-        "baseline launched the frozen kernel 0ufNT1: timing:",
+        "the baseline ran a kernel of the built library (SolutionUID 0ufNT1): timing:",
     ),
     (
         "other-baseline",
@@ -650,7 +650,7 @@ RECORD_GAPS = [
     (
         "condition-options",
         lambda rows: _first(rows, "@beta:zero-shot").update(options="fakebench time --beta 0"),
-        "option mismatch: timing:",
+        "the command differs from the planned one: timing:",
     ),
     # finite times whose ratio is not: no measurement for a criterion
     (
@@ -694,7 +694,7 @@ def test_a_missing_baseline_uid_is_counted_and_never_agreed(tmp_path, monkeypatc
     baseline = recorded["baseline_kernel_match"]
     assert baseline["status"] == "mismatch" and baseline["agree"] == 0
     assert baseline["unlaunched"] == baseline["cases"]
-    assert sum(r.startswith("no launched uid:") for r in recorded["reasons"]) == baseline["cases"]
+    assert sum(r.startswith("no SolutionUID reported:") for r in recorded["reasons"]) == baseline["cases"]
 
 
 def test_a_plan_that_times_nothing_has_no_parity_on_either_side(tmp_path, monkeypatch):
@@ -941,7 +941,7 @@ def test_a_captured_request_is_compared_and_can_be_required(tmp_path, monkeypatc
     assert _document(out)["request_capture"] == "the client's echoed arguments"
     recorded = _recorded(server, job, out, plan)
     assert recorded["status"] == "checks_failed"
-    assert sum(r.startswith("no captured request: timing:") for r in recorded["reasons"]) == len(
+    assert sum(r.startswith("no request reported: timing:") for r in recorded["reasons"]) == len(
         timing
     )
 

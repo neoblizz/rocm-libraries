@@ -145,6 +145,16 @@ def current(kind, document):
     return translate(document, rules(kind))
 
 
+def earlier(kind, document):
+    """Whether ``document`` states a schema id that a rule of ``kind`` replaces: it was written
+    under earlier names. A reader that holds a record of today's schema to today's names
+    translates only a record this is true of."""
+    if not isinstance(document, dict):
+        return False
+    stated = {"schema": document.get("schema")}
+    return current(kind, stated) != stated
+
+
 def stored(root, relative):
     """The path of ``relative`` (a path of ``PATHS`` under today's name) in the job directory
     ``root``: where the job holds the path of the earlier name and not today's, that one.

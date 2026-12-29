@@ -121,7 +121,7 @@ def _result_gates(root, plan_sha256, result_set_sha256):
     stored, problem = _summary(root / evaluation_module.DIRECTORY / "results.json")
     if problem:
         gates["results"] = _gate("fail", f"results.json is unreadable: {problem}")
-    elif not evaluation_module.same_summary(stored, results):
+    elif not evaluation_module.same_summary(root, stored, results):
         gates["results"] = _gate(
             "fail", "results.json is not what the plan and the stored result sets produce"
         )

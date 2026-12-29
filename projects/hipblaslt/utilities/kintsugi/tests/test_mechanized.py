@@ -1736,7 +1736,7 @@ def test_a_bar_is_evaluated_on_the_measurements(tmp_path, monkeypatch):
         "over": "fraction of the fresh cases whose ratio is below 1",
     }
     promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert not promotion["eligible"] and promotion["blocking"] == ["speedup"]
+    assert not promotion["eligible"] and promotion["blocking"] == ["bar"]
     assert "min_speedup fail: measured 1.2, required 100000" in promotion["gates"]["bar"]["detail"]
     # Without a measurement on both sides of every fresh case no criterion can be evaluated.
     for row in rows:
