@@ -744,7 +744,7 @@ def no_size_without_a_kernel(record, name):
     assert last["worst_case_unserved_by_set"] == 0, name
     assert "withdrawn_by_loader" not in record, name
     # A training size the shortlist serves and the library's own kernels do not has loss 1.
-    assert certificate["train_worst"] < 1, (name, certificate["train_worst"])
+    assert certificate["train_worst_loss"] < 1, (name, certificate["train_worst_loss"])
     uncovered = certificate["uncovered"]
     assert (uncovered["train"], uncovered["worst_case"]) == (0, 0), (name, uncovered)
     final = certificate["final_test"]

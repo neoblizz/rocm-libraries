@@ -171,7 +171,7 @@ def test_certificate_bounds_the_facility_location_optimum():
     E = rng.random((12, 40))
     weights = np.full(40, 1 / 40)
     chosen, _ = select.refine(
-        E, weights, ["r"] * 40, [], worst_loss_limit=0.0, p95_loss_limit=0.0, flat=0.0
+        E, weights, ["r"] * 40, [], worst_loss_limit=0.0, p95_loss_limit=0.0, min_gain=0.0
     )
     certificate = select.certificate(E, weights, chosen[:4])
     assert certificate["value"] <= certificate["upper_bound_same_size"] + 1e-12
