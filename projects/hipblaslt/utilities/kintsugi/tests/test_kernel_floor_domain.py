@@ -597,9 +597,10 @@ def test_a_box_that_starts_above_one_without_a_floor_draws_its_primes_as_it_did(
 # --- a failed floor in the challenge ----------------------------------------------------------
 
 
-def _challenged(directory, monkeypatch, **failed):
+def _challenged(directory, monkeypatch, caps=None, **failed):
     """The challenge manifest of a frozen fixture job whose TN and TT libraries have a floor
-    (N of 2 or more); ``failed``: the reasons of a layout's certificate."""
+    (N of 2 or more); ``failed``: the reasons of a layout's certificate; ``caps``: the
+    challenge's own."""
     half = models.Types("H", "H", "H", "S")
     found = _floor(types=half, asked_type=dict(ASKED))
     floored = shapes.domain("gfx1201", half, profile=fakes.DEVICE, floor=found)
@@ -614,7 +615,7 @@ def _challenged(directory, monkeypatch, **failed):
         overrides[("a", layout)] = record
     fakes.install(monkeypatch, overrides=overrides)
     driver.build_all("gfx1201", directory, progress=lambda _: None)
-    return challenge.draw(directory)["manifest"]
+    return challenge.draw(directory, **(caps or {}))["manifest"]
 
 
 def _infeasible(manifest, pair):
@@ -700,3 +701,37 @@ def test_the_disclosure_reads_a_floors_status_with_its_domain(tmp_path, monkeypa
             for layout in ("NT", "TN")
         ],
     }
+
+
+def test_a_stratum_only_the_floor_keeps_out_has_the_floors_reason(tmp_path, monkeypatch):
+    """A product cap of 12,288 beside a least N of 2: the long-K stratum starts at
+    (1, 2, 8192, 1), over the cap, while (1, 1, 8192, 1) fits the domain without the floor.
+    The cap does not keep the stratum out, the floor does: a failed floor then answers for
+    it, unverified, like for every size it leaves out."""
+    caps = {"max_mnk": 12288, "max_elements": 1 << 30}
+    rule = "no kernel: LeadingFree1SizesGreaterOrEqual 2"
+    plain, domain = shapes.capped(_domain(), **caps), shapes.capped(_domain(_floor()), **caps)
+    start = {"m": 1, "n": 1, "k": 8192, "batch": 1}
+    assert shapes.outside_reason(start, plain) is None
+    assert shapes.outside_reason(dict(start, n=2), domain) == "exceeds the max_mnk cap"
+    before, after = {}, {}
+    old = shapes.boundary_strata(3, 4, plain, excluded=before)
+    new = shapes.boundary_strata(3, 4, domain, excluded=after)
+    assert "long_k" in {s["stratum"] for s in old} and "long_k" not in before
+    assert "long_k" not in {s["stratum"] for s in new}
+    # What the floor alone keeps out: the stratum and the tiny N below its least size.
+    assert set(after) - set(before) == {"long_k", "tiny_n = 1"}
+    assert after["long_k"] == after["tiny_n = 1"] == rule
+    # A stratum the domain without the floor cannot hold either keeps the cap's reason.
+    assert after["skinny_m"] == before["skinny_m"] == "exceeds the max_mnk cap"
+    # In the challenge of a frozen job: established where the floor holds, unverified where
+    # its certificate found it not to.
+    drift = "size domain: the floor was asked of Cijk_Bias; the library is published as Cijk"
+    held = _challenged(tmp_path / "held", monkeypatch, caps=caps)
+    failed = _challenged(tmp_path / "failed", monkeypatch, caps=caps, TT=[drift])
+    assert _infeasible(held, "a TT")["long_k"] == rule
+    assert _infeasible(failed, "a TT")["long_k"] == f"unverified: {rule}"
+    assert _infeasible(failed, "a TN")["long_k"] == rule
+    assert _infeasible(failed, "a TT")["skinny_m"] == "exceeds the max_mnk cap"
+    assert "long_k" not in _infeasible(failed, "a NN")
+    assert failed["unverified_floors"] == {"a TT": [drift]}

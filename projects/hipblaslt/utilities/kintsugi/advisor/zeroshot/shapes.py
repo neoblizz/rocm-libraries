@@ -404,6 +404,13 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None):
             minimum.update(at)
         reason = outside_reason(minimum, domain)
         if reason:
+            if FLOOR in domain:
+                # The stratum starts at the least sizes the floor raised. Where the corner
+                # it starts at without the floor fits the domain without it, the floor alone
+                # keeps the stratum out, and the reason is the floor's, not a cap's.
+                origin = {**literal, **(at or {})}
+                if outside_reason(origin, unfloored(domain)) is None:
+                    reason = outside_reason(origin, domain) or reason
             if excluded is not None:
                 excluded[name] = reason
             return []
