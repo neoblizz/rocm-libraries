@@ -1818,7 +1818,16 @@ def _cache_file(arch, label):
     return coverage._cache_path(directory, f"mx-{name}", arch, key), key
 
 
+def _digest(rows, refused):
+    """sha256 of a label's rows and refusals in the coverage cache's own encoding: a tuple is
+    no list, and the keys of every object are in their order."""
+    text = json.dumps(coverage._encode([rows, refused]))
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def _load(arch, label):
+    """A label's cached rows, or None: absent, of another key or label, or not the rows that
+    were stored (``rows_sha256``: the digest of the rows as they were probed)."""
     path, key = _cache_file(arch, label)
     if path is None:
         return None
@@ -1828,8 +1837,9 @@ def _load(arch, label):
             return None
         if record.get("label") != label:
             return None
-        return _unpack(record)
-    except (OSError, ValueError, TypeError, KeyError, IndexError):
+        found = _unpack(record)
+        return found if record.get("rows_sha256") == _digest(*found) else None
+    except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError):
         return None
 
 
@@ -1842,6 +1852,9 @@ def _store(arch, label, rows, refused):
     record = dict(_pack(rows, refused), schema=SCHEMA, key=key, label=label)
     tmp = None
     try:
+        record["rows_sha256"] = _digest(rows, refused)
+        if _digest(*_unpack(json.loads(json.dumps(record)))) != record["rows_sha256"]:
+            return  # a reader would not get these rows back: not stored, as in coverage's cache
         path.parent.mkdir(parents=True, exist_ok=True)
         handle, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
         with os.fdopen(handle, "w") as out:

@@ -256,22 +256,25 @@ hand.
   every 30 s, which is where a cancelled job stops.
 - **A prepared cache.** The cache directory holds the matrix, the form rows and, per type, the MX cases,
   each under the key of the architecture, the toolchain, the generator, the Kintsugi sources, the scorer
-  module and its device profile: an entry of another key is a miss. The driver takes the directory as
-  `--coverage-cache DIR` (default `KINTSUGI_COVERAGE_CACHE`), and
+  module and its device profile with the operand memory setting: an entry of another key is a miss. The
+  record of a type's MX cases also carries the digest of its rows as they were probed (a tuple is no
+  list there): it is written only if it reads back to that digest, and is a miss otherwise. The driver
+  takes the directory as `--coverage-cache DIR` (default `KINTSUGI_COVERAGE_CACHE`), and
   `python3 -m kintsugi.advisor.zeroshot.driver --arch A --coverage-cache DIR --prepare [--workers N]`
   fills it and builds nothing (`coverage.prepare`). It probes what the directory does not hold, under a
-  guard with the rules of a build's session, reads every entry back and exits 0 only if each is what was
-  probed, in the cache's own encoding, where a tuple is no list. An entry that is not is removed, and so
-  is every entry of a run in which the guard refused a read. With `--read-only-cache`
-  (`coverage.set_cache_dir(path, read_only=True)`) a build reads the entries and creates or replaces
-  nothing in the directory, not even the directory: what the cache does not hold it names in its progress,
-  probes for itself and does not keep, and the MX probe processes it starts are given no cache. So any
-  number of builds, on any hosts, can plan from one prepared cache, and each plans from the rows it would
-  have probed: the job is the same (`tests/test_prepared_cache.py`). The cache must lie apart from the
-  job's parent directory. What stands beside a job is an earlier job to the build's guard, so every read
-  of it would be refused; the driver refuses such a directory, when the command names it or reads it
-  only, before it makes anything. A build that gives none of these options uses the environment's cache
-  as before.
+  guard with the rules of a build's session, and writes nothing while it probes. Once the probes have
+  ended without a read that the guard refused, it publishes each missing entry whole, reads it back as a
+  build would, and exits 0 only if every entry is there and equal to what was probed. A matrix or a
+  type's MX cases with a tool failure are not published, and after a refused read nothing is. With
+  `--read-only-cache` (`coverage.set_cache_dir(path, read_only=True)`) a build reads the entries and
+  creates or replaces nothing in the directory, not even the directory: what the cache does not hold it
+  names in its progress, probes for itself and does not keep, and the MX probe processes it starts are
+  given no cache. So any number of builds, on any hosts, can plan from one prepared cache, and each plans
+  from the rows it would have probed: the job is the same (`tests/test_prepared_cache.py`). The cache and
+  the job must not lie inside one another, and the cache must lie apart from the job's parent directory:
+  what stands beside a job is an earlier job to the build's guard, so every read of it would be refused.
+  The driver refuses such a directory, when the command names it or reads it only, before it makes
+  anything. A build that gives none of these options uses the environment's cache as before.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. Each type's forms still run in a process of their own, and one that dies is
   still isolated down to the form that killed it; that process is now a probe process like the

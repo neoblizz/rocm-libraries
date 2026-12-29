@@ -991,7 +991,9 @@ def main(argv=None):
         return _prepare(parser, args)
     if not args.out:
         parser.error("the following arguments are required: --out")
-    _use_cache(parser, args, _guard(Path(args.out).resolve(), _logic_roots(), None))
+    if args.coverage_cache is not None or args.read_only_cache:
+        job = Path(args.out).resolve()
+        _use_cache(parser, args, _guard(job, _logic_roots(), None), job)
     budget_module.limit_threads()  # this process and every worker and tool it starts
     out = Path(args.out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
@@ -1058,30 +1060,35 @@ def _logic_roots():
     return [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
 
 
-def _use_cache(parser, args, rules):
-    """Use the coverage cache the command names, else the one the environment names.
+def _use_cache(parser, args, rules, job=None):
+    """Use the coverage cache the command names, else the one the environment names, for a
+    command that names it, reads it only or prepares it.
 
-    A build that names none and is not told to read it only is left as it was: the
-    environment's cache, read and written. Otherwise a usage error without a cache, if
-    ``rules``, the guard of the command's session, would refuse to read it (each read
-    would be a violation and a miss), or if it is to be read only and is no directory."""
+    A usage error without one; if ``rules``, the guard of the command's session, would
+    refuse to read it as it is written or where its links lead (each read would be a
+    violation and a miss); if it and the job directory ``job`` lie inside one another; or
+    if it is to be read only and is no directory."""
     named = args.coverage_cache is not None
-    if not (named or args.read_only_cache or args.prepare):
-        return
-    cache = Path(args.coverage_cache) if named else coverage._cache_dir()
-    if cache is None:
+    given = Path(args.coverage_cache) if named else coverage._cache_dir()
+    if given is None:
         option = "--prepare" if args.prepare else "--read-only-cache"
         parser.error(f"{option} needs --coverage-cache or {coverage.CACHE_ENV}")
-    cache = cache.resolve()
-    why = rules.reason(str(cache))
+    source = "--coverage-cache" if named else coverage.CACHE_ENV
+    why = rules.reason(str(given))
     if why:
         parser.error(
-            f"{'--coverage-cache' if named else coverage.CACHE_ENV} {cache}: the library-free "
-            f"guard of this command refuses to read it ({why}). A directory that stands "
-            "beside the job is denied as an earlier job: keep the cache elsewhere"
+            f"{source} {given}: the library-free guard of this command refuses to read it "
+            f"({why}). A directory that stands beside the job is denied as an earlier job: "
+            "keep the cache elsewhere"
+        )
+    cache = given.resolve()
+    if job is not None and (job == cache or job in cache.parents or cache in job.parents):
+        parser.error(
+            f"{source} {given} and the job {job} lie inside one another: a job holds what "
+            "its build wrote, and the cache what was probed"
         )
     if args.read_only_cache and not cache.is_dir():
-        parser.error(f"--read-only-cache: {cache} is no directory, so nothing was prepared there")
+        parser.error(f"--read-only-cache: {given} is no directory, so nothing was prepared there")
     coverage.set_cache_dir(cache, read_only=args.read_only_cache)
 
 
