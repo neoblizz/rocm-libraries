@@ -3907,6 +3907,11 @@ class Solution(collections.abc.Mapping):
       if state["GlobalSplitUCoalesced"]:
         reject(state, printRejectionReason, "BufferLoad=0 does not support GlobalSplitUCoalesced (the flat start offset of a split ignores it)")
         return
+      # Flat loads get a mirrored index wrong: the upper word of its start offset multiplies the
+      # stride by the low product, not the coordinate, and a mirrored summation index steps forward.
+      if problemType["MirrorDimsA"] or problemType["MirrorDimsB"]:
+        reject(state, printRejectionReason, "BufferLoad=0 does not support MirrorDims (the flat start offset of a mirrored index is wrong and the flat step is not negated)")
+        return
 
     #These modes only work under certain conditions, apply them here:
     #  - The "NoLoad" loop is only generated if PrefetchGlobalRead>0
