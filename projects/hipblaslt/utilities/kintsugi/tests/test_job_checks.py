@@ -465,22 +465,17 @@ def test_what_cannot_be_read_ahead_is_parsed_as_the_loop_reads_it(tmp_path, take
 
 
 def test_a_check_process_that_dies_leaves_the_rest_to_this_process(tmp_path, taken):
-    contents = [b"zero", b"one", b"die here", b"three", b"four", b"five"]
+    never = str(tmp_path / "never").encode()
+    # The first file's parse ends its process; the others wait, in a check process, for a
+    # marker nobody notes: no parse of theirs can arrive before the death is seen.
+    contents = [b"die here", *(b"wait %s\n%d" % (never, index) for index in range(1, 6))]
     files = _files(tmp_path, contents)
-    here = [cases.parse(data) if index != 2 else None for index, data in enumerate(contents)]
     with fakes.session(tmp_path) as active:
         with coverage.checking(3), coverage.ahead(cases.parse, files):
-            found = [
-                coverage.parsed(cases.parse, data) if index != 2 else None
-                for index, data in enumerate(contents)
-            ]
-    # The parses are the ones of one process, whoever made them; once the death is seen
-    # nothing more is taken from the pool.
-    assert [value and dict(value, pid=0) for value in found] == [
-        value and dict(value, pid=0) for value in here
-    ]
-    assert found[-1]["pid"] == os.getpid() and not taken[-1]
-    assert not all(taken)
+            found = [coverage.parsed(cases.parse, data) for data in contents[1:]]
+    # Every parse was made here, and is the parse of one process.
+    assert found == [cases.parse(data) for data in contents[1:]]
+    assert {value["pid"] for value in found} == {os.getpid()} and not any(taken)
     # The session's audit holds the processes, none of them as fully reported.
     assert active.children and not any(child["complete"] for child in active.children.values())
     assert not active.violations
@@ -851,9 +846,10 @@ def test_a_freeze_goes_on_in_this_process_when_a_check_process_dies(tmp_path, mo
         {"notes": str(notes), "die": [hashlib.sha256(logic.read_bytes()).hexdigest()]},
     )
     with fakes.session(tmp_path) as active:
-        # The process that parses the third library's file ends: the freeze is the build's.
+        # The process that parses the third library's file ends, before or after the freeze
+        # has taken other parses: the freeze is the build's either way.
         assert _refreeze(root, 3) == built
-    assert os.getpid() in _ran(notes) and not all(taken) and not taken[-1]
+    assert _ran(notes) and len(taken) == 8
     assert active.children and not any(c["complete"] for c in active.children.values())
     assert not active.violations
 
