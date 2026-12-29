@@ -56,6 +56,8 @@ LIBRARY_REQUEST = (
 EVERY_TYPE = "an Origami library of every data type for gfx1201"
 # Int4 weights: stored as int4 and fp16, multiplied as fp16.
 CONVERTED = "gfx1150/Origami/gfx1150_Cijk_Alik_Bljk_I4H_HHS_BH_SABBG_UserArgs.yaml"
+# A logic file in the list layout: fp16 with an activation.
+LISTED = "gfx1201/Equality/gfx1201_Cijk_Ailk_Bljk_HHS_BH_HAS_UserArgs.yaml"
 # A problem type as a logic file stores it: bf16 with a bias vector that follows D.
 BIASED = dict(
     DataType=7,
@@ -938,15 +940,19 @@ def test_a_logic_tree_serves_its_readable_files_to_the_devices_they_are_tuned_fo
 ):
     isolate_cache(monkeypatch, tmp_path)
     monkeypatch.setenv("KINTSUGI_SCORER", str(tmp_path / "missing-scorer"))
-    tree = make_root(tmp_path / "logic", files=(BBS_TN,))
+    tree = make_root(tmp_path / "logic", files=(BBS_TN, LISTED))
     (tree / "notes.txt").write_text("not a logic file", encoding="utf-8")
     # A header that is no YAML: the file is counted, and serves no request.
     damaged = tree / Path(BBS_TN).parent / "damaged.yaml"
     damaged.write_text("ProblemType: [1, 2\nSolutions:\n", encoding="utf-8")
     server = ready(tmp_path / "work", logic_root=str(tree))
     found = payload(server.handle(call(1, "kintsugi_capabilities", {})))["logic_tree"]
-    assert (found["files"], found["unreadable_files"]) == (1, 1)
-    assert found["architectures"] == {"gfx950": 1}
+    assert (found["files"], found["unreadable_files"]) == (2, 1)
+    assert found["architectures"] == {"gfx1201": 1, "gfx950": 1}
+    # A file in the list layout is read as one in the dict layout is.
+    older = {"arch": "gfx1201", "a_type": "fp16"}
+    (listed,) = payload(server.handle(call(2, "kintsugi_find_logic", older)))["matches"]
+    assert listed["logic_file"] == LISTED and listed["problem_type"]["activation"] is True
     # The file is tuned for 256 compute units: it serves that device and a request that names
     # no count, not a device of another count.
     asked = {"arch": "gfx950", "a_type": "bf16", "transpose": "TN"}
