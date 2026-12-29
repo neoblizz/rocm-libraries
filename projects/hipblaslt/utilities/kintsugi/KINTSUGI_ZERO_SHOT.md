@@ -1821,7 +1821,15 @@ as much as round 0.
      | `workspace` | a kernel uses a split workspace | a library with none |
 
      A frozen library outside the coverage gate's covered set is in the catalog too, with every
-     condition excluded for that reason. `conditions.unclassified()` stays empty: every runtime
+     condition excluded for that reason. So is, in a plan made from the shipped default for
+     `hipblaslt-bench`, a condition whose parameters that default keeps at the client's default
+     request (alpha 1, padding 0, the default workspace; `conditions.BASE`): the base cases time
+     that request, and the row holds the parameter as its evidence (`conditions.left_to_base`,
+     §7). This turns rows the table calls planned into excluded ones. Without a batched
+     challenge size no case issues a strided batch, and the row of the batch strides says that
+     instead. A replacement methodology or runner gets no such exclusion.
+
+     `conditions.unclassified()` stays empty: every runtime
      predicate reads a catalogued request property or is listed as a size, problem-type or dispatch
      predicate, and every client option states or qualifies a condition or is listed. Tests add a
      predicate at several indentations, an option in a second option group, an activation, a bias
@@ -1884,8 +1892,8 @@ as much as round 0.
      |---|---|
      | `conditions.<name>` | `{arguments, parameters?, source, status}`; all activations share `activation`, all bias types `bias` |
      | `{condition}` in the timing command | where the rendered arguments go |
-     | Placeholders in `arguments` | `{lda}`…`{ldd}`, `{stride_a}`…`{stride_d}`, `{activation}`, `{bias_type}`, `{bias_source}`, `{workspace_bytes}`, computed per case |
-     | `parameters` | `padding` (elements), `workspace_bytes` |
+     | Placeholders in `arguments` | `{lda}`…`{ldd}`, `{stride_a}`…`{stride_d}`, `{activation}`, `{bias_type}`, `{bias_source}`, `{workspace_bytes}`, `{alpha}`, computed per case |
+     | `parameters` | `padding` (elements), `workspace_bytes`, `alpha`; an override of the shipped default that gives another name is refused. At the value of the client's default request (0, 134217728, 1) the shipped default leaves the condition to the base cases |
      | `settings.condition_sizes` | at most this many sizes per (library, condition); the catalog's `cases` is the count planned |
      | `settings.request_capture` (optional) | how a result reports the request the client issued; then every timing result must carry it |
 
@@ -1924,11 +1932,20 @@ as much as round 0.
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
 outnumber the slots and a worker that dies fails its own library only. A slot is one live process of
-any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot) or a
-discovery probe (§3.1). A worker leads a process group of its own, and a helper watches its worker:
-it ends within half a second of it, whatever it is computing. When a worker has exited, its slots are
-free once that group is empty, or after ten seconds; nothing is signalled by number. A library's slots
-are free before its outcome is handed to the build.
+any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot), a
+discovery probe (§3.1) or a process that checks a library's files for the gate or the freeze (the job's
+stages, below). A worker leads a process group of its own, which it reports as it starts, and
+a helper watches its worker: it ends within half a second of it, unless it is stopped or held in
+native code. When a worker has exited, its slots are free once that group is empty. If something is
+still in it after ten seconds (a tool the worker had started, a helper that could not end itself), the
+library's outcome is handed to the build and its slots stay charged to the budget, quarantined, until
+the group is seen empty: no other library, helper or probe is started on them, and the build does
+not wait for them. Nothing is signalled by number. A worker that could not report a group (none on
+the platform, not allowed) cannot be watched: its executor's confirmation that the worker has exited
+frees its slots. If an executor fails to close, nothing confirms the worker's exit: the library fails
+with that error, and its slots are not given out again in this process; a request they leave no room
+for fails instead of waiting. Otherwise a library's slots are free, or quarantined, before its
+outcome is handed to the build.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
@@ -1997,6 +2014,23 @@ per-library times from the per-layout records.
   probes the variants if no one has) and, after the sealed record, `record`, `freeze` and `verify`.
   A build through MCP starts with `request` (from the tool call to the job's start: the types are
   enumerated there, before the job is admitted) and ends with `reverify`, the job runner's own check.
+  - Once the libraries are done, the checks of `gate` (the logic file of each MX library) and of
+    `freeze` (the reconciliation of each published library) are made ahead in worker processes on
+    the build's CPU slots (`coverage.ahead`): at most one process per slot and per library, each
+    under the session guard's rules and counted in its audit, the slots held only while the
+    processes run. One process reads, hashes and parses a library whole. The stage's own loop then
+    takes the answers in the libraries' order, and makes again, in the build's process, every check
+    that failed or found a problem: a refusal and its words are that process's, as in a build
+    without check processes, and for the same job, record and time the freeze files are the same
+    bytes. After the first check that failed the processes make no more. A check process that dies
+    refuses the freeze, or fails the gate, naming the first library, in order, left without an
+    answer. Both stages keep `workers` 1, which counts library and probe processes: their check
+    processes show in `processes_started` and `children_cpu_s`.
+  - Each of the two stages checks in the build's own process when the logic files it reads hold
+    less than 8 MiB in all (the MX libraries' for the gate, every published one for the freeze),
+    and so does a caller of `freeze.freeze` or `coverage.report` that states no workers around
+    the call (`coverage.checking`, which `build_all` does with its budget's slots). `verify`
+    always reads and hashes in its caller's process (2 to 3 ms a file).
 - **`discovery`** (beside the stages) says what producing the matrix and the variants cost, measured
   where they were produced: the same figures as a stage, `computed` (false: read from the disk cache)
   and `in_run` (false: an earlier request of the same server produced them, so this job paid nothing).
@@ -2398,10 +2432,12 @@ What differs from the earlier runs, and why:
   replacement runner: its commands are checked for structure and against its capture.
 - **Run-time conditions.** A methodology states them in its `conditions` section, placed at
   `{condition}` of the timing command (§3.11), each on `condition_sizes` fresh sizes (default 1,
-  inferred: no document says on how many; a maximum, fewer when fewer fit). No product run times
-  a condition, so the default takes each argument from the bench's option table and a value only
-  from a bench input for timing. The guides show examples of options, which are no values to
-  time:
+  inferred: no document says on how many; a maximum, fewer when fewer fit). The product run
+  records examined were read for the alpha, the leading dimensions, the strides and a
+  workspace: they hold alpha 1 and the packed layout and name no workspace. The default
+  therefore takes each argument from the bench's option table and a value only from a bench
+  input for timing or, for a parameter, from those records (the bench's default where they
+  hold none). The guides show examples of options, which are no values to time:
 
   | Condition entry | Default arguments | Source |
   |---|---|---|
@@ -2412,16 +2448,22 @@ What differs from the earlier runs, and why:
   | `general_batched` | `batch_mode 1` | The option table; the general-batched how-to |
   | `alpha_vector`, `alpha_device_scalar` | `scaleAlpha_vector`; `device_scalar_alpha` | The option table (switches); the changelog |
   | `scale_ab_scalar`, `scale_ab_vector`, `scale_cd` | `scaleA`/`scaleB` 1 or 2; `scaleC`/`scaleD` 1 | The option table (0 = none, 1 = scalar, 2 = vector); a perf problem set times 2 |
-  | `padded_leading_dimensions`, `padded_batch_strides` | the four `ld` or `stride_` options, **no `padding`** | The option table. No document states a padding: the nightly uses the natural minimum stride (`TESTING.md`) |
-  | `workspace` | `workspace`, **no `workspace_bytes`** | The option table. The FP emulation guide's bench commands give 32 GiB, above the runtime's cap: no small size to time is documented |
-  | `alpha_host_scalar` | **no entry** | The general-batched guide gives 1.5 as an example. The product timing recipe specifies no non-unit host alpha across types (an integer scalar would turn 1.5 into 1), so that choice remains with the owner |
+  | `padded_leading_dimensions`, `padded_batch_strides` | the four `ld` or `stride_` options, `padding` **0** | The option table. The product dashboard's stored GEMM run records hold every leading dimension at the stored row count and, on batched rows, every stride at the matrix size; the nightly's larger problem set uses the natural minimum stride too (`TESTING.md`) |
+  | `workspace` | `workspace`, `workspace_bytes` **134217728** | The option table. The records examined, their metadata and the dashboard's pages name no workspace, so the value is the bench's own default, 128 MiB (**inferred**). The FP emulation guide's bench commands give 32 GiB, above the runtime's cap |
+  | `alpha_host_scalar` | `alpha`, `alpha` **1** | The option table. The records hold alpha 1 on every row examined. The general-batched guide gives 1.5 as an example, not as a value to time |
 
   The command keeps its own alpha 1 and beta 0: the bench gives a scalar option stated again
   its later value, `{condition}` comes last, and a condition may restate an option of its own
-  there. A plan made from the default alone is still `diagnostic`: it names the conditions
-  without a value to time (a host alpha, the paddings, the workspace size, a bias that follows
-  A or B), and an override of `conditions` states them. Which values to time there is the
-  owner's decision.
+  there. The last three rows hold parameters, set at the owner's instruction to the product
+  dashboard's value, or to the bench's default where the dashboard has none. Each is the value
+  of the client's default request, which a library's base cases time: a plan made from the
+  default excludes those conditions with that reason (§3.11) and is no longer `diagnostic`
+  for them. Without a batched base case the row of the batch strides says that no case
+  issues one; a base case that does not issue the library's base request leaves the
+  conditions planned and named.
+  An override of `conditions.<name>.parameters` gives a value to time. A replacement
+  methodology states its own values. A bias that follows A or B is still named and makes the
+  plan `diagnostic`.
 - **Not captured.** Run order (both sides back to back on one device, alternating which runs
   first) and unpinned clocks are how [history §3.3][h-3.3] ran, but no setting holds them: the plan cannot
   observe them.
@@ -2829,9 +2871,10 @@ synchronously, which takes minutes on gfx1201.
   beta 0, no bias or activation and packed leading dimensions. The plan now carries timing cases under
   each condition a library admits (§3.11), but no GPU run has executed them, and without the
   methodology's `conditions` entries the plan is diagnostic. The default methodology (§7) states
-  the conditions whose bench arguments are documented. It leaves a host alpha other than 1, the
-  paddings and the workspace size unstated, so a plan made from the default alone is still
-  diagnostic and names them.
+  the conditions whose bench arguments are documented. It keeps the host alpha and the
+  paddings at the product dashboard's values and the workspace at the bench's default, which
+  are the base request's: a plan made from the default alone times no case under another
+  alpha, a padded layout or a small workspace until an override gives such a value.
   - The request of a case is derived from its command and the client's source. What the client then
     issues on a GPU is unverified; a `request_capture` setting makes each result report it.
   - Conditions are exercised one at a time. Combinations are not planned: for example a bias together

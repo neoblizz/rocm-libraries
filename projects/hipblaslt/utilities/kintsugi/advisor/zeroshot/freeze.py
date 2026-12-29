@@ -115,7 +115,7 @@ def _reconcile(root, row):
     the bytes those hashes are of. FreezeError names the first thing that does not agree."""
     from . import mx
 
-    name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
+    name = _name(row)
     path = Path(row["logic_file"]).resolve()
     if not path.is_relative_to(root) or not path.is_file():
         raise FreezeError(f"published file {row['logic_file']} is missing or outside {root}")
@@ -172,6 +172,40 @@ def _reconcile(root, row):
     }
 
 
+def _name(row):
+    return row.get("mx") or f"{row.get('type')} {row.get('layout')}"
+
+
+def _reconciling(root, result):
+    """``_reconcile`` for the loop over the job's published rows. Where ``coverage.checking``
+    states worker processes around the freeze, the rows are reconciled ahead in them
+    (``coverage.ahead``): a row is read, hashed and parsed whole by one process, so its entry
+    still describes the bytes its hashes are of, and a row that does not agree is reconciled
+    again here, which raises the refusal. FreezeError for the first row a process that died
+    left unanswered."""
+    from . import coverage
+
+    def rows():
+        found = []
+        for name in ("libraries", "mx_libraries"):
+            listed = result.get(name) or []
+            if not isinstance(listed, (list, tuple)):
+                raise TypeError("rows that can be read once are left to the loop")
+            found += [(root, row) for row in listed if row.get("logic_file")]
+        return found
+
+    check = coverage.ahead(_reconcile, rows, file=lambda call: call[1]["logic_file"])
+
+    def reconcile(root, row):
+        try:
+            return check(root, row)
+        except coverage.CheckDied:
+            reason = f"{_name(row)}: the process checking it died before it answered"
+            raise FreezeError(reason) from None
+
+    return reconcile
+
+
 def _as_written(written, sealing):
     """FreezeError unless ``sealing`` (``{relative path: sha256}`` of the logic files, worker
     records and audits about to be frozen) is exactly what the job's workers reported writing."""
@@ -197,7 +231,9 @@ def _read_only(path):
 def freeze(out_dir, result, job_sha256=None):
     """Freeze the job in ``out_dir``; return ``{status, digest, list_digest, ...}``.
     ``job_sha256``: the sha256 of the job record as the build serialized it; it is what is
-    sealed, so ``verify`` fails on a record that is not those bytes.
+    sealed, so ``verify`` fails on a record that is not those bytes. The published libraries
+    are reconciled in this process, or ahead in the worker processes ``coverage.checking``
+    states around the call (``_reconciling``); the freeze is the same either way.
 
     Raises FreezeError, freezing nothing, if the job is already frozen, has no job record or
     not the one the build wrote, a published file is outside the job, missing or not what its
@@ -211,8 +247,9 @@ def freeze(out_dir, result, job_sha256=None):
         raise FreezeError(f"{root} is already frozen")
     if not (root / JOB).is_file():
         raise FreezeError(f"{root} has no {JOB}")
+    reconcile = _reconciling(root, result)
     libraries, mx_libraries = (
-        [_reconcile(root, row) for row in result.get(name) or [] if row.get("logic_file")]
+        [reconcile(root, row) for row in result.get(name) or [] if row.get("logic_file")]
         for name in ("libraries", "mx_libraries")
     )
     every = libraries + mx_libraries
