@@ -777,7 +777,7 @@ def test_a_worker_beside_the_package_may_read_only_its_pattern_table(tmp_path):
     assert guard.reason(str(tmp_path / "kintsugi/README.md"))
 
 
-def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch):
+def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys):
     from concurrent.futures import Future
 
     from kintsugi.advisor import jobs
@@ -834,6 +834,17 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch):
     runner = jobs.Jobs(tmp_path / "jobs")
     job = runner.start("library", lambda _job: result, wait=30)
     assert job.describe()["error"]["message"].startswith(f"{label} NN: {reason}")
+    # The command line names each failed library with that reason and its leading refusal.
+    from kintsugi.advisor.zeroshot import provenance
+
+    with monkeypatch.context() as patch:  # the session's facts, without reading the checkout
+        patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
+        command = ["--arch", "gfxX", "--out", str(tmp_path / "cli"), "--pin", "StreamK=3"]
+        assert driver.main(command) == 1
+    said = capsys.readouterr().err
+    for layout in coverage.LAYOUTS:
+        lines = f"  {label} {layout}: {reason}\n    leading refusal (1680x): Stream-K refused"
+        assert lines + " for this type\n" in said
 
 
 @needs_generator
