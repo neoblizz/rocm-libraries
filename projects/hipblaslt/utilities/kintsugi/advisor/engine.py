@@ -280,11 +280,15 @@ _validated = validated
 
 
 def outcome(verdict, *, complete=True):
-    """``accepted``, ``unchecked``, ``partial`` or ``failed``, from a validation verdict."""
+    """``built``, ``written_not_loaded``, ``partial`` or ``failed``, from the loader's verdict
+    on the written logic file: built if TensileLite's loader accepts it, written_not_loaded
+    if no loader could be imported to check it; partial if the caller says the file is short
+    of what was asked (``complete`` false). Built says nothing of a compiled hipBLASLt
+    library: no kernel is assembled or run here."""
     if verdict["status"] == "accepted":
-        return "accepted" if complete else "partial"
+        return "built" if complete else "partial"
     if verdict["status"] == "unchecked":
-        return "unchecked" if complete else "partial"
+        return "written_not_loaded" if complete else "partial"
     return "failed"
 
 
@@ -379,7 +383,7 @@ def analytical(request, out_dir, *, logic_root=None, hardware_override=None, pro
         "evidence": "analytical",
         "sizes": sizes,
         "logic_file": str(target) if written else None,
-        "validation": verdict,
+        "loader_check": verdict,
         "kernels": (
             [dict(_kernel(ctx, row), new_solution_uid=uid) for row, uid in zip(chosen, uids)]
             if written
@@ -522,7 +526,7 @@ def build_library(
         "target_met": met,
         "how_many_kernels": why,
         "logic_file": str(target) if written else None,
-        "validation": verdict,
+        "loader_check": verdict,
         "kernels": (
             [
                 dict(
@@ -685,9 +689,9 @@ def _attempt(result):
         "outcome": result.get("outcome"),
         "elapsed_s": (result.get("budget") or {}).get("elapsed_s"),
         "model_complete": (result.get("budget") or {}).get("model_complete"),
-        "validation": (result.get("validation") or {}).get("reason")
-        or (result.get("validation") or {}).get("status"),
-        "detail": result.get("error") or (result.get("validation") or {}).get("detail"),
+        "loader_check": (result.get("loader_check") or {}).get("reason")
+        or (result.get("loader_check") or {}).get("status"),
+        "detail": result.get("error") or (result.get("loader_check") or {}).get("detail"),
         "unscored": result.get("unscored"),
     }
 
@@ -726,7 +730,7 @@ def build_libraries(
     completely without serving any size (on gfx1201, the FP32 and FP64 kernels use no matrix
     instruction) is built again with the roofline in what is left of its share, and its row
     keeps both attempts. A type the budget cut short is not retried. The outcome is
-    ``accepted`` when every type's is, ``failed`` when none wrote a file, else ``partial``.
+    ``built`` when every type's is, ``failed`` when none wrote a file, else ``partial``.
     """
     started = time.monotonic()
     total = request.time_budget_s
@@ -770,7 +774,7 @@ def build_libraries(
         fallback, skipped = None, None
         scored_none = (
             request.backend == "auto"
-            and result.get("validation", {}).get("reason") == "no_selection"
+            and result.get("loader_check", {}).get("reason") == "no_selection"
             and (result.get("backend") or {}).get("name") not in (None, "roofline")
             and (result.get("coverage") or {}).get("sizes_served") == 0
         )
@@ -788,7 +792,7 @@ def build_libraries(
                 )
             else:
                 fallback = f"{result['backend']['name']} scored no kernel of this pool: " + result[
-                    "validation"
+                    "loader_check"
                 ].get("detail", "")
                 progress(f"{label}: {fallback}; building with the roofline instead")
                 retry = Path(directory) / "roofline"
@@ -828,15 +832,15 @@ def build_libraries(
                 "sizes_unserved_after_derivation": derived.get("unserved"),
                 "mean_roofline_efficiency": coverage.get("mean_roofline_efficiency"),
                 "logic_file": result.get("logic_file"),
-                "validation": (result.get("validation") or {}).get("status"),
+                "loader_check": (result.get("loader_check") or {}).get("status"),
                 "detail": result.get("error") or result.get("how_many_kernels"),
                 "elapsed_s": round(time.monotonic() - type_started, 2),
                 "attempts": attempts,
             }
         )
     outcomes = {row["outcome"] for row in rows}
-    if outcomes == {"accepted"}:
-        overall = "accepted"
+    if outcomes == {"built"}:
+        overall = "built"
     elif all(row["logic_file"] is None for row in rows):
         overall = "failed"
     else:
@@ -864,7 +868,7 @@ def build_libraries(
         },
     }
     if overall == "failed":
-        result["validation"] = {
+        result["loader_check"] = {
             "reason": "failed",
             "detail": "no data type's library was written: "
             + "; ".join(f"{row['type']}: {row['outcome']}" for row in rows),

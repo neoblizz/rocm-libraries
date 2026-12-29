@@ -289,7 +289,7 @@ def test_a_timing_command_that_renders_two_cases_alike_is_refused(tmp_path, monk
     # a second hole the last round left, at the size of the first in a batch of two: without
     # the batch count the two cases are one command
     rounds = fakes.shape_record("some-arch")["rounds"]
-    rounds[-1]["worst_holes"].append(dict(fakes.HOLE, batch=2))
+    rounds[-1]["worst_sizes"].append(dict(fakes.HOLE, batch=2))
     command = TIMING.replace(" --batch_count {batch}", "")
     hole = f"{LABEL}:NN:{fakes.HOLE['m']}x{fakes.HOLE['n']}x{fakes.HOLE['k']}"
     refusal = f"the timing command does not tell {hole}x1 from {hole}x2: it must select each one"
@@ -480,7 +480,7 @@ def test_library_modes_reach_the_plan(tmp_path, monkeypatch):
 
 @pytest.mark.generator
 def test_a_frozen_library_outside_the_covered_set_is_in_the_catalog(tmp_path, monkeypatch):
-    unchecked = {(LABEL, "NN"): {"outcome": "unchecked"}}
+    unchecked = {(LABEL, "NN"): {"outcome": "written_not_loaded"}}
     _, _, out, plan = _plan(tmp_path, monkeypatch, overrides=unchecked, acknowledge=True)
     document = _document(out)
     assert [LABEL, "NN"] not in document["covered"]
@@ -490,7 +490,10 @@ def test_a_frozen_library_outside_the_covered_set_is_in_the_catalog(tmp_path, mo
     rows = libraries["NN"]["conditions"]
     assert rows and not [row for row in rows if row["status"] == "planned"]
     beta = next(row for row in rows if row["condition"] == "beta")
-    assert "outside the coverage gate's covered set (outcome unchecked" in beta["reason"]
+    assert (
+        "outside the coverage gate's covered set (outcome written_not_loaded, loader check"
+        in beta["reason"]
+    )
     assert not [e for e in document["steps"]["timing"] if e["layout"] == "NN"]
 
 
@@ -698,7 +701,7 @@ def test_a_missing_baseline_uid_is_counted_and_never_agreed(tmp_path, monkeypatc
 
 def test_a_plan_that_times_nothing_has_no_parity_on_either_side(tmp_path, monkeypatch):
     # no library passed its loader check, so none is covered: the plan it gets has no case
-    unchecked = {(LABEL, layout): {"outcome": "unchecked"} for layout in fakes.LAYOUTS}
+    unchecked = {(LABEL, layout): {"outcome": "written_not_loaded"} for layout in fakes.LAYOUTS}
     server, job, out, plan = _plan(
         tmp_path, monkeypatch, overrides=unchecked, acknowledge=True, gates=BAR
     )
@@ -1102,7 +1105,7 @@ def test_a_box_with_a_batch_axis_is_used_as_recorded(tmp_path, monkeypatch):
     recorded = fakes.shape_record(ARCH)
     change = {
         "sizes": dict(recorded["sizes"], box=box),
-        "certificate": {"domain": dict(recorded["certificate"]["domain"], box=box)},
+        "selection_check": {"domain": dict(recorded["selection_check"]["domain"], box=box)},
     }
     rows = (
         "type\ttranspose\tm\tn\tk\tbatch\tnote\n"

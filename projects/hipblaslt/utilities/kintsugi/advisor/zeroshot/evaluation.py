@@ -72,7 +72,7 @@ from . import attest
 from . import challenge as challenge_module
 from . import freeze as freeze_module
 from . import methodology as methodology_module
-from . import records
+from . import names, records
 from .methodology import EvaluationError
 
 METHODOLOGY = methodology_module.SCHEMA
@@ -276,7 +276,7 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
         check_bar(gates)
     verdict = check.get("verdict") or {}
     label = "promotion"
-    if verdict.get("status") != "complete":
+    if verdict.get("status") != "checks_passed":
         if acknowledge != verdict.get("reasons"):
             raise EvaluationError(
                 f"the freeze is {verdict.get('status')}: acknowledge must equal its verdict "
@@ -519,7 +519,7 @@ def _planned_conditions(
                 None
                 if pair in covered
                 else "the library is frozen but outside the coverage gate's covered set "
-                f"(outcome {row.get('outcome')}, loader {row.get('validation')})"
+                f"(outcome {row.get('outcome')}, loader check {row.get('loader_check')})"
             )
             libraries[pair] = (*_library(root / item["file"]), reason)
     except EvaluationError as error:  # a frozen library without a readable header
@@ -763,12 +763,14 @@ def _client_types(root, published):
     try:
         from tensilelite.Common.DataType import DataType
 
-        from ...launch import BENCH_TYPES
+        from ...launch import type_names
 
-        found = {}
+        found, known, compute = {}, type_names("storage"), type_names("compute")
         for pair, item in published.items():
             header = _library(root / item["file"])[0]
-            names = tuple(BENCH_TYPES.get(DataType(header[key]).toChar()) for key in HEADER_TYPES)
+            *storage, computed = (DataType(header[key]).toChar() for key in HEADER_TYPES)
+            # the compute type by its own table, where that names it (launch.problem)
+            names = (*map(known.get, storage), compute.get(computed, known.get(computed)))
             if all(names):
                 found.setdefault(names, set()).add(pair[0])
         return found
@@ -800,7 +802,8 @@ def _domains(root, pairs):
     domains = _Recorded()
     for label, layout in pairs:
         try:
-            record = json.loads((root / slug(label) / f"record_{layout}.json").read_text())
+            text = (root / slug(label) / f"record_{layout}.json").read_text()
+            record = names.current("library", json.loads(text))
             domain = record["sizes"]
             shapes.outside_reason(dict.fromkeys(shapes.AXES, 1), domain)
         except (OSError, ValueError, KeyError, TypeError):
@@ -975,6 +978,11 @@ def _disclosure(dataset, root, published, timing):
     }
 
 
+def _job(root):
+    """The job record of ``root``, under today's names."""
+    return names.current("job", json.loads((root / freeze_module.JOB).read_text()))
+
+
 def _verified(job_dir, freeze_digest=None):
     """``(root, check)`` of a job whose freeze verifies and, with ``freeze_digest``, is the
     freeze issued under that digest; EvaluationError otherwise."""
@@ -1010,7 +1018,7 @@ def plan(
     layers = methodology_module.select(methodology, overrides, server)
     root, check = _verified(job_dir, freeze_digest)
     _unplanned(root)
-    job = json.loads((root / freeze_module.JOB).read_text())
+    job = _job(root)
     document = _build(
         root,
         check,
@@ -1097,10 +1105,11 @@ def check_plan(root, check, plan_sha256=None):
     if plan_sha256 not in (None, digest):
         raise EvaluationError("the plan is not the one issued under this plan_sha256")
     try:
-        planned = decode(data)
+        # Under today's names, as the plan rebuilt below is; the sha256 is of the bytes.
+        planned = names.current("plan", decode(data))
         if planned["freeze_digest"] != check["digest"]:
             raise EvaluationError("the plan belongs to another freeze")
-        job = json.loads((root / freeze_module.JOB).read_text())
+        job = _job(root)
         rebuilt = _build(
             root,
             check,
@@ -1424,12 +1433,12 @@ def _condition_summaries(planned, by_id):
 def evaluate_bar(planned, by_id):
     """Each criterion of the plan's bar against the paired measurements of the fresh cases:
     ``pass``, ``fail``, or ``unavailable`` while a fresh case lacks a measurement on a side.
-    Residual-hole cases and the cases under a run-time condition are summarized apart and
-    never enter a criterion."""
+    The cases of the known failing sizes (``challenge``) and the cases under a run-time
+    condition are summarized apart and never enter a criterion."""
     measured = _summary(*_speedups(planned, by_id, challenge_module.FRESH))
     result = {
         "fresh": measured,
-        "residual_holes": _summary(*_speedups(planned, by_id, challenge_module.HOLE)),
+        "known_failing_sizes": _summary(*_speedups(planned, by_id, challenge_module.KNOWN_FAILING)),
         "conditions": _condition_summaries(planned, by_id),
         "criteria": None,
         "passes": None,
@@ -1484,7 +1493,7 @@ def _derive(root, check, plan_sha256, ingest_sha256, replay, identity):
     if not ingests:
         raise EvaluationError("no recorded results (kintsugi_record_evaluation)")
     _latest(ingests, ingest_sha256)
-    job = json.loads((root / freeze_module.JOB).read_text())
+    job = _job(root)
     replayed = {}  # the replay depends on the plan alone: one run serves every ingest
     evaluated = [
         _assess(
