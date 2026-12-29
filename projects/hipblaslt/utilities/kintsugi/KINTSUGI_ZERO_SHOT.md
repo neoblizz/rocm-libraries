@@ -828,11 +828,13 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   one at a time: the floor of the size domain reads the kernels an oracle derived in the order of its
   cache. A batch that fails in the library's process is no answer: the probe is asked again one
   request at a time by that process alone, from the oracle and the space as they were, so it fails
-  with the error, and after the derivations, of a library without helpers. `Synthesis.add` has the
-  kernels of a batch that carry a fragile value assembled as one batch too.
-  `tests/test_probe_batches.py` compares the batched probe with the one-at-a-time probe on a stub
-  generator that takes it through every outcome and fails it, on pools of a fixed size and pools that
-  grow, and the gene space and a library with and without helpers on TensileLite's.
+  with the error, and after the derivations, of a library without helpers. Where only the tool or its
+  files had failed and the probe asked that way meets no failure, it stands, and the library goes on
+  with its helpers. `Synthesis.add` has the kernels of a batch that carry a fragile value assembled
+  as one batch too. `tests/test_probe_batches.py` compares the batched probe with the one-at-a-time
+  probe on a stub generator that takes it through every outcome and fails it, on pools of a fixed
+  size and pools that grow, and the gene space and a library with and without helpers on
+  TensileLite's.
 - The helpers also score (`score_helpers.py`). `Synthesis._utility` cuts a request of at least 4,000
   (kernel, size) pairs and 32 sizes into blocks of whole kernels. The helpers and the library's process
   score the blocks with `Synthesis._score`, and the rows (latency, admitted, utility and the launchable
