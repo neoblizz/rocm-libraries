@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -345,10 +346,13 @@ def test_scripts_are_not_part_of_a_builds_source_identity(tmp_path):
 # The client ------------------------------------------------------------------------------
 
 # Answers each tool call from a script: per tool a list of answers, the last one repeating.
+# An answer can also say what the server does around it: "blank" writes an empty line first,
+# "leaves" stops reading before it answers, "lingers" outlives the end of its input.
 SCRIPTED_SERVER = """
-import json, sys
+import json, os, signal, sys
 
 script = json.load(open(sys.argv[1]))
+lingers = False
 
 
 def send(message):
@@ -365,8 +369,10 @@ for line in sys.stdin:
         result = {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}},
                   "serverInfo": {"name": "stand-in", "version": "0"}}
     elif method == "tools/list":
-        result = {"tools": [{"name": name, "inputSchema": schema}
-                            for name, schema in script["tools"].items()]}
+        listed = script["tools"]  # a list is sent as it is
+        if isinstance(listed, dict):
+            listed = [{"name": name, "inputSchema": schema} for name, schema in listed.items()]
+        result = {"tools": listed}
     else:
         params = message["params"]
         answers = script["answers"][params["name"]]
@@ -376,6 +382,11 @@ for line in sys.stdin:
         if "line" in answer:
             print(answer["line"], flush=True)
             continue
+        if answer.get("blank"):
+            print(flush=True)
+        if answer.get("leaves"):  # the next request finds no reader
+            os.dup2(os.open(os.devnull, os.O_RDONLY), 0)
+        lingers = lingers or answer.get("lingers", False)
         if "reply" in answer:  # a response as given; "id": "same" echoes the request's ID
             reply = dict(answer["reply"])
             if reply.get("id") == "same":
@@ -393,6 +404,8 @@ for line in sys.stdin:
         result = {"content": content, "isError": answer.get("failed", False),
                   "structuredContent": document}
     send({"jsonrpc": "2.0", "id": identifier, "result": result})
+if lingers:
+    signal.pause()
 """
 
 
@@ -546,6 +559,8 @@ def test_client_builds_polls_and_calls_the_later_tools(tmp_path):
             "result: FAILED: no file",
         ),
         ({"document": {**JOB, "state": "succeeded"}}, "result: succeeded"),
+        # An empty line before the answer is skipped, not read as a message.
+        ({**COMPLETE, "blank": True}, "result: COMPLETE"),
     ],
 )
 def test_client_reports_how_the_job_ended(tmp_path, last, line):
@@ -662,6 +677,7 @@ def test_client_reads_the_request_from_a_file_and_can_stop_after_parsing(tmp_pat
 
 
 OTHER = {**JOB, "job_id": "library-2", "state": "succeeded"}
+STUCK = {"code": -32603, "message": "stuck"}
 
 
 @pytest.mark.parametrize(
@@ -762,6 +778,29 @@ OTHER = {**JOB, "job_id": "library-2", "state": "succeeded"}
             "result: COMPLETE",
             "kintsugi_freeze_check answered for job library-2, not library-1",
         ),
+        # A line that is JSON but no message.
+        ({"kintsugi_job": [{"line": "[1, 2]"}]}, 0, "", "not a message: '[1, 2]"),
+        # A server that stops reading: the next request cannot be sent.
+        (
+            {"kintsugi_parse_request": [{"document": READY, "leaves": True}]},
+            0,
+            "parsed: ready True",
+            "the server stopped before tools/call",
+        ),
+        # A server that outlives the end of its input is stopped, and how it ended is kept.
+        (
+            {"kintsugi_capabilities": [{"reply": {"id": "same", "error": STUCK}, "lingers": True}]},
+            -signal.SIGTERM,
+            "",
+            'tools/call: {"code": -32603, "message": "stuck"}',
+        ),
+        # A later tool that asks instead of answering: its question is shown and kept.
+        (
+            {"kintsugi_freeze_check": [{"document": {"needs_input": ["Which freeze?"]}}]},
+            0,
+            "kintsugi_freeze_check: the server asks:\n  - Which freeze?",
+            "",
+        ),
     ],
 )
 def test_client_fails_on_each_kind_of_error(tmp_path, answers, status, stdout, stderr):
@@ -801,6 +840,7 @@ def test_client_fails_on_each_kind_of_error(tmp_path, answers, status, stdout, s
             {**TOOLS, "kintsugi_build_library": schema("description", description=TEXT)},
             "kintsugi_build_library takes no wait_seconds",
         ),
+        ([], [3], "tools/list: the reply does not list tools"),
     ],
 )
 def test_client_finds_a_call_the_server_would_refuse_before_it_builds(
@@ -907,6 +947,36 @@ def test_later_tool_arguments_can_come_from_a_file(tmp_path):
     assert run.calls()[-1] == ("kintsugi_challenge_sizes", {"job_id": "library-1", "draws": 4})
 
 
+@pytest.mark.parametrize(
+    "text, saved",
+    [('{"verified": true}', {"verified": True}), ("verified", "verified")],
+    ids=["json", "words"],
+)
+def test_client_reads_an_answer_that_carries_text_alone(tmp_path, text, saved):
+    """Without structured content the text is the document: JSON if it parses, else as it is."""
+    reply = {"id": "same", "result": {"content": [{"type": "text", "text": text}]}}
+    run = Run(tmp_path, "--then", "kintsugi_freeze_check", kintsugi_freeze_check=[{"reply": reply}])
+    assert run.status == 0, run.stderr
+    assert run.saved("kintsugi_freeze_check.json") == saved
+
+
+@pytest.mark.parametrize(
+    "name, said",
+    [
+        ("mcp-transcript.jsonl", "cannot start the transcript:"),
+        ("capabilities.json", "cannot write capabilities.json:"),
+    ],
+    ids=["transcript", "answer"],
+)
+def test_client_never_writes_a_record_through_a_link(tmp_path, name, said):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / name).symlink_to(tmp_path / "elsewhere")  # dangling: the directory holds no record
+    run = Run(tmp_path)
+    assert run.status == 1 and said in run.stderr
+    assert not (tmp_path / "elsewhere").exists()
+
+
 # Both, with the real server --------------------------------------------------------------
 
 
@@ -958,23 +1028,53 @@ def test_client_drives_the_real_server_through_the_launcher(tmp_path):
     assert (tmp_path / "out" / "work" / "library-free-audit.json").is_file()
 
 
-def test_a_request_for_another_mode_is_not_ready_to_build(tmp_path):
-    process = real(tmp_path, "--parse-only", "--request", "fp16 NN gfx942 64x64x64 cpu only")
+# What the real server answers past its capabilities needs library mode. Each such session runs
+# once: one test reads what holds with or without it, the other what needs it.
+needs_library_mode = pytest.mark.skipif(
+    bool(conftest.absent()),
+    reason="requires the TensileLite rocisa module and origami-score: "
+    + "; ".join(conftest.absent().values()),
+)
+
+
+@pytest.fixture(scope="module")
+def another_mode(tmp_path_factory):
+    """A session whose request is for the analytical mode: its directory and the client run."""
+    directory = tmp_path_factory.mktemp("another-mode")
+    request = "fp16 NN gfx942 64x64x64 cpu only"
+    return directory, real(directory, "--parse-only", "--request", request)
+
+
+@pytest.fixture(scope="module")
+def unreadable(tmp_path_factory):
+    """A session whose request is longer than the server reads in one line."""
+    directory = tmp_path_factory.mktemp("unreadable")
+    (directory / "request.txt").write_text("x" * (1 << 22))
+    return directory, real(directory, "--parse-only", "--request-file", "request.txt")
+
+
+def test_the_client_stops_on_a_request_for_another_mode(another_mode):
+    directory, process = another_mode
     assert process.returncode == 1, process.stderr
-    if not library_mode(tmp_path):
-        missing = "; ".join(conftest.absent().values())
-        pytest.skip(f"requires the TensileLite rocisa module and origami-score: {missing}")
+    library_mode(directory)  # the server reports what this run has
+
+
+@needs_library_mode
+def test_a_request_for_another_mode_is_not_ready_to_build(another_mode):
+    directory, process = another_mode
     assert "mode analytical, next tool kintsugi_optimize_gemm" in process.stdout
-    parsed = json.loads((tmp_path / "out" / "parsed-request.json").read_text())
+    parsed = json.loads((directory / "out" / "parsed-request.json").read_text())
     assert parsed["ready"] is True  # ready, but for a tool this client does not call
 
 
-def test_client_ends_when_the_real_server_refuses_a_request_it_cannot_read(tmp_path):
-    (tmp_path / "request.txt").write_text("x" * (1 << 22))  # more than the server reads per line
-    process = real(tmp_path, "--parse-only", "--request-file", "request.txt")
+def test_the_client_stops_on_a_request_the_real_server_cannot_read(unreadable):
+    directory, process = unreadable
     assert process.returncode == 1
-    if not library_mode(tmp_path):
-        missing = "; ".join(conftest.absent().values())
-        pytest.skip(f"requires the TensileLite rocisa module and origami-score: {missing}")
+    library_mode(directory)  # the server reports what this run has
+
+
+@needs_library_mode
+def test_client_ends_when_the_real_server_refuses_a_request_it_cannot_read(unreadable):
+    _, process = unreadable
     assert "request too large" in process.stderr
     assert "server exit: 0" not in process.stdout  # the session ended on the error
