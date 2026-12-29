@@ -1631,6 +1631,22 @@ def _admitted(accepted):
     return admitted
 
 
+def no_kernel(libraries):
+    """Per accepted library of a job (its summary rows), the sizes the hipBLASLt API accepts
+    and no kernel serves: what its size domain leaves out, each with the predicate every
+    kernel TensileLite derives for the library fails there and the generator's reason."""
+    return [
+        {
+            "type": lib.get("type"),
+            "layout": lib.get("layout"),
+            **({"mx": lib["mx"]} if lib.get("mx") else {}),
+            "sizes": lib["no_kernel"],
+        }
+        for lib in libraries
+        if lib.get("outcome") == "accepted" and lib.get("no_kernel")
+    ]
+
+
 def report(
     arch,
     rows=None,
@@ -1772,6 +1788,9 @@ def report(
         ]
         if not result["required"]:
             reasons.append("the job's scope requires no library: nothing was gated")
+        without = no_kernel(libraries)
+        if without:  # information: a size TensileLite has no kernel for fails nothing
+            result["no_kernel"] = without
     if "unclassified" in result["axes"]:
         reasons.append(result["axes"]["unclassified"])
     incomplete = [f"{v['status']}: {row['type']} {layout}" for row, layout, v in failing]

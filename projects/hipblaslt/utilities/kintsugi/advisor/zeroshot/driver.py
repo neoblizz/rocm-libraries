@@ -255,6 +255,8 @@ def _summary(record):
         "heldout_p95_regret": certificate.get("heldout_p95"),
         "adversarial_worst_regret": certificate.get("adversarial_worst"),
         "residual_holes": certificate.get("residual_holes"),
+        # the sizes the hipBLASLt API accepts and no kernel of the library serves, by rule
+        "no_kernel": ((certificate.get("domain") or {}).get("floor") or {}).get("no_kernel"),
         "logic_file": record.get("logic_file"),
         "validation": (record.get("validation") or {}).get("status"),
         "library_free": (record.get("library_free_audit") or {}).get("library_free"),
