@@ -37,6 +37,7 @@ roofline model and chosen under the runtime's real fallback order, and the resul
 from __future__ import annotations
 
 import dataclasses
+import json
 import math
 import random
 import tempfile
@@ -711,14 +712,12 @@ class Synthesis:
             references, unsearched, discarded = self.floor_families()
             self._floor = None
             if references:
+                oracle = self.published_oracle()
                 self._floor = floor_module.derive(
-                    self,
-                    references,
-                    self.published_oracle(),
-                    self.seeds or None,
-                    unsearched,
-                    discarded,
+                    self, references, oracle, self.seeds or None, unsearched, discarded
                 )
+                if self._floor is not None:  # what the published type is compared with
+                    self._floor["evidence"]["asked_type"] = self.resolved_type(oracle)
         return self._floor
 
     def derives_without(self, name):
@@ -736,25 +735,43 @@ class Synthesis:
         floor = self.kernel_floor()
         return None if floor is None else floor_module.least(floor)
 
+    def resolved_type(self, oracle):
+        """The resolved ProblemType fields of an oracle's problem type, as a logic file
+        carries them. They tell two types apart where TensileLite gives both one name (two
+        modes of UseScaleAlphaVec are both ``SAV``)."""
+        if oracle is self.oracle:
+            return self.logic_type
+        return oracle_module.logic(self.arch, oracle, [])[0]["ProblemType"]
+
     def floor_published(self, oracle):
         """None for a library published as the problem type its floor was asked of (and
         without a floor). The floor is asked of the type planned before the search; a
         pattern TensileLite refused afterwards leaves the library with another type
         (``oracle``), of which nothing was asked: what the floor leaves out is then not
-        established, and ``drift`` says so. No part of the floor is asked again."""
+        established, and ``drift`` says so. No part of the floor is asked again. The two
+        types are compared by their resolved fields; their names are for the reader."""
         floor = self._floor or None
         if floor is None:
             return None
-        asked = floor["evidence"].get("asked_of")
-        if oracle.problem_name == asked:
+        asked, published = floor["evidence"].get("asked_type") or {}, self.resolved_type(oracle)
+        canonical = lambda fields: json.dumps(fields, sort_keys=True, default=str)  # noqa: E731
+        differs = sorted(
+            name
+            for name in {*asked, *published}
+            if canonical(asked.get(name)) != canonical(published.get(name))
+        )
+        if not differs:
             return None
+        name = floor["evidence"].get("asked_of")
         return {
-            "asked_of": asked,
+            "asked_of": name,
             "published_as": oracle.problem_name,
+            "differs": differs,
             "drift": (
-                f"the size domain's floor was asked of {asked}; the library is published as "
-                f"{oracle.problem_name}, of which it was not asked: the sizes left out are "
-                "not established for the published type"
+                f"the size domain's floor was asked of {name}; the library is published as "
+                f"{oracle.problem_name}, which differs from it in {', '.join(differs)} and "
+                "of which nothing was asked: the sizes left out are not established for "
+                "the published type"
             ),
         }
 

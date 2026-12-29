@@ -971,6 +971,7 @@ def test_without_the_seeds_of_a_search_nothing_is_claimed_of_reads_tiles_and_dep
     search = _bare()
     search.floor_families = lambda: ([PROBE], {}, {})
     search.published_oracle = lambda: "the published oracle"
+    search.resolved_type = lambda oracle: {"asked": oracle}
     assert search.kernel_floor() is None
     search._floor, search.seeds = False, [PROBE, dict(PROBE, du=512)]
     search.kernel_floor()
@@ -1355,19 +1356,32 @@ def test_the_seed_family_reads_the_probe_the_domain_rests_on():
 
 
 def test_a_library_published_as_another_type_fails_the_certificate():
-    found = _floor(asked_of="Cijk_fake_Bias")
+    planned = {"UseBias": 1, "UseScaleAlphaVec": 1, "Activation": True}
+    found = _floor(asked_of="Cijk_Bias_SAV", asked_type=planned)
     search = _bare(found)
-    assert search.floor_published(SimpleNamespace(problem_name="Cijk_fake_Bias")) is None
-    # Nothing of the floor is asked again of a type it was not asked of: what it leaves out
-    # is not established for the library that was published.
-    other = search.floor_published(SimpleNamespace(problem_name="Cijk_fake"))
-    assert other == {
-        "asked_of": "Cijk_fake_Bias",
-        "published_as": "Cijk_fake",
-        "drift": "the size domain's floor was asked of Cijk_fake_Bias; the library is "
-        "published as Cijk_fake, of which it was not asked: the sizes left out are not "
-        "established for the published type",
+    search.resolved_type = lambda oracle: oracle.fields
+    same = SimpleNamespace(problem_name="Cijk_Bias_SAV", fields=dict(planned))
+    assert search.floor_published(same) is None
+    # TensileLite gives two modes of one pattern the same name: the resolved fields of the
+    # two types are compared, not their names. Nothing of the floor is asked again of a type
+    # it was not asked of: what it leaves out is not established for the published library.
+    mode = SimpleNamespace(problem_name="Cijk_Bias_SAV", fields=dict(planned, UseScaleAlphaVec=5))
+    assert search.floor_published(mode) == {
+        "asked_of": "Cijk_Bias_SAV",
+        "published_as": "Cijk_Bias_SAV",
+        "differs": ["UseScaleAlphaVec"],
+        "drift": "the size domain's floor was asked of Cijk_Bias_SAV; the library is "
+        "published as Cijk_Bias_SAV, which differs from it in UseScaleAlphaVec and of which "
+        "nothing was asked: the sizes left out are not established for the published type",
     }
+    # A pattern TensileLite refused leaves fewer fields, a field of another type another one.
+    fewer = {"UseScaleAlphaVec": 1, "Activation": 1}
+    other = search.floor_published(SimpleNamespace(problem_name="Cijk_SAV", fields=fewer))
+    assert other["differs"] == ["Activation", "UseBias"] and other["published_as"] == "Cijk_SAV"
+    assert "differs from it in Activation, UseBias" in other["drift"]
+    # A floor that never recorded the type it was asked of is no floor of any published type.
+    del found["evidence"]["asked_type"]
+    assert search.floor_published(same)["differs"] == sorted(planned)
     # A breach is one of a kernel the search derived or of one written in its place.
     below = SimpleNamespace(state=dict(KERNEL, DepthU=64))
     breach = (
