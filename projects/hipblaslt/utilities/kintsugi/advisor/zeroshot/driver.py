@@ -307,6 +307,28 @@ def _tag(layout, plan):
     return mx_module.tag(layout, None if not plan or plan.get("base") else plan["case"])
 
 
+def _narrow_plan(arch, label, layout):
+    """The MX plan (``mx.plan``) that the base library of ``label``, a type with a 4- or
+    6-bit input, is built from in ``layout``.
+
+    The type's matrix row calls the pair served on the staged verdict of the plan's case
+    (``mx.base_probe``), which may come from another process or from the cache.
+    CoverageError if this process finds another verdict, as after a probe that failed: the
+    library is then not built by other rules than those it was found served under."""
+    case = mx_module.plain_case(label, layout)
+    found = mx_module.verdict(arch, case)
+    plan = mx_module.plan(arch, case) if found["status"] == "served" else None
+    if plan is None:
+        where = f" at the {found['stage']} stage" if found["stage"] else ""
+        why = f" ({str(found['reason'])[:300]})" if found["reason"] else ""
+        raise coverage.CoverageError(
+            f"{label} {layout} was found served, but the MX plan its base library is built "
+            f"from cannot be made in this process: {found['case']} is {found['status']}"
+            f"{where}{why}"
+        )
+    return plan
+
+
 def _recorded_floors(record):
     """``{"sampled": floor, "certified": floor}``: the floor recorded with the sizes a search
     sampled and the one of its certificate's domain, each named only where it is there."""
@@ -952,9 +974,7 @@ def build_all(
     # A base library of a type with a 4- or 6-bit input is built from its MX plan (its kernel
     # rules); an MX case is a task of its own: (type, layout, plan).
     narrow = {
-        (verdict["type"], layout): mx_module.plan(
-            arch, mx_module.plain_case(verdict["type"], layout)
-        )
+        (verdict["type"], layout): _narrow_plan(arch, verdict["type"], layout)
         for verdict in served
         if mx_module.narrow(verdict["key"])
         for layout, v in verdict["layouts"].items()
