@@ -185,11 +185,13 @@ def current_tool(name):
 
 def current_arguments(arguments):
     """``arguments`` with former argument, value and setting names replaced by the current
-    ones. A call that gives a value under both names of an argument keeps both, and the tool's
-    schema refuses the former."""
+    ones. InvalidArguments for a call that gives one argument under both of its names; the
+    refusal names the current one."""
     found = dict(arguments)
     for former, name in FORMER_ARGUMENTS.items():
-        if former in found and name not in found:
+        if former in found:
+            if name in found:
+                raise InvalidArguments(f"Specify {name} only once.")
             found[name] = found.pop(former)
     for name, values in FORMER_VALUES.items():
         if isinstance(found.get(name), str):
