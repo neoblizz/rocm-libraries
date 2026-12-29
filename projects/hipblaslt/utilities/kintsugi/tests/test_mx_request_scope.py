@@ -887,6 +887,7 @@ def test_the_driver_builds_and_records_a_restriction_of_its_own_cases(world, tmp
 @pytest.mark.parametrize(
     "found",
     [
+        None,
         [],
         {},
         {"required": []},
@@ -1047,6 +1048,55 @@ def test_a_form_request_with_an_mx_field_restricts_the_mx_cases_of_its_type(
     assert forms == [([FP4], base.selected("UseScaleCD"))]
 
 
+@needs_generator
+def test_a_type_selected_through_a_converted_form_builds_no_mx_case_against_a_layout(server, forms):
+    # The form stores other input types than its type: the type's MX cases are built beside
+    # it all the same, and are held to the layout the request states.
+    rows = {row["type"]: row for row in coverage.matrix(ARCH)}
+    rows[base.FP16]["layouts"] = {"TN": {"status": "served"}}
+    (name,) = matrix(_row(base.FP16, "NN", PRE))
+    words = "fp32 converted inputs with fp16 output"
+    questions = base.refused(server, "trans_a", description=words, transpose="TN")
+    assert any(
+        constraints.EVERY_LAYOUT[1:] in why and "would include" in why and name in why
+        for why in questions
+    ), questions
+    assert not forms
+    # In the stated layout the case is built beside the form.
+    (name,) = matrix(_row(base.FP16, "TN", PRE))
+    result = base.built(server, [base.FP16], description=words, transpose="TN")
+    assert [row["mx"] for row in result["mx_libraries"]] == [name]
+
+
+@needs_generator
+def test_a_type_the_batch_count_leaves_out_does_not_refuse_the_request(server, monkeypatch):
+    base.serve(server, FP4, dict(coverage.candidates()[FP4]["fields"]))
+    for row in coverage.matrix(ARCH):
+        row["layouts"] = {"NN": {"status": "served"}}
+    base.sampler(monkeypatch, lambda label: {"batch": [1, 32 if label == MIXED else 16]})
+    (name,) = matrix(ROWS["fp4_unscaled"])
+    # The 4-bit type's TN case contradicts op(A) = N, but its batch range leaves the type out.
+    result = base.built(server, [MIXED], all_types=True, trans_a=False, batch=32)
+    assert result["mx_libraries"] == []
+    server.jobs.jobs.clear()
+    # Within its range the type is selected, and the case gets the question.
+    questions = base.refused(server, "trans_a", all_types=True, trans_a=False, batch=16)
+    assert any("would include" in why and name in why for why in questions), questions
+
+
+@needs_generator
+def test_a_request_that_selects_nothing_lists_no_mx_cases(server, monkeypatch):
+    def never(*_args, **_kwargs):
+        raise AssertionError("the MX cases were listed")
+
+    monkeypatch.setattr(coverage, "mx_matrix", never)
+    # Refused by its base layouts: the answer needs no MX case.
+    questions = base.refused(server, "trans_a", a_type="fp16", trans_a=False)
+    assert any("would include" in why for why in questions), questions
+    # Nothing selected, and no MX field that a case could be selected by.
+    base.refused(server, "scale_cd", a_type="fp16", scale_cd=True)
+
+
 def _replays():
     f8, other = ROWS["f8"]["case"], ROWS["fp4"]["case"]
     rest = ids("f8_swizzled f8_16 f8_gap")
@@ -1095,10 +1145,14 @@ def _disagreements():
     def request_only(record):
         del record["scope"]["mx_cases"]
 
+    def null_request(record):  # a key that is there is not a key that is not there
+        record["effective_request"]["mx_cases"] = None
+
     return [
         pytest.param({"mx": False}, "", fewer, id="the scope leaves fewer cases out"),
         pytest.param({}, "f8_gap", scope_only, id="only the scope restricts"),
         pytest.param({"mx": False}, "", request_only, id="only the request restricts"),
+        pytest.param({}, "f8_gap", null_request, id="the request records null"),
     ]
 
 
