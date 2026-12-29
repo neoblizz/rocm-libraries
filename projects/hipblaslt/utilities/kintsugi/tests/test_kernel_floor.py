@@ -5,6 +5,7 @@
 leave its size domain, by the generator's own answers, and nothing else changes."""
 
 import contextlib
+import inspect
 import json
 import random
 from types import SimpleNamespace
@@ -479,14 +480,14 @@ def _search(generator, layout=NT, types=None, pins=None):
     """What ``floor.derive`` reads of a synthesis, over ``generator``."""
     pins = dict(pins or {})
 
-    def requests(genomes, reads=None):
+    def requests(genomes):
         """As ``Synthesis.requests``: after the pins, a narrow-read genome asks for its width
-        of each operand, raised to the reads named for it."""
+        of each operand."""
         out = []
         for genome in genomes:
             item = dict(genome, **pins)
             for name in floor.READS if genome.get("grvw") else ():
-                item[name] = max(genome["grvw"], (reads or {}).get(name, 1))
+                item[name] = genome["grvw"]
             out.append(item)
         return genomes, out
 
@@ -682,11 +683,10 @@ def test_a_shape_the_search_cannot_rank_is_a_floor_family_all_the_same():
 
 
 @needs_generator
-def test_a_narrow_seed_asks_for_the_reads_of_its_own_family():
+def test_each_family_keeps_its_own_least_reads():
     """A family the search cannot use may read less than the search's own. The domain keeps
-    the least of all families, for that size has a kernel; the seeds of the search ask for
-    what their own family derives, or they would ask for a read it refuses and derive
-    nothing."""
+    the least of all families, for that size has a kernel, and the record keeps what each
+    family reads at least and what it was refused."""
     from kintsugi.advisor.zeroshot import genes
 
     # One element of B is read by the second instruction shape only.
@@ -724,22 +724,18 @@ def test_a_narrow_seed_asks_for_the_reads_of_its_own_family():
     assert len(ones) >= (2 + len(placed)) + 2
     assert found["evidence"][B]["requests"] == 9 * (2 + len(placed)) + 2
     assert found["evidence"][A]["requests"] == (2 + len(placed)) + 2
-    # The seeds asked for one element of A beside two of B, which their family derives, after
-    # the pair of ones it refuses.
+    # The seeds were asked as the search asks them and no other way: the ones that read one
+    # element ask for one of each operand, which their family refuses.
     narrow = [genome for genome in seeds if genome["grvw"] == 1]
-    _, requests = search.requests(narrow, _family_reads(found))
-    assert {(request[A], request[B]) for request in requests} == {(1, 2)}
+    _, requests = search.requests(narrow)
+    assert {(request[A], request[B]) for request in requests} == {(1, 1)}
     told = {json.dumps(request, sort_keys=True) for request in generator.asked}
     assert all(json.dumps(request, sort_keys=True) in told for request in requests)
+    asked = [request for request in generator.asked if request.get("grvw")]
+    assert {(request[A], request[B]) for request in asked} == {(1, 1), (2, 2)}
     again = Generator(other_only, **rules)
-    assert sum(1 for c in again.derive_many(requests) if c.legal) > 20
-    assert not any(c.legal for c in again.derive_many(search.requests(narrow, {})[1]))
+    assert not any(c.legal for c in again.derive_many(requests))
     assert floor.breaches(found, _derived(generator, other_only, **rules)) == []
-    # The search asks its narrow-read genomes as it always did, and beside that for the
-    # reads that gave a seed of the family a kernel its own request did not.
-    assert own["seed_reads"] == [{A: 1, B: 2}] and "seed_reads" not in unsearched
-    assert floor.seed_reads(found, [16, 16, 128, 1]) == [{A: 1, B: 2}]
-    assert floor.seed_reads(found, [32, 32, 64, 1]) == floor.seed_reads(found, [16, 16, 4, 1]) == []
 
 
 @needs_generator
@@ -845,30 +841,25 @@ def test_no_seed_kernel_is_below_the_floor(seed):
     assert sum(1 for genome in seeds if genome["grvw"]) > 100 < len(seeds) - 100
     found = _derive(search, [PROBE], seeds=seeds)
     told = {json.dumps(request, sort_keys=True) for request in generator.asked}
-    # The seeds were asked with the floor's reads: the oracle has every answer, and each
-    # kernel among them is bounded by a floor kernel.
-    reads = {name: found["kernels"][0][name] for name in floor.READS}
-    _, requests = search.requests(seeds, reads)
+    # The search asks the seeds exactly as the floor asked them, so the oracle has every
+    # answer, and each kernel among them is bounded by a floor kernel.
+    _, requests = search.requests(seeds)
     assert all(json.dumps(request, sort_keys=True) in told for request in requests)
     states = [c.state for c in Generator(coin, **rules).derive_many(requests) if c.legal]
     assert len(states) > 100 and floor.breaches(found, states) == []
-    # And as the search asks them, which is as a search without a floor does.
+    # A narrow-read seed was asked that one way, once.
     narrow = [genome for genome in seeds if genome["grvw"]]
-    _, own = search.requests(seeds)
-    assert own == search.requests(seeds, {})[1]
-    assert all(json.dumps(request, sort_keys=True) in told for request in own)
-    legal = lambda requests: sum(  # noqa: E731
-        1 for certificate in Generator(coin, **rules).derive_many(requests) if certificate.legal
-    )
-    # Every request made of a narrow-read seed, each once: its own, and with each read.
     reading = [request for request in generator.asked if request.get("grvw")]
-    assert len({json.dumps(request, sort_keys=True) for request in reading}) == len(reading)
+    assert reading == search.requests(narrow)[1]
+    derived = Generator(coin, **rules).derive_many(reading)
     assert found["evidence"]["seeds"] == {
         "asked": len(seeds),
-        "derived": legal(own),
-        "narrow": {"asked": len(narrow), "requests": len(reading), "derived": legal(reading)},
+        "derived": len(states),
+        "narrow": {
+            "asked": len(narrow),
+            "derived": sum(1 for certificate in derived if certificate.legal),
+        },
     }
-    assert len(reading) >= len(narrow)
     # Nor is any other kernel the floor's own requests derived.
     assert floor.breaches(found, _derived(generator, coin, **rules)) == []
     # With the probe kernel as its only seed the same generator leaves the kernels of the
@@ -1252,73 +1243,27 @@ def test_a_floor_claims_nothing_of_what_its_requests_did_not_settle(monkeypatch)
 
 
 @needs_generator
-def test_a_seed_is_asked_with_every_pair_of_reads_its_family_derives():
-    """The least read of each operand need not be one kernel's. A narrow-read seed is asked
-    with every pair of reads a kernel of its family was derived with, beside its own request
-    and the family's least reads: the kernel only one pair gives counts, and the search is
-    told to ask for that pair too."""
-    special = dict(wt0=2, wt1=1, wg0=1, wg1=2, du=64, pgr=2, lds1=0, sk=0, grvw=1)
-
-    # The loop of 64 is one a 32 x 32 tile of that placement takes, reading one element of
-    # A and two of B: the reads every other kernel has by default.
-    def shallow(request, tile):
-        placed = all(request[key] == special[key] for key in ("wt0", "wt1", "wg0", "wg1"))
-        if request["du"] < 128 and not (placed and (request.get(A), request.get(B)) == (1, 2)):
-            return "the loop of 64 reads one element of A and two of B"
-
-    rules = dict(depth=64, tile1=16, reads={A: (1, ()), B: (2, ())})
-    size = {"m": 50000000, "n": 20, "k": 100, "batch": 1}
-    plain = _derive(_search(Generator(shallow, **rules)), [PROBE])
-    assert _extents(plain) == [[128, 16, 16]]
-    assert shapes.no_kernel_reason(size, plain) == "BufferLoadOffsetLimitCheck A"
-    generator = Generator(shallow, **rules)
-    search = _search(generator)
-    found = _derive(search, [PROBE], seeds=[PROBE, special])
-    (own,) = found["evidence"]["families"]
-    # One element of B derives when asked of the other kernels: the least reads are one of
-    # each, which the seed's loop refuses, as it refuses the seed's own request.
-    assert own["reads"] == {A: 1, B: 1} and own["pairs"] == [[1, 1], [1, 2]]
-    asked = [request for request in generator.asked if request.get("grvw")]
-    assert [(request[A], request[B]) for request in asked] == [(1, 1), (1, 2)]
-    assert [answer.legal for answer in Generator(shallow, **rules).derive_many(asked)] == [
-        False,
-        True,
-    ]
-    assert found["evidence"]["seeds"] == {
-        "asked": 2,
-        "derived": 1,
-        "narrow": {"asked": 1, "requests": 2, "derived": 1},
-    }
-    # The kernel that pair gave is a floor kernel: the size it loads stays in the domain.
-    assert _extents(found) == [[64, 16, 16]] and shapes.no_kernel_reason(size, found) is None
-    assert floor.breaches(found, _derived(generator, shallow, **rules)) == []
-    # The search asks its narrow-read genomes of the family for that pair beside their own.
-    assert own["seed_reads"] == [{A: 1, B: 2}]
-    assert floor.seed_reads(found, search.instruction) == [{A: 1, B: 2}]
-
-
-@needs_generator
 def test_a_read_found_late_is_asked_of_the_tiles_again():
-    """The passes ask by what was derived, so a read a seed derives after the tiles were
-    asked sends the tiles round again: here one element of B, which the 16-wide tile needs."""
+    """The passes ask by what was derived, so a read that joins after the tiles were asked
+    sends the tiles round again: here one element of B, which the 16-wide tile needs and
+    which a kernel the oracle derived before brings."""
     nn = {"TransposeA": False, "TransposeB": False}
-    special = dict(wt0=2, wt1=2, wg0=1, wg1=1, du=64, pgr=2, lds1=0, sk=0, grvw=1)
 
     def one_of_b(request, tile):
-        placed = all(request[key] == special[key] for key in ("wt0", "wt1", "wg0", "wg1", "du"))
-        if tile[1] == 16 and request.get(B) != 1:
-            return "a 16-wide tile of B reads one element"
-        if request.get(B) == 1 and tile[1] != 16 and not placed:
-            return "one element of B is read on a 16-wide tile"
+        if (tile[1] == 16) != (request.get(B) == 1):
+            return "one element of B is read on a 16-wide tile, and there only"
 
     rules = dict(depth=64, tile1=16, reads={A: (2, (1,)), B: (2, ())})
     types = _types("F8", "F8")
+    alone = _derive(_search(Generator(one_of_b, **rules), layout=nn, types=types), [PROBE])
+    assert _extents(alone) == [[64, 16, 32]] and alone["evidence"]["rounds"] == 2
+    # B bounds no size here, and no read request of the family's kernels derives one element
+    # of it. A kernel the oracle derived before did, on a 64 x 16 tile.
+    earlier = _known([16, 16, 128, 1], DepthU=256, MacroTile0=64, MacroTile1=16, **{A: 2, B: 1})
     generator = Generator(one_of_b, **rules)
-    found = _derive(_search(generator, layout=nn, types=types), [PROBE], seeds=[PROBE, special])
+    found = _derive(_search(generator, layout=nn, types=types), [PROBE], known=[earlier])
     (own,) = found["evidence"]["families"]
-    # B bounds no size here: the seed is asked with the family's least read of A, two, and
-    # its own width of B, one. That request derives, on its placement only.
-    assert own["reads"] == {A: 2} and [2, 1] in own["pairs"]
+    assert own["reads"] == {A: 2}
     assert found["evidence"][B]["default"] == 2 and found["evidence"][B]["derived"] == 1
     # The tiles were asked again with it: the 16 x 16 tile is the smallest, not 16 x 32.
     assert own["tiles"]["steps"] == [
@@ -1330,14 +1275,13 @@ def test_a_read_found_late_is_asked_of_the_tiles_again():
             "with": {B: 1},
         }
     ]
-    assert _extents(found) == [[64, 16, 16]] and found["evidence"]["rounds"] >= 3
+    assert _extents(found) == [[64, 16, 16]] and found["evidence"]["rounds"] == 4
+    assert found["evidence"]["derived_before"] == {"kernels": 1, "vector": 0, "below": 1}
     # 2^27 of K under a 16-wide tile of B is a load of 2 GiB; under the 32-wide one, 4 GiB.
     size = {"m": 8, "n": 32, "k": 1 << 27, "batch": 1}
     assert shapes.no_kernel_reason(size, found) is None
-    alone = _derive(_search(Generator(one_of_b, **rules), layout=nn, types=types), [PROBE])
-    assert _extents(alone) == [[64, 16, 32]]
     assert shapes.no_kernel_reason(size, alone) == "BufferLoadOffsetLimitCheck B"
-    assert floor.breaches(found, _derived(generator, one_of_b, **rules)) == []
+    assert floor.breaches(found, [*_derived(generator, one_of_b, **rules), earlier[1].state]) == []
 
 
 @needs_generator
@@ -1535,12 +1479,8 @@ def test_the_whole_floor_is_asked_of_the_type_the_library_is_published_with():
     assert found["evidence"]["BufferLoad"]["asked_of"] == "Cijk_fake_Bias"
     assert found["evidence"]["seeds"]["asked"] == 2
     asked = [request for request in published.asked if request.get("grvw")]
-    # The narrow seed: as it asks, with each pair of reads a kernel of its family was
-    # derived with (the default ones, then one element of A and two of B, each beside the
-    # other's default), and with the family's least reads.
-    pairs = {(1, 1), (8, 16), (1, 16), (8, 2), (1, 2)}
-    assert {(request[A], request[B]) for request in asked} == pairs
-    assert found["evidence"]["families"][0]["pairs"] == [[1, 2], [1, 16], [8, 2], [8, 16]]
+    # The narrow seed is asked as the search asks it: one element of each operand.
+    assert [(request[A], request[B]) for request in asked] == [(1, 1)]
     # Every kernel that type derived is bounded, whoever asked for it.
     assert floor.breaches(found, _derived(published)) == []
     own = _derive(_search(Generator(loads=None, stores=None, tile1=16)), [PROBE])
@@ -2330,8 +2270,7 @@ def test_the_families_of_a_floor_are_those_the_published_type_derives(monkeypatc
     own = found["evidence"]["families"][0]
     assert own["reference"] == narrow[1] and len(notes) == 1
     assert own["tried"]["derived"] == 0 and found["kernels"][0][A] == 1
-    assert own["pairs"] == [[1, 1], [1, 8]]
-    assert found["evidence"]["seeds"]["narrow"] == {"asked": 2, "requests": 4, "derived": 4}
+    assert found["evidence"]["seeds"]["narrow"] == {"asked": 2, "derived": 2}
     # A request is made once: the seed's own, which every read named for it comes to here.
     assert len([r for r in generator.asked if r == dict(narrow[1], **{A: 1, B: 1})]) == 1
     # A vector library whose type has a matrix-instruction kernel claims no floor.
@@ -2415,8 +2354,8 @@ def test_a_synthesis_asks_its_floor_of_the_published_oracle(monkeypatch):
 @needs_generator
 def test_a_search_asks_the_parameters_of_its_genomes_as_before():
     """``Synthesis.add`` calls ``params(genomes, instruction)`` with those two arguments, as
-    it did before a floor existed: a stand-in of two arguments still goes through it. Only
-    the floor's seed passes name the reads to ask for."""
+    it did before a floor existed: a stand-in of two arguments still goes through it. The
+    floor asks the seeds through the same ``requests``, which names nothing beyond them."""
     np = pytest.importorskip("numpy")
     state = object.__new__(synth.Synthesis)
     state.mode, state.instruction, state.pins, state.train = "mac", None, {}, []
@@ -2437,125 +2376,19 @@ def test_a_search_asks_the_parameters_of_its_genomes_as_before():
     assert [kernel.genome_compact["du"] for kernel in state.kernels] == [256, 512]
     genomes, requests = state.requests([PROBE])
     assert genomes == [PROBE] and requests == [PROBE] and calls == [None, None]
-    with pytest.raises(TypeError, match="reads"):
-        state.requests([PROBE], {A: 1})
+    assert list(inspect.signature(synth.Synthesis.requests).parameters) == ["self", "genomes"]
+    assert list(inspect.signature(synth.Synthesis.narrow_reads).parameters) == ["self", "width"]
 
 
-def test_narrow_read_seeds_ask_for_the_floors_width():
+def test_narrow_read_seeds_ask_as_they_did_before_a_floor():
     search = _bare()
     a, b = synth.READ_WIDTHS
-    assert search.narrow_reads(1) == {a: 1, b: 2}  # whole bytes, before the floor is asked
-    search._floor = _floor({A: 1, B: 4})
-    # A floor does not change what a narrow-read genome asks. The reads it names are asked
-    # beside that request (``floor_reads``): the genome's width, raised to them.
-    assert search.narrow_reads(1) == {a: 1, b: 2} and search.narrow_reads(8) == {a: 8, b: 8}
-    assert search.narrow_reads(1, {A: 1, B: 4}) == {a: 1, b: 4}
-    assert search.narrow_reads(8, {A: 1, B: 4}) == {a: 8, b: 8}
-    # An operand the reads say nothing of keeps the whole-byte rule.
-    assert search.narrow_reads(1, {A: 1}) == {a: 1, b: 2}
-    search._floor = None
-    assert search.narrow_reads(3) == {a: 3, b: 4}
-    # A genome is asked for the reads of its own family, by its instruction, not for those of
-    # all families: the floor kernels carry the least of all, which a family the search
-    # cannot use may have lowered.
-    other = {"instruction": [32, 32, 64, 1], "reads": {A: 1, B: 1}, "seed_reads": [{A: 1, B: 1}]}
-    own = {"instruction": [16, 16, 128, 1], "reads": {A: 1, B: 2}, "seed_reads": [{A: 1, B: 2}]}
-    search._floor = _floor({B: 1}, families=[own, other])
-    assert floor.least(search._floor)[B] == 1
-    assert floor.seed_reads(search._floor, [16, 16, 128, 1]) == [{A: 1, B: 2}]
-    assert floor.seed_reads(search._floor, (32, 32, 64, 1)) == [{A: 1, B: 1}]
-    assert floor.seed_reads(search._floor, [16, 16, 4, 1]) == []  # no such family
-    assert floor.seed_reads(search._floor, None) == []  # nor a vector one
-    assert _family_reads(search._floor) == {A: 1, B: 2}
-    assert _family_reads(search._floor, (32, 32, 64, 1)) == {A: 1, B: 1}
-
-
-@needs_generator
-def test_a_narrow_read_genome_is_also_asked_for_the_reads_its_floor_found():
-    """A floor may find that the kernels of a family read as little as they can only in
-    pairs. A narrow-read genome of that family is then asked for those reads too: beside the
-    request it always made, never in its place, and nothing is asked where a floor names
-    no such reads."""
-    own = {
-        "instruction": [16, 16, 128, 1],
-        "reads": {A: 1, B: 1},
-        "seed_reads": [{A: 1, B: 4}, {A: 2, B: 1}],
-    }
-    other = {"instruction": [32, 32, 64, 1], "reads": {A: 1, B: 1}}
-    search = _bare(_floor({B: 1}, families=[own, other]))
-    search.instruction, search.pins, search.logic_type = [16, 16, 128, 1], {}, dict(NT)
-    asked = []
-
-    def derive_many(requests):
-        """One element of A beside two of B is refused; every other pair of reads derives."""
-        asked.extend(requests)
-        found = []
-        for request in requests:
-            reads = {A: request.get(A, 8), B: request.get(B, 8)}
-            legal = (reads[A], reads[B]) != (1, 2)
-            state = dict(KERNEL, DepthU=request["DepthU"], **reads) if legal else None
-            words = [] if legal else ["no kernel reads one of A and two of B"]
-            digest = json.dumps(request, sort_keys=True)
-            found.append(oracle.Certificate(request, legal, words, state, None, digest))
-        return found
-
-    search.oracle = SimpleNamespace(derive_many=derive_many, cache={})
-    wide = dict(wt0=1, wt1=1, wg0=1, wg1=1, du=128, pgr=2, lds1=0, sk=0, grvw=0)
-    one, two = dict(wide, grvw=1), dict(wide, grvw=2)
-    elsewhere = dict(one, mi=[32, 32, 64, 1], du=64)
-    genomes, params = search.requests([wide, one, elsewhere, two])
-    certificates = derive_many(params)
-    # As on the integration tip: a 4-bit B is read two at a time, an 8-bit A one.
-    assert [(item.get(A), item.get(B)) for item in params] == [
-        (None, None),
-        (1, 2),
-        (1, 2),
-        (2, 2),
-    ]
-    assert [certificate.legal for certificate in certificates] == [True, False, False, True]
-    del asked[:]
-    more, kept, added = search.floor_reads(genomes, certificates)
-    # The genome of the search's own family that reads one element was asked for both reads
-    # of its family, and both derive: neither reads as little of both operands as the other.
-    # The one that reads two elements derives nothing narrower than its own kernel, and the
-    # genome of the other instruction has no reads to ask for.
-    assert [(item[A], item[B], item["DepthU"]) for item in asked] == [
-        (1, 4, 128),
-        (2, 1, 128),
-        (2, 4, 128),
-        (2, 2, 128),
-    ]
-    assert more == [wide, one, one, one, elsewhere, two]
-    assert kept[:2] == certificates[:2] and kept[4:] == certificates[2:]
-    assert [(c.state[A], c.state[B]) for c in kept[2:4]] == [(1, 4), (2, 1)]
-    assert added == {id(kept[2]), id(kept[3])}
-    # Nothing is asked without a floor, of a floor that names no reads, or of a vector genome.
-    del asked[:]
-    for found in (None, _floor({B: 1}, families=[dict(own, seed_reads=[]), other])):
+    assert search.narrow_reads(1) == {a: 1, b: 2}  # whole bytes
+    # A floor does not change what a narrow-read genome asks, whatever its kernels read.
+    for found in (_floor({A: 1, B: 4}), _floor({B: 1}), None):
         search._floor = found
-        assert search.floor_reads(genomes, certificates) == (genomes, certificates, set())
-    vector = _bare(_floor({B: 1}, families=[own, other]), mode="mac")
-    assert vector.floor_reads(genomes, certificates) == (genomes, certificates, set())
-    assert asked == []
-    # The feature seeds are spread over the kernels of the genomes' own requests, as without
-    # a floor: a kernel only such a read derived is another kernel of its genome, and a
-    # genome only such a read derived a kernel of is a parent beside the others.
-    spread = []
-
-    def feature_seeds(parents):
-        spread.append(parents)
-        return [dict(parent, sk=3) for parent in parents]
-
-    search.space = SimpleNamespace(feature_seeds=feature_seeds)
-    kernel = lambda genome, digest: SimpleNamespace(
-        genome_compact=genome, digest=digest
-    )  # noqa: E731
-    search.kernels = [kernel(wide, "w"), kernel(two, "t"), kernel(two, "t+"), kernel(one, "o+")]
-    assert search.feature_seeds() == [dict(g, sk=3) for g in (wide, two, two, one)]
-    assert spread == [[wide, two, two, one]]
-    search.floor_added, spread[:] = frozenset({"t+", "o+"}), []
-    assert search.feature_seeds() == [dict(g, sk=3) for g in (wide, two, one)]
-    assert spread == [[wide, two], [one]]
+        assert search.narrow_reads(1) == {a: 1, b: 2} and search.narrow_reads(8) == {a: 8, b: 8}
+        assert search.narrow_reads(3) == {a: 3, b: 4}
 
 
 def test_the_mode_probe_keeps_what_it_made_of_each_shape(monkeypatch):
