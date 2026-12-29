@@ -52,11 +52,11 @@ def verdict(label, layout):
         status="served",
         served=True,
         reason="",
-        origami_scoreable=True,
+        ranked_by_origami=True,
         problem_type=f"Cijk_{layout}",
         epilogue=True,
         notes=[],
-        seeding={"mode": "mi", "matrix_instruction": INSTRUCTION},
+        kernel_family={"mode": "mi", "matrix_instruction": INSTRUCTION},
         legal_matrix_instruction=INSTRUCTION,
     )
 
