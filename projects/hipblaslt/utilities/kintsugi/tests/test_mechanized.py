@@ -1034,6 +1034,13 @@ def _planned(tmp_path, monkeypatch, labels=(LABEL,), **arguments):
     return server, job, out, _plan_call(server, job, **arguments)
 
 
+# The condition catalog of a plan, and the request each parity replay reads back from a planned
+# command, come from the generator's data-type and activation tables. Without the generator a
+# plan is diagnostic and the parity unavailable: a test that asserts a promotion plan, complete
+# results or a parity count carries the generator mark; a refusal or a named gap does not.
+
+
+@pytest.mark.generator
 def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
     document = json.loads((out / "evaluation/plan.json").read_text())
@@ -1371,6 +1378,7 @@ def _attested(tmp_path, monkeypatch, **arguments):
     return server, job, out, plan
 
 
+@pytest.mark.generator
 def test_complete_results_record_and_promote(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -1397,6 +1405,7 @@ def test_complete_results_record_and_promote(tmp_path, monkeypatch):
         _plan_call(server, job)
 
 
+@pytest.mark.generator
 def test_an_unattested_job_or_unvalidated_flags_are_not_eligible(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
     receipt = plan["plan_sha256"]
@@ -1445,6 +1454,7 @@ def test_each_result_gap_is_a_named_reason(tmp_path, monkeypatch, kind, words):
     assert any(words in reason for reason in recorded["reasons"]), recorded["reasons"][:6]
 
 
+@pytest.mark.generator
 def test_missing_kernel_ids_never_pass_parity(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
     receipt = plan["plan_sha256"]
@@ -1483,6 +1493,7 @@ def test_two_records_of_one_step_are_a_duplicate_whatever_their_order(tmp_path, 
     assert not promotion["eligible"] and "results" in promotion["blocking"]
 
 
+@pytest.mark.generator
 def test_every_ingest_is_kept_and_the_latest_is_the_one_evaluated(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import evaluation
 
@@ -1513,6 +1524,7 @@ def test_every_ingest_is_kept_and_the_latest_is_the_one_evaluated(tmp_path, monk
     ]
 
 
+@pytest.mark.generator
 def test_no_verdict_on_a_kernels_output_is_read(tmp_path, monkeypatch):
     """Kintsugi tests no kernel: a row is its measurement, its options and its launched UID,
     and a pass or fail a runner attaches to it is not part of the evaluation."""
@@ -1595,6 +1607,7 @@ def test_malformed_rows_are_counted_and_keep_the_results_incomplete(tmp_path, mo
     assert recorded["status"] == "incomplete"
 
 
+@pytest.mark.generator
 def test_parity_counts_mismatches_and_fails_closed(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import evaluation
 
@@ -1655,6 +1668,7 @@ def test_a_bar_that_cannot_be_evaluated_is_refused(tmp_path, monkeypatch, bar, w
         _plan_call(server, job, gates=bar)
 
 
+@pytest.mark.generator
 def test_a_bar_is_evaluated_on_the_measurements(tmp_path, monkeypatch):
     high = {
         "schema": "kintsugi.promotion-bar/1",
@@ -1686,6 +1700,7 @@ def test_a_bar_is_evaluated_on_the_measurements(tmp_path, monkeypatch):
     assert promotion["gates"]["bar"]["status"] == "unavailable"
 
 
+@pytest.mark.generator
 def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import evaluation
 

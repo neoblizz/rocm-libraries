@@ -69,7 +69,14 @@ STRIDES = " ".join(f"--stride_{o} {{stride_{o}}}" for o in "abcd")
 
 # --- the plan ---------------------------------------------------------------------------------
 
+# The condition catalog of a plan reads the generator's data-type and activation tables for
+# every frozen library (conditions.request_of, library_activations). Without the generator it
+# is unavailable: the plan is diagnostic, has no condition case, and no parity is replayed over
+# it. A test that asserts one of those carries the generator mark; one that is refused before
+# the catalog, or holds without it, does not.
 
+
+@pytest.mark.generator
 def test_the_plan_times_every_planned_condition(tmp_path, monkeypatch):
     server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
     document = _document(out)
@@ -228,6 +235,7 @@ GAPS = [
 ]
 
 
+@pytest.mark.generator
 @pytest.mark.parametrize("change, name, words", GAPS)
 def test_a_methodology_that_does_not_state_a_condition_gives_a_diagnostic_plan(
     tmp_path, monkeypatch, change, name, words
@@ -246,6 +254,7 @@ def test_a_methodology_that_does_not_state_a_condition_gives_a_diagnostic_plan(
     assert gate["gates"]["plan"]["status"] == "fail" and words in gate["gates"]["plan"]["detail"]
 
 
+@pytest.mark.generator
 @pytest.mark.parametrize(
     "stated, words",
     [
@@ -265,6 +274,7 @@ def test_base_cases_must_issue_the_library_base_request(tmp_path, monkeypatch, s
     ), plan["diagnostic_reasons"][:4]
 
 
+@pytest.mark.generator
 def test_a_timing_command_must_state_the_batch_of_each_case(tmp_path, monkeypatch):
     command = TIMING.replace(" --batch_count {batch}", "")
     _, _, _, plan = _plan(tmp_path, monkeypatch, changes={"steps__timing__command": command})
@@ -275,6 +285,7 @@ def test_a_timing_command_must_state_the_batch_of_each_case(tmp_path, monkeypatc
     assert any(r.startswith(f"methodology: padded_batch_strides: {words}") for r in reasons)
 
 
+@pytest.mark.generator
 def test_a_base_command_may_state_the_client_defaults(tmp_path, monkeypatch):
     command = TIMING.replace("{condition}", "--beta 0 --alpha 1 {condition}")
     _, _, out, plan = _plan(tmp_path, monkeypatch, changes={"steps__timing__command": command})
@@ -294,6 +305,7 @@ def test_a_base_command_may_state_the_client_defaults(tmp_path, monkeypatch):
     assert "methodology: beta: beta is 0.0: it must be nonzero" in plan["diagnostic_reasons"]
 
 
+@pytest.mark.generator
 def test_a_batched_condition_may_state_the_strided_mode(tmp_path, monkeypatch):
     # the timing command binds the batch count; the condition states the client's default
     # batch mode beside its strides
@@ -334,9 +346,11 @@ def test_a_batched_condition_may_state_the_strided_mode(tmp_path, monkeypatch):
             {"steps__library_load_proof__command": "fakebench load --all {condition}"},
             "placeholders with no value in this step, which runs once for the job ['condition']",
         ),
-        (
+        # refused where the condition's case is rendered, after the catalog
+        pytest.param(
             {"conditions__beta__arguments": "--beta {lda} --c_equal_d"},
             "placeholder 'lda' has no value for this condition",
+            marks=pytest.mark.generator,
         ),
     ],
 )
@@ -345,6 +359,7 @@ def test_a_condition_entry_is_checked_like_a_step(tmp_path, monkeypatch, change,
         _plan(tmp_path, monkeypatch, changes=change)
 
 
+@pytest.mark.generator
 def test_a_replacement_runner_keeps_its_own_options_in_a_condition(tmp_path, monkeypatch):
     # the fixture's runner is not the client: an option only it knows is its own to read
     changes = {"conditions__beta__arguments": "--beta 0.5 --c_equal_d --custom"}
@@ -354,6 +369,7 @@ def test_a_replacement_runner_keeps_its_own_options_in_a_condition(tmp_path, mon
     assert beta["options"].endswith("--beta 0.5 --c_equal_d --custom")
 
 
+@pytest.mark.generator
 def test_condition_flags_are_checked_on_the_commands_a_plan_renders(tmp_path, monkeypatch):
     assert evaluation.check_methodology(methodology(), HELP)[2]["validated"] is True
     # a flag no case emits need not be in the capture: no fixture library splits a kernel
@@ -368,6 +384,7 @@ def test_condition_flags_are_checked_on_the_commands_a_plan_renders(tmp_path, mo
         _plan(tmp_path / "missing", monkeypatch, bench_help=missing)
 
 
+@pytest.mark.generator
 def test_a_library_without_the_epilogue_is_planned_without_those_conditions(tmp_path, monkeypatch):
     plain = {(LABEL, "TT"): {"header": fakes.PLAIN_HEADER}}
     _, _, out, plan = _plan(tmp_path, monkeypatch, overrides=plain)
@@ -382,6 +399,7 @@ def test_a_library_without_the_epilogue_is_planned_without_those_conditions(tmp_
     assert not {name for name in timed if name and name.startswith(("bias", "activation"))}
 
 
+@pytest.mark.generator
 def test_library_modes_reach_the_plan(tmp_path, monkeypatch):
     overrides = {
         (LABEL, "NT"): {"header": dict(fakes.HEADER, UseBeta=False)},
@@ -409,6 +427,7 @@ def test_library_modes_reach_the_plan(tmp_path, monkeypatch):
     assert not any(f"base cases: {LABEL} NN" in reason for reason in plan["diagnostic_reasons"])
 
 
+@pytest.mark.generator
 def test_a_frozen_library_outside_the_covered_set_is_in_the_catalog(tmp_path, monkeypatch):
     unchecked = {(LABEL, "NN"): {"outcome": "unchecked"}}
     _, _, out, plan = _plan(tmp_path, monkeypatch, overrides=unchecked, acknowledge=True)
@@ -434,6 +453,7 @@ def test_a_catalog_that_cannot_be_derived_makes_the_plan_diagnostic(tmp_path, mo
     assert promotion._uncovered({}) == ["no condition catalog: absent"]
 
 
+@pytest.mark.generator
 def test_a_workspace_condition_is_planned_when_a_kernel_splits(tmp_path, monkeypatch):
     kernels = [{"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4}, {}]
     _, _, out, _ = _plan(tmp_path, monkeypatch, overrides={(LABEL, "NN"): {"solutions": kernels}})
@@ -443,6 +463,7 @@ def test_a_workspace_condition_is_planned_when_a_kernel_splits(tmp_path, monkeyp
     assert entry["outside_assumptions"] == ["workspace_bytes"]
 
 
+@pytest.mark.generator
 def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_path, monkeypatch):
     server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
     path = out / "evaluation/plan.json"
@@ -483,6 +504,7 @@ def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_
 # --- the record: a UID on each side, the stated request replayed, both parities --------------
 
 
+@pytest.mark.generator
 def test_complete_results_with_conditions_record_and_promote(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     recorded = _recorded(server, job, out, plan)
@@ -504,6 +526,7 @@ def test_complete_results_with_conditions_record_and_promote(tmp_path, monkeypat
     assert promotion_check["gates"]["baseline_parity"]["status"] == "pass"
 
 
+@pytest.mark.generator
 def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     monkeypatch.setattr(evaluation, "predict_baseline", None)
@@ -563,7 +586,18 @@ RECORD_GAPS = [
 ]
 
 
-@pytest.mark.parametrize("name, edit, words", RECORD_GAPS, ids=[gap[0] for gap in RECORD_GAPS])
+# The rows that edit the record of a condition case: a plan has one only with the catalog.
+CONDITION_CASE_GAPS = ("no-condition-row", "condition-options", "request")
+
+
+@pytest.mark.parametrize(
+    "name, edit, words",
+    [
+        pytest.param(*gap, marks=pytest.mark.generator) if gap[0] in CONDITION_CASE_GAPS else gap
+        for gap in RECORD_GAPS
+    ],
+    ids=[gap[0] for gap in RECORD_GAPS],
+)
 def test_each_gap_in_the_record_is_a_named_reason(tmp_path, monkeypatch, name, edit, words):
     server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
     recorded = _recorded(server, job, out, plan, edit, name)
@@ -588,6 +622,7 @@ def test_a_missing_baseline_uid_is_counted_and_never_agreed(tmp_path, monkeypatc
     assert sum(r.startswith("no launched uid:") for r in recorded["reasons"]) == baseline["cases"]
 
 
+@pytest.mark.generator
 def test_parity_replays_the_request_each_command_states(tmp_path, monkeypatch):
     server, job, out, plan = _plan(tmp_path, monkeypatch)
     seen, calls = [], {}
@@ -627,6 +662,7 @@ def test_parity_replays_the_request_each_command_states(tmp_path, monkeypatch):
     assert all(item["beta"] == 0.5 for item in parity["mismatches"])
 
 
+@pytest.mark.generator
 def test_a_batched_case_the_replay_cannot_decide_keeps_its_batch(tmp_path, monkeypatch):
     server, job, out, plan = _plan(tmp_path, monkeypatch)
     timing = [e for e in _document(out)["steps"]["timing"] if e["side"] == "zero-shot"]
@@ -656,6 +692,7 @@ def test_a_batched_case_the_replay_cannot_decide_keeps_its_batch(tmp_path, monke
     assert any(item["stride_a"] > item["m"] * item["k"] for item in parity["undecided"])
 
 
+@pytest.mark.generator
 def test_a_case_the_replay_cannot_decide_is_unavailable_not_agreed(tmp_path, monkeypatch):
     server, job, out, plan = _plan(tmp_path, monkeypatch)
 
@@ -763,6 +800,7 @@ def test_predict_admits_a_stated_request_and_marks_what_it_cannot_decide(tmp_pat
     assert found[1] == {"unavailable": "automatic split unresolved: no launch mapping"}
 
 
+@pytest.mark.generator
 def test_a_captured_request_is_compared_and_can_be_required(tmp_path, monkeypatch):
     capture = {
         "value": "the client's echoed arguments",
@@ -857,6 +895,7 @@ DOMAIN = {
 }
 
 
+@pytest.mark.generator
 def test_a_registered_dataset_is_disclosed_by_counts_only(tmp_path, monkeypatch):
     plan, out = _with_dataset(tmp_path, monkeypatch, ROWS)
     assert plan["dataset"]["use"].startswith("registered only")
@@ -974,6 +1013,7 @@ def test_a_box_with_a_batch_axis_is_used_as_recorded(tmp_path, monkeypatch):
     assert found["outside_domain"]["domains"] == [dict(DOMAIN, box=box)]
 
 
+@pytest.mark.generator
 def test_a_library_without_a_recorded_domain_is_named_not_passed_over(tmp_path, monkeypatch):
     rows = ROWS + "f8->b8/f32\tNN\t5000000000\t8\t8\t1\tSENTINEL-G\n"
     monkeypatch.setattr(evaluation, "_domains", _without(evaluation._domains, (LABEL, "NN")))
@@ -998,6 +1038,7 @@ def test_a_record_without_a_usable_domain_has_none(tmp_path):
     assert list(evaluation._domains(tmp_path, pairs)) == [(LABEL, "NN")]
 
 
+@pytest.mark.generator
 def test_a_dataset_in_client_type_names_is_matched_on_the_frozen_headers(tmp_path, monkeypatch):
     header = dict(fakes.HEADER, DataTypeA=4, DataTypeB=4, DestDataType=4, ComputeDataType=0)
     overrides = {(LABEL, layout): {"header": header} for layout in fakes.LAYOUTS}
@@ -1035,6 +1076,7 @@ def test_an_unreadable_dataset_is_refused_and_a_large_one_is_not_read(tmp_path, 
     assert not list(tmp_path.rglob("plan.json"))
 
 
+@pytest.mark.generator
 def test_a_dataset_above_the_read_limit_is_registered_without_counts(tmp_path, monkeypatch):
     monkeypatch.setattr(evaluation, "MAX_DISCLOSED_BYTES", 16)
     plan, _ = _with_dataset(tmp_path, monkeypatch, ROWS)
