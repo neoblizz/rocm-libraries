@@ -463,8 +463,8 @@ def arguments(argv):
         metavar="N",
         help="the most CPUs the zero-shot work of this server uses together, one per process: "
         "a discovery probe, a library being synthesized or a helper lent to one (default: "
-        "KINTSUGI_CPU_BUDGET, else every CPU the process may use, within its Slurm allocation "
-        "and its memory); tool calls cannot change it",
+        "KINTSUGI_CPU_BUDGET, else every CPU the process may use, within its Slurm allocation, "
+        "its memory and its open-file limit); tool calls cannot change it",
     )
     parser.add_argument(
         "--require-masks",
