@@ -808,15 +808,12 @@ def test_a_build_probes_on_the_slots_of_its_budget_and_a_count_caps_them(
     log = stub_probes(tmp_path, monkeypatch)
     budgets, asked = {}, []
 
-    class Cases:
-        """The MX enumeration: the count it is given, and the slots held meanwhile."""
+    def enumerate_cases(arch, only=None, progress=None, workers=None):
+        """In place of ``mx.matrix``: notes its count, and the slots held meanwhile."""
+        asked.append((workers, budgets["now"]._used))
+        return {}
 
-        @staticmethod
-        def matrix(arch, progress=None, workers=None):
-            asked.append((workers, budgets["now"]._used))
-            return {}
-
-    monkeypatch.setattr(coverage, "mx_module", lambda: Cases)
+    monkeypatch.setattr(mx, "matrix", enumerate_cases)
     found = {}
     for name, cpus, count, most in (
         ("three", 3, None, 3),
