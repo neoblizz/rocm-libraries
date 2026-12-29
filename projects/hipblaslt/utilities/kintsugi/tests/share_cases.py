@@ -13,6 +13,7 @@ watch. Nothing here waits for a time to pass: a test waits on those notes and on
 """
 
 import contextlib
+import errno
 import faulthandler
 import hashlib
 import json
@@ -31,9 +32,10 @@ from . import parallel_harness as harness
 
 # JSON: {"notes": directory, "labels": [label], "hold": [library], "release": file,
 # "refuse": file, "pause": [directory, release] or [directory, release, "made"],
+# "closed": directory,
 # "watch": [directory], "forms": {"names": [form], "epilogue": bool},
 # "fingerprint": {part: value}, "leftover": [library], "package": directory,
-# "cache": bool, "large": megabytes}
+# "cache": bool, "large": megabytes, "modelled": [library]}
 STEER = "SHARE_CASES"
 MODULE = "kintsugi.tests.share_cases"
 ARCH = harness.ARCH
@@ -65,6 +67,12 @@ FINGERPRINT = {
 HOLD_S = 600.0  # a held process that no one releases goes on after this long
 
 
+_REPLACE = os.replace  # this module's own, whatever a command's process keeps track of
+# In a command's process: every directory it made and every file it removed, renamed or
+# linked, as [operation, path, ...] in order; and the guards made for its session.
+_CHANGES, _GUARDS = [], []
+
+
 def steering():
     return json.loads(os.environ.get(STEER) or "{}")
 
@@ -75,7 +83,7 @@ def _note(steer, name, document):
         path = Path(steer["notes"], name)
         partial = path.with_name(f".{path.name}.{os.getpid()}")
         partial.write_text(json.dumps(document))
-        os.replace(partial, path)
+        _REPLACE(partial, path)
 
 
 def _notes(directory, kind):
@@ -115,14 +123,17 @@ def worker(arch, label, layout, out_dir, deny, options):
     mark = f"{label}-{layout}.{os.getpid()}.{os.urandom(3).hex()}"  # of this call alone
     _note(steer, f"start-{mark}", mine)
     if name in steer.get("hold", ()):
+        # Its command is its parent and leads its session: known before the note below,
+        # after which a test may kill that command.
+        command = os.getsid(0)
         _note(steer, f"held-{mark}", mine)
         files = [steer["release"], f"{steer['release']}-{label}-{layout}"]
-        parent, deadline, why = os.getppid(), time.monotonic() + HOLD_S, "forgotten"
+        deadline, why = time.monotonic() + HOLD_S, "forgotten"
         while time.monotonic() < deadline:
             if any(os.path.exists(file) for file in files):
                 why = "released"
                 break
-            if os.getppid() != parent:
+            if os.getppid() != command:
                 why = "orphaned"
                 break
             time.sleep(0.02)
@@ -181,6 +192,14 @@ def paused(directory):
     return [note["pid"] for note in _notes(directory, "paused")]
 
 
+def did(directory, pid):
+    """What the command ``pid`` did, as it said when it ended. ``opened``: the paths its
+    session guard lists, with those of the probes it absorbed (None if it ran under no
+    guard). ``changed``: ``[operation, path, ...]`` of every directory its process made
+    and every file it removed, renamed or linked, in order, which no guard lists."""
+    return next(note for note in _notes(directory, "did") if note["pid"] == pid)
+
+
 def refusals(directory):
     """A note per file a command opened against its session guard (``refuse``): ``denied``
     is the error it got, None if the file was opened."""
@@ -195,25 +214,75 @@ def watched(directory):
 # --- the command, in a process of its own ----------------------------------------------------
 
 
+def _place(path, dir_fd=None):
+    """The absolute path a call names: by a path, by the descriptor of a directory, or by a
+    name in the directory of such a descriptor. None if that cannot be told."""
+    try:
+        if isinstance(path, int):
+            return os.readlink(f"/proc/self/fd/{path}")
+        name = os.fsdecode(path)
+        if dir_fd is not None and not os.path.isabs(name):
+            return os.path.normpath(os.path.join(os.readlink(f"/proc/self/fd/{dir_fd}"), name))
+        return os.path.abspath(name)
+    except (OSError, TypeError, ValueError):
+        return None
+
+
+def _kept(patch):
+    """Keep track of what this process makes, removes, renames and links (``_CHANGES``),
+    and of the guards made for its session (``_GUARDS``): ``did`` reads both."""
+
+    def track(name, pairs):
+        plain = getattr(os, name)
+
+        def tracked(*arguments, **options):
+            places = [
+                _place(arguments[index], options.get(key))
+                for index, key in pairs
+                if index < len(arguments)
+            ]
+            _CHANGES.append([name, *places])
+            return plain(*arguments, **options)
+
+        patch.setattr(os, name, tracked)
+
+    for name in ("mkdir", "remove", "unlink", "rmdir"):
+        track(name, [(0, "dir_fd")])
+    for name in ("rename", "replace", "link"):
+        track(name, [(0, "src_dir_fd"), (1, "dst_dir_fd")])
+    made = driver._guard
+
+    def guarded(*arguments, **options):
+        _GUARDS.append(made(*arguments, **options))
+        return _GUARDS[-1]
+
+    patch.setattr(driver, "_guard", guarded)
+
+
 def _inject(patch, steer):
     """Apply what ``steer`` asks of this process. ``pause``: ``[directory, release]``, the
     process makes the directory of that name only once the file ``release`` exists; with a
     third item it makes the directory and goes on from there only once that file exists.
+    ``closed``: a directory in which the process can make none, whoever runs it.
     ``refuse``: once its session guard is on, the process opens this file, which the guard
     denies. ``watch``: directories; every file the process opens under one of them, and
-    every listing of one of them or of a directory under them, leaves a note."""
-    if steer.get("pause"):
-        target, release, *made = steer["pause"]
-        plain_mkdir = os.mkdir
+    every listing of one of them or of a directory under them, leaves a note, whether
+    the call names a path, a descriptor, or a name in the directory of a descriptor."""
+    if steer.get("pause") or steer.get("closed"):
+        target, release, *made = steer.get("pause") or (None, None)
+        closed, plain_mkdir = steer.get("closed"), os.mkdir
 
-        def mkdir(path, *arguments, **options):
-            if os.path.abspath(os.fspath(path)) != target:
-                return plain_mkdir(path, *arguments, **options)
+        def mkdir(path, mode=0o777, *, dir_fd=None):
+            place = _place(path, dir_fd)
+            if closed and place and place.startswith(closed + os.sep):
+                raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), os.fspath(path))
+            if target is None or place != target:
+                return plain_mkdir(path, mode, dir_fd=dir_fd)
             if made:
-                plain_mkdir(path, *arguments, **options)
+                plain_mkdir(path, mode, dir_fd=dir_fd)
             _note(steer, f"paused-{os.getpid()}", {"pid": os.getpid(), "directory": target})
             _waited(release)
-            return None if made else plain_mkdir(path, *arguments, **options)
+            return None if made else plain_mkdir(path, mode, dir_fd=dir_fd)
 
         patch.setattr(os, "mkdir", mkdir)
     if steer.get("refuse"):
@@ -234,22 +303,31 @@ def _inject(patch, steer):
         roots = [os.path.abspath(root) for root in steer["watch"]]
         seen = set()
 
-        def hook(event, arguments):
-            if event not in ("open", "os.listdir", "os.scandir") or not arguments:
+        def noted(found):
+            if not found or found in seen:
                 return
-            path = arguments[0]
-            if not isinstance(path, (str, os.PathLike)):
-                return
-            found = os.path.abspath(os.fspath(path))
-            if found in seen or not any(
-                found == root or found.startswith(root + os.sep) for root in roots
-            ):
+            if not any(found == root or found.startswith(root + os.sep) for root in roots):
                 return
             seen.add(found)
             name = hashlib.sha256(found.encode()).hexdigest()[:16]
             _note(steer, f"watched-{os.getpid()}-{name}", {"pid": os.getpid(), "path": found})
 
+        def hook(event, arguments):
+            if event in ("open", "os.listdir", "os.scandir") and arguments:
+                if isinstance(arguments[0], (str, bytes, int, os.PathLike)):
+                    noted(_place(arguments[0]))
+
         sys.addaudithook(hook)
+        # An open by a name in the directory of a descriptor: its event does not say which
+        # directory, the call does.
+        plain_open = os.open
+
+        def opened(path, flags, mode=0o777, *, dir_fd=None):
+            if dir_fd is not None:
+                noted(_place(path, dir_fd))
+            return plain_open(path, flags, mode, dir_fd=dir_fd)
+
+        patch.setattr(os, "open", opened)
 
 
 def _host(patch, steer):
@@ -288,6 +366,11 @@ def install(patch, labels=LABELS, steer=None):
     harness.install(patch, labels)
     patch.setattr(driver, "_worker", worker)
     _host(patch, steer or {})
+    if "modelled" in (steer or {}):
+        # The libraries the build expects to take longest: those the scorer models.
+        for row in coverage._MATRIX[ARCH]:
+            for layout, verdict in row["layouts"].items():
+                verdict["origami_scoreable"] = f"{row['type']} {layout}" in steer["modelled"]
 
 
 def install_forms(patch, names, epilogue, steer=None):
@@ -404,6 +487,7 @@ def main(argv=None):
             mine.install_forms(patch, steer=steer, **steer["forms"])
         else:
             mine.install(patch, steer.get("labels", LABELS), steer)
+        mine._kept(patch)
         mine._inject(patch, steer)
         try:
             if arguments[:1] == [CALL]:
@@ -412,6 +496,9 @@ def main(argv=None):
                 status = driver.main(arguments)
         except SystemExit as stop:
             status = stop.code
+        opened = sorted({path for kept in mine._GUARDS for path in kept.accessed})
+        said = {"pid": os.getpid(), "opened": opened if mine._GUARDS else None}
+        mine._note(steer, f"did-{os.getpid()}", dict(said, changed=list(mine._CHANGES)))
         Path(result).write_text(json.dumps({"exit": status}))
     return 0
 
@@ -510,18 +597,26 @@ def alive(pid):
 
 def _killed(pid, session):
     """Kill the process ``pid`` if it is of ``session``: through a descriptor of that
-    process, so that the signal cannot reach another one that got its number meanwhile."""
+    process, so that the signal cannot reach another one that got its number meanwhile;
+    by its number where this host gives no such descriptor."""
     try:
         descriptor = os.pidfd_open(pid)
-    except OSError:
+    except ProcessLookupError:
         return  # gone
-    try:
-        if (_stat(pid) or [None] * 4)[3] == session:
-            signal.pidfd_send_signal(descriptor, signal.SIGKILL)
     except OSError:
+        descriptor = None
+    try:
+        if (_stat(pid) or [None] * 4)[3] != session:
+            return
+        if descriptor is None:
+            os.kill(pid, signal.SIGKILL)
+        else:
+            signal.pidfd_send_signal(descriptor, signal.SIGKILL)
+    except ProcessLookupError:
         pass  # gone meanwhile
     finally:
-        os.close(descriptor)
+        if descriptor is not None:
+            os.close(descriptor)
 
 
 def kill(process, alone=False):
@@ -542,8 +637,14 @@ def kill(process, alone=False):
             _killed(pid, process.pid)
         return not found and process.poll() is not None
 
-    until(swept, f"the session of process {process.pid} to end", 60)
-    process.reap()
+    try:
+        until(swept, f"the session of process {process.pid} to end", 60)
+    finally:
+        # Whatever became of the others: the command is this process's own child until
+        # it is taken out of the process table, so its number is its own.
+        with contextlib.suppress(OSError):
+            os.kill(process.pid, signal.SIGKILL)
+        process.reap()
 
 
 def until(condition, what, timeout=120.0):
