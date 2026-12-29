@@ -194,7 +194,7 @@ def test_shares_built_in_any_order_and_merged_are_the_job_one_host_builds(
     assert sorted(n for found in numbers.values() for n in found) == list(range(len(NAMES)))
     assert all(n % of + 1 == share for share, found in numbers.items() for n in found)
     kept = cases.listing(cases.shares(job))
-    assert run.run(_merge(job, of)) == status
+    assert run.run(_merge(job, of), steer={"notes": str(notes)}) == status
     assert cases.comparable(job) == expected
     assert freeze.verify(job)["status"] == "verified"
     section = cases.record(job)["shards"]
