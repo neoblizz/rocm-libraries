@@ -214,7 +214,7 @@ def test_type_coverage_accepts_an_incomplete_job(tmp_path, monkeypatch):
     fakes.install(monkeypatch, labels=("a", "b"), gate_passes=False)
     server = fakes.server(tmp_path)
     job = build(server)
-    gate = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    gate = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     assert gate["kind"] == "gate" and not gate["passes"]
 
 
@@ -310,12 +310,12 @@ def test_capabilities_probe_every_modelled_arch_without_a_default(tmp_path, monk
     monkeypatch.setattr(scoring, "architectures", lambda executable=None: list(named))
     server = Server(tmp_path, library_free=True)
     every = server.handlers.call("kintsugi_capabilities", {})["modes"]["library"]
-    assert sorted(every["zero_shot_native"]) == sorted(named) == sorted(seen)
+    assert sorted(every["origami_ranking"]) == sorted(named) == sorted(seen)
     assert not hasattr(models, "ORIGAMI_HARDWARE")  # no list of architectures in Python
     seen.clear()
     one = server.handlers.call("kintsugi_capabilities", {"arch": "gfx942"})["modes"]["library"]
     assert seen == ["gfx942"] and not one["available"]
-    assert one["zero_shot_native"]["gfx942"]["runtime_profile"]["status"] == "unknown"
+    assert one["origami_ranking"]["gfx942"]["runtime_profile"]["status"] == "unknown"
 
 
 def test_an_unavailable_scorer_stops_the_build(tmp_path, monkeypatch):
@@ -677,11 +677,15 @@ def test_a_library_free_server_needs_every_device_mask(monkeypatch):
 
     for mask in ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"):
         monkeypatch.setenv(mask, "-1")
-    assert server_module.arguments(["--library-free"]).require_masks is True
+    assert server_module.arguments(["--no-existing-logic"]).require_masks is True
+    assert server_module.arguments(["--library-free"]).require_masks is True  # the former name
     monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "0")
     with pytest.raises(SystemExit):
+        server_module.arguments(["--no-existing-logic"])
+    with pytest.raises(SystemExit):
         server_module.arguments(["--library-free"])
-    assert server_module.arguments(["--library-free", "--no-require-masks"]).require_masks is False
+    relaxed = server_module.arguments(["--no-existing-logic", "--no-require-masks"])
+    assert relaxed.require_masks is False
     assert server_module.arguments([]).require_masks is False
 
 
@@ -713,7 +717,9 @@ def _split_and_feedback_sizes(out):
 
 def _challenge(server, job, **arguments):
     arguments = dict({"draws": 8, "per_stratum": 1}, **arguments)
-    return server.handlers.call("kintsugi_challenge_sizes", dict(job_id=job["job_id"], **arguments))
+    return server.handlers.call(
+        "kintsugi_evaluation_sizes", dict(job_id=job["job_id"], **arguments)
+    )
 
 
 def test_challenge_sizes_are_sealed_by_the_freeze(tmp_path, monkeypatch):
@@ -1312,7 +1318,9 @@ def test_the_server_never_reads_a_dataset_it_is_denied_or_one_outside_its_roots(
     server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
     _challenge(server, job)
     denied = tmp_path / "denied" / "suite.csv"  # the session cannot even create it
-    with pytest.raises(InvalidArguments, match="denied to this library-free server"):
+    with pytest.raises(
+        InvalidArguments, match="denied to this server, which reads no existing logic"
+    ):
         _plan_call(server, job, dataset=str(denied))
     assert session_guard.violations == []  # refused without touching it
     outside = tmp_path.parent / f"{tmp_path.name}-outside.csv"
@@ -1870,10 +1878,10 @@ def test_promotion_without_anything_is_not_eligible(tmp_path, monkeypatch):
 
 NEW_TOOLS = (
     "kintsugi_freeze_check",
-    "kintsugi_challenge_sizes",
+    "kintsugi_evaluation_sizes",
     "kintsugi_evaluation_plan",
     "kintsugi_record_evaluation",
-    "kintsugi_promotion_check",
+    "kintsugi_acceptance_check",
 )
 
 
@@ -1886,9 +1894,9 @@ def test_variants_are_returned_only_when_asked(tmp_path, monkeypatch):
     form.update(layouts={"NN": "scoped"}, reasons={"NN": "r"})
     monkeypatch.setattr(coverage, "_VARIANTS", {ARCH: [form]})
     server = fakes.server(tmp_path)
-    plain = server.handlers.call("kintsugi_type_coverage", {"arch": ARCH})
+    plain = server.handlers.call("kintsugi_problem_type_support", {"arch": ARCH})
     assert "variants" not in plain
-    asked = server.handlers.call("kintsugi_type_coverage", {"arch": ARCH, "variants": True})
+    asked = server.handlers.call("kintsugi_problem_type_support", {"arch": ARCH, "variants": True})
     assert asked["variants"]["counts"]["scoped"] == 1
 
 
