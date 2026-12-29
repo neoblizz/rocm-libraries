@@ -657,13 +657,18 @@ def test_a_narrow_seed_asks_for_the_reads_of_its_own_family():
     assert floor.family_reads(found, [32, 32, 64, 1]) == {A: 1, B: 1}
     # N = 1 has a kernel, of the family the search cannot use: it stays in the domain.
     assert found["kernels"][0][B] == 1 and shapes.least_sizes(found) == {"m": 1, "n": 1}
+    # One element of B was asked nine ways (alone, and beside each of the eight widths of A)
+    # on every kernel of the search's family: its two kernels and each kernel the narrow
+    # seeds are placed on. All were refused. The second family derived it on its first ask.
+    placed = {json.dumps(dict(g, grvw=0), sort_keys=True) for g in seeds if g["grvw"]}
+    assert len(placed) == 96
     assert found["evidence"][B]["narrower"] == [
-        {
-            "asked": 1,
-            "requests": found["evidence"][B]["narrower"][0]["requests"],
-            "derived_with": {B: 1},
-        }
+        {"asked": 1, "requests": 9 * (2 + len(placed)) + 2, "derived_with": {B: 1}}
     ]
+    ones = [r for r in generator.asked if r.get(B) == 1 and not r.get("grvw") and A not in r]
+    assert len(ones) >= (2 + len(placed)) + 2
+    assert found["evidence"][B]["requests"] == 9 * (2 + len(placed)) + 2
+    assert found["evidence"][A]["requests"] == (2 + len(placed)) + 2
     # The seeds asked for one element of A beside two of B, which their family derives, after
     # the pair of ones it refuses.
     narrow = [genome for genome in seeds if genome["grvw"] == 1]
