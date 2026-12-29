@@ -22,16 +22,17 @@ and without waiting for the writer of a pipe, and compares those bytes: what is 
 what was verified. "Verified" here means that the freeze's rules hold for the bytes read
 through the pinned descriptors: the mark, the record's digest, the list, the sha256 of
 every sealed file, and no logic file or record that is not sealed. The product's own check
-is ``freeze.verify``; this module does not call it. A job must stand on a file system with
-case-sensitive name lookups. One whose directory is found to answer to a name that it does
-not list is refused: a fixed name of the job as it is written, or the mark or the freeze
-record in another spelling (``_ASKED``). For two of those names the freeze's own check has
-no one answer there. A directory that folds case only for other names is not detected:
-undetected case folding can still yield a digest or an identical comparison. A job is
-viewed only if the freeze's rules hold and its rows, records, published files and audits
-account for each other: one record and one sealed clean audit per row, one per helper a
-record lists, no other audit, and the same SolutionUIDs in a library's record, logic file
-and freeze entry.
+is ``freeze.verify``; this module does not call it. A job must stand on a file system whose
+name lookups agree exactly with the names its directories list: case-sensitive, and without
+aliases of another kind, such as those of a compatibility form. One whose directory is
+found to answer to a name that it does not list is refused: a fixed name of the job as it
+is written, or the mark or the freeze record in another spelling (``_ASKED``). For two of
+those names the freeze's own check has no one answer there. A directory that has aliases
+only for other names is not detected: an undetected alias can still yield a digest or an
+identical comparison. A job is viewed only if the freeze's rules hold and its rows,
+records, published files and audits account for each other: one record and one sealed clean
+audit per row, one per helper a record lists, no other audit, and the same SolutionUIDs in
+a library's record, logic file and freeze entry.
 The audits' contents, ``evaluation/``, ``withdrawn-audit/`` and ``shards/`` are not part of
 a view. A job is read against the build directory its record states, wherever it is read
 from. Nothing is written.
@@ -1049,10 +1050,13 @@ def _spelled_as_listed(tree, given):
     every fixed name of a job answers only if it is listed, so looking it up and finding it
     in the listing are one question. Other names are not asked.
 
-    The refusal gives the reason that holds: that the freeze's own check differs between
-    interpreters there, where a pattern name answers or the directory is found to ignore
-    case; that case-sensitive lookups are required, where a name answers that both checks
-    look up alike, or that this module alone reads."""
+    The refusal names the name that answered. Where that is a pattern name, or the mark or
+    the freeze record in another spelling, it keeps the words it had when those were all
+    that was asked (the freeze's own check differs between interpreters there) and adds
+    what they rest on: that check finds its two pattern names by a lookup under one
+    interpreter and in the listing under another. Where a name answers that both checks
+    look up alike, or that this module alone reads, it says that lookups must agree exactly
+    with the listed spellings. An alias can be one of case or of another kind."""
     listed = tree.inventory()
     for name in _ASKED:
         if name in listed:
@@ -1061,14 +1065,20 @@ def _spelled_as_listed(tree, given):
             tree.kind((), name)
         except FileNotFoundError:
             continue
-        why = (
-            "case-sensitive lookups are required"
-            if name in _LOOKED_UP
-            else "the freeze's own check differs between interpreters there"
-        )
+        alias = "an alias by case or by compatibility form"
+        if name in _LOOKED_UP:
+            raise ValueError(
+                f"{given}: its directory answers to {name!r}, a name it does not list "
+                f"({alias}); lookups must agree exactly with the listed spellings, so this "
+                "job is not compared"
+            )
+        patterned = " and ".join(repr(written) for written in _PATTERNED)
         raise ValueError(
             f"{given}: its directory answers to names it does not list (case-insensitive "
-            f"lookups); {why}, so this job is not compared"
+            "lookups); the freeze's own check differs between interpreters there, so this "
+            f"job is not compared ({name!r} answered, {alias}; in such a directory the "
+            f"result of that check can depend on the interpreter, which finds {patterned} "
+            "by a lookup or in the listing)"
         )
 
 

@@ -1240,17 +1240,21 @@ where one of them answers without being listed that check has no one answer for 
 The tool therefore asks the job's directory for every fixed name that it or the freeze's check looks up
 there (the mark, the freeze record, the list, the job record, `scope.json`, the form rows and `audit`),
 as it is written, and for the mark and the freeze record in two other spellings each (a directory that
-ignores case for every name lists one of them at most); a name that answers without being listed is a
-refusal (exit status 2), which says
-`its directory answers to names it does not list (case-insensitive lookups)` and why: that the freeze's
-own check differs between interpreters there, where one of the two pattern names answers or the directory
-is found to ignore case; that case-sensitive lookups are required, where another fixed name answers (the
-freeze's check looks those up as the tool does, and does not read `scope.json`). In a directory that passes,
-each of those fixed names answers only if it is listed, so a lookup and a match against the listing are
-one question. The probe asks for these names and no others: a directory that folds case only for other
-names is not detected, and a job in it is compared, not refused. The names of sealed files come from the
-list and the records; the tool and the freeze's check both look them up and both match the patterns
-against listings, so the two answer alike there. `scope.json` is read by the tool alone.
+ignores case for every name lists one of them at most). A name that answers without being listed is an
+alias, and the job is refused (exit status 2): lookups must agree exactly with the listed spellings.
+Case folding and Unicode compatibility normalization can both produce such aliases. The refusal names
+the name that answered. For a pattern name, or the mark or the freeze record in another spelling, it says
+`its directory answers to names it does not list (case-insensitive lookups)`, that the freeze's own check
+differs between interpreters there, and what that rests on: in such a directory the result of that
+check can depend on the interpreter, which finds the two pattern names by a lookup or in the listing. For
+another fixed name as it is written (the freeze's check looks those up as the tool does, and does not
+read `scope.json`) it says that lookups must agree exactly with the listed spellings.
+In a directory that passes, each of those fixed names answers only if it is listed, so a lookup and a
+match against the listing are one question. The probe asks for these names and no others: a directory
+that has aliases only for other names is not detected, and a job in it is compared, not refused. The
+names of sealed files come from the list and the records; the tool and the freeze's check both look them
+up and both match the patterns against listings, so the two answer alike there. `scope.json` is read by
+the tool alone.
 A tree that only a reader by path cannot examine is refused where the tool can see the
 reason: a file it reads, a directory, or a name with a logic suffix, whose path below the job's directory
 would be too long for a path (the freeze's check lists every directory, and asks about every such name,

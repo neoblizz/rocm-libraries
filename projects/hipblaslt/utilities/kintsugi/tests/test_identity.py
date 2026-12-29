@@ -23,7 +23,6 @@ import stat
 import sys
 import threading
 import time
-import unicodedata
 from pathlib import Path
 
 import pytest
@@ -1636,19 +1635,24 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         for path in (renamed, cased):
             with pytest.raises(ValueError, match=refusal):
                 identity.view(path)
+
     # Every fixed name of a job's directory is asked as it is written. Where only the list,
     # only the job record or only the scope is found whatever its case, a job that spells
     # that name another way is refused, by the view and by the command line, and the sound
     # job is viewed. The freeze's check looks the list and the job record up as the tool
-    # does and does not read the scope, so the refusal says that case-sensitive lookups are
-    # required, not that that check differs between interpreters. In the case-sensitive
-    # directory of the tests such a job has lost that file: without its list or its job
-    # record the freeze verifies for neither check; the scope is not sealed, so both checks
-    # verify and the view alone misses it.
-    required = re.escape(
-        "its directory answers to names it does not list (case-insensitive lookups); "
-        "case-sensitive lookups are required, so this job is not compared"
-    )
+    # does and does not read the scope, so this refusal names the name and says that lookups
+    # must agree exactly with the listed spellings, not that that check differs between
+    # interpreters. In the case-sensitive directory of the tests such a job has lost that
+    # file: without its list or its job record the freeze verifies for neither check; the
+    # scope is not sealed, so both checks verify and the view alone misses it.
+    def exact(name):
+        """The refusal for a fixed name that answers and that both checks look up alike."""
+        return (
+            re.escape(f"its directory answers to {name!r}, a name it does not list (an alias ")
+            + "by case or by compatibility form"
+            + re.escape("); lookups must agree exactly with the listed spellings, so this job ")
+            + "is not compared"
+        )
 
     def said(arguments):
         """``(exit status, what the command line wrote to stderr)``."""
@@ -1669,25 +1673,42 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
             patched.setattr(os, "stat", whatever_its_case(stat_, (fixed,)))
             patched.setattr(os, "open", whatever_its_case(open_, (fixed,)))
             assert identity.digest(identity.view(job)) == digest, fixed
-            with pytest.raises(ValueError, match=required):
+            with pytest.raises(ValueError, match=exact(fixed)):
                 identity.view(aliased)
             status, written = said([str(aliased)])
-            assert status == 2 and re.search(required, written), fixed
+            assert status == 2 and re.search(exact(fixed), written), fixed
+    # The mark and the freeze record, each alone: where only that name is found whatever its
+    # case, the sound job is refused, since another spelling of the name answers without
+    # being listed. The refusal keeps its words, names the spelling that answered and says
+    # what the words rest on: the two names the freeze's check writes out in a pattern.
+    rests_on = (
+        "in such a directory the result of that check can depend on the interpreter, which "
+        "finds 'audit' and 'coverage-forms.json' by a lookup or in the listing)"
+    )
+    for fixed, answered in ((freeze.MARK, "frozen"), (FROZEN, "FREEZE.JSON")):
+        with monkeypatch.context() as patched:
+            patched.setattr(os, "stat", whatever_its_case(stat_, (fixed.lower(),)))
+            patched.setattr(os, "open", whatever_its_case(open_, (fixed.lower(),)))
+            with pytest.raises(ValueError, match=refusal) as refused:
+                identity.view(job)
+            told = str(refused.value)
+            assert f"({answered!r} answered, an alias by case or by compatibility form; " in told
+            assert told.endswith(rests_on), fixed
+            status, written = said([str(job)])
+            assert status == 2 and re.search(refusal, written) and rests_on in written, fixed
 
-    # An alias need not be one of case. In a directory where two names are one name if they
-    # are the same text in compatibility form (simulated; full-width letters stand for the
-    # plain ones), a job is refused for each of its fixed names that is listed in the other
-    # form and so answers as it is written without being listed, with the reason that holds
-    # for that name. The sound job is viewed.
-    def wide(name):
-        return "".join(chr(ord(sign) + 0xFEE0) if "!" <= sign <= "~" else sign for sign in name)
-
+    # An alias need not be one of case: a directory can find a name by a compatibility form
+    # of it, full-width letters for the plain ones. Simulated with plain names on disk: two
+    # names are one name here if they are the same once "wide-" is taken off the front. A
+    # job is refused for each of its fixed names that is listed in the other form and so
+    # answers as it is written without being listed, with the words that hold for that
+    # name. The sound job is viewed.
     def plain(name):
-        return unicodedata.normalize("NFKC", name)
+        return name[len("wide-") :] if name.startswith("wide-") else name
 
     def whatever_its_form(real):
         """``real`` with a lookup below a directory's descriptor that finds a name by its
-        compatibility form."""
+        plain form."""
 
         def call(path, *given, **named):
             try:
@@ -1703,15 +1724,17 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
 
     assert len(identity._FIXED) == len(set(identity._FIXED)) == 7
     for fixed in identity._FIXED:
-        assert plain(wide(fixed)) == fixed != wide(fixed)
         other = tmp_path / f"another form of {fixed}"
         shutil.copytree(job, other, symlinks=True)
         other.chmod(0o755)
         if fixed == identity.FORMS:  # the job has no form rows: an unsealed file of that name
-            (other / wide(fixed)).write_text("[]\n")
+            (other / f"wide-{fixed}").write_text("[]\n")
         else:
-            (other / fixed).rename(other / wide(fixed))
-        reason = refusal if fixed in ("audit", identity.FORMS) else required
+            (other / fixed).rename(other / f"wide-{fixed}")
+        if fixed in ("audit", identity.FORMS):  # a pattern name: the words it always had
+            reason = refusal + re.escape(f" ({fixed!r} answered, an alias by ")
+        else:
+            reason = exact(fixed)
         with monkeypatch.context() as patched:
             patched.setattr(os, "stat", whatever_its_form(stat_))
             patched.setattr(os, "open", whatever_its_form(open_))
