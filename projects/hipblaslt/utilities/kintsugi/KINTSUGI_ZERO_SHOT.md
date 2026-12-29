@@ -2051,9 +2051,12 @@ as much as round 0.
      library whose floor holds, is disclosed as without it. No row is stored; rows without
      integer sizes are counted as `unparsed`. A dataset that cannot be read is refused; one above 64 MiB is
      registered without counts and the plan says so.
-     Two more rows carry the `unverified: ` mark: one outside a library whose floor is not
-     verified only by a least size of M or N above 1, which only a floor raises; and one a floor
-     leaves out that also matches a library whose record states no domain, where
+     A row is counted as outside only when every domain read for it leaves it out: one that any
+     of them admits is not outside, and beside a library whose record states no domain it is
+     counted under `domain_unknown` alone. Among the rows that are outside, two more carry the
+     `unverified: ` mark: one that a library whose floor is not verified leaves out only by a
+     least size of M or N above 1, which only a floor raises; and one that a floor leaves out
+     and that also matches a library whose record states no domain, where
      `outside_domain.unverified` names that library with that for its reason and the row is
      counted under `domain_unknown` too.
 
