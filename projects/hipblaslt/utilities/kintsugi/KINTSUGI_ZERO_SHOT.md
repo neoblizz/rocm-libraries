@@ -120,7 +120,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `axes.py` | Classifies every ProblemType key with evidence; value domains, API reach, request forms and their labels; the header check of the gate |
 | `oracle.py` | TensileLite as the legality oracle: genome → derived `Solution` → in-process codegen (and assembly in coverage probes). Also problem types, logic writing, `DeviceNames`, and `logic_check` (the build's own check) |
 | `genes.py` | The role of every catalog parameter (gene, pinned, excluded), the gene space of a target (domains, moves, seeds, probe, record), the blind rule and the pin audit; a CLI |
-| `helpers.py` | Optional helper processes of one library (`HelperPool`): they derive candidates and score beside the library's process, each under the library's guard rules with an audit of its own |
+| `helpers.py` | Optional helper processes of one library (`HelperPool`): they derive and assemble candidates and score beside the library's process, each under the library's guard rules with an audit of its own |
 | `score_helpers.py` | Scoring on those helpers: `Synthesis._utility` in blocks of whole kernels for large requests, and the trial sets of a MAC fallback selection step side by side |
 | `synth.py` | One (arch, type, layout) synthesis: epilogue probe, mode, gene space, sizes, seeds, MAP-Elites, frontier, selection, hole loop, write |
 | `scoring.py` | Origami latency (`RuntimeScorer`), the selection filter (`admits`), the runtime's pick (`picks`), `loader_record`, `probe_native` |
@@ -766,8 +766,8 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
 - `printExit` (`SystemExit`) inside codegen is caught: it once killed an fp64 worker with exit 255.
 
 **Helper processes (optional).** `build_all(helpers=N)` and the driver's `--helpers N` give each library
-N helper processes (`helpers.HelperPool`) that derive candidates and score beside the library's own
-process, so a library runs on N + 1 processes. The default, 0, does everything in the library's process.
+N helper processes (`helpers.HelperPool`) that derive and assemble candidates and score beside the
+library's own process, so a library runs on N + 1 processes. The default, 0, does everything in the library's process.
 
 - The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
   (`Oracle.use_helpers`). Those probes and always-on attachment (§6.1) use oracles of their own and stay
@@ -780,6 +780,20 @@ process, so a library runs on N + 1 processes. The default, 0, does everything i
   digest and `generator_derivations` stay with the library's process. `tests/test_helpers.py` compares
   the records and logic files of a stub generator and of one MI and one MAC library with and without
   helpers; the job record's `options` hold the search settings only, not the helper count.
+- The feature probe of the gene space (`Space.probe`, §3.3) is answered in batches. The requests each
+  of its three loops is certain to make are answered before the loop runs: one `derive_many` of all
+  their genomes, then one `Oracle.assemble_many` of all the kernels they have assembled. The third loop
+  is answered in rounds, the next companion of every value still not taken, so nothing is derived that
+  the loop does not ask for. The loops are those of a library without helpers, which still asks one
+  request at a time, and they take the answers: the census, the domains and the counters are the same.
+  A helper assembles a kernel with the function it derives with: it derives the genome again for its
+  `Solution`, which no counter counts, and returns `Oracle.assembles`'s verdict. Batches are derived in
+  another order than one request at a time, so `Oracle.in_order` then puts the certificates the probe
+  cached in the order of the requests made one at a time: the floor of the size domain reads the
+  kernels an oracle derived in the order of its cache. `Synthesis.add` has the kernels of a batch that
+  carry a fragile value assembled as one batch too. `tests/test_probe_batches.py` compares the batched
+  probe with the one-at-a-time probe on a stub generator that takes it through every outcome, and the
+  gene space and a library with and without helpers on TensileLite's.
 - The helpers also score (`score_helpers.py`). `Synthesis._utility` cuts a request of at least 4,000
   (kernel, size) pairs and 32 sizes into blocks of whole kernels. The helpers and the library's process
   score the blocks with `Synthesis._score`, and the rows (latency, admitted, utility and the launchable
@@ -3092,7 +3106,8 @@ synchronously, which takes minutes on gfx1201.
     `forms`, `conversions`, `split`, `fields`, `state`, `header_problem`, `admits`, `epilogue`,
     `classes`, `register_owner`; `coverage.py` also has `form_selection`, `plan_forms`, `buildable`,
     `capabilities`;
-  - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
+  - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `assemble_many`, `instruction`, `logic`,
+    `logic_check`, `EPILOGUE`;
   - `genes.py`: `classify`, `model_coverage`, `Space` (`probe`, `mutate`, `seeds`, `feature_seeds`,
     `record`), `audit_pins`, `BLIND_RULE`, CLI `main`;
   - `helpers.py`: `HelperPool` (`install`, `map`, `close`), `fold`;

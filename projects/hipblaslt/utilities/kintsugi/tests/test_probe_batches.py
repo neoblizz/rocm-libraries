@@ -404,24 +404,29 @@ def opened(arch, label, layout, count):
     return search, found, report
 
 
-# gfx950 f64: two values are taken only beside a companion, one after its first. gfx1201
-# fp32: vector kernels, nothing taken beside anything.
+SUBTILE = ("subtile", True)
+
+
+# gfx950 fp16 TN: the subtile implementation is fragile (its kernel of the 16-deep instruction
+# does not assemble) and is taken on another instruction shape beside Stream-K. gfx950 fp64:
+# two values are taken beside another feature. gfx1201 fp32: vector kernels, nothing beside.
 @pytest.mark.slow
 @needs_scorer
 @pytest.mark.parametrize(
-    "arch, label, layout, mode, beside",
+    "arch, label, layout, mode, beside, fragile",
     [
-        ("gfx950", "f64->f64/f64", "NN", "mi", {("dtl", 2), ("ldstr", True)}),
-        ("gfx1201", "f32->f32/f32", "NT", "mac", set()),
+        ("gfx950", "f16->f16/f32", "TN", "mi", {SUBTILE}, {SUBTILE}),
+        ("gfx950", "f64->f64/f64", "NN", "mi", {("dtl", 2), ("ldstr", True)}, set()),
+        ("gfx1201", "f32->f32/f32", "NT", "mac", set(), set()),
     ],
 )
 def test_a_gene_space_opens_the_same_with_helpers(
-    ready, monkeypatch, arch, label, layout, mode, beside
+    ready, monkeypatch, arch, label, layout, mode, beside, fragile
 ):
     ready(arch)
     plain, expected, _ = opened(arch, label, layout, 0)
     assert plain.mode == mode and set(plain.space.companions) == beside
-    assert plain.oracle.derived > 400
+    assert plain.space.fragile == fragile and plain.oracle.derived > 400
     maps = mapped(monkeypatch)
     shared, found, report = opened(arch, label, layout, 2)
     assert report["clean"] and report["failed"] is None and len(report["helpers"]) == 2
@@ -477,22 +482,25 @@ def built(out, arch, label, layout, count):
 
 @pytest.mark.slow
 @needs_scorer
-def test_a_library_with_companions_is_the_same_with_helpers(ready, tmp_path, monkeypatch):
-    """The whole record, the floor of its size domain included: that reads the kernels the
-    oracle derived in the order of its cache, the probe's among them."""
+def test_a_library_with_a_fragile_value_is_the_same_with_helpers(ready, tmp_path, monkeypatch):
+    """The whole record of a library whose probe finds a fragile value taken beside
+    companions. The floor of its size domain is in it: that reads the kernels the oracle
+    derived in the order of its cache, the probe's among them. Each candidate that carries
+    the fragile value is assembled, by the library's process alone or in batches."""
     from kintsugi.advisor.zeroshot import synth
 
     ready("gfx950")
     full = synth.seed_genomes
     monkeypatch.setattr(synth, "seed_genomes", lambda mode: full(mode)[::48])  # a short search
-    plain, plain_logic = built(tmp_path / "plain", "gfx950", "f64->f64/f64", "NN", 0)
-    maps = mapped(monkeypatch)
-    shared, shared_logic = built(tmp_path / "shared", "gfx950", "f64->f64/f64", "NN", 2)
-    probe = plain["genes"]["genes"]
-    assert probe["dtl"]["probe"]["2"]["beside"] and probe["ldstr"]["probe"]["True"]["beside"]
+    plain, plain_logic = built(tmp_path / "plain", "gfx950", "f16->f16/f32", "TN", 0)
+    maps, wanted = mapped(monkeypatch), assembling(monkeypatch)
+    shared, shared_logic = built(tmp_path / "shared", "gfx950", "f16->f16/f32", "TN", 2)
+    subtile = plain["genes"]["genes"]["subtile"]
+    assert subtile["probe"]["True"]["beside"] == {"mi": [16, 16, 32, 1], "sk": 3}
+    assert subtile["searched"] and True in subtile["domain"]
     stages = {stage["stage"]: stage for stage in plain["timing"]["stages"]}
     assert stages["sizes"]["derivations"] > 400
-    assert plain["certificate"]["domain"] and assembled(maps)
+    assert plain["certificate"]["domain"] and assembled(maps) and sum(wanted) > 8
     differ = sorted(key for key in set(plain) | set(shared) if plain.get(key) != shared.get(key))
     assert not differ
     assert shared_logic == plain_logic
