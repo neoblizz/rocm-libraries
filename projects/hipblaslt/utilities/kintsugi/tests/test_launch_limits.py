@@ -11,7 +11,9 @@ import numpy as np
 import pytest
 from kintsugi.advisor.zeroshot import launch
 
+from . import pick_cases
 from .advisor_cases import needs_generator
+from .pick_cases import needs_scorer
 
 HIPBLASLT = Path(__file__).resolve().parents[3]
 HOST = HIPBLASLT / "tensilelite"
@@ -142,6 +144,61 @@ def test_the_replay_follows_the_host_under_either_order():
     older = dict(PLAIN, InternalSupportParams={"KernArgsVersion": 0})
     picks, selectable, launchable, counts = replay(False, [older])
     assert launchable.all() and counts == _counts(selected_above_limit=1)
+
+
+@needs_generator
+@needs_scorer
+def test_the_runtime_scorers_pick_follows_the_host_under_either_order():
+    """The replay above over kernels TensileLite derived, with ``RuntimeScorer.picks`` on a
+    device under either policy: the selection reads the masks ``launch.apply`` returns."""
+    from kintsugi.advisor.zeroshot import scoring, synth
+
+    arch = pick_cases.DEVICES[0]
+    search = pick_cases.synthesis(arch)
+    probe = synth.mi_probe_genome(search.instruction)
+    plain, stream = (
+        search._stored(found) for found in pick_cases.derive(search, [probe, dict(probe, sk=3)])
+    )
+    # A tile deeper than LDS holds and of lower intensity: Origami ranks it after the plain one.
+    stream = dict(stream, MacroTile0=16, MacroTile1=16, DepthU=65536, SolutionIndex=1)
+    solutions = [plain, stream]
+    assert [launch.carries(s) for s in solutions] == [True, False]
+    assert launch.linear_grid(plain)
+    assert [launch.reason(plain, shape) for shape in (SMALL, HUGE)] == [None, "work items"]
+    shapes = [SMALL, HUGE]
+    admitted = np.ones((2, 2), dtype=bool)
+
+    def replay(order, kernels=solutions):
+        policy = {"uniform_summation_order": int(order)}
+        device = pick_cases.reference(arch)
+        scorer = scoring.RuntimeScorer(arch, search.logic_type, device=device, policy=policy)
+        record = launch.record(arch, scorer)
+        assert record["uniform_summation_order"] is order
+        rows = len(kernels)
+        selectable, launchable = launch.apply(admitted[:rows], kernels, shapes, record)
+        for shape in shapes:  # the plain kernel ranks first at every size
+            assert scorer.native_order(kernels, shape)[0] == 0, shape
+        picks = scorer.picks(kernels, shapes, selectable)
+        return picks.tolist(), selectable, launchable, record["kernel_sizes"]
+
+    # Order on: the host passes over the plain kernel and launches the persistent one.
+    picks, selectable, launchable, counts = replay(True)
+    assert picks == [0, 1] and not selectable[0, 1] and selectable[1].all()
+    assert (selectable == launchable).all() and counts == _counts(refused=1)
+    # Order off: the host selects the plain kernel and its launch is refused.
+    picks, selectable, launchable, counts = replay(False)
+    assert picks == [0, 0] and selectable.all()
+    assert launchable.tolist() == [[True, False], [True, True]]
+    assert counts == _counts(launch_refused=1)
+    assert admitted.all()
+    # Without a persistent kernel the size is served by nothing under the order.
+    assert replay(True, solutions[:1])[0] == [0, -1]
+    # A grid the host does not fold into x has no work-item guard: the outcome is the host's.
+    support = dict(plain["InternalSupportParams"], KernArgsVersion=0)
+    older = dict(plain, InternalSupportParams=support)
+    assert not launch.linear_grid(older)
+    picks, selectable, launchable, counts = replay(False, [older])
+    assert picks == [0, 0] and launchable.all() and counts == _counts(selected_above_limit=1)
 
 
 @needs_generator

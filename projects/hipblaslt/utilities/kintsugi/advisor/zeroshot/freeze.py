@@ -34,8 +34,8 @@ from .provenance import sha256_file as _sha
 SCHEMA = "kintsugi.zero-shot-freeze/1"
 LIST, RECORD, MARK = "libraries.sha256", "freeze.json", "FROZEN"
 JOB = "zero-shot-job.json"
-# Evaluation outputs; quarantined, unpublished files; the transport of a sharded build.
-UNFROZEN = ("evaluation", "withdrawn-audit", "shards")
+UNFROZEN = ("evaluation", "withdrawn-audit")  # evaluation outputs; quarantined, unpublished files
+SHARDS = "shards"  # the transport of a job built by several hosts: of such a job only
 FORMS = "coverage-forms.json"  # the probed form rows the job's gate was computed from
 LOGIC = (".yaml", ".yml")
 
@@ -48,12 +48,18 @@ def _relative(path, root):
     return Path(path).resolve().relative_to(root).as_posix()
 
 
-def _logic_files(root):
+def unfrozen(sharded=False):
+    """The directories of a job the freeze leaves out; of a job whose record has a ``shards``
+    section (``sharded``), the transport its hosts built it through as well."""
+    return (*UNFROZEN, SHARDS) if sharded else UNFROZEN
+
+
+def _logic_files(root, sharded=False):
     """Every logic YAML under ``root`` outside the unfrozen directories, relative and sorted."""
-    found = []
+    found, skipped = [], unfrozen(sharded)
     for path in root.rglob("*"):
         parts = path.relative_to(root).parts
-        if parts[0] in UNFROZEN or parts[0].startswith(".staging-"):
+        if parts[0] in skipped or parts[0].startswith(".staging-"):
             continue
         if path.suffix in LOGIC and path.is_file():
             found.append(path.relative_to(root).as_posix())
@@ -210,7 +216,8 @@ def freeze(out_dir, result, job_sha256=None):
     published = {item["file"]: root / item["file"] for item in every}
     if len(published) != len(every):
         raise FreezeError("two libraries of the job publish the same logic file")
-    unlisted = sorted(set(_logic_files(root)) - set(published))
+    sharded = result.get("shards") is not None
+    unlisted = sorted(set(_logic_files(root, sharded)) - set(published))
     if unlisted:
         raise FreezeError(f"logic files that are not published libraries: {', '.join(unlisted)}")
     try:
@@ -308,13 +315,16 @@ def verified(out_dir):
                 return mismatch(f"{name}: missing")
             if _sha(path) != sha:
                 return mismatch(f"{name}: content changed")
-        added = sorted(set(_logic_files(root)) - set(listed))
-        if added:
-            return mismatch(f"{added[0]}: not in the frozen list")
         job = document["job_record"]
         files[job["file"]] = (root / job["file"]).read_bytes()
         if _digest(files[job["file"]]) != job["sha256"]:
             return mismatch(f"{job['file']}: content changed")
+        # The sealed record says whether the job was built through a shard directory.
+        sealed = json.loads(files[job["file"]])
+        sharded = isinstance(sealed, dict) and sealed.get("shards") is not None
+        added = sorted(set(_logic_files(root, sharded)) - set(listed))
+        if added:
+            return mismatch(f"{added[0]}: not in the frozen list")
         names = _record_names(root)
         for name, sha in sorted(document["records"].items()):
             if name not in names:

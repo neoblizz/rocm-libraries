@@ -206,15 +206,21 @@ python3 -m kintsugi.advisor.zeroshot.shards status --job <out_dir>
 python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --shards --resume
 ```
 
-- A worker uses the CPUs of its own allocation (`--cpus N` or `KINTSUGI_CPU_BUDGET` for fewer) and exits
-  with 0 when the job closes, 3 when it refuses to work, 4 when it lost its lease or was stopped.
+- A worker uses the CPUs of its own allocation (`--cpus N` or `KINTSUGI_CPU_BUDGET` for fewer). It
+  exits with 0 when the job closes, 2 when no plan appears (within an hour, or the job closes without
+  one), 3 when it refuses to work, 4 when it lost its lease, was stopped or its own guard recorded a
+  violation, and 5 when the coordinator's heartbeat went quiet: it then finished what it ran.
 - A host that dies costs only the libraries it was building: they are offered to the other hosts after
-  the lease (`--shard-lease SECONDS`, default 60), twice in all (`--shard-attempts N`).
-- `--mixed-cpus` accepts workers of another CPU model. The job records it; compare such a job with one
-  built on a single CPU model before relying on it.
+  the lease (`--shard-lease SECONDS`, default 60), twice in all (`--shard-attempts N`; 1 gives the
+  rule of one host: a dead worker fails the job).
+- `--mixed-cpus` on the coordinator accepts workers of another CPU model. The job records it; compare
+  such a job with one built on a single CPU model before relying on it.
+- Resume a coordinator only after its process is gone, and start its workers again once it runs: the
+  workers of the stopped build left when its heartbeat went quiet or it closed the job.
 - The job is checked with steps 6 and 7 like any other, except for the trace review: `attest` refuses a
   job built by several hosts, since one trace cannot cover them. External attestation, and so
-  promotion through it (step 11), is not available for such a job yet.
+  promotion through it (step 11), is not available for such a job yet. Each worker's own audit is in
+  `<out_dir>/shards/hosts/`, and the job's `shards` section holds its sha256.
 
 ---
 

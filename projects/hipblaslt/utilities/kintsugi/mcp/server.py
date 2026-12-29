@@ -547,8 +547,10 @@ def main(argv=None):
     if options.library_free:
         from ..advisor.zeroshot import budget
 
-        # A synthesis server: its workers and the tools it starts inherit one thread each.
+        # A synthesis server: its workers and the tools it starts inherit one thread each,
+        # and its descriptor limit must not cap the CPU budget below the CPUs.
         budget.limit_threads()
+        budget.raise_file_limit()
     # The protocol owns file descriptor 1. Point it, and Python's stdout, at stderr so that a
     # diagnostic printed by the generator or a native module cannot corrupt a message.
     protocol = os.fdopen(os.dup(sys.stdout.fileno()), "wb", buffering=0)

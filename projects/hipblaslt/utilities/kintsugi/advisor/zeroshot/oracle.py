@@ -211,9 +211,10 @@ class Oracle:
         for key, genome in missing:
             unique.setdefault(key, genome)
         with self._generator():
-            if len(unique) > 1:
+            # The pool grows before the batch is shared, to the helpers it may run now.
+            if len(unique) > 1 and self._helpers.grow():
                 found = self._helpers.map("derive", list(unique.values()), local=self._derive)
-            else:  # nothing to share
+            else:  # nothing to share, or no helper to share it with
                 found = [self._derive(genome) for genome in unique.values()]
         for (key, genome), result in zip(unique.items(), found):
             if not isinstance(result, Certificate):  # a helper's
@@ -573,7 +574,18 @@ def _version():
 
 
 def stored_solution(logic_map, slot):
-    """A solution as Origami's scorer and the runtime read it: file defaults under the record."""
+    """A solution as Origami's scorer and the runtime read it: file defaults under the record.
+
+    A logic file leaves ``KernArgsVersion`` out of a solution's support parameters
+    (``LibraryIO.dropKernArgsVersion``). TensileLite's loader gives each support parameter
+    the file lacks its default, and so does this.
+    """
     solution = {**logic_map["DefaultSolution"], **logic_map["Solutions"][slot]}
+    support = solution.get("InternalSupportParams")
+    if isinstance(support, dict):
+        from tensilelite.Common.GlobalParameters import defaultInternalSupportParams
+
+        # Only the missing keys, as Solution.__init__ assigns them (SolutionStructs/Solution.py).
+        solution["InternalSupportParams"] = {**defaultInternalSupportParams, **support}
     solution["CUCount"] = logic_map.get("CUCount")
     return solution
