@@ -223,13 +223,14 @@ class Oracle:
         for key, genome in missing:
             unique.setdefault(key, genome)
         with self._generator():
-            # The pool grows before the batch is shared, to the helpers it may run now.
+            # Shared if helpers may run now: one without a CPU slot leaves its genomes here.
             if len(unique) > 1 and self._helpers.grow():
-                counters = self.derived, self.codegens
+                counters, replayed = (self.derived, self.codegens), []
 
                 def alone():
                     """The batch as this process alone derives it: a derivation that raises
                     leaves the counters, the cache and the error it leaves without helpers."""
+                    replayed.append(True)
                     self.derived, self.codegens = counters
                     for key, genome in unique.items():
                         if key not in self.cache:
@@ -239,7 +240,15 @@ class Oracle:
                     return self._derive(genome)
 
                 local.replay = alone
-                found = self._helpers.map("derive", list(unique.values()), local=local)
+                try:
+                    found = self._helpers.map("derive", list(unique.values()), local=local)
+                except Exception:
+                    # A helper was lost (it died, or what it sent cannot be read): nothing is
+                    # computed again for it. What this process derived of the batch by then
+                    # depends on which calls the helpers took, and is not counted.
+                    if not replayed and self._helpers.report()["failed"] is not None:
+                        self.derived, self.codegens = counters
+                    raise
             else:  # nothing to share, or no helper to share it with: as without a pool
                 for key, genome in unique.items():
                     if key not in self.cache:

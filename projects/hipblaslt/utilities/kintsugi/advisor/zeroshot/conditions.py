@@ -8,7 +8,7 @@ C in the same memory as D or apart from it, a bias vector of some type, an activ
 leading dimensions or batch strides, the batch layout, the alpha source, operand scaling, a
 small workspace. Exercising one means timing a request that states it and capturing the
 kernel that served it; nothing here checks a kernel's output. The batch count is a size:
-the challenge sizes draw it, and a condition on a batch is planned at a batched size.
+the evaluation sizes draw it, and a condition on a batch is planned at a batched size.
 
 No list of cases is written by hand. Per library the conditions come from:
 
@@ -62,9 +62,9 @@ SOURCES = {
     "bench_cases": "clients/common/include/testing_matmul.hpp",
     "bench_layout": "clients/common/src/hipblaslt_arguments.cpp",
 }
-# What the hipBLASLt host makes of a request, copied from HOST_SOURCE: a library-free session
-# is denied that directory, so the catalog cannot read it. ``host_facts`` reads the file where
-# it is allowed, and a test pins these copies to it.
+# What the hipBLASLt host makes of a request, copied from HOST_SOURCE: a session that reads no
+# existing logic is denied that directory, so the catalog cannot read it. ``host_facts`` reads
+# the file where it is allowed, and a test pins these copies to it.
 HOST_SOURCE = "library/src/amd_detail/rocblaslt/src/tensile_host.cpp"
 HOST_VECTOR_MODE = 1  # an alpha vector is requested as mode 1; a device scalar as its own bit
 HOST_ACTIVATIONS = {  # the epilogue the client sets: the activation the host requests for it
@@ -87,7 +87,7 @@ ACCESSORS = {
 }
 # Runtime predicates that read no request property of ACCESSORS, by what they do read.
 OTHER_PREDICATES = {
-    "sizes: evaluated on M, N, K and batch, which the sampled and challenge sizes cover": (
+    "sizes: evaluated on M, N, K and batch, which the sampled and evaluation sizes cover": (
         "Free0SizeMultiple Free1SizeMultiple BatchSizeMultiple BatchSizeEqual BoundSizeMultiple "
         "SynchronizerSizeCheck ProblemSizeEqual MaxProblemSizeGreaterThan SizeEqual "
         "SizeGreaterThan SizeLessThan SizeMultiple SizeInRange LeadingFree0SizesGreaterOrEqual "
@@ -345,8 +345,8 @@ def alpha_modes():
 
 def host_facts():
     """``{vector_mode, activations}`` as ``HOST_SOURCE`` states them, for the test that pins
-    ``HOST_VECTOR_MODE`` and ``HOST_ACTIVATIONS``. Not for a library-free session: it is
-    denied the file."""
+    ``HOST_VECTOR_MODE`` and ``HOST_ACTIVATIONS``. Not for a session that reads no existing
+    logic: it is denied the file."""
     try:
         host = (PROJECT / HOST_SOURCE).read_text()
     except OSError as error:

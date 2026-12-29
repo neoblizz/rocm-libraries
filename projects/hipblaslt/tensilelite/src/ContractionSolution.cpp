@@ -1731,6 +1731,13 @@ namespace TensileLite
     uint32_t ContractionSolution::calculateAutoGSU(Problem const&  problem,
                                                    Hardware const* hardware) const
     {
+        return calculateAutoGSU(problem, hardware, true);
+    }
+
+    uint32_t ContractionSolution::calculateAutoGSU(Problem const&  problem,
+                                                   Hardware const* hardware,
+                                                   bool            report) const
+    {
         if(sizeMapping.globalSplitU != -1)
             return sizeMapping.globalSplitU;
 
@@ -1759,9 +1766,12 @@ namespace TensileLite
             return problem.getNumTiles(sizeMapping, 1);
         });
 
-        static const char* envStr = std::getenv("TENSILE_AUTO_GSU_ALGO");
-        if(envStr != NULL)
-            std::cout << "autoGSU is calculated: " << gsuVal << std::endl;
+        if(report)
+        {
+            static const char* envStr = std::getenv("TENSILE_AUTO_GSU_ALGO");
+            if(envStr != NULL)
+                std::cout << "autoGSU is calculated: " << gsuVal << std::endl;
+        }
 
         return gsuVal;
     }
@@ -2231,6 +2241,60 @@ namespace TensileLite
         dim3 grid = clusterLaunchGrid(problem, hardware);
         return divideUp(grid.y, sizeMapping.clusterDim.y) <= KernelInvocation::MaxClusterGridDimYZ
                && grid.z <= KernelInvocation::MaxClusterGridDimYZ;
+    }
+
+    bool ContractionSolution::launchGridFits(Problem const& problem, Hardware const& hardware) const
+    try
+    {
+        // An A2AGemm staging-keep launch is validated and given its tail rows where it is built.
+        const bool staged = problem.a2aStagingKeep()
+                            && (problemType.fusedA2A == FusedA2A::A2AGemm
+                                || problem.fusedA2A() == FusedA2A::A2AGemm);
+        if(sizeMapping.isPersistent() || handwrittenCustomKernel() || staged)
+            return true;
+
+        // The grid of generateSingleCall's non-persistent branches, with its arithmetic.
+        dim3 workGroupSize, grid;
+        calculateGrid(workGroupSize, grid, problem);
+        uint32_t gsu = 0;
+        if(problem.getParams().gsu() > 0)
+            gsu = problem.getParams().gsu();
+        else if(sizeMapping.globalSplitU != -1 || dynamic_cast<AMDGPU const*>(&hardware))
+            gsu = calculateAutoGSU(problem, &hardware, false);
+        else
+            return true; // an automatic split needs the device
+        if(gsu > 0)
+            grid.y *= gsu;
+
+        constexpr size_t limit      = std::numeric_limits<unsigned int>::max();
+        const dim3&      clusterDim = sizeMapping.clusterDim;
+        if(clusterDim.x > 1 || clusterDim.y > 1)
+        {
+            if(clusterDim.x == 0 || clusterDim.y == 0)
+                return true; // the launch reports the malformed cluster
+            grid.x = RoundUpToMultiple(grid.x, clusterDim.x);
+            grid.y = RoundUpToMultiple(grid.y, clusterDim.y);
+#ifdef HIP_HAS_CLUSTER_LAUNCH
+            // hipDrvLaunchKernelEx takes workgroups, and 16-bit cluster ids in y and z.
+            return grid.x <= limit && grid.y <= limit && grid.z <= limit
+                   && grid.y / clusterDim.y <= KernelInvocation::MaxClusterGridDimYZ
+                   && grid.z <= KernelInvocation::MaxClusterGridDimYZ;
+#endif
+        }
+        else if(internalArgsSupport.version >= 1)
+        {
+            grid.x *= (grid.y * grid.z);
+            grid.y = 1;
+            grid.z = 1;
+        }
+        // hipExtModuleLaunchKernel takes work items.
+        return workGroupSize.x * grid.x <= limit && workGroupSize.y * grid.y <= limit
+               && workGroupSize.z * grid.z <= limit;
+    }
+    catch(std::exception const&)
+    {
+        // A grid that cannot be computed here is left to the launch, as before.
+        return true;
     }
 
     namespace

@@ -83,7 +83,7 @@ def test_the_row_of_a_floor_that_holds_says_nothing_of_a_failure():
         "kernels": 0,
         "kernel_family": None,
         "search_space": {"searched": [], "selected": None},
-        "origami_scoreable": None,
+        "ranked_by_origami": None,
         "selection_check_passed": True,
         "unseen_worst_loss": None,
         "unseen_p95_loss": None,
@@ -93,12 +93,17 @@ def test_the_row_of_a_floor_that_holds_says_nothing_of_a_failure():
         "floor_verified": True,
         "logic_file": None,
         "loader_check": None,
-        "library_free": None,
+        "file_read_audit_clean": None,
         "search": {"limits": None},
         "elapsed_s": None,
         "error": None,
         "refusal": None,
-        "always_on": {"pins_verified": None, "attached": None, "refused": None, "fields": None},
+        "required_settings": {
+            "kernel_parameters_verified": None,
+            "attached": None,
+            "refused": None,
+            "fields": None,
+        },
     }
     # A certificate that fails on something else says nothing against the floor.
     other = _record("NN")

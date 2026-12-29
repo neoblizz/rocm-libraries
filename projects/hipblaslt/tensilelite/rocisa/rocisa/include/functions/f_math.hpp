@@ -414,6 +414,11 @@ namespace rocisa
 
         auto module = std::make_shared<Module>("scalarStaticDivideAndRemainder");
 
+        if(divisor <= 0)
+        {
+            throw std::runtime_error("Invalid divisor, must be positive");
+        }
+
         if((divisor & (divisor - 1)) == 0)
         { // power of 2
             int divisor_log2 = static_cast<int>(std::log2(divisor));
@@ -439,10 +444,6 @@ namespace rocisa
             if(!tmpSgprRes || tmpSgprRes->size < 2)
             {
                 throw std::runtime_error("Invalid tmpSgprRes, must be at least 2");
-            }
-            if(divisor < 0)
-            {
-                throw std::runtime_error("Invalid divisor, must be positive");
             }
             int  tmpSgprIdx = tmpSgprRes->idx;
             auto tmpSgpr    = sgpr(tmpSgprIdx);
@@ -526,6 +527,11 @@ namespace rocisa
 
         auto module = std::make_shared<Module>("scalarStaticCeilDivide");
 
+        if(divisor <= 0)
+        {
+            throw std::runtime_error("Invalid divisor, must be positive");
+        }
+
         if((divisor & (divisor - 1)) == 0)
         { // power of 2
             int divisor_log2 = static_cast<int>(std::log2(divisor));
@@ -548,14 +554,16 @@ namespace rocisa
             {
                 throw std::runtime_error("Invalid tmpSgprRes, must be at least 2");
             }
-            if(divisor < 0)
-            {
-                throw std::runtime_error("Invalid divisor, must be positive");
-            }
             int  tmpSgprIdx = tmpSgprRes->idx;
             auto tmpSgpr    = sgpr(tmpSgprIdx);
             auto tmpSgpr1   = sgpr(tmpSgprIdx + 1);
             auto tmp2Sgpr   = sgpr(tmpSgprIdx, 2);
+            // The dividend is read again after tmp is written.
+            if(dRegSgpr->toString() == tmpSgpr->toString()
+               || dRegSgpr->toString() == tmpSgpr1->toString())
+            {
+                throw std::runtime_error("Invalid tmpSgprRes, must not hold the dividend");
+            }
             /*
             if divisor == 30:
                 shift = 32+2
