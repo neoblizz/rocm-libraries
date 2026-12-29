@@ -89,6 +89,7 @@ def test_the_row_of_a_floor_that_holds_says_nothing_of_a_failure():
         "adversarial_worst_regret": None,
         "residual_holes": None,
         "no_kernel": LEFT_OUT,
+        "floor_verified": True,
         "logic_file": None,
         "validation": None,
         "library_free": None,
@@ -102,10 +103,13 @@ def test_the_row_of_a_floor_that_holds_says_nothing_of_a_failure():
     other = _record("NN")
     other["certificate"].update(passes=False, reasons=["final_test: worst 0.2000 above 0.0500"])
     assert driver._summary(other) == dict(summary, certificate_passes=False)
-    assert driver._summary(_record("NN", left_out=None)) == dict(summary, no_kernel=None)
+    # Without a floor the row states no verdict on one: every other key as above.
+    plain = {name: value for name, value in summary.items() if name != "floor_verified"}
+    assert len(plain) == len(summary) - 1
+    assert driver._summary(_record("NN", left_out=None)) == dict(plain, no_kernel=None)
     # A library that failed before its certificate has no floor to speak of.
     failed = driver._summary({"type": LABEL, "layout": "NN", "outcome": "failed"})
-    assert failed == dict(summary, outcome="failed", certificate_passes=None, no_kernel=None)
+    assert failed == dict(plain, outcome="failed", certificate_passes=None, no_kernel=None)
 
 
 @pytest.mark.parametrize("breaches, drift", FAILED.values(), ids=FAILED)
@@ -114,7 +118,9 @@ def test_the_row_of_a_floor_that_does_not_hold_carries_the_certificates_reasons(
     summary = driver._summary(_record("NT", breaches, drift))
     failures = _failures(breaches, drift)
     # Beside what the floor left out, which stays in the row; nothing else differs.
-    assert summary == dict(held, certificate_passes=False, floor_failures=failures)
+    assert summary == dict(
+        held, certificate_passes=False, floor_verified=False, floor_failures=failures
+    )
     assert summary["no_kernel"] == LEFT_OUT and len(failures) == len(breaches) + bool(drift)
 
 
@@ -193,7 +199,9 @@ def test_the_job_names_the_sizes_without_a_kernel():
     certificate = dict(certificate, passes=False, floor_breaches=[BREACH])
     certificate["reasons"] = _failures([BREACH])
     undercut = driver._summary(dict(record, certificate=certificate))
-    assert undercut == dict(held, certificate_passes=False, floor_failures=_failures([BREACH]))
+    assert undercut == dict(
+        held, certificate_passes=False, floor_verified=False, floor_failures=_failures([BREACH])
+    )
     libraries += [undercut, dict(undercut, mx="case id"), dict(undercut, outcome="failed")]
     assert coverage.no_kernel(libraries) == listed
     assert coverage.no_kernel(libraries, verified=False) == [
@@ -286,6 +294,141 @@ def test_the_gate_lists_what_a_failed_floor_left_out_as_unverified(tmp_path):
     assert coverage.report(ARCH, matrix, again, types=scope, out_dir=out_dir) == gate
 
 
+# --- the verdict a row states -----------------------------------------------------------------
+
+
+def test_a_row_states_whether_its_floor_is_verified():
+    """The row says of its floor what ``driver.floor_failures`` finds: true where nothing
+    stands against it, false beside the failures, and nothing where the record has no floor.
+    A floor that is not verified fails the certificate in the row, whatever it says itself."""
+    held = driver._summary(_record("NN"))
+    assert held["floor_verified"] is True and "floor_failures" not in held
+    for breaches, drift in FAILED.values():
+        failed = driver._summary(_record("NT", breaches, drift))
+        assert failed["floor_verified"] is False and failed["floor_failures"]
+    # A certificate without a verdict vouches for nothing.
+    bare = _record("NT")
+    del bare["certificate"]["passes"]
+    assert driver._summary(bare)["floor_verified"] is False
+    # No floor: no verdict on one, unless something is recorded against one.
+    assert "floor_verified" not in driver._summary(_record("TT", left_out=None))
+    unbuilt = driver._summary({"type": LABEL, "layout": "TT", "outcome": "failed"})
+    assert "floor_verified" not in unbuilt
+    undercut = driver._summary(_record("TT", [SHALLOW], left_out=None))
+    assert undercut["floor_verified"] is False and undercut["no_kernel"] is None
+    # A breach on record beside a certificate that says it passes: the row does not.
+    passing = _record("NT", [BREACH])
+    passing["certificate"].update(passes=True, reasons=[])
+    summary = driver._summary(passing)
+    assert summary["certificate_passes"] is False and summary["floor_verified"] is False
+    assert summary["floor_failures"] == _failures([BREACH])
+    # With a file the job's verdict reaches the rows.
+    unpassed, file = f"certificate {LABEL} NT: not passed", {"logic_file": "library.yaml"}
+    assert unpassed in driver.verdict({"libraries": [dict(summary, **file)]})["reasons"]
+    proved = dict(held, layout="NT", **file)
+    assert unpassed not in driver.verdict({"libraries": [proved]})["reasons"]
+
+
+def test_only_a_row_that_states_its_floor_verified_is_listed_as_verified():
+    """The list of sizes without a kernel reads the verdict the row states and nothing in
+    its place. A row with such sizes that does not state it, as one written before rows
+    did, is listed apart whatever its certificate said, and the reason is that it states
+    none."""
+    held = driver._summary(_record("NN"))
+    listed = {"type": LABEL, "layout": "NN", "sizes": LEFT_OUT}
+    assert coverage.no_kernel([held]) == [listed]
+    assert coverage.no_kernel([held], verified=False) == []
+    unjudged = [dict(listed, reasons=[coverage.UNJUDGED_FLOOR])]
+    old = {name: value for name, value in held.items() if name != "floor_verified"}
+    assert old["certificate_passes"] is True and old["no_kernel"] == LEFT_OUT
+    rows = {
+        "written before rows stated it": old,
+        "its certificate without a verdict": dict(old, certificate_passes=None),
+        "its certificate failed": dict(old, certificate_passes=False),
+        "null": dict(held, floor_verified=None),
+        "a 1": dict(held, floor_verified=1),
+        "a word": dict(held, floor_verified="true"),
+        "false without a reason": dict(held, floor_verified=False),
+        "false beside an empty list": dict(held, floor_verified=False, floor_failures=[]),
+    }
+    for name, summary in rows.items():
+        assert coverage.no_kernel([summary]) == [], name
+        assert coverage.no_kernel([summary], verified=False) == unjudged, name
+    # True beside failures is no verdict: the failures are the reasons.
+    both = dict(held, floor_failures=_failures([BREACH]))
+    assert coverage.no_kernel([both]) == []
+    assert coverage.no_kernel([both], verified=False) == [dict(listed, reasons=_failures([BREACH]))]
+    # As for every row: an MX library names its case; what is not accepted, or leaves
+    # nothing out, is in neither list.
+    assert coverage.no_kernel([dict(old, mx="case id")], verified=False) == [
+        dict(listed, mx="case id", reasons=[coverage.UNJUDGED_FLOOR])
+    ]
+    for nowhere in (
+        dict(old, outcome="failed"),
+        dict(old, no_kernel=None),
+        dict(old, no_kernel=[]),
+    ):
+        assert coverage.no_kernel([nowhere]) == coverage.no_kernel([nowhere], verified=False) == []
+    assert coverage.UNJUDGED_FLOOR.startswith("size domain: ")
+    assert "floor_verified" in coverage.UNJUDGED_FLOOR
+
+
+@needs_generator
+def test_the_gate_lists_a_row_without_a_verdict_as_unverified(tmp_path):
+    """A job recorded before rows stated the verdict on their floor, gated from its record:
+    what such a row leaves out is listed apart, with that for its reason, and the gate
+    judges the job as it judges one whose rows state it."""
+    out = tmp_path.resolve()
+    matrix = [row(LABEL, "served")]
+    stated = [
+        driver._summary(
+            _record(
+                layout,
+                logic_file=write_logic(out, ARCH, LABEL, layout),
+                validation={"status": "accepted"},
+                **({} if layout in ("NN", "NT") else {"left_out": None}),
+            )
+        )
+        for layout in coverage.LAYOUTS
+    ]
+    held = coverage.report(ARCH, matrix, stated, out_dir=out)
+    assert held["passes"] and "no_kernel_unverified" not in held
+    assert held["no_kernel"] == [
+        {"type": LABEL, "layout": layout, "sizes": LEFT_OUT} for layout in ("NN", "NT")
+    ]
+    # NT's row as a job wrote it before: every key but the verdict.
+    recorded = {
+        "schema": driver.SCHEMA,
+        "source": "zero-shot",
+        "arch": ARCH,
+        "out_dir": str(out),
+        "scope": {"all_types": True, "types": [LABEL]},
+        "libraries": [
+            {
+                name: value
+                for name, value in summary.items()
+                if name != "floor_verified" or summary["layout"] != "NT"
+            }
+            for summary in stated
+        ],
+    }
+    assert [("floor_verified" in summary) for summary in recorded["libraries"]] == [
+        True,
+        False,
+        False,
+        False,
+    ]
+    again, scope, out_dir, _ = coverage.load_job(json.loads(json.dumps(recorded)), out)
+    gate = coverage.report(ARCH, matrix, again, types=scope, out_dir=out_dir)
+    assert gate["no_kernel"] == [{"type": LABEL, "layout": "NN", "sizes": LEFT_OUT}]
+    assert gate["no_kernel_unverified"] == [
+        {"type": LABEL, "layout": "NT", "sizes": LEFT_OUT, "reasons": [coverage.UNJUDGED_FLOOR]}
+    ]
+    lists = ("no_kernel", "no_kernel_unverified")
+    rest = lambda report: {k: v for k, v in report.items() if k not in lists}  # noqa: E731
+    assert rest(gate) == rest(held)
+
+
 # --- the certificate of a synthesis -----------------------------------------------------------
 
 
@@ -362,7 +505,9 @@ def test_a_floor_without_its_asked_type_is_no_verified_floor(monkeypatch, tmp_pa
         assert certificate["floor_breaches"] == [] and not certificate.get("floor_published")
         summary, failed = read()
         reasons = [driver.UNASKED_FLOOR]
-        assert summary == dict(held, certificate_passes=False, floor_failures=reasons)
+        assert summary == dict(
+            held, certificate_passes=False, floor_verified=False, floor_failures=reasons
+        )
         assert summary["no_kernel"] == found["no_kernel"]
         assert coverage.no_kernel([summary]) == []
         assert coverage.no_kernel([summary], verified=False) == [dict(listed, reasons=reasons)]

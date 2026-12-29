@@ -60,13 +60,6 @@ UNCHECKED_PUBLISHED = (
     "check (floor_published, null or an object): nothing says that the floor is the "
     "published type's"
 )
-UNVOUCHED = (
-    UNASKED_FLOOR,
-    UNVOUCHED_FLOOR,
-    UNLIKE_FLOORS,
-    UNCHECKED_BREACHES,
-    UNCHECKED_PUBLISHED,
-)
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
 
 
@@ -272,10 +265,11 @@ def floor_failures(record):
     """Why the floor of a record's size domain is not verified, as reasons that start with
     ``size domain:``; empty when it is, and for a record with neither a floor nor a failure.
 
-    The one verdict of every reader of a recorded floor: the job's row (``_summary``) and
-    through it the gate and ``coverage.no_kernel``, the challenge, and the evaluation's
-    disclosure. A floor is recorded twice, with the sizes a search sampled and in its
-    certificate's domain. It is verified only when the certificate is there with its verdict
+    The one verdict of every reader of a recorded floor: the job's row (``_summary``, which
+    states it as ``floor_verified``) and through it the gate and ``coverage.no_kernel``, the
+    challenge, and the evaluation's disclosure. A floor is recorded twice, with the sizes a
+    search sampled and in its certificate's domain. It is verified only when the certificate
+    is there with its verdict
     and the results of both checks of the floor as the synthesis records them
     (``floor_breaches``, a list; ``floor_published``, null or an object), lists no failure
     of the floor (a kernel derived below it, a published type that answers otherwise), the
@@ -326,9 +320,6 @@ def _summary(record):
     # floor leaves out worded for that type.
     published = certificate.get("floor_published") or {}
     failed = floor_failures(record)
-    # A floor its record does not vouch for is no verified floor, whatever the certificate
-    # says: the certificate does not pass here.
-    unvouched = any(why in UNVOUCHED for why in failed)
     return {
         "type": record.get("type"),
         "layout": record.get("layout"),
@@ -345,7 +336,8 @@ def _summary(record):
         "origami_scoreable": (
             (record.get("seeding") or {}).get("mode") == "mi" if record.get("seeding") else None
         ),
-        "certificate_passes": False if unvouched else certificate.get("passes"),
+        # A floor that is not verified fails the certificate here, whatever it says itself.
+        "certificate_passes": False if failed else certificate.get("passes"),
         "heldout_worst_regret": certificate.get("heldout_worst"),
         "heldout_p95_regret": certificate.get("heldout_p95"),
         "adversarial_worst_regret": certificate.get("adversarial_worst"),
@@ -353,7 +345,11 @@ def _summary(record):
         # the sizes the hipBLASLt API accepts and no kernel of the library serves, by rule
         # (of the sampled floor only where the certificate holds none: never dropped)
         "no_kernel": published.get("no_kernel") or (floor or sampled).get("no_kernel"),
-        # Only with a floor that is not verified: the sizes above may then have a kernel.
+        # Of a record with a floor, or with a failure of one: whether ``floor_failures``
+        # finds the floor verified. Only true says that the sizes above have no kernel; a
+        # reader takes a row that does not say it for one whose floor is not verified.
+        **({"floor_verified": not failed} if sampled or floor or failed else {}),
+        # Only with a floor that is not verified: why the sizes above may have a kernel.
         **({"floor_failures": failed} if failed else {}),
         "logic_file": record.get("logic_file"),
         "validation": (record.get("validation") or {}).get("status"),

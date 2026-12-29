@@ -593,6 +593,10 @@ argument names no type or case.
   gate lists what that domain leaves out under `no_kernel_unverified`, each library with those
   `reasons`: such a size may have a kernel. The gate's `passes` does not change; the failed
   certificate fails the job's verdict.
+  A row whose record holds a floor states that verdict itself as `floor_verified` (true only when
+  `driver.floor_failures` finds nothing against the recorded floor), the gate lists under
+  `no_kernel` only rows that state it true, and every other row with such sizes, one written
+  before rows stated it included, is listed under `no_kernel_unverified`.
 - **In the build.** `outcome = accepted` only if every library is accepted **and** the gate passes.
   Otherwise it is `partial`, or `failed` when no logic file was written. The build computes the gate
   itself.

@@ -1631,28 +1631,38 @@ def _admitted(accepted):
     return admitted
 
 
+# Why what a row leaves out is listed as unverified when the row states neither that its
+# floor is verified nor why it is not: a row written before rows stated that verdict.
+UNJUDGED_FLOOR = (
+    "size domain: the row does not state that its floor is verified (floor_verified) nor "
+    "why it is not: what the floor leaves out is not established"
+)
+
+
 def no_kernel(libraries, verified=True):
     """Per accepted library of a job (its summary rows), the sizes the hipBLASLt API accepts
     and no kernel serves: what its size domain leaves out, each with the predicate every
     kernel TensileLite derives for the library fails there and the generator's reason.
 
-    Only the libraries whose certificate found the floor of the domain to hold are listed:
-    what they leave out is established. ``verified`` false lists the others instead (the
-    row's ``floor_failures``: a kernel derived below the floor, or a published type the
-    floor was not asked of), each with those ``reasons``: what such a domain leaves out may
-    have a kernel."""
+    Only the libraries whose row states that the floor of the domain is verified are listed
+    (``floor_verified`` true, as ``driver._summary`` writes it, and no ``floor_failures``):
+    what they leave out is established. ``verified`` false lists every other library with
+    such sizes instead, each with its ``reasons``: the row's ``floor_failures`` (a kernel
+    derived below the floor, a published type the floor was not asked of, a record that does
+    not vouch for the floor), or that the row states no verdict. What such a domain leaves
+    out may have a kernel."""
     return [
         {
             "type": lib.get("type"),
             "layout": lib.get("layout"),
             **({"mx": lib["mx"]} if lib.get("mx") else {}),
             "sizes": lib["no_kernel"],
-            **({} if verified else {"reasons": lib["floor_failures"]}),
+            **({} if verified else {"reasons": lib.get("floor_failures") or [UNJUDGED_FLOOR]}),
         }
         for lib in libraries
         if lib.get("outcome") == "accepted"
         and lib.get("no_kernel")
-        and bool(lib.get("floor_failures")) != verified
+        and (lib.get("floor_verified") is True and not lib.get("floor_failures")) == verified
     ]
 
 
@@ -1800,8 +1810,8 @@ def report(
         without = no_kernel(libraries)
         if without:  # information: a size TensileLite has no kernel for fails nothing
             result["no_kernel"] = without
-        # Kept apart: a floor its certificate found not to hold establishes nothing. The
-        # failed certificate fails the job's verdict, not the gate: the pair has its library.
+        # Kept apart: a floor that is not verified establishes nothing. Its failed
+        # certificate fails the job's verdict, not the gate: the pair has its library.
         unverified = no_kernel(libraries, verified=False)
         if unverified:
             result["no_kernel_unverified"] = unverified
