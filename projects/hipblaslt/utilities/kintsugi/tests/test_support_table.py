@@ -500,7 +500,11 @@ def test_the_cli_prints_the_table_and_ends_with_the_verdict(tmp_path, monkeypatc
         f"{ARCH}: 4 of 4 libraries built (4 passed the selection check), 0 failed; 8 kernels"
     )
     assert printed[-1 - len(text) : -1] == text
-    assert printed[-1].startswith(f"COMPLETE: 4 of 4 libraries built for {ARCH} in {out} (")
+    # The verdict's word is being renamed (COMPLETE to CHECKS PASSED): either, then the rest.
+    said = (
+        rf"(COMPLETE|CHECKS PASSED): 4 of 4 libraries built for {ARCH} in {re.escape(str(out))} \("
+    )
+    assert re.match(said, printed[-1]), printed[-1]
     assert printed[-1].endswith(" s); freeze verified")
 
 
