@@ -30,9 +30,9 @@ def test_only_unseen_sizes_enter_the_challenge(tmp_path, monkeypatch, cap):
     record["sizes"]["splits"]["train"] = [[11, 13, 17, 8]]
     record["rounds"][0]["feedback_sizes"][0]["batch"] = 9
     last = record["rounds"][-1]
-    last["worst_holes"].append(_small(7, regret=0.2))
-    last["uncovered_holes"] = [_small(10)]
-    last["unscored_holes"] = [_small(6)]
+    last["worst_sizes"].append(_small(7, loss=0.2))
+    last["uncovered_sizes"] = [_small(10)]
+    last["unscored_sizes"] = [_small(6)]
     _job(tmp_path, monkeypatch, record)
     per_matrix = 11 * 13 * 17 if cap == "max_mnk" else 11 * 13 + 11 * 17 + 13 * 17
     parameters = {cap: 11 * per_matrix, "per_stratum": 0}
@@ -76,7 +76,7 @@ NAMED = {
     "splits": "('splits')",
     "probes": "('probes')",
     "feedback_sizes": "(feedback has 1 recorded sizes, expected 2)",
-    "adversarial_sizes": "(adversarial has 0 recorded sizes, expected 1)",
+    "worst_case_sizes": "(worst_case has 0 recorded sizes, expected 1)",
     "batch": "('batch')",
     "memory": "('memory')",
     "axis order": "(unknown synthesis size order)",
@@ -93,7 +93,7 @@ NAMED = {
         "splits",
         "probes",
         "feedback_sizes",
-        "adversarial_sizes",
+        "worst_case_sizes",
         "batch",
         "memory",
         "axis order",
@@ -108,7 +108,7 @@ def test_incomplete_records_cannot_claim_independence(tmp_path, monkeypatch, mis
     if missing in ("splits", "probes"):
         del record["sizes"][missing]
     elif missing == "batch":
-        del record["rounds"][-1]["worst_holes"][0]["batch"]
+        del record["rounds"][-1]["worst_sizes"][0]["batch"]
     elif missing == "memory":
         del record["certificate"]["domain"]["memory"]
     elif missing == "axis order":
@@ -118,7 +118,7 @@ def test_incomplete_records_cannot_claim_independence(tmp_path, monkeypatch, mis
     elif missing == "probe size":
         record["sizes"]["probes"][0][3] = "12"
     elif missing == "hole size":
-        record["rounds"][-1]["worst_holes"][0]["batch"] = 0
+        record["rounds"][-1]["worst_sizes"][0]["batch"] = 0
     elif missing == "certificate domain":
         record["certificate"]["domain"]["compute_units"] += 1
     else:

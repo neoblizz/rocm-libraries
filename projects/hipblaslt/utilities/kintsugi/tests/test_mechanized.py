@@ -271,7 +271,7 @@ def test_a_layout_is_required_and_no_defaults_are_echoed(tmp_path, monkeypatch):
     effective = parsed["effective_request"]
     assert effective["constraints"]["trans_a"] is False
     assert effective["constraints"]["trans_b"] is False
-    assert effective["certificate_targets"] == driver.search_constants()["targets"]
+    assert effective["limits"] == driver.search_constants()["limits"]
     job = server.handlers.call("kintsugi_build_library", dict(arguments, wait_seconds=60))
     result = job["result"]
     assert result["scope"]["constraints"] == effective["constraints"]
@@ -348,7 +348,7 @@ def test_a_module_without_the_profile_field_reports_unknown():
 # --- 4. provenance ---------------------------------------------------------------------------
 
 
-def test_the_job_records_complete_provenance_with_fixed_targets(tmp_path, monkeypatch):
+def test_the_job_records_complete_provenance_with_fixed_limits(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import coverage
 
     fakes.install(monkeypatch)
@@ -359,9 +359,9 @@ def test_the_job_records_complete_provenance_with_fixed_targets(tmp_path, monkey
     record = job["result"]["provenance"]
     for key in ("git", "sources", "scorer", "toolchain", "search", "always_on", "server"):
         assert key in record, key
-    targets = dict(record["certificate_targets"])
-    assert targets.pop("overridable") is False
-    assert targets == driver.search_constants()["targets"]
+    limits = dict(record["limits"])
+    assert limits.pop("overridable") is False
+    assert limits == driver.search_constants()["limits"]
     assert record["search"]["seed"] == driver.search_constants()["seed"]
     assert record["toolchain"] == {"status": "ok", "sha256": "4" * 64, "fp8_encodings": ["OCP"]}
     assert record["sources"]["status"] == "ok"
@@ -581,7 +581,7 @@ def test_python_callers_cannot_change_the_targets_and_the_record_holds_what_ran(
     from kintsugi.advisor.zeroshot import challenge
 
     fakes.install(monkeypatch)
-    for options in ({"targets": {"worst": 1}}, {"taken_uids": [1]}, {"seed": "x"}):
+    for options in ({"limits": {"worst_loss": 1}}, {"taken_uids": [1]}, {"seed": "x"}):
         with pytest.raises(ValueError, match="cannot be set|must be"):
             driver.build_all(ARCH, tmp_path / "refused", options=options)
     result = driver.build_all(
@@ -593,7 +593,7 @@ def test_python_callers_cannot_change_the_targets_and_the_record_holds_what_ran(
     assert result["verdict"]["status"] == "complete", result["verdict"]
     assert result["provenance"]["search"]["seed"] == 123
     assert all(row["search"]["seed"] == 123 for row in result["libraries"])
-    assert result["provenance"]["certificate_targets"]["worst"] == 0.05
+    assert result["provenance"]["limits"]["worst_loss"] == 0.05
     # The challenge set excludes the sizes the workers recorded, whatever seed drew them.
     drawn = challenge.draw(tmp_path / "seeded", draws=8, per_stratum=1)
     fresh = {challenge.shape_module.key(s) for s in drawn["sizes"] if s["sample"] == "fresh"}
@@ -614,7 +614,7 @@ def test_provenance_needs_its_values_not_only_a_status():
         assert provenance.missing(dict(complete, **{key: {"status": "ok"}})) == [
             f"provenance {key}: recorded without its values"
         ]
-    assert provenance.missing(dict(complete, certificate_targets={"overridable": False}))
+    assert provenance.missing(dict(complete, limits={"overridable": False}))
     assert provenance.missing(dict(complete, search={}))
 
 
@@ -705,7 +705,7 @@ def _split_and_feedback_sizes(out):
     assert records
     for record in records:
         splits = record["sizes"]["splits"]
-        assert set(splits) == {"train", "heldout", "validation", "final_test"}
+        assert set(splits) == {"train", "unseen", "validation", "final_test"}
         found.update(tuple(size) for rows in splits.values() for size in rows)
         found.update(shapes.key(s) for step in record["rounds"] for s in step["feedback_sizes"])
     return found
