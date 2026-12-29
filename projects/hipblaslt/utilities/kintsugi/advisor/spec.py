@@ -679,8 +679,10 @@ def _label(low, questions):
         if sign == "x" and f"{first}x{word}" in table:
             labels.append(f"{first}x{word}")
             begin = joined.start()
-        elif word in table and joined and (
-            not close or sign in "\u00d7*" or (sign == "x" and apart) or names_type(first)
+        elif (
+            word in table
+            and joined
+            and (not close or sign in "\u00d7*" or (sign == "x" and apart) or names_type(first))
         ):
             unread.append(f"{first}{sign}{word}")
             begin = joined.start()
