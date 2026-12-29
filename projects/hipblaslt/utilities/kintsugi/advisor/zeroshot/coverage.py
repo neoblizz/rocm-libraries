@@ -1462,16 +1462,18 @@ def job_forms(record):
 def job_mx_cases(record):
     """The MX restriction a job record's scope names (``mx.scope_cases``), or None; JobError
     if it is not two lists of case ids, or not the one its effective request records."""
+    absent = object()  # a key that is there and null is not a key that is not there
     job = record.get("result", record) if isinstance(record, dict) else None
     scope = job.get("scope") if isinstance(job, dict) else None
-    found = scope.get("mx_cases") if isinstance(scope, dict) else None
-    effective = job.get("effective_request") if isinstance(job, dict) else None
-    if effective is not None and not isinstance(effective, dict):
+    found = scope.get("mx_cases", absent) if isinstance(scope, dict) else absent
+    stated = isinstance(job, dict) and "effective_request" in job
+    effective = job["effective_request"] if stated else None
+    if stated and not isinstance(effective, dict):
         raise JobError("effective_request must be an object")
     # A job built from a request records the restriction in both, or in neither.
-    if effective is not None and effective.get("mx_cases") != found:
+    if stated and effective.get("mx_cases", absent) != found:
         raise JobError("scope.mx_cases is not the effective request's mx_cases")
-    if found is None:
+    if found is absent:
         return None
     if (
         not isinstance(found, dict)
