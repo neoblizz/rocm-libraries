@@ -30,7 +30,7 @@ from . import parallel_harness as harness
 
 # JSON: {"notes": directory, "labels": [label], "hold": [library], "release": file,
 # "refuse": file, "pause": [directory, release], "watch": [directory],
-# "forms": {"names": [form], "epilogue": bool}}
+# "forms": {"names": [form], "epilogue": bool}, "fingerprint": {part: value}}
 STEER = "SHARE_CASES"
 MODULE = "kintsugi.tests.share_cases"
 ARCH = harness.ARCH
@@ -39,7 +39,26 @@ LAYOUTS = ("NN", "NT", "TN", "TT")
 NAMES = [f"{label} {layout}" for label in LABELS for layout in LAYOUTS]
 SHARE, MERGE = "--share", "--merge-shares"  # of the driver's command
 OUTCOME = "outcome.json"  # what a share writes last
+TREE = "tree"  # where an attempt holds its libraries' files, named as in the job
+AUDIT = "library-free-audit.json"  # the audit of a command's own session
 REFUSED = 2  # the command's status for what it refuses
+# What a host states of itself, where the stub has no toolchain to state: every command of
+# a test is such a host, but for the parts its ``STEER`` gives another value.
+FINGERPRINT = {
+    "toolchain": "1" * 64,
+    "compiler": {"name": "compiler", "sha256": "2" * 64},
+    "generator": "3" * 64,
+    "sources": "4" * 64,
+    "package": "5" * 64,
+    "scorer": "6" * 64,
+    "profile": "7" * 64,
+    "python": "3.12.0",
+    "numpy": "2.0.0",
+    "scipy": "1.14.0",
+    "cpu": "a processor",
+    "settings": {},
+    "guard": {"deny_paths": [], "logic_root": None},
+}
 HOLD_S = 600.0  # a held process that no one releases goes on after this long
 
 
@@ -204,16 +223,27 @@ def _inject(patch, steer):
         sys.addaudithook(hook)
 
 
-def install(patch, labels=LABELS):
-    """The stub in place of the generator, for the command in this process: the job fakes
-    of ``harness.install`` with this module's worker, and a session without a server."""
-    harness.install(patch, labels)
-    patch.setattr(driver, "_worker", worker)
+def _host(patch, steer):
+    """What every command of a test is: a session without a server, and a host with the
+    fingerprint of this module, but for the parts ``steer`` changes."""
     patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
     patch.delenv(coverage.CACHE_ENV, raising=False)
+    with contextlib.suppress(ImportError):  # a tree without shares builds on one host
+        from kintsugi.advisor.zeroshot import shares as module
+
+        stated = dict(FINGERPRINT, **steer.get("fingerprint", {}))
+        patch.setattr(module, "fingerprint", lambda arch, job=None: json.loads(json.dumps(stated)))
 
 
-def install_forms(patch, names, epilogue):
+def install(patch, labels=LABELS, steer=None):
+    """The stub in place of the generator, for the command in this process: the job fakes
+    of ``harness.install`` with this module's worker."""
+    harness.install(patch, labels)
+    patch.setattr(driver, "_worker", worker)
+    _host(patch, steer or {})
+
+
+def install_forms(patch, names, epilogue, steer=None):
     """The job fakes of ``test_forms`` for the command in this process: one type with the
     forms ``names``; without ``epilogue`` its base libraries lack the default epilogue, so
     the forms planned for them are built as libraries of their own once those are
@@ -221,8 +251,7 @@ def install_forms(patch, names, epilogue):
     from . import test_forms as forms
 
     forms.install(patch, [forms.scoped(forms.F16, name) for name in names], epilogue=epilogue)
-    patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
-    patch.delenv(coverage.CACHE_ENV, raising=False)
+    _host(patch, steer or {})
 
 
 def main(argv=None):
@@ -235,9 +264,9 @@ def main(argv=None):
     steer = mine.steering()
     with pytest.MonkeyPatch.context() as patch:
         if steer.get("forms"):
-            mine.install_forms(patch, **steer["forms"])
+            mine.install_forms(patch, steer=steer, **steer["forms"])
         else:
-            mine.install(patch, steer.get("labels", LABELS))
+            mine.install(patch, steer.get("labels", LABELS), steer)
         mine._inject(patch, steer)
         try:
             status = driver.main(arguments)
@@ -448,31 +477,65 @@ def record(job):
     return json.loads((Path(job) / "zero-shot-job.json").read_text())
 
 
-def comparable(job):
+def _compared(root, result):
+    """As ``harness.comparable`` between worker counts, for a job of the fakes: without the
+    check that every solution UID is in one library (theirs repeat), and a logic file as
+    its text (their UIDs are fixed)."""
+    patterns = harness.VOLATILE + harness.WORKER_COUNT
+    found = {"result": harness._masked(result, str(root), ("result",), patterns)}
+    for path in sorted(root.rglob("*")):
+        name = path.relative_to(root).as_posix()
+        if path.is_dir() or name.startswith("audit/"):
+            continue
+        if path.suffix == ".json":
+            document = json.loads(path.read_text())
+            found[name] = harness._masked(document, str(root), (name,), patterns)
+        elif name not in ("FROZEN", "libraries.sha256"):
+            found[name] = path.read_text().replace(str(root), "<out>")
+    found["audits"] = sorted(path.name for path in (root / "audit").glob("*.json"))
+    return found
+
+
+def comparable(job, stub=True):
     """The job ``job`` as it must agree with another build of the same request, by the
     rules of ``harness.comparable`` between builds of different worker counts: its record,
     every library record, every logic file, its freeze and the names of its files. Left
     out: the ``shards`` section of the record, which only a merged job has; the audit of
     the command's own session, which holds its process and the directories beside the
-    job; and of what the record says of that session all but its status and its count."""
-    found = harness.comparable(dict(record(job), out_dir=str(job)), across_workers=True)
+    job; and of what the record says of that session all but its status and its count.
+    ``stub``: the job is the stub generator's, else the fakes' (``_compared``)."""
+    result = dict(record(job), out_dir=str(job))
+    if stub:
+        found = harness.comparable(result, across_workers=True)
+    else:
+        found = _compared(Path(job), result)
     for name in ("result", "zero-shot-job.json"):
         found[name].pop("shards", None)
         session = (found[name].get("library_free") or {}).get("session")
         if isinstance(session, dict):
             kept = {key: session.get(key) for key in ("status", "violations")}
             found[name]["library_free"]["session"] = kept
-    found.pop("library-free-audit.json", None)
+    found.pop(AUDIT, None)
     return found
 
 
+def outcome(attempt):
+    """The outcome of a complete attempt of a share."""
+    return json.loads((Path(attempt) / OUTCOME).read_text())
+
+
 def built(attempt):
-    """The libraries an attempt of a share holds a record of, by the files it wrote: those
-    of the stub lie as ``<label>/record_<layout>.json``."""
-    return sorted(
+    """``{library: its number in the plan}`` of a complete attempt, as its outcome says;
+    AssertionError unless the attempt holds a record file of exactly those libraries (the
+    stub's lie as ``<label>/record_<layout>.json``)."""
+    rows = outcome(attempt)["libraries"]
+    stated = {f"{row['type']} {row['layout']}": row["task"] for row in rows}
+    files = sorted(
         f"{path.parent.name} {path.stem.split('_', 1)[1]}"
-        for path in attempt.rglob("record_*.json")
+        for path in (Path(attempt) / TREE).rglob("record_*.json")
     )
+    assert files == sorted(stated), (files, stated)
+    return stated
 
 
 if __name__ == "__main__":

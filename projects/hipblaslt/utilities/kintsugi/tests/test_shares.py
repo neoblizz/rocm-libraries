@@ -10,16 +10,20 @@ share. Each command here is a real process of the driver's command with the stub
 makes is held to the job one host builds, by the rules of ``parallel_harness``.
 """
 
+import hashlib
 import json
 import os
 import re
 import signal
+from concurrent.futures import ProcessPoolExecutor
 
 import pytest
-from kintsugi.advisor.zeroshot import freeze
+from kintsugi.advisor.zeroshot import coverage, driver, freeze
 
 from . import share_cases as cases
+from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
+from .test_zeroshot import needs_scorer
 
 NAMES = cases.NAMES
 REFUSED = cases.REFUSED
@@ -121,8 +125,17 @@ def _attempt(job, share, of):
 
 
 def _named(text, share, of):
-    """Whether ``text`` names the share ``share`` of ``of``."""
-    return re.search(rf"\b{share}(/| of |-of-){of}\b", text) is not None
+    """Whether ``text`` says to build the share ``share`` of ``of`` again: "build again
+    share 2 (why), 3 (why) of N"."""
+    found = re.search(r"build again shares? (.*) of (\d+)", text, re.S)
+    if not found or int(found.group(2)) != of:
+        return False
+    return re.search(rf"(^|, ){share} \(", found.group(1)) is not None
+
+
+def _part(job, share):
+    """What the ``shards`` section of the job record says of the share ``share``."""
+    return next(part for part in cases.record(job)["shards"]["parts"] if part["share"] == share)
 
 
 def _refused(run, job, of, names=()):
@@ -155,7 +168,7 @@ def test_two_builds_with_late_form_libraries_are_one_job_by_those_rules(tmp_path
     first, second = tmp_path / "first" / "job", tmp_path / "second" / "job"
     statuses = [run.run(_build(job, *VARIANTS), steer=FORMS) for job in (first, second)]
     assert statuses[0] == statuses[1] != REFUSED
-    assert cases.comparable(first) == cases.comparable(second)
+    assert cases.comparable(first, stub=False) == cases.comparable(second, stub=False)
     assert _late(first) == sorted(LATE)
 
 
@@ -176,13 +189,18 @@ def test_shares_built_in_any_order_and_merged_are_the_job_one_host_builds(
     assert sorted(name for found in held.values() for name in found) == sorted(NAMES)
     ran = {share: cases.ran(notes, process.pid) for share, process in started.items()}
     assert ran == {share: dict.fromkeys(found, 1) for share, found in held.items()}
-    sizes = [len(found) for found in held.values()]
-    assert max(sizes) - min(sizes) <= 1 and sum(sizes) == len(NAMES)
+    # Dealt round by the numbers the plan gives the libraries: number i to share i mod N + 1.
+    numbers = {share: sorted(found.values()) for share, found in held.items()}
+    assert sorted(n for found in numbers.values() for n in found) == list(range(len(NAMES)))
+    assert all(n % of + 1 == share for share, found in numbers.items() for n in found)
     kept = cases.listing(cases.shares(job))
     assert run.run(_merge(job, of)) == status
     assert cases.comparable(job) == expected
     assert freeze.verify(job)["status"] == "verified"
-    assert cases.record(job)["shards"] and "shards" not in cases.record(single_job)
+    section = cases.record(job)["shards"]
+    assert section["shares"] == of and "shards" not in cases.record(single_job)
+    assert [part["share"] for part in section["parts"]] == list(range(1, of + 1))
+    assert all(part["passed_over"] == [] for part in section["parts"])
     # The merge built no library of a share again, and left the shares as they were.
     assert cases.ran(notes) == dict.fromkeys(NAMES, 1)
     assert cases.listing(cases.shares(job)) == kept
@@ -208,7 +226,7 @@ def test_the_form_libraries_planned_after_the_first_are_built_by_the_merge(tmp_p
     assert records and not [r["type"] for r in records if r["type"].split("+")[-1] in LATE]
     assert run.run(_merge(job, 2, *VARIANTS), steer=FORMS) == status
     assert _late(job) == sorted(LATE)
-    assert cases.comparable(job) == cases.comparable(alone)
+    assert cases.comparable(job, stub=False) == cases.comparable(alone, stub=False)
     assert freeze.verify(job)["status"] == freeze.verify(alone)["status"] == "verified"
 
 
@@ -236,9 +254,9 @@ CHANGED = {
     ),
     "an-outcome-that-is-no-json": lambda attempt: (attempt / cases.OUTCOME).write_text("{]\n"),
     "an-outcome-removed": lambda attempt: (attempt / cases.OUTCOME).unlink(),
-    "a-file-its-outcome-does-not-list": lambda attempt: (attempt / "more.yaml").write_text(
-        "a: 1\n"
-    ),
+    "a-file-its-outcome-does-not-list": lambda attempt: (
+        attempt / cases.TREE / "more.yaml"
+    ).write_text("a: 1\n"),
 }
 
 
@@ -276,6 +294,55 @@ def test_a_merge_refuses_a_share_of_another_request(tmp_path, run, what):
     assert run.run(_share(job, 1, 2, *OTHER[what])) != REFUSED
     assert len(cases.complete(job, 1, 2)) == 1
     _refused(run, job, 2, names=[1])
+
+
+OTHER_HOST = {
+    "another-package": {"package": "0" * 64},
+    "another-setting": {"settings": {"KINTSUGI_SOMETHING": "0" * 64}},
+    "another-processor": {"cpu": "another processor"},
+}
+
+
+@pytest.mark.parametrize("part", list(OTHER_HOST))
+def test_a_merge_refuses_a_share_of_a_host_that_is_not_like_its_own(tmp_path, run, single, part):
+    """The first share was built by a host whose fingerprint differs from the merge's in
+    one part. It is refused; a host that differs in its processor alone is taken where the
+    merge allows mixed processors, and the job says so."""
+    _, status, expected = single
+    job = tmp_path / "job"
+    assert run.run(_share(job, 2, 2)) != REFUSED
+    other = {"fingerprint": OTHER_HOST[part]}
+    assert run.run(_share(job, 1, 2), steer=other) != REFUSED
+    assert len(cases.complete(job, 1, 2)) == 1
+    _refused(run, job, 2, names=[1])
+    mixed = run.start(_merge(job, 2, "--mixed-cpus"))
+    if part != "another-processor":
+        assert run.finish(mixed) == REFUSED and not job.exists()
+        return
+    assert run.finish(mixed) == status, cases.said(mixed.log)
+    assert cases.record(job)["shards"]["mixed_cpus"] is True
+    assert cases.comparable(job) == expected
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_an_attempt_that_is_not_what_its_outcome_says_is_passed_over_for_the_next(
+    tmp_path, run, single
+):
+    """The first share has two complete attempts, and a file of the one whose name sorts
+    first was changed after its outcome. The merge takes the other, says in the job record
+    which it passed over, and makes the job of one host."""
+    _, status, expected = single
+    job = tmp_path / "job"
+    _shared(run, job, 2)
+    assert run.run(_share(job, 1, 2)) != REFUSED
+    first, second = cases.complete(job, 1, 2)
+    _changed(_one(first, "*.yaml"))
+    assert run.run(_merge(job, 2)) == status
+    part = _part(job, 1)
+    assert part["nonce"] == second.name
+    assert [found["nonce"] for found in part["passed_over"]] == [first.name]
+    assert cases.comparable(job) == expected
+    assert freeze.verify(job)["status"] == "verified"
 
 
 # --- one writer of the job -----------------------------------------------------------------------
@@ -335,8 +402,9 @@ def test_of_two_complete_attempts_of_a_share_the_first_by_name_is_merged(tmp_pat
     assert run.run(_share(job, 1, 2)) != REFUSED
     first, second = cases.complete(job, 1, 2)
     assert run.run(_merge(job, 2)) == status
-    section = json.dumps(cases.record(job)["shards"])
-    assert first.name in section and second.name not in section
+    part = _part(job, 1)
+    assert part["nonce"] == first.name and part["passed_over"] == []
+    assert second.name not in json.dumps(cases.record(job)["shards"])
     assert cases.comparable(job) == expected
     assert freeze.verify(job)["status"] == "verified"
 
@@ -387,8 +455,9 @@ def test_a_read_a_share_s_session_was_refused_is_in_the_verdict_of_the_merged_jo
     tmp_path, run, notes
 ):
     """The command of one share opens a file its session guard denies. The merged job has
-    the verdict status of a build on one host whose command did the same, is not
-    library-free as that one is not, and names the file that was refused."""
+    the verdict status of a build on one host whose command did the same and is not
+    library-free, as that one is not; its record says which share's session it was, with
+    the sha256 of that session's audit, and the audit names the file."""
     release = tmp_path / "release"
     steer = {"notes": str(notes), "hold": NAMES, "release": str(release)}
     alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
@@ -416,9 +485,12 @@ def test_a_read_a_share_s_session_was_refused_is_in_the_verdict_of_the_merged_jo
         return verdict["status"], any(r.startswith("library-free") for r in verdict["reasons"])
 
     assert answer(job) == answer(alone) == (cases.record(alone)["verdict"]["status"], True)
-    merged = cases.record(job)
-    refused = opening[job]["refuse"]
-    assert refused in json.dumps(merged["verdict"]) or refused in json.dumps(merged["shards"])
+    session, clean = _part(job, 1)["session"], _part(job, 2)["session"]
+    assert session["violations"] >= 1 and session["library_free"] is False
+    assert clean["violations"] == 0 and clean["library_free"] is True
+    audit = _attempt(job, 1, 2) / cases.AUDIT
+    assert session["sha256"] == hashlib.sha256(audit.read_bytes()).hexdigest()
+    assert opening[job]["refuse"] in audit.read_text()
 
 
 # --- the command ---------------------------------------------------------------------------------
@@ -446,6 +518,14 @@ def test_the_command_refuses_a_share_or_a_merge_it_cannot_mean(tmp_path, run, ar
     job = tmp_path / "job"
     assert run.run(_build(job, *arguments)) == REFUSED
     assert not job.exists() and not cases.shares(job).exists()
+
+
+def test_a_share_is_refused_where_the_job_exists(tmp_path, run):
+    """A job that exists is not a place for a share of it: nothing is made."""
+    job = tmp_path / "job"
+    job.mkdir()
+    assert run.run(_share(job, 1, 2)) == REFUSED
+    assert not cases.shares(job).exists() and cases.listing(job) == {}
 
 
 def test_a_share_writes_into_its_own_directory_and_nowhere_else(tmp_path, run):
@@ -495,3 +575,45 @@ def test_what_a_killed_command_left_is_ended_with_it(tmp_path, run, notes):
     os.kill(build.pid, signal.SIGSTOP)  # a stopped command is ended like a running one
     cases.kill(build)
     assert cases.members(build.pid) == [] and not any(cases.alive(pid) for pid in running)
+
+
+# --- the real generator --------------------------------------------------------------------------
+
+
+@needs_generator
+@needs_scorer
+def test_real_libraries_built_in_two_shares_are_merged_into_one_job(tmp_path, monkeypatch):
+    """As in ``test_budget_synthesis``: the driver's own worker with the real generator,
+    scorer, selection, solver and build check; discovery, the gate and the provenance are
+    the job fakes. Two libraries, one in each share, built in this process and merged:
+    this checks the transport of real records and files, not what a kernel computes."""
+    from kintsugi.advisor.zeroshot import shares
+
+    from .test_budget_synthesis import ARCH, LABEL, LAYOUTS
+
+    fakes.install(monkeypatch, labels=(LABEL,))
+    for layout, verdict in coverage._MATRIX[ARCH][0]["layouts"].items():
+        verdict["origami_scoreable"] = True
+        if layout not in LAYOUTS:
+            verdict["status"] = "excluded"
+    monkeypatch.setattr(driver, "ProcessPoolExecutor", ProcessPoolExecutor)
+    monkeypatch.setattr(shares, "fingerprint", lambda arch, job=None: dict(cases.FINGERPRINT))
+    job = tmp_path / "job"
+    build = {
+        "workers": 1,
+        "options": {"generations": 1, "offspring": 8},
+        "progress": lambda _message: None,
+        "attestation": lambda: {"status": "guarded", "violations": 0},
+    }
+    for number in (2, 1):
+        share = shares.Share(job, number, 2)
+        share.reserve()
+        driver.build_all(ARCH, job, shares=share, **build)
+        assert len(share.finish()["libraries"]) == 1 and not job.exists()
+    result = driver.build_all(ARCH, job, shares=shares.Merge(job, 2), **build)
+    assert [(row["type"], row["layout"]) for row in result["libraries"]] == [
+        (LABEL, layout) for layout in LAYOUTS
+    ]
+    assert [len(part["libraries"]) for part in result["shards"]["parts"]] == [1, 1]
+    assert result["verdict"]["status"] != "failed", result["verdict"]
+    assert freeze.verify(job)["status"] == "verified"
