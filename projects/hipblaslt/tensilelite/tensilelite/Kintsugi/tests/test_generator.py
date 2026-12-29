@@ -103,12 +103,20 @@ def test_an_activation_and_its_toolchain_probe_wait_for_a_session_under_the_lock
             order.append("session")
 
     def activation():
-        try:
-            activate_config(FIXTURES / "config_gfx942.yaml", arch="gfx942", permutations=[0])
-        except Exception as error:  # surfaced below
-            failures.append(error)
+        activate_config(FIXTURES / "config_gfx942.yaml", arch="gfx942", permutations=[0])
 
-    threads = [threading.Thread(target=run, daemon=True) for run in (first, session, activation)]
+    def guarded(run):
+        def worker():
+            try:
+                run()
+            except BaseException as error:  # surfaced below
+                failures.append(error)
+
+        return worker
+
+    threads = [
+        threading.Thread(target=guarded(run), daemon=True) for run in (first, session, activation)
+    ]
     started = []
     try:
         threads[0].start()
@@ -143,6 +151,7 @@ def test_the_holder_of_the_lock_may_nest_a_session_and_a_probe():
 
     before = state()
     with generator.LOCK, generator.generator_state():
+        globalParameters["CodeObjectVersion"] = "set by the outer session"
         outer = state()
         with generator.generator_state():
             assembler, capabilities = logic_loader.toolchain("gfx942")
