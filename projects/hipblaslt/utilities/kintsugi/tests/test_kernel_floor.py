@@ -1454,23 +1454,38 @@ def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready
     ]
     # Every registry depth below 128 was asked of the first shape's kernels and refused.
     assert families[0]["DepthU"]["requests"] >= 126 and families[0]["DepthU"]["refused"]
-    # A is 8-bit: its narrow seeds read one element. B is 4-bit: they read two, and one
-    # element was asked on every kernel they are placed on and on the references, and refused.
+    # A is 8-bit: the narrow seeds of the first shape read one element, and the second shape
+    # derives one when asked. B is 4-bit: they read two. One element of B was asked, alone
+    # and beside each of the eight widths of A, on every kernel of both shapes and on every
+    # kernel the narrow seeds are placed on, and refused.
     assert evidence[A] == {
         "default": 8,
-        "requests": 0,
-        "narrower": [],
+        "requests": 2,
+        "narrower": [{"asked": 1, "requests": 2, "derived_with": {A: 1}}],
         "narrow_seeds": 1,
         "derived": 1,
     }
     assert evidence[B]["default"] == 16
     assert evidence[B]["narrow_seeds"] == evidence[B]["derived"] == 2
-    (one,) = evidence[B]["narrower"]
+    one, two = evidence[B]["narrower"]
     assert one["asked"] == 1 and "derived_with" not in one
     placed = {json.dumps(dict(g, grvw=0), sort_keys=True) for g in search.seeds if g["grvw"]}
-    assert len(placed) >= 32
-    assert one["requests"] == evidence[B]["requests"] >= len(placed) + len(evidence["references"])
+    assert len(placed) >= 32 and len(evidence["references"]) == 4
+    assert one["requests"] == 9 * (len(placed) + len(evidence["references"]))
     assert next(iter(one["refused"])).startswith(HALF_BYTE)
+    assert two == {"asked": 2, "requests": 2, "derived_with": {B: 2}}
+    assert evidence[B]["requests"] == one["requests"] + two["requests"]
+    # Each family's own narrowest reads: what its narrow seeds ask for.
+    assert [family["reads"] for family in families] == [reads, reads]
+    assert floor.family_reads(found) == floor.family_reads(found, [32, 32, 64, 1]) == reads
+    # Every other shape of the tables is refused by the tables themselves.
+    assert sorted(evidence["discarded"]) == sorted(
+        str(shape) for shape in ([16, 16, s, 1] for s in (4, 8, 16, 32, 64))
+    ) + ["[32, 16, 128, 1]"]
+    for refused in evidence["discarded"].values():
+        ((why, count),) = refused.items()
+        assert count == 1 and coverage._TABLE_REFUSAL.search(why)
+    assert evidence["asked_of"] == search.oracle.problem_name and "unclaimed" not in evidence
     # The library is built with the default epilogue: TensileLite refuses flat loads for a
     # bias and with the prefetch, and flat stores for a split and for a persistent kernel.
     for name, words in (("BufferLoad", FLAT_LOADS), ("BufferStore", FLAT_STORES)):
@@ -1534,7 +1549,11 @@ def test_an_8_bit_operand_is_read_one_element_at_a_time(ready):
     assert [step["products"] for step in family["tiles"]["steps"]] == [[1, 2], [2, 1]]
     assert family["tiles"]["refused"]  # the 16 x 16 tile, at every depth asked
     assert evidence[A] == {"default": 1, "requests": 0, "narrower": [], "derived": 1}
-    assert evidence[B]["derived"] == 1
+    assert evidence[B]["derived"] == 1 and family["reads"] == {A: 1}
+    assert len(evidence["discarded"]) == 8 and all(
+        len(refused) == 1 and coverage._TABLE_REFUSAL.search(next(iter(refused)))
+        for refused in evidence["discarded"].values()
+    )
     for name, words in (("BufferLoad", FLAT_LOADS), ("BufferStore", FLAT_STORES)):
         assert list(evidence[name]["refused"]) == words and evidence[name]["kept_on"] == 0
         assert evidence[name]["asked_of"] == search.oracle.problem_name
