@@ -192,7 +192,8 @@ RUN_DEPENDENT = (
 _FINAL = (MASKED, DROPPED, ORDINAL, APART, TAIL, DIAGNOSED, TIMELESS, DERIVED, ROOTED)
 (_LOGIC_UID,) = (rule for rule in RUN_DEPENDENT if LOGIC in rule.where)
 _GONE = object()
-_STAMP = re.compile(r"\s*\d+(?:\.\d+)?s ")  # "    12.3s " before a worker's progress message
+# "    12.3s " before a worker's progress message; "-0.2s " if the clock was set back meanwhile
+_STAMP = re.compile(r"\s*-?\d+(?:\.\d+)?s ")
 _COUNT = re.compile(r"\s*(Total|Keep|Reject)\s+(\d+) solutions\s*\Z")  # the checker's summary
 # tempfile's name of the directory, inside a library's directory, that a library is checked in
 _STAGING = re.compile(re.escape(HERE) + r"(/[^/\s]+/\.staging-)[a-z0-9_]{8}(?![\w-])")
@@ -202,6 +203,7 @@ _HELPER = re.compile(r"\bhelper \d+ \(pid \d+\)")
 _BEFORE = r"""(?<![^\s'"(=:\[{,])"""
 _REST = r"""((?:/[^\s'"),;:\]}]*)?)(?![^\s'"),;:\]}])"""
 _OPEN = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+_DIRECTORY = getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
 _PLAIN = re.compile(r"[A-Za-z_][\w-]*\Z")
 _HELPER_ROWS = ("helpers", "helpers_expected")  # with them: "helpers_failed", which names one
 
@@ -599,49 +601,137 @@ def _plain(name):
     return bool(parts) and "/".join(parts) == name and not {".", "..", "/"} & set(parts)
 
 
-def _read(path):
-    """The bytes of a regular file, opened without following a link and without waiting for
-    the writer of a pipe; ValueError for anything else."""
-    try:
-        fd = os.open(os.fspath(path), os.O_RDONLY | _OPEN)
-    except OSError as error:
-        if error.errno == errno.ELOOP:  # a link in place of the file
-            raise ValueError(f"{path} is not a regular file") from None
-        raise
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise ValueError(f"{path} is not a regular file")
-        chunks = []
-        while True:
-            chunks.append(os.read(fd, 1 << 20))
-            if not chunks[-1]:
-                return b"".join(chunks)
-    finally:
-        os.close(fd)
+class _Tree:
+    """A job directory, pinned: one descriptor of the directory the job was when the view
+    began, and one of every directory below it that is listed or read from, each opened from
+    its parent's without following a link and kept until the view ends. Every name is looked
+    up, and every byte read, through these descriptors: a directory or a link exchanged
+    meanwhile is not followed."""
+
+    def __init__(self, path):
+        # A link given as the job is followed here, once.
+        self.fds = {(): os.open(os.fspath(path), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))}
+
+    def close(self):
+        for fd in self.fds.values():
+            os.close(fd)
+        self.fds = {}
+
+    def directory(self, parts):
+        """The descriptor of the directory ``parts`` below the root."""
+        parts = tuple(parts)
+        if parts not in self.fds:
+            parent = self.directory(parts[:-1])
+            try:
+                self.fds[parts] = os.open(parts[-1], os.O_RDONLY | _DIRECTORY, dir_fd=parent)
+            except OSError as error:
+                if error.errno in (errno.ELOOP, errno.ENOTDIR):  # a link, or no directory
+                    raise ValueError(f"{'/'.join(parts)} is not a directory of the job") from None
+                raise
+        return self.fds[parts]
+
+    def entries(self, parts=()):
+        """``{name: "file" | "directory" | "link" | "other"}`` of a directory, no link followed."""
+        found = {}
+        with os.scandir(self.directory(parts)) as listing:
+            for entry in listing:
+                if entry.is_symlink():
+                    found[entry.name] = "link"
+                elif entry.is_dir(follow_symlinks=False):
+                    found[entry.name] = "directory"
+                else:
+                    found[entry.name] = "file" if entry.is_file(follow_symlinks=False) else "other"
+        return found
+
+    def read(self, name):
+        """The bytes of the regular file ``name`` (a relative path), opened from its
+        directory's descriptor without following a link and without waiting for the writer
+        of a pipe; ValueError for anything else."""
+        parts = name.split("/")
+        try:
+            fd = os.open(parts[-1], os.O_RDONLY | _OPEN, dir_fd=self.directory(parts[:-1]))
+        except OSError as error:
+            if error.errno == errno.ELOOP:  # a link in place of the file
+                raise ValueError(f"{name} is not a regular file") from None
+            raise
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise ValueError(f"{name} is not a regular file")
+            chunks = []
+            while True:
+                chunks.append(os.read(fd, 1 << 20))
+                if not chunks[-1]:
+                    return b"".join(chunks)
+        finally:
+            os.close(fd)
 
 
-def _logic_names(root, skipped):
-    """Every logic file under ``root`` outside the directories ``skipped``, as the freeze
-    finds them: by name and kind, without opening one."""
+def _read(tree, name):
+    """The bytes of the file ``name`` of a pinned job: every read of the module."""
+    return tree.read(name)
+
+
+def _logic_names(tree, skipped):
+    """Every logic file of a pinned job outside the top directories ``skipped``, as the freeze
+    finds them: by name and kind, without opening one. A link with such a name counts."""
     found = []
-    for path in root.rglob("*"):
-        parts = path.relative_to(root).parts
-        if parts[0] in skipped or parts[0].startswith(".staging-"):
-            continue
-        if path.suffix in freeze.LOGIC and path.is_file():
-            found.append(path.relative_to(root).as_posix())
+
+    def walk(parts):
+        for name, kind in tree.entries(parts).items():
+            if not parts and (name in skipped or name.startswith(".staging-")):
+                continue
+            if kind == "directory":
+                walk((*parts, name))
+            elif kind in ("file", "link") and Path(name).suffix in freeze.LOGIC:
+                found.append("/".join((*parts, name)))
+
+    walk(())
     return sorted(found)
 
 
-def _verified(root):
-    """``(check, files, logic files, freeze record)`` of the job in the resolved directory
-    ``root``: the checks of ``freeze.verified``, made here on bytes that are read once each,
-    without following a link and without waiting for a pipe's writer (``_read``), and kept,
-    so that what a view compares is what was verified. ``check`` holds the status and the
-    detail ``freeze.verify`` reports for the job and, of a verified one, the digest, the
-    verdict and the published entries; ``files`` the bytes of the job record and of every
-    record, audit and form-rows file by name; the logic files apart. A file that is exchanged
-    meanwhile gives a mismatch or an error, never a wait."""
+def _record_names(tree, transport):
+    """The records, audits and form rows of a pinned job by name, as the freeze finds them:
+    ``<directory>/record_*.json``, ``audit/*.json`` and the form rows, outside the top
+    directories ``transport``. ValueError for one that is a link or stands in a linked
+    directory: it would stand for another file."""
+    top, names = tree.entries(), set()
+    for directory, kind in top.items():
+        if directory in transport:
+            continue
+        if kind == "link" and directory != FORMS:
+            # What the link leads to is not looked at: a linked directory is no part of a job.
+            try:
+                leads = os.stat(directory, dir_fd=tree.directory(())).st_mode
+            except OSError:
+                continue
+            if stat.S_ISDIR(leads):
+                raise ValueError(f"{directory}: a symbolic link, not a directory of the job")
+        if kind != "directory":
+            continue
+        for name, sort in tree.entries((directory,)).items():
+            record = name.startswith("record_") and name.endswith(".json")
+            if record or (directory == "audit" and name.endswith(".json")):
+                if sort == "link":
+                    raise ValueError(
+                        f"{directory}/{name}: a symbolic link, not a file a worker wrote"
+                    )
+                names.add(f"{directory}/{name}")
+    if FORMS in top:
+        if top[FORMS] == "link":
+            raise ValueError(f"{FORMS}: a symbolic link, not a file a worker wrote")
+        names.add(FORMS)
+    return sorted(names)
+
+
+def _verified(tree, root):
+    """``(check, files, logic files, freeze record)`` of the pinned job ``tree`` (``root``: its
+    path, for messages): the checks of ``freeze.verified``, made here on bytes that are read
+    once each, through descriptors below the pinned root, without following a link and
+    without waiting for a pipe's writer (``_Tree``), and kept, so that what a view compares
+    is what was verified. ``check`` holds the status and the detail ``freeze.verify`` reports
+    for the job and, of a verified one, the digest, the verdict and the published entries;
+    ``files`` the bytes of the job record and of every record, audit and form-rows file by
+    name; the logic files apart."""
     nothing = ({}, {}, None)
 
     def mismatch(detail):
@@ -649,7 +739,7 @@ def _verified(root):
 
     def read(name):
         try:
-            return _read(root / name)
+            return _read(tree, name)
         except FileNotFoundError:
             return None
 
@@ -669,7 +759,7 @@ def _verified(root):
         document = json.loads(sealed)
         if document.get("schema") != freeze.SCHEMA:
             return mismatch(f"unknown freeze schema {document.get('schema')!r}")
-        listing = _read(root / freeze.LIST)
+        listing = _read(tree, freeze.LIST)
         if sha(listing) != document["list_digest"]:
             return mismatch(f"{freeze.LIST} does not match its recorded digest")
         listed = {}
@@ -687,7 +777,7 @@ def _verified(root):
         job = document["job_record"]
         if job["file"] != JOB:  # the one name this module takes for a job record
             return mismatch(f"the freeze does not seal {JOB} as its job record")
-        files[JOB] = _read(root / JOB)
+        files[JOB] = _read(tree, JOB)
         if sha(files[JOB]) != job["sha256"]:
             return mismatch(f"{JOB}: content changed")
         # A job built by several hosts holds their transport; a freeze that knows of such
@@ -695,21 +785,14 @@ def _verified(root):
         record = json.loads(files[JOB])
         sharded = isinstance(record, dict) and record.get("shards") is not None
         skipped = freeze.unfrozen(sharded) if hasattr(freeze, "unfrozen") else freeze.UNFROZEN
-        added = sorted(set(_logic_names(root, skipped)) - set(listed))
+        added = sorted(set(_logic_names(tree, skipped)) - set(listed))
         if added:
             return mismatch(f"{added[0]}: not in the frozen list")
-        transport = skipped[len(freeze.UNFROZEN) :]
-        names = set()
-        for pattern in (LIBRARY, "audit/*.json", FORMS):
-            names |= {path.relative_to(root).as_posix() for path in root.glob(pattern)}
-        names = sorted(name for name in names if name.split("/")[0] not in transport)
-        for name in names:
-            if (root / name).resolve() != root / name:
-                raise ValueError(f"{name}: a symbolic link, not a file a worker wrote")
+        names = _record_names(tree, skipped[len(freeze.UNFROZEN) :])
         for name, wanted in sorted(document["records"].items()):
             if name not in names:
                 return mismatch(f"{name}: missing")
-            files[name] = _read(root / name)
+            files[name] = _read(tree, name)
             if sha(files[name]) != wanted:
                 return mismatch(f"{name}: content changed")
         extra = sorted(set(names) - set(document["records"]))
@@ -758,18 +841,26 @@ def _viewed(job_dir):
     """``(view, guard policy)`` of the job in ``job_dir``."""
     given = Path(job_dir)
     try:
-        # Resolved once: a link that leads elsewhere afterwards changes nothing.
-        root = given.resolve()
-        if not (root / JOB).is_file():
-            raise ValueError(f"{given} has no {JOB}")
-        return _view(given, root)
+        try:
+            root = given.resolve()  # for messages; the job itself is pinned below
+        except RuntimeError as error:  # a loop of links
+            raise ValueError(f"{given}: {error}") from None
+        # Pinned once: a link that leads elsewhere afterwards, or a directory exchanged for
+        # another, changes nothing of what is read.
+        tree = _Tree(given)
+        try:
+            if tree.entries().get(JOB) != "file":
+                raise ValueError(f"{given} has no {JOB}")
+            return _view(given, tree, root)
+        finally:
+            tree.close()
     except (OSError, LookupError, TypeError, AttributeError, RecursionError) as error:
         # A file that cannot be read, or a record of another shape: never a comparison.
         raise ValueError(f"{given}: {type(error).__name__}: {error}") from None
 
 
-def _view(given, root):
-    check, files, logic_files, sealed = _verified(root)
+def _view(given, tree, root):
+    check, files, logic_files, sealed = _verified(tree, root)
     if check["status"] != "verified":
         why = check.get("detail") or check["status"]
         raise ValueError(f"{given}: the freeze does not verify: {why}")
@@ -783,7 +874,7 @@ def _view(given, root):
     if (verdict or {}).get("status") not in VERDICTS or frozen.get("verdict") != verdict:
         raise ValueError(f"{given}: the job record does not hold the verdict the freeze sealed")
     # The one file of a view that the freeze does not seal: it must be the sealed scope.
-    scope = _json(SCOPE, _read(root / SCOPE))
+    scope = _json(SCOPE, _read(tree, SCOPE))
     if not _equal(scope, job.get("scope")) or not _equal(scope, frozen.get("scope")):
         raise ValueError(f"{given}: {SCOPE} is not the scope the job and its freeze hold")
     forms = (job.get("coverage") or {}).get("variants") or {}
@@ -986,9 +1077,9 @@ def _differences(a, b, path=()):
 
 def _apart(a, b):
     """``{"equal", "differences"}`` of two guard policies (``guard_policy``), compared as
-    recorded. A difference names its record and key path; of two lists of roots, ``a`` and
-    ``b`` hold the entries the other job does not have (the lists themselves, if they differ
-    in order or repeats only); a job that does not record the place has no value."""
+    recorded. A difference names its record and key path and holds both values as they are
+    recorded, a list of roots whole, in its order and with its repeats; a job that does not
+    record the place has no value."""
     found = []
     for name in sorted(a.keys() | b.keys()):
         one, other = a.get(name, {}), b.get(name, {})
@@ -996,9 +1087,6 @@ def _apart(a, b):
             mine, theirs = one.get(path, _GONE), other.get(path, _GONE)
             if _GONE not in (mine, theirs) and json.dumps(mine) == json.dumps(theirs):
                 continue
-            if isinstance(mine, list) and isinstance(theirs, list):
-                only = [e for e in mine if e not in theirs], [e for e in theirs if e not in mine]
-                mine, theirs = only if any(only) else (mine, theirs)
             item = {"file": name, "path": path}
             item.update({} if mine is _GONE else {"a": mine})
             item.update({} if theirs is _GONE else {"b": theirs})
@@ -1063,7 +1151,10 @@ def main(argv=None):
         "same build; exit 1 and 'different: ...': they differ), or print the digest of one. "
         "Exit 2: a job cannot be viewed, or another error of this command. After the result "
         "a line 'guard policy: equal' or 'guard policy: differs' compares what the two "
-        "sessions recorded of their guards: information, no part of the result or the status.",
+        "sessions recorded of their guards: information, no part of the result or the status "
+        "(two jobs with different guard policies can be identical, with exit 0). Of the "
+        "output a build check kept only its counts are compared: a warning or a diagnostic "
+        "line in it cannot change the result.",
         epilog="Python itself exits 1 if it cannot import the package: read the first word of "
         "the output, not the status alone. The output is valid JSON with --json and --view.",
     )

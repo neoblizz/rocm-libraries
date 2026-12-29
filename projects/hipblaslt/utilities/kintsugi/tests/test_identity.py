@@ -11,6 +11,7 @@ No test depends on timing: a build proves how many libraries it ran at one time 
 each of them until that many have started (``gated``).
 """
 
+import fcntl
 import hashlib
 import json
 import os
@@ -53,15 +54,33 @@ def helped_synthesize(*arguments, helpers=None, **options):
     return harness.synthesize(*arguments, **options)
 
 
+def _gate(out_dir):
+    """The directory ``gate-<width>`` the fixture made one level above the job's own (a job's
+    neighbours are denied to its workers once they are guarded), and the width."""
+    (directory,) = Path(out_dir).parent.parent.glob("gate-*")
+    return directory, int(directory.name.rpartition("-")[2])
+
+
+def _in_flight(directory, step):
+    """Add ``step`` to the number of libraries in flight, under a lock, and keep the most
+    there ever were: ``[in flight, most]`` in the gate's ``count`` file."""
+    with open(directory / "count", "a+") as file:
+        fcntl.flock(file, fcntl.LOCK_EX)
+        file.seek(0)
+        active, most = json.loads(file.read() or "[0, 0]")
+        file.seek(0)
+        file.truncate()
+        file.write(json.dumps([active + step, max(most, active + step)]))
+
+
 def gated(out_dir, label, layout):
     """Hold a library until as many libraries as its build was asked to run at once have
-    started. Each writes its marker before it waits and none goes on before that many
-    markers are there, so at that moment that many libraries are in flight. A library that
-    waits in vain leaves another marker; nothing is concluded from how long anything took.
-    The markers are in the directory ``gate-<width>`` that the fixture made one level above
-    the job's own (a job's neighbours are denied to its workers once they are guarded)."""
-    (directory,) = Path(out_dir).parent.parent.glob("gate-*")
-    width = int(directory.name.rpartition("-")[2])
+    started. Each is counted and writes its marker before it waits, and none goes on before
+    that many markers are there, so at that moment that many libraries are in flight. A
+    library that waits in vain leaves another marker; nothing is concluded from how long
+    anything took."""
+    directory, width = _gate(out_dir)
+    _in_flight(directory, 1)
     (directory / f"started {label} {layout}").write_text("")
     deadline = time.monotonic() + GATE_S
     while len(list(directory.glob("started *"))) < width:
@@ -72,9 +91,21 @@ def gated(out_dir, label, layout):
 
 
 def gated_worker(arch, label, layout, out_dir, deny, options):
-    """The harness's worker behind the gate, in the process that runs it."""
+    """The harness's worker behind the gate, in the process that runs it. The helper
+    processes the stub really started for the library are written beside its marker."""
+    stop = harness.HelperStubOracle.stop
+
+    def counting_stop(oracle):
+        started = len(oracle.pool._processes) if oracle.pool is not None else 0
+        (_gate(out_dir)[0] / f"helpers {label} {layout}").write_text(str(started))
+        return stop(oracle)
+
+    harness.HelperStubOracle.stop = counting_stop
     gated(out_dir, label, layout)
-    return harness.worker(arch, label, layout, out_dir, deny, options)
+    try:
+        return harness.worker(arch, label, layout, out_dir, deny, options)
+    finally:
+        _in_flight(_gate(out_dir)[0], -1)
 
 
 def helped_worker(arch, label, layout, out_dir, deny, options):
@@ -82,7 +113,10 @@ def helped_worker(arch, label, layout, out_dir, deny, options):
     runs it."""
     gated(out_dir, label, layout)
     synth.synthesize = helped_synthesize
-    return harness.REAL_WORKER(arch, label, layout, out_dir, deny, options)
+    try:
+        return harness.REAL_WORKER(arch, label, layout, out_dir, deny, options)
+    finally:
+        _in_flight(_gate(out_dir)[0], -1)
 
 
 @pytest.fixture
@@ -94,15 +128,16 @@ def built(tmp_path_factory, monkeypatch):
     A build is given a CPU slot for every process it starts, before it starts: ``workers``
     libraries, each with its ``pool`` and its ``stub_helpers`` helpers, so ``workers * (1 +
     pool + stub_helpers)`` slots, declared whatever the machine has. And it proves its
-    width: its libraries are held until ``workers`` of them are in flight (``gated``).
+    width: its libraries are held until ``workers`` of them are in flight (``gated``), and
+    the most that ever were in flight is counted.
     Where the driver counts a library's helpers among the workers it is asked for
     (``driver.helper_slots``), it is asked for that many more, so that ``workers`` libraries
     run at once there too."""
 
-    def job(workers, stub_helpers=0, pool=0):
-        key = (workers, stub_helpers, pool)
+    def job(workers, stub_helpers=0, pool=0, labels=LABELS):
+        key = (workers, stub_helpers, pool, labels)
         if key not in _BUILT:
-            harness.install(monkeypatch, LABELS)
+            harness.install(monkeypatch, labels)
             harness.steer(monkeypatch, stub_helpers)
             monkeypatch.setattr(driver, "_worker", helped_worker if pool else gated_worker)
             needed, detect = workers * (1 + pool + stub_helpers), budget.detect
@@ -130,13 +165,20 @@ def built(tmp_path_factory, monkeypatch):
             root = _BUILT[key] = Path(result["out_dir"])  # built once, whatever is found next
             assert freeze.verify(root)["status"] == "verified"
             outcomes = [row["outcome"] for row in result["libraries"]]
-            assert outcomes == ["accepted"] * 4 + ["failed"] * 4
+            refused = [label == harness.REFUSE_ALL for label in labels for _ in range(4)]
+            assert outcomes == ["failed" if no else "accepted" for no in refused]
             # The build was as wide as asked, in its record and in fact: every library passed
-            # the gate, which opens only when ``workers`` libraries are in flight at once.
+            # the gate, which opens only when ``workers`` libraries are in flight at once,
+            # and never more than ``workers`` were.
             recorded = json.loads((root / JOB).read_text())
             assert recorded["workers"] == min(asked, len(outcomes)), recorded["cpu_budget"]
             assert recorded["cpu_budget"]["cpus"] == needed, recorded["cpu_budget"]
-            assert len(list(gate.glob("started *"))) == 8 and not list(gate.glob("alone *"))
+            assert len(list(gate.glob("started *"))) == len(outcomes)
+            assert not list(gate.glob("alone *"))
+            assert json.loads((gate / "count").read_text()) == [0, workers]
+            # The stub's helpers ran: each library's pool started as many processes as asked.
+            started = [int(path.read_text()) for path in gate.glob("helpers *")]
+            assert started == ([] if pool else [stub_helpers] * len(outcomes))
             for path in root.glob("*/record_*.json"):
                 audit = json.loads(path.read_text())["library_free_audit"]
                 assert audit.get("helpers_expected", 0) == len(audit.get("helpers", [])) == pool
@@ -225,6 +267,15 @@ def _joined(function):
     return found
 
 
+def _checked(root):
+    """The module's own freeze check of the job in ``root``, on a tree pinned for it."""
+    tree = identity._Tree(root)
+    try:
+        return identity._verified(tree, Path(root))
+    finally:
+        tree.close()
+
+
 def _places(result):
     return [(item["file"], item.get("library"), item["path"]) for item in result["differences"]]
 
@@ -304,8 +355,8 @@ def test_a_copied_job_is_read_against_the_root_it_recorded(built, tmp_path):
         assert denied == {
             "file": JOB,
             "path": "library_free.session.deny_roots",
-            "a": [str(tmp_path / "archive" / "A" / "private")],
-            "b": [str(tmp_path / "archive" / "B" / "private")],
+            "a": [SHIPPED, str(tmp_path / "archive" / "A" / "private")],
+            "b": [SHIPPED, str(tmp_path / "archive" / "B" / "private")],
         }
 
 
@@ -452,6 +503,36 @@ def test_two_valid_verdicts_are_a_difference(built, tmp_path):
     assert result["identical"] is False and result["verdicts"] == ["incomplete", "complete"]
     places = _places(result)
     assert (JOB, None, "verdict.status") in places and (FROZEN, None, "verdict.status") in places
+    # A build of the accepted type alone has the driver's own verdict "complete": against the
+    # build with a refused type it is another build, and its verdict is the one reported.
+    accepted = built(1, labels=("b",))
+    verdict = json.loads((accepted / JOB).read_text())["verdict"]
+    assert verdict["status"] == "complete", verdict["reasons"]
+    result = identity.compare(reference, accepted)
+    assert result["identical"] is False and result["verdicts"] == ["incomplete", "complete"]
+    assert identity.compare(accepted, built(3, labels=("b",)))["identical"] is True
+
+
+def test_a_log_line_is_compared_without_its_time_whatever_its_sign(built, tmp_path):
+    def logged(*lines):
+        def edit(root, job):
+            _rewrite(root / SECOND, lambda record: record.update(log=list(lines)))
+
+        return edit
+
+    # The time is the difference of two readings of the wall clock: negative if it was set back.
+    stamps = ("    12.5s", "     0.0s", "    -0.2s", "    -0.0s", "  -123.4s")
+    jobs = [
+        _edited(built(1), tmp_path / f"log {index}", logged(f"{stamp} b NT: seeding", "b NT: done"))
+        for index, stamp in enumerate(stamps)
+    ]
+    for job in jobs:
+        assert identity.view(job)[SECOND]["log"] == ["b NT: seeding", "b NT: done"]
+        assert identity.compare(jobs[0], job)["identical"] is True
+    other = _edited(
+        built(1), tmp_path / "another log", logged("    -0.2s b NT: seeded", "b NT: done")
+    )
+    assert _places(identity.compare(jobs[0], other)) == [(SECOND, "b NT", "log[0]")]
 
 
 def test_a_logic_file_is_compared_as_text(built, tmp_path):
@@ -771,10 +852,11 @@ def test_hosts_sessions_and_neighbours_of_a_job_are_not_compared(built, tmp_path
         (JOB, "deny_roots"),
     ]
     allowed, audit, denied = policy["differences"]
-    assert (allowed["a"], allowed["b"]) == ([str(one)], [str(two)])
+    table = str(tmp_path / "p" / "table.json")
+    assert (allowed["a"], allowed["b"]) == (sorted([str(one), table]), sorted([str(two), table]))
     assert audit["a"] == str(one / "library-free-audit.json")
-    assert denied["a"] == [str(tmp_path / "one" / "an-earlier-job")]
-    assert denied["b"] == [str(tmp_path / "two" / "another-job")]
+    assert denied["a"] == sorted([SHIPPED, str(tmp_path / "one" / "an-earlier-job")])
+    assert denied["b"] == sorted([SHIPPED, str(tmp_path / "two" / "another-job")])
 
     def undenied(root, job):
         plain(root, job)
@@ -808,7 +890,7 @@ def test_the_guard_policy_of_a_session_is_reported_apart_as_it_is_recorded(built
                 "violations": 0,
                 "pid": 5,
                 "audit_file": str(work / "library-free-audit.json"),
-                "deny_roots": sorted(denied),
+                "deny_roots": list(denied),
                 "allowed_roots": [str(work)],
             }
             job["provenance"]["server"]["deny_roots"] = len(denied) if count is None else count
@@ -824,7 +906,7 @@ def test_the_guard_policy_of_a_session_is_reported_apart_as_it_is_recorded(built
     assert result["identical"] is True and result["digests"][0] == result["digests"][1]
     assert result["guard_policy"] == {"equal": True, "differences": []}
     recorded = identity.guard_policy(second)
-    assert recorded[JOB]["library_free.session.deny_roots"] == sorted([SHIPPED, private])
+    assert recorded[JOB]["library_free.session.deny_roots"] == [SHIPPED, private]
     assert recorded[JOB]["library_free.session.allowed_roots"] == [str(work)]
     assert recorded[FROZEN] == {"provenance.server.deny_roots": 2}
     digest = result["digests"][0]
@@ -843,8 +925,8 @@ def test_the_guard_policy_of_a_session_is_reported_apart_as_it_is_recorded(built
             {
                 "file": JOB,
                 "path": "library_free.session.deny_roots",
-                "a": [inside[0]],
-                "b": [inside[1]],
+                "a": [SHIPPED, inside[0]],
+                "b": [SHIPPED, inside[1]],
             }
         ],
     }
@@ -860,7 +942,12 @@ def test_the_guard_policy_of_a_session_is_reported_apart_as_it_is_recorded(built
         "equal": False,
         "differences": [
             {"file": FROZEN, "path": "provenance.server.deny_roots", "a": 2, "b": 1},
-            {"file": JOB, "path": "library_free.session.deny_roots", "a": [explicit], "b": []},
+            {
+                "file": JOB,
+                "path": "library_free.session.deny_roots",
+                "a": [SHIPPED, explicit],
+                "b": [SHIPPED],
+            },
             {"file": JOB, "path": "provenance.server.deny_roots", "a": 2, "b": 1},
         ],
     }
@@ -869,11 +956,30 @@ def test_the_guard_policy_of_a_session_is_reported_apart_as_it_is_recorded(built
         f"identical: {digest}",
         "guard policy: differs",
         f"  {FROZEN}: provenance.server.deny_roots: 2 | 1",
-        f"  {JOB}: library_free.session.deny_roots: [{explicit!r}] | []",
+        f"  {JOB}: library_free.session.deny_roots: {[SHIPPED, explicit]!r} | {[SHIPPED]!r}",
         f"  {JOB}: provenance.server.deny_roots: 2 | 1",
     ]
     assert identity.main([str(with_it), str(without), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["guard_policy"] == result["guard_policy"]
+    # Lists that share entries and differ in repeats or order are shown whole, as recorded:
+    # a root named twice (once among the roots given, once in the environment) is no loss.
+    repeated = _edited(reference, work / "r" / "A", served([SHIPPED, SHIPPED, explicit], count=1))
+    once = _edited(reference, work / "r" / "B", served([SHIPPED], count=1))
+    turned = _edited(reference, work / "r" / "C", served([explicit, SHIPPED, SHIPPED], count=1))
+    for other, theirs in ((once, [SHIPPED]), (turned, [explicit, SHIPPED, SHIPPED])):
+        result = identity.compare(repeated, other)
+        assert result["identical"] is True and result["digests"] == [digest, digest]
+        assert result["guard_policy"] == {
+            "equal": False,
+            "differences": [
+                {
+                    "file": JOB,
+                    "path": "library_free.session.deny_roots",
+                    "a": [SHIPPED, SHIPPED, explicit],
+                    "b": theirs,
+                }
+            ],
+        }
     # A job without a session has no policy to show on its side.
     apart = identity.compare(reference, with_it)["guard_policy"]["differences"]
     assert {"file": JOB, "path": "library_free.session.allowed_roots", "b": [str(work)]} in apart
@@ -981,7 +1087,7 @@ def test_of_the_output_of_a_build_check_only_its_counts_are_compared(built, tmp_
     def checked(tail, **fields):
         def edit(root, job):
             check = {"status": "rejected", "exit": 1, "keep": 3, "reject": 1, "tail": tail}
-            check["chip_id_failures"] = 0
+            check.update(chip_id_failures=0, command="python -m tensilelite logic FILE")
             _rewrite(root / SECOND, lambda record: record.update(build_check={**check, **fields}))
 
         return edit
@@ -1013,6 +1119,18 @@ def test_of_the_output_of_a_build_check_only_its_counts_are_compared(built, tmp_
     ended = _edited(built(1), tmp_path / "died", checked(died, keep=None, reject=None))
     seen = identity.view(ended)[SECOND]["build_check"]
     assert seen["tail"] == {"Total": None, "Keep": None, "Reject": None}
+    # A count on a kept line is compared by itself, whatever the check recorded; and where
+    # the kept lines no longer hold the line, the recorded count that stands in for it is.
+    line = [text.replace("Keep   3", "Keep   9") for text in tails["bar"]]
+    result = identity.compare(jobs["bar"], _edited(built(1), tmp_path / "line", checked(line)))
+    assert [item["path"] for item in result["differences"]] == ["build_check.tail.Keep"]
+    stood_in = _edited(built(1), tmp_path / "stood in", checked(tails["blank"], keep=9))
+    result = identity.compare(jobs["blank"], stood_in)
+    assert [item["path"] for item in result["differences"]] == [
+        "build_check.keep",
+        "build_check.tail.Keep",
+        "build_check.tail.Total",
+    ]
     # Every other field of a check is compared by itself.
     for field, value in (
         ("exit", 0),
@@ -1135,6 +1253,19 @@ def test_a_job_with_a_pipe_or_a_link_in_place_of_a_file_is_refused_at_once(built
     (forged / freeze.MARK).write_text(_sha(forged / FROZEN) + "\n")
     with pytest.raises(ValueError, match="does not seal zero-shot-job.json as its job record"):
         identity.view(forged)
+    # A link that leads to itself, as the job or in place of a record: refused like any other.
+    loop = tmp_path / "loop"
+    loop.symlink_to(loop)
+    with pytest.raises(ValueError, match="loop"):
+        identity.view(loop)
+    assert identity.main([str(loop)]) == 2
+    looped = tmp_path / "looped"
+    shutil.copytree(built(1), looped, symlinks=True)
+    (looped / "b").chmod(0o755)
+    (looped / FIRST).unlink()
+    (looped / FIRST).symlink_to(looped / FIRST)
+    with pytest.raises(ValueError, match=f"{FIRST}: a symbolic link, not a file a worker wrote"):
+        identity.view(looped)
 
 
 def test_a_link_led_elsewhere_or_a_file_exchanged_during_a_view_is_never_waited_for(
@@ -1152,39 +1283,74 @@ def test_a_link_led_elsewhere_or_a_file_exchanged_during_a_view_is_never_waited_
     latest.symlink_to(job, target_is_directory=True)
     read, opened = identity._read, []
 
-    def leading_elsewhere(path):
+    def leading_elsewhere(tree, name):
         """The link leads to the other job from the first read on."""
         if not opened:
             latest.unlink()
             latest.symlink_to(trap, target_is_directory=True)
-        opened.append(str(path))
-        return read(path)
+        opened.append(name)
+        return read(tree, name)
 
     monkeypatch.setattr(identity, "_read", leading_elsewhere)
-    # The job's directory was resolved once: every file is read where the link led then.
+    # The job's directory was pinned once: every file is read below the directory the link
+    # led to then, the list among them.
     assert _joined(lambda: identity.digest(identity.view(latest))) == [digest]
     assert latest.resolve() == trap.resolve() and len(opened) > 20
-    assert all(path.startswith(f"{job}/") for path in opened)
+    assert freeze.LIST in opened and len(set(opened)) == len(opened)  # each file once
 
     # A file that becomes a pipe between two reads is refused, not waited for.
     copy = tmp_path / "exchanged"
     shutil.copytree(job, copy, symlinks=True)
     copy.chmod(0o755)
 
-    def exchanging(path):
-        if Path(path).name == FROZEN:  # the list is read next
+    def exchanging(tree, name):
+        if name == FROZEN:  # the list is read next
             (copy / freeze.LIST).unlink()
             os.mkfifo(copy / freeze.LIST)
-        return read(path)
+        return read(tree, name)
 
     monkeypatch.setattr(identity, "_read", exchanging)
     assert _joined(lambda: identity.main([str(copy)])) == [2]
     assert stat.S_ISFIFO((copy / freeze.LIST).stat().st_mode)
 
+    # A directory exchanged for a link to another job's clean one. Its names were listed, so
+    # the directory that was pinned is read on: the copy's own spoiled audit is what is found.
+    def spoiled(name):
+        copy = tmp_path / name
+        shutil.copytree(job, copy, symlinks=True)
+        for path in (copy, copy / "audit", copy / "audit" / "b_NN.json"):
+            path.chmod(0o755)
+        (copy / "audit" / "b_NN.json").write_bytes(
+            (job / "audit" / "b_NN.json").read_bytes() + b" "
+        )
+        assert freeze.verify(copy)["detail"] == "audit/b_NN.json: content changed"
+        return copy
+
+    def exchanging_the_directory(copy, at):
+        def exchange(tree, name):
+            if name == at and not (copy / "audit").is_symlink():
+                (copy / "audit").rename(copy / "audit-moved")
+                (copy / "audit").symlink_to(job / "audit", target_is_directory=True)
+            return read(tree, name)
+
+        return exchange
+
+    copy = spoiled("exchanged-after-the-listing")
+    monkeypatch.setattr(identity, "_read", exchanging_the_directory(copy, "audit/b_NN.json"))
+    with pytest.raises(ValueError, match="does not verify: audit/b_NN.json: content changed"):
+        identity.view(copy)
+    assert (copy / "audit").is_symlink()
+    # Exchanged before it was listed, the link is not followed: it is no directory of the job.
+    copy = spoiled("exchanged-before-the-listing")
+    monkeypatch.setattr(identity, "_read", exchanging_the_directory(copy, JOB))
+    with pytest.raises(ValueError, match="does not verify: .*audit"):
+        identity.view(copy)
+    assert (copy / "audit").is_symlink()
+
 
 def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path):
     job = built(3, pool=2)
-    check, files, logic, sealed = identity._verified(job)
+    check, files, logic, sealed = _checked(job)
     theirs, their_files = freeze.verified(job)
     assert check["status"] == theirs["status"] == "verified" and files == their_files
     assert (check["digest"], check["verdict"]) == (theirs["digest"], theirs["verdict"])
@@ -1228,7 +1394,7 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path)
         for path in [copy, *copy.rglob("*")]:
             path.chmod(path.stat().st_mode | stat.S_IWUSR)
         change(copy)
-        theirs, mine = freeze.verify(copy), identity._verified(copy)[0]
+        theirs, mine = freeze.verify(copy), _checked(copy)[0]
         assert mine["status"] == theirs["status"] != "verified", name
         # A file that is not there is an error of the system, worded by the call that met it.
         assert mine["detail"] == theirs["detail"] or name == "list removed", name
