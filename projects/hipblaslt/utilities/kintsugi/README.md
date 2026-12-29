@@ -129,15 +129,16 @@ not planned is an error. Without a selection, the queue takes legal removals fir
 5. **Export.** The decision is replayed, the key and kernel identity are copied from hipBLASLt's
    row and the winning override is added.
 
-Every launch states the request the runtime replays an overlay row for: host alpha 1, beta 0,
-and C in the memory of D. This timing is a tuning measurement with its own recipe, not the
+Unless `--bench-args` changes it, every launch states the request the runtime replays an
+overlay row for: host alpha 1, beta 0, and C in the memory of D. This timing is a tuning
+measurement with its own recipe, not the
 [evaluation methodology](#evaluation-methodology) of a zero-shot library. The two share the
 bench's names of the real types and the default workspace, the methodology's
-`workspace_bytes` (128 MiB, the bench's own default). A kernel whose split needs more is not
-what the probe selects, and an edit that needs more is recorded as an error or skipped: the
-size is counted in whole tiles and can pass 128 MiB below the runtime's cap. Raise
-`--workspace` to measure such an edit. MCP mode `gpu` gives its sweep and its edits the
-default workspace and takes no other.
+`workspace_bytes` (128 MiB, the bench's own default). With that budget the probe can select
+another incumbent than under a larger one, or fail to bind one that needs more, and an edit
+that needs more is recorded as an error or skipped: the size is counted in whole tiles and
+can pass 128 MiB below the runtime's cap. Raise `--workspace` to measure such an edit. MCP
+mode `gpu` gives its sweep and its edits the default workspace and takes no other.
 
 One worker per GPU takes the next edit. Without `--devices`, busy GPUs are skipped; an explicit
 list or `all` uses them anyway. Results stay in queue order. To resume, repeat the command with
