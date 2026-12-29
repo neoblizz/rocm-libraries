@@ -120,7 +120,9 @@ def target(tmp_path, monkeypatch):
         found.calls["forms"] += 1
         forms = []
         for row in rows:  # a form is probed in the layouts the matrix serves
-            served = [name for name, verdict in row["layouts"].items() if verdict["served"]]
+            served = [
+                name for name, verdict in row["layouts"].items() if verdict["status"] == "served"
+            ]
             forms.append(
                 {
                     "type": row["type"],
