@@ -1146,21 +1146,43 @@ def test_the_kernel_families_of_a_synthesis(monkeypatch):
         (32, 16, 128, 1),
         (16, 16, 8, 1),
     }
-    # The verdicts of an open gene space are read, not asked for again.
+    # The verdicts of an open gene space are read, not asked for again: the space ranks the
+    # second shape no longer, takes the third, and its scorer refuses a shape that the
+    # verdicts above call refused. What it has no verdict of is asked as before.
     census = {
         "[32, 32, 64, 1]": {"status": "unranked", "reason": unranked},
         "[16, 16, 64, 1]": {"status": "legal"},
+        "[32, 16, 128, 1]": {"status": "scorer refused", "reason": "no latency for the shape"},
     }
     search.space, search.unranked = SimpleNamespace(census={"mi": census}), []
-    references, unsearched, _ = search.floor_families()
+    del asked[:]
+    references, unsearched, discarded = search.floor_families()
     assert [genome.get("mi") for genome in references] == [
         None,
         [16, 16, 32, 1],
         [32, 32, 64, 1],
         [16, 16, 64, 1],
+        [32, 16, 128, 1],
         [16, 16, 8, 1],
     ]
-    assert set(unsearched) == {(16, 16, 32, 1), (32, 32, 64, 1), (16, 16, 8, 1)}
+    assert references[4] == dict(synth.mi_probe_genome([32, 16, 128, 1]), mi=[32, 16, 128, 1])
+    assert unsearched == {
+        (16, 16, 32, 1): "no latency",
+        (32, 32, 64, 1): unranked,
+        (32, 16, 128, 1): "no latency for the shape",
+        (16, 16, 8, 1): f"the probe kernel of the shape is refused ({tiles}); another kernel "
+        "of it derives",
+    }
+    assert discarded == {
+        "[16, 16, 16, 1]": {tables: 1},
+        "[32, 32, 8, 1]": {isa: 1},
+        "[16, 16, 4, 1]": {"error: unknown operand": 1, pinned: 5},
+    }
+    # No kernel of a shape the space has a verdict of was asked again.
+    assert len(asked) == 10 and {tuple(request["mi"]) for request in asked} == {
+        (16, 16, 4, 1),
+        (16, 16, 8, 1),
+    }
 
     # A vector library: the family of its seeds, when no matrix-instruction shape derives.
     vector = bare("mac")
