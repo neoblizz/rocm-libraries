@@ -38,12 +38,14 @@ supports to have a library that admits it.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import functools
 import hashlib
 import json
 import os
 import re
 import sys
+import threading
 from pathlib import Path
 
 from . import axes
@@ -1579,6 +1581,7 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
 # Bytes of logic files below which a job's per-library checks stay in the caller's process:
 # worker processes take longer to start than that much parsing takes.
 POOLED_BYTES = 8 << 20
+_CHECKING = threading.local()  # the workers of this thread's checks whose caller names none
 
 
 class CheckDied(ProbeDied):
@@ -1590,20 +1593,35 @@ class CheckDied(ProbeDied):
         self.position = position
 
 
+@contextlib.contextmanager
+def checking(workers):
+    """Within the block, on this thread: the ``workers`` of every ``checked`` whose caller
+    names none. A build states its budget's slot claim around its gate and its freeze, whose
+    own arguments stay what they are."""
+    before = getattr(_CHECKING, "workers", None)
+    _CHECKING.workers = workers
+    try:
+        yield
+    finally:
+        _CHECKING.workers = before
+
+
 def checked(workers, function, calls, files=()):
     """``[function(*call) for call in calls]``, or the error of the first call in that order
     that raises: the per-library checks of a job's gate and freeze, each call whole in one
     process.
 
-    ``workers`` None or 1: in this process. A count above 1: in that many worker processes
-    (``discovery.Probes``: spawned, one CPU each, under the rules of the guard active here,
-    their audits counted in it). A budget's slot claim (``discovery.held``): in processes on
-    the slots it grants, held only while they run, and only if ``files`` (the logic file of
-    each call) hold ``POOLED_BYTES`` in all. Answers are placed by position, never by
-    completion, so the result is the same for any ``workers``. ``CheckDied`` if a process
-    ended before it answered.
+    ``workers`` None: what ``checking`` states around the call, else this process, as for 1.
+    A count above 1: in that many worker processes (``discovery.Probes``: spawned, one CPU
+    each, under the rules of the guard active here, their audits counted in it). A budget's
+    slot claim (``discovery.held``): in processes on the slots it grants, held only while
+    they run, and only if ``files`` (the logic file of each call) hold ``POOLED_BYTES`` in
+    all. Answers are placed by position, never by completion, so the result is the same for
+    any ``workers``. ``CheckDied`` if a process ended before it answered.
     """
     calls, files = list(calls), list(files)
+    if workers is None:
+        workers = getattr(_CHECKING, "workers", None)
     if not callable(workers):
         return _checked(workers, function, calls, files)
     if len(calls) < 2 or _bytes(files) < POOLED_BYTES:
@@ -1743,7 +1761,6 @@ def report(
     forms=None,
     mx_rows=None,
     mx_cases=None,
-    workers=None,
 ):
     """The coverage report of ``arch``; with a job's ``libraries``, the gate verdict too.
 
@@ -1756,9 +1773,7 @@ def report(
     in scope, needs an accepted library that admits it. ``mx_rows`` (``mx_matrix``): the MX
     cases, which the report and the gate always include; probed here when omitted, as ``rows``
     are. ``mx_cases``: the MX restriction of the job's scope (``mx.scope_cases``); the cases
-    it excludes are outside the gate, and the architecture is then not complete. ``workers``:
-    where the logic files of the job's MX libraries are checked (``checked``); the report is
-    the same for any.
+    it excludes are outside the gate, and the architecture is then not complete.
     """
     mx_rows = mx_matrix(arch) if mx_rows is None else mx_rows
     rows = matrix(arch) if rows is None else rows
@@ -2014,7 +2029,7 @@ def report(
                     shown = ", ".join(f"{i['type']}+{i['variant']} {i['layout']}" for i in mine[:3])
                     reasons.append(f"{len(mine)} selected {why}: {shown}"[:400])
     result["mx"] = mx_module().section(
-        arch, mx_rows, libraries, types, out_dir, always_on, cases=mx_cases, workers=workers
+        arch, mx_rows, libraries, types, out_dir, always_on, cases=mx_cases
     )
     reasons += result["mx"].pop("reasons")
     if mx_cases is not None:

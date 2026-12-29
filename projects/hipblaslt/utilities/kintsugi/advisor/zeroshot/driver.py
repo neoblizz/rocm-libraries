@@ -808,8 +808,10 @@ def build_all(
                 record["outcome"] = "withdrawn: library-free audit missing or failed"
         rows, mx_rows = listed(False), listed(True)
     stages.lap("gate")
-    # The gate and the freeze check the libraries' files on the build's slots, as its probes run.
-    gate = coverage.report(
+    # The gate and the freeze check the libraries' files on the build's slots, as its probes
+    # run: stated around the two calls, whose arguments stay what they were.
+    on_slots = coverage.checking(slots)
+    gate = on_slots(coverage.report)(
         arch,
         coverage.matrix(arch),
         rows + mx_rows,
@@ -819,7 +821,6 @@ def build_all(
         always_on=settings.as_dict(),
         forms=selection,
         mx_rows=cases,
-        workers=slots,
         **({"mx_cases": scope["mx_cases"]} if "mx_cases" in scope else {}),
     )
     built = rows + mx_rows
@@ -904,7 +905,7 @@ def build_all(
         # The last step, so it cannot be skipped: the freeze seals the sha256 of these bytes.
         try:
             sealed = hashlib.sha256(data).hexdigest()
-            result["freeze"] = freeze_module.freeze(out_dir, result, sealed, workers=slots)
+            result["freeze"] = on_slots(freeze_module.freeze)(out_dir, result, sealed)
         except freeze_module.FreezeError as error:
             result["freeze"] = {"status": "refused", "reason": str(error)}
             record.write_text(json.dumps(result, indent=1, default=str) + "\n")

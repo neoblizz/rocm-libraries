@@ -2007,8 +2007,9 @@ per-library times from the per-layout records.
     freeze, or fails the gate, naming the library. Both stages keep `workers` 1: their processes
     show in `processes_started` and `children_cpu_s`.
   - A job whose logic files hold less than 8 MB in all checks them in the build's own process, and
-    so does a caller of `freeze.freeze` or `coverage.report` that passes no `workers`. `verify`
-    always reads and hashes in its caller's process (2 to 3 ms a file).
+    so does a caller of `freeze.freeze` or `coverage.report` that states no workers around the call
+    (`coverage.checking`, which `build_all` does with its budget's slots). `verify` always reads and
+    hashes in its caller's process (2 to 3 ms a file).
 - **`discovery`** (beside the stages) says what producing the matrix and the variants cost, measured
   where they were produced: the same figures as a stage, `computed` (false: read from the disk cache)
   and `in_run` (false: an earlier request of the same server produced them, so this job paid nothing).

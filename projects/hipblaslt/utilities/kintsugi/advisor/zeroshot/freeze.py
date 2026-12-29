@@ -166,18 +166,16 @@ def _name(row):
     return row.get("mx") or f"{row.get('type')} {row.get('layout')}"
 
 
-def _reconciled(root, rows, workers=None):
-    """``_reconcile`` of each row, in order. ``workers``: where (``coverage.checked``): a row is
-    read, hashed and parsed whole by one process, so its entry still describes the bytes its
-    hashes are of. FreezeError names the first row, in order, that does not agree, or that
-    was left unanswered by a worker process that died."""
-    if workers is None:
-        return [_reconcile(root, row) for row in rows]
+def _reconciled(root, rows):
+    """``_reconcile`` of each row, in order: in this process, or in the worker processes
+    ``coverage.checking`` states around the freeze. A row is read, hashed and parsed whole by
+    one process, so its entry still describes the bytes its hashes are of. FreezeError names
+    the first row, in order, that does not agree, or that a process that died left unanswered."""
     from . import coverage
 
     calls, files = [(root, row) for row in rows], [row["logic_file"] for row in rows]
     try:
-        return coverage.checked(workers, _reconcile, calls, files)
+        return coverage.checked(None, _reconcile, calls, files)
     except coverage.CheckDied as died:
         name = _name(rows[died.position])
         raise FreezeError(f"{name}: the process checking it died before it answered") from None
@@ -205,12 +203,12 @@ def _read_only(path):
     path.chmod(mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
 
 
-def freeze(out_dir, result, job_sha256=None, workers=None):
+def freeze(out_dir, result, job_sha256=None):
     """Freeze the job in ``out_dir``; return ``{status, digest, list_digest, ...}``.
     ``job_sha256``: the sha256 of the job record as the build serialized it; it is what is
-    sealed, so ``verify`` fails on a record that is not those bytes. ``workers``: a count of
-    worker processes, or a budget's slot claim, to reconcile the published libraries in
-    (``_reconciled``); omitted, this process does. The freeze is the same for any.
+    sealed, so ``verify`` fails on a record that is not those bytes. The published libraries
+    are reconciled in this process, or in the worker processes ``coverage.checking`` states
+    around the call (``_reconciled``); the freeze is the same either way.
 
     Raises FreezeError, freezing nothing, if the job is already frozen, has no job record or
     not the one the build wrote, a published file is outside the job, missing or not what its
@@ -228,7 +226,7 @@ def freeze(out_dir, result, job_sha256=None, workers=None):
         [row for row in result.get(name) or [] if row.get("logic_file")]
         for name in ("libraries", "mx_libraries")
     )
-    every = _reconciled(root, base + scaled, workers)
+    every = _reconciled(root, base + scaled)
     libraries, mx_libraries = every[: len(base)], every[len(base) :]
     published = {item["file"]: root / item["file"] for item in every}
     if len(published) != len(every):

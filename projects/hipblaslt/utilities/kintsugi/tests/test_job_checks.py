@@ -16,6 +16,7 @@ import json
 import os
 import re
 import stat
+import threading
 import types
 from pathlib import Path
 
@@ -118,10 +119,12 @@ def _state(root):
 
 
 def _refreeze(root, workers):
-    """``(outcome, freeze files, modes)`` of freezing the job again from its record."""
+    """``(outcome, freeze files, modes)`` of freezing the job again from its record, its
+    libraries checked where ``workers`` says."""
     _thaw(root)
     result, sha256 = _sealed(root)
-    return freeze.freeze(root, result, sha256, workers=workers), *_state(root)
+    with coverage.checking(workers):
+        return freeze.freeze(root, result, sha256), *_state(root)
 
 
 def _refusal(root, workers):
@@ -129,8 +132,8 @@ def _refusal(root, workers):
     _thaw(root)
     result, sha256 = _sealed(root)
     before = _state(root)
-    with pytest.raises(freeze.FreezeError) as refused:
-        freeze.freeze(root, result, sha256, workers=workers)
+    with coverage.checking(workers), pytest.raises(freeze.FreezeError) as refused:
+        freeze.freeze(root, result, sha256)
     assert _state(root) == before and not before[0]
     return str(refused.value)
 
@@ -222,6 +225,29 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
         assert free == 6
 
 
+def test_what_is_stated_around_a_check_is_its_worker_count_on_that_thread_only():
+    calls = [(index, None) for index in range(4)]
+    here = [(index, os.getpid()) for index in range(4)]
+    found = {}
+
+    def elsewhere():
+        found["thread"] = coverage.checked(None, cases.answer, calls)
+
+    with coverage.checking(3):
+        pooled = coverage.checked(None, cases.answer, calls)
+        assert coverage.checked(1, cases.answer, calls) == here  # a count the caller names
+        with coverage.checking(None):
+            assert coverage.checked(None, cases.answer, calls) == here
+        again = coverage.checked(None, cases.answer, calls)
+        thread = threading.Thread(target=elsewhere)
+        thread.start()
+        thread.join()
+    for answers in (pooled, again):
+        assert [position for position, _ in answers] == list(range(4))
+        assert os.getpid() not in {pid for _, pid in answers}
+    assert found["thread"] == here and coverage.checked(None, cases.answer, calls) == here
+
+
 def test_a_claim_cancelled_while_it_waits_for_a_slot_runs_no_check(tmp_path, monkeypatch, machine):
     shared = budget_module.Budget(2)
     files = [tmp_path / "0.yaml", tmp_path / "1.yaml"]
@@ -265,13 +291,19 @@ def test_a_freeze_is_the_same_bytes_in_any_number_of_processes(tmp_path, monkeyp
     assert freeze.verify(root)["detail"] == f"{logic.relative_to(root).as_posix()}: content changed"
 
 
-def test_a_callers_freeze_runs_in_its_own_process(tmp_path, monkeypatch):
+def test_a_callers_freeze_runs_in_its_own_process(tmp_path, monkeypatch, grants):
     root, result = _job(tmp_path, monkeypatch)
     built = (result["freeze"], *_state(root))
-    monkeypatch.setattr(coverage, "checked", None)  # not called without a worker count
+    notes = tmp_path / "notes"
+    notes.mkdir()
+    monkeypatch.setattr(freeze, "_reconcile", cases.reconcile)
+    monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
+    cases.steer(monkeypatch, {"notes": str(notes)})
     _thaw(root)
     record, sha256 = _sealed(root)
+    # Nothing is stated around the call: no claim, no process, whatever the job's size.
     assert (freeze.freeze(root, record, sha256), *_state(root)) == built
+    assert _ran(notes) == {os.getpid()} and grants == []
 
 
 def _damage(root, label, layout, kind):
@@ -328,8 +360,8 @@ def test_an_error_that_is_no_refusal_is_the_same_error_from_a_process(tmp_path, 
     result, sha256 = _sealed(root)
     raised = []
     for workers in (None, 3):
-        with pytest.raises((AttributeError, yaml.YAMLError)) as error:
-            freeze.freeze(root, result, sha256, workers=workers)
+        with coverage.checking(workers), pytest.raises((AttributeError, yaml.YAMLError)) as error:
+            freeze.freeze(root, result, sha256)
         raised.append((type(error.value), str(error.value)))
         assert not any((root / name).exists() for name in FILES)
     assert raised[0] == raised[1] and raised[0][1]
@@ -365,7 +397,7 @@ def test_a_build_checks_its_libraries_on_its_budget_and_gives_the_same_job(
     gate = coverage.report
 
     def report(*arguments, **options):
-        gated.append(options.get("workers"))
+        gated.append((sorted(options), getattr(coverage._CHECKING, "workers", None)))
         return gate(*arguments, **options)
 
     def build(name):
@@ -380,11 +412,14 @@ def test_a_build_checks_its_libraries_on_its_budget_and_gives_the_same_job(
     assert harness.comparable(pooled) == harness.comparable(serial)
     assert pooled["freeze"]["libraries"] == 7 and pooled["timing"]["freeze_check"] == "verified"
     # The freeze claimed the build's slots, within its cap, and gave them back. (The
-    # harness's gate reads no file; it is handed the same claim.)
-    (wanted, granted, held, after), claim = grants[0], gated[-1]
+    # harness's gate reads no file. The same claim is stated around it, and its arguments
+    # are the ones it always had.)
+    (wanted, granted, held, after), (options, claim) = grants[0], gated[-1]
     assert len(grants) == 1 and wanted == 3 and 1 <= granted <= 3
     assert (held, after) == (granted, 0)
     assert claim.args[0] == 3 and isinstance(claim.func.__self__, budget_module.Budget)
+    assert "workers" not in options
+    assert getattr(coverage._CHECKING, "workers", None) is None  # stated for the build only
     stage = {entry["stage"]: entry for entry in pooled["timing"]["stages"]}["freeze"]
     assert stage["processes_started"] in (None, *range(1, granted + 1))
     before = {entry["stage"]: entry for entry in serial["timing"]["stages"]}["freeze"]
@@ -478,16 +513,24 @@ def test_the_mx_gate_is_the_same_in_any_number_of_processes(tmp_path, monkeypatc
     assert serial["reasons"][-1] == (
         f"MX library {libraries[4]['mx']}: not an MX case of the job's scope"
     )
+    notes = tmp_path / "notes"
+    notes.mkdir()
+    cases.steer(monkeypatch, {names[0]: "slow", "notes": str(notes)})
     for workers in (1, 2, 6):
-        assert mx.section(ARCH, found, libraries, None, root, workers=workers) == serial, workers
-    # The whole report hands its worker count to the MX gate.
+        with coverage.checking(workers):
+            assert mx.section(ARCH, found, libraries, None, root) == serial, workers
+        ran = _ran(notes)
+        assert (ran == {os.getpid()}) if workers == 1 else (ran and os.getpid() not in ran)
+    # The whole report is the same with its MX libraries checked in processes.
     report = coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found)
-    assert report["mx"]["uncovered"] == serial["uncovered"]
-    assert coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found, workers=3) == report
+    assert report["mx"]["uncovered"] == serial["uncovered"] and _ran(notes) == {os.getpid()}
+    with coverage.checking(3):
+        assert coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found) == report
+    assert os.getpid() not in _ran(notes)
     # A check process that dies fails the gate, naming the file it left unchecked.
     cases.steer(monkeypatch, {names[0]: "die"})
-    with pytest.raises(coverage.CheckDied, match="nn.yaml died before it answered$"):
-        mx.section(ARCH, found, libraries, None, root, workers=3)
+    with coverage.checking(3), pytest.raises(coverage.CheckDied, match="nn.yaml died before"):
+        mx.section(ARCH, found, libraries, None, root)
 
 
 # --- the parser of a logic file ----------------------------------------------------------------

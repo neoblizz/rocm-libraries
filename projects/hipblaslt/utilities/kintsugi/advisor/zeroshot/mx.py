@@ -2000,9 +2000,7 @@ def _entry(row):
     return {"case": row["case"], "stage": row["stage"], "reason": row["reason"]}
 
 
-def section(
-    arch, found, libraries=None, types=None, out_dir=None, always_on=None, cases=None, workers=None
-):
+def section(arch, found, libraries=None, types=None, out_dir=None, always_on=None, cases=None):
     """The MX part of the coverage report of ``arch`` from ``matrix`` output.
 
     With a job's ``libraries`` (rows that name an ``mx`` case) it is the job's MX gate too:
@@ -2010,8 +2008,7 @@ def section(
     accepts. ``always_on``: the job's always-on settings, for attached scaling. ``cases``: the
     restriction a job's scope records (``scope_cases``); the cases it excludes are outside the
     scope, so they neither need a library nor fail the job, and a library of one is refused.
-    The counts and ``complete`` are the architecture's whatever the scope. ``workers``: where
-    each library's file is checked (``coverage.checked``); the section is the same for any.
+    The counts and ``complete`` are the architecture's whatever the scope.
     """
     outside = set((cases or {}).get("excluded") or ())
     scoped = {label: v for label, v in found.items() if types is None or label in types}
@@ -2079,8 +2076,8 @@ def section(
     if libraries is not None:
         by_case = {row["case"]: row for row in in_scope}
         accepted, problems = {}, {}
-        # Each file is read once, in a worker process if ``workers`` says so; the loop
-        # below takes the answers in its own order.
+        # Each file is checked once, in worker processes where ``coverage.checking`` says
+        # so; the loop below takes the answers in its own order.
         calls = [
             (
                 arch,
@@ -2094,7 +2091,7 @@ def section(
             if lib.get("mx") in by_case and lib.get("outcome") == "accepted" and out_dir is not None
         ]
         files = [call[2] for call in calls]
-        checks = iter(coverage.checked(workers, artifact_problem, calls, files))
+        checks = iter(coverage.checked(None, artifact_problem, calls, files))
         for lib in libraries:
             name = lib.get("mx")
             if not name or lib.get("outcome") != "accepted":
