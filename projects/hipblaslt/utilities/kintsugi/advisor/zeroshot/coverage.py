@@ -1352,15 +1352,16 @@ def matrix(arch, progress=None, workers=None):
 
 
 def mx_matrix(arch, progress=None, workers=None):
-    """The MX cases of ``arch`` with their staged verdicts (``mx.matrix``), probed once.
-    ``workers``: as for ``matrix``, held unless the cases are memoized; with none omitted and
-    none stated, ``mx.matrix`` chooses."""
-    if arch not in _MX:
-        from . import discovery
+    """The MX cases of ``arch`` with their staged verdicts (``mx.matrix``), probed once, also
+    for callers that ask at the same time. ``workers``: as for ``matrix``, held unless the
+    cases are memoized; with none given and none stated, ``mx.matrix`` chooses."""
+    from . import discovery
 
+    def compute():
         with discovery.held(workers) as count:
-            _MX[arch] = mx_module().matrix(arch, progress=progress, workers=count)
-    return _MX[arch]
+            return mx_module().matrix(arch, progress=progress, workers=count)
+
+    return discovery.once("MX case", _MX, arch, compute, progress, CoverageError)
 
 
 def variant_rows(arch, progress=None, workers=None):
