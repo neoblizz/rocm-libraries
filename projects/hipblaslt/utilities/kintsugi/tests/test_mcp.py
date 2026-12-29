@@ -694,7 +694,7 @@ def test_capabilities_and_find_logic(tmp_path, root, monkeypatch):
     for item in ranked["ranking"]:
         times = [candidate["predicted_us"] for candidate in item["candidates"]]
         assert len(times) == 3 and times == sorted(times)  # the three best, best first
-        assert item["candidates"][0]["pool_efficiency"] == 1.0
+        assert item["candidates"][0]["efficiency_vs_best_kernel"] == 1.0
         assert all(candidate["kernel"] and candidate["source"] for candidate in item["candidates"])
     assert server.jobs.jobs == {}  # ranking starts no job and writes no file
 
@@ -881,11 +881,11 @@ def test_without_the_loader_a_file_is_written_and_reported_unchecked(tmp_path, r
     found = payload(server.handle(call(1, "kintsugi_capabilities", {})))
     assert found["tensilelite_loader"]["available"] is False
     assert found["modes"]["analytical"]["available"] is True
-    assert "their validation says 'unchecked'" in found["note"]
+    assert "their loader_check says 'unchecked'" in found["note"]
     shipped = corpus.read_logic(root / BIAS)["ExactLogic"][0][0]
     m, n, batch, k = shipped[:4]
     tuned = dict(m=m, n=n, k=k, batch=batch)
-    narrow = dict(tuned, m=4)  # below the read vector width of every kernel of the pool
+    narrow = dict(tuned, m=4)  # below the read vector width of every candidate kernel
     asked = {"arch": "gfx942", "a_type": "bf16", "bias": True, "backend": "roofline"}
 
     def choose(identifier, sizes):
@@ -903,13 +903,13 @@ def test_without_the_loader_a_file_is_written_and_reported_unchecked(tmp_path, r
     assert len(written["Solutions"]) == 1 and written["LibraryType"] == "Equality"
     # The written row has the form of the family's rows, leading dimensions included.
     assert [key for key, _ in written["ExactLogic"]] == [shipped]
-    # A size no kernel of the pool admits is named; the file holds the rest and is partial.
+    # A size no candidate kernel admits is named; the file holds the rest and is partial.
     result, written = choose(3, [tuned, narrow])
     assert result["outcome"] == "partial" and [key for key, _ in written["ExactLogic"]] == [shipped]
     unserved = {
         "problem": narrow,
         "kernel": None,
-        "reason": "no kernel of the pool serves this size",
+        "reason": "no candidate kernel serves this size",
     }
     assert result["sizes"][1] == unserved and result["sizes"][0]["kernel"]
     assert result["unscored"]["LeadingFree0SizesGreaterOrEqual 8"] == 2
@@ -924,11 +924,11 @@ def test_a_file_that_computes_in_other_types_than_it_stores_serves_no_request(
     stored = {"arch": "gfx1150", "a_type": "int4", "b_type": "fp16"}
     difference = "matrix arithmetic in H/H, not the storage types"
     found = payload(server.handle(call(1, "kintsugi_find_logic", stored)))
-    assert found["exact"] == 0 and found["pool_family"] == []
+    assert found["exact"] == 0 and found["candidate_logic_files"] == []
     assert [(item["logic_file"], item["differences"]) for item in found["matches"]] == [
         (CONVERTED, [difference])
     ]
-    # No pool: ranking asks, and a job that would write a file ends with the same question.
+    # No candidate kernels: ranking asks, and a job that would write a file ends with the same question.
     nearest = (
         "No shipped logic file of gfx1150 has this problem type. The nearest differ in: "
         f"{CONVERTED} ({difference}). Change the request to one of them, or tune the new problem "
@@ -1176,7 +1176,7 @@ def test_parsing_never_recommends_a_build_no_data_type_can_serve(tmp_path, root)
     parsed = payload(server.handle(call(1, "kintsugi_parse_request", arguments)))
     assert parsed["all_types"] and parsed["data_types"]["served"] == []
     assert not parsed["ready"] and parsed["next_tool"] is None
-    assert parsed["questions"][0].startswith("No data type has a pool of checked kernels")
+    assert parsed["questions"][0].startswith("No data type has checked candidate kernels")
     assert "fp16:" in parsed["questions"][0]
     # The build says the same instead of starting a job that cannot succeed.
     built = payload(server.handle(call(2, "kintsugi_build_library", arguments)))
@@ -1652,6 +1652,51 @@ def test_former_argument_names_are_taken_as_the_current_ones():
     assert set(build["required_settings"]["properties"]) == {"kernel_parameters", "epilogue"}
 
 
+def test_the_former_name_and_value_of_the_efficiency_reference_are_taken(tmp_path, monkeypatch):
+    old, new = {"basis": "pool"}, {"efficiency_reference": "best_kernel"}
+    assert mcp_tools.current_arguments(old) == new == mcp_tools.current_arguments(new)
+    assert mcp_tools.current_arguments({"efficiency_reference": "pool"}) == new
+    roofline = {"efficiency_reference": "roofline"}
+    assert mcp_tools.current_arguments({"basis": "roofline"}) == roofline
+    assert mcp_tools.current_arguments(roofline) == roofline
+    # Only this argument's value is read anew: the same word elsewhere is left alone.
+    assert mcp_tools.current_arguments({"backend": "pool"}) == {"backend": "pool"}
+    # The schemas hold the current name and values only.
+    for name in ("kintsugi_parse_request", "kintsugi_build_library"):
+        properties = mcp_tools.TOOL_SCHEMAS[name]["properties"]
+        assert "basis" not in properties
+        assert properties["efficiency_reference"]["enum"] == ["best_kernel", "roofline"]
+    # A call by the former name or value is served as the current one, and the reply shows
+    # the current ones only.
+    server = ready(tmp_path)
+    asked = {"description": "a bf16 NN library on gfx942"}
+
+    def parsed(identifier, **given):
+        reply = server.handle(call(identifier, "kintsugi_parse_request", dict(asked, **given)))
+        return payload(reply)
+
+    by_name = parsed(1, **new)
+    assert parsed(2, **old) == by_name == parsed(3, efficiency_reference="pool")
+    assert by_name["efficiency_reference"] == "best_kernel" and "basis" not in by_name
+    assert "efficiency_reference" in by_name["stated"] and "basis" not in by_name["stated"]
+    assert parsed(4, basis="roofline")["efficiency_reference"] == "roofline"
+    # A value under both names: the former name is refused, as an unknown field is.
+    both = server.handle(call(5, "kintsugi_parse_request", dict(asked, **old, **new)))
+    assert both["error"] == {
+        "code": INVALID_PARAMS,
+        "message": "arguments.basis is not a known field",
+    }
+    # A zero-shot build takes neither: its question names the current argument.
+    fakes.install(monkeypatch)
+    unread = Server(tmp_path / "unread", library_free=True)
+    for given in (old, new):
+        words = dict(given, description=EVERY_TYPE, mode="library")
+        reply = unread.handlers.call("kintsugi_parse_request", words)
+        assert reply["stated_but_unused"] == new and not reply["ready"]
+        assert any(q.startswith("Build without efficiency_reference?") for q in reply["questions"])
+        assert not any("basis" in question for question in reply["questions"])
+
+
 @pytest.mark.parametrize(
     "arguments, said",
     [
@@ -1676,10 +1721,11 @@ def test_a_value_under_both_of_its_names_is_refused(tmp_path, arguments, said):
 
 
 def test_the_verdict_line_prints_a_status_as_words():
-    done = {"state": "succeeded", "result": {"verdict": {"status": "complete", "reasons": []}}}
-    assert _verdict_line(done) == "COMPLETE"
+    done = {"state": "succeeded", "result": {"verdict": {"status": "checks_passed", "reasons": []}}}
+    assert _verdict_line(done) == "CHECKS PASSED"
     two = {"status": "two_words", "reasons": ["a", "b"]}
-    assert _verdict_line({"state": "incomplete", "result": {"verdict": two}}) == "TWO WORDS: a; b"
+    failed = {"state": "checks_failed", "result": {"verdict": two}}
+    assert _verdict_line(failed) == "TWO WORDS: a; b"
     assert _verdict_line({"state": "running", "result": {"verdict": two}}) is None
 
 

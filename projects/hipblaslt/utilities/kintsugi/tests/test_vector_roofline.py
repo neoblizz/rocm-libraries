@@ -337,7 +337,7 @@ def test_a_complex_double_library_is_scored_with_the_fp64_peak():
     assert complex_double.device.peak_tflops["f64"] == single.device.peak("S", "S", "S") / 32
 
 
-MET = "targets met and mean gain 3.14e-04 < 0.001"
+MET = "limits met and mean gain 3.14e-04 < 0.001"
 FALLBACK = "no kernel raises the mean under the runtime's fallback order"
 
 
@@ -346,7 +346,7 @@ def _routing(used):
     validation figures the real one also carries."""
     entry = {"routing": "arithmetic-intensity bands", "used": used}
     if not used:
-        entry["why_not"] = "no band count beat the runtime's fallback order on the validation sizes"
+        entry["why_not"] = "no band count beat the runtime's fallback order on the routing sizes"
     return entry
 
 
@@ -389,14 +389,14 @@ def test_a_record_reports_the_stop_of_its_selection(name, monkeypatch, tmp_path)
 
     def synthesize(*arguments, **options):
         class Traced(synth.Synthesis):  # the harness's Synthesis, with this selection trace
-            def choose(self, frontier):
-                return dict(super().choose(frontier), refine=list(trace))
+            def choose(self, shortlist):
+                return dict(super().choose(shortlist), refine=list(trace))
 
         monkeypatch.setattr(synth, "Synthesis", Traced)
         return real(*arguments, **options)
 
     monkeypatch.setattr(synth, "synthesize", synthesize)
-    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
+    record, _ = _synthesize(monkeypatch, tmp_path, final_loss=0.0)
     assert record["refine_trace"] == trace[-3:]
     assert record["refine_stop"] == stop
     assert record["logic_file"]  # the synthesis ran to its end and wrote the library

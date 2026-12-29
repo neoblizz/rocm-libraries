@@ -136,13 +136,13 @@ def _verdict(arch, label, layout):
     if kind == "gap" or not scorer["available"]:
         return out("gap", f"legal on {arch}, unscored: {scorer.get('detail')}")
     if kind == LATE and layout == "NN":  # the gap names the instruction that did not assemble
-        seeding = {"mode": "mi", "matrix_instruction": [32, 32, 4, 1]}
-        return out("gap", f"legal on {arch}, not synthesized in NN", seeding=seeding)
+        seeding = {"family": "mi", "matrix_instruction": [32, 32, 4, 1]}
+        return out("gap", f"legal on {arch}, not synthesized in NN", kernel_family=seeding)
     return out(
         "served" if layout == "NN" or kind not in ("mixed", NARROW) else "gap",
         "" if layout == "NN" else f"probed in {layout}",
-        origami_scoreable=True,
-        seeding={"mode": "mi", "matrix_instruction": [16, 16, 4, 1]},
+        ranked_by_origami=True,
+        kernel_family={"family": "mi", "matrix_instruction": [16, 16, 4, 1]},
     )
 
 

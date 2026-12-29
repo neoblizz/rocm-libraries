@@ -126,6 +126,9 @@ class Server:
         self.output = None
         self.write_lock = threading.Lock()
         self.state_lock = threading.Lock()
+        # Set at the end of input, after the grace period and before the registered jobs are
+        # cancelled: a job registered after it is set never invokes its function.
+        self.stopping = threading.Event()
         # Where, besides the work directory, the evaluation tools may read results and datasets.
         self.evaluation_roots = [Path(root) for root in evaluation_roots]
         # The server's own evaluation methodology, or its changes to the default; a call
@@ -183,6 +186,9 @@ class Server:
                         self.send(reply_or_call)
         finally:
             wait(futures, timeout=DRAIN_SECONDS)
+            # A call that is still at work can register its job later than this: such a job
+            # is not among those that are cancelled now, and never invokes its function.
+            self.stopping.set()
             self.jobs.cancel_all(wait=DRAIN_SECONDS)
             wait(futures, timeout=DRAIN_SECONDS)
             pool.shutdown(wait=False, cancel_futures=True)
@@ -408,8 +414,8 @@ def operator_methodology(options, guard=None):
 
 
 def _verdict_line(document):
-    """The verdict of a finished zero-shot job as one line: its status in capitals (words
-    apart), then ``: reasons`` when it has any."""
+    """``CHECKS PASSED``, ``CHECKS FAILED: reasons`` or ``FAILED: reasons`` of a finished
+    zero-shot job."""
     job = document.get("result") if isinstance(document, dict) else None
     verdict = job.get("verdict") if isinstance(job, dict) else None
     if not isinstance(verdict, dict) or document.get("state") == "running":

@@ -23,7 +23,7 @@ UNUSED = {
     "max_kernels": "the selection check sets the kernel count, with no kernel cap",
     "target_efficiency": "the selection check has fixed throughput-loss limits",
     "time_budget_s": "the build takes no time budget from the caller",
-    "basis": "the selection check compares against the generated kernels",
+    "efficiency_reference": "the selection check compares against the generated kernels",
     "backend": "the build ranks kernels with Origami's model of the runtime's kernel selection",
     "compute_units": "the device profile supplies the CU count",
     "hardware": "the build uses the architecture's device profile",
