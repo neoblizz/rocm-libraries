@@ -262,6 +262,8 @@ def _changed(path):
         file.write(b"\n")
 
 
+# The stub's own mark of a finished library: a file of the attempt that is no library's.
+MARK = ".stub-finished-*"
 CHANGED = {
     "a-logic-file-changed": lambda attempt: _changed(_one(attempt, "*.yaml")),
     "a-record-changed": lambda attempt: _changed(_one(attempt, "record_*.json")),
@@ -274,14 +276,18 @@ CHANGED = {
     "a-file-its-outcome-does-not-list": lambda attempt: (
         attempt / cases.TREE / "more.yaml"
     ).write_text("a: 1\n"),
+    "a-file-it-does-not-publish-removed": lambda attempt: _one(attempt, MARK).unlink(),
+    "a-file-it-does-not-publish-changed": lambda attempt: _changed(_one(attempt, MARK)),
+    "its-session-audit-removed": lambda attempt: (attempt / cases.AUDIT).unlink(),
 }
 
 
 @pytest.mark.parametrize("how", list(CHANGED))
 def test_a_merge_refuses_a_share_that_is_not_what_its_outcome_says(tmp_path, run, how):
-    """Both shares are built and complete; then one file of the first is changed, its
-    outcome is cut short, made unreadable as JSON or removed, or a file is put beside the
-    ones the outcome lists. The merge names that share, makes no job and changes no file."""
+    """Both shares are built and complete; then one file of the first is changed or
+    removed (a library's, or one the share keeps for itself), its outcome is cut short,
+    made unreadable as JSON or removed, or a file is put beside the ones the outcome
+    lists. The merge names that share, makes no job and changes no file."""
     job = tmp_path / "job"
     _shared(run, job, 2)
     CHANGED[how](_attempt(job, 1, 2))
