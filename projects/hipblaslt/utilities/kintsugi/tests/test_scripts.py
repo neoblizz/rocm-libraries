@@ -1078,3 +1078,48 @@ def test_client_ends_when_the_real_server_refuses_a_request_it_cannot_read(unrea
     _, process = unreadable
     assert "request too large" in process.stderr
     assert "server exit: 0" not in process.stdout  # the session ended on the error
+
+
+@pytest.mark.parametrize(
+    "offered, asked",
+    [
+        ("kintsugi_evaluation_sizes", "kintsugi_challenge_sizes"),  # a command line of before
+        ("kintsugi_challenge_sizes", "kintsugi_evaluation_sizes"),  # a server of before
+    ],
+    ids=["former-name-given", "former-name-offered"],
+)
+def test_client_calls_a_renamed_tool_by_the_name_the_server_offers(tmp_path, offered, asked):
+    tools = {name: rule for name, rule in TOOLS.items() if name != "kintsugi_challenge_sizes"}
+    tools[offered] = schema("job_id", job_id=TEXT, draws={"type": "integer"})
+    answers = {offered: [{"document": {**JOB, "cases": 4}}]}
+    run = Run(tmp_path, "--then", f'{asked}={{"draws": 4}}', tools=tools, **answers)
+    assert run.status == 0, run.stderr
+    assert run.calls()[-1] == (offered, {"job_id": "library-1", "draws": 4})
+    assert run.saved(f"{asked}.json") == {**JOB, "cases": 4}  # the record keeps the name given
+    # A tool the server offers under neither name is still refused before the build.
+    gone = {name: rule for name, rule in tools.items() if name != offered}
+    (tmp_path / "refused").mkdir()
+    refused = Run(tmp_path / "refused", "--then", asked, tools=gone)
+    assert refused.status == 1 and f"the server offers no tool named {asked}" in refused.stderr
+    assert refused.calls() == []
+
+
+def test_client_gives_a_renamed_argument_the_name_the_tool_advertises(tmp_path):
+    criteria = {"criteria": {"min_speedup": 1.0}}
+    plan = schema("job_id", job_id=TEXT, acceptance_criteria={})
+    tools = {**TOOLS, "kintsugi_evaluation_plan": plan}
+    given = json.dumps({"gates": criteria})
+    run = Run(tmp_path, "--then", f"kintsugi_evaluation_plan={given}", tools=tools)
+    assert run.status == 0, run.stderr
+    called = ("kintsugi_evaluation_plan", {"job_id": "library-1", "acceptance_criteria": criteria})
+    assert run.calls()[-1] == called
+    # A server of before, which advertises the former name, is called by that one.
+    older = {**TOOLS, "kintsugi_evaluation_plan": schema("job_id", job_id=TEXT, gates={})}
+    given = json.dumps({"acceptance_criteria": criteria})
+    (tmp_path / "older").mkdir()
+    run = Run(tmp_path / "older", "--then", f"kintsugi_evaluation_plan={given}", tools=older)
+    assert run.status == 0, run.stderr
+    assert run.calls()[-1] == (
+        "kintsugi_evaluation_plan",
+        {"job_id": "library-1", "gates": criteria},
+    )

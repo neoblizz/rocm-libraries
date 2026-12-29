@@ -1734,8 +1734,8 @@ A thread tile reads TT0 + TT1 operands per TT0·TT1 FMAs, so small tiles are LDS
 **This model has never been validated.** It has **no per-tile latency floor**, so it overrates large
 tiles at small sizes. That is the leading **hypothesis** for the measured fp32 losses ([history §3][h-3]); it has not
 been isolated experimentally. For fp64 the peak is assumed to be fp32/32, because no nominal fp64 peak is
-on record. MAC types are flagged `not_ranked_by_origami` in the records and in
-the MCP answers.
+on record. MAC types are flagged `origami_unscoreable` in the library records and are listed
+under `data_types.not_ranked_by_origami` in the answer of `kintsugi_parse_request`.
 
 **Scale.** About 9–10 M Origami calls per MI library (run 6).
 
@@ -2721,7 +2721,7 @@ tool's inputs and what it does on a library-free server.
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file, also for a verified freeze that is not the one the build issued; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
 | `kintsugi_evaluation_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
 | `kintsugi_evaluation_methodology` | `methodology?`, `methodology_overrides?`, `bench_help?` | The effective methodology (document, sha256, source, overridden values, known steps and settings) without planning; refuses what the plan would refuse | Available |
-| `kintsugi_evaluation_plan` | `job_id`, `methodology?`, `methodology_overrides?`, `bench_help?`, `dataset?`, `acknowledge?`, `gates?` | Publishes `evaluation/plan.json` once and returns `plan_sha256` and the methodology's source and overridden values; refuses an incomplete methodology, an unknown step, setting or field, a template that does not bind its step, invalid setting values, unknown or formatted placeholders, a command the bench would not read as the settings say, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
+| `kintsugi_evaluation_plan` | `job_id`, `methodology?`, `methodology_overrides?`, `bench_help?`, `dataset?`, `acknowledge?`, `acceptance_criteria?` | Publishes `evaluation/plan.json` once and returns `plan_sha256` and the methodology's source and overridden values; refuses an incomplete methodology, an unknown step, setting or field, a template that does not bind its step, invalid setting values, unknown or formatted placeholders, a command the bench would not read as the settings say, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
 | `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/ingests/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `complete` or `incomplete` with named reasons, the list of ingests, the parity replay, the baseline parity and the bar's criteria | Available; `results_dir` inside the work dir or an `--evaluation-root` |
 | `kintsugi_acceptance_check` | `job_id`, `plan_sha256?` | `eligible`, `blocking` and every gate (freeze, verdict, coverage, attestation, plan, flags, results, parity, baseline parity, bar, runtime profile, dataset if registered) as pass/fail/unavailable; advisory | Available |
 | `kintsugi_job` | `job_id`, `wait_seconds?` | State, the last 8 progress messages and, when finished, the result | Available |
@@ -2773,8 +2773,8 @@ given the job ID. Only an unrestricted all-types build uses the architecture gat
 
 `scope.json` records the selected labels and `constraints` before synthesis. The job record
 `zero-shot-job.json` includes that scope and `effective_request` before the freeze. The latter
-records the same constraints, normalized type codes, fixed certificate targets, seed and merged
-`always_on` settings. A request with no matching label returns `needs_input`. When forms are
+records the same constraints, normalized type codes, the fixed `limits`, seed and merged
+`required_settings`. A request with no matching label returns `needs_input`. When forms are
 selected, `effective_request.variants` holds them as the driver normalizes them, which is the
 value a driver that builds forms writes to `scope.variants`. `kintsugi_problem_type_support` with the
 job ID checks those forms again.
@@ -3118,8 +3118,8 @@ synchronously, which takes minutes on gfx1201.
 - `advisor/library.py` (`validate`, `publish`), `advisor/jobs.py` (job states, limits), `advisor/spec.py`
   (request parsing).
 - `mcp/server.py` and `mcp/tools.py`: `TOOLS`, `INSTRUCTIONS`, `PROMPTS`, `_zero_shot_build`,
-  `_zero_shot_types`, `type_coverage`, `_always_on_schema`, `_always_on_capabilities`; `Server(always_on=)`
-  and `--required-settings`.
+  `_zero_shot_types`, `problem_type_support`, `_required_settings_schema`,
+  `_required_settings_capabilities`; `Server(always_on=)` and `--required-settings`.
 - `shared/origami/edit_delta/bindings.cpp`: Python entry points `architectures`, `reference_devices`,
   `profile`, `runtime_profile_source`, `instructions`, `data_types`, `rank_latency` (result field
   `mi_known`), `rank_order`, `rank_picks`, `selection_refusals`, `rank_inputs`, `RANK_PARITY`;

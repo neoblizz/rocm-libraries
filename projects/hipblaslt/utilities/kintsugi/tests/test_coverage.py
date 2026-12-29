@@ -547,7 +547,7 @@ def test_mcp_never_substitutes_a_type_the_person_stated(tmp_path, monkeypatch, f
         unknown = _parse(server, arch="gfx1201", **arguments)  # no KeyError
         assert not unknown["ready"] and unknown["data_types"]["not_served"][0]["status"]
     if forms.startswith("empty"):
-        _never_plain(server, lambda field: f"No library the driver builds has {field}")
+        _never_plain(server, lambda field: f"No library the build generates has {field}")
         assert coverage._VARIANTS["gfx1201"] == []  # read, not probed again
     elif forms == "unlistable":
         _never_plain(
@@ -558,9 +558,9 @@ def test_mcp_never_substitutes_a_type_the_person_stated(tmp_path, monkeypatch, f
         _never_plain(
             server,
             lambda field: (
-                "The probes refuse UseScaleAB="
+                "The support checks refuse UseScaleAB="
                 if field.startswith("scale_ab")
-                else f"No library the driver builds has {field}"
+                else f"No library the build generates has {field}"
             ),
         )
         fp8 = "f8->bf16/f32"

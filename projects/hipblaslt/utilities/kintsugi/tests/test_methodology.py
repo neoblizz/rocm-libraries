@@ -1432,6 +1432,7 @@ def test_a_server_does_not_start_on_a_methodology_file_it_refuses(tmp_path):
     for name in ("KINTSUGI_EVALUATION_OVERRIDES", "KINTSUGI_EVALUATION_METHODOLOGY"):
         environment.pop(name, None)
     # A session that reads the logic tree, whatever is set.
+    environment.pop("KINTSUGI_LIBRARY_FREE", None)  # the variable's former name
     environment["KINTSUGI_NO_EXISTING_LOGIC"] = "0"
     ping = b'{"jsonrpc": "2.0", "id": 1, "method": "ping"}\n'
 

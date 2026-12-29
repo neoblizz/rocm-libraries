@@ -271,8 +271,10 @@ def test_a_normal_server_keeps_its_defaults(tmp_path):
 
 def test_the_epilogue_note_states_the_merged_settings(tmp_path, monkeypatch):
     server = _server(tmp_path, monkeypatch, always_on={"in_process": {"StreamK": 3}})
-    # the server default alone
-    assert "required_settings epilogue" not in server.handlers._epilogue_note()
+    # The server default alone: beyond its heading, the note names no epilogue setting.
+    default = server.handlers._epilogue_note()
+    assert default.startswith("epilogue: ")
+    assert "post_selection" not in default and "epilogue" not in default[len("epilogue: ") :]
     parsed = _parse(server, description=ONE)
     said = "required_settings kernel_parameters {'StreamK': 3}"
     assert any(said in note for note in parsed["assumptions"])

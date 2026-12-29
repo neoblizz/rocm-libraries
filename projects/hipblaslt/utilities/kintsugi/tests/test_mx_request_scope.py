@@ -608,7 +608,7 @@ def test_selection_driver_record_and_gate_agree_on_the_mx_cases_of_a_request(
     agree(server, tmp_path, ROWS, arguments, types, stated, required, excluded, failing)
 
 
-NO_LIBRARY = "no library the driver builds has"
+NO_LIBRARY = "no library the build generates has"
 
 
 def operand(name, arguments, stated, required, excluded):

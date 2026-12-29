@@ -271,8 +271,11 @@ def test_every_request_property_is_effective_or_gets_a_question(server, name):
             storage = FIELDS[row["type"]]
             key = {"a_type": "DataTypeA", "b_type": "DataTypeB"}[name]
             assert storage.get(key, storage["DataType"]) == expected
-    if name == "required_settings":  # the driver's record of them, under the reply's names
-        assert tools.reported_settings(result["options"]["always_on"]) == value
+    if name == "required_settings":  # what the driver records of them, in its own keys
+        assert result["options"]["always_on"] == {
+            "in_process": {"StreamK": 3},
+            "post_selection": [],
+        }
     agrees(result)
 
 
@@ -999,7 +1002,7 @@ def test_a_default_bias_source_is_no_evidence_of_a_bias(server, monkeypatch):
         with monkeypatch.context() as patch:
             patch.setattr(constraints, "_defaults", lambda: defaults)
             questions = refused(server, "bias_source", **arguments)
-            _, found, missing = questions[0].partition("o library the driver builds has ")
+            _, found, missing = questions[0].partition("o library the build generates has ")
             assert found and "bias_source=d" in missing, (defaults, questions)
             refused(server, "bias_source", a_type="fp16", bias_source="d")
     # With it, the default source is every library's. It states no bias vector.

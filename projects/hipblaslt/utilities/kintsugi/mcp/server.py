@@ -48,6 +48,8 @@ MAX_LINE_BYTES = 1 << 22  # one request; tool arguments are small
 MAX_WORKERS = 8  # tool calls served at once
 DRAIN_SECONDS = 10.0  # at end of input: time for calls in flight, then for cancelled jobs
 REQUESTS = {"initialize", "ping", "tools/list", "tools/call", "prompts/list", "prompts/get"}
+# Options that were renamed, and the destination of the option each has become.
+FORMER_OPTIONS = {"--library-free": "no_existing_logic", "--always-on": "required_settings"}
 
 
 class ProtocolError(Exception):
@@ -462,12 +464,12 @@ def arguments(argv):
     parser.add_argument(
         "--no-existing-logic",
         action="store_true",
-        default=_no_existing_logic(os.environ),
+        default=None,  # not given: the variable decides, below
         help="never read a logic file or a built library that already exists (default: "
         "KINTSUGI_NO_EXISTING_LOGIC): library builds are zero-shot, with kernels written by "
-        "TensileLite's generator and chosen by Origami's model alone, under a file-read audit "
-        "that refuses and records any read of a logic tree or built library; the tools that "
-        "need the logic tree are refused",
+        "TensileLite's generator and ranked by Origami's model where it models them, under a "
+        "file-read audit that refuses and records any read of a logic tree or built library; "
+        "the tools that need the logic tree are refused",
     )
     parser.add_argument(
         "--required-settings",
@@ -475,11 +477,12 @@ def arguments(argv):
         help="what every library of a zero-shot build must have (needs --no-existing-logic), "
         'such as \'{"kernel_parameters": {"StreamK": 3}, "epilogue": "shipped"}\'',
     )
-    # The former names of the two options above, still accepted.
-    parser.add_argument(
-        "--library-free", dest="no_existing_logic", action="store_true", help=argparse.SUPPRESS
-    )
-    parser.add_argument("--always-on", dest="required_settings", help=argparse.SUPPRESS)
+    # The former names of the two options above: still taken, never beside the current name.
+    for former, name in FORMER_OPTIONS.items():
+        action = "store_true" if name == "no_existing_logic" else "store"
+        parser.add_argument(
+            former, dest="former_" + name, action=action, default=None, help=argparse.SUPPRESS
+        )
     parser.add_argument(
         "--cpu-budget",
         type=int,
@@ -534,6 +537,18 @@ def arguments(argv):
         "further",
     )
     options = parser.parse_args(argv)
+    for former, name in FORMER_OPTIONS.items():
+        given = vars(options).pop("former_" + name)
+        if given is not None and getattr(options, name) is not None:
+            option = "--" + name.replace("_", "-")
+            parser.error(f"{option} and its former name {former} are both given: give one")
+        if given is not None:
+            setattr(options, name, given)
+    if options.no_existing_logic is None:
+        try:
+            options.no_existing_logic = _no_existing_logic(os.environ)
+        except ValueError as error:
+            parser.error(str(error))
     if options.require_masks is None:
         options.require_masks = options.no_existing_logic
     if options.require_masks:
@@ -568,12 +583,13 @@ def arguments(argv):
 
 
 def _no_existing_logic(environment):
-    """Whether the environment asks for a server that reads no existing logic: the variable set
-    to anything but an empty string or 0. Its former name counts only where it is not set."""
-    value = environment.get("KINTSUGI_NO_EXISTING_LOGIC")
-    if value is None:
-        value = environment.get("KINTSUGI_LIBRARY_FREE", "")
-    return value not in ("", "0")
+    """Whether the environment asks for a server that reads no existing logic: the variable, or
+    its former name, set to anything but an empty string or 0. ValueError when both are set:
+    one could switch off what the other asks for."""
+    name, former = "KINTSUGI_NO_EXISTING_LOGIC", "KINTSUGI_LIBRARY_FREE"
+    if name in environment and former in environment:
+        raise ValueError(f"{name} and its former name {former} are both set: unset {former}")
+    return environment.get(name, environment.get(former, "")) not in ("", "0")
 
 
 def main(argv=None):

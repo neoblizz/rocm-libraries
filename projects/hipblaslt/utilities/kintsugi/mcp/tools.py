@@ -30,29 +30,37 @@ Kintsugi chooses hipBLASLt GEMM kernels and writes them as logic files. It works
 ask the person which one applies when the request does not say:
 
 1. gpu: the person has a GPU and a hipBLASLt build. Kintsugi ranks kernels with a performance
-   model, times every installed kernel for each size with hipblaslt-bench, writes an Equality
-   logic YAML of the measured winners, and measures the best-ranked changes to a kernel's
-   run-time parameters (runtime edits).
+   model, times every installed kernel for each size with hipblaslt-bench and writes an
+   Equality logic YAML of the measured winners. Where origami-score and TensileLite's loader
+   are available too, it measures the best-ranked changes to a kernel's run-time parameters
+   (runtime edits).
 2. analytical: CPU only. Kintsugi ranks kernels with a performance model (a backend, below) and
-   writes an Equality logic YAML that TensileLite's own loader accepts. Nothing runs on a GPU.
+   writes an Equality logic YAML, checked with TensileLite's own loader where it can be
+   imported. Nothing runs on a GPU.
 3. library: CPU only. From a plain-English description of the GEMM (data types, transA/transB,
    bias, gradient, ...), Kintsugi chooses how many kernels an Origami library needs and writes
    the library as logic YAML. On a server that reads the logic tree the kernels are those of
    the shipped logic: every size of a coverage set must reach a target fraction of the best
-   kernel within a time budget, and all data types means every input type the shipped logic
-   has. On a server that reads no existing logic (below) the build is zero-shot: it takes no
-   target, time budget or kernel cap, and all data types means every data type of
-   TensileLite's typed-GEMM table that the architecture supports.
+   candidate kernel at that size (or of the roofline bound, with basis roofline) within a
+   time budget, and all data types means every input type the shipped logic has. On a server
+   that reads no existing logic (below) the build is zero-shot: it takes no target, time
+   budget or kernel cap, and all data types means every data type of TensileLite's typed-GEMM
+   table that the architecture supports.
 
 Servers that read no existing logic (started with --no-existing-logic): no tool reads a logic
 file or a built library that already exists, and a file-read audit refuses and records any
 attempt. A library build is then zero-shot: TensileLite's generator writes every kernel and
-accepts only those that are legal for the architecture, Origami's model ranks them as the
-hipBLASLt runtime selects them, and nothing runs on a GPU. One library is built per data type
-and transA/transB. Its kernel count follows from its selection check, not from a budget:
-kernels are added until, on sizes that were not used to choose them, the predicted throughput
-loss against the best generated kernel is within fixed limits. kintsugi_find_logic,
-kintsugi_rank_kernels and kintsugi_optimize_gemm need the logic tree and are refused.
+accepts only those that are legal for the architecture, and nothing runs on a GPU. Where the
+architecture has a matrix instruction that Origami models for the data type, Origami's model
+ranks the kernels as the hipBLASLt runtime selects them; otherwise the library holds vector
+kernels in the runtime's fallback order, and the data type is listed as
+not_ranked_by_origami. One base library is built per supported transA/transB of each selected
+data type, plus the libraries of the variants and MX cases the request needs. No budget sets
+a library's kernel count: the search adds kernels to bring the predicted throughput loss
+against the best generated kernel within fixed limits, on sizes that were not used to choose
+them. The library's selection check then reports whether the limits are met: a library can be
+built and not pass it. kintsugi_find_logic, kintsugi_rank_kernels and kintsugi_optimize_gemm
+need the logic tree and are refused.
 required_settings (zero-shot builds; the server's --required-settings applies to every build):
 kernel_parameters such as StreamK=3 are fixed on every kernel before TensileLite checks it and
 Origami ranks it, and a data type whose generator refuses the value fails. epilogue features
@@ -91,13 +99,14 @@ checked by the server; a step whose precondition fails is refused, never skipped
    hardware, size list or kernel cap gets a question. The server asks about any constraint it
    cannot enforce. The result records the constraints in effective_request and scope, and the
    freeze includes the effective_request. The build runs its build checks (every library is
-   built and loads, each library's selection check, the problem-type coverage check, the
-   file-read audits and the build record), computes the verdict and freezes the job as its
-   last step: it records the SHA-256 of every file, after comparing each published file with
-   what its worker wrote. The job state is {VERDICT_STATES}, and the result's first text line
-   is {VERDICT_LINES}. Report that line verbatim; a job whose checks did not all pass is
-   never reported as done.
-2. kintsugi_freeze_check: every hash recomputed.
+   built and loads, each library's selection check, the problem-type coverage check within
+   the job's scope, the file-read audits and the build record), computes the verdict and
+   freezes the job as its last step: it records the SHA-256 of every file, after comparing
+   each published file with what its worker wrote. The job state is
+   {VERDICT_STATES}.
+   The result's first text line is {VERDICT_LINES}.
+   Report that line verbatim; a job whose checks did not all pass is never reported as done.
+2. kintsugi_freeze_check: every hash of the freeze recomputed.
 3. kintsugi_evaluation_sizes: the sizes the GPU evaluation times, fixed once drawn; the frozen
    libraries determine the random seed; caps that leave a library without a size are refused.
 4. kintsugi_evaluation_plan: from the default methodology the server ships (the product
@@ -139,10 +148,12 @@ BACKENDS = {
     "origami-analytical": "Origami's analytical performance model, run by origami-score",
     "formocast": "Origami's Formocast simulator, run by origami-score",
     "gpu": "a measurement: hipblaslt-bench times the kernel on a GPU",
+    "auto": "picks origami-analytical for an architecture origami-score models, else roofline",
 }
 ZERO_SHOT = (
-    "zero-shot: TensileLite's generator writes the kernels and Origami's model chooses among "
-    "them; nothing runs on a GPU and no existing logic is read"
+    "zero-shot: TensileLite's generator writes the kernels, and Origami's model ranks them "
+    "where it models them (vector kernels keep the runtime's fallback order); nothing runs on "
+    "a GPU and no existing logic is read"
 )
 
 # Former names of tools, arguments and settings. A call that uses one is served as its current
@@ -224,8 +235,16 @@ REQUEST_PROPERTIES = {
     },
     "a_type": dict(_NAME, description="A type: fp32, tf32, fp16, bf16, fp8, bf8, int8, ..."),
     "b_type": dict(_NAME, description="B type (default: the A type)"),
-    "d_type": dict(_NAME, description="Output type (default: the A type)"),
-    "compute_type": dict(_NAME, description="Accumulator type (default: fp32)"),
+    "d_type": dict(
+        _NAME,
+        description="Output type (default: the A type; a zero-shot build without it takes "
+        "every output type TensileLite's table has for the inputs)",
+    ),
+    "compute_type": dict(
+        _NAME,
+        description="Accumulator type (default: fp32; a zero-shot build without it takes "
+        "every accumulator type TensileLite's table has for the inputs)",
+    ),
     "transpose": {"type": "string", "enum": ["NN", "NT", "TN", "TT", "nn", "nt", "tn", "tt"]},
     "trans_a": {"type": "boolean"},
     "trans_b": {"type": "boolean"},
@@ -414,7 +433,7 @@ LIBRARY_PROPERTIES = {
     "required_settings": _required_settings_schema(),
     **ZERO_SHOT_PROPERTIES,
 }
-NO_SELECTOR = "The tools that read shipped logic cannot select by "
+NO_SELECTOR = "A server that reads the shipped logic cannot select by "
 
 
 TOOLS = [
@@ -464,10 +483,11 @@ TOOLS = [
     {
         "name": "kintsugi_optimize_gemm",
         "title": "Find the best kernel for GEMM sizes",
-        "description": "Mode 'gpu': time installed kernels on a GPU, write a logic YAML of the "
-        "measured winners and measure the best-ranked changes to a kernel's run-time parameters "
-        "(runtime edits). Mode 'analytical': choose kernels on the CPU and write a logic YAML "
-        "that TensileLite's loader accepts.",
+        "description": "Mode 'gpu': time installed kernels on a GPU and write a logic YAML of "
+        "the measured winners; where origami-score and TensileLite's loader are available and "
+        "edits is not 0, also measure the best-ranked changes to a kernel's run-time parameters "
+        "(runtime edits). Mode 'analytical': choose kernels on the CPU and write a logic YAML, "
+        "checked by TensileLite's loader where it can be imported.",
         "inputSchema": _schema(
             {
                 "mode": {"type": "string", "enum": ["gpu", "analytical"]},
@@ -493,10 +513,11 @@ TOOLS = [
         "title": "Build an Origami library (CPU)",
         "description": "Choose how many and which kernels an Origami (Prediction) library needs "
         "so every coverage size reaches the target efficiency, within the time budget, and write "
-        "it as logic YAML checked by TensileLite's loader. No GPU. On a server that reads no "
-        "existing logic the build is zero-shot: TensileLite's generator writes the kernels and "
-        "Origami's model chooses among them, with no target, time budget or kernel cap; the "
-        "build checks run and the job is frozen.",
+        "it as logic YAML, checked by TensileLite's loader where it can be imported. No GPU. On "
+        "a server that reads no existing logic the build is zero-shot: TensileLite's generator "
+        "writes the kernels, and Origami's model ranks them where it models them, with no "
+        "target, time budget or kernel cap; the build checks are made and the job's files "
+        "frozen.",
         "inputSchema": _schema({**LIBRARY_PROPERTIES, **WAIT}),
     },
     {
@@ -530,11 +551,12 @@ TOOLS = [
     {
         "name": "kintsugi_freeze_check",
         "title": "Verify a zero-shot job's freeze",
-        "description": "Recompute the SHA-256 of every file of a finished zero-shot job and "
-        "compare it with the job's freeze (the manifest of hashes the build writes as its last "
-        "step, for every job that wrote a file): 'verified', 'not frozen' or 'mismatch' with the "
-        "first file that differs, also when the directory holds a freeze other than the one the "
-        "build issued. File permissions are reported, not relied on.",
+        "description": "Recompute the SHA-256 of every file that the freeze of a finished "
+        "zero-shot job lists (the freeze is the manifest of hashes the build writes as its last "
+        "step, for every job that wrote a file): 'verified', 'not frozen', or 'mismatch' with "
+        "the first file that differs. A directory that holds a freeze other than the one the "
+        "build issued is a 'mismatch' too, with that said in place of a file. File permissions "
+        "are reported, not relied on.",
         "inputSchema": {
             "type": "object",
             "properties": {"job_id": _JOB_ID},
@@ -580,14 +602,14 @@ TOOLS = [
     {
         "name": "kintsugi_evaluation_methodology",
         "title": "Show the GPU evaluation methodology a plan would use",
-        "description": "The effective evaluation methodology (schema kintsugi.eval- "
-        "methodology/2) and where it comes from, without planning anything: the default this "
-        "server ships (the product team's hipblaslt-bench recipe: trig_float initialization, "
-        "rotating buffers, warm-up, timed iterations, aggregation), with the server's own "
-        "changes and the ones given here. Every step and setting names a source and a status; "
-        "the reply lists the statuses. Use it to read the default and to check overrides before "
-        "kintsugi_evaluation_plan publishes a plan, which is never replaced. Unknown steps, "
-        "settings and fields and invalid values are refused.",
+        "description": "The effective evaluation methodology (schema "
+        "kintsugi.eval-methodology/2) and where it comes from, without planning anything: the "
+        "default this server ships (the product team's hipblaslt-bench recipe: trig_float "
+        "initialization, rotating buffers, warm-up, timed iterations, aggregation), with the "
+        "server's own changes and the ones given here. Every step and setting names a source and "
+        "a status; the reply lists the statuses. Use it to read the default and to check "
+        "overrides before kintsugi_evaluation_plan publishes a plan, which is never replaced. "
+        "Unknown steps, settings and fields and invalid values are refused.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -613,26 +635,26 @@ TOOLS = [
         "library. The two differ only in the library directory (setting library_dirs). Every "
         "rendered command is checked before the plan is published. Also plans a capture of the "
         "kernels launched (SolutionUIDs) and the logic-file check: a check of the frozen logic "
-        "files, and what each side's run records of the library it loads. Also times each frozen "
-        "library under the run-time conditions it admits (beta, bias types, activations, padded "
-        "leading dimensions and strides, batch layout, alpha source, C and D together or apart) "
-        "from the methodology's conditions entries. The request each rendered command states is "
-        "derived from it: a condition the methodology does not state, or a plain case that is "
-        "not the client's default request, makes the plan diagnostic (diagnostic_reasons). The "
-        "default states the conditions whose bench arguments are documented. It keeps the host "
-        "alpha (1) and the paddings (0) at the product dashboard's values and the workspace at "
-        "the bench's default. A library's plain cases of hipblaslt-bench time those values, so "
-        "each such condition it admits is excluded with that reason (the batch strides say so "
-        "only with a batched plain case; a plain case that does not issue the default request "
-        "leaves them named), and methodology_overrides (conditions.<name>.parameters) gives "
-        "another value to time. A bias that follows A or B is named: its recipe is not modelled. "
-        "A condition states only its own options, after the timing command. Records what the "
-        "size model assumes of a request. It plans no correctness test: a configuration "
-        "TensileLite accepts is taken as valid. Needs kintsugi_evaluation_sizes first. A job "
-        "whose checks did not all pass gets only a diagnostic plan, with acknowledge equal to "
-        "its verdict reasons. Nothing runs on a GPU; the plan is never replaced. Returns "
-        "plan_sha256, the hash of the plan, which kintsugi_record_evaluation and every result "
-        "row must carry.",
+        "files, and what each side's run records of the library it loads. Also plans the timing "
+        "of each frozen library under the run-time conditions it admits (beta, bias types, "
+        "activations, padded leading dimensions and strides, batch layout, alpha source, C and D "
+        "together or apart) from the methodology's conditions entries. The request each rendered "
+        "command states is derived from it: a condition the methodology does not state, or a "
+        "plain case that is not the client's default request, makes the plan diagnostic "
+        "(diagnostic_reasons). The default states the conditions whose bench arguments are "
+        "documented. It keeps the host alpha (1) and the paddings (0) at the product dashboard's "
+        "values and the workspace at the bench's default. A library's plain cases of "
+        "hipblaslt-bench time those values, so each such condition it admits is excluded with "
+        "that reason (the batch strides say so only with a batched plain case; a plain case that "
+        "does not issue the default request leaves them named), and methodology_overrides "
+        "(conditions.<name>.parameters) gives another value to time. A bias that follows A or B "
+        "is named: its recipe is not modelled. A condition states only its own options, after "
+        "the timing command. Records what the size model assumes of a request. It plans no "
+        "correctness test: a configuration TensileLite accepts is taken as valid. Needs "
+        "kintsugi_evaluation_sizes first. A job whose checks did not all pass gets only a "
+        "diagnostic plan, with acknowledge equal to its verdict reasons. Nothing runs on a GPU; "
+        "the plan is never replaced. Returns plan_sha256, the hash of the plan, which "
+        "kintsugi_record_evaluation and every result row must carry.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -876,14 +898,14 @@ def prompt(name, arguments, *, library_free=False):
         text = (
             f"Build me a complete Origami library for this GEMM without using any GPU: {request}\n\n"
             "Use the Kintsugi tools. This server reads no existing logic: the build is "
-            "zero-shot (TensileLite's generator writes the kernels and Origami's model chooses "
-            "among them) and takes no target, time budget or kernel cap. Call "
+            "zero-shot (TensileLite's generator writes the kernels, and Origami's model ranks "
+            "them where it models them) and takes no target, time budget or kernel cap. Call "
             "kintsugi_parse_request; ask me every question it lists, and do not drop a "
             "constraint it asks about. Then call kintsugi_build_library, poll the job, and "
             f"report the first line of its result ({VERDICT_LINES}) verbatim, the kernel count "
-            "and the selection check of each library (one per data type and transA/transB), "
-            "the problem-type coverage check, the freeze and where the logic YAML files are. "
-            "Never report a job whose checks did not all pass as done."
+            "and the selection check of each library, the problem-type coverage check, the "
+            "freeze and where the logic YAML files are. Never report a job whose checks did "
+            "not all pass as done."
         )
     else:
         text = (
@@ -969,8 +991,8 @@ class Handlers:
         if self._library_free():
             raise InvalidArguments(
                 f"{tool} reads the logic tree, and this server reads no existing logic "
-                "(--no-existing-logic): use kintsugi_build_library, which builds a library "
-                "zero-shot from TensileLite's generator and Origami's model"
+                "(--no-existing-logic): use kintsugi_build_library, which builds libraries "
+                "zero-shot from kernels that TensileLite's generator writes"
             )
 
     def _zero_shot_types(self, selection):
@@ -1050,10 +1072,12 @@ class Handlers:
             "data types: every entry of TensileLite's typed-GEMM table (A, B, output and compute "
             "types, TF32 math), checked on the architecture, not taken from shipped logic and "
             "not chosen by hand; kintsugi_problem_type_support lists each with its status, and "
-            "the job's problem-type coverage check needs a built library for every supported one",
-            "kernel count: set per library (data type and transA/transB) by its selection check "
-            "against the best generated kernel at each size; no kernel cap and no time budget",
-            "transA/transB: one library for each that the selected data type supports",
+            "the job's problem-type coverage check needs a built library for every supported one "
+            "in the job's scope",
+            "kernel count: no kernel cap and no time budget; the search adds kernels to bring "
+            "the predicted throughput loss against the best generated kernel within fixed "
+            "limits, and each library's selection check reports whether they are met",
+            "libraries: one base library per supported transA/transB of each selected data type",
             *(
                 [
                     "variants: the selected problem-type variants are built beside the base "
@@ -1063,11 +1087,12 @@ class Handlers:
                 else []
             ),
             self._epilogue_note(settings),
-            "performance goal: the selection keeps the predicted throughput loss, at the worst "
-            "size and at the 95th percentile, within fixed limits over log-spaced sizes, "
-            "boundary sizes and the sizes a worst-case search finds, so a size not known in "
-            "advance is covered; the throughput loss is a model forecast. Only a GPU measurement "
-            "can show how close the library comes to peak.",
+            "performance goal: for sizes that are not known in advance, the selection aims at "
+            "the lowest predicted throughput loss, at the worst size and at the 95th percentile, "
+            "over log-spaced sizes, boundary sizes and the sizes a worst-case search finds; "
+            "each library's selection check says whether the fixed limits were met. The "
+            "throughput loss is a model forecast. Only a GPU measurement can show how close the "
+            "library comes to peak.",
         ]
         result["assumptions"] = notes
 
@@ -1169,6 +1194,7 @@ class Handlers:
         }
         sweep = bool(bench) and nodes["likely_available"]
         edits_ready = sweep and has_scorer and generator["available"]
+        modelled = not arguments.get("arch") or arguments["arch"] in origami["archs"]
         result["backends"] = {
             "roofline": {
                 "available": True,
@@ -1190,7 +1216,9 @@ class Handlers:
                 **nodes,
             },
             "auto": {
-                "uses": "origami-analytical" if has_scorer else "roofline",
+                # For the architecture asked about, if one is: the rule, applied.
+                "uses": "origami-analytical" if has_scorer and modelled else "roofline",
+                "does": BACKENDS["auto"],
                 "detail": "origami-analytical for the archs origami-score models when it is "
                 "installed, roofline otherwise",
             },
@@ -1221,6 +1249,12 @@ class Handlers:
                 "writes": "Equality logic YAML of measured winners, overlay CSV of measured edits",
             },
         }
+        # A mode that is off says what it needs.
+        missing = [] if ready else ["a logic tree with a readable logic file"]
+        for name, mode in result["modes"].items():
+            needs = missing + (["hipblaslt-bench and a GPU"] if name == "gpu" and not sweep else [])
+            if not mode["available"]:
+                mode["needs"] = ", ".join(needs)
         if self._library_free():
             from ..advisor.zeroshot import scoring as zero_shot_scoring
 
@@ -1247,8 +1281,10 @@ class Handlers:
                     "replay of hipBLASLt's kernel selection picks; a device profile "
                     "(runtime_profile) with status 'reported' passes its check by itself, "
                     "'nominal' and 'unknown' only once that replay passed",
-                    "writes": "Origami (Prediction) logic YAML, one per data type and "
-                    "transA/transB, with the record of its selection check and a file-read audit",
+                    "writes": "Origami (Prediction) logic YAML: one base library per supported "
+                    "transA/transB of each data type, and one per variant and MX case the "
+                    "request needs; each with the record of its selection check and a file-read "
+                    "audit",
                     "required_settings": _required_settings_capabilities(self.server),
                 },
             }
@@ -1272,7 +1308,7 @@ class Handlers:
         result = request.as_dict()
         result["ready"] = not request.questions
         if self._library_free():
-            _drop_normal_mode_fields(result, request)
+            _drop_normal_mode_fields(result, request, arguments)
         if zero_shot:
             from ..advisor.zeroshot import coverage
 
@@ -1462,7 +1498,7 @@ class Handlers:
         from ..advisor import engine
 
         server_default = getattr(self.server, "always_on", None)
-        if (arguments.get("required_settings") or server_default) and not self._library_free():
+        if ("required_settings" in arguments or server_default) and not self._library_free():
             raise InvalidArguments(
                 "required_settings applies to a zero-shot build: start the server with "
                 "--no-existing-logic"
@@ -1869,7 +1905,7 @@ _NORMAL_MODE_FIELDS = (
 )
 
 
-def _drop_normal_mode_fields(result, request):
+def _drop_normal_mode_fields(result, request, arguments):
     """Take the pool, target, budget, basis, backend and cap fields out of a parsed request.
 
     A server that reads no existing logic has none of them, so their defaults are never
@@ -1881,6 +1917,8 @@ def _drop_normal_mode_fields(result, request):
             value = result.pop(name)
             if name in request.stated:
                 stated[name] = value
+        elif name in arguments:  # hardware: an argument that no request field holds
+            stated[name] = arguments[name]
     result["stated_but_unused"] = stated
 
 
