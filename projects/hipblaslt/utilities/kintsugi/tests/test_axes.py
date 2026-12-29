@@ -933,10 +933,6 @@ def test_worker_processes_probe_the_same_rows_under_a_guard():
     with guard.LibraryFree() as session:
         alone = coverage.variants("gfx1201", rows)
         assert coverage.variants("gfx1201", rows, workers=2) == alone
-        probes = dict(session.children)
-        # A type served in no layout has no form to probe, and starts no process.
-        unserved = dict(rows[0], layouts={"NN": {"status": "excluded"}})
-        assert coverage.variants("gfx1201", [unserved]) == [] and session.children == probes
     assert {entry["type"] for entry in alone} == {F16, BF16}
     # every form of both types, not a sample of them
     assert coverage._valid_variants(alone)
@@ -991,6 +987,10 @@ def test_a_form_whose_probe_kills_the_generator_is_unresolved_alone(monkeypatch)
     assert found["GroupedGemm"]["layouts"] == {"NN": "scoped", "TN": "scoped"}
     assert len(rows) == 4 and "label" not in found["DataTypeA=*+DataTypeB=*"]
     assert coverage._valid_variants(rows)
+    # A type served in no layout has no form to probe: no probe process is asked for.
+    nowhere = dict(served, layouts={"NN": {"status": "excluded"}})
+    monkeypatch.setattr(discovery, "ProcessPoolExecutor", lambda **_: pytest.fail("a probe"))
+    assert coverage.variants("gfxX", [nowhere]) == []
 
 
 def test_every_storage_pair_is_probed_on_its_own():
