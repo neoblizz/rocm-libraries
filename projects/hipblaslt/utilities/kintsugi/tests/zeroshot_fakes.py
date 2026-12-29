@@ -92,8 +92,8 @@ class Pool:
         return future
 
 
-HOLE = {"m": 77, "n": 79, "k": 83, "batch": 1, "regret": 0.2}
-FEEDBACK = {"m": 101, "n": 103, "k": 107, "batch": 1, "regret": 0.3}
+HOLE = {"m": 77, "n": 79, "k": 83, "batch": 1, "loss": 0.2}
+FEEDBACK = {"m": 101, "n": 103, "k": 107, "batch": 1, "loss": 0.3}
 DEVICE = {"N_CU": 80, "totalGlobalMem": 16 << 30}
 
 
@@ -105,7 +105,7 @@ def shape_record(arch):
     domain = shapes.domain(arch, models.Types("H", "H", "H", "S"), profile=DEVICE)
     splits = {
         name: [[11, 13, 17, batch]]
-        for batch, name in enumerate(("train", "heldout", "validation", "final_test"), 1)
+        for batch, name in enumerate(("train", "unseen", "routing", "final_test"), 1)
     }
     return {
         "sizes": {
@@ -116,20 +116,21 @@ def shape_record(arch):
             "probes": [[11, 13, 17, 12]],
             "feedback": 2,
         },
-        "certificate": {"passes": True, "domain": domain},
+        "selection_check": {"passes": True, "domain": domain},
         "rounds": [
             {
-                "adversarial_searched": 1,
-                "adversarial_sizes": [[11, 13, 17, 5]],
+                "worst_case_searched": 1,
+                "worst_case_sizes": [[11, 13, 17, 5]],
                 "feedback_sizes": [dict(m=11, n=13, k=17, batch=5)],
             },
-            # The last round both fed a hole back and left one: only the second is residual.
+            # The last round both fed a hole back and left one: only the second is a known
+            # failing size.
             {
-                "adversarial_searched": 2,
-                "adversarial_sizes": [list(shapes.key(HOLE)), list(shapes.key(FEEDBACK))],
+                "worst_case_searched": 2,
+                "worst_case_sizes": [list(shapes.key(HOLE)), list(shapes.key(FEEDBACK))],
                 "feedback_sizes": [dict(FEEDBACK)],
-                "worst_holes": [dict(HOLE), dict(FEEDBACK)],
-                "uncovered_holes": [],
+                "worst_sizes": [dict(HOLE), dict(FEEDBACK)],
+                "uncovered_sizes": [],
             },
         ],
     }
@@ -176,10 +177,10 @@ def worker(overrides=None, pids=None, text=None):
         record = {
             "type": label,
             "layout": layout,
-            "outcome": "accepted",
+            "outcome": "built",
             "kernel_count": 2,
             "logic_file": str(logic),
-            "validation": {
+            "loader_check": {
                 "status": "accepted",
                 "sha256": hashlib.sha256(written.encode()).hexdigest(),
             },
@@ -190,7 +191,7 @@ def worker(overrides=None, pids=None, text=None):
                 "violations": 0,
                 "pid": report["pid"],
             },
-            "targets": constants.pop("targets"),
+            "limits": constants.pop("limits"),
             "search": {name: options.get(name, value) for name, value in constants.items()},
         }
         record["kernels"] = [{"solution_uid": found} for found in uids]
@@ -198,7 +199,7 @@ def worker(overrides=None, pids=None, text=None):
             record.update(mx={"case": plan["case"]}, mx_library=not plan["base"])
         for name, value in changes.items():
             # A certificate override keeps the recorded domain unless it names one.
-            merge = name == "certificate" and isinstance(value, dict)
+            merge = name == "selection_check" and isinstance(value, dict)
             record[name] = {**record[name], **value} if merge else value
         if record.get("logic_file") is None:
             logic.unlink()
@@ -255,7 +256,7 @@ def install(
             "covered": [
                 [lib["type"], lib["layout"]]
                 for lib in libraries or []
-                if lib.get("outcome") == "accepted"
+                if lib.get("outcome") == "built"
             ],
             "uncovered": [],
             "required": [],
@@ -283,8 +284,8 @@ def complete_provenance(arch="gfx1201", search=None):
         "sources": dict(ok, sha256="1" * 64),
         "scorer": dict(ok, module_sha256=SCORER_MODULE, executable_sha256="4" * 64),
         "toolchain": dict(ok, sha256="3" * 64),
-        "certificate_targets": dict(driver.search_constants()["targets"], overridable=False),
-        "search": {k: v for k, v in search.items() if k != "targets"},
+        "limits": dict(driver.search_constants()["limits"], overridable=False),
+        "search": {k: v for k, v in search.items() if k != "limits"},
         "server": provenance.server_mode(True, ["/denied"]),
     }
 

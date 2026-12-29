@@ -157,11 +157,11 @@ def _planned_rows_hold(document):
                 if entry.get("condition") == name and entry["layout"] == layout
             ]
             # one fresh size on both sides, or none and the reason
-            assert row["cases"] == (0 if "unstated" in row else 1), row
+            assert row["cases"] == (0 if "not_timed_because" in row else 1), row
             assert len(cases) == 2 * row["cases"]
             assert all(entry["case"].split("@")[0] in fresh for entry in cases)
         rows = _rows_of(document, layout).items()
-        unstated[layout] = {name for name, row in rows if row.get("unstated")}
+        unstated[layout] = {name for name, row in rows if row.get("not_timed_because")}
     return unstated
 
 
@@ -311,7 +311,7 @@ def test_a_plan_from_the_default_alone_times_the_documented_conditions(tmp_path,
     assert plan["methodology"]["source"] == "built-in default"
     # every condition a stock library admits has a value: neither a parameter at the
     # dashboard's value, the command's own alpha 1 and beta 0 nor a base case is a reason
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     assert _arguments(document) == {
         "beta": "--beta 1 --c_equal_d",
         "c_differs_from_d": "--beta 1",
@@ -343,7 +343,7 @@ def test_a_plan_from_the_default_alone_times_the_documented_conditions(tmp_path,
         for name in stock:
             row = _rows_of(document, layout)[name]
             assert f"another value in conditions.{name}.parameters" in row["reason"]
-            assert "cases" not in row and "unstated" not in row
+            assert "cases" not in row and "not_timed_because" not in row
     assert not [entry for entry in timing if entry.get("condition") in DASHBOARD]
     base = [entry["options"] for entry in timing if not entry.get("condition")]
     assert base and not [
@@ -360,7 +360,7 @@ def test_a_plan_from_the_default_alone_times_the_documented_conditions(tmp_path,
     check = evaluation.freeze_module.verify(out)
     assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "pass", gate["gates"]["plan"]
+    assert gate["checks"]["plan"]["status"] == "pass", gate["checks"]["plan"]
 
 
 @pytest.mark.generator
@@ -379,11 +379,11 @@ def test_a_default_without_its_parameters_names_what_it_cannot_state(tmp_path, m
         rows = _rows_of(document, layout)
         assert all(rows[name]["status"] == "planned" and rows[name]["cases"] == 0 for name in names)
     assert not [e for e in document["steps"]["timing"] if e.get("condition") in names]
-    # the stored plan is what its inputs produce, and it cannot promote
+    # the stored plan is what its inputs produce, and it cannot count for acceptance
     check = evaluation.freeze_module.verify(out)
     assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "fail" and not gate["eligible"]
+    assert gate["checks"]["plan"]["status"] == "fail" and not gate["passes"]
 
 
 def _default_plan(tmp_path, monkeypatch):
@@ -395,7 +395,7 @@ def test_the_default_leaves_a_split_kernel_the_benchs_own_workspace(tmp_path, mo
     split = [{"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4}, {}]
     libraries = {(LABEL, "NT"): {"solutions": split}}
     _, _, _, plan, document = _planned(tmp_path / "default", monkeypatch, libraries=libraries)
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     row = _rows_of(document, "NT")["workspace"]
     assert row["status"] == "excluded" and LEFT in row["reason"]
     assert row["evidence"] == {"parameters": {"workspace_bytes": 128 << 20}}
@@ -422,7 +422,7 @@ def test_the_default_leaves_a_split_kernel_the_benchs_own_workspace(tmp_path, mo
     assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == [
         "methodology: workspace: workspace_bytes is 1073741824: it must be below the cap"
     ]
-    assert _rows_of(document, "NT")["workspace"]["unstated"]
+    assert _rows_of(document, "NT")["workspace"]["not_timed_because"]
 
 
 @pytest.mark.generator
@@ -451,7 +451,7 @@ def test_the_default_states_the_modes_a_library_may_enable(tmp_path, monkeypatch
     rows = _rows_of(document, "TT")
     for name in ("padded_leading_dimensions", "alpha_host_scalar"):
         assert rows[name]["status"] == "planned" and rows[name]["cases"] == 0
-        assert rows[name]["unstated"] == [
+        assert rows[name]["not_timed_because"] == [
             f"the base cases of {LABEL} TT do not issue the base request it is left to"
         ]
     assert _rows_of(document, "NT")["alpha_host_scalar"]["status"] == "excluded"
@@ -465,7 +465,7 @@ def test_an_override_states_what_the_default_leaves_out(tmp_path, monkeypatch):
     server, job, out, plan, document = _planned(
         tmp_path, monkeypatch, gates=BAR, methodology_overrides=STATED
     )
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     assert plan["methodology"]["source"] == "built-in default with overrides"
     changed = {change["path"]: change["to"] for change in plan["methodology"]["overridden"]}
     # the default holds each entry: an override changes the fields it names
@@ -499,9 +499,9 @@ def test_an_override_states_what_the_default_leaves_out(tmp_path, monkeypatch):
     # results recorded under that plan are complete, each condition summarized apart
     receipt = plan["plan_sha256"]
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
     assert {"beta", "alpha_host_scalar", "padded_batch_strides"} <= set(
-        recorded["bar"]["conditions"]
+        recorded["speedup"]["conditions"]
     )
 
 
@@ -519,7 +519,7 @@ def test_an_override_of_a_parameter_times_its_condition(tmp_path, monkeypatch):
     _, _, _, plan, document = _planned(
         tmp_path / "all", monkeypatch, libraries=split, gates=BAR, methodology_overrides=call
     )
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     changed = {change["path"]: change for change in plan["methodology"]["overridden"]}
     assert {path: (change["from"], change["to"]) for path, change in changed.items()} == {
         "conditions.alpha_host_scalar.parameters.alpha": (1, 2.5),
@@ -549,7 +549,7 @@ def test_an_override_of_a_parameter_times_its_condition(tmp_path, monkeypatch):
     # one input alone: the others stay at the dashboard's values, left to the base cases
     one = {"conditions": {"alpha_host_scalar": {"parameters": {"alpha": 2}}}}
     _, _, _, plan, document = _planned(tmp_path / "one", monkeypatch, methodology_overrides=one)
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     rows = _rows_of(document, "NN")
     assert rows["alpha_host_scalar"]["status"] == "planned" and rows["alpha_host_scalar"]["cases"]
     assert _arguments(document)["alpha_host_scalar"] == "--alpha 2"
@@ -558,7 +558,7 @@ def test_an_override_of_a_parameter_times_its_condition(tmp_path, monkeypatch):
     # the dashboard's own value, stated by a call, is the default again
     same = {"conditions": {"alpha_host_scalar": {"parameters": {"alpha": 1}}}}
     _, _, _, plan, document = _planned(tmp_path / "same", monkeypatch, methodology_overrides=same)
-    assert plan["label"] == "promotion" and plan["methodology"]["overridden"] == []
+    assert plan["label"] == "acceptance" and plan["methodology"]["overridden"] == []
     assert plan["methodology"]["source"] == "built-in default"
     assert _rows_of(document, "NN")["alpha_host_scalar"]["status"] == "excluded"
 
@@ -567,7 +567,7 @@ def test_an_override_of_a_parameter_times_its_condition(tmp_path, monkeypatch):
 def test_an_override_inserts_what_another_removed(tmp_path, monkeypatch):
     # a server without the default's values: the call's override adds whole entries
     _, plan, document = _layered(tmp_path, monkeypatch, REMOVED, STATED, gates=BAR)
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     by = {"server": {}, "call": {}}
     for change in plan["methodology"]["overridden"]:
         by[change["by"]][change["path"]] = (change["from"], change["to"])
@@ -596,7 +596,7 @@ def test_a_call_that_states_no_padding_leaves_the_condition_to_the_base_cases(
     server, job, _, plan, document = _planned(
         tmp_path, monkeypatch, gates=BAR, methodology_overrides=call
     )
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     # the value is the default's: no change of it is recorded
     paths = [change["path"] for change in plan["methodology"]["overridden"]]
     assert not [path for path in paths if "padded_batch_strides" in path]
@@ -605,7 +605,7 @@ def test_a_call_that_states_no_padding_leaves_the_condition_to_the_base_cases(
         strided = rows["padded_batch_strides"]
         assert strided["status"] == "excluded" and LEFT in strided["reason"]
         assert strided["evidence"] == {"parameters": {"padding": 0}}
-        assert "cases" not in strided and "unstated" not in strided  # no case is counted
+        assert "cases" not in strided and "not_timed_because" not in strided  # no case is counted
         assert rows["padded_leading_dimensions"]["cases"] == 1  # padding 3: timed
         assert rows["alpha_host_scalar"]["cases"] == 1  # stated by the arguments: timed
     timing = document["steps"]["timing"]
@@ -613,20 +613,20 @@ def test_a_call_that_states_no_padding_leaves_the_condition_to_the_base_cases(
     for layout in fakes.LAYOUTS:
         assert _arguments(document, layout)["alpha_host_scalar"] == "--alpha 2"
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "pass", gate["gates"]["plan"]
-    assert not gate["eligible"]  # no result is recorded
+    assert gate["checks"]["plan"]["status"] == "pass", gate["checks"]["plan"]
+    assert not gate["passes"]  # no result is recorded
 
 
 @pytest.mark.generator
 def test_without_a_batched_size_the_default_asks_for_no_strided_case(tmp_path, monkeypatch):
     drawn = evaluation.challenge_module.draw
-    hole = evaluation.challenge_module.HOLE
+    hole = evaluation.challenge_module.KNOWN_FAILING
 
     def unbatched(*args, **kwargs):  # every size has batch 1
         found = drawn(*args, **kwargs)
         return dict(found, sizes=[size for size in found["sizes"] if size.get("batch", 1) == 1])
 
-    def holes(*args, **kwargs):  # the batched sizes are residual holes: no fresh size has one
+    def holes(*args, **kwargs):  # every batched size is a known failing one, none is fresh
         found = drawn(*args, **kwargs)
         sizes = [
             dict(size, sample=hole) if size.get("batch", 1) > 1 else size for size in found["sizes"]
@@ -649,7 +649,7 @@ def test_without_a_batched_size_the_default_asks_for_no_strided_case(tmp_path, m
         fresh = [entry for entry in timing if entry["sample"] == "fresh" or not base]
         assert fresh and all(evaluation._case_fields(entry)[2]["batch"] == 1 for entry in fresh)
         # zero padding asks for nothing: the plan is not diagnostic for the strides
-        assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+        assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
         for layout in fakes.LAYOUTS:
             rows = _rows_of(document, layout)
             strided = rows["padded_batch_strides"]
@@ -672,13 +672,13 @@ def test_without_a_batched_size_the_default_asks_for_no_strided_case(tmp_path, m
             tmp_path / f"{name}-asked", monkeypatch, methodology_overrides=asked
         )
         assert plan["label"] == "diagnostic" and sorted(plan["diagnostic_reasons"]) == sorted(
-            f"methodology: padded_batch_strides: no challenge size of {LABEL} {layout} fits it"
+            f"methodology: padded_batch_strides: no evaluation size of {LABEL} {layout} fits it"
             for layout in fakes.LAYOUTS
         )
         for layout in fakes.LAYOUTS:
             strided = _rows_of(document, layout)["padded_batch_strides"]
             assert strided["status"] == "planned" and strided["cases"] == 0
-            assert strided["unstated"]
+            assert strided["not_timed_because"]
 
 
 @pytest.mark.generator
@@ -695,7 +695,7 @@ def test_a_base_request_the_plan_rejects_times_nothing_for_the_default(tmp_path,
         rows = _rows_of(document, layout)
         for name in names:
             assert rows[name]["status"] == "planned" and rows[name]["cases"] == 0
-            assert rows[name]["unstated"] == [
+            assert rows[name]["not_timed_because"] == [
                 f"the base cases of {LABEL} {layout} do not issue the base request it is left to"
             ]
     assert not [
@@ -819,7 +819,7 @@ def test_a_parameter_the_arguments_do_not_use_is_named(tmp_path, monkeypatch):
     # the value the server's arguments state, given by the call, is no other value
     agreed = entry(parameters={"alpha": 2})
     _, plan, document = _layered(tmp_path / "agreed", monkeypatch, literal, agreed)
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     assert _arguments(document)["alpha_host_scalar"] == "--alpha 2"
     # an alpha a call gives is a number, also beside arguments that hold no placeholder:
     # no text that happens to render the same request
@@ -836,7 +836,7 @@ def test_a_parameter_the_arguments_do_not_use_is_named(tmp_path, monkeypatch):
             assert "alpha_host_scalar" not in _arguments(document, layout)
     # the default's value that no override gave asks for nothing: the alpha is timed at 2
     _, plan, document = _layered(tmp_path / "kept", monkeypatch, literal, {"conditions": {}})
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     assert _arguments(document)["alpha_host_scalar"] == "--alpha 2"
     # a placeholder that is a part of the value, or stands in it twice: the plan would
     # record 3 and time 30 or 33; so would the default's own 1, timed as 10
@@ -1040,7 +1040,7 @@ def test_a_replacement_methodology_is_read_as_before(tmp_path, monkeypatch):
         tmp_path / "named", monkeypatch, methodology=document, gates=BAR
     )
     assert plan["methodology"]["source"] == "replacement (call)"
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     record = stored["methodology"]["document"]["conditions"]
     assert record["beta"]["parameters"] == {"beta": 0.5}
     assert record["padded_leading_dimensions"]["parameters"] == {"padding": 3, "pad": 5}
@@ -1057,7 +1057,7 @@ def test_a_replacement_methodology_is_read_as_before(tmp_path, monkeypatch):
     _, _, out, plan, stored = _planned(
         tmp_path / "listed", monkeypatch, methodology=listed, gates=BAR
     )
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     assert stored["methodology"]["document"]["conditions"]["beta"]["parameters"] == [3]
     check = evaluation.freeze_module.verify(out)
     assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
@@ -1099,7 +1099,7 @@ def test_a_replacement_methodology_is_read_as_before(tmp_path, monkeypatch):
             if entry.get("condition") == "alpha_host_scalar"
         ]
         if timed:
-            assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+            assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
             assert cases and all(request == {"alpha": timed} for request in cases)
         else:
             assert plan["label"] == "diagnostic" and not cases
@@ -1221,7 +1221,7 @@ def test_a_partial_override_changes_one_condition_and_keeps_the_rest(tmp_path, m
         "conditions.beta.arguments",
         "settings.condition_sizes.value",
     ]
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []  # nothing else
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []  # nothing else
     timing = document["steps"]["timing"]
     beta = [
         entry
@@ -1323,14 +1323,14 @@ def test_a_missing_condition_setting_is_named_by_the_plan(tmp_path, monkeypatch,
     for name, words in named.items():
         assert f"methodology: {name}: {words}" in " | ".join(plan["diagnostic_reasons"])
         assert rows[name]["status"] == "planned" and rows[name]["cases"] == 0
-        assert any(words in reason for reason in rows[name]["unstated"])
+        assert any(words in reason for reason in rows[name]["not_timed_because"])
         assert not [entry for entry in timing if entry.get("condition") == name]
     # nothing but what the override took away is named
     assert all(reason.startswith("methodology: ") for reason in plan["diagnostic_reasons"])
     if "conditions" in call:
         assert {reason.split(": ")[1] for reason in plan["diagnostic_reasons"]} == set(named)
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "fail" and not gate["eligible"]
+    assert gate["checks"]["plan"]["status"] == "fail" and not gate["passes"]
 
 
 def test_an_override_of_a_condition_is_checked_like_the_default(tmp_path, monkeypatch):
@@ -1527,7 +1527,7 @@ def test_an_exponent_and_a_sign_are_numbers_to_the_plan_too(tmp_path, monkeypatc
     _, _, _, plan, document = _planned(
         tmp_path, monkeypatch, methodology_overrides={"conditions": call}
     )
-    assert plan["label"] == "promotion"
+    assert plan["label"] == "acceptance"
     beta = next(e for e in document["steps"]["timing"] if e.get("condition") == "beta")
     assert beta["request"] == {"beta": -100.0, "c_equals_d": True}
 
@@ -1620,7 +1620,7 @@ def test_the_earlier_spelling_of_the_batch_count_is_read(tmp_path, monkeypatch):
     _, _, _, plan, document = _planned(
         tmp_path, monkeypatch, methodology_overrides=call, bench_help=readme
     )
-    assert plan["label"] == "promotion" and plan["flags_validated"] is True
+    assert plan["label"] == "acceptance" and plan["flags_validated"] is True
     timing = document["steps"]["timing"]
     assert all(" --batch " in entry["options"] for entry in timing)
     strided = next(e for e in timing if e.get("condition") == "padded_batch_strides")
@@ -1691,7 +1691,7 @@ def test_a_bias_that_follows_a_or_b_is_named_not_planned(tmp_path, monkeypatch, 
 def test_condition_sizes_is_a_maximum(tmp_path, monkeypatch):
     call = {**STATED, "settings": {"condition_sizes": {"value": 999}}}
     _, _, _, plan, document = _planned(tmp_path, monkeypatch, methodology_overrides=call)
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     fresh = [
         evaluation._case_fields(entry)[2]
         for entry in document["steps"]["timing"]
@@ -1719,7 +1719,7 @@ def test_the_capture_holds_the_flags_of_the_cases_a_plan_renders(tmp_path, monke
     _, _, _, plan, _ = _planned(
         tmp_path / "unused", monkeypatch, methodology_overrides=STATED, bench_help=capture
     )
-    assert plan["label"] == "promotion" and plan["flags_validated"] is True
+    assert plan["label"] == "acceptance" and plan["flags_validated"] is True
     split = {(LABEL, "NT"): {"solutions": [{"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4}, {}]}}
     call = {**STATED["conditions"], "workspace": {"parameters": {"workspace_bytes": 1 << 20}}}
     with pytest.raises(InvalidArguments, match="flags absent .*--workspace"):
@@ -1737,5 +1737,5 @@ def test_the_capture_holds_the_flags_of_the_cases_a_plan_renders(tmp_path, monke
         methodology_overrides={"conditions": call},
         bench_help=readme,
     )
-    assert plan["label"] == "promotion" and plan["flags_validated"] is True
+    assert plan["label"] == "acceptance" and plan["flags_validated"] is True
     assert _arguments(document, "NT")["workspace"] == "--workspace 1048576"

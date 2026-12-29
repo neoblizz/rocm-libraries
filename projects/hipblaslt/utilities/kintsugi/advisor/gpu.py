@@ -35,6 +35,7 @@ from .. import scheduler
 from . import corpus, engine, library
 from .models import ideal_us
 from .spec import TYPE_CHARS
+from .zeroshot import methodology
 
 TYPE_FIELDS = (
     "DataType",
@@ -257,13 +258,16 @@ def sweep(
     compute_units=None,
     device="0",
     timeout=SWEEP_TIMEOUT,
-    workspace=256 << 20,
+    workspace=None,
 ):
     """Time every installed kernel for one size.
 
-    Returns the command, the record count, the usable records fastest first (``ok``) and the
-    rejected ones counted by reason. Raises RuntimeError when the bench exits nonzero.
+    ``workspace`` None is the evaluation methodology's default. Returns the command, the
+    record count, the usable records fastest first (``ok``) and the rejected ones counted by
+    reason. Raises RuntimeError when the bench exits nonzero.
     """
+    if workspace is None:
+        workspace = methodology.default_parameter("workspace", "workspace_bytes")
     with tempfile.TemporaryDirectory(prefix="kintsugi-sweep-") as scratch:
         output = Path(scratch) / "sweep.jsonl"
         command = [
@@ -455,7 +459,9 @@ def _preview(logic, work, graph_path, timeout):
     )
 
 
-def measure_edits(logic, selectors, bench, work, *, devices=None, timeout=MEASURE_TIMEOUT):
+def measure_edits(
+    logic, selectors, bench, work, *, devices=None, timeout=MEASURE_TIMEOUT, workspace=None
+):
     """Measure the selected runtime edits of a shipped logic file against its incumbents.
 
     ``kintsugi run`` builds the bench arguments, epilogue included, from the shipped file's
@@ -480,6 +486,8 @@ def measure_edits(logic, selectors, bench, work, *, devices=None, timeout=MEASUR
         arguments += ["--edit", selector]
     if devices:
         arguments += ["--devices", devices]
+    if workspace is not None:  # else the default of the run, which is the methodology's
+        arguments += ["--workspace", str(workspace)]
     code, payload, stderr = _kintsugi(arguments, work, timeout)
     if not isinstance(payload, dict) or "measurements" not in payload:
         detail = payload.get("error") if isinstance(payload, dict) else stderr.strip()[-400:]
@@ -531,8 +539,12 @@ def optimize(
     hardware_override=None,
     progress=print,
     lock_dir=None,
+    workspace=None,
 ):
     """Mode ``gpu``: time the installed kernels per size and write the measured winners.
+
+    ``workspace``: the bytes every bench launch gets, of the sweep and of the edits; None is
+    the evaluation methodology's default.
 
     Raises NeedsInput when the request rules out a GPU or names no size, or when no bench
     executable or visible GPU is found.
@@ -586,6 +598,7 @@ def optimize(
                     compute_units=ctx.header.get("CUCount"),
                     device=device.id,
                     timeout=_remaining(deadline, SWEEP_TIMEOUT),
+                    workspace=workspace,
                 )
         except TimedOut as error:
             stopped = f"time budget: {error}"
@@ -625,7 +638,16 @@ def optimize(
             }
         elif logic is not None and edits:
             entry["runtime_edits"] = _edits(
-                logic, row_index, out_dir, label, executable, device, edits, deadline, progress
+                logic,
+                row_index,
+                out_dir,
+                label,
+                executable,
+                device,
+                edits,
+                deadline,
+                progress,
+                workspace,
             )
     target = out_dir / library.file_name(
         ctx.family[0].entry.path.name, ctx.arch, ctx.header.get("ScheduleName")
@@ -698,7 +720,7 @@ def optimize(
         "sizes": sizes,
         "stopped_by": stopped,
         "logic_file": str(target) if written else None,
-        "validation": verdict,
+        "loader_check": verdict,
         "kernels": (
             [
                 dict(ctx.kernels[row].describe(ctx.root), new_solution_uid=uid)
@@ -716,7 +738,9 @@ def optimize(
     return result
 
 
-def _edits(logic, row_index, out_dir, label, executable, device, limit, deadline, progress):
+def _edits(
+    logic, row_index, out_dir, label, executable, device, limit, deadline, progress, workspace=None
+):
     """Rank and measure the runtime edits of one exact row, in a new directory of this attempt."""
     work = Path(tempfile.mkdtemp(prefix=f"edits-{label}-", dir=out_dir))
     report = {"logic_file": str(logic), "exact_row": row_index, "directory": str(work)}
@@ -731,6 +755,8 @@ def _edits(logic, row_index, out_dir, label, executable, device, limit, deadline
         selectors = [item["selector"] for item in ranked]
         progress(f"Measuring {', '.join(selectors)} on GPU {device.id}")
         report["ranked_by_graph"] = ranked
+        # A request's workspace is passed on; without one the call is the one it was.
+        given = {} if workspace is None else {"workspace": workspace}
         report["result"] = measure_edits(
             logic,
             selectors,
@@ -738,6 +764,7 @@ def _edits(logic, row_index, out_dir, label, executable, device, limit, deadline
             work,
             devices=device.id,
             timeout=_remaining(deadline, MEASURE_TIMEOUT),
+            **given,
         )
     except TimedOut as error:
         report["skipped"] = f"time budget: {error}"

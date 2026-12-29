@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 from kintsugi.advisor import library as advisor_library
-from kintsugi.advisor.zeroshot import attest, driver, freeze, guard, promotion, provenance
+from kintsugi.advisor.zeroshot import acceptance, attest, driver, freeze, guard, provenance
 
 from . import zeroshot_fakes as fakes
 
@@ -93,7 +93,7 @@ def _store(out, document):
 
 
 def _gate(out):
-    return promotion.check(out)["gates"]["attestation"]
+    return acceptance.check(out)["checks"]["external_audit"]
 
 
 def _traced_on_disk(job_path):
@@ -577,10 +577,10 @@ def test_the_freeze_refuses_a_library_and_its_record_edited_together(tmp_path, m
             return
         logic = Path(record["logic_file"])
         logic.write_text(logic.read_text() + "# same header and solutions, other bytes\n")
-        validation = dict(record["validation"], sha256=freeze._sha(logic))
+        validation = dict(record["loader_check"], sha256=freeze._sha(logic))
         stored = {name: value for name, value in record.items() if name != "written"}
         (logic.parent / "record_NT.json").write_text(
-            json.dumps(dict(stored, validation=validation))
+            json.dumps(dict(stored, loader_check=validation))
         )
 
     reason = _refused(tmp_path, monkeypatch, edit)
@@ -602,7 +602,7 @@ def test_the_freeze_lists_the_solutions_of_the_bytes_it_seals(tmp_path, monkeypa
         if rehash:
             path = logic.parent / "record_NT.json"
             stored = json.loads(path.read_text())
-            stored["validation"]["sha256"] = freeze._sha(logic)
+            stored["loader_check"]["sha256"] = freeze._sha(logic)
             path.write_text(json.dumps(stored))
 
     def parsed_then_restored(data):
@@ -680,7 +680,7 @@ def test_the_freeze_refuses_a_library_that_is_not_one_file_of_its_own(
             other = json.loads((logic.parent / "record_NN.json").read_text())
             changed = {"logic_file": other["logic_file"]}
             if kind == "one file twice":  # with its digest and kernels, as the worker returns
-                changed.update(validation=other["validation"], kernels=other["kernels"])
+                changed.update(loader_check=other["loader_check"], kernels=other["kernels"])
                 record.update(changed)
             stored.write_text(json.dumps(dict(json.loads(stored.read_text()), **changed)))
 
@@ -787,9 +787,9 @@ def test_a_worker_returns_the_hash_of_each_file_as_it_wrote_it(tmp_path, monkeyp
         return {
             "type": label,
             "layout": layout,
-            "outcome": "accepted",
+            "outcome": "built",
             "logic_file": str(target),
-            "validation": {"status": "accepted", "sha256": sha256},
+            "loader_check": {"status": "accepted", "sha256": sha256},
         }
 
     monkeypatch.setattr(synth, "synthesize", synthesize)
@@ -820,7 +820,7 @@ def test_a_worker_returns_the_hash_of_each_file_as_it_wrote_it(tmp_path, monkeyp
             1,
             "evaluation: the job's freeze is not frozen",
         ),
-        ("promotion", ["{job}"], 1, '"eligible": false'),
+        ("acceptance", ["{job}"], 1, '"passes": false'),
     ],
 )
 def test_each_command_of_the_runbook_exits_nonzero_for_a_directory_that_is_not_frozen(

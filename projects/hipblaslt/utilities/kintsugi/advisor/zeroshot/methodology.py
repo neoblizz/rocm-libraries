@@ -81,7 +81,7 @@ ASSIGNMENT = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(.*)")
 
 
 class EvaluationError(RuntimeError):
-    """A methodology, a plan or a results ingest that is refused."""
+    """A methodology, a plan or a result set that is refused."""
 
 
 def _sha(data):
@@ -500,7 +500,7 @@ SETTINGS = {
         _value(lambda v: _text(v) or v is True, "true or a description of the capture"),
         placeholders=(),
     ),
-    # At most how many challenge sizes each run-time condition of a library is timed on, and
+    # At most how many evaluation sizes each run-time condition of a library is timed on, and
     # how a result reports the request the client issued.
     "condition_sizes": Setting(
         _value(lambda v: _count(v, 1), "a positive integer"), required=False, placeholders=()
@@ -943,6 +943,56 @@ def default_identity():
     }
 
 
+def recipe(document):
+    """sha256 of what a methodology makes a plan do: ``document`` without its version, its
+    description and the ``source`` and ``note`` of its entries."""
+    kept = {key: value for key, value in document.items() if key not in ("version", "description")}
+    for section in SECTIONS:
+        if isinstance(kept.get(section), dict):
+            kept[section] = {
+                name: (
+                    {key: value for key, value in entry.items() if key not in ("source", "note")}
+                    if isinstance(entry, dict)
+                    else entry
+                )
+                for name, entry in kept[section].items()
+            }
+    return canonical(kept)
+
+
+# Earlier versions of the shipped default, ``{version: (its sha256, its recipe)}``. One whose
+# recipe is today's differs from today's default in sentences only, so a plan issued under it
+# is re-derived from today's default (``layers_of``). A change of a command, a value, a
+# parameter or a status changes the recipe, and such a plan is refused again.
+EARLIER_DEFAULTS = {
+    4: (
+        "d04d9f8b0801bbb100710abcbbfd40703ad3afc326af3f243bc0edee42f76fe6",
+        "8d1d02ad19b03336e84a768539824c4a2a7b9440212013eeab0bcbbc07c61444",
+    ),
+}
+
+
+@functools.lru_cache(maxsize=2)
+def _parsed(text):
+    return json.loads(text)
+
+
+def _shipped():
+    # The shipped document, parsed once for its text. Read here, never changed or handed out.
+    return _parsed(_default_text())
+
+
+def default_parameter(condition, name):
+    """A parameter of a condition in the shipped default: the one default of that input."""
+    return _shipped()["conditions"][condition]["parameters"][name]
+
+
+def default_type_names(kind):
+    """A copy of the bench's type names in the shipped default: ``kind`` is storage or
+    compute."""
+    return dict(_shipped()["settings"]["type_names"]["value"][kind])
+
+
 def parse(data, what="the document"):
     """The JSON object in ``data`` (UTF-8 bytes); EvaluationError unless it is one object
     without a repeated key or a non-finite number (``schema.decode``). A repeated key would
@@ -1121,11 +1171,18 @@ def resolve(layers=None):
 
 def layers_of(record):
     """The layers a recorded methodology was resolved from, so ``resolve`` reproduces it.
-    EvaluationError if it was resolved from another default than the one shipped here."""
+    EvaluationError if it was resolved from another default than the one shipped here, unless
+    that one held the same recipe (``EARLIER_DEFAULTS``)."""
     base = record["base"]
     if base["by"] == "default":
         shipped = default_identity()
-        if any(base.get(key) != value for key, value in shipped.items()):
+        earlier = EARLIER_DEFAULTS.get(base.get("version"), (None, None))
+        same_recipe = (
+            base.get("name") == shipped["name"]
+            and base.get("sha256") == earlier[0]
+            and earlier[1] == recipe(default())
+        )
+        if not same_recipe and any(base.get(key) != value for key, value in shipped.items()):
             raise EvaluationError(
                 f"it was issued under default methodology version {base.get('version')} "
                 f"({str(base.get('sha256'))[:12]}); this Kintsugi ships version "

@@ -338,23 +338,24 @@ namespace TensileLite
                 if(problem.f32XdlMathOp() == rocisa::DataType::XFloat32) // Check F32 compute type
                     miDataType = origami::data_type_t::XFloat32;
                 origami::problem_t origami_problem = {
-                    .size        = {m, n, k},
-                    .batch       = batch,
+                    .size  = {m, n, k},
+                    .batch = batch,
                     // CU budget hint; 0 = use all CUs.
-                    .num_cus     = static_cast<size_t>(problem.getParams().smCountTarget()),
+                    .num_cus = static_cast<size_t>(problem.getParams().smCountTarget()),
                     // Ranks with the StreamK sub-path the launch will take.
                     .contention_unknown = problem.getParams().cuContentionUnknown(),
-                    .a_transpose = problem.transA() ? origami::transpose_t::T : origami::transpose_t::N,
-                    .b_transpose = problem.transB() ? origami::transpose_t::T : origami::transpose_t::N,
-                    .a_dtype     = datatypeToAnalyticalDatatype(problem.a().dataType()),
-                    .b_dtype     = datatypeToAnalyticalDatatype(problem.b().dataType()),
-                    .c_dtype     = datatypeToAnalyticalDatatype(problem.c().dataType()),
-                    .d_dtype     = datatypeToAnalyticalDatatype(problem.d().dataType()),
-                    .mi_dtype    = miDataType,
-                    .a_mx_block_size = problem.mxBlockA(),
-                    .b_mx_block_size = problem.mxBlockB(),
-                    .uniform_summation_order
-                    = problem.getParams().uniformSummationOrder() != 0,
+                    .a_transpose
+                    = problem.transA() ? origami::transpose_t::T : origami::transpose_t::N,
+                    .b_transpose
+                    = problem.transB() ? origami::transpose_t::T : origami::transpose_t::N,
+                    .a_dtype                 = datatypeToAnalyticalDatatype(problem.a().dataType()),
+                    .b_dtype                 = datatypeToAnalyticalDatatype(problem.b().dataType()),
+                    .c_dtype                 = datatypeToAnalyticalDatatype(problem.c().dataType()),
+                    .d_dtype                 = datatypeToAnalyticalDatatype(problem.d().dataType()),
+                    .mi_dtype                = miDataType,
+                    .a_mx_block_size         = problem.mxBlockA(),
+                    .b_mx_block_size         = problem.mxBlockB(),
+                    .uniform_summation_order = problem.getParams().uniformSummationOrder() != 0,
                 };
 
                 origami::rank_options_t rank_options;

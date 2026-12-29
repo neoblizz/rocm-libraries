@@ -28,9 +28,9 @@ REGIME = "balanced/compute/saturated"
 # Cubes of these sides: the arithmetic intensity grows with the side.
 LOW, HIGH = (8, 16, 32, 64), (128, 256, 512, 1024)
 SPLIT = 100  # between the low and the high sides
-# Kernel rows. The frontier leaves row 0 out, so a row is not its position in the frontier.
+# Kernel rows. The shortlist leaves row 0 out, so a row is not its position in the shortlist.
 WIDE, SMALL = 1, 2
-FRONTIER = [WIDE, SMALL]
+SHORTLIST = [WIDE, SMALL]
 
 
 def _sizes(sides, stratum="sobol"):
@@ -68,7 +68,7 @@ def _picks(search):
 
     def picks(solutions, shapes, admitted, members=None):
         members = range(len(solutions)) if members is None else list(members)
-        scored = search.lat[FRONTIER] if len(shapes) == search.lat.shape[1] else None
+        scored = search.lat[SHORTLIST] if len(shapes) == search.lat.shape[1] else None
         out = []
         for x in range(len(shapes)):
             order = sorted(
@@ -100,15 +100,15 @@ def _search():
 def _scored(search, kernels, train):
     """``search`` as a vector-kernel synthesis of ``kernels``, scored on ``train`` by ``_model``."""
     search.mode = "mac"
-    search.targets = dict(synth.DEFAULT_TARGETS)
+    search.limits = dict(synth.DEFAULT_LIMITS)
     search.kernels = kernels
     search.train = train
-    search.heldout, search.final_test = [], []
-    search.validation = _sizes((12, 24, 48, 192, 384, 768), "validation")
+    search.unseen, search.final_test = [], []
+    search.routing = _sizes((12, 24, 48, 192, 384, 768), "routing")
     search.lat, search.adm, search.util = _model(search.kernels, search.train)
     search._utility = _model
     search.bands = {}
-    search._validation_cache = (None, None)
+    search._routing_cache = (None, None)
     search._fallback_local = []
     search.last_unserved = search.last_missing_scores = 0
     search.last_unscored = np.zeros(0, dtype=bool)
@@ -134,7 +134,7 @@ def _real(base, states, low):
 def _real_search():
     """``_search`` with the runtime's own pick: vector kernels TensileLite derived, ranked by
     ``RuntimeScorer.picks``. Origami rejects a vector kernel above M = 2, so the order at the
-    training and validation sizes is its fallback one, by tile intensity."""
+    training and routing sizes is its fallback one, by tile intensity."""
     base = pick_cases.synthesis(pick_cases.DEVICES[0], "f32->f32/f32", "NT")
     assert base.mode == "mac"
     derived = base.oracle.derive_many(base.params(synth.seed_genomes("mac")[::40], None))
@@ -144,15 +144,15 @@ def _real_search():
             states.setdefault(_tile_intensity(certificate.state), base._stored(certificate))
     ranked = sorted(states)
     assert len(ranked) >= 3, ranked
-    # rows: a kernel the frontier leaves out, the wide kernel, the small one
+    # rows: a kernel the shortlist leaves out, the wide kernel, the small one
     chosen = [states[ranked[len(ranked) // 2]], states[ranked[-1]], states[ranked[0]]]
     search, kernels = _real(base, chosen, (True, False, True))
     search = _scored(search, kernels, _sizes(LOW + HIGH))
-    frontier = search.stored(FRONTIER)
-    for size in shapes.to_problems(search.train + search.validation):
-        found = [search.scorer.probe(kernel, size)["status"] for kernel in frontier]
+    shortlist = search.stored(SHORTLIST)
+    for size in shapes.to_problems(search.train + search.routing):
+        found = [search.scorer.probe(kernel, size)["status"] for kernel in shortlist]
         assert found == ["rejected"] * 2, (size, found)
-        assert search.scorer.native_order(frontier, size) == [0, 1], size
+        assert search.scorer.native_order(shortlist, size) == [0, 1], size
     return search
 
 
@@ -169,7 +169,7 @@ def _train_summary(search, f, servable):
 def _verdict(search, train):
     clean = select.stats(np.ones(len(search.train)), [REGIME] * len(search.train))
     return select.certificate_verdict(
-        train=train, heldout=clean, targets=search.targets, uncovered={}, holes_above_target=0
+        train=train, unseen=clean, limits=search.limits, uncovered={}, sizes_above_limit=0
     )
 
 
@@ -177,23 +177,23 @@ def test_the_training_replay_dispatches_by_the_routing_bands():
     search = _search()
     edge = _edge(search)
     search.bands = {SMALL: (-1, edge), WIDE: (edge, -1)}
-    f, servable, picks = search.dispatched_train([WIDE, SMALL], FRONTIER)
-    # positions in the frontier: each size goes to its band's kernel, the best one there
+    f, servable, picks = search.dispatched_train([WIDE, SMALL], SHORTLIST)
+    # positions in the shortlist: each size goes to its band's kernel, the best one there
     assert picks.tolist() == [1] * len(LOW) + [0] * len(HIGH)
     assert servable.all() and f.tolist() == [1.0] * len(search.train)
     assert search.adm.all()  # the bands narrow the replay's copy, not the stored admission
-    # Without the band mask the replay would launch the wide kernel at every size (regret 0.6 at
+    # Without the band mask the replay would launch the wide kernel at every size (loss 0.6 at
     # the low ones) and fail a certificate that the emitted library meets.
     assert _verdict(search, _train_summary(search, f, servable))["passes"]
 
 
 def test_without_bands_the_training_replay_keeps_the_fallback_order():
     search = _search()
-    f, servable, picks = search.dispatched_train([WIDE, SMALL], FRONTIER)
+    f, servable, picks = search.dispatched_train([WIDE, SMALL], SHORTLIST)
     assert picks.tolist() == [0] * len(search.train)
     assert f.tolist() == [0.4] * len(LOW) + [1.0] * len(HIGH)
     verdict = _verdict(search, _train_summary(search, f, servable))
-    assert not verdict["passes"] and any(r.startswith("train: ") for r in verdict["reasons"])
+    assert not verdict["passes"] and any(r.startswith("train sizes: ") for r in verdict["reasons"])
 
 
 def test_a_training_size_refused_by_its_band_kernel_is_served_by_nothing():
@@ -206,13 +206,13 @@ def test_a_training_size_refused_by_its_band_kernel_is_served_by_nothing():
     search.util[SMALL, :] = 0.98
     search.adm[SMALL, 0] = False
     search.util[SMALL, 0] = 0.0
-    f, servable, picks = search.dispatched_train([WIDE, SMALL], FRONTIER)
+    f, servable, picks = search.dispatched_train([WIDE, SMALL], SHORTLIST)
     assert picks.tolist() == [-1] + [1] * (len(LOW) - 1) + [0] * len(HIGH)
     assert servable.all() and f[0] == 0.0
     assert f[1 : len(LOW)].tolist() == [0.98] * (len(LOW) - 1)
-    # Without the band mask the replay would launch the wide kernel everywhere at regret 0 and pass.
+    # Without the band mask the replay would launch the wide kernel everywhere at loss 0 and pass.
     verdict = _verdict(search, _train_summary(search, f, servable))
-    assert not verdict["passes"] and any(r.startswith("train: ") for r in verdict["reasons"])
+    assert not verdict["passes"] and any(r.startswith("train sizes: ") for r in verdict["reasons"])
 
 
 def test_a_model_score_does_not_route_a_size_out_of_its_band():
@@ -220,10 +220,10 @@ def test_a_model_score_does_not_route_a_size_out_of_its_band():
     edge = _edge(search)
     # Origami scores the small kernel at the last size, so the runtime ranks it first there.
     search.lat[SMALL, -1] = 5.0
-    _, _, picks = search.dispatched_train([WIDE, SMALL], FRONTIER)
+    _, _, picks = search.dispatched_train([WIDE, SMALL], SHORTLIST)
     assert picks.tolist() == [0] * (len(search.train) - 1) + [1]
     search.bands = {SMALL: (-1, edge), WIDE: (edge, -1)}
-    _, _, picks = search.dispatched_train([WIDE, SMALL], FRONTIER)
+    _, _, picks = search.dispatched_train([WIDE, SMALL], SHORTLIST)
     assert picks.tolist() == [1] * len(LOW) + [0] * len(HIGH)
 
 
@@ -231,9 +231,9 @@ def test_the_rows_may_come_in_any_order_and_as_an_iterator():
     search = _search()
     edge = _edge(search)
     search.bands = {SMALL: (-1, edge), WIDE: (edge, -1)}
-    f, servable, picks = search.dispatched_train([WIDE, SMALL], FRONTIER)
+    f, servable, picks = search.dispatched_train([WIDE, SMALL], SHORTLIST)
     for rows in ([SMALL, WIDE], iter((WIDE, SMALL)), (row for row in (SMALL, WIDE))):
-        again = search.dispatched_train(rows, FRONTIER)
+        again = search.dispatched_train(rows, SHORTLIST)
         assert again[2].tolist() == picks.tolist()
         assert again[0].tolist() == f.tolist() and again[1].tolist() == servable.tolist()
 
@@ -245,26 +245,26 @@ def test_the_training_replay_agrees_with_the_replay_of_other_sizes():
     search.util[SMALL, len(LOW) :] = 0.7
     search.adm[SMALL, 1] = False
     search.util[SMALL, 1] = 0.0
-    stored = (search.lat[FRONTIER], search.adm[FRONTIER], search.util[FRONTIER])
+    stored = (search.lat[SHORTLIST], search.adm[SHORTLIST], search.util[SHORTLIST])
     search._utility = lambda certificates, sizes: stored
-    f, servable, _ = search.dispatched_train([WIDE, SMALL], FRONTIER)
-    regret, servable_again, _, _ = search.regret_on(search.train, [WIDE, SMALL], FRONTIER)
+    f, servable, _ = search.dispatched_train([WIDE, SMALL], SHORTLIST)
+    loss, servable_again, _, _ = search.loss_on(search.train, [WIDE, SMALL], SHORTLIST)
     assert servable.tolist() == servable_again.tolist() == [True] * len(search.train)
-    assert (1.0 - f).tolist() == regret.tolist()
+    assert (1.0 - f).tolist() == loss.tolist()
     assert search.last_unserved == 1 and f[1] == 0.0
 
 
-def test_a_round_certifies_the_training_regret_of_the_routing_it_chose():
+def test_a_round_certifies_the_training_loss_of_the_routing_it_chose():
     search = _search()
-    choice = search.choose(FRONTIER)
+    choice = search.choose(SHORTLIST)
     # The fallback order launches the wide kernel everywhere; two bands serve both halves.
     assert choice["refine"][-1]["used"] is True
-    assert sorted(search.bands) == sorted(choice["rows"]) == FRONTIER
+    assert sorted(search.bands) == sorted(choice["rows"]) == SHORTLIST
     assert search.bands[SMALL][0] == -1 and search.bands[WIDE][1] == -1
     assert search.bands[SMALL][1] == search.bands[WIDE][0] > 0
-    f, servable, _ = search.dispatched_train(choice["rows"], FRONTIER)
+    f, servable, _ = search.dispatched_train(choice["rows"], SHORTLIST)
     train = _train_summary(search, f, servable)
-    assert train["all"] == choice["train_regret"]["all"]
+    assert train["all"] == choice["train_loss"]["all"]
     assert train["all"]["worst"] == 0.0
     assert _verdict(search, train)["passes"]
 
@@ -277,7 +277,7 @@ SCENARIOS = (
     test_a_training_size_refused_by_its_band_kernel_is_served_by_nothing,
     test_the_rows_may_come_in_any_order_and_as_an_iterator,
     test_the_training_replay_agrees_with_the_replay_of_other_sizes,
-    test_a_round_certifies_the_training_regret_of_the_routing_it_chose,
+    test_a_round_certifies_the_training_loss_of_the_routing_it_chose,
 )
 
 
@@ -316,13 +316,13 @@ def test_a_score_of_the_runtime_scorer_does_not_route_a_size_out_of_its_band():
     search, kernels = _real(base, states, (True, False, True))
     train = _sizes(LOW + HIGH[:-1]) + [dict(_sizes([64])[0], n=1024, k=1024)]
     search = _scored(search, kernels, train)
-    latency, _ = search.scorer.matrix(search.stored(FRONTIER), shapes.to_problems(train))
+    latency, _ = search.scorer.matrix(search.stored(SHORTLIST), shapes.to_problems(train))
     assert np.isinf(latency[0]).all(), latency[0].tolist()
     assert np.isinf(latency[1, :-1]).all() and np.isfinite(latency[1, -1]), latency[1].tolist()
     edge = _edge(search)
     assert search.intensity(train[-1:])[0] > edge  # the last size lies in the wide kernel's band
-    _, _, picks = search.dispatched_train([WIDE, SMALL], FRONTIER)
+    _, _, picks = search.dispatched_train([WIDE, SMALL], SHORTLIST)
     assert picks.tolist() == [0] * (len(search.train) - 1) + [1]
     search.bands = {SMALL: (-1, edge), WIDE: (edge, -1)}
-    _, _, picks = search.dispatched_train([WIDE, SMALL], FRONTIER)
+    _, _, picks = search.dispatched_train([WIDE, SMALL], SHORTLIST)
     assert picks.tolist() == [1] * len(LOW) + [0] * len(HIGH)
