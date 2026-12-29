@@ -256,6 +256,7 @@ def test_default_probes_exclude_bypass_and_diagnostic_values(stars):
         assert len(names) > 100
 
 
+@pytest.mark.slow
 def test_a_diagnostic_field_is_probed_only_back_to_its_neutral_value(stars):
     catalog, kernel, _, _ = stars["gfx942"]
     state = kernel.base.getAttributes()

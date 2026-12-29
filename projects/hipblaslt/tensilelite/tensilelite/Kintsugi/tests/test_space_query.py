@@ -232,6 +232,8 @@ def test_why_counts_the_stored_witnesses_that_bind_the_request(oracle):
 
 
 def test_a_request_names_stored_inputs_only(oracle):
+    with pytest.raises(ValueError, match="pins at least one"):
+        oracle.request({})
     for name in ("problem/DataType", "NoSuchKey", "derived/LdsNumBytes", "mi/DepthU"):
         with pytest.raises(ValueError):
             oracle.request({name: 1})
@@ -249,6 +251,22 @@ def test_an_unchecked_slot_has_no_oracle():
     act = activation(shipped(BYPASS))
     with pytest.raises(ValueError, match="declaration with no moves"):
         Oracle(act, BYPASS_SLOT)
+
+
+@pytest.mark.parametrize(
+    "command, options, message",
+    [
+        ("light", {}, "unknown query"),
+        ("moves", {"assignments": ["DepthU=32"]}, "moves takes no --set"),
+        ("why", {"assignments": ["DepthU=32", "DepthU=64"]}, "DepthU is set twice"),
+        ("slice", {}, "one to three --fields"),
+        ("slice", {"fields": ["DepthU"], "values": ["32"]}, "expected NAME=VALUES"),
+        ("slice", {"fields": ["DepthU"], "values": ["DepthU=[32"]}, "expected a JSON list"),
+    ],
+)
+def test_query_rejects_ambiguous_or_missing_inputs(logic_file, command, options, message):
+    with pytest.raises(ValueError, match=message):
+        query.run(command, logic_file, 0, **options)
 
 
 # The cache ----------------------------------------------------------------------------
@@ -292,6 +310,7 @@ def test_a_cached_star_equals_an_uncached_one(stars):
 # Moves --------------------------------------------------------------------------------
 
 
+@pytest.mark.timing
 def test_one_star_within_five_seconds(stars, record_property):
     """A cold star, from a fresh oracle and an empty cache, takes at most five seconds.
 
@@ -381,6 +400,16 @@ def test_no_default_star_holds_a_bypass_or_an_active_diagnostic_value(stars):
     assert item["probe"] == "bypass" and item["state"] == "indeterminate"
 
 
+def test_complete_probes_keep_diagnostics_neutral_unless_named(oracle):
+    probes = query.probes(oracle, complete=True)
+    assert ("DepthU", 32) in probes
+    assert not any(key == "NoReject" for key, _ in probes)
+    assert ("DebugDisableInstrMask", 1) not in probes
+    assert ("DebugDisableInstrMask", 1) in query.probes(
+        oracle, field="DebugDisableInstrMask", complete=True
+    )
+
+
 def test_moves_are_accepted_answers_from_the_base(stars):
     for arch, (kernel, record, _) in stars.items():
         validate_query(record)
@@ -393,9 +422,9 @@ def test_moves_are_accepted_answers_from_the_base(stars):
         assert all(move["class"] == "released" and move["closure"] for move in released)
 
 
-def test_a_result_identifier_is_computed_like_a_stored_witness(oracle):
+def test_a_result_identifier_is_computed_like_a_stored_witness(oracle, stars):
     """Binding only what a result changes gives the identifier binding everything gives."""
-    record = moves(oracle)
+    _, record, _ = stars["gfx942"]
     chosen = [move for move in record["moves"] if move["mode"] == "released"]
     chosen += random.Random(1).sample(
         [move for move in record["moves"] if move["mode"] == "fixed"], 40
@@ -555,6 +584,7 @@ def test_a_slice_is_closed_only_over_whole_domains_without_undecided_cells(oracl
         ({"MIWaveTile": None}, None, "open domain"),
         ({"ThreadTile": None}, None, "cells"),
         ({"DepthU": [32]}, {"DepthU": 64}, "both an axis and a pin"),
+        ({"DepthU": []}, None, "at least one value"),
         ({"DepthU": [32, 32]}, None, "each value once"),
         ({"problem/DataType": [0]}, None, "not a stored solution parameter"),
     ],
@@ -1143,6 +1173,7 @@ def test_parity_redistributes_quota_and_reports_every_shortfall():
     quota = parity.allocate(pools, 200, 1000)
     assert quota["b"] == 30 and quota["a"] + quota["c"] == 970 and sum(quota.values()) == 1000
     assert quota["a"] >= 200 and quota["c"] >= 200
+    assert parity.allocate(pools, 200, 431) == {"a": 201, "b": 30, "c": 200}
     starved = parity.allocate({"a": list(range(50))}, 200, 2000)
     assert starved == {"a": 50}
     report = {
@@ -1172,6 +1203,8 @@ def test_parity_redistributes_quota_and_reports_every_shortfall():
     report["disagreements"].append({"stratum": "T|dict|scalar"})
     assert not parity.gate(report, 200, 2000)["passed"]
     assert not parity.gate({"strata": {}, "types": {}, "disagreements": []}, 9, 9)["complete"]
+    with pytest.raises(ValueError, match="at least one logic file"):
+        parity.sweep([])
     for bad in ({"per_stratum": 0}, {"per_type": -1}, {"kernels": -1}, {"budget": float("inf")}):
         with pytest.raises(ValueError):
             parity.sweep([FIXTURES / "gfx942.yaml"], **bad)
@@ -1276,6 +1309,8 @@ def test_a_direct_invalidation_records_its_site_and_rules_need_their_span():
     assert any(rule["module"] == "SolutionStructs/Solution.py" for rule in direct)
 
 
+@pytest.mark.slow
+@pytest.mark.resource
 def test_grid_query_initialization_stays_within_its_memory_budget():
     """The 8,192-slot Grid file: activation, the oracle and one answer, at most 1.5 GB."""
     path = shipped(GRID)

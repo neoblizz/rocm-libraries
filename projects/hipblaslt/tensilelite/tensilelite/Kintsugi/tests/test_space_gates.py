@@ -121,6 +121,7 @@ def test_g5_a_normalized_request_is_not_a_move(kernels):
     assert normalized
 
 
+@pytest.mark.slow
 def test_g5_the_default_star_reaches_depthu_only_as_a_released_companion(influence, kernels):
     """The default star never moves DepthU itself; only released closures re-derive it."""
     from ..space.probe import default_probes, evaluate
@@ -170,6 +171,7 @@ def test_g5_influence_edges_recover_every_kernel_coupling(influence, kernels):
     assert moved >= len(kernels)
 
 
+@pytest.mark.slow
 def test_g5_decision_records_reject_call_sites(mapped, influence):
     _, (edges, accepted) = influence
     decision = gates.apply_g5(mapped, gates.recovered(gates.KERNEL_QUANTITIES, edges, accepted))

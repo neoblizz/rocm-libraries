@@ -346,6 +346,8 @@ def test_rows_select_a_kernel_without_changing_it(spaces):
         light(document, 9)
 
 
+@pytest.mark.slow
+@pytest.mark.timing
 def test_grid_activates_within_budget(grid):
     """The largest shipped file: every slot is a witness, in under a minute and 1.5 GB."""
     document = grid["document"]
@@ -357,6 +359,8 @@ def test_grid_activates_within_budget(grid):
     validate(document)
 
 
+@pytest.mark.slow
+@pytest.mark.resource
 def test_grid_slots_without_a_row_light_like_any_other(grid):
     document = grid["document"]
     section = document["witnesses"][0]
@@ -371,6 +375,8 @@ def test_grid_slots_without_a_row_light_like_any_other(grid):
         assert all("effective" in cell or "requested" in cell for cell in record["fields"])
 
 
+@pytest.mark.slow
+@pytest.mark.resource
 def test_grid_stores_each_pair_and_never_the_triple(grid):
     """Slots 10, 56 and 0 cover every pair of (8, 16, 64). No slot holds all three."""
     section = grid["document"]["witnesses"][0]
