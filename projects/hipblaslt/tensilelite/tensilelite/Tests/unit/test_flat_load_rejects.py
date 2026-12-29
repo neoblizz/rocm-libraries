@@ -10,6 +10,9 @@ on this path, and its kernel then does not assemble or reads the wrong memory, s
 - a persistent ``TileProcessingStrategy`` (DataParallel, and StreamK with every
   ``WorkAssignment``): the flat address setup reads split registers, which only a kernel with
   ``GlobalSplitU`` defines.
+- ``GlobalSplitUCoalesced``: the flat start offset of a split is ``GSUSumIdx * DepthU`` whatever
+  the coalesced bit says, while the flat step follows the bit, so the splits walk overlapping
+  K ranges.
 
 Each refusal test turns one feature on in a flat-load kernel that is valid without it and
 asserts the specific reason, so a kernel refused earlier for another reason fails instead of
@@ -132,3 +135,36 @@ def test_flat_load_kernel_that_derives_assembles(gp_gfx950, gfx950_iim, assemble
         assert policy, "the flat-load kernel without a persistent strategy has to derive"
     else:
         assert_assembles(asm, "flat-load kernel, TileProcessingStrategy " + _policy_id(policy))
+
+
+# ---------------------------------------------------------------------------
+# GlobalSplitUCoalesced -> rejected, whatever the split: chosen at run time (-1), fixed (2), or
+# 1, which a caller's split replaces.
+# ---------------------------------------------------------------------------
+_SPLITS = [-1, 1, 2]
+
+
+@pytest.mark.parametrize("split", _SPLITS)
+def test_flat_load_rejects_coalesced_split(gp_gfx950, gfx950_iim, assembler, capsys, split):
+    sol, out = _derive(gfx950_iim, assembler, capsys, GlobalSplitU=split,
+                       GlobalSplitUCoalesced=True)
+    assert sol.get("Valid") is False
+    assert "BufferLoad=0 does not support GlobalSplitUCoalesced" in out
+
+
+@pytest.mark.parametrize("split", _SPLITS)
+def test_coalesced_split_is_accepted_with_buffer_loads(gp_gfx950, gfx950_iim, assembler, capsys,
+                                                       split):
+    sol, out = _derive(gfx950_iim, assembler, capsys, BufferLoad=True, GlobalSplitU=split,
+                       GlobalSplitUCoalesced=True)
+    assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    assert sol["GlobalSplitUCoalesced"] is True
+
+
+@pytest.mark.parametrize("split", [-1, 2])   # 1 is the base
+def test_flat_load_split_is_accepted_without_coalescing(gp_gfx950, gfx950_iim, assembler, capsys,
+                                                        split):
+    sol, out = _derive(gfx950_iim, assembler, capsys, GlobalSplitU=split)
+    assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    assert sol["GlobalSplitU"] == split
+    assert sol["GlobalSplitUCoalesced"] is False
