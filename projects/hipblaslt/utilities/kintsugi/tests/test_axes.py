@@ -91,18 +91,23 @@ def test_an_unclassified_key_stops_the_gate(tmp_path, monkeypatch):
     assert "BrandNewKey" in report["reasons"][0] and "BrandNewKey" in report["axes"]["unclassified"]
     assert "BrandNewKey" in coverage.artifact_problem("gfxX", F16, "NN", logic, tmp_path)
     # The forms cannot be listed from such a table either (listed anew: the memo is from
-    # before the key): the rows of a job that names forms are not reconciled, and it fails.
+    # before the key), so form rows are not reconciled with it: the report says so, and a
+    # job that names forms fails for that too.
     axes._listed.cache_clear()
     try:
+        probed = coverage.report("gfxX", [row(F16, "served")], variant_list=forms)
         named = coverage.report("gfxX", [row(F16, "served")], variant_list=forms, forms="all")
     finally:
         axes._listed.cache_clear()
-    assert not named["passes"] and not named["architecture_complete"]
-    assert "the job's forms were not reconciled with the classification" in named["reasons"]
-    assert any(
-        item.startswith("forms not reconciled with the classification:") and "BrandNewKey" in item
-        for item in named["incomplete"]
-    )
+    why = "the job's forms were not reconciled with the classification"
+    assert why in named["reasons"] and why not in probed["reasons"]
+    for found in (probed, named):
+        assert not found["passes"] and not found["architecture_complete"]
+        assert any(
+            item.startswith("forms not reconciled with the classification:")
+            and "BrandNewKey" in item
+            for item in found["incomplete"]
+        )
     # A key TensileLite drops is as unclassified as one it adds.
     dropped = {k: v for k, v in defaults.items() if k != "TileAwareSelection"}
     monkeypatch.setattr(module, "_defaultProblemType", dropped)
@@ -356,6 +361,15 @@ def test_a_newly_classified_key_gets_a_form(monkeypatch):
     try:
         new_form = {form.name: form for form in axes.forms(F16, "NN")}["OutputNewD"]
         assert new_form.cls == "amax" and new_form.fields == {"OutputNewD": True}
+        # A key that is not a flag needs its values stated: without them the listing stops.
+        monkeypatch.setattr(
+            module, "_defaultProblemType", {**module._defaultProblemType, "NewMode": "off"}
+        )
+        mode = axes._enumerated("NewMode", "amax", "equal", "a new mode", ("f", "t", True))
+        monkeypatch.setattr(axes, "AXES", {**axes.AXES, "NewMode": mode})
+        axes._listed.cache_clear()
+        with pytest.raises(axes.Unclassified, match="enumerated key NewMode has no value domain"):
+            axes.forms(F16, "NN")
     finally:
         axes._listed.cache_clear()
 
