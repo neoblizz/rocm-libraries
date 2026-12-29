@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 from kintsugi.advisor import jobs
-from kintsugi.advisor.zeroshot import budget, coverage, driver, freeze, provenance, shares
+from kintsugi.advisor.zeroshot import budget, coverage, driver, freeze, guard, provenance, shares
 
 from . import parallel_harness as harness
 from . import zeroshot_fakes as fakes
@@ -316,6 +316,30 @@ def test_what_a_check_process_does_not_answer_or_answers_wrongly_is_made_by_the_
         assert "its record is not the record file it wrote" in _refusal(job, 1, 8)
 
 
+def test_writing_a_record_down_again_opens_no_file(tmp_path, stub):
+    """What a check process is asked for (``shares._recorded``), made here under a guard:
+    the digest its library's record states for its record file, of the record's bytes
+    alone. The guard has no file event to check (an open, a listing, a copy, a rename).
+    Bytes that are no record give None, the same way."""
+    job = tmp_path / "job"
+    part, _ = _share(job, 1, 1)
+    rows = [row for row in _outcome(part)["libraries"] if _record(part, row).get("written")]
+    assert rows
+    keyed = {"__items__": [[{"__tuple__": [1, 2]}, "a key that no record file can hold"]]}
+    for data, stated in [
+        *(
+            ((part.root / row["record"]).read_bytes(), _record(part, row)["written"].values())
+            for row in rows
+        ),
+        (b"{no json", [None]),
+        (json.dumps(keyed).encode(), [None]),
+    ]:
+        with guard.LibraryFree() as active:
+            made = shares._recorded(data)
+        assert made in stated
+        assert (active.events, active.accessed, active.violations) == (0, {}, [])
+
+
 def test_a_claim_that_fails_is_the_build_s_and_no_reason_to_pass_a_share_over(
     tmp_path, stub, monkeypatch
 ):
@@ -429,9 +453,9 @@ def test_the_session_audit_of_a_merge_with_check_processes_holds_the_paths_of_on
 ):
     """The driver's own command merges the same shares with check processes and then on
     one slot. Each check process ran under the session guard's rules and is listed in the
-    session's audit, complete and without a refusal; none opened, listed or wrote a file.
-    The two audits hold the same paths of the job and of its shares, and the one with
-    check processes every path of the other."""
+    session's audit, complete and without a refusal. The two audits hold the same paths
+    of the job and of its shares, and the one with check processes every path of the
+    other."""
     fakes.install(monkeypatch, labels=("a", "b"))
     fakes.machine(monkeypatch)
     monkeypatch.setattr(fakes.Pool, "worker", _staged(fakes.Pool.worker))
@@ -464,11 +488,10 @@ def test_the_session_audit_of_a_merge_with_check_processes_holds_the_paths_of_on
     assert "child_processes" not in alone
     children = beside["child_processes"]
     assert children and all(child["complete"] and not child["violations"] for child in children)
-    # The check processes ran under guards that reported, and none had a file event to
-    # check (an open, a listing, a copy, a rename): every file of the merge was opened by
-    # the merge itself. So the session holds the paths of the job and of its shares that
-    # a merge on one slot holds, and no other.
-    assert all(child["events_checked"] == 0 == child["distinct_paths"] for child in children)
+    # What a check process's guard checked is in the session's audit (a new process loads
+    # the modules that tell its parser under its guard; a record is written down again
+    # without a file, see above). None of it is a path of the job or of its shares: the
+    # session holds the ones a merge on one slot holds, and no other.
     here = [{path for path in audit["paths"] if path.startswith(str(tmp_path))} for audit in audits]
     assert here[0] == here[1] and any(str(shares.home(out)) in path for path in here[0])
     # Nor does the merge on one slot open anything, anywhere, that the one with check

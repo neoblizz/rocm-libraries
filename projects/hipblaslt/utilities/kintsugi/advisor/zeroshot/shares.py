@@ -1202,7 +1202,7 @@ class Merge(_Plan):
     Where the build states check processes (``coverage.checking``), one part of ``check``
     is made by them, on the build's CPU slots (``coverage.window``): a check process
     writes a record down again and hashes it, from the bytes this process read and
-    hashed (``_recorded``); it opens no file. This process reads, hashes and decodes
+    hashed (``_recorded``, which opens no file). This process reads, hashes and decodes
     every file itself as ever, takes every record in the order it always did and
     decides. What a check process made spares it the writing down of a record whose
     record file is the one the share states; it refuses no record on it (``_written``).
