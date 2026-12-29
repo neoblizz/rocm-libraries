@@ -1925,23 +1925,49 @@ def matrix(arch, only=None, progress=None, workers=None):
             max_workers=min(workers, len(missing)), mp_context=context
         ) as pool:
             jobs = {label: pool.submit(_pooled, arch, label, cache_dir, rules) for label in missing}
-            for done, (label, job) in enumerate(jobs.items(), 1):
-                found, audit = job.result()
+            counted = set()  # the labels whose process's audit is counted in ``active``
+
+            def count_audit(label, audit):
                 if audit:
                     active.violations.extend(audit["violations"])
                     for path, count in audit["accessed"].items():
                         active.accessed[path] = active.accessed.get(path, 0) + count
-                if found is None:
-                    raise coverage.CoverageError(
-                        f"the MX probe of {label} read a path the file-read guard denies: "
-                        f"{audit['violations'][-1]['path']}"
-                    )
-                memo[label] = found
-                if progress:
-                    progress(
-                        f"checked TensileLite support for the MX cases of {label} on {arch} "
-                        f"({done} of {len(missing)})"
-                    )
+                counted.add(label)
+
+            def count_others(wait):
+                """Count the audit of each process not counted yet that answered: with
+                ``wait`` once its job is done, else only if it is done now."""
+                for label, job in jobs.items():
+                    if label in counted or job.cancelled() or not (wait or job.done()):
+                        continue
+                    if job.exception() is None:
+                        count_audit(label, job.result()[1])
+
+            try:
+                for done, (label, job) in enumerate(jobs.items(), 1):
+                    found, audit = job.result()
+                    count_audit(label, audit)
+                    if found is None:
+                        raise coverage.CoverageError(
+                            f"the MX probe of {label} read a path the file-read guard denies: "
+                            f"{audit['violations'][-1]['path']}"
+                        )
+                    memo[label] = found
+                    if progress:
+                        progress(
+                            f"checked TensileLite support for the MX cases of {label} on {arch} "
+                            f"({done} of {len(missing)})"
+                        )
+            except BaseException:
+                # The pool waits for its other processes when the block is left. What each
+                # one that answers checked is counted first: its rows are not used, but its
+                # audit is the session's all the same. If that wait is interrupted, those
+                # that have answered are still counted.
+                try:
+                    count_others(wait=True)
+                finally:
+                    count_others(wait=False)
+                raise
     else:
         for label in missing:
             if progress:
