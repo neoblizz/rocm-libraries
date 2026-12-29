@@ -223,7 +223,7 @@ def test_the_parse_response_is_the_build_representation(tmp_path, monkeypatch):
     parsed = _parse(server, description=ONE)
     for key in NORMAL_MODE_FIELDS:
         assert key not in parsed and key not in parsed["effective_request"], key
-    assert parsed["source"] == "zero-shot" and parsed["stated_values"] == {}
+    assert parsed["source"] == "zero-shot" and parsed["stated_but_unused"] == {}
     notes = " ".join(parsed["assumptions"])
     for words in ("600 seconds", "efficiency basis", "pool", "same as the input", "accumulator"):
         assert words not in notes, words
@@ -237,7 +237,7 @@ def test_stated_values_are_kept_apart_from_the_effective_request(tmp_path, monke
     words = ONE + " at 90% of the best kernel within 2 minutes"
     parsed = _parse(server, description=words)
     assert not parsed["ready"]
-    assert parsed["stated_values"] == {
+    assert parsed["stated_but_unused"] == {
         "target_efficiency": 0.9,
         "basis": "pool",
         "time_budget_s": 120.0,
@@ -265,20 +265,24 @@ def test_a_normal_server_keeps_its_defaults(tmp_path):
         "kintsugi_parse_request", {"description": "a bf16 NN library on gfx942"}
     )
     assert parsed["target_efficiency"] == 0.8 and parsed["basis"] == "pool"
-    assert parsed["time_budget_s"] == 600.0 and "stated_values" not in parsed
+    assert parsed["time_budget_s"] == 600.0 and "stated_but_unused" not in parsed
     assert "source" not in parsed and "effective_request" not in parsed
 
 
 def test_the_epilogue_note_states_the_merged_settings(tmp_path, monkeypatch):
     server = _server(tmp_path, monkeypatch, always_on={"in_process": {"StreamK": 3}})
-    assert "post_selection" not in server.handlers._epilogue_note()  # the server default alone
+    # The server default alone: beyond its heading, the note names no epilogue setting.
+    default = server.handlers._epilogue_note()
+    assert default.startswith("epilogue: ")
+    assert "post_selection" not in default and "epilogue" not in default[len("epilogue: ") :]
     parsed = _parse(server, description=ONE)
-    assert any("always_on pins {'StreamK': 3}" in note for note in parsed["assumptions"])
-    job = _build(server, description=ONE, always_on={"post_selection": ["Activation"]})
+    said = "required_settings kernel_parameters {'StreamK': 3}"
+    assert any(said in note for note in parsed["assumptions"])
+    job = _build(server, description=ONE, required_settings={"epilogue": ["Activation"]})
     note = next(n for n in job["result"]["assumptions"] if n.startswith("epilogue:"))
-    assert "post_selection ['Activation']" in note and "{'StreamK': 3}" in note
+    assert "required_settings epilogue ['Activation']" in note and "{'StreamK': 3}" in note
     merged = {"kernel_parameters": {"StreamK": 3}, "epilogue": ["Activation"]}
-    assert job["result"]["effective_request"]["always_on"] == merged
+    assert job["result"]["effective_request"]["required_settings"] == merged
 
 
 def test_the_effective_request_is_sealed_in_the_frozen_record(tmp_path, monkeypatch):
