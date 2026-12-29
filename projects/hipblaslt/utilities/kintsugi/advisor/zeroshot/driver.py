@@ -346,9 +346,9 @@ def verdict(result):
             reasons.append(f"search {name}: the worker's settings are not the job's recorded ones")
     for part in (result.get("shards") or {}).get("parts") or []:
         # The libraries of a merged job were built by its shares, each a build of its own
-        # under a session guard: every one must have recorded no violation.
+        # under a session guard: every one must state its audit, without a violation.
         audit = part.get("session") or {}
-        if type(audit.get("violations")) is not int:
+        if type(audit.get("violations")) is not int or not audit.get("sha256"):
             reasons.append(f"library-free: share {part.get('share')} states no session audit")
         elif audit["violations"]:
             reasons.append(
@@ -662,8 +662,11 @@ def build_all(
             ],
         )
         if share is not None:
-            run(share.mine(first), stage=str(share.tree))
+            mine = share.mine(first)
+            progress(f"zero-shot: share {share.share}/{share.shares} builds {len(mine)} of them")
+            run(mine, stage=str(share.tree))
             share.built(records)
+            stages.close()
             return {
                 "schema": shares_module.SCHEMA,
                 "kind": "share",
@@ -1009,6 +1012,8 @@ def main(argv=None):
         )
         for line in done["failed"]:
             print(f"  {line}", file=sys.stderr)
+        if done["failed"]:
+            print(f"  to build the share again, remove {done['directory']} first", file=sys.stderr)
         if said["violations"]:
             print(f"  its session audit recorded {said['violations']} violations", file=sys.stderr)
         return 1 if done["failed"] or said["violations"] else 0

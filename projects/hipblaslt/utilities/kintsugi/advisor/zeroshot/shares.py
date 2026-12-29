@@ -11,12 +11,14 @@ share ``i mod N + 1``. It writes into a directory of its own,
 records name the paths the files will have in JOB (``driver._worker`` with a stage). When
 everything of the share has ended it writes one file last, whole and exclusively,
 ``outcome.json``: the digest of the plan, each library's record with the sha256 of every
-file it wrote, what the host is (``fingerprint``) and what the session's guard recorded. A
-share without that file is not complete.
+file it wrote, every file the share's directory holds then, with its sha256, what the host is
+(``fingerprint``) and what the session's guard recorded. A share without that file is not
+complete.
 
 ``driver --out JOB --merge-shares N`` plans the job itself, takes for every share its first
 complete attempt that is of this plan and of a host like this one, and reads and hashes
-every file of it against its outcome before it creates anything. It then makes JOB, in one
+every file of it against its outcome before it creates anything: the directory must hold
+exactly the files the outcome lists, with those bytes. It then makes JOB, in one
 exclusive step (a JOB that exists is refused: a job has one writer, ever), copies the
 libraries in plan order, checking the bytes it copied, and goes on as any build does after
 synthesis: the late form libraries, the gate, the job record, the freeze.
@@ -168,7 +170,7 @@ def fingerprint(arch, job=None):
 
     toolchain = part(provenance.toolchain, arch) or {}
     scorer = part(coverage.scorer_digest, arch)
-    answers = (part(probe_native, arch=arch) or {}).get("available") is True
+    answers = (part(lambda: probe_native(arch=arch)) or {}).get("available") is True
     apart = [job, home(job), part(coverage._cache_dir)] if job else [part(coverage._cache_dir)]
     skipped = host_settings()
     found = {
@@ -266,6 +268,18 @@ def _staged(tree, name):
         raise ShareError(f"{name} cannot be read: {error}") from None
 
 
+def _held(root):
+    """The names of everything below ``root`` but its real directories, sorted."""
+    found, left = [], [""]
+    while left:
+        inside = left.pop()
+        with os.scandir(os.path.join(root, inside)) as entries:
+            for entry in entries:
+                name = f"{inside}/{entry.name}" if inside else entry.name
+                (left if entry.is_dir(follow_symlinks=False) else found).append(name)
+    return sorted(found)
+
+
 def _written(arch, job, record):
     """``{name: sha256}`` of the files the library of ``record`` wrote, by their names in
     the job. ShareError unless they are exactly the files such a library writes (its
@@ -322,6 +336,16 @@ class _Plan:
             raise ValueError("a job has one share or more")
         self.job, self.shares = Path(job).resolve(), shares
         self.arch = self.tasks = self.digest = self.fingerprint = None
+        from . import coverage
+
+        cache = coverage._cache_dir()
+        cache = Path(cache).resolve() if cache else None
+        for root in (self.job, home(self.job)) if cache else ():
+            if root == cache or root in cache.parents:
+                raise ShareError(
+                    f"the coverage cache {cache} lies inside {root}: a share writes into its "
+                    "own directory only, and the job is its merge's to make"
+                )
 
     def place(self, share):
         """The directory of the attempts of ``share``."""
@@ -376,17 +400,21 @@ class Share(_Plan):
         share is written outside it."""
         if os.path.lexists(self.job):
             raise ShareError(f"{self.job} exists: its shares were merged, or it is another build's")
-        os.makedirs(self.place(self.share), exist_ok=True)
-        for _ in range(8):
-            self.nonce = os.urandom(8).hex()
-            try:
-                os.mkdir(self.place(self.share) / self.nonce)
-                break
-            except FileExistsError:
-                continue
-        else:
-            raise ShareError(f"no new directory could be made in {self.place(self.share)}")
-        self.root = self.place(self.share) / self.nonce
+        place = self.place(self.share)
+        try:
+            os.makedirs(place, exist_ok=True)
+            for _ in range(8):
+                self.nonce = os.urandom(8).hex()
+                try:
+                    os.mkdir(place / self.nonce)
+                    break
+                except FileExistsError:
+                    continue
+            else:
+                raise ShareError(f"no new directory could be made in {place}")
+        except OSError as error:
+            raise ShareError(f"no directory of the share can be made in {place}: {error}") from None
+        self.root = place / self.nonce
         return self.root
 
     @property
@@ -429,15 +457,8 @@ class Share(_Plan):
 
         if self.records is None:
             raise ShareError("the share was not built")
-        document = {
-            "schema": SCHEMA,
-            "share": self.share,
-            "shares": self.shares,
-            "nonce": self.nonce,
-            "job": str(self.job),
-            "plan": self.digest,
-            "fingerprint": self.fingerprint,
-            "libraries": [
+        try:
+            libraries = [
                 {
                     "task": number,
                     "type": record.get("type"),
@@ -445,7 +466,37 @@ class Share(_Plan):
                     "record": coverage._encode(record),
                 }
                 for number, record in self.records
-            ],
+            ]
+        except TypeError as error:
+            raise ShareError(f"a record of the share cannot be written: {error}") from None
+        # Everything the directory holds now, the libraries' own files marked: the merge
+        # takes the share only as it is at this moment.
+        published = {
+            f"{TREE}/{name}": sha256
+            for _, record in self.records
+            for name, sha256 in (record.get("written") or {}).items()
+        }
+        try:
+            held = {name: _sha256(_staged(self.root, name)) for name in _held(self.root)}
+        except OSError as error:
+            raise ShareError(f"the share's directory cannot be read: {error}") from None
+        for name, sha256 in sorted(published.items()):
+            if held.get(name) != sha256:
+                raise ShareError(f"{name} is not the file its library reported writing")
+        document = {
+            "schema": SCHEMA,
+            "share": self.share,
+            "shares": self.shares,
+            "nonce": self.nonce,
+            "job": str(self.job),
+            "plan": self.digest,
+            "host": platform.node() or None,
+            "fingerprint": self.fingerprint,
+            "libraries": libraries,
+            "files": {
+                name: {"sha256": sha256, "published": name in published}
+                for name, sha256 in sorted(held.items())
+            },
             "session": session,
         }
         data = (json.dumps(document, indent=1, default=str) + "\n").encode()
@@ -478,8 +529,8 @@ class Merge(_Plan):
 
     def _attempt(self, share, root):
         """The outcome of one complete attempt, checked whole: of this job, plan and share,
-        of a host like this one, and every file of every library with the bytes its record
-        states. ShareError says what is not."""
+        of a host like this one, and its directory holding exactly the files the outcome
+        lists, with those bytes, the libraries' own among them. ShareError says what is not."""
         data = _read(root / OUTCOME)
         try:
             outcome = json.loads(data, object_pairs_hook=_object)
@@ -487,9 +538,16 @@ class Merge(_Plan):
             raise ShareError(f"its outcome is not one JSON object: {error}") from None
         from . import coverage
 
-        wanted = (SCHEMA, share, self.shares, root.name, str(self.job), self.digest)
-        names = ("schema", "share", "shares", "nonce", "job", "plan")
-        if type(outcome) is not dict or tuple(outcome.get(name) for name in names) != wanted:
+        wanted = (SCHEMA, share, self.shares, root.name, self.digest)
+        names = ("schema", "share", "shares", "nonce", "plan")
+        if type(outcome) is not dict:
+            raise ShareError("its outcome is of another plan, job or share")
+        if outcome.get("job") != str(self.job):  # the records carry the path, and the plan
+            raise ShareError(
+                f"it was built for the job {str(outcome.get('job'))[:300]!r}: every host must "
+                f"resolve the job to one path, and this one resolves it to {self.job}"
+            )
+        if tuple(outcome.get(name) for name in names) != wanted:
             raise ShareError("its outcome is of another plan, job or share")
         theirs = outcome.get("fingerprint")
         differs = differences(
@@ -497,6 +555,15 @@ class Merge(_Plan):
         )
         if differs:
             raise ShareError(f"it was built by a host that differs in {', '.join(differs)}")
+        files = outcome.get("files")
+        if type(files) is not dict or not all(
+            type(entry) is dict
+            and type(entry.get("published")) is bool
+            and type(entry.get("sha256")) is str
+            and re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
+            for entry in files.values()
+        ):
+            raise ShareError("its outcome does not list the files of the share")
         libraries = outcome.get("libraries")
         if type(libraries) is not list or [
             entry.get("task") if type(entry) is dict else None for entry in libraries
@@ -521,22 +588,34 @@ class Merge(_Plan):
                 written = _written(self.arch, self.job, record)
             except ShareError as error:
                 raise ShareError(f"{label} {layout}: {error}") from None
-            for name, sha256 in sorted(written.items()):
-                if _sha256(_staged(root / TREE, name)) != sha256:
-                    raise ShareError(f"{name} is not the bytes its record states")
             found.append((entry["task"], record, written))
+        named = {
+            f"{TREE}/{name}": sha256 for _, _, written in found for name, sha256 in written.items()
+        }
+        if named != {name: entry["sha256"] for name, entry in files.items() if entry["published"]}:
+            raise ShareError("its outcome does not mark exactly the files its records name")
         session = outcome.get("session")
         if session is not None:
             clean = type(session) is dict and type(session.get("violations")) is int
             if not clean:
                 raise ShareError("its outcome states no violation count of its session")
-            if (
-                session.get("sha256") is not None
-                and _sha256(_read(root / AUDIT)) != session["sha256"]
-            ):
-                raise ShareError("its session audit is not the bytes its outcome states")
+            stated = (files.get(AUDIT) or {}).get("sha256")
+            if session.get("sha256") is not None and session["sha256"] != stated:
+                raise ShareError("its session audit is not the file its outcome lists")
+        # The directory holds exactly what the outcome lists, with those bytes: what was
+        # there when the share ended, and nothing that came, went or changed since.
+        there = set(_held(root)) - {OUTCOME}
+        for name in sorted(there | files.keys()):
+            if name not in files:
+                raise ShareError(f"{name} is in the share, and its outcome does not list it")
+            if name not in there:
+                raise ShareError(f"{name} is listed in its outcome and is not in the share")
+            if _sha256(_staged(root, name)) != files[name]["sha256"]:
+                raise ShareError(f"{name} is not the bytes its outcome states")
+        host = outcome.get("host")
         return {
             "share": share,
+            "host": host if type(host) is str else None,
             "nonce": root.name,
             "root": root,
             "outcome_sha256": _sha256(data),
@@ -572,6 +651,7 @@ class Merge(_Plan):
                     LookupError,
                     TypeError,
                     AttributeError,
+                    RecursionError,
                 ) as error:
                     passed.append({"nonce": name, "reason": str(error)[:500]})
             if share not in taken:
@@ -621,8 +701,11 @@ class Merge(_Plan):
         for number in range(len(self.tasks)):
             root, record, written = by_task[number]
             for name, sha256 in sorted(written.items()):
-                data = _staged(root / TREE, name)
-                if _sha256(data) != sha256:
+                try:
+                    data = _staged(root / TREE, name)
+                except ShareError:
+                    data = None
+                if data is None or _sha256(data) != sha256:
                     raise ShareError(
                         f"{name} of share {number % self.shares + 1} changed while the job was "
                         f"merged: remove {self.job} and merge again"
@@ -636,8 +719,9 @@ class Merge(_Plan):
 
     def section(self):
         """The ``shards`` section of the job record: for each share the attempt that was
-        taken (its directory's name, the sha256 of its outcome, what its session's guard
-        recorded), how many complete attempts there were and why any was passed over."""
+        taken (the host that built it, as it names itself, its directory's name, the sha256
+        of its outcome, what its session's guard recorded), how many complete attempts
+        there were and why any was passed over."""
         return {
             "schema": SCHEMA,
             "shares": self.shares,
@@ -649,6 +733,7 @@ class Merge(_Plan):
                     key: found[key]
                     for key in (
                         "share",
+                        "host",
                         "nonce",
                         "outcome_sha256",
                         "session",

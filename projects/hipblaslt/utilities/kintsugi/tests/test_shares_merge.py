@@ -9,15 +9,22 @@ build it; the merge then makes the job.
 
 import hashlib
 import json
+import os
+import platform
+import re
+import shutil
+import sys
+import types
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import driver, freeze, provenance, shares
+from kintsugi.advisor.zeroshot import budget, coverage, driver, freeze, provenance, scoring, shares
 
 from . import parallel_harness as harness
 from . import test_forms as forms
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
+from .test_zeroshot import needs_scorer
 
 LABELS = ("a", harness.REFUSE_ALL, "b")  # 12 libraries; every "refused" one fails
 HOST = {
@@ -35,7 +42,8 @@ HOST = {
     "settings": {},
     "guard": {"deny_paths": [], "logic_root": None},
 }
-CLEAN = {"sha256": None, "violations": 0, "library_free": True}  # a session without violations
+CLEAN = {"violations": 0, "library_free": True}  # what a session without violations states
+SEALED = hashlib.sha256((json.dumps(CLEAN) + "\n").encode()).hexdigest()  # of its audit
 GUARDED = {"status": "guarded", "violations": 0}
 
 
@@ -52,12 +60,18 @@ def stub(monkeypatch):
     _host(monkeypatch)
 
 
-def _share(job, share, of, arch=harness.ARCH, session=CLEAN, **request):
-    """Build one share of ``job`` as its own build does; its attempt and what it says."""
+def _share(job, share, of, arch=harness.ARCH, session=CLEAN, audit=True, **request):
+    """Build one share of ``job`` as its own build does; its attempt and what it says.
+    ``session``: what its session guard recorded, with the ``audit`` it leaves in the share's
+    directory, as the driver's command leaves it; None for a build under no guard."""
     part = shares.Share(job, share, of)
     part.reserve()
     driver.build_all(arch, job, workers=2, progress=lambda _: None, shares=part, **request)
-    return part, part.finish(None if session is None else dict(session))
+    if session is not None and audit:
+        (part.root / shares.AUDIT).write_text(json.dumps(session) + "\n")
+        digest = hashlib.sha256((part.root / shares.AUDIT).read_bytes()).hexdigest()
+        session = dict(session, sha256=digest)
+    return part, part.finish(session)
 
 
 def _merge(job, of, arch=harness.ARCH, mixed_cpus=False, **request):
@@ -117,20 +131,35 @@ def test_shares_and_their_merge_make_the_job_of_one_host(tmp_path, stub, count):
     # Each share holds every count-th library of the plan, and wrote into its own directory
     # only: the job is not there before the merge makes it.
     for share, (part, said) in enumerate(parts, 1):
-        tasks = [library["task"] for library in _outcome(part)["libraries"]]
+        outcome = _outcome(part)
+        tasks = [library["task"] for library in outcome["libraries"]]
         assert tasks == list(range(share - 1, 12, count)) and said["libraries"] == len(tasks)
         assert part.root.parent == tmp_path / "merged" / "job.shares" / f"{share}-of-{count}"
+        # The outcome lists every file the share's directory held when it was written (the
+        # marks the stub leaves and the session audit too) and marks the libraries' own.
+        there = {p.relative_to(part.root).as_posix() for p in part.root.rglob("*") if p.is_file()}
+        assert set(outcome["files"]) == there - {shares.OUTCOME}
+        assert {name for name, entry in outcome["files"].items() if entry["published"]} == {
+            f"{shares.TREE}/{name}"
+            for library in outcome["libraries"]
+            for name in library["record"]["written"]
+        }
+        assert {shares.AUDIT} < {
+            n for n, entry in outcome["files"].items() if not entry["published"]
+        }
     assert [path.name for path in (tmp_path / "merged").iterdir()] == ["job.shares"]
     result = _merge(job, count)
     assert _comparable(result) == _comparable(single)
     assert result["verdict"] == single["verdict"]
     assert freeze.verify(job)["status"] == "verified"
-    # The job says which attempt of each share it was made from, and nothing of a host.
+    # The job says which attempt of each share it was made from, and which host built it.
     said = result["shards"]
     assert (said["schema"], said["shares"], said["mixed_cpus"]) == (shares.SCHEMA, count, False)
     for (part, done), listed in zip(parts, said["parts"]):
         assert (listed["nonce"], listed["outcome_sha256"]) == (part.nonce, done["outcome_sha256"])
-        assert (listed["session"], listed["complete"], listed["passed_over"]) == (CLEAN, 1, [])
+        assert listed["host"] == (platform.node() or None) == _outcome(part)["host"]
+        assert listed["session"] == _outcome(part)["session"] == dict(CLEAN, sha256=SEALED)
+        assert (listed["complete"], listed["passed_over"]) == (1, [])
     assert sum(listed["libraries"] for listed in said["parts"]) == 12
     # Nothing of the shares is in the job, and the shares are as they were.
     assert not (job / "shards").exists() and not list(job.glob("*.shares"))
@@ -209,8 +238,17 @@ def test_a_job_is_merged_only_from_whole_shares_of_its_own_plan(tmp_path, stub, 
     kept = logic.read_bytes()
     logic.write_bytes(kept + b"# changed\n")
     name = logic.relative_to(first.tree).as_posix()
-    refused(f"share 1 \\({first.nonce}: {name} is not the bytes its record states\\)")
+    refused(f"share 1 \\({first.nonce}: tree/{name} is not the bytes its outcome states\\)")
     logic.write_bytes(kept)
+    # Nor is one that holds a file its outcome does not list, of any kind and anywhere in
+    # it, or lacks one it lists: the share is what it was when its outcome was written.
+    for more in ("tree/more.yaml", f"tree/{logic.parent.name}/record_more.json", "more.txt"):
+        (first.root / more).write_text("a: 1\n")
+        refused(f"share 1 \\({first.nonce}: {more} is in the share, and its outcome does not")
+        (first.root / more).unlink()
+    logic.rename(tmp_path / "away")
+    refused(f"tree/{name} is listed in its outcome and is not in the share")
+    (tmp_path / "away").rename(logic)
     result = _merge(job, 2)
     assert freeze.verify(job)["status"] == "verified"
     listed = result["shards"]["parts"][1]
@@ -228,12 +266,177 @@ def test_a_job_is_merged_only_from_whole_shares_of_its_own_plan(tmp_path, stub, 
     assert {path: path.read_bytes() for path in job.rglob("*") if path.is_file()} == sealed
 
 
-def test_a_violation_in_the_session_of_a_share_is_a_reason_in_the_verdict(tmp_path, stub):
+def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
+    """One complete share, and its outcome rewritten to state one thing no share of this
+    plan states: each time the merge names the share with the reason and creates nothing."""
     job = tmp_path / "job"
-    _share(job, 1, 2)
-    _share(job, 2, 2, session={"sha256": None, "violations": 2, "library_free": False})
-    reasons = _merge(job, 2)["verdict"]["reasons"]
+    part, _ = _share(job, 1, 1)
+    path = part.root / shares.OUTCOME
+    kept = json.loads(path.read_bytes())
+    logic = next(n for n, row in enumerate(kept["libraries"]) if row["record"].get("logic_file"))
+    name = next(iter(kept["libraries"][logic]["record"]["written"]))
+
+    def refused(why, change=None, text=None):
+        outcome = json.loads(json.dumps(kept))
+        if change:
+            change(outcome, outcome["libraries"][logic]["record"])
+        path.write_text(json.dumps(outcome) if text is None else text)
+        with pytest.raises(shares.ShareError, match=f"build again share 1 .*{why}"):
+            _merge(job, 1)
+        assert not job.exists()
+
+    refused("its outcome is not one JSON object", text="[1, 2")
+    refused("a key is given twice", text='{"share": 1, "share": 1}')
+    refused("of another plan, job or share", text="[]")
+    refused("of another plan, job or share", lambda o, r: o.update(share=2))
+    refused("of another plan, job or share", lambda o, r: o.update(plan="0" * 64))
+    refused(
+        f"it was built for the job '{tmp_path}/other': every host must resolve the job to one "
+        f"path, and this one resolves it to {job}",
+        lambda o, r: o.update(job=str(tmp_path / "other")),
+    )
+    refused("built by a host that differs in compiler", lambda o, r: o.update(fingerprint=None))
+    refused("exactly the libraries of its share", lambda o, r: o["libraries"].pop())
+    refused("exactly the libraries of its share", lambda o, r: o.update(libraries={"task": 0}))
+    refused("is of another library", lambda o, r: r.update(type="another"))
+    refused("is of another library", lambda o, r: o["libraries"][logic].update(record=[r]))
+    refused(
+        "does not name the audit of its library in the job",
+        lambda o, r: r["library_free_audit"].update(file=str(tmp_path / "audit.json")),
+    )
+    refused(
+        "which is no logic file of its library",
+        lambda o, r: r.update(logic_file=str(job / "elsewhere" / Path(r["logic_file"]).name)),
+    )
+    refused(
+        "does not name exactly the files of its library",
+        lambda o, r: r["written"].update({"more/more.yaml": "0" * 64}),
+    )
+    refused("does not name exactly the files of its library", lambda o, r: r.pop("written"))
+    refused("states no sha256 for a file it names", lambda o, r: r["written"].update({name: "0"}))
+    refused("its record is not the record file it wrote", lambda o, r: r.update(more="said"))
+    refused("no violation count of its session", lambda o, r: o.update(session={"sha256": None}))
+    refused(
+        "session audit is not the file its outcome lists",
+        lambda o, r: o["session"].update(sha256="0" * 64),
+    )
+    refused("does not list the files of the share", lambda o, r: o.pop("files"))
+    refused("does not list the files of the share", lambda o, r: o["files"].update(more="0" * 64))
+    refused(
+        "does not mark exactly the files its records name",
+        lambda o, r: o["files"][f"tree/{name}"].update(published=False),
+    )
+    refused(
+        "does not mark exactly the files its records name",
+        lambda o, r: o["files"][shares.AUDIT].update(published=True),
+    )
+    # A file that is a link, or under a link, is not a file of the share.
+    path.write_text(json.dumps(kept))
+    file = part.tree / name
+    (tmp_path / "kept").write_bytes(file.read_bytes())
+    file.unlink()
+    file.symlink_to(tmp_path / "kept")
+    with pytest.raises(shares.ShareError, match=f"{name} cannot be read"):
+        _merge(job, 1)
+    file.unlink()
+    file.write_bytes((tmp_path / "kept").read_bytes())
+    file.parent.rename(tmp_path / "moved")
+    file.parent.symlink_to(tmp_path / "moved")
+    with pytest.raises(shares.ShareError, match="is in the share, and its outcome does not list"):
+        _merge(job, 1)
+    file.parent.unlink()
+    (tmp_path / "moved").rename(file.parent)
+    # As it was, the share is taken; what it says of its host is kept only if it is a name.
+    kept["host"] = ["no", "name"]
+    path.write_text(json.dumps(kept))
+    assert not job.exists()
+    result = _merge(job, 1)
+    assert result["shards"]["parts"][0]["host"] is None
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_share_that_changes_under_the_merge_ends_it(tmp_path, stub, monkeypatch):
+    """Checked whole, then changed before it is copied: nothing enters the job with bytes
+    its record does not state. The merge ends and says what to do; what it made is no job."""
+    job = tmp_path / "job"
+    part, _ = _share(job, 1, 1)
+    logic = next(part.tree.rglob("*.yaml"))
+    kept, make = logic.read_bytes(), shares.Merge.make
+
+    def changed(self, how):
+        make(self)
+        how()
+
+    for how in (lambda: logic.write_bytes(kept + b"# later\n"), logic.unlink):
+        monkeypatch.setattr(shares.Merge, "make", lambda self, how=how: changed(self, how))
+        name = logic.relative_to(part.tree).as_posix()
+        said = f"{re.escape(name)} of share 1 changed while the job was merged: remove"
+        with pytest.raises(shares.ShareError, match=said):
+            _merge(job, 1)
+        # What it made is taken for a job by nothing: it has no job record and is not
+        # frozen, and neither a merge nor a share goes on in it.
+        assert job.is_dir() and not (job / "zero-shot-job.json").exists()
+        assert not (job / name).exists() and freeze.verify(job)["status"] == "not frozen"
+        with pytest.raises(shares.ShareError, match="exists"):
+            shares.Share(job, 1, 1).reserve()
+        monkeypatch.setattr(shares.Merge, "make", make)
+        logic.write_bytes(kept)
+        with pytest.raises(shares.ShareError, match="exists: a job is made once"):
+            _merge(job, 1)
+        shutil.rmtree(job)
+    assert freeze.verify(Path(_merge(job, 1)["out_dir"]))["status"] == "verified"
+
+
+def test_the_session_of_every_share_counts_in_the_verdict(tmp_path, stub):
+    job = tmp_path / "job"
+    _share(job, 1, 3)
+    _share(job, 2, 3, session={"violations": 2, "library_free": False})
+    _share(job, 3, 3, audit=False)  # a count, and no audit it is the count of
+    reasons = _merge(job, 3)["verdict"]["reasons"]
     assert "library-free: the session audit of share 2 recorded 2 violations" in reasons
+    assert "library-free: share 3 states no session audit" in reasons
+    assert not any("share 1" in reason for reason in reasons)
+    # An audit that is not the one the outcome states: the share is not taken.
+    other = tmp_path / "other"
+    part, _ = _share(other, 1, 1)
+    (part.root / shares.AUDIT).write_text("{}\n")
+    with pytest.raises(shares.ShareError, match=f"{shares.AUDIT} is not the bytes its outcome"):
+        _merge(other, 1)
+    assert not other.exists()
+
+
+def test_a_share_writes_no_cache_into_the_job_and_no_record_json_cannot_hold(
+    tmp_path, stub, monkeypatch
+):
+    job = tmp_path / "job"
+    for inside in (job / "cache", shares.home(job), shares.home(job) / "1-of-2" / "cache"):
+        monkeypatch.setattr(coverage, "_cache_dir", lambda inside=inside: inside)
+        for make in (lambda: shares.Share(job, 1, 2), lambda: shares.Merge(job, 2)):
+            with pytest.raises(shares.ShareError, match="the coverage cache .* lies inside"):
+                make()
+    monkeypatch.setattr(coverage, "_cache_dir", lambda: tmp_path / "cache")  # beside them
+    part = shares.Share(job, 1, 1)
+    monkeypatch.setattr(coverage, "_cache_dir", lambda: None)
+    part.reserve()
+    driver.build_all(harness.ARCH, job, workers=2, progress=lambda _: None, shares=part)
+    part.records[0][1]["left"] = {1, 2}
+    with pytest.raises(shares.ShareError, match="a record of the share cannot be written"):
+        part.finish()
+    del part.records[0][1]["left"]
+    # Nor is an outcome written over a library's file that is not what its worker reported,
+    # or over anything in the share that is no file.
+    logic = next(part.tree.rglob("*.yaml"))
+    kept = logic.read_bytes()
+    logic.write_bytes(kept + b"# later\n")
+    with pytest.raises(shares.ShareError, match="is not the file its library reported writing"):
+        part.finish()
+    logic.write_bytes(kept)
+    (part.root / "link").symlink_to(logic)
+    with pytest.raises(shares.ShareError, match="link cannot be read"):
+        part.finish()
+    assert not (part.root / shares.OUTCOME).exists() and not job.exists()
+    with pytest.raises(shares.ShareError, match=r"build again share 1 \(no complete attempt\)"):
+        _merge(job, 1)
 
 
 def test_a_share_is_named_k_of_n(tmp_path):
@@ -242,10 +445,144 @@ def test_a_share_is_named_k_of_n(tmp_path):
         with pytest.raises(ValueError, match="a share is K/N"):
             shares.parse(wrong)
     assert shares.home(tmp_path / "job") == tmp_path / "job.shares"
+    (tmp_path / "other.shares").write_text("no directory\n")
+    with pytest.raises(shares.ShareError, match="no directory of the share can be made"):
+        shares.Share(tmp_path / "other", 1, 2).reserve()
     with pytest.raises(ValueError):
         shares.Share(tmp_path / "job", 3, 2)
     with pytest.raises(ValueError):
         shares.Merge(tmp_path / "job", 0)
+
+
+# --- what a host is ----------------------------------------------------------------------------
+
+
+def test_the_fingerprint_states_every_part_and_none_may_be_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(coverage, "toolchain_digest", lambda arch: "a" * 64)
+    monkeypatch.setattr(coverage, "fp8_encodings", lambda arch: {"ocp"})
+    monkeypatch.setattr(coverage, "generator_digest", lambda: "b" * 64)
+    monkeypatch.setattr(coverage, "scorer_digest", lambda arch: "c" * 64)
+    monkeypatch.setattr(coverage, "profile_digest", lambda arch: "d" * 64)
+    monkeypatch.setattr(scoring, "probe_native", lambda arch=None: {"available": True})
+    resolved, compiler = shares._compiler, {"name": "the-compiler", "sha256": "e" * 64}
+    monkeypatch.setattr(shares, "_compiler", lambda: compiler)
+    for name in list(os.environ):
+        if name.startswith("KINTSUGI_"):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv("KINTSUGI_OPERAND_BUDGET_BYTES", "5")
+    monkeypatch.setenv("KINTSUGI_SCORER", "/somewhere/origami-score")
+    for name in shares.host_settings():  # what one host may use changes no library
+        monkeypatch.setenv(name, str(tmp_path / "cache") if name == coverage.CACHE_ENV else "9")
+    assert set(shares.host_settings()) >= {
+        budget.LIMIT_VARIABLE,
+        budget.WORKER_MEMORY_VARIABLE,
+        coverage.CACHE_ENV,
+    }
+    found = shares.fingerprint("gfxX")
+    assert found == {
+        "toolchain": {"status": "ok", "sha256": "a" * 64, "fp8_encodings": ["ocp"]},
+        "compiler": compiler,
+        "generator": "b" * 64,
+        "sources": provenance.sources()["sha256"],
+        "package": found["package"],
+        "scorer": "c" * 64,
+        "profile": "d" * 64,
+        "python": platform.python_version(),
+        "numpy": found["numpy"],
+        "scipy": found["scipy"],
+        "cpu": shares.cpu_model(),
+        # The digest of each value: an outcome shows no path or setting of the operator.
+        "settings": {
+            "KINTSUGI_OPERAND_BUDGET_BYTES": hashlib.sha256(b"5").hexdigest(),
+            "KINTSUGI_SCORER": hashlib.sha256(b"/somewhere/origami-score").hexdigest(),
+        },
+        "guard": {"deny_paths": [], "logic_root": None},
+    }
+    assert len(found["package"]) == 64 and found["numpy"] and found["scipy"] and found["cpu"]
+    assert shares.differences(found, found) == []
+    other = dict(found, cpu="another", scipy="0", settings={"KINTSUGI_SCORER": "elsewhere"})
+    assert shares.differences(found, other) == [
+        "cpu",
+        "scipy",
+        "settings: KINTSUGI_OPERAND_BUDGET_BYTES",
+        "settings: KINTSUGI_SCORER",
+    ]
+    assert "cpu" not in shares.differences(found, other, mixed_cpus=True)
+    # What a guard denies is compared as the host resolves it: one text, two directories.
+    monkeypatch.setenv("KINTSUGI_DENY_PATHS", os.pathsep.join(["logic", "/elsewhere/logic"]))
+    monkeypatch.setenv("KINTSUGI_LOGIC_ROOT", "trees/logic")
+    (tmp_path / "here").mkdir()
+    (tmp_path / "there").mkdir()
+    monkeypatch.chdir(tmp_path / "here")
+    here = shares.fingerprint("gfxX")
+    assert here["guard"] == {
+        "deny_paths": sorted(["/elsewhere/logic", str(tmp_path / "here" / "logic")]),
+        "logic_root": str(tmp_path / "here" / "trees" / "logic"),
+    }
+    monkeypatch.chdir(tmp_path / "there")
+    assert shares.differences(here, shares.fingerprint("gfxX")) == [
+        "guard: deny_paths",
+        "guard: logic_root",
+    ]
+    monkeypatch.delenv("KINTSUGI_DENY_PATHS")
+    monkeypatch.delenv("KINTSUGI_LOGIC_ROOT")
+    # The compiler is the file the generator's loader resolves, through its links.
+    real = tmp_path / "bin" / "clang-99"
+    real.parent.mkdir()
+    real.write_bytes(b"a compiler")
+    (tmp_path / "the-driver").symlink_to(real)
+    loader = types.ModuleType("tensilelite.Kintsugi.logic_loader")
+    loader.ToolchainDefaults = types.SimpleNamespace(CXX_COMPILER="the-driver")
+    loader.validateToolchain = lambda name: str(tmp_path / name)
+    generator = types.ModuleType("tensilelite.Kintsugi")
+    generator.logic_loader = loader
+    with monkeypatch.context() as patch:
+        patch.setitem(sys.modules, "tensilelite", types.ModuleType("tensilelite"))
+        patch.setitem(sys.modules, "tensilelite.Kintsugi", generator)
+        patch.setitem(sys.modules, "tensilelite.Kintsugi.logic_loader", loader)
+        assert resolved() == {
+            "name": "clang-99",
+            "sha256": hashlib.sha256(b"a compiler").hexdigest(),
+        }
+    # A part that cannot be read, a scorer that is not there or does not answer for the
+    # architecture: no host could be compared with this one, and it builds nothing.
+    assert shares.fingerprint("gfxX")["scorer"] == "c" * 64
+    monkeypatch.setattr(scoring, "probe_native", lambda arch=None: {"available": False})
+    assert shares.fingerprint("gfxX")["scorer"] is None
+    monkeypatch.setattr(scoring, "probe_native", lambda arch=None: {"available": True})
+    monkeypatch.setattr(coverage, "generator_digest", lambda: None)
+    monkeypatch.setattr(coverage, "scorer_digest", lambda arch: "unavailable")
+    monkeypatch.setattr(coverage, "profile_digest", lambda arch: 1 / 0)
+    for part in (shares.Share(tmp_path / "job", 1, 1), shares.Merge(tmp_path / "job", 1)):
+        with pytest.raises(shares.ShareError, match="cannot state its generator, profile, scorer:"):
+            part.plan("gfxX", {"types": []}, [])
+    assert not (tmp_path / "job").exists() and not shares.home(tmp_path / "job").exists()
+    # The package digest covers data files, not only the Python sources, and nothing of a
+    # job, of its shares or of a cache that lies inside the package.
+    package = tmp_path / "package"
+    (package / "data").mkdir(parents=True)
+    (package / "module.py").write_text("x = 1\n")
+    (package / "data" / "table.json").write_text("{}")
+    monkeypatch.setattr(provenance, "PACKAGE", package)
+    before = shares._package_digest()
+    (package / "job.shares" / "1-of-1").mkdir(parents=True)
+    (package / "job.shares" / "1-of-1" / "outcome.json").write_text("{}")
+    assert shares._package_digest([package / "job", package / "job.shares"]) == before
+    assert shares._package_digest() != before
+    (package / "data" / "table.json").write_text("[]")
+    assert shares._package_digest([package / "job.shares"]) != before
+
+
+@needs_generator
+@needs_scorer
+def test_a_host_with_the_generator_and_the_scorer_states_every_part_of_itself():
+    """The function itself with nothing replaced: what a share and a merge ask of a host."""
+    from .test_budget_synthesis import ARCH
+
+    found = shares.fingerprint(ARCH)
+    assert sorted(name for name, value in found.items() if value is None) == []
+    assert found == shares.fingerprint(ARCH)
+    assert found["toolchain"]["status"] == "ok" and len(found["compiler"]["sha256"]) == 64
 
 
 # --- the command line --------------------------------------------------------------------------

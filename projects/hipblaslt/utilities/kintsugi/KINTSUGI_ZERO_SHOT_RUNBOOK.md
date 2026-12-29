@@ -184,8 +184,12 @@ the others while it builds, and one command merges the shares into the job.
 Every host needs the same checkout and Python environment at the same path, the same ROCm compiler,
 the CPU-only variables of step 4, and the same value of every `KINTSUGI_*` variable except
 `KINTSUGI_CPU_BUDGET`, `KINTSUGI_WORKER_MEMORY_MB`, `KINTSUGI_COVERAGE_CACHE`, `KINTSUGI_MX_WORKERS`
-and `KINTSUGI_CACHE_DIR`. `<out_dir>` must not exist, and every host must reach its parent directory
-at the same path, with no symbolic link that hosts resolve differently.
+and `KINTSUGI_CACHE_DIR`. `<out_dir>` must not exist, and every host must see it under one resolved
+path (its parent directory at the same path, with no symbolic link that hosts resolve differently):
+the records carry that path and the plan's digest covers it. A share built where it resolves to
+another path is not merged; the merge says `build again share K (<its directory>: it was built for
+the job '<that path>': every host must resolve the job to one path, and this one resolves it to
+<path>)`.
 
 ```sh
 # Share K of N, on any host, in any order. Each writes <out_dir>.shares/K-of-N/<a new directory>.
@@ -208,12 +212,18 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
 - A share prints `SHARE K/N: ... outcome sha256 ...` and exits with 0 when it is complete and every
   library of it was accepted, with 1 when it is complete but a library failed, and leaves no
   `outcome.json` when it was stopped: then run that share again. Nothing of the stopped attempt is
-  read, and its directory can be removed.
+  read, and its directory can be removed. A command that was killed alone, without the processes
+  it started, leaves its library processes running until their library ends, as any build does:
+  end them first on a host that is to run the share again.
+- A complete share is taken as it is, failed libraries included, as a build on one host keeps
+  them. To replace one, remove its directory (the share names it) and run that share again: of
+  several complete attempts the merge takes the first by directory name that it can take.
 - The merge names the shares that are missing or cannot be taken, with the reason, and creates
   nothing until every share is whole: build those again and merge again. It refuses an `<out_dir>`
-  that exists. If it is stopped while it copies, remove `<out_dir>` and merge again.
+  that exists. If it is stopped or fails after it made `<out_dir>`, what is there is no job (it
+  has no job record or is not frozen): remove `<out_dir>` and merge again.
 - Each share runs discovery. Point `KINTSUGI_COVERAGE_CACHE` at a directory every host can write,
-  outside `<out_dir>` and `<out_dir>.shares`, to pay for the probes once.
+  outside `<out_dir>` and `<out_dir>.shares` (one inside is refused), to pay for the probes once.
 - `--mixed-cpus` on the merge takes shares built on another CPU model. The job records it; compare
   such a job with one built on a single CPU model before relying on it.
 - The job is checked with steps 6 and 7 like any other, except for the trace review: `attest`
