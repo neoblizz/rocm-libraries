@@ -210,6 +210,14 @@ def test_caps_bound_the_draws_and_name_what_they_remove():
         shapes.capped(domain, max_bytes=1)
     with pytest.raises(ValueError, match="1x1x1"):
         shapes.capped(domain, max_elements=2)
+    # A stratum whose smallest size fits and whose draws do not is named with what it got:
+    # the primes range over what the memory holds, and under this cap only 2 x 2 x 2 fits.
+    tight = shapes.capped(domain, max_mnk=8)
+    excluded = {}
+    drawn = {s["stratum"] for s in shapes.boundary_strata(5, 4, tight, excluded=excluded)}
+    assert excluded["prime"] == "prime: only 0 of 4 proposals fit the shape domain"
+    assert drawn == {"large_batch", shapes.EPILOGUE_ONLY}
+    assert drawn | set(excluded) == set(shapes.STRATA)
 
 
 def test_zero_k_is_a_stratum_of_its_own():
