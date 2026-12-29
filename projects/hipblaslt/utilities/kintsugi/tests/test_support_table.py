@@ -5,6 +5,7 @@
 
 import copy
 import json
+import re
 
 import pytest
 from kintsugi.advisor.zeroshot import driver, freeze, provenance, support
@@ -499,7 +500,8 @@ def test_the_cli_prints_the_table_and_ends_with_the_verdict(tmp_path, monkeypatc
         f"{ARCH}: 4 of 4 libraries built (4 passed the selection check), 0 failed; 8 kernels"
     )
     assert printed[-1 - len(text) : -1] == text
-    assert printed[-1].startswith("COMPLETE: 4 libraries in ")
+    # The verdict's word is being renamed (COMPLETE to CHECKS PASSED): either, then the count.
+    assert re.match(r"(COMPLETE|CHECKS PASSED): 4 libraries in ", printed[-1]), printed[-1]
 
 
 def test_the_command_prints_the_table_of_a_job_on_disk(tmp_path, monkeypatch, capsys):
