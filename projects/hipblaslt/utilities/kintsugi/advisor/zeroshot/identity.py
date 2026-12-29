@@ -734,10 +734,11 @@ def _names(tree, skipped, transport):
     and its descriptor is released at once, unless it is a top directory that holds a
     record: the records are read from it afterwards.
 
-    ValueError for a link at the top of the job or in place of a record (the freeze would
-    search a linked directory for records, and a link is never looked through here, not even
-    to see what it leads to), and for a name with a logic suffix whose path the freeze check
-    could not spell: it asks about each of them by its path, whatever the name stands for."""
+    ValueError for a link at the top of the job, for a record's name that is a link or
+    anything else than a regular file (the freeze would search a linked directory for
+    records, and a link is never looked through here, not even to see what it leads to),
+    and for a name with a logic suffix whose path the freeze check could not spell: it asks
+    about each of them by its path, whatever the name stands for."""
     logic, records = [], set()
 
     def candidate(parts, name, kind):
@@ -773,6 +774,8 @@ def _names(tree, skipped, transport):
             if record or (name == "audit" and entry.endswith(".json")):
                 if sort == "link":
                     raise ValueError(f"{name}/{entry}: a symbolic link, not a file a worker wrote")
+                if sort != "file":  # refused at once: its directory is not kept for it
+                    raise ValueError(f"{name}/{entry} is not a regular file")
                 records.add(f"{name}/{entry}")
                 held = True
             if searched:
@@ -898,6 +901,44 @@ def guard_policy(job_dir):
     return _viewed(job_dir)[1]
 
 
+def _mount(fd):
+    """The id of the mount an open descriptor is in, as the kernel tells this process; None
+    where it cannot be read."""
+    try:
+        with open(f"/proc/self/fdinfo/{fd}", encoding="ascii") as told:
+            for line in told:
+                if line.startswith("mnt_id:"):
+                    return int(line.partition(":")[2])
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _elsewhere(root, pinned):
+    """Why the path ``root`` does not lead to the directory of the descriptor ``pinned``, or
+    None: opened as a second descriptor it must be in the same mount and have the same
+    device and inode, and the mount of both must be readable."""
+    try:
+        fd = os.open(os.fspath(root), os.O_RDONLY | os.O_DIRECTORY)
+    except OSError as error:
+        return f"it cannot be opened ({error})"
+    try:
+        named, opened, mounts = os.fstat(fd), os.fstat(pinned), (_mount(fd), _mount(pinned))
+    except OSError as error:
+        return f"it cannot be compared ({error})"
+    finally:
+        os.close(fd)
+    # Equal mount id, device and inode of two directory descriptors are one directory in
+    # one mount, so everything below it is one view by path and by descriptor.
+    if None in mounts:
+        return "the mount of a directory cannot be read"
+    if mounts[0] != mounts[1]:
+        return "it is in another mount"
+    if (named.st_dev, named.st_ino) != (opened.st_dev, opened.st_ino):
+        return "it is another directory"
+    return None
+
+
 def _viewed(job_dir):
     """``(view, guard policy)`` of the job in ``job_dir``."""
     given = Path(job_dir)
@@ -940,12 +981,11 @@ def _view(given, tree, root):
     # file it opens was just read here as a regular file below the pinned root; a file that
     # someone exchanges in between is the limit of a reader of jobs at rest. The path must
     # lead to the directory that is pinned: the two checks look at one job or at none.
-    try:
-        named, pinned = os.stat(root), os.fstat(tree.directory(()))
-    except OSError as error:
-        raise ValueError(f"{given}: {root} cannot be told from the directory opened: {error}")
-    if (named.st_dev, named.st_ino) != (pinned.st_dev, pinned.st_ino):
-        raise ValueError(f"{given}: its resolved path {root} is not the directory that was opened")
+    elsewhere = _elsewhere(root, tree.directory(()))
+    if elsewhere:
+        raise ValueError(
+            f"{given}: its resolved path {root} is not the directory that was opened: {elsewhere}"
+        )
     try:
         product = freeze.verify(root)
     except Exception as error:  # noqa: BLE001 - what the check cannot do is a refusal

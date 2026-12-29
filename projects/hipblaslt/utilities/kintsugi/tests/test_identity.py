@@ -1474,6 +1474,28 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
             identity.view(job)
         assert identity.main([str(job)]) == 2 and called == []
     assert identity.digest(identity.view(job)) == digest
+    # The same device and inode are not enough: a job named through another process's root
+    # is opened in that process's mounts, and its path is walked in this one's. The two
+    # descriptors must be in one mount, and the mount of both must be readable.
+    for mounts, refused in (((7, 8), True), ((None, 7), True), ((7, None), True), ((7, 7), False)):
+        told, called = iter(mounts), []
+        with monkeypatch.context() as patched:
+            patched.setattr(identity, "_mount", lambda fd: next(told))
+            patched.setattr(
+                freeze, "verify", lambda root: called.append(root) or {"status": "verified"}
+            )
+            if refused:
+                with pytest.raises(ValueError, match="is not the directory that was opened"):
+                    identity.view(job)
+                assert called == []
+            else:
+                assert identity.digest(identity.view(job)) == digest and called == [job]
+    opened = os.open(job, os.O_RDONLY)
+    try:
+        assert type(identity._mount(opened)) is int  # as this kernel tells it
+    finally:
+        os.close(opened)
+    assert identity._mount(opened) is None  # of no descriptor
 
     def as_both_checks(path):
         """The tool's answer for the job in ``path``: its digest where the tool's check and
@@ -1597,6 +1619,22 @@ def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path
     monkeypatch.setattr(os, "read", read_bytes)
     monkeypatch.setattr(os, "scandir", scan)
     assert len(open_) > 80 and max(open_) - before <= 1 + len(sealed) + 2 + 1
+    # A directory with a record's name is refused at once: its parent is not kept for it,
+    # however many there are, and nothing is left open.
+    fake = tmp_path / "fake"
+    shutil.copytree(job, fake, symlinks=True)
+    fake.chmod(0o755)
+    for index in range(40):
+        (fake / f"extra {index}" / "record_fake.json").mkdir(parents=True)
+    open_.clear()
+    monkeypatch.setattr(os, "read", reading)
+    monkeypatch.setattr(os, "scandir", scanning)
+    with pytest.raises(ValueError, match="extra 0/record_fake.json is not a regular file"):
+        identity.view(fake)
+    monkeypatch.setattr(os, "read", read_bytes)
+    monkeypatch.setattr(os, "scandir", scan)
+    assert open_ and max(open_) - before <= 1 + len(sealed) + 2 + 1
+    assert len(os.listdir("/proc/self/fd")) == before
     # A descriptor that cannot be closed does not keep the others open and is not passed
     # over, also where the caller is handling an error of its own.
     try:

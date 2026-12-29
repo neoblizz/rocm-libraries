@@ -1230,8 +1230,9 @@ it pinned, and those are the bytes it verified. After its own check has passed, 
 own check as well (`freeze.verify`, by path), and gives no view and no digest of a job that check refuses:
 whatever a tree holds besides the job, and whatever Python lists it, the tool never calls a job identical
 that the product's verifier refuses. That check reads by path, so the tool first makes sure that the
-job's resolved path leads to the very directory it pinned (the same device and inode); if it does not, or
-cannot be looked up, the job is refused and that check is not called. It establishes no more. A
+job's resolved path leads to the very directory it pinned: opened as a second descriptor, it must be in
+the same mount and have the same device and inode. If it does not, or one of the mounts cannot be read,
+the job is refused and that check is not called. It establishes no more. A
 directory is pinned when it is first opened, so a job that someone changes while the tool reads it can
 yield a verified collection of bytes that never stood there together, and a file that someone exchanges
 for a pipe between the tool's check and the freeze's own can make that check wait: the tool compares jobs
