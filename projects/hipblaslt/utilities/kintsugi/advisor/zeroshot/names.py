@@ -61,6 +61,7 @@ _LIMITS = (
 _SAMPLES = (("heldout", "unseen"), ("adversarial", "worst_case"))
 _STRATA = {
     "heldout": "unseen",
+    "validation": "routing",
     "adversarial": "worst_case",
     "adversarial-refine": "worst_case_local",
 }
@@ -124,6 +125,7 @@ SEARCH = {
         ("", "seeding", "kernel_family"),
         ("kernel_family", "mode", "family"),
         (("sizes", "sizes.splits"), "heldout", "unseen"),
+        (("sizes", "sizes.splits"), "validation", "routing"),
         ("", "genes", "search_space"),
         ("search_space", "genes", "parameters"),
         ("search_space", "mode", "family"),
@@ -139,11 +141,14 @@ SEARCH = {
         ("", "narrow_seeds", "narrow_read_starting_kernels"),
         ("", "train_regret", "train_loss"),
         (("kernels[]", "withdrawn_by_loader[]"), "genome", "searched_parameters"),
-        ("refine_trace[].fallback_validation", "worst_regret", "worst_loss"),
-        (
+        ("refine_trace[]", "fallback_validation", "fallback_at_routing_sizes"),
+        ("refine_trace[].fallback_at_routing_sizes", "worst_regret", "worst_loss"),
+        *_moved(
             ("refine_trace[].chosen", "refine_trace[].per_band_count[]"),
-            "validation_worst_regret",
-            "validation_worst_loss",
+            (
+                ("validation_mean", "routing_mean"),
+                ("validation_worst_regret", "routing_worst_loss"),
+            ),
         ),
         *_moved("rounds[]", _ROUND),
         *_moved("rounds[].missing_scores_by_split", _SAMPLES),

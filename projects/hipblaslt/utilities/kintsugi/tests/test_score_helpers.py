@@ -116,8 +116,8 @@ def test_undecided_selection_clauses_are_counted_the_same_with_helpers(every_req
     # Three requests that hold every kernel once; the last is one kernel, scored in this process.
     shortlists = range(5), range(5, 22), [22]
     plain = cases.UndecidedSynthesis()
-    plain.kernels, plain.validation = kernels, sizes
-    efficiency = [plain.validation_efficiency(shortlist) for shortlist in shortlists]
+    plain.kernels, plain.routing = kernels, sizes
+    efficiency = [plain.routing_efficiency(shortlist) for shortlist in shortlists]
     counted = list(plain.scorer.undecided.items())
     assert [clause for clause, _ in counted] == ["clause 1", "clause 0", "clause 2"]
     assert all(count > 100 for _, count in counted)
@@ -127,8 +127,8 @@ def test_undecided_selection_clauses_are_counted_the_same_with_helpers(every_req
     pool = helpers.HelperPool(2)
     try:
         shared = cases.UndecidedSynthesis(pool)
-        shared.kernels, shared.validation = kernels, sizes
-        found = [shared.validation_efficiency(shortlist) for shortlist in shortlists]
+        shared.kernels, shared.routing = kernels, sizes
+        found = [shared.routing_efficiency(shortlist) for shortlist in shortlists]
     finally:
         report = pool.close()
     assert report["clean"] and list(shared.scorer.undecided.items()) == counted

@@ -705,7 +705,7 @@ def _split_and_feedback_sizes(out):
     assert records
     for record in records:
         splits = record["sizes"]["splits"]
-        assert set(splits) == {"train", "unseen", "validation", "final_test"}
+        assert set(splits) == {"train", "unseen", "routing", "final_test"}
         found.update(tuple(size) for rows in splits.values() for size in rows)
         found.update(shapes.key(s) for step in record["rounds"] for s in step["feedback_sizes"])
     return found

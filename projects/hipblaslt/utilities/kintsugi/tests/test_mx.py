@@ -738,7 +738,7 @@ def no_size_without_a_kernel(record, name):
     its size domain rests on, which would mean the domain leaves out a size a kernel serves."""
     certificate, last, sizes = record["certificate"], record["rounds"][-1], record["sizes"]
     # Every sample was drawn and judged: none of the counts below is of an empty sample.
-    for split in ("train", "unseen", "validation", "final_test"):
+    for split in ("train", "unseen", "routing", "final_test"):
         assert len(sizes["splits"][split]) == sizes[split] > 0, (name, split)
     assert len(last["worst_case_sizes"]) == last["worst_case_searched"] > 0, name
     assert certificate["final_test"]["sizes"] == sizes["final_test"], name

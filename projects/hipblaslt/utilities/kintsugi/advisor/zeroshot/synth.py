@@ -76,7 +76,7 @@ LDS_BYTES_PER_CLOCK = 64
 # percentile of sizes, the mean gain below which selection adds no further kernel or routing
 # band, and the rounds a library may run after its first selection.
 DEFAULT_LIMITS = {"worst_loss": 0.05, "p95_loss": 0.03, "min_gain": 1e-3, "extra_rounds": 4}
-# Seed offset of the final test sample: far from the unseen sizes (7919), validation (31337) and
+# Seed offset of the final test sample: far from the unseen sizes (7919), the routing sizes (31337) and
 # the worst-case search's samples (104729 + training size count).
 FINAL_TEST_SEED = 1000003
 READ_WIDTHS = ("GlobalReadVectorWidthA", "GlobalReadVectorWidthB")
@@ -88,7 +88,7 @@ def split_sizes(seed, domain, excluded=None):
     """The four size splits of a search seed in a sampling domain, disjoint after rounding.
 
     ``train`` chooses the kernels; ``unseen`` stops the rounds and is never trained on;
-    ``validation`` chooses a MAC library's band count; ``final_test`` is evaluated once on the
+    ``routing`` chooses a MAC library's band count; ``final_test`` is evaluated once on the
     final set, never used for selection, stopping or feedback. ``excluded`` receives the
     boundary strata the domain cannot hold, with the reason. Synthesis records the result, and
     the challenge set excludes the recorded sizes.
@@ -100,7 +100,7 @@ def split_sizes(seed, domain, excluded=None):
     splits = {"train": train}
     for name, count, offset in (
         ("unseen", 1024, 7919),
-        ("validation", 512, 31337),
+        ("routing", 512, 31337),
         ("final_test", 1024, FINAL_TEST_SEED),
     ):
         sample = shape_module.sobol(count, seed + offset, domain, stratum=name)
@@ -365,10 +365,10 @@ class Synthesis:
         self.refusals = {}
         self.domain = shape_module.domain(arch, self.types, profile=self.scorer.profile)
         self.launch = launch_module.record(arch, self.scorer)
-        self.train, self.unseen, self.validation, self.final_test = [], [], [], []
+        self.train, self.unseen, self.routing, self.final_test = [], [], [], []
         self.last_unserved = self.last_missing_scores = 0
         self.last_unscored = np.zeros(0, dtype=bool)
-        self._validation_cache = (None, None)
+        self._routing_cache = (None, None)
         self._fallback_local = []
         self.lat = np.zeros((0, 0))
         self.adm = np.zeros((0, 0), dtype=bool)
@@ -857,7 +857,7 @@ class Synthesis:
         splits = split_sizes(self.seed, self.domain, self.excluded_strata)
         self.train = self._annotate(splits["train"])
         self.unseen = self._annotate(splits["unseen"])
-        self.validation = self._annotate(splits["validation"])
+        self.routing = self._annotate(splits["routing"])
         self.final_test = self._annotate(splits["final_test"])
 
     # --- scoring ---------------------------------------------------------------------------
@@ -1266,7 +1266,7 @@ class Synthesis:
             entry = {"routing": "arithmetic-intensity bands"}
             if banded is not None:
                 entry.update(
-                    fallback_validation=banded["fallback_validation"],
+                    fallback_at_routing_sizes=banded["fallback_at_routing_sizes"],
                     chosen=banded["chosen"],
                     per_band_count=banded["trace"],
                 )
@@ -1277,7 +1277,7 @@ class Synthesis:
             else:
                 entry["used"] = False
                 entry["why_not"] = (
-                    "no band count beat the runtime's fallback order on the validation sizes"
+                    "no band count beat the runtime's fallback order on the routing sizes"
                 )
             fl_trace = fl_trace + [entry]
         mask = servable
@@ -1430,12 +1430,12 @@ class Synthesis:
                 f = np.where(inside, E_any[kernel], f)
             return f
 
-        # The band count is chosen on a validation sample of its own (never the unseen sizes):
-        # the smallest count whose validation mean is within ``min_gain`` of the best count's, among
-        # counts whose validation worst is no worse than the fallback order's.
-        E_val, ok_val = self.validation_efficiency(shortlist)
-        ai_val = self.intensity(self.validation)
-        fallback_val = self.fallback_validation(shortlist, E_val)
+        # The band count is chosen on a sample of its own, the routing sizes (never the unseen
+        # sizes): the smallest count whose mean there is within ``min_gain`` of the best
+        # count's, among counts whose worst there is no worse than the fallback order's.
+        E_val, ok_val = self.routing_efficiency(shortlist)
+        ai_val = self.intensity(self.routing)
+        fallback_val = self.fallback_at_routing_sizes(shortlist, E_val)
         candidates = []
         for count in range(1, bands_max + 1):
             if not np.isfinite(totals[count - 1]):
@@ -1446,24 +1446,24 @@ class Synthesis:
                 {
                     "bands": len(local),
                     "train_mean": float(totals[count - 1] / n),
-                    "validation_mean": float(f_val.mean()) if f_val.size else 0.0,
-                    "validation_worst_loss": float(1 - f_val.min()) if f_val.size else 1.0,
+                    "routing_mean": float(f_val.mean()) if f_val.size else 0.0,
+                    "routing_worst_loss": float(1 - f_val.min()) if f_val.size else 1.0,
                     "partition": (local, bands),
                 }
             )
         trace = [{key: c[key] for key in c if key != "partition"} for c in candidates]
         fit = [
-            c for c in candidates if c["validation_worst_loss"] <= fallback_val["worst_loss"] + 1e-9
+            c for c in candidates if c["routing_worst_loss"] <= fallback_val["worst_loss"] + 1e-9
         ]
         if not fit:
-            return {"trace": trace, "fallback_validation": fallback_val, "chosen": None}
-        best = max(c["validation_mean"] for c in fit)
+            return {"trace": trace, "fallback_at_routing_sizes": fallback_val, "chosen": None}
+        best = max(c["routing_mean"] for c in fit)
         chosen = min(
-            (c for c in fit if c["validation_mean"] >= best - self.limits["min_gain"]),
+            (c for c in fit if c["routing_mean"] >= best - self.limits["min_gain"]),
             key=lambda c: c["bands"],
         )
-        if chosen["validation_mean"] <= fallback_val["mean"] + self.limits["min_gain"]:
-            return {"trace": trace, "fallback_validation": fallback_val, "chosen": None}
+        if chosen["routing_mean"] <= fallback_val["mean"] + self.limits["min_gain"]:
+            return {"trace": trace, "fallback_at_routing_sizes": fallback_val, "chosen": None}
         local, bands = chosen["partition"]
         f = routed(local, bands, self.intensity(self.train), E) * servable
         return {
@@ -1472,30 +1472,30 @@ class Synthesis:
             "f": f,
             "mean": float(np.mean(f[servable])),
             "chosen": {key: chosen[key] for key in chosen if key != "partition"},
-            "fallback_validation": fallback_val,
+            "fallback_at_routing_sizes": fallback_val,
             "trace": trace,
         }
 
-    def validation_efficiency(self, shortlist):
-        """Efficiency of the shortlist's kernels at the validation sizes (vs its best there)."""
+    def routing_efficiency(self, shortlist):
+        """Efficiency of the shortlist's kernels at the routing sizes (vs its best there)."""
         key = tuple(shortlist)
-        if self._validation_cache[0] != key:
+        if self._routing_cache[0] != key:
             certificates = [self.kernels[k] for k in shortlist]
-            latency, admitted, utility = self._utility(certificates, self.validation)
+            latency, admitted, utility = self._utility(certificates, self.routing)
             best = utility.max(axis=0)
             ok = best > 0
             E = np.where(ok[None, :], utility / np.where(ok, best, 1.0)[None, :], 0.0)
-            self._validation_cache = (key, (E, ok, latency, admitted))
-        E, ok, _, _ = self._validation_cache[1]
+            self._routing_cache = (key, (E, ok, latency, admitted))
+        E, ok, _, _ = self._routing_cache[1]
         return E, ok
 
-    def fallback_validation(self, shortlist, E_val):
-        """The fallback order's mean efficiency and worst throughput loss at the validation
+    def fallback_at_routing_sizes(self, shortlist, E_val):
+        """The fallback order's mean efficiency and worst throughput loss at the routing
         sizes."""
-        _, ok, latency, admitted = self._validation_cache[1]
+        _, ok, latency, admitted = self._routing_cache[1]
         local = self._fallback_local
         picks = self.scorer.picks(
-            self.stored(shortlist), shape_module.to_problems(self.validation), admitted, local
+            self.stored(shortlist), shape_module.to_problems(self.routing), admitted, local
         )
         f = np.array([E_val[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])[ok]
         return {
@@ -1582,7 +1582,7 @@ class Synthesis:
         servable is ``uncovered`` (no shortlist kernel admits it) or unscored (one admits it
         without a model score); ``unservable_sizes`` lists both in sample order.
         """
-        reserved = self.unseen + self.validation + self.final_test
+        reserved = self.unseen + self.routing + self.final_test
         sample = shape_module.sobol(
             count, self.seed + 104729 + len(self.train), self.domain, stratum="worst_case"
         )
@@ -1871,11 +1871,11 @@ def _synthesize(
         "axes": list(shape_module.AXES),
         "splits": {
             name: [shape_module.key(s) for s in getattr(synth, name)]
-            for name in ("train", "unseen", "validation", "final_test")
+            for name in ("train", "unseen", "routing", "final_test")
         },
         "train": len(synth.train),
         "unseen": len(synth.unseen),
-        "validation": len(synth.validation),
+        "routing": len(synth.routing),
         "final_test": len(synth.final_test),
         "excluded_strata": synth.excluded_strata,
         "strata": {

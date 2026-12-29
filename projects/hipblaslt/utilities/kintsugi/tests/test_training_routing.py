@@ -104,11 +104,11 @@ def _scored(search, kernels, train):
     search.kernels = kernels
     search.train = train
     search.unseen, search.final_test = [], []
-    search.validation = _sizes((12, 24, 48, 192, 384, 768), "validation")
+    search.routing = _sizes((12, 24, 48, 192, 384, 768), "routing")
     search.lat, search.adm, search.util = _model(search.kernels, search.train)
     search._utility = _model
     search.bands = {}
-    search._validation_cache = (None, None)
+    search._routing_cache = (None, None)
     search._fallback_local = []
     search.last_unserved = search.last_missing_scores = 0
     search.last_unscored = np.zeros(0, dtype=bool)
@@ -134,7 +134,7 @@ def _real(base, states, low):
 def _real_search():
     """``_search`` with the runtime's own pick: vector kernels TensileLite derived, ranked by
     ``RuntimeScorer.picks``. Origami rejects a vector kernel above M = 2, so the order at the
-    training and validation sizes is its fallback one, by tile intensity."""
+    training and routing sizes is its fallback one, by tile intensity."""
     base = pick_cases.synthesis(pick_cases.DEVICES[0], "f32->f32/f32", "NT")
     assert base.mode == "mac"
     derived = base.oracle.derive_many(base.params(synth.seed_genomes("mac")[::40], None))
@@ -149,7 +149,7 @@ def _real_search():
     search, kernels = _real(base, chosen, (True, False, True))
     search = _scored(search, kernels, _sizes(LOW + HIGH))
     shortlist = search.stored(SHORTLIST)
-    for size in shapes.to_problems(search.train + search.validation):
+    for size in shapes.to_problems(search.train + search.routing):
         found = [search.scorer.probe(kernel, size)["status"] for kernel in shortlist]
         assert found == ["rejected"] * 2, (size, found)
         assert search.scorer.native_order(shortlist, size) == [0, 1], size

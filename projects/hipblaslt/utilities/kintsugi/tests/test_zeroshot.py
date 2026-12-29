@@ -393,12 +393,12 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
     assert sizes["box"] == record["certificate"]["domain"]["box"]
     assert sizes["compute_units"] == scoring.native_module()[0].hardware_profile("gfx1201")["N_CU"]
     reserved = set()
-    for name in ("train", "unseen", "validation", "final_test"):
+    for name in ("train", "unseen", "routing", "final_test"):
         split = {tuple(values) for values in sizes["splits"][name]}
         assert len(split) == sizes[name] and not split & reserved
         assert any(batch > 1 for m, n, k, batch in split)
         assert all(shapes.outside_reason(dict(zip(sizes["axes"], s)), sizes) is None for s in split)
-        if name != "validation":  # Only MAC routing uses the validation sample.
+        if name != "routing":  # Only MAC routing uses the routing sample.
             assert split <= scored
         reserved.update(split)
     last = record["rounds"][-1]

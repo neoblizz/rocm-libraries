@@ -158,12 +158,12 @@ RECORD = {
         "splits": {
             "train": [[11, 13, 17, 1]],
             "unseen": [[11, 13, 17, 2]],
-            "validation": [[11, 13, 17, 3]],
+            "routing": [[11, 13, 17, 3]],
             "final_test": [[11, 13, 17, 4]],
         },
         "train": 1,
         "unseen": 1,
-        "validation": 1,
+        "routing": 1,
         "final_test": 1,
         "probes": [[11, 13, 17, 12]],
         "feedback": 1,
@@ -223,9 +223,9 @@ RECORD = {
     "refine_trace": [
         {
             "stop": "banded",
-            "fallback_validation": {"mean": 0.9, "worst_loss": 0.3},
-            "chosen": {"bands": 2, "validation_mean": 0.95, "validation_worst_loss": 0.1},
-            "per_band_count": [{"bands": 1, "validation_worst_loss": 0.3}],
+            "fallback_at_routing_sizes": {"mean": 0.9, "worst_loss": 0.3},
+            "chosen": {"bands": 2, "routing_mean": 0.95, "routing_worst_loss": 0.1},
+            "per_band_count": [{"bands": 1, "routing_worst_loss": 0.3}],
         }
     ],
     "kernels": [{"searched_parameters": {"wt0": 2}, "solution_uid": "u"}],
@@ -298,6 +298,7 @@ JOB = {
 # Every word the earlier names were built from: none may be left in a key.
 EARLIER_WORDS = ("regret", "heldout", "adversarial", "hole", "frontier", "genome", "genes")
 EARLIER_WORDS += ("seeding", "seeded", "seed_", "_seeds", "targets", "_target", "flat")
+EARLIER_WORDS += ("validation_", "fallback_validation")
 
 
 def _keys(node):
@@ -393,7 +394,7 @@ def test_the_sizes_a_search_scored_are_read_from_an_earlier_record():
     assert found == today
     probe, fed = (11, 13, 17, 12), (101, 103, 107, 1)
     assert [shapes.key(size) for size in challenge.synthesis_sizes(found)] == [
-        *((11, 13, 17, batch) for batch in (1, 2, 3, 4)),  # train, unseen, validation, final test
+        *((11, 13, 17, batch) for batch in (1, 2, 3, 4)),  # train, unseen, routing, final test
         probe,
         (11, 13, 17, 5),  # the first round's worst-case search, and what it fed back
         (11, 13, 17, 5),
