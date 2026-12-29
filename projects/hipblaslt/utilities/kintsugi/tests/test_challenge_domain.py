@@ -9,7 +9,6 @@ import pytest
 from kintsugi.advisor.zeroshot import challenge, driver, shapes
 
 from . import zeroshot_fakes as fakes
-from .advisor_cases import needs_generator
 
 ARCH = "gfx1201"
 FRESH, HOLE = challenge.FRESH, challenge.HOLE
@@ -72,8 +71,37 @@ def test_only_unseen_sizes_enter_the_challenge(tmp_path, monkeypatch, cap):
     assert challenge.draw(tmp_path, **parameters)["manifest"] == manifest
 
 
+# What the draw says of a record: the part that is missing, or the rule it breaks.
+NAMED = {
+    "splits": "('splits')",
+    "probes": "('probes')",
+    "feedback_sizes": "(feedback has 1 recorded sizes, expected 2)",
+    "adversarial_sizes": "(adversarial has 0 recorded sizes, expected 1)",
+    "batch": "('batch')",
+    "memory": "('memory')",
+    "axis order": "(unknown synthesis size order)",
+    "sampled size": "(train: batch outside [1, ",
+    "probe size": "(probes: not a size)",
+    "hole size": "sizes (batch outside [1, ",
+    "certificate domain": "(the certificate and sampling domains differ)",
+}
+
+
 @pytest.mark.parametrize(
-    "missing", ["splits", "probes", "feedback_sizes", "adversarial_sizes", "batch", "memory"]
+    "missing",
+    [
+        "splits",
+        "probes",
+        "feedback_sizes",
+        "adversarial_sizes",
+        "batch",
+        "memory",
+        "axis order",
+        "sampled size",
+        "probe size",
+        "hole size",
+        "certificate domain",
+    ],
 )
 def test_incomplete_records_cannot_claim_independence(tmp_path, monkeypatch, missing):
     record = fakes.shape_record(ARCH)
@@ -83,11 +111,22 @@ def test_incomplete_records_cannot_claim_independence(tmp_path, monkeypatch, mis
         del record["rounds"][-1]["worst_holes"][0]["batch"]
     elif missing == "memory":
         del record["certificate"]["domain"]["memory"]
+    elif missing == "axis order":
+        record["sizes"]["axes"].reverse()
+    elif missing == "sampled size":  # a batch of zero is in no domain
+        record["sizes"]["splits"]["train"][0][3] = 0
+    elif missing == "probe size":
+        record["sizes"]["probes"][0][3] = "12"
+    elif missing == "hole size":
+        record["rounds"][-1]["worst_holes"][0]["batch"] = 0
+    elif missing == "certificate domain":
+        record["certificate"]["domain"]["compute_units"] += 1
     else:
         record["rounds"][0][missing] = []
     _job(tmp_path, monkeypatch, record)
-    with pytest.raises(challenge.ChallengeError, match="TT.*recorded synthesis sizes"):
+    with pytest.raises(challenge.ChallengeError, match="TT.*recorded synthesis sizes") as refused:
         challenge.draw(tmp_path)
+    assert NAMED[missing] in str(refused.value)
     assert not (tmp_path / challenge.DIRECTORY).exists()
 
 
@@ -180,6 +219,60 @@ def test_a_concurrent_draw_never_yields_a_second_set(tmp_path, monkeypatch, othe
     assert json.loads((directory / "manifest.json").read_text()) == winner["manifest"]
 
 
+@pytest.mark.parametrize(
+    "stored, words",
+    [
+        ("another freeze", "the existing challenge set belongs to another freeze"),
+        ("another protocol", "the existing challenge uses a different sampling protocol"),
+        (
+            "no manifest object",
+            "the existing challenge set is unreadable: not a manifest and sizes",
+        ),
+        ("a cut manifest", "the existing challenge set is unreadable: "),
+        ("no manifest", "the challenge set could not be published"),
+    ],
+)
+def test_a_stored_set_that_is_not_this_draw_is_neither_served_nor_replaced(
+    tmp_path, monkeypatch, stored, words
+):
+    _job(tmp_path, monkeypatch, fakes.shape_record(ARCH))
+    drawn = challenge.draw(tmp_path)
+    directory = tmp_path / challenge.DIRECTORY
+    manifest = directory / "manifest.json"
+    if stored == "another freeze":
+        manifest.write_text(json.dumps(dict(drawn["manifest"], freeze_digest="0" * 64)))
+    elif stored == "another protocol":
+        manifest.write_text(json.dumps(dict(drawn["manifest"], schema="kintsugi.challenge/1")))
+    elif stored == "no manifest object":
+        manifest.write_text("[]")
+    elif stored == "a cut manifest":
+        manifest.write_text(manifest.read_text()[:-2])
+    else:
+        manifest.unlink()
+    kept = {path.name: path.read_bytes() for path in directory.iterdir()}
+    with pytest.raises(challenge.ChallengeError, match=words):
+        challenge.draw(tmp_path)
+    assert {path.name: path.read_bytes() for path in directory.iterdir()} == kept
+    assert sorted(p.name for p in directory.parent.iterdir()) == [directory.name]
+
+
+def test_the_command_line_draws_once_and_then_checks_the_stored_set(tmp_path, monkeypatch, capsys):
+    _job(tmp_path, monkeypatch, fakes.shape_record(ARCH))
+    small = [str(tmp_path), "--draws", "8", "--per-stratum", "0"]
+    assert challenge.main(small) == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert printed == fakes.load(tmp_path / challenge.DIRECTORY / "manifest.json")
+    assert printed["parameters"] == dict(challenge.DEFAULTS, draws=8, per_stratum=0)
+    assert challenge.main(small) == 0  # run again it checks the stored set and prints it
+    assert json.loads(capsys.readouterr().out) == printed
+    assert challenge.main([str(tmp_path)]) == 1  # with other parameters: never redrawn
+    refused = capsys.readouterr()
+    assert refused.out == "" and refused.err == (
+        f"challenge: a challenge set exists with parameters {printed['parameters']}; it is "
+        "never redrawn\n"
+    )
+
+
 def test_default_caps_report_every_stratum(tmp_path, monkeypatch):
     _job(tmp_path, monkeypatch, fakes.shape_record(ARCH))
     result = challenge.draw(tmp_path)
@@ -216,31 +309,43 @@ def test_sizes_seen_before_a_failure_stay_reserved(tmp_path, monkeypatch):
     assert "a TT" not in result["manifest"]["pairs"]
 
 
-@pytest.mark.parametrize("lost", ["sizes", "record"])
+@pytest.mark.parametrize("lost", ["sizes", "record", "another library's record"])
 def test_an_unknown_history_refuses_the_draw(tmp_path, monkeypatch, lost):
     failed = dict(sizes=None, outcome="failed", logic_file=None, error="worker died")
     fakes.install(monkeypatch, overrides={("a", "TT"): failed})
-    if lost == "record":
+    if lost != "sizes":
         run = fakes.Pool.worker
 
         def no_record(arch, label, layout, out_dir, *rest):
             record = run(arch, label, layout, out_dir, *rest)
-            if layout == "TT":  # a worker that wrote no record: the freeze refuses a removed one
-                name = f"{driver.slug(label)}/record_{layout}.json"
+            name = f"{driver.slug(label)}/record_{layout}.json"
+            if layout == "TT" and lost == "record":
+                # a worker that wrote no record: the freeze refuses a removed one
                 (tmp_path / name).unlink()
                 del record["written"][name]
+            elif layout == "TT":  # the record it wrote says it is the NN library's
+                stored = dict(fakes.load(tmp_path / name), layout="NN")
+                (tmp_path / name).write_text(json.dumps(stored))
+                fakes.rewrote(record, tmp_path / name)
             return record
 
         fakes.Pool.worker = no_record
     driver.build_all(ARCH, tmp_path, progress=lambda _: None)
-    with pytest.raises(challenge.ChallengeError, match="a TT.*independent"):
+    with pytest.raises(challenge.ChallengeError, match="a TT.*independent") as refused:
         challenge.draw(tmp_path)
+    named = {
+        "sizes": "incomplete or invalid recorded synthesis sizes",
+        "record": "(no frozen a/record_TT.json)",
+        "another library's record": "(the library record belongs to another type or layout)",
+    }
+    assert named[lost] in str(refused.value)
     assert not (tmp_path / challenge.DIRECTORY).exists()
 
 
-@needs_generator
 def test_a_failed_search_records_what_its_scorer_saw(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import synth
+
+    monkeypatch.setenv("HIP_VISIBLE_DEVICES", "-1")  # the worker sets it, and for good
 
     def stop(arch, label, layout, out_dir, observed, *rest):
         observed.update({(2, 10, 19380, 1): None, (1024, 1024, 1024, 1): None})
