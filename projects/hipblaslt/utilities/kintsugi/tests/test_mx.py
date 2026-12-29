@@ -435,12 +435,14 @@ def searched(attempts):
     an instruction probe made before the search: the assembler asked for a scaled
     instruction, or the instruction tables refusing a shape."""
     fields = {"format", "pins", "rules"}
-    for attempt in attempts:
-        if not fields <= set(attempt):
-            scaled = attempt["kernel"].startswith("the scaled instruction of an MX block of")
-            listed = any(coverage._TABLE_REFUSAL.search(why) for why in attempt["refusals"])
-            assert not fields & set(attempt) and (scaled or listed), attempt
-    return [a for a in attempts if fields <= set(a)]
+    probes = next((at for at, a in enumerate(attempts) if fields & set(a)), len(attempts))
+    for attempt in attempts[:probes]:
+        scaled = attempt["kernel"].startswith("the scaled instruction of an MX block of")
+        listed = any(coverage._TABLE_REFUSAL.search(why) for why in attempt["refusals"])
+        assert scaled or listed, attempt
+    # From the first attempt of the search on, every attempt is one of the search.
+    assert all(fields <= set(a) for a in attempts[probes:]), attempts[probes:]
+    return attempts[probes:]
 
 
 @needs_generator
