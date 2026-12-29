@@ -336,6 +336,27 @@ def test_an_mx_cell_reads_as_libraries_over_supported_cases(cell, text):
     assert support._mx_text(None if cell is None else mx_cell(**cell)) == text
 
 
+def test_mx_rows_that_name_no_case_or_repeat_one_are_not_counted_twice():
+    """A record is read as it is: an MX row without a case id is no MX library of the table,
+    a second row of one case does not count again, and the cases of a data type the record
+    does not list get a row of their own."""
+    record = mx_job()
+    first = record["mx_libraries"][0]
+    record["mx_libraries"] += [dict(first, kernels=99), dict(first, mx=None), dict(first, mx="x")]
+    assert support.matrix(record)["rows"][0]["mx"] == support.matrix(mx_job())["rows"][0]["mx"]
+    record["coverage"]["mx"]["served"].append(f"other TN {BLOCK} column/column")
+    table = support.matrix(record)
+    assert table["rows"][-1] == {
+        "data_type": "other",
+        "cells": {},
+        "mx": {"TN": mx_cell(cases=1, failed=1)},
+    }
+    # The row has no cell of a plain transpose: it is in the MX grid only.
+    grid = table["text"][: table["text"].index("data type  MX TN           MX TT")]
+    assert not any(line.startswith("other ") for line in grid)
+    assert any(line.startswith("other ") for line in table["text"])
+
+
 def test_mx_cases_of_a_record_without_a_required_list_follow_the_scope():
     """A partial check, or an older record: a case of a type in scope is wanted unless the
     scope excludes it, in either place a record states that."""
