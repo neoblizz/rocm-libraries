@@ -41,7 +41,8 @@ from . import shard_cases as cases
 # "die_one": true, "trespass_first": [library],
 # "hold": {library: "before" | "after" | "deaf"}, "release": file,
 # "cheat_first": {library: how}, "host": {"stale": {directory: "always" | "flaky"},
-# "garble": [file, how], "unreadable": true, "crash": file, "stall": release, "violate": file,
+# "garble": [file, how], "unreadable": true, "crash": file, "stall": [named, release],
+# "violate": file,
 # "cached": true, "lookups": "noted", "pause": [file, release], "manifest": "real",
 # "reads": {part: value}}}
 STEER = "SHARD_FAILURE_CASES"
@@ -607,8 +608,9 @@ def _inject(patch, host, steer, job=None):
     read of an outcome by this process fails once. ``crash``: this process, the build of
     ``job``, ends at once after it gave a file its name (a link or a rename): the file of
     that name in the job, or with ``PUBLICATION`` the first file that enters the job outside
-    its shard directory, in the middle of a library's publication; ``stall``: instead, the
-    process waits there, once, until this file exists. ``violate``: once this
+    its shard directory, in the middle of a library's publication. ``stall``: ``[named,
+    release]``, after it gave the file whose name in the job the file ``named`` holds its
+    name, the process waits, once, until the file ``release`` exists. ``violate``: once this
     file exists, the guard of this process records a violation. ``cached``: a lookup under
     the shard directory that finds nothing is remembered, and answered from memory, until
     this process itself changes that directory, as the client of a network filesystem does
@@ -688,11 +690,15 @@ def _inject(patch, host, steer, job=None):
                     _note(steer, "crashed-build", {"file": placed})
                     os._exit(CRASHED)
                 if host.get("stall") and published and not stalled:
-                    stalled.append(placed)
-                    _note(steer, f"stalled-{os.getpid()}", {"file": placed, "pid": os.getpid()})
-                    deadline = time.monotonic() + HOLD_S
-                    while not os.path.exists(host["stall"]) and time.monotonic() < deadline:
-                        time.sleep(0.02)
+                    named, release = host["stall"]
+                    with contextlib.suppress(OSError):
+                        if Path(named).read_text() != placed:
+                            return
+                        stalled.append(placed)
+                        _note(steer, f"stalled-{os.getpid()}", {"file": placed, "pid": os.getpid()})
+                        deadline = time.monotonic() + HOLD_S
+                        while not os.path.exists(release) and time.monotonic() < deadline:
+                            time.sleep(0.02)
 
             return step
 
