@@ -4,11 +4,11 @@
 """A prepared coverage cache: filled by the driver's prepare step, and read by processes that
 plan from it or stop. One that only reads it takes an entry as the prepare step published it,
 probes nothing and writes nothing; a build that reads it gives the job a build without a
-cache gives.
+cache gives, on one host or as shares.
 
 The probes are stand-ins that count their calls: one problem type served in every layout, its
 form rows and, where a test names them, the MX cases of a type. The jobs are those of the CPU
-fakes; the last test builds with the stub processes of ``parallel_harness``. CPU only.
+fakes; the last two tests build with the stub processes of ``parallel_harness``. CPU only.
 """
 
 import copy
@@ -26,15 +26,18 @@ from kintsugi.advisor.zeroshot import (
     axes,
     coverage,
     driver,
+    freeze,
     guard,
     identity,
     mx,
     provenance,
     shapes,
+    shares,
 )
 from kintsugi.advisor.zeroshot import stages as stages_module
 
 from . import parallel_harness as harness
+from . import test_shares_merge as merging
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
 from .test_mx_command import PRE, verdict
@@ -1128,3 +1131,123 @@ def test_a_job_planned_from_a_prepared_cache_is_the_job_planned_from_probes(
     compared = identity.compare(Path(probing["out_dir"]), Path(reading["out_dir"]))
     assert compared["identical"] is True, compared["differences"]
     assert compared["verdicts"] == ["checks_passed", "checks_passed"]
+
+
+# --- a job built as shares --------------------------------------------------------------------
+
+
+@needs_generator
+def test_the_shares_of_a_job_and_their_merge_read_a_prepared_cache_or_none(
+    target, tmp_path, monkeypatch, capsys
+):
+    """A share and a merge use no coverage cache (``tests/test_shares_merge.py``), but for
+    one: a prepared cache that the process only reads. Each of them then plans from the rows
+    one prepare step probed, or stops, and the job is the one a single host builds."""
+    target.mx[LABEL] = mx_cases()
+    harness.install(monkeypatch, (LABEL,))  # the libraries: stub synthesis in spawned processes
+    monkeypatch.setattr(driver, "_worker", merging._worker)
+    merging._host(monkeypatch)  # every share and the merge on a host that states the same
+    fresh(monkeypatch)
+    single = harness.build(tmp_path / "single" / "job", 2)
+    assert probed(target, 1) and single["verdict"]["status"] == "checks_passed"
+    assert prepared(target, monkeypatch)["complete"] is True and probed(target, 2)
+    held = snapshot(target.cache)
+    coverage.set_cache_dir(target.cache, read_only=True)
+    monkeypatch.setenv(coverage.CACHE_ENV, str(tmp_path / "named"))  # for the processes it starts
+    job, said, during = tmp_path / "merged" / "job", [], set()
+
+    def progress(note):
+        said.append(note)
+        during.add(
+            (coverage._cache_dir(), coverage.CACHE_READ_ONLY, os.environ.get(coverage.CACHE_ENV))
+        )
+
+    for share in (1, 2):  # each on its own host: a process that has probed nothing
+        fresh(monkeypatch)
+        part = shares.Share(job, share, 2)
+        part.reserve()
+        driver.build_all(ARCH, job, workers=2, progress=progress, shares=part)
+        part.finish(merging._session(part))
+        assert (part.prepared, part.uncached, part.building) == (str(target.cache), None, False)
+    fresh(monkeypatch)
+    merge = shares.Merge(job, 2)
+    result = driver.build_all(
+        ARCH,
+        job,
+        workers=2,
+        progress=progress,
+        attestation=lambda: dict(merging.GUARDED),
+        shares=merge,
+    )
+    assert (merge.prepared, merge.uncached, merge.building) == (str(target.cache), None, False)
+    # Nothing was probed, and the cache is as the prepare step left it. While each of them
+    # was built the process read that cache, and the processes it started were given none.
+    assert probed(target, 2) and snapshot(target.cache) == held
+    assert during == {(target.cache, True, None)}
+    assert settings() == (target.cache, True, True)
+    assert os.environ[coverage.CACHE_ENV] == str(tmp_path / "named")
+    assert len([note for note in said if "read the prepared coverage cache" in note]) == 3
+    assert not [note for note in said if "do not use the coverage cache" in note]
+    assert merging._comparable(result) == merging._comparable(single)
+    assert result["verdict"] == single["verdict"] and freeze.verify(job)["status"] == "verified"
+    # A cache that holds no entry for this process stops a share: nothing is probed in its
+    # place, and the attempt has no outcome for a merge to take.
+    target.keys["source"] = "another tree"
+    fresh(monkeypatch)
+    other = shares.Share(tmp_path / "other" / "job", 1, 1)
+    other.reserve()
+    with pytest.raises(coverage.CoverageError, match=f"holds no problem-type matrix of {ARCH}"):
+        driver.build_all(ARCH, other.job, workers=2, progress=progress, shares=other)
+    assert probed(target, 2) and not (other.root / shares.OUTCOME).exists()
+    assert settings() == (target.cache, True, True) and not other.building
+    del target.keys["source"]
+    # The cache a share reads is the prepared one from its first step to its last. Another
+    # directory, or the same one to be written, set while it is built: nothing is taken.
+    for number, change in enumerate(
+        (
+            lambda: coverage.set_cache_dir(tmp_path / "another"),
+            lambda: coverage.set_cache_dir(target.cache),
+        )
+    ):
+        fresh(monkeypatch)
+        late = shares.Share(tmp_path / f"late-{number}" / "job", 1, 1)
+        late.reserve()
+
+        def changes(note, change=change):
+            if " libraries " in note:  # the plan is made: the rows were read
+                change()
+
+        with pytest.raises(shares.ShareError, match="the coverage cache was changed"):
+            driver.build_all(ARCH, late.job, workers=2, progress=changes, shares=late)
+        assert not (late.root / shares.OUTCOME).exists() and not late.building
+        assert settings() == (target.cache, True, True)
+    assert probed(target, 2) and snapshot(target.cache) == held
+    assert not (tmp_path / "another").exists()
+    # A cache that the process may write is no prepared one: it is switched off while a share
+    # is built, as ever, and the share probes for itself.
+    coverage.set_cache_dir(target.cache)
+    fresh(monkeypatch)
+    plain, notes = shares.Share(tmp_path / "plain" / "job", 1, 1), []
+    plain.reserve()
+    driver.build_all(ARCH, plain.job, workers=2, progress=notes.append, shares=plain)
+    assert (plain.prepared, plain.uncached) == (None, str(target.cache)) and probed(target, 3)
+    assert any("do not use the coverage cache" in note for note in notes)
+    assert snapshot(target.cache) == held and settings() == (target.cache, True, False)
+    # The command line gives a share and a merge a prepared cache with --read-only-cache. A
+    # cache they would write is refused before anything is made.
+    coverage.set_cache_dir(None)
+    out = tmp_path / "command" / "job"
+    command = ["--arch", ARCH, "--out", str(out), "--coverage-cache", str(target.cache)]
+    for part in (["--share", "1/1"], ["--merge-shares", "1"]):
+        with pytest.raises(SystemExit) as usage:
+            driver.main([*command, *part])
+        assert usage.value.code == 2
+        assert "read a prepared coverage cache or none" in capsys.readouterr().err
+    assert not out.parent.exists()
+    for part in (["--share", "1/1"], ["--merge-shares", "1"]):
+        fresh(monkeypatch)
+        assert driver.main([*command, "--read-only-cache", "--workers", "2", *part]) == 0
+        assert "read the prepared coverage cache" in capsys.readouterr().out
+    assert freeze.verify(out)["status"] == "verified"
+    assert probed(target, 3) and snapshot(target.cache) == held
+    assert settings() == (None, True, False) and guard.active() is None

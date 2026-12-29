@@ -845,7 +845,7 @@ class _Plan:
     and, once the build has planned it (``plan``), the libraries in the order they are
     dealt, what each worker is given, and the digest of all that. Making one changes
     nothing in the process; while its build runs (``alone``) the process uses no coverage
-    cache."""
+    cache, unless it is one the process only reads: a prepared cache."""
 
     def __init__(self, job, shares):
         if type(shares) is not int or shares < 1:
@@ -853,6 +853,7 @@ class _Plan:
         self.job, self.shares = Path(job).resolve(), shares
         self.arch = self.tasks = self.digest = self.fingerprint = None
         self.uncached, self.building = None, False
+        self.prepared = None  # the prepared coverage cache its build reads, if it reads one
         self._reached = _Reached(self.job.parent)
         self._refuse()
 
@@ -895,33 +896,51 @@ class _Plan:
         """The time the build of a share or of a merge runs: the hosts of a job share
         nothing, so this process and the ones it starts use no coverage cache then
         (``uncached`` says which directory was configured), and the setting is put back
-        when the build ends. ShareError as ``_refuse``."""
+        when the build ends. One cache is not switched off: a prepared one, which the process
+        only reads (``coverage.set_cache_dir(path, read_only=True)``; ``prepared`` says
+        which). It plans from that cache or stops, and writes none; the processes it starts
+        are given none either way. ShareError as ``_refuse``."""
         from . import coverage
 
         self._refuse()
         cache = coverage._cache_dir()
-        kept = (coverage.CACHE_DIR, coverage._CACHE_DIR_SET, os.environ.get(coverage.CACHE_ENV))
-        self.uncached = None if cache is None else str(Path(cache).resolve())
-        coverage.set_cache_dir(None)
-        os.environ.pop(coverage.CACHE_ENV, None)
-        self.building = True
-        try:
-            yield
-        finally:
-            self.building = False
-            coverage.CACHE_DIR, coverage._CACHE_DIR_SET = kept[:2]
-            if kept[2] is not None:
-                os.environ[coverage.CACHE_ENV] = kept[2]
+        where = None if cache is None else str(Path(cache).resolve())
+        reads = cache is not None and coverage.CACHE_READ_ONLY
+        named = os.environ.get(coverage.CACHE_ENV)
+        with coverage.cache_settings():  # the directory and its mode are put back
+            self.prepared, self.uncached = (where, None) if reads else (None, where)
+            if not reads:
+                coverage.set_cache_dir(None)
+            os.environ.pop(coverage.CACHE_ENV, None)
+            self.building = True
+            try:
+                yield
+            finally:
+                self.building = False
+                if named is not None:
+                    os.environ[coverage.CACHE_ENV] = named
 
     def _uncached(self):
         """ShareError if a coverage cache is in use now: none was to be, from the start of
-        the build to this moment."""
+        the build to this moment. A build that reads a prepared cache (``alone``) is to have
+        that one, still read only, and no other."""
         from . import coverage
 
-        if coverage._cache_dir() is not None:
+        cache = coverage._cache_dir()
+        if self.prepared is None:
+            if cache is not None:
+                raise ShareError(
+                    "a coverage cache was switched on while the job was built: a share and a "
+                    "merge use none"
+                )
+        elif (
+            cache is None
+            or str(Path(cache).resolve()) != self.prepared
+            or not coverage.CACHE_READ_ONLY
+        ):
             raise ShareError(
-                "a coverage cache was switched on while the job was built: a share and a "
-                "merge use none"
+                "the coverage cache was changed while the job was built: a share and a merge "
+                f"read the prepared one ({self.prepared}) and no other, and write none"
             )
 
     def place(self, share):

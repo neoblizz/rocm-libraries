@@ -960,8 +960,9 @@ def build_all(
     them, makes ``out_dir`` itself and goes on as any build does. See ``shares``.
     """
     if isinstance(shares, (shares_module.Share, shares_module.Merge)) and not shares.building:
-        # The hosts of a job share nothing: for as long as this build runs, and in every
-        # process it starts, no coverage cache is used (``shares.alone``).
+        # The hosts of a job share nothing but a prepared coverage cache that each of them
+        # only reads: for as long as this build runs, and in every process it starts, no
+        # other cache is used (``shares.alone``).
         given = dict(locals())
         with shares.alone():
             return build_all(given.pop("arch"), given.pop("out_dir"), **given)
@@ -973,6 +974,11 @@ def build_all(
         progress(
             "zero-shot: a share and a merge do not use the coverage cache: "
             f"{coverage.CACHE_ENV} is ignored"
+        )
+    if shares is not None and shares.prepared:
+        progress(
+            "zero-shot: a share and a merge read the prepared coverage cache "
+            f"{shares.prepared}, probe nothing in its place and write none"
         )
     deny = list(deny)  # read once: every guard, the provenance and the plan get the same
     started = time.monotonic()
@@ -1529,10 +1535,6 @@ def main(argv=None):
         return _prepare(parser, args)
     if not args.out:
         parser.error("the following arguments are required: --out")
-    cache = None  # the coverage cache this command names or reads only, else the process's
-    if args.coverage_cache is not None or args.read_only_cache:
-        job = Path(args.out).resolve()
-        cache = _use_cache(parser, args, _guard(job, _logic_roots(), None), job)
     budget_module.limit_threads()  # this process and every worker and tool it starts
     budget_module.raise_file_limit()  # before the budget is detected
     out = Path(args.out)
@@ -1574,6 +1576,9 @@ def main(argv=None):
             part = shares_module.Merge(out, args.merge_shares, mixed_cpus=args.mixed_cpus)
     except shares_module.ShareError as error:
         parser.error(str(error))
+    cache = None  # the coverage cache this command names or reads only, else the process's
+    if args.coverage_cache is not None or args.read_only_cache:
+        cache = _use_cache(parser, args, _rules(out, deny, part), out, part)
     # before any guard starts
     session = provenance_module.base(library_free=True, deny_roots=deny)
     try:
@@ -1695,22 +1700,40 @@ def _cache(directory, read_only=False):
         yield
 
 
-def _use_cache(parser, args, rules, job=None):
+def _rules(job, deny, part=None):
+    """The rules of the session guard of a command that builds ``job``, or a share of it or
+    its merge (``part``), without an audit: for asking what that guard would refuse."""
+    if isinstance(part, shares_module.Share):
+        # Its guard allows the attempt it writes, a directory of its own below this one.
+        return _guard(job, deny, None, stage=part.place(part.share))
+    if part is not None:
+        return _guard(job, deny, None, also=[shares_module.home(job)])
+    return _guard(job, deny, None)
+
+
+def _use_cache(parser, args, rules, job=None, part=None):
     """The directory of the coverage cache that the command names, else the one the process
     has set or the environment names, resolved, for a command that names it, reads it only
-    or prepares it. Nothing is set here (``_cache``).
+    or prepares it. Nothing is set here (``_cache``). ``part``: the share or the merge of
+    ``job`` that the command builds, which reads a prepared cache or none.
 
     A usage error without one; if ``rules``, the guard of the command's session, would
     refuse to read it as it is written or where its links lead (each read would be a
     violation and a miss); if the process has set it to be read only and this command would
-    write it; if it and the job directory ``job`` lie inside one another; if ``job``, as
-    resolved, exists and is not an empty directory; and, for a cache that is only read: if
+    write it; if it and the job directory ``job`` lie inside one another, or it lies inside
+    the job's shares; if ``job``, as resolved, exists and is not an empty directory; if a
+    share or a merge is given a cache it would write; and, for a cache that is only read: if
     it is no directory, if a temporary directory of the process or its environment lies
     inside it (the build's temporary files would be written there), or if it has no entry
     for this toolchain and these sources (``coverage.lacking``, asked under ``rules``)."""
     named = args.coverage_cache is not None
     held = coverage._cache_dir()
     given = Path(args.coverage_cache) if named else held
+    if part is not None and not args.read_only_cache:
+        parser.error(
+            "--share and --merge-shares read a prepared coverage cache or none: give "
+            "--read-only-cache with --coverage-cache, or neither"
+        )
     if given is None:
         option = "--prepare" if args.prepare else "--read-only-cache"
         parser.error(f"{option} needs --coverage-cache or {coverage.CACHE_ENV}")
@@ -1735,6 +1758,13 @@ def _use_cache(parser, args, rules, job=None):
             f"{source} {given} and the job {job} lie inside one another: a job holds what "
             "its build wrote, and the cache what was probed"
         )
+    if part is not None:
+        beside = shares_module.home(job)
+        if beside == cache or beside in cache.parents:
+            parser.error(
+                f"{source} {given} lies inside the shares of the job ({beside}): a share "
+                "writes into its own directory only"
+            )
     if job is not None and job.exists() and (not job.is_dir() or any(job.iterdir())):
         # As resolved: the path as written can pass for a new one (missing/../old).
         parser.error(f"--out {args.out} is {job}, which exists and is not an empty directory")
