@@ -1015,8 +1015,7 @@ def build_all(
         raise ValueError("shares is a shares.Share or a shares.Merge")
     if shares is not None and shares.uncached:
         progress(
-            "zero-shot: a share and a merge do not use the coverage cache: "
-            f"{coverage.CACHE_ENV} is ignored"
+            f"a share and a merge do not use the coverage cache: {coverage.CACHE_ENV} is ignored"
         )
     deny = list(deny)  # read once: every guard, the provenance and the plan get the same
     started = time.monotonic()
@@ -1213,7 +1212,7 @@ def build_all(
         )
         if share is not None:
             mine = share.mine(first)
-            progress(f"zero-shot: share {share.share}/{share.shares} builds {len(mine)} of them")
+            progress(f"share {share.share}/{share.shares} builds {len(mine)} of them")
             run(mine, stage=str(share.tree))
             share.built(records)
             stages.close()
@@ -1546,8 +1545,9 @@ def main(argv=None):
         metavar="N",
         help="make the job --out names from its N shares (see --share): every share must "
         "have a complete attempt of this very plan, by a host like this one, with every "
-        "file as its records state; the late form libraries, the gate, the job record "
-        "and the freeze follow as in any build. --out must not exist",
+        "file as its records state; the libraries for problem-type variants that no built "
+        "library covers, the problem-type coverage check, the job record and the freeze "
+        "follow as in any build. --out must not exist",
     )
     parser.add_argument(
         "--mixed-cpus",

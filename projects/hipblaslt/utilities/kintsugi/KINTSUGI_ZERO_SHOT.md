@@ -92,10 +92,10 @@ MCP request ─► kintsugi_parse_request ─► kintsugi_build_library (server 
         └─ ProcessPoolExecutor (spawn), one task per served (type, layout); each worker under LibraryFree
               synth.synthesize(arch, type, layout):
                 Oracle (TensileLite derive + codegen) → epilogue probe → choose_mode (MI or MAC)
-                → make_sizes (train / unseen / validation / final test) → seeds (starting kernels) → MAP-Elites → shortlist
+                → make_sizes (train / unseen / routing / final test) → seeds (starting kernels) → MAP-Elites → shortlist
                 → choose (MI: Saturate → refine;  MAC: fallback greedy → optional AI bands)
-                → rounds 0..hole_rounds: dispatched throughput loss (unseen, train) → hunt (worst-case search) → verdict
-                                          → stop, or feed the failing sizes back → focused MAP-Elites → choose
+                → rounds 0..extra_rounds: dispatched throughput loss (unseen, train) → worst_case_search → verdict
+                                           → stop, or feed the failing sizes back → focused MAP-Elites → choose
                 → bounds (online bound, MILP minimum cover) → write logic
                 → validate staged copy + `tensilelite logic --check-all` → publish
         ├─ worker file-read audits: any missing or unclean one → every library moved to withdrawn-audit/
@@ -164,7 +164,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `driver.py` | Supported types, the process pool, a read guard per worker, withdrawal on a failed file-read audit, the problem-type coverage check, the job record |
 | `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns, the helper processes lent to running libraries and the spare slots they compute on |
 | `guard.py` | `LibraryFree` PEP 578 audit hook; `audit_trace` for an external strace log |
-| `always_on.py` | Required settings: parsing, in-process pins, attachment after selection, and the survey of shipped epilogue patterns (§6.1) |
+| `always_on.py` | Required settings: parsing, required kernel parameters, attachment of required epilogue features after selection, and the survey of shipped epilogue patterns (§6.1) |
 | `provenance.py` | What built a job: commit, source, scorer and toolchain hashes, the fixed limits and the search settings |
 | `freeze.py` | Reconciles each published file with its worker's record and audit, seals the job (`libraries.sha256`, `freeze.json`, `FROZEN`) and verifies a freeze |
 | `attest.py` | The session record of a job, and the review of an external `strace` log bound to the job's freeze |
@@ -263,7 +263,7 @@ hand.
 - A layout-independent exclusion is copied to every layout.
 - For a type supported in NN, each other layout re-derives and assembles NN's kind of kernel
   (`_same_kernel`). It falls back to a full probe only if that fails.
-- A type's row carries the details of **one layout** (`ranked_by_origami`, `seeding`): those of the first
+- A type's row carries the details of **one layout** (`ranked_by_origami`, `kernel_family`): those of the first
   supported layout Origami scores, else of the first supported layout, else NN's (NN is the first layout), so
   the form probes of every layout start from a matrix instruction whenever a supported layout uses one; the
   expanded grid search of a form still takes that one instruction, whatever the other layouts use. The
@@ -290,12 +290,17 @@ hand.
   it reaches the session's audit even if the process dies or is stopped, and the audit lists every
   process that started with whether its report is complete. An error or a cancelled job kills each
   probe process with everything it had started (its process group); the wait for a probe reports
-  every 30 s, which is where a cancelled job stops.
+  every 30 s, which is where a cancelled job stops. One thing can stay behind: if the pool's own
+  close fails while a probe process may still write its journal, the journals are kept in their
+  temporary directory instead of being read and removed, every process's report is marked
+  incomplete, and the session's audit holds a failure that names the directory.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
-  without a job record. Each type's forms still run in a process of their own, and one that dies is
-  still isolated down to the form that killed it; that process is now a probe process like the
-  matrix's (the rules of the session's read guard, journalled refusals, stopped with what it started), and a
-  cancelled job stops the forms at the next report.
+  without a job record. A type's forms run in probe processes of their own, one per layout (a
+  layout of more than 150 probes in several; a type of at most 16 probes, and any type where one
+  process runs at a time, in one), each a probe process like the matrix's (the rules of the
+  session's read guard, journalled refusals, stopped with what it started). If one of a type's
+  processes dies, the type's forms run again in one process, which is still isolated down to the
+  form that killed it. A cancelled job stops the forms at the next report.
 
 **Every other ProblemType key** (`axes.py`). The typed-GEMM table fixes only the types. Each of the 68
 keys of TensileLite's `Problem._defaultProblemType`, and each of the 5 further config keys `ProblemType`
@@ -360,10 +365,15 @@ The label grammar accepts any enumerated key, so any combination can be named, p
   the rule) or `unresolved` (no kernel assembled in the probe's search and nothing refused the
   form; the first reason is kept). Where one of a form's alternative parameter sets assembled, the
   row records it per layout (`pins`).
-- `variants(arch, rows, workers)` lists the forms in the calling process and probes each type in a
-  process of its own, under a read guard, so a registered owner's forms are probed in every
-  mode. A form whose probe kills TensileLite's generator is isolated and `unresolved` alone. The
-  rows are cached like the matrix, keyed also by the registered owners.
+- `variants(arch, rows, workers)` lists the forms in the calling process and probes them in
+  processes of their own, `workers` at a time, under a read guard, so a registered owner's
+  forms are probed in every mode. A type is probed in pieces, one process each: one layout, or an
+  even part of a layout of more than 150 probes; a type of at most 16 probes whole, and with one
+  worker every type whole. Every type's next piece starts before any type's one after, so the
+  enumeration does not wait for the type with the most to probe. If a piece's process dies, the
+  type is probed again whole, where a form whose probe kills TensileLite's generator is isolated
+  and `unresolved` alone. The rows are those of one process per type for any count. They are
+  cached like the matrix, keyed also by the registered owners.
 
 **MX block scaling and 4-/6-bit inputs** (`mx.py`).
 
@@ -1130,7 +1140,7 @@ to be a searched parameter, a pin with its own reason (`genes.MODEL_PINNED`), a 
 - A spread of at most 8 of the narrowest-read kernels the starting kernels derive is also asked for in every
   Stream-K mode the target takes: the mode set on the kernel as it is, and beside whatever the
   search space's probe, which ran on wide kernels, only took the mode beside
-  (`Synthesis.narrow_forms`, `Space.beside`; `narrow_seeds` in the record): M or N of 1 on a
+  (`Synthesis.narrow_forms`, `Space.beside`; `narrow_read_starting_kernels` in the record): M or N of 1 on a
   launch grid above the host's work-item limit needs a kernel that is both narrow and
   persistent, and the kernels that read the narrowest serve every such size.
 
@@ -1490,11 +1500,13 @@ record in the freeze, or a record without its sizes, has an unknown history. The
 refuses, because no size can be shown independent of that search.
 
 `sizes.json` holds two samples, each case tagged. A `fresh` case is independent: no search of
-the job scored it. A `residual-hole` case is a diagnostic: a size above the limit the library's last round
-recorded and did not train on, listed only when it lies inside the caps. A size above the limit is never a
+the job scored it. A `known_failing` case is a diagnostic: a size the library's last round reported
+above the throughput-loss limit, without a kernel or without a model score, and that the search did
+not train on, listed only when it lies inside the caps. A known failing size is never a
 fresh case, and the evaluation summarizes the two samples apart. The
-`kintsugi.challenge-manifest/3` manifest counts both per pair (`pairs`, `samples`) and reports
-how many sizes above the limit were recorded and kept (`residual_holes`). Its `strata` entry reports, for every
+`kintsugi.challenge-manifest/4` manifest counts both samples per pair (`pairs`) and over all pairs
+(`samples`), and reports per pair how many known failing sizes were recorded and kept
+(`known_failing_sizes`). Its `strata` entry reports, for every
 pair and stratum, the fresh draws requested and made, those dropped as duplicates or reserved,
 those kept, and the reason for a stratum the domain or a cap makes infeasible. With the default
 caps `large_m_n`, `large_m_k` and `large_n_k` are infeasible, because one operand alone has more
@@ -1891,7 +1903,7 @@ The library record of a MAC type carries `not_ranked_by_origami` and its job row
 - **Budget:** 40 generations × 48 offspring.
 - **Shortlist:** archive ∪ {argmax_k u(k, x) for each training x with best u > 0}. The per-size champions
   keep a size's best legal kernel even when it is not a niche elite.
-- **Extra rounds** run `max(8, generations // 4)` = 10 focused generations on `hole:<regime>` niches whose
+- **Extra rounds** run `max(8, generations // 4)` = 10 focused generations on `failing:<regime>` niches whose
   masks cover only the new failing sizes. **[changed by `cf0ead3`]** The focused elites are now merged into
   the shortlist.
 
@@ -1938,7 +1950,7 @@ iteration:
    This is a simple heuristic reweighting toward failing groups, in the spirit of DRO.
 3. **Before adding**, stop when either:
    - the best weighted gain is ≤ 1e-12 ("no kernel improves any size"); or
-   - no regime fails **and** the unweighted mean gain of the best candidate is < `flat` = 1e-3.
+   - no regime fails **and** the unweighted mean gain of the best candidate is < `min_gain` = 1e-3.
 4. Otherwise add `argmax_k Σ_x w'_x max(0, E[k,x] − f_x)`, an eager argmax.
 
 For fixed nonnegative weights this marginal is nonnegative and cannot increase as S grows, which gives
@@ -1965,15 +1977,15 @@ against 1–12 in the 12-25 baseline.
     kernel per band that maximize Σ E. A heuristic post-pass then repairs duplicate kernels across bands;
     the logged `train_mean` is the pre-repair optimum.
   - **Eligible** band counts have routing worst ≤ fallback worst + 1e-9. Among them, the fewest bands
-    within `flat` of the best eligible **routing** mean are chosen.
-  - Bands are used only if that mean beats the fallback order's by **strictly** more than `flat`. Both
+    within `min_gain` of the best eligible **routing** mean are chosen.
+  - Bands are used only if that mean beats the fallback order's by **strictly** more than `min_gain`. Both
     interval endpoints of a band are inclusive.
   - The 24-band limit is a local cap of this route; there is still no global kernel-count cap.
   - **Outcome:** used in some libraries. Run 6 fp32 TT used **2 bands** (edge AI 15.8749): routing
     efficiency 0.806303 → 0.819870 and routing worst throughput loss 0.767837 → 0.724548. Run 7 fp32 NT used
     15 bands. Run 8 used none.
   - **Caveat:** the runtime's AI includes beta, so with beta ≠ 0 a size near a band edge can route to the
-    neighbouring band. The dispatch replays (`dispatched_train` on train; `regret_on` on the unseen,
+    neighbouring band. The dispatch replays (`dispatched_train` on train; `loss_on` on the unseen,
     worst-case and final test sizes) admit a kernel only inside its band, as the emitted library does.
     The routing sizes go through neither: `choose_bands` routes them by each candidate partition and
     compares that with the unbanded order (`fallback_at_routing_sizes`). The best-member reference ignores the
@@ -2020,7 +2032,7 @@ selection, as a bound, over the training columns some shortlisted kernel brings 
 not take part in selection. Only the integer solve has the 60 s time limit.
 
 ```
-A[x, k] = [E[k, x] ≥ c − 1e-12]   over sizes some frontier kernel brings to the floor
+A[x, k] = [E[k, x] ≥ c − 1e-12]   over sizes some shortlisted kernel brings to the floor
 min Σ y_k   s.t.  A·y ≥ 1,  y ∈ {0,1}
 ```
 
@@ -2039,7 +2051,7 @@ had 140, 143 and 143. For fp16 NN the record shows the split: the greedy Saturat
 kernels (10 above the optimum), and refinement added only 2. There, most of the gap came from the
 greedy floor cover, not from refinement.
 
-### 3.9 The worst-case search (`Synthesis.hunt`)
+### 3.9 The worst-case search (`Synthesis.worst_case_search`)
 
 1. Draw 4,096 Sobol sizes (seed + 104729 + |train|), excluding unseen and routing sizes.
 2. Score the selected set by **dispatched** throughput loss against the shortlist's best kernel.
@@ -2064,7 +2076,7 @@ zero such misses there. Separate dense and local totals would make this explicit
 
 For round r = 0 … `extra_rounds` (default 4, so at most 5 rounds):
 
-1. **Unseen throughput loss** (`regret_on`) uses the kernel the runtime dispatches (`picks`), recorded
+1. **Unseen throughput loss** (`loss_on`) uses the kernel the runtime dispatches (`picks`), recorded
    next to the best-member throughput loss (`unseen_loss_best_member`). Their per-size difference is the
    **dispatch loss** (§3.7).
    - **[changed by `cf0ead3`]** the MI selection check originally used best-member throughput loss, which overstated quality wherever
@@ -2088,8 +2100,8 @@ For round r = 0 … `extra_rounds` (default 4, so at most 5 rounds):
    - any size above the limit in the worst-case search;
    - missing model scores: train, unseen and worst-case sizes a shortlisted kernel admits but no
      admitted kernel has a finite score for (`missing_scores` per round, with `missing_scores_by_split`).
-     They are reported apart from the uncovered sizes. Worst-case sizes above the limit are recorded per sample as
-     `holes.dense` and `holes.local`.
+     They are reported apart from the uncovered sizes. Worst-case sizes above the limit are counted per sample in
+     `sizes_above_limit_by_sample` (`dense`, `local`).
 
    After the rounds, two checks of the size domain's floor (§3.4) fail the selection check with a
    reason that starts `size domain:`. One is a kernel that no floor kernel bounds, among every
@@ -2117,12 +2129,12 @@ For round r = 0 … `extra_rounds` (default 4, so at most 5 rounds):
    | Label | Condition |
    |---|---|
    | `round check passed` | The round's check passes |
-   | `resource cutoff: hole rounds exhausted (certificate fails)` | Last round reached |
-   | `no progress: adversarial worst regret flat for 2 rounds` | From round 2: over the last three worst-case throughput losses a₀, a₁, a₂, stop if min(a₁, a₂) > a₀ − 1e-3 (fixed constant, not `flat`) |
-   | `stalled: hole-targeted search found no new kernel` | No new kernel and an unchanged shortlist |
+   | `round limit reached: failing sizes remain` | Last round reached |
+   | `no progress: the worst-case loss did not fall in 2 rounds` | From round 2: over the last three worst-case throughput losses a₀, a₁, a₂, stop if min(a₁, a₂) > a₀ − 1e-3 (fixed constant, not `min_gain`) |
+   | `stalled: the search found no new kernel for the failing sizes` | No new kernel and an unchanged shortlist |
 
 6. **Feedback:**
-   - Build `dedupe(unservable_holes[:32] + holes)` minus train (unservable: uncovered or unscored),
+   - Build `dedupe(unservable_sizes[:32] + above_limit)` minus train (unservable: uncovered or unscored),
      truncated to `32 + (64 − min(32, #unservable))`. The sizes fed back are recorded per round as
      `feedback_sizes`.
      - That is at most 64 sizes when at least 32 are unservable, and at most 96 when none are; these are
@@ -2631,15 +2643,17 @@ driver --arch ARCH --out JOB --merge-shares N   # once, anywhere the shares can 
 In Python a share is `part = shares.Share(JOB, K, N)`, `part.reserve()`,
 `build_all(ARCH, JOB, shares=part)`, `part.finish()`; the merge is
 `build_all(ARCH, JOB, shares=shares.Merge(JOB, N))`. Only the command runs the session under a
-guard and gives `finish` its audit: a share built without one is merged, and the job's verdict then
-says that this share states no file-read audit of the session, so the checks of such a job never pass. A share or a
-merge is run in a process of its own, as the command is.
+guard and gives `finish` its audit: a share built without one is merged, and the checks of such a
+job never pass: its verdict says that this share states no file-read audit of the session, or,
+where no logic file is left in the job, that none was written (a verdict `failed`, given before
+the sessions are looked at). A share or a merge is run in a process of its own, as the command is.
 
 **A share** is an ordinary build on one host. It runs discovery and plans the whole job, as any
 build does: every library of the first pass (the base types, the forms planned before synthesis,
 the MX cases) in start order, longest first. The libraries are dealt like cards, library i of that
-order to share `i mod N + 1`, so every share holds long and short ones, and the share builds its
-own with the ordinary pool, workers, helpers and guards. It writes into a directory of its own,
+order (counted from 0) to share `i mod N + 1`, which spreads the long ones over the shares (with
+fewer libraries than shares a share holds none and still writes its outcome), and the share builds
+its own with the ordinary pool, workers, helpers and guards. It writes into a directory of its own,
 `JOB.shares/K-of-N/<attempt>/` (16 hex digits), made by one exclusive `mkdir` below real
 directories (never through a link), and nothing beside it. Its libraries are staged under
 `tree/<the job's own name>/`: the generator's logic check reads the names of the directories above
@@ -2711,8 +2725,12 @@ order of their names, that passes all of this, read and hashed before anything i
   setting out is refused;
 - every audit, parsed from the bytes that were hashed (no key twice), is the document a guard
   writes, of a guard that allowed the share's tree and denied the job and every root the plan
-  denies; and what a record says of its audit and of its helpers' audits (the process, the paths
-  opened, the reads refused, whether the library read no existing logic) is what those documents hold;
+  denies; and what a record says of its audit and of its helpers' audits is held to those
+  documents: the process of each, how many paths it opened and how many reads it was refused, and
+  what each helper sent of its own audit. Whether the library read no existing logic, the record
+  may deny where every document is clean (its helper pool knows what they do not show: a helper
+  that was not given all that was installed); it may not affirm it where a document holds a
+  refused read or a helper did not end well;
 - what the build reads of a record once the job is made (its rows, the coverage check, the freeze) has the
   kind it is read as, an object or a list of objects, and the job's row of it (`driver._summary`)
   is made here once;
@@ -2745,7 +2763,9 @@ problem-type coverage check, the job record, the freeze and its verification.
   why an attempt was passed over is told while the job is merged. Nothing of `JOB.shares` is
   inside JOB, so the freeze is unchanged, and the audits in JOB name the job's own paths.
 - **The verdict** counts the session of every share beside the merge's own: a share without a
-  file-read audit of the session, or one whose audit holds a refused read, is a reason. That a registered dataset was withheld from the build
+  file-read audit of the session, or one whose audit holds a refused read, is a reason in every
+  verdict that reaches the sessions (a job in which no logic file is left is `failed` before them,
+  as on one host). That a registered dataset was withheld from the build
   (`attest.denied_to_synthesis`) is not proven for a merged job: the guards of the shares' sessions
   are not in it.
 - **The fingerprint** (`shares.fingerprint`) states what a record depends on besides its task: the
@@ -2794,11 +2814,7 @@ problem-type coverage check, the job record, the freeze and its verification.
 in parallel and the merge once more. Rows a long-lived Python process already holds in memory
 (probed, or read from a cache earlier) are used by a share or a merge run in that process, as by
 any build of it: the command is a process of its own. Every host must resolve JOB to the same path:
-records name the job by it. The late form libraries are built by the merge alone. The merge hands
-the built libraries to the planning of the late forms in plan order; a build on one host hands
-them in the order they finished, so where two built libraries could both admit a form, which
-one serves it there can depend on which finished first (`driver.build_all`: the records are
-collected with `as_completed` and passed to `coverage.accepted_headers` as they are). A merge
+records name the job by it. The late form libraries are built by the merge alone. A merge
 whose command did not end with its verdict line (it failed, or was stopped) may leave JOB behind:
 part of a job, or a job that is frozen and verifies but whose command wrote the file-read audit of its session
 after that. In either case remove JOB and merge again; the shares are not changed by a merge. A
@@ -2964,7 +2980,8 @@ Omitted (`None`, `{}`, empty lists), the build is unchanged.
   keys, pins or patterns, a pin that is not an integer in its allowed set, an `epilogue` that is
   neither `"shipped"` nor a list of names, and `BiasDataTypeList` without `UseBias`.
 
-**In-process pins.** `StreamK`, with TensileLite's `ValidParameters` values {0, 3, 4, 5}, and
+**Required kernel parameters (fixed before derivation).** `StreamK`, with TensileLite's
+`ValidParameters` values {0, 3, 4, 5}, and
 `UseDualFMAC` with {0, 1} (`genes.PINNABLE`; a test pins both to the registry). `UseDualFMAC = 0` builds
 a library without the dual-issue form: with the same seed it holds the same kernels as the default
 build (§3.3), which is the pair to time against each other.
@@ -2978,7 +2995,7 @@ build (§3.3), which is the pair to time against each other.
 - A type with no legal pinned starting kernel **fails**, with the pin named in the reason; the job lists it in
   `required_settings.unmet`. A pin is never dropped.
 
-**Post-selection attachments.** The patterns are `Activation` (sets `Activation` and
+**Required epilogue features (attached after selection).** The patterns are `Activation` (sets `Activation` and
 `ActivationType`), `UseBias`, `BiasDataTypeList` (needs `UseBias`), `UseScaleAlphaVec`, `UseScaleAB`
 and `UseScaleCD`; `"shipped"` means all of them.
 
@@ -3218,7 +3235,7 @@ tool's inputs and what it does on a server that reads no existing logic.
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file, also for a verified freeze that is not the one the build issued; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
 | `kintsugi_job_identity` | `job_id`, `other_job_id?`, `limit?` (0–10000, default 50) | What the identity command answers (§3.4): `digest` and `time_limited` of one job, or the comparison of two (`identical`, `digests`, `verdicts`, `differences` up to `limit`, `guard_policy`, `time_limited`). Refuses a job the command cannot view, in the command's words (the job is read by the identity reader alone, through its own descriptors: a pipe or a link in the job is refused at once), and a job that was read under another freeze than the one its build issued (`identity.frozen_view` gives the view and the freeze's digest from one read); writes nothing | This session's jobs; a build of another session is compared by its digest, or with the command |
 | `kintsugi_strace_review` | `job_id`, `trace` | What `attest` does (§6): reviews an `strace` log of the server against the job's deny roots and writes `evaluation/external-audit.json` with the kept trace, under the evaluation lock (an acceptance check that starts once the job has its lock file reads both or neither; the lock is not taken through a linked `evaluation` directory, which `attest` refuses); returns the record, whose `status` is `clean`, `violations` or `inconclusive`. Refuses a job whose session was not traced and a trace that does not show the job's server, job record and workers | Available; `trace` is a regular file inside the work dir or an `--evaluation-root`, never a path the session is denied. It is opened once, after the lock is taken, by the path the rule accepted and not by the name, and the path the kernel has for the open file is held to the rule as it is written, without following a link again: the review is of that open file, whatever the name leads to before or afterwards, and a file removed in between is refused; the suffix of the given name says whether it is gzip (`.gz`). In the build's session the trace is the server's own, as far as it is written; the command reviews the whole of it once the server has exited |
-| `kintsugi_evaluation_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
+| `kintsugi_evaluation_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `known_failing` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
 | `kintsugi_evaluation_methodology` | `methodology?`, `methodology_overrides?`, `bench_help?` | The effective methodology (document, sha256, source, overridden values, known steps and settings) without planning; refuses what the plan would refuse | Available |
 | `kintsugi_evaluation_plan` | `job_id`, `methodology?`, `methodology_overrides?`, `bench_help?`, `dataset?`, `acknowledge?`, `acceptance_criteria?` | Publishes `evaluation/plan.json` once and returns `plan_sha256` and the methodology's source and overridden values; refuses an incomplete methodology, an unknown step, setting or field, a template that does not bind its step, invalid setting values, unknown or formatted placeholders, a command the bench would not read as the settings say, flags absent from the capture, unsupported acceptance criteria, missing evaluation sizes, or a job whose build checks failed without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
 | `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/result-sets/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `checks_passed` or `checks_failed` with named reasons, the list of result sets, the replay of the kernel selection, the baseline kernel match and each acceptance criterion | Available; `results_dir` inside the work dir or an `--evaluation-root` |
@@ -3372,7 +3389,7 @@ synchronously, which takes minutes on gfx1201.
 // 4. Refused in library-free mode: a cap
 {"name": "kintsugi_build_library", "arguments": {"description": "fp16 on gfx1201", "max_kernels": 32}}
 // → needs_input includes the reason for refusing max_kernels
-// 5. Zero-shot with always-on settings: Stream-K pinned, shipped epilogue patterns attached
+// 5. Zero-shot with required settings: Stream-K fixed, shipped epilogue patterns attached
 {"name": "kintsugi_build_library",
  "arguments": {"description": "fp8 on gfx1201",
                "required_settings": {"kernel_parameters": {"StreamK": 3}, "epilogue": "shipped"}}}
@@ -3615,7 +3632,7 @@ synchronously, which takes minutes on gfx1201.
   - `helpers.py`: `HelperPool` (`install`, `grow`, `available`, `map`, `close`), `fold`;
   - `score_helpers.py`: `split`, `blocks`, `Trials`, `SPLIT_PAIRS`;
   - `synth.py`: `DEFAULT_LIMITS`, `choose_mode`, `open_space`, `settle`, `make_sizes`, `map_elites`,
-    `choose`, `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;
+    `choose`, `choose_fallback`, `choose_bands`, `worst_case_search`, `synthesize`;
   - `always_on.py`: `parse`, `merge`, `from_cli`, `pin`, `check_pins`, `evidence`, `plan`, `attach`,
     `survey`; data `shipped_patterns.json`;
   - `driver.py`: `build_all(always_on=)`, CLI `main`;

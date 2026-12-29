@@ -1002,7 +1002,9 @@ def _selectors(text, request, zero_shot, properties):
                 for field_name, value in _literal(target, word):
                     state(field_name, value, span)
             except (ValueError, OverflowError):
-                unread(name, word, "swizzle_a or swizzle_b" if target == "swizzle" else target)
+                # A field written by its former name is named by its current one.
+                written = _FORMER_FIELDS.get(name.lower(), name)
+                unread(written, word, "swizzle_a or swizzle_b" if target == "swizzle" else target)
         spans.append(span)
     for found in _DASHED.finditer(text):
         if free(found.span()):
