@@ -201,9 +201,6 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --shards
 
 # What runs where, from any host.
 python3 -m kintsugi.advisor.zeroshot.shards status --job <out_dir>
-
-# A coordinator that stopped before it wrote zero-shot-job.json: the same command and options again.
-python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --shards --resume
 ```
 
 - A worker uses the CPUs of its own allocation (`--cpus N` or `KINTSUGI_CPU_BUDGET` for fewer). It
@@ -219,22 +216,17 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --shards
   its claims by the other hosts' capacity.
 - `--mixed-cpus` on the coordinator accepts workers of another CPU model. The job records it; compare
   such a job with one built on a single CPU model before relying on it.
-- Resume a coordinator only after its process is gone (a resume is refused while its heartbeat still
-  changes, which it does until the job record is written), and start its workers again once it runs:
-  the workers of the stopped build left when its heartbeat went quiet or it closed the job. A resume
-  looks at the heartbeat once more when it takes the job, after discovery: if the coordinator was
-  only held up and has gone on, the resume ends with "has a coordinator at work" and changes nothing.
+- A build on several hosts is not continued. If the coordinator stops before it wrote
+  `zero-shot-job.json` (it was killed or cancelled, or its node was lost), build again in a new
+  `<out_dir>`: the command refuses a directory that holds a job, and the workers of the stopped
+  build leave when its heartbeat has gone quiet or it closed the job. What a worker host costs
+  when it dies is only its own libraries (above).
 - Stop a worker with SIGTERM (what `scancel` sends first): it takes nothing more, reports a library
   that had just finished, publishes the running ones dead at once, ends them and exits with 4, and
   the others take them. A worker that is killed outright is noticed
   after the lease, and `status` then shows it as lost.
 - The layer handles faults (dead processes and hosts, stale views of the directory, interrupted
   writes), not an adversary running with the build's own uid, exactly as a build on one host.
-- One coordinator at a time rests on time as well as on files: a resume takes a job only after the
-  coordinator's heartbeat stood still for half the lease. A coordinator process that is stopped at
-  one instruction for tens of seconds while an operator resumes the job can still take its pending
-  step when it wakes; the freeze of that job then fails, and nothing two coordinators wrote is
-  sealed. Resume a job only when its coordinator's process is gone.
 - Over a slow link to the job directory the transport sets the pace: a host takes a library every few
   seconds, since every claim is a file written whole and flushed, and the coordinator reads each file
   of a library again for its sha256 before it enters the job. Keep the job directory on a filesystem

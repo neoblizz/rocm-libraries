@@ -387,8 +387,8 @@ def verdict(result):
             isinstance(audit, dict)
             and not (audit.get("library_free") is True and audit.get("violations") == 0)
         )
-        # The session of the coordinator that wrote the record is the job's own (above).
-        if host.get("published") and not host.get("session") and dirty:
+        # The coordinator's own host ran under the session's guard (above).
+        if host.get("published") and not host.get("local") and dirty:
             reasons.append(
                 f"library-free: the guard of the host {host.get('host')} recorded a violation"
             )
@@ -451,28 +451,6 @@ def publish(result, stages=None, stage="verify"):
 
 def _timing(stages, arch):
     return dict(stages.record(), discovery=stages_module.produced(arch, stages))
-
-
-def _asked(types=None, selection=None, mx_cases=None, settings=None, request=None, probe=None):
-    """What a caller asked of a build besides its search settings, in one canonical form:
-    the types, the form selection, the MX cases, the always-on settings, the request and
-    the scorer profile of a probe the caller gave (without one, the profile is what the
-    scorer says of the architecture). A sharded build keeps it in its plan, so that a
-    resume is held to it before it has compared a single task."""
-    profile = probe.get("runtime_profile") if isinstance(probe, dict) else None
-    asked = {
-        "types": sorted(types) if types else None,
-        "variants": selection or None,
-        "mx_cases": (
-            {name: sorted(mx_cases[name]) for name in sorted(mx_cases)}
-            if isinstance(mx_cases, dict)
-            else mx_cases
-        ),
-        "always_on": settings.as_dict() if settings else None,
-        "request": request,
-        "profile": profile,
-    }
-    return json.loads(json.dumps(asked, sort_keys=True, default=str))
 
 
 def _withdraw_unreported(out_dir, quarantine, records, sharded=False):
@@ -799,7 +777,7 @@ def build_all(
     search = search_configuration(options)
     queue = None
     if shards is not None:
-        # ShardError before discovery: a finished job, another build's plan, no fingerprint.
+        # ShardError before discovery: a directory that holds a job, no fingerprint.
         queue = shards_module.Coordinator(
             arch,
             out_dir,
@@ -809,8 +787,6 @@ def build_all(
             helpers=helpers,
             cancelled=cancelled,
             progress=progress,
-            search=search,
-            request=_asked(types, selection, mx_cases, settings, request, probe),
             **shards,
         )
     options = {name: search[name] for name in SEARCH_OPTIONS}
@@ -837,9 +813,9 @@ def build_all(
     if not callable(form_workers) and form_workers <= 1:
         form_workers = workers or max(1, (os.cpu_count() or 2) // 3)
     variant_list = coverage.variant_rows(arch, progress, form_workers)
-    # A resumed build's scope file is the stored one and stays as it is (ShardError if not).
-    if queue is None or not queue.scope(scope):
-        (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
+    if queue is not None:
+        queue.scope(scope)
+    (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     stages.lap("provenance")
     provenance = provenance_module.collect(
         arch, session=session, probe=probe, settings=settings, deny_roots=deny, search=search
@@ -958,12 +934,9 @@ def build_all(
                 progress(f"zero-shot: {len(late)} form libraries no accepted library admits")
                 tasks += late
                 run(late)
-    except BaseException:
+    finally:
         if queue is not None:
-            queue.close("failed")  # every host stops; the job's batches are not at their end
-        raise
-    if queue is not None:
-        queue.close()  # every host stops: synthesis ended, and with it the job's batches
+            queue.close()  # every host stops working on the job, however synthesis ended
     order = {task: index for index, task in enumerate(tasks)}
     order.update(
         {(t[0], t[1], t[2]["case"]): len(tasks) + index for index, t in enumerate(mx_tasks)}
@@ -1014,14 +987,6 @@ def build_all(
         and helpers_module.unaccounted(a) is None
         for a in audits
     )
-    if audited and queue is not None:
-        # A build resumed after its coordinator withdrew the libraries stays withdrawn.
-        audited = not any(
-            record.get("logic_file")
-            and not Path(record["logic_file"]).is_file()
-            and (out_dir / "withdrawn-audit" / Path(record["logic_file"]).name).is_file()
-            for record in records
-        )
     if not audited:
         # A missing or failed audit withdraws every library of the job: nothing is published
         # whose synthesis cannot be shown library-free.
@@ -1030,14 +995,10 @@ def build_all(
         _withdraw_unreported(out_dir, quarantine, records, queue is not None)
         for record in records:
             logic = record.get("logic_file")
-            if not logic:
-                continue
-            if Path(logic).is_file():
+            if logic and Path(logic).is_file():
                 Path(logic).rename(quarantine / Path(logic).name)
-            elif queue is None or not (quarantine / Path(logic).name).is_file():
-                continue  # else withdrawn by the coordinator this build was resumed from
-            record["logic_file"] = None
-            record["outcome"] = "withdrawn: library-free audit missing or failed"
+                record["logic_file"] = None
+                record["outcome"] = "withdrawn: library-free audit missing or failed"
         rows, mx_rows = listed(False), listed(True)
     stages.lap("gate")
     gate = coverage.report(
@@ -1133,8 +1094,7 @@ def build_all(
     if queue is None:
         record.write_bytes(data)
     else:
-        # Written by the job's coordinator, which is at work until then: ShardError, and no
-        # record of this build, if another one took the job over during the merge.
+        # Written whole and never in place of another; the coordinator's heartbeat ends.
         queue.finish(record, data)
     stages.lap("freeze")
     if any(row["logic_file"] for row in built):
@@ -1201,13 +1161,8 @@ def main(argv=None):
         action="store_true",
         help="build the libraries with every host that runs "
         "'python -m kintsugi.advisor.zeroshot.shards work --job OUT' on the job directory, "
-        "which they must all reach at the same path; this process builds too",
-    )
-    parser.add_argument(
-        "--resume",
-        action="store_true",
-        help="with --shards: continue the build that stopped in --out before it wrote its "
-        "job record, with the same options",
+        "which they must all reach at the same path; this process builds too. A build that "
+        "stops is not continued: build again in a new directory",
     )
     parser.add_argument(
         "--shard-launch",
@@ -1257,18 +1212,16 @@ def main(argv=None):
     budget_module.raise_file_limit()  # before the budget is detected
     out = Path(args.out)
     sharded = {
-        "resume": args.resume,
         "launch": args.shard_launch,
         "mixed_cpus": args.mixed_cpus,
         **({} if args.shard_lease is None else {"lease_s": args.shard_lease}),
         **({} if args.shard_attempts is None else {"attempts": args.shard_attempts}),
     }
-    if not args.shards and (len(sharded) > 3 or any(sharded.values())):
+    if not args.shards and (len(sharded) > 2 or any(sharded.values())):
         parser.error(
-            "--resume, --shard-launch, --shard-lease, --shard-attempts and --mixed-cpus "
-            "need --shards"
+            "--shard-launch, --shard-lease, --shard-attempts and --mixed-cpus need --shards"
         )
-    if not args.resume and out.exists() and (not out.is_dir() or any(out.iterdir())):
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")
     if args.helpers != SPARE and args.helpers < 0:
         parser.error("--helpers must not be negative")
@@ -1287,8 +1240,8 @@ def main(argv=None):
         parser.error(str(error))
     out = out.resolve()
     if args.shards:
-        try:  # before the job directory, its audit or its cache is touched
-            shards_module.startable(out, args.resume)
+        try:  # before the job directory or its audit is touched
+            shards_module.startable(out)
         except shards_module.ShardError as error:
             parser.error(str(error))
     deny = [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
@@ -1298,11 +1251,6 @@ def main(argv=None):
     # The parent runs under the workers' rules, as an MCP session does under its guard.
     audit = out / "library-free-audit.json"
     guard = _guard(out, deny, audit)
-    cache = (coverage.CACHE_DIR, coverage._CACHE_DIR_SET)
-    if args.shards and coverage._cache_dir() is None:
-        # Inside the job, so that a resumed coordinator does not probe the types again.
-        # The coordinator makes the shard directory private before discovery fills it.
-        coverage.set_cache_dir(out / shards_module.DIRECTORY / "cache")
     try:
         with guard:
             try:
@@ -1321,16 +1269,10 @@ def main(argv=None):
                     shards=sharded if args.shards else None,
                 )
             except shards_module.ShardError:
-                guard.log_path = None  # a refused build leaves the job's session audit alone
-                raise
-            except BaseException:
-                if args.resume:
-                    guard.log_path = None  # so does a resume that failed: the stopped build's
+                guard.log_path = None  # a refused build leaves a job's session audit alone
                 raise
     except shards_module.ShardError as error:
         parser.error(str(error))
-    finally:
-        coverage.CACHE_DIR, coverage._CACHE_DIR_SET = cache
     status = result["verdict"]["status"]
     built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
