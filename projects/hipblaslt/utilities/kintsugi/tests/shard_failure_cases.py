@@ -14,6 +14,7 @@ or state the manifest the module computes with parts read differently.
 """
 
 import contextlib
+import errno
 import hashlib
 import json
 import os
@@ -34,14 +35,18 @@ from . import shard_cases as cases
 
 # JSON, see ``worker`` and ``_inject``: {"notes": directory, "die_first": [library],
 # "hold": {library: "before" | "after"}, "release": file, "cheat_first": {library: how},
-# "host": {"stale": [directory], "garble": [file, how], "manifest": "real", "reads": {part: value}}}
+# "host": {"stale": [directory], "garble": [file, how], "unreadable": true, "manifest": "real",
+# "reads": {part: value}}}
 STEER = "SHARD_FAILURE_CASES"
 MODULE = "kintsugi.tests.shard_failure_cases"
 MANIFEST = shards.manifest  # the module's own: ``cases.install`` puts the stub's in its place
 LABELS = cases.LABELS
 LAYOUTS = ("NN", "NT", "TN", "TT")
 NAMES = [f"{label} {layout}" for label in LABELS for layout in LAYOUTS]
-MARK = "not-what-the-worker-wrote"  # in the name or the bytes of every file a cheat plants
+# What a cheat plants: a file named with MARK, or bytes that hold PLANTED. A refusal may
+# quote the name; nothing quotes the bytes.
+MARK = "not-what-the-worker-wrote"
+PLANTED = "planted by a process that must not be believed"
 HOLD_S = 600.0  # a held library that no one releases goes on after this long
 # Exit status of ``build``: the job was built, or what the build raised.
 BUILT, CANCELLED, REFUSED, FAILED = 0, 7, 8, 9
@@ -94,30 +99,30 @@ def _cheated(record, how, label, layout, options):
     if how == "another record":  # not the one its staged record file holds
         return dict(record, certificate=dict(record["certificate"], passes=False))
     if how == "outside its stage":
-        (tree.parent / f"{MARK}.txt").write_text(MARK)
-        written[f"{slug}/../../{MARK}.txt"] = _sha(MARK)
+        (tree.parent / f"{MARK}.txt").write_text(PLANTED)
+        written[f"{slug}/../../{MARK}.txt"] = _sha(PLANTED)
     elif how == "through a linked directory":
         outside = tree.parent / "outside"
         outside.mkdir()
-        (outside / f"{MARK}.txt").write_text(MARK)
+        (outside / f"{MARK}.txt").write_text(PLANTED)
         (tree / slug / "linked").symlink_to(outside, target_is_directory=True)
-        written[f"{slug}/linked/{MARK}.txt"] = _sha(MARK)
+        written[f"{slug}/linked/{MARK}.txt"] = _sha(PLANTED)
     elif how == "another library's name":
         other = "b" if slug != "b" else "a"
         (tree / other).mkdir(exist_ok=True)
-        (tree / other / f"record_{layout}.json").write_text(json.dumps({"fake": MARK}))
-        written[f"{other}/record_{layout}.json"] = _sha(json.dumps({"fake": MARK}))
+        (tree / other / f"record_{layout}.json").write_text(json.dumps({"fake": PLANTED}))
+        written[f"{other}/record_{layout}.json"] = _sha(json.dumps({"fake": PLANTED}))
     elif how == "a sibling's record":  # a name the record of another library has too
         other = "NN" if layout != "NN" else "TT"
-        (tree / slug / f"record_{other}.json").write_text(json.dumps({"fake": MARK}))
-        written[f"{slug}/record_{other}.json"] = _sha(json.dumps({"fake": MARK}))
+        (tree / slug / f"record_{other}.json").write_text(json.dumps({"fake": PLANTED}))
+        written[f"{slug}/record_{other}.json"] = _sha(json.dumps({"fake": PLANTED}))
     elif how in ("other bytes", "no sha256"):
         with open(tree / logic, "a", encoding="utf-8") as file:
-            file.write(f"# {MARK}\n")
+            file.write(f"# {PLANTED}\n")
         if how == "no sha256":
             written[logic] = None
     elif how == "an unnamed file":
-        (tree / slug / f"{MARK}.txt").write_text(MARK)
+        (tree / slug / f"{MARK}.txt").write_text(PLANTED)
     elif how == "a link for a file":  # to the same bytes, outside the tree
         elsewhere = tree.parent / "elsewhere.yaml"
         os.replace(tree / logic, elsewhere)
@@ -198,6 +203,11 @@ def garbled(directory):
     return [note["attempt"] for note in _notes(directory, "garble")]
 
 
+def unread(directory):
+    """The attempts whose outcome a process could not read once."""
+    return [note["attempt"] for note in _notes(directory, "unread")]
+
+
 def ran(directory):
     """``{library: library processes started}`` from the notes."""
     found = {}
@@ -220,7 +230,7 @@ def comparable(result):
 
 def tainted(job):
     """The files of the published tree (the job without its shard directory) that a cheat
-    planted: named or holding ``MARK``, or reached through a symbolic link; and what a cheat
+    planted: named with ``MARK``, holding ``PLANTED``, or a symbolic link; and what a cheat
     put beside the job."""
     job = Path(job)
     found = [path.name for path in job.parent.glob(f"*{MARK}*")]
@@ -230,7 +240,7 @@ def tainted(job):
             continue
         if path.is_symlink() or MARK in path.name:
             found.append(relative.as_posix())
-        elif path.is_file() and MARK.encode() in path.read_bytes():
+        elif path.is_file() and PLANTED.encode() in path.read_bytes():
             found.append(relative.as_posix())
     return found
 
@@ -359,10 +369,30 @@ def _tail(log, lines=40):
 
 # --- what a process started here does --------------------------------------------------------
 
+
+def _edited(change):
+    """A garbling that parses the document, changes it and writes it as the module does."""
+
+    def garble(data):
+        document = json.loads(data)
+        change(document)
+        return (json.dumps(document) + "\n").encode()
+
+    return garble
+
+
+def _failing(data):
+    raise OSError(errno.EIO, "injected: the file could not be written")
+
+
 GARBLE = {
     "not json": lambda data: b"{" + data,
     # One key twice: a parser that keeps the last one reads the document as it was.
     "duplicate keys": lambda data: b'{"task": -1, ' + data[1:],
+    "another host": _edited(lambda document: document.update(host=f"{document['host']}-other")),
+    "no guard summary": _edited(lambda document: document.pop("guard")),
+    "no violation count": _edited(lambda document: document["guard"].pop("violations")),
+    "an error": _failing,  # the write fails once, as on a filesystem that is late
 }
 
 
@@ -371,7 +401,8 @@ def _inject(patch, host, steer):
 
     ``stale``: names of shard directories whose listing is empty here, as a stale one is.
     ``garble``: ``[file, how]``, the first ``claim`` or ``outcome`` this process writes is not
-    the JSON object it should be (``GARBLE``). ``manifest: "real"``: the manifest is the one
+    the document it should be, or fails (``GARBLE``). ``unreadable``: the first read of an
+    outcome by this process fails once. ``manifest: "real"``: the manifest is the one
     ``shards.manifest`` computes, with fixed digests for what the stub does not have, and
     ``reads`` gives what this host reads instead of its own Python version, NumPy version,
     CPU model or package file.
@@ -403,10 +434,31 @@ def _inject(patch, host, steer):
                 and _first(steer, f"garbled-{what}")
             ):
                 _note(steer, f"garble-{found.name}", {"file": what, "attempt": found.name})
-                data = GARBLE[how](data)
+                changed = GARBLE[how](data)
+                if changed == data:
+                    raise AssertionError(f"{how!r} changes nothing in {data!r}")
+                data = changed
             return plain_write(path, data, overwrite=overwrite)
 
         patch.setattr(schema, "atomic_write", atomic_write)
+    if host.get("unreadable"):
+        plain_open = os.open
+
+        def opened(path, flags, *arguments, **options):
+            if isinstance(path, (str, os.PathLike)) and not flags & (os.O_WRONLY | os.O_RDWR):
+                found = Path(path)
+                if (
+                    found.parent.name == "outcome"
+                    and found.parent.parent.name == shards.DIRECTORY
+                    and re.fullmatch(r"\d+\.\d+", found.name)
+                    and found.exists()
+                    and _first(steer, "unread-outcome")
+                ):
+                    _note(steer, f"unread-{found.name}", {"attempt": found.name})
+                    raise OSError(errno.EIO, "injected: the file could not be read", str(path))
+            return plain_open(path, flags, *arguments, **options)
+
+        patch.setattr(os, "open", opened)
     if host.get("manifest") == "real":
         from importlib import metadata
 
@@ -441,9 +493,10 @@ def _inject(patch, host, steer):
 
 def _build(patch, job, result, settings):
     """One job of the stub built in this process: ``settings`` holds ``workers``, ``labels``
-    (default ``LABELS``), ``types``, ``options``, ``cancel`` (the build is cancelled once
-    this file exists) and ``shards`` (settings of ``shards.Coordinator``; a build on one
-    host without it). The result, or what the build raised, goes to the file ``result``."""
+    (default ``LABELS``), ``types``, ``options``, ``deny`` (roots, given to the build as
+    paths), ``cancel`` (the build is cancelled once this file exists) and ``shards``
+    (settings of ``shards.Coordinator``; a build on one host without it). The result, or
+    what the build raised, goes to the file ``result``."""
     install(patch, settings.get("labels", LABELS))
     _inject(patch, steering().get("host", {}), steering())
     flag = settings.get("cancel")
@@ -452,6 +505,7 @@ def _build(patch, job, result, settings):
             harness.ARCH,
             job,
             workers=settings["workers"],
+            deny=[Path(root) for root in settings.get("deny", [])],
             types=settings.get("types"),
             options=settings.get("options"),
             progress=lambda message: print(message, file=sys.stderr, flush=True),
