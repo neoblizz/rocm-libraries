@@ -335,6 +335,7 @@ def test_shipped_patterns_attach_to_selected_streamk_kernels(label, attached, re
 # --- end to end ------------------------------------------------------------------------------
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_a_streamk_synthesis_carries_the_pin_and_the_shipped_epilogue(tmp_path):

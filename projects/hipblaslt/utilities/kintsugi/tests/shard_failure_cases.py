@@ -42,7 +42,7 @@ from . import shard_cases as cases
 # "hold": {library: "before" | "after" | "deaf"}, "release": file,
 # "cheat_first": {library: how}, "host": {"stale": {directory: "always" | "flaky"},
 # "garble": [file, how], "unreadable": true, "crash": file, "stall": [named, release],
-# "violate": file,
+# "lost": file, "violate": file,
 # "cached": true, "lookups": "noted", "pause": [file, release], "manifest": "real",
 # "reads": {part: value}}}
 STEER = "SHARD_FAILURE_CASES"
@@ -327,6 +327,12 @@ def produced(directory, attempt):
     return {uid for note in ended(directory) if note["attempt"] == attempt for uid in note["uids"]}
 
 
+def lost(directory):
+    """The files, by their names in the job, whose write was made and answered with an
+    error (``lost``)."""
+    return [note["file"] for note in _notes(directory, "lost")]
+
+
 def stalled(directory):
     """The files, by their names in the job, after which a process waits in the middle of a
     publication (``stall``)."""
@@ -501,6 +507,12 @@ def members(session=None, group=None):
     return sorted(found)
 
 
+def stopped(pid):
+    """Whether the process ``pid`` is stopped, as a suspended job is."""
+    status = _stat(pid)
+    return bool(status) and status[0] in ("T", "t")
+
+
 def alive(pid):
     """Whether the process ``pid`` still runs (one that ended and waits to be reaped does
     not)."""
@@ -607,10 +619,13 @@ def _inject(patch, host, steer, job=None):
     should be, fails (``GARBLE``), or is a named pipe (``PIPE``). ``unreadable``: the first
     read of an outcome by this process fails once. ``crash``: this process, the build of
     ``job``, ends at once after it gave a file its name (a link or a rename): the file of
-    that name in the job, or with ``PUBLICATION`` the first file that enters the job outside
-    its shard directory, in the middle of a library's publication. ``stall``: ``[named,
+    that name in the job, the first file of the directory of that name (one that ends in
+    ``/``), or with ``PUBLICATION`` the first file that enters the job outside its shard
+    directory, in the middle of a library's publication. ``stall``: ``[named,
     release]``, after it gave the file whose name in the job the file ``named`` holds its
-    name, the process waits, once, until the file ``release`` exists. ``violate``: once this
+    name, the process waits, once, until the file ``release`` exists. ``lost``: the write
+    of the file of that name in the job is made whole and is then answered with an I/O
+    error, once, as a write whose answer was lost is. ``violate``: once this
     file exists, the guard of this process records a violation. ``cached``: a lookup under
     the shard directory that finds nothing is remembered, and answered from memory, until
     this process itself changes that directory, as the client of a network filesystem does
@@ -673,6 +688,18 @@ def _inject(patch, host, steer, job=None):
                 _note(steer, f"garble-{found.name}", {"file": what, "attempt": found.name})
 
         patch.setattr(schema, "atomic_write", atomic_write)
+    if host.get("lost"):
+        from kintsugi import schema
+
+        answered, whole_write = Path(os.path.abspath(job)) / host["lost"], schema.atomic_write
+
+        def unanswered(path, data, *, overwrite):
+            whole_write(path, data, overwrite=overwrite)
+            if Path(os.path.abspath(path)) == answered and _first(steer, "lost-answer"):
+                _note(steer, "lost-write", {"file": host["lost"], "pid": os.getpid()})
+                raise OSError(errno.EIO, "injected: the answer to the write was lost", str(path))
+
+        patch.setattr(schema, "atomic_write", unanswered)
     if host.get("crash") or host.get("stall"):
         root, stalled = Path(os.path.abspath(job)), []
 
@@ -686,7 +713,12 @@ def _inject(patch, host, steer, job=None):
                     return
                 placed = found.relative_to(root).as_posix()
                 published = not placed.startswith(f"{shards.DIRECTORY}/")
-                if placed == host.get("crash") or (host.get("crash") == PUBLICATION and published):
+                crash = host.get("crash") or ""
+                if (
+                    placed == crash
+                    or (crash == PUBLICATION and published)
+                    or (crash.endswith("/") and os.path.dirname(placed) == crash[:-1])
+                ):
                     _note(steer, "crashed-build", {"file": placed})
                     os._exit(CRASHED)
                 if host.get("stall") and published and not stalled:

@@ -805,8 +805,7 @@ class Handlers:
             raise KeyError(name)
         arguments = dict(arguments or {})
         check(TOOL_SCHEMAS[name], arguments)
-        with self._probing():
-            return handler(arguments, listener)
+        return handler(arguments, listener)
 
     # --- helpers ---------------------------------------------------------------------------
 
@@ -854,15 +853,6 @@ class Handlers:
                 f"{tool} reads the logic tree, and this server is library-free (--library-free): "
                 "use kintsugi_build_library, which synthesizes kernels zero-shot"
             )
-
-    def _probing(self):
-        """A block in which whatever this thread has to enumerate (types, forms, MX cases)
-        probes on the server's CPU budget: slots are held while probes run and by nothing
-        else, so a result that is already known takes none and waits for none."""
-        from ..advisor.zeroshot import discovery
-
-        budget = getattr(self.server, "budget", None)
-        return discovery.stated(budget.slots if budget is not None else None)
 
     def _zero_shot_types(self, selection):
         """The verdicts for the fields the caller actually supplied."""
