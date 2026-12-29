@@ -178,23 +178,14 @@ def _edit(name, manifest, sizes):
     manifest["sizes_sha256"] = challenge._digest(sizes)
 
 
-@pytest.mark.parametrize(
-    "edit, words",
-    [
-        ("size", EDITED + "sizes.json does not match"),
-        ("sha256", EDITED + "sizes.json does not match"),
-        ("size, signed", EDITED + "not the set this freeze draws"),
-        ("promoted", EDITED + "not the set this freeze draws"),
-        ("dropped", EDITED + "not the set this freeze draws"),
-        ("stratum", EDITED + "not the set this freeze draws"),
-        ("counts", EDITED + "not the set this freeze draws"),
-        ("both keys", EDITED + "not the set this freeze draws"),
-        ("sentence", EDITED + "not the set this freeze draws"),
-        ("seed", EDITED + "not the set this freeze draws"),
-        ("order", EDITED + "not the set this freeze draws"),
-    ],
-)
-def test_an_edited_set_of_the_earlier_names_is_still_refused(tmp_path, monkeypatch, edit, words):
+# The edits that leave the sha256 the manifest states other than that of the stored sizes.
+UNSEALED = ("size", "sha256")
+EDITS = (*UNSEALED, "size, signed", "promoted", "dropped", "stratum", "counts", "both keys")
+EDITS += ("sentence", "seed", "order")
+
+
+@pytest.mark.parametrize("edit", EDITS)
+def test_an_edited_set_of_the_earlier_names_is_still_refused(tmp_path, monkeypatch, edit):
     out, manifest, sizes = _drawn(tmp_path, monkeypatch)
     earlier = _earlier(manifest, sizes)
     edited = copy.deepcopy(earlier)
@@ -204,7 +195,8 @@ def test_an_edited_set_of_the_earlier_names_is_still_refused(tmp_path, monkeypat
     stored = _bytes(out)
     with pytest.raises(challenge.ChallengeError) as refused:
         challenge.draw(out, **DRAW)
-    assert str(refused.value) == words
+    words = "sizes.json does not match" if edit in UNSEALED else "not the set this freeze draws"
+    assert str(refused.value) == EDITED + words
     assert _bytes(out) == stored  # neither served nor replaced
     # The set as it was published verifies again.
     _store(out, *earlier)
