@@ -106,38 +106,44 @@ def _guard(out_dir, deny, audit_path, stage=None):
 
 
 _CANCELLED = None  # in a library worker: the event its job sets when it is cancelled
-NO_GROUP = -1  # what a worker that leads no process group reports as it starts
 
 
 def _start_worker(cancelled, initializer=None, initargs=(), started=None):
-    """Initializer of a library worker process: lead a process group of its own, which its
-    helpers and tools join, and report it with ``started(group)``, ``NO_GROUP`` where it can
-    lead none (``_Library`` watches the group for what a dead worker leaves in it); keep the
-    job's cancellation event, then run ``initializer``, if any."""
+    """Initializer of a library worker process: keep the job's cancellation event, then run
+    ``initializer``, if any.
+
+    With ``started`` (a worker of ``library_pool``) the process first leads a process group
+    of its own, which its helpers and tools join, and reports it with ``started(group)``.
+    If it can do neither it fails here, before anything of the library has run: what a
+    worker that dies leaves behind is watched through that group (``_Library``).
+    """
     global _CANCELLED
-    group = NO_GROUP
-    if multiprocessing.parent_process() is not None and hasattr(os, "setpgid"):
-        with contextlib.suppress(OSError):  # not allowed here
-            os.setpgid(0, 0)
-            group = os.getpid()
-    if started is not None:
-        with contextlib.suppress(OSError, ValueError):  # unreported: as one that leads none
-            started(group)
+    if started is not None and multiprocessing.parent_process() is not None:
+        os.setpgid(0, 0)
+        started(os.getpid())
     _CANCELLED = cancelled
     if initializer is not None:
         initializer(*initargs)
 
 
+def _unreported(group):
+    """What a worker reports its group with when its parent has no file for the report."""
+    raise OSError("no file to report a library worker's process group in")
+
+
 @contextlib.contextmanager
-def _relay(cancelled, stop, period=0.5):
+def _relay(cancelled, stop, period=0.5, then=None):
     """Set the workers' event ``stop`` when the block raises or when ``cancelled()``, read
-    every ``period`` seconds, turns true; then raise ``Cancelled`` if the block did not."""
+    every ``period`` seconds, turns true; then raise ``Cancelled`` if the block did not.
+    ``then``: called once the event is set for a cancellation."""
     done = threading.Event()
 
     def watch():
         while not done.wait(period):
             if cancelled():
                 stop.set()
+                if then is not None:
+                    then()
                 return
 
     watcher = threading.Thread(target=watch, name="kintsugi-cancel", daemon=True)
@@ -381,7 +387,8 @@ def verdict(result):
             isinstance(audit, dict)
             and not (audit.get("library_free") is True and audit.get("violations") == 0)
         )
-        if host.get("published") and not host.get("local") and dirty:
+        # The session of the coordinator that wrote the record is the job's own (above).
+        if host.get("published") and not host.get("session") and dirty:
             reasons.append(
                 f"library-free: the guard of the host {host.get('host')} recorded a violation"
             )
@@ -496,42 +503,69 @@ def helper_slots(helpers):
 
 
 GROUP_WAIT_S = 10.0  # how long closing a library waits for what its worker left to be gone
-GROUP_POLL_S = 0.5  # how often its slots, quarantined after that, are looked at again
+WORKER_END_S = 5.0  # how long a worker its executor left behind is given to end, twice
+
+
+def _listed():
+    """Whether /proc lists the processes this one sees: its own entry is there."""
+    try:
+        return os.readlink("/proc/self") == str(os.getpid())
+    except OSError:
+        return False
 
 
 def _occupied(group):
-    """Whether a process is in process group ``group``. Nothing is signalled."""
+    """Whether a process is still in process group ``group``, whose leader has exited and
+    been waited for. Nothing is signalled. A process that has the leader's number now, or
+    one in the group that is not ours to signal, shows that the number is another's: it
+    is given out again only once the group it named is empty."""
+    if _listed() and os.path.exists(f"/proc/{group}"):
+        return False
     try:
         os.killpg(group, 0)  # asks only whether one is
-    except ProcessLookupError:
+    except (ProcessLookupError, PermissionError):
         return False
-    except OSError:  # one that is not ours to signal: the group is not empty
+    except OSError:
         pass
     return True
 
 
-def _emptied(group):
-    """Return once process group ``group`` is empty."""
-    while _occupied(group):
-        time.sleep(GROUP_POLL_S)
+def _empty(group):
+    return not _occupied(group)
+
+
+class _Spawned:
+    """A spawn context that keeps the processes made with it: the handles with which the
+    owner of an executor ends the workers a failed close or submit leaves behind."""
+
+    def __init__(self, context):
+        self._context, self.processes = context, []
+
+    def __getattr__(self, name):
+        return getattr(self._context, name)
+
+    def Process(self, *arguments, **options):
+        process = self._context.Process(*arguments, **options)
+        self.processes.append(process)
+        return process
 
 
 class _Library:
     """The executor of one library's worker, which reports the process group it leads as it
-    starts (``_start_worker``; ``group()`` reads the report).
+    starts (``_start_worker``; ``group()`` reads the report, 0 before there is one).
 
-    The library's slots are free when the executor has closed, which confirms that the
-    worker has exited, and nothing is left in the worker's group: nothing is after a worker
-    that returned, the helpers of one that died end with it (``helpers._end_with_owner``),
-    and a tool one of them ran ends by itself. ``left`` tells the budget what still is; the
-    slots stay charged until it is gone. Without a reported group (none on the platform, not
-    allowed, a worker dead before it reported) the group cannot be watched: the executor's
-    confirmation of the worker's exit is then all there is, and frees the slots. Nothing is
-    signalled: the group's number may be another's by then.
+    The library's slots are free when its worker has exited and nothing is left in the
+    worker's group. The executor's close confirms the exit; if the close fails, or a submit
+    failed after the worker was spawned, the worker is ended and waited for through its own
+    handle (``workers``). Nothing is in the group of a worker that returned; the helpers of
+    one that died end with it (``helpers._end_with_owner``), and a tool one of them ran
+    ends by itself. ``left`` tells the budget what still is, and the slots stay charged
+    until it is gone. Nothing in the group is signalled: its number may be another's by
+    then. A worker without a report never ran anything of its library (it fails at start).
     """
 
-    def __init__(self, pool, group=None):
-        self._pool, self._group = pool, group
+    def __init__(self, pool, group=None, workers=()):
+        self._pool, self._group, self._workers = pool, group, workers
 
     def __enter__(self):
         self._pool.__enter__()
@@ -544,20 +578,41 @@ class _Library:
         return self._pool.__exit__(*details)
 
     def left(self):
-        """After the executor has closed: None once the worker's group is empty, waiting
-        ``GROUP_WAIT_S`` for it; a function that returns when it is, if it is not by then."""
+        """Once the executor has closed, or failed to: end the workers it left behind
+        (RuntimeError if one does not end: nothing then confirms its exit). Then None if
+        the worker's group is empty, waiting ``GROUP_WAIT_S`` for it, else a function
+        that says whether it is empty now."""
+        for process in self._workers:
+            if _alive(process):
+                process.terminate()
+        for process in self._workers:
+            if _alive(process):
+                process.join(WORKER_END_S)
+            if _alive(process):
+                process.kill()
+                process.join(WORKER_END_S)
+            if _alive(process):
+                raise RuntimeError(f"a library worker (pid {process.pid}) did not end")
         try:
-            group = self._group() if self._group is not None else NO_GROUP
+            group = self._group() if self._group is not None else 0
         except (OSError, ValueError):
-            group = NO_GROUP
+            group = 0
         if group <= 0 or not hasattr(os, "killpg"):
             return None
         deadline = time.monotonic() + GROUP_WAIT_S
         while _occupied(group):
             if time.monotonic() >= deadline:
-                return functools.partial(_emptied, group)
+                return functools.partial(_empty, group)
             time.sleep(0.02)
         return None
+
+
+def _alive(process):
+    """Whether the worker ``process`` of this process runs; one never started does not."""
+    try:
+        return process.is_alive()
+    except ValueError:  # closed: it had ended
+        return False
 
 
 @contextlib.contextmanager
@@ -580,9 +635,10 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
     submitting again.
 
     Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
-    ``cancelled()``, read twice a second, has turned true. A library's slots are free once
-    its worker has exited and nothing is left of what it started; until then they stay
-    charged to the budget, which does not hold up the block (``_Library``).
+    ``cancelled()``, read twice a second, has turned true; the libraries that have not
+    started by then are cancelled. A library's slots are free once its worker has exited
+    and nothing is left of what it started; until then they stay charged to the budget,
+    which does not hold up the block (``_Library``).
     """
     slots = helper_slots(helpers)
     most = SPARE_MOST if helpers == SPARE else 0
@@ -591,17 +647,18 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
     groups, cell = budget_module.cells(), itertools.count()  # the workers' start-up reports
 
     def executor(lent=None):
-        start = (stop, budget_module.start_worker, budget.pool_options(lent)["initargs"])
-        group = None
-        if groups is not None:
-            mine = next(cell)
-            start += (functools.partial(groups.write, mine),)
-            group = functools.partial(groups.read, mine)
+        mine, spawned = next(cell), _Spawned(context)
+        # A worker that cannot report its group fails at start.
+        started = _unreported if groups is None else functools.partial(groups.write, mine)
+        group = None if groups is None else functools.partial(groups.read, mine)
+        initargs = budget.pool_options(lent)["initargs"]
+        start = (stop, budget_module.start_worker, initargs, started)
         return _Library(
             ProcessPoolExecutor(
-                max_workers=1, mp_context=context, initializer=_start_worker, initargs=start
+                max_workers=1, mp_context=spawned, initializer=_start_worker, initargs=start
             ),
             group,
+            spawned.processes,
         )
 
     def submit(arch, label, layout, out_dir, deny, options):
@@ -613,7 +670,7 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
         arguments = (arch, label, layout, str(out_dir), list(deny), mine)
         return pool.submit(_worker, *arguments, slots=slots, most=most)
 
-    with budget.gate(executor, limit) as pool, _relay(cancelled, stop):
+    with budget.gate(executor, limit) as pool, _relay(cancelled, stop, then=pool.withdraw):
         submit.lend = pool.lend
         yield submit
 
@@ -1208,6 +1265,10 @@ def main(argv=None):
                 )
             except shards_module.ShardError:
                 guard.log_path = None  # a refused build leaves the job's session audit alone
+                raise
+            except BaseException:
+                if args.resume:
+                    guard.log_path = None  # so does a resume that failed: the stopped build's
                 raise
     except shards_module.ShardError as error:
         parser.error(str(error))
