@@ -23,6 +23,7 @@ import json
 import multiprocessing
 import os
 import re
+import signal
 import stat
 import sys
 import tempfile
@@ -49,12 +50,13 @@ LAYOUTS = ("NN", "NT", "TN", "TT")
 MX_LABEL = "f8->bf16/f32"
 MX_MODE = "BLOCK"  # a block scale mode, to the stubbed catalog below
 WAIT = 60  # seconds a test waits for a thread before it fails
-# The tests that need check processes: none is started on an older Python or where a new
-# pipe holds less than the usual, and the loops are the plain ones there (the tests of
-# that, and of every equality, run everywhere).
+# The tests that need check processes are skipped where the build itself starts none
+# (``coverage.poolable``): the loops are the plain ones there, and the tests of that run
+# everywhere.
 pooled = pytest.mark.skipif(
-    sys.version_info < coverage.POOLED_PYTHON or coverage._pipe_bytes() < coverage.PIPE_BYTES,
-    reason="no check process is started on a Python older than 3.12 or with small pipes",
+    not coverage.poolable(),
+    reason="no check process is started here: an older Python, small pipes, a long "
+    "interpreter path, or the signal that ends a pool's processes ignored or blocked",
 )
 
 
@@ -318,6 +320,19 @@ def _no_pool(monkeypatch):
         yield
 
 
+def _unreported(active):
+    """The session's audit after a pool of check processes failed: every process of it is
+    there, not complete, with the refusal that says so; the audit is not clean."""
+    children = active.children.values()
+    assert children and not any(child["complete"] for child in children)
+    assert [child["violations"] for child in children] == [1] * len(children)
+    refusals = [{**coverage.UNREPORTED, "pid": pid} for pid in active.children]
+    assert sorted(active.violations, key=lambda refusal: refusal["pid"]) == sorted(
+        refusals, key=lambda refusal: refusal["pid"]
+    )
+    assert active.report()["library_free"] is False
+
+
 def _saved(value):
     """``value`` as the driver saves a job record: what two gates must agree on to the letter."""
     return json.dumps(value, indent=1, default=str)
@@ -355,7 +370,18 @@ def test_nothing_stated_is_the_plain_loop(tmp_path, monkeypatch, made):
             with monkeypatch.context() as patched:
                 # More to send a new process at its start than half a pipe: plain.
                 patched.setattr(sys, "argv", [*sys.argv, "x" * coverage.PIPE_BYTES])
-                assert _loop(files) == here
+                assert not coverage.poolable() and _loop(files) == here
+            with monkeypatch.context() as patched:
+                # The signal a pool ends its processes with is ignored here, so it would
+                # be in a new process: plain.
+                patched.setattr(signal, "getsignal", lambda number: signal.SIG_IGN)
+                assert not coverage.poolable() and _loop(files) == here
+            # That signal blocked on this thread, as a new process inherits it: plain.
+            before = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+            try:
+                assert not coverage.poolable() and _loop(files) == here
+            finally:
+                signal.pthread_sigmask(signal.SIG_SETMASK, before)
     assert not any(made)
 
 
@@ -609,41 +635,83 @@ def test_a_check_process_whose_parser_cannot_be_told_does_not_parse(monkeypatch)
     assert coverage._answer(None, parse, b"more", 100)[0] is None and parsed == [b"data"]
 
 
-def test_a_pool_that_fails_still_counts_what_its_parses_checked(monkeypatch):
+class _Audit:
+    """A session guard that lists what it is given to count."""
+
+    def __init__(self):
+        self.counted = []
+
+    def absorb(self, pid, events, paths, violations, complete=None):
+        self.counted.append((pid, events, list(paths), list(violations), complete))
+
+
+def _process():
+    return types.SimpleNamespace(close=lambda: None, exitcode=None)
+
+
+def _audit(pid, paths):
+    return {"pid": pid, "events": len(paths), "paths": paths, "violations": []}
+
+
+def test_a_pool_that_fails_counts_what_was_checked_and_says_what_was_not():
     from concurrent.futures.process import BrokenProcessPool
 
-    counted, ended = [], []
-    audit = {"pid": 7, "events": 3, "paths": ["a file"], "violations": []}
-
-    class Guard:
-        def absorb(self, pid, events, paths, violations, complete=None):
-            counted.append((pid, events, paths, violations, complete))
+    done, late, died, queued = (concurrent.futures.Future() for _ in range(4))
+    ended = []
 
     class Pool:
-        _processes = {9: None}
-
-        def submit(self, *given):
-            return concurrent.futures.Future()
+        _processes = {7: _process(), 9: _process()}
 
         def shutdown(self, **options):
             ended.append(options)
+            # A parse that was being made is done while the pool ends: its audit comes then.
+            late.set_result((None, _audit(7, ["b", "c"])))
+            queued.cancel()
 
-    done, died, queued = (concurrent.futures.Future() for _ in range(3))
-    done.set_result((("a parser", b"pickled"), audit))
+    done.set_result((("a parser", b"pickled"), _audit(7, ["a", "b"])))
     died.set_exception(BrokenProcessPool("a process died"))
+    audit = _Audit()
     with _stating(2), coverage.window(cases.parse, 4) as ahead:
-        ahead.pool, ahead.guard, ahead.count = Pool(), Guard(), 2
-        ahead.pending = {died: (10, "a parser"), done: (10, "a parser"), queued: (10, "a parser")}
-        # A process the wake-up call started is in the audit, as not complete.
-        ahead.pending.clear()
-        ahead.poke()
-        assert counted == [(9, 0, [], [], False)]
-        ahead.pending = {died: (10, "a parser"), done: (10, "a parser"), queued: (10, "a parser")}
+        ahead.pool, ahead.guard, ahead.count = Pool(), audit, 2
+        ahead.pending = {done: 10, late: 10, died: 10, queued: 10}
         ahead.collect()
-        # The pool is over; what the parse that was done checked is counted all the same.
         assert ahead.pool is None and ahead.over and not ahead.pending and not ahead.answers
-        assert counted[1:] == [(7, 3, ["a file"], [], None)]
-        assert ended == [{"wait": True, "cancel_futures": True}]
+    unreported = [dict(coverage.UNREPORTED)]
+    assert audit.counted == [
+        (7, 2, ["a", "b"], [], None),  # the parse that was done
+        (7, 0, [], [], False),  # the processes the pool had: not complete
+        (9, 0, [], [], False),
+        # The parse done while the pool ended; a path its process already reported is
+        # counted once for that process.
+        (7, 2, ["c"], [], None),
+        # Each process may have checked more than came back: the audit is not clean.
+        (7, 0, [], unreported, None),
+        (9, 0, [], unreported, None),
+    ]
+    assert ended == [{"wait": True, "cancel_futures": True}]
+
+
+def test_a_call_that_fails_leaves_the_process_it_started_in_the_audit():
+    class Pool:
+        def __init__(self):
+            self._processes = {}
+
+        def submit(self, *given):  # a process is started, then the call fails
+            self._processes[11] = _process()
+            raise OSError(11, "Resource temporarily unavailable")
+
+        def shutdown(self, **options):
+            pass
+
+    audit = _Audit()
+    with _stating(2), coverage.window(cases.parse, 4) as ahead:
+        ahead.pool, ahead.guard, ahead.count = Pool(), audit, 2
+        ahead.stock = coverage._fingerprint()
+        assert ahead.hand(b"data") is None and ahead.pool is None and ahead.over
+    assert audit.counted == [
+        (11, 0, [], [], False),
+        (11, 0, [], [dict(coverage.UNREPORTED)], None),
+    ]
 
 
 def test_a_freeze_beside_a_coverage_module_that_is_being_imported_is_the_plain_one(monkeypatch):
@@ -659,6 +727,8 @@ def test_a_parse_made_under_another_limit_on_digits_is_not_taken(tmp_path, made)
     data = b"Solutions:\n- {SolutionUID: one}\nIgnored: " + b"7" * 641 + b"\n"
     files = _files(tmp_path, [data, b"Solutions:\n- {SolutionUID: two}\n"])
     limit = sys.get_int_max_str_digits()
+    if 0 < limit < 641:
+        pytest.skip("this interpreter's limit on the digits of an integer is below 641")
 
     def run(workers):
         with _stating(workers), pytest.raises(ValueError) as error:
@@ -711,9 +781,9 @@ def test_a_check_process_that_dies_leaves_the_rest_to_this_process(tmp_path, mad
     # item on every parse is this process's own. The loop is the plain one from there.
     assert _anywhere(found) == here and made[1:] == [False] * 5
     assert {value["pid"] for value in found[1:]} == {os.getpid()}
-    # The processes of a pool in which one died stay not complete in the session's audit.
-    assert active.children and not any(c["complete"] for c in active.children.values())
-    assert not active.violations
+    # The processes of a pool in which one died stay not complete in the session's audit,
+    # and each may have checked more than it reported: the audit is not clean.
+    _unreported(active)
 
 
 def test_a_pool_that_cannot_be_made_or_started_leaves_the_plain_loop(tmp_path, monkeypatch, made):
@@ -1171,8 +1241,102 @@ def test_a_freeze_goes_on_in_this_process_when_a_check_process_dies(tmp_path, mo
         # has taken other parses: the freeze is the build's either way.
         assert _refreeze(root, 3) == built
     assert _ran(notes) and len(made) == 8 and made[2:] == [False] * 6
-    assert active.children and not any(c["complete"] for c in active.children.values())
-    assert not active.violations
+    _unreported(active)
+
+
+def _helped(root, label, layout, pid=4242):
+    """Make the library one that was built with a helper: its worker's record lists the
+    helper, whose audit is beside the worker's, and the job says both were written so."""
+    record = _record(root, label, layout)
+    helper = root / "audit" / f"{label}_{layout}.helper-1.json"
+    helper.write_text(json.dumps({"library_free": True, "violations": [], "pid": pid}))
+    stored = json.loads(record.read_text())
+    listed = {"helper": 1, "exit": 0, "pid": pid, "audit": {"file": str(helper)}}
+    stored["library_free_audit"].update(helpers_expected=1, helpers=[listed], helpers_failed=None)
+    record.write_text(json.dumps(stored))
+    job = json.loads((root / freeze.JOB).read_text())
+    for path in (record, helper):
+        name = path.relative_to(root).as_posix()
+        job["written"][name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    (root / freeze.JOB).write_text(json.dumps(job, indent=1) + "\n")
+    return helper
+
+
+@pooled
+def test_nothing_is_read_ahead_of_a_library_built_with_helpers(tmp_path, monkeypatch, made):
+    root, _ = _job(tmp_path, monkeypatch)  # eight rows: a NN, a NT, a TN, a TT, b NN, ...
+    _thaw(root)
+    helper = _helped(root, "a", "NT")  # its audit is read when the second row is reconciled
+    logic = Path(_row(root, "a", "TN")["logic_file"])
+    kept, edited = tmp_path / "kept.yaml", tmp_path / "edited.yaml"
+    kept.write_bytes(logic.read_bytes())
+    edited.write_bytes(kept.read_bytes() + b"# edited\n")
+    # The job freezes the same with and without check processes; the helper's audit is one
+    # of the files it seals.
+    plain = _refreeze(root, None)
+    assert plain[0]["status"] == "frozen" and helper.name in plain[1][freeze.RECORD].decode()
+    with fakes.session(tmp_path) as active:
+        assert _refreeze(root, 3) == plain
+    # The row before the one with the helper is parsed by a check process; that one and
+    # every row after it are read in their turn, with no check process left.
+    assert made == [True] and len(active.children) >= 1
+    assert all(child["complete"] for child in active.children.values())
+    # The third row's file changed while the second row is reconciled: that is before the
+    # third row is read, with check processes too, and the freeze is refused the same.
+    # Without the helper the third row had been read by then (the test above).
+    monkeypatch.setattr(freeze, "_reconcile", cases.reconcile)
+    cases.steer(monkeypatch, {"judged": {"a NT": [[str(edited), str(logic)]]}})
+    refusals = []
+    for workers in (None, 3):
+        logic.chmod(0o644)
+        logic.write_bytes(kept.read_bytes())
+        refusals.append(_refusal(root, workers))
+    assert refusals[0].startswith("a TN: the file's bytes are not the ones")
+    assert refusals[1] == refusals[0]
+
+
+@pooled
+def test_a_file_that_is_a_link_to_a_check_process_s_pipe_is_read_as_without_one(
+    tmp_path, monkeypatch, made
+):
+    root, _ = _job(tmp_path, monkeypatch)  # eight rows: a NN, a NT, a TN, a TT, b NN, ...
+    _thaw(root)
+    record = _record(root, "b", "NN")  # of the fifth row
+    start, linked, found = coverage._Window.start, [], {}
+
+    def started(self):
+        start(self)
+        if self.pool is not None and not linked:
+            # The check processes run: the record becomes a link to the pipe on which
+            # this process waits for the first of them to end. Reading it would wait too.
+            linked.append(next(iter(self.started.values())).sentinel)
+            record.unlink()
+            record.symlink_to(f"/proc/self/fd/{linked[0]}")
+
+    def frozen():
+        found["refusal"] = _refusal(root, 3)
+
+    monkeypatch.setattr(coverage._Window, "start", started)
+    with _threads(frozen) as (thread,):
+        thread.start()
+        thread.join(WAIT)
+        assert not thread.is_alive(), "the freeze waits for its own check process"
+    monkeypatch.setattr(coverage._Window, "start", start)
+    # The four rows before it were parsed by check processes. The row itself was read in
+    # its turn, when no check process was left: its record names no open file.
+    assert linked and made == [True] * 4
+    try:
+        left = stat.S_ISFIFO(os.fstat(linked[0]).st_mode)
+    except OSError:
+        left = False
+    assert not left  # the pipe is not left open
+    # Without check processes the record names a descriptor that never is one: the same
+    # refusal.
+    record.unlink()
+    record.symlink_to("/proc/self/fd/999999999")
+    serial = _refusal(root, None)
+    assert serial.startswith("b NN: unreadable record, audit or logic file: [Errno 2]")
+    assert found["refusal"] == serial
 
 
 # --- a build -----------------------------------------------------------------------------------
@@ -1339,9 +1503,9 @@ def _halves(paths, case, workers):
         with coverage.window(mx.solution_formats, len(paths)) as ahead:
             for path in paths:
                 read = mx._solutions_read(path, case)
-                text = read[2].text()
-                ahead.reading(len(text or ""))
-                ahead.add(read, text)
+                data = read[2].data
+                ahead.reading(len(data or b""))
+                ahead.add(read, data)
                 while ahead.full():
                     yield ahead.next()
             while ahead:
@@ -1373,99 +1537,152 @@ def test_the_solutions_of_an_mx_library_are_judged_the_same(tmp_path, monkeypatc
     assert serial[8].startswith("unreadable solutions: [Errno 2]")
     for workers in (2, 6):
         assert _halves(paths, case, workers) == serial, workers
-    # The readable files with plain solutions were parsed by a check process. The one that
-    # is no YAML is parsed again here, for its words; the set is this process's own; the
-    # files that could not be read to their end were handed to no process.
+    # The readable files with plain solutions were parsed by a check process. The ones that
+    # are no YAML or no text are parsed again here, for their words; the set is this
+    # process's own; the file that could not be opened was handed to no process.
     assert made == [False] * 9 + [True, True, False, True, True, False, True, False, False] * 2
 
 
-class _Handle:
-    """An open file that gives ``pieces``, then fails as ``error`` says; ``closing`` fails
-    its close."""
+class _Unread:
+    """The ``os`` module of ``mx`` with a ``read`` that fails."""
 
-    name = "the file"
+    def __getattr__(self, name):
+        return getattr(os, name)
 
-    def __init__(self, pieces, error=None, closing=None):
-        self.pieces, self.error, self.closing = list(pieces), error, closing
-
-    def read(self, size=-1):
-        if self.pieces:
-            return self.pieces.pop(0)
-        if self.error is not None:
-            raise self.error
-        return ""
-
-    def close(self):
-        if self.closing is not None:
-            raise self.closing
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *raised):
-        self.close()
+    @staticmethod
+    def read(descriptor, size):
+        raise OSError(5, "Input/output error")
 
 
-def test_a_file_that_fails_while_it_is_read_is_judged_as_the_parser_would_meet_it(
-    tmp_path, monkeypatch
-):
+def test_only_a_regular_file_read_to_its_end_is_read_ahead(tmp_path, monkeypatch):
     _catalog(monkeypatch)
-    case, good = _case("NN"), "Solutions:\n- {MXScaleFormat: NoSwizzle}\n"
-    failed = OSError(5, "Input/output error")
-    handles = {
-        "read to its end": lambda: _Handle([good]),
-        "a read fails": lambda: _Handle([good], failed),
-        # The parser has two pieces before it parses: it refuses the first before it asks
-        # for the third, which fails.
-        "no YAML, then a read fails": lambda: _Handle(
-            ["a: b: c\n" + "#" * 4000 + "\n", "#" * 4000 + "\n"], failed
-        ),
-        "its close fails": lambda: _Handle([good], closing=OSError(9, "Bad file descriptor")),
-        "no YAML and its close fails": lambda: _Handle(["a: b: c\n"], closing=failed),
-    }
+    case, good = _case("NN"), tmp_path / "good.yaml"
+    good.write_text(LOGIC["nn.yaml"])
+    # A regular file is read once, to its end, under the name ``open`` gives its file.
+    kept = mx._solutions_read(good, case)[2]
+    with open(good) as handle:
+        assert (kept.name, kept.data, kept.error) == (handle.name, good.read_bytes(), None)
+    # One that cannot be opened: the error ``open`` has for it, kept for its turn.
+    missing = tmp_path / "none.yaml"
+    kept = mx._solutions_read(missing, case)[2]
+    with pytest.raises(FileNotFoundError) as plain:
+        open(missing)
+    assert kept.data is None and type(kept.error) is FileNotFoundError
+    assert str(kept.error) == str(plain.value)
+    # A pipe nobody writes to, a link to it, a directory: none is read, and none waited
+    # for. A name that is no text is not asked.
+    pipe, link = tmp_path / "pipe", tmp_path / "link.yaml"
+    os.mkfifo(pipe)
+    link.symlink_to(pipe)
+    for other in (pipe, link, tmp_path):
+        assert not mx._regular(str(other))
+        with pytest.raises(mx._Other):
+            mx._solutions_read(other, case)
+        with pytest.raises(freeze._Other):
+            freeze._bytes_of(other)
+    assert mx._regular(str(good)) and not mx._regular(str(missing)) and not mx._regular(good)
+    # A read that fails: the file is not read ahead.
+    with monkeypatch.context() as patched:
+        patched.setattr(mx, "os", _Unread())
+        with pytest.raises(mx._Other):
+            mx._solutions_read(good, case)
+    # The freeze's rows: the bytes, and the errors, of ``read_bytes``.
+    large = tmp_path / "large.json"
+    large.write_bytes(b"0123456789" * 30000)
+    for path in (good, large):
+        assert freeze._bytes_of(path) == path.read_bytes()
+    with pytest.raises(FileNotFoundError) as plain:
+        missing.read_bytes()
+    with pytest.raises(FileNotFoundError) as ahead:
+        freeze._bytes_of(missing)
+    assert str(ahead.value) == str(plain.value)
 
-    def opened(path):
-        if str(path) == "denied":
-            raise PermissionError(13, "Permission denied")
-        return handles[str(path)]()
 
-    monkeypatch.setattr(mx, "open", opened, raising=False)
-    paths = [*handles, "denied"]
-    serial = [mx.solutions_problem(path, case) for path in paths]
-    assert serial == [
-        None,
-        "unreadable solutions: [Errno 5] Input/output error",
-        serial[2],
-        "unreadable solutions: [Errno 9] Bad file descriptor",
-        "unreadable solutions: [Errno 5] Input/output error",
-        "unreadable solutions: [Errno 13] Permission denied",
-    ]
-    assert "mapping values are not allowed" in serial[2] and '"the file"' in serial[2]
-    assert _halves(paths, case, None) == serial
-    kept = mx._solutions_read("a read fails", case)[2]
-    assert (kept.name, kept.pieces, kept.failed, kept.text()) == ("the file", [good], "read", None)
-    assert kept.stream() is kept  # the pieces it has, then the read's error
+def _given(path, case, monkeypatch):
+    """The stream ``mx._solutions_judged`` gives the parser for a file read ahead."""
+    given = []
+    with monkeypatch.context() as patched:
+        patched.setattr(yaml, "safe_load", lambda stream: given.append(stream) or {})
+        mx._solutions_judged(mx._solutions_read(path, case))
+    return given[0]
 
 
-def test_a_file_is_read_for_the_gate_as_the_parser_reads_it(tmp_path, monkeypatch):
+def test_the_parser_is_given_what_was_read_as_the_open_file_gives_it(tmp_path, monkeypatch):
     _catalog(monkeypatch)
-    for data in (b"a\r\nb\rc\n", "\ufeffbom: 1\n".encode(), b"x" * 10000, b"", b"\xff\xfe"):
-        path = tmp_path / "text"
+    contents = (
+        b"a\r\nb\rc\n",
+        "\ufeffbom: 1\n".encode(),
+        b"x" * 20000,
+        "caf\u00e9 ".encode() * 5000,
+        b"x" * 8191 + "\u00e9".encode() + b"y" * 9000,  # a character across two reads
+        b"",
+        b"\xff\xfe",  # no text
+        b"x" * 9000 + b"\xff",  # no text, in the second read
+    )
+    for data in contents:
+        path = tmp_path / "text.yaml"
         path.write_bytes(data)
-        kept = mx._solutions_read(path, _case("NN"))[2]
-        try:
-            with open(path) as handle:
-                text, name = handle.read(), handle.name
-        except ValueError:
-            assert kept.failed == "read" and kept.text() is None
-            continue
-        assert kept.failed is None and kept.text() == text and kept.name == name
-        assert [len(piece) for piece in kept.pieces[:-1]] == [mx.PIECE] * (len(text) // mx.PIECE)
-        # Read whole, the parser is given a text stream of the interpreter's own, under
-        # the file's name, that gives the same pieces.
-        again = kept.stream()
-        assert type(again) is io.StringIO and again.name == name
-        assert [again.read(mx.PIECE) for _ in range(len(kept.pieces) + 2)] == [*kept.pieces, "", ""]
+        again = _given(path, _case("NN"), monkeypatch)
+        with open(path) as handle:
+            # A text stream of the interpreter's own, as the open file is, under its name.
+            assert type(again) is type(handle) and again.name == handle.name
+            facts = ("encoding", "errors", "line_buffering", "newlines")
+            assert [getattr(again, fact) for fact in facts] == [
+                getattr(handle, fact) for fact in facts
+            ]
+            assert again.seekable() and handle.seekable()
+            # Asked as the parser asks, it gives the same text, or fails with the same words.
+            for _ in range(len(data) // 4096 + 3):
+                pieces = []
+                for stream in (handle, again):
+                    try:
+                        pieces.append(stream.read(4096))
+                    except ValueError as error:
+                        pieces.append((type(error), str(error)))
+                assert pieces[0] == pieces[1]
+
+
+def _at(limit, check):
+    """What ``check()`` gives with ``limit`` frames of recursion left below this one."""
+    before = sys.getrecursionlimit()
+    sys.setrecursionlimit(coverage._depth() + limit)
+    try:
+        return check()
+    except RecursionError as error:
+        return f"raised: {error}"
+    finally:
+        sys.setrecursionlimit(before)
+
+
+def _from_text(text):
+    """``mx.solutions_problem``'s parse, of a text stream that decodes nothing."""
+    try:
+        yaml.safe_load(io.StringIO(text))
+    except Exception as error:  # noqa: BLE001 - as ``mx.solutions_problem`` words it
+        return f"unreadable solutions: {error}"[:200]
+    return None
+
+
+def test_a_file_read_ahead_is_parsed_in_place_as_deep_as_the_open_file(tmp_path, monkeypatch):
+    _catalog(monkeypatch)
+    case, path = _case("NN"), tmp_path / "nested.yaml"
+    # Solutions the case can use, and a field nothing reads: forty sequences in each other
+    # around text that the parser is still reading, that deep, when the open file decodes
+    # its second 8192 bytes.
+    text = LOGIC["nn.yaml"] + "Ignored:\n" + "- " * 40 + '"' + "a" * 12000 + '"\n'
+    path.write_text(text)
+    read = mx._solutions_read(path, case)
+    assert mx.solutions_problem(path, case) is None and mx._solutions_judged(read) is None
+    limits = range(20, 200)
+    plain = [_at(limit, lambda: mx.solutions_problem(path, case)) for limit in limits]
+    ahead = [_at(limit, lambda: mx._solutions_judged(read)) for limit in limits]
+    # At every depth the file read ahead is parsed, or refused, as the open file is.
+    assert ahead == plain
+    assert plain[-1] is None and "recursion" in plain[0] and {None} < set(plain)
+    # The depth at which the open file is first parsed is one a text stream that decodes
+    # nothing does not need: the comparison is of the decoding too.
+    texts = [_at(limit, lambda: _from_text(text)) for limit in limits]
+    assert texts.index(None) < plain.index(None)
 
 
 def _gate_job(tmp_path, monkeypatch):
@@ -1616,7 +1833,7 @@ def test_a_parse_made_beside_the_loop_is_the_parse_in_every_value(tmp_path, monk
         assert _loop(logic, parse=freeze._solutions_in) == here
     assert made == [True] * len(logic)
     # The scale layouts of solutions that share a value, hold every plain kind of value,
-    # a byte order mark and both kinds of line end, as the gate reads them from the text.
+    # a byte order mark and both kinds of line end, as the gate reads them from the bytes.
     texts = [
         "DefaultSolution: {MXScaleFormat: &one [1, 2.5, 0x1F, 1.0e+3, .inf, ~, true]}\n"
         "Solutions:\n- {}\n- {MXScaleFormat: *one}\n- {MXScaleFormat: {text: [a, 'b']}}\n",
@@ -1628,7 +1845,7 @@ def test_a_parse_made_beside_the_loop_is_the_parse_in_every_value(tmp_path, monk
         with coverage.window(mx.solution_formats, len(texts)) as ahead:
             for text in texts:
                 ahead.reading(len(text))
-                ahead.add(text, text)
+                ahead.add(text, text.encode())
                 while ahead.full():
                     yield ahead.next()
             while ahead:
@@ -1640,7 +1857,7 @@ def test_a_parse_made_beside_the_loop_is_the_parse_in_every_value(tmp_path, monk
     # The third holds bytes, which are plain, and a date, which is not: parsed here.
     assert made == [True, True, False]
     for text, parse_made in beside[:2]:
-        formats = mx.solution_formats(text)
+        formats = mx.solution_formats(text.encode())
         assert parse_made[0] == formats and _typed(parse_made[0]) == _typed(formats)
     shared = beside[0][1][0]
     assert shared[0] is shared[1] and shared[0] == [1, 2.5, 31, 1000.0, float("inf"), None, True]

@@ -2311,40 +2311,53 @@ agree in the stages, their order, their facts and their counters, and differ in 
     per check process), and what was read is parsed meanwhile by check processes on the build's
     CPU slots (at most one per slot; each is guarded while it parses and what its guard checked
     is counted in the session's audit; they open no file of the job). Every file is still read
-    by the build's own process, as often and in the order it was without them, and every
-    library is judged in its turn with the parse of exactly what was read for it. The loop parses
-    in place whatever a check process cannot give it as this process would have made it: a parse
-    that raised (so an error and its words are the in-process ones), a value pickling could
-    change (a set, a NaN), a parser that is not this process's (another limit on integer digits,
-    a YAML loader that holds anything but PyYAML's own code and tables), less recursion depth
-    left here than the parse was given, a check process that died, a cancelled job.
+    by the build's own process, in the order it was without them, and every library is judged in
+    its turn with the parse of exactly what was read for it. The loop parses in place whatever a
+    check process cannot give it as this process would have made it: a parse that raised (so an
+    error and its words are the in-process ones), a value pickling could change (a set, a NaN),
+    less recursion depth left here than the parse was given, a check process that died, a
+    cancelled job. A file the gate read ahead is then parsed from the text stream the
+    interpreter gives for an open file of those bytes, so it decodes, and fails, as there.
   - What differs from a build without check processes is when a file is read, not what is read.
     On a job the freeze refuses at some library, the libraries read ahead by then (at most one
     per check process) have been read too: their paths are in the session's audit, a read the
     guard refuses among them is recorded, and a file among them whose read never returns holds
     the stage where it would otherwise have ended with the earlier refusal. The gate reads an MX
-    library's file to its end to hand its text out, where the parser alone stops at what it
-    refuses. A library's helper audits, read while it is judged, come after the files of the
-    libraries read ahead. An error of a read is raised at its library's turn, and nothing is
-    read after it. Leaving the stage waits for the parses being made and ends no process; a
-    check process that dies ends the use of the others (the interpreter's pool ends them) and
-    the loop goes on in place. Both
+    library's file to its end to hand its bytes out, where the parser alone stops at what it
+    refuses. Nothing is read ahead of a library whose turn reads more files, or of what could
+    keep a reader waiting. A library built with helpers has their audits read when it is
+    judged: at the first such library the freeze lets its check processes go and reads and
+    judges library by library from there, so the freeze of a build with helpers is the one
+    without check processes. The same holds from a library on whose file is not a regular file
+    (its kind is asked without waiting for it; it is then opened once more, in its turn). An
+    error of a read is raised at its library's turn, and nothing is read after it. Leaving the
+    stage waits for the parses being made and ends no process; a check process that dies ends
+    the use of the others (the interpreter's pool ends them) and the loop goes on in place.
+    What such a pool's processes checked did not all come back, so the session's audit then
+    holds a refusal for each of them and is not clean: after a death in the gate the job's
+    verdict is failed for it; after one in the freeze, which follows the job record, the
+    session's audit file says so. Both
     stages keep `workers` 1, which counts library and probe processes: their check processes
     show in `processes_started` and `children_cpu_s`.
   - What the check processes rest on. No check process is started before the freeze's loop has
     read 256 KiB or the gate has an MX library to check, on a Python older than 3.12, where a
     new pipe holds less than 64 KiB or the interpreter's path and arguments take more than
-    half of that, in a build with one worker, or in a build an MCP server runs (until its
+    half of that (an estimate of what a new process is sent at its start, not a bound on it),
+    where the signal a pool ends its processes with is ignored or blocked, in a build with one
+    worker, or in a build an MCP server runs (until its
     discovery runs on the same CPU budget): there the two loops are the statements they are
     without this, and a caller of `freeze.freeze` or `coverage.report` gets them too unless it
     states check processes as the command line does (`coverage.beside` and `coverage.checking`).
-    There are at most `min(items, the build's workers, 128)` check processes. A parse is taken
-    only from PyYAML as it is installed: a process in which PyYAML was changed at run time
-    where the comparison sees it (a constructor or resolver added, a function or class
-    replaced) parses in place; a change it cannot see (another object under a name a function
-    of PyYAML uses, code run during a parse that answers differently in another process) is
-    outside what this supports, and the gate or the freeze of such a build can differ from the
-    plain one. `verify` always reads and hashes in its caller's process (2 to 3 ms a file).
+    There are at most `min(items, the build's workers, 128)` check processes. They run only
+    while the build's process parses as a new process does: the first one tells its
+    interpreter, text encoding, limit on integer digits and PyYAML's safe loaders, code and
+    tables, and a process in which any of that was changed at run time where the comparison
+    sees it (a constructor or resolver added, a function or class replaced) has no check
+    processes and parses in place. A change it cannot see (another object under a name a
+    function of PyYAML uses, code run during a parse that answers differently in another
+    process) is outside what this supports, and the gate or the freeze of such a build can
+    differ from the plain one. `verify` always reads and hashes in its caller's process (2 to
+    3 ms a file).
 - **`discovery`** (beside the stages) says what producing the matrix and the variants cost, measured
   where they were produced: the same figures as a stage, `computed` (false: read from the disk cache)
   and `in_run` (false: an earlier request of the same server produced them, so this job paid nothing).

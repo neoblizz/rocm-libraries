@@ -39,6 +39,7 @@ import json
 import multiprocessing
 import os
 import re
+import stat
 import sys
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
@@ -1976,102 +1977,95 @@ def solutions_problem(path, case):
     return None
 
 
-def solution_formats(text):
-    """What ``solutions_problem`` reads of a logic file, from the file's text: the scale
-    layout of each solution. A function of the text alone, which check processes run beside
-    the gate of a build of the driver's command line (``_libraries_ahead``)."""
+def solution_formats(data):
+    """What ``solutions_problem`` reads of a logic file, from the file's bytes: the scale
+    layout of each solution, parsed from the text stream ``open`` gives for a file of those
+    bytes. A function of the bytes alone, which check processes run beside the gate of a
+    build of the driver's command line (``_libraries_ahead``)."""
+    import io
+
     import yaml
 
-    logic = yaml.safe_load(text)
+    logic = yaml.safe_load(io.TextIOWrapper(io.BytesIO(data)))
     default = (logic.get("DefaultSolution") or {}).get("MXScaleFormat")
     return [s.get("MXScaleFormat", default) for s in logic.get("Solutions") or []]
 
 
-PIECE = 4096  # the characters PyYAML's reader asks an open file for at a time
+class _Other(Exception):
+    """What a loop that reads ahead was to read is not a regular file read to its end: it
+    is not read ahead."""
 
 
 class _Read:
-    """A logic file as the parser of ``solutions_problem`` is given it by the open file,
-    read to its end (``_solutions_read``): the name of the file object, the pieces of
-    ``PIECE`` characters the parser asks for, and the error that opening it, a read or
-    closing it raised. ``stream()`` is what the parser is given in the file's place."""
+    """A logic file as ``_solutions_read`` read it: the name ``open`` gives its file object,
+    and its bytes, or the error that opening it raised."""
 
-    def __init__(self, name, pieces, failed, error):
-        self.name, self.pieces, self.failed, self.error = name, pieces, failed, error
-        self.left = iter(pieces)  # what ``read`` has not given yet
+    def __init__(self, name, data, error):
+        self.name, self.data, self.error = name, data, error
 
-    def text(self):
-        """The whole text, or None if the file was not read to its end."""
-        return None if self.failed else "".join(self.pieces)
 
-    def stream(self):
-        """A file that gives a parser the pieces read, under the file's name. Read whole,
-        in full pieces: a text stream of the interpreter's own, whose ``read`` is no frame
-        of Python, as the open file's is not. Else this object, which gives the pieces it
-        has and then raises the read's error."""
-        import io
-
-        if self.failed or any(len(piece) != PIECE for piece in self.pieces[:-1]):
-            return self
-        again = io.StringIO("".join(self.pieces), newline="")
-        again.name = self.name
-        return again
-
-    def read(self, size=-1):
-        for piece in self.left:
-            return piece
-        if self.failed:
-            raise self.error
-        return ""
+def _regular(path):
+    """Whether ``path`` is the name of a regular file now, through any link: what a loop
+    reads ahead cannot keep it waiting."""
+    try:
+        return isinstance(path, str) and stat.S_ISREG(os.stat(path).st_mode)
+    except (OSError, ValueError):
+        return False
 
 
 def _solutions_read(path, case):
     """The reading half of ``solutions_problem`` for a loop that reads ahead: None where it
     has nothing to check, else ``(case, allowed, read)`` with the file opened and read here,
-    to its end, as ``_Read`` holds it."""
+    once and to its end (``_Read``); an error of opening it is kept for the library's turn.
+    ``_Other`` for what is not a regular file (asked of the descriptor opened, without
+    waiting for what it names; nothing is read of it) or could not be read to its end."""
     allowed = API["layouts"][need(case)]
     if not allowed:
         return None
-    name, pieces, failed, error = "<file>", [], None, None
     try:
-        handle = open(path)
+        name = os.fspath(path)  # as ``open`` names its file object, and words its errors
+        descriptor = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
     except Exception as caught:  # noqa: BLE001 - kept for the library's turn
-        failed, error = "open", caught
-    else:
+        return case, allowed, _Read(path, None, caught)
+    try:
         try:
-            name = getattr(handle, "name", "<file>")
-            while True:
-                piece = handle.read(PIECE)
-                if not piece:
-                    break
+            found = os.fstat(descriptor)
+            if not stat.S_ISREG(found.st_mode):
+                raise _Other(path)
+            pieces, most = [], min(found.st_size + 1, 1 << 30)
+            while piece := os.read(descriptor, most):
                 pieces.append(piece)
-        except Exception as caught:  # noqa: BLE001 - kept for the library's turn
-            failed, error = "read", caught
+                most = 1 << 16
         finally:
-            try:
-                handle.close()
-            except Exception as caught:  # noqa: BLE001 - as at the end of a ``with`` block
-                failed, error = "close", caught
-    return case, allowed, _Read(name, pieces, failed, error)
+            os.close(descriptor)
+    except OSError:
+        raise _Other(path) from None
+    return case, allowed, _Read(name, b"".join(pieces), None)
 
 
 def _solutions_judged(read, made=()):
     """The judging half of ``solutions_problem``, for what ``_solutions_read`` returned: its
-    statements, at their depth. ``made``: ``(solution_formats(text),)`` of exactly the text
-    read, where a check process parsed it; without it the pieces read are parsed here as the
-    open file would have been, so an error and its words are the same."""
+    statements, at their depth. ``made``: ``(solution_formats(bytes),)`` of exactly the
+    bytes read, where a check process parsed them. Without it they are parsed here from the
+    text stream ``open`` gives for a file of those bytes, under the file's name: the
+    interpreter's own stream, which decodes as it does there, so the parse, an error and
+    its words are the same (a regular file gives each read in full, as the bytes held do)."""
+    import io
+
     import yaml
 
     if read is None:
         return None
     case, allowed, kept = read
     try:
-        if kept.failed in ("open", "close"):
+        if kept.error is not None:
             raise kept.error
         if made:
             found = made[0]
         else:
-            logic = yaml.safe_load(kept.stream())
+            held = io.BytesIO(kept.data)
+            held.name = kept.name
+            logic = yaml.safe_load(io.TextIOWrapper(held))
             default = (logic.get("DefaultSolution") or {}).get("MXScaleFormat")
             found = [s.get("MXScaleFormat", default) for s in logic.get("Solutions") or []]
     except Exception as error:  # noqa: BLE001 - an unreadable file is not a library
@@ -2096,39 +2090,63 @@ def _libraries_ahead(arch, libraries, by_case, out_dir, always_on):
     """``((lib, name, begun), made)`` of every accepted MX library of ``libraries``, in their
     order, for the loop of ``section`` in a build of the driver's command line. Check
     processes are asked for at the first library ``artifact_problem`` would check. While
-    they run and this process's parser can be told (``coverage.window``), such a library is
-    begun here, up to one per check process ahead of the one judged: its header is checked
-    and, where the header has no answer, its solutions are read (``begun``: the reading
-    half of ``artifact_problem``), in the order and at the depth they are there, and the
-    text read is parsed by a check process meanwhile. Otherwise ``begun`` is None and the
-    library is checked in its turn by ``artifact_problem``. An error of a reading half is
-    raised at its library's turn, and no library after it is read."""
-    with coverage.window(solution_formats, len(libraries)) as ahead:
-        for lib in libraries:
+    they run and this process's parser is a new process's (``coverage.window``), such a
+    library is begun here, up to one per check process ahead of the one judged: its header
+    is checked and, where the header has no answer, its solutions are read (``begun``: the
+    reading half of ``artifact_problem``), in the order and at the depth they are there,
+    and the bytes read are parsed by a check process meanwhile. Otherwise ``begun`` is None
+    and the library is checked in its turn by ``artifact_problem``. An error of a reading
+    half is raised at its library's turn, and no library after it is read.
+
+    Nothing is read ahead of what could keep a reader waiting: a library whose logic file
+    is not the name of a regular file (``_regular``, ``_solutions_read``) ends the reading
+    ahead. The libraries before it are judged and the check processes let go; it and every
+    library after it are then checked in their turn by ``artifact_problem``."""
+    count = sum(
+        1
+        for lib in libraries
+        if isinstance(lib, dict) and lib.get("mx") and lib.get("outcome") == "accepted"
+    )
+    at = 0  # libraries[at:] are not read ahead
+    with coverage.window(solution_formats, count) as ahead:
+        while at < len(libraries):
+            lib = libraries[at]
             try:
                 name = lib.get("mx")
                 if not name or lib.get("outcome") != "accepted":
+                    at += 1
                     continue
-                begun = text = None
+                begun = data = None
                 if name in by_case and out_dir is not None:
                     ahead.ask()  # a library to check: its solutions are a whole file to parse
                     if ahead.pooled():
                         case, path = parse_id(name), lib.get("logic_file")
+                        if not _regular(path):
+                            raise _Other(path)
                         attached = (lib.get("always_on") or {}).get("fields")
                         requested = (always_on or {}).get("post_selection") or ()
                         why = coverage.artifact_problem(
                             arch, form_label(case), case.layout, path, out_dir, attached, requested
                         )
                         read = None if why else _solutions_read(path, case)
-                        begun, text = (why, read), read[2].text() if read else None
+                        begun, data = (why, read), read[2].data if read else None
+            except _Other:  # left, with the libraries after it, to ``artifact_problem``
+                break
             except Exception as error:  # noqa: BLE001 - raised at this library's turn
                 ahead.hold(error)
+                at = len(libraries)
                 break
-            ahead.add((lib, name, begun), text)
+            at += 1
+            ahead.add((lib, name, begun), data)
             while ahead.full():
                 yield ahead.next()
         while ahead:
             yield ahead.next()
+    # No check process is left, and nothing is read ahead from here on.
+    for lib in libraries[at:]:
+        name = lib.get("mx")
+        if name and lib.get("outcome") == "accepted":
+            yield (lib, name, None), ()
 
 
 def artifact_problem(arch, case, path, out_dir, attached=None, requested=()):
