@@ -140,6 +140,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `challenge.py` | The challenge set drawn from the freeze |
 | `evaluation.py` | The evaluation plan from a methodology, the stored result ingests, their review and the CPU replay of the dispatch |
 | `promotion.py` | The advisory promotion check |
+| `names.py` | Reads a record that was written with earlier names under today's: one rule per renamed key or value, by kind of document (job record, library record, freeze, audit, evaluation documents) |
 | `conditions.py` | The run-time conditions a frozen library is exercised under (beta, bias, activation, strides, batch layout, alpha source, scaling, workspace) and their timing cases in an evaluation plan |
 | `stages.py` | The stage records (`kintsugi.stages/1`): per stage of a library and of the job, wall and CPU time, peak memory, processes started and worker count (§3.11) |
 | `methodology.py` | The evaluation methodology a plan uses: the shipped default (`default_methodology.json`), the overrides and replacements merged into it, and the checks of its commands against the bench (§7) |
@@ -3111,6 +3112,7 @@ synchronously, which takes minutes on gfx1201.
     `floor_least`, `derives_without`, `floor_published`, `floor_breaches`, `starting_seeds`,
     `narrow_forms`; in `shapes.py` `floored`, `least_sizes`, `no_kernel_reason`;
   - `identity.py`: `RUN_DEPENDENT`, `view`, `digest`, `compare`, `guard_policy`, `time_limited`, CLI `main`;
+  - `names.py`: `KINDS`, `current`, `translate`;
   - `select.py`, `scoring.py`, `shapes.py`, `guard.py`.
 - `advisor/models.py`: `Roofline`, `ideal_us`, the hardware tables.
 - `advisor/library.py` (`validate`, `publish`), `advisor/jobs.py` (job states, limits), `advisor/spec.py`
