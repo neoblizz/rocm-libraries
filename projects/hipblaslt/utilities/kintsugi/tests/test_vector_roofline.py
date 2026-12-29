@@ -1,8 +1,8 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The vector (no matrix instruction) path on the CPU: the roofline at K = 0 and the peak class
-of complex double. No generator, no scorer."""
+"""The vector (no matrix instruction) path on the CPU: the roofline at K = 0, the peak class
+of complex double, and the stop a vector library's record reports. No generator, no scorer."""
 
 import json
 import math
@@ -12,6 +12,8 @@ import numpy as np
 import pytest
 from kintsugi.advisor import models
 from kintsugi.advisor.zeroshot import launch, synth
+
+from .test_certificate_stats import _synthesize
 
 DEVICE = models.Hardware(
     "gfxT", "test device", 64, 2.0, 500.0, 65536, {"f16": 160.0, "f32": 40.0, "f64": 20.0}
@@ -313,3 +315,58 @@ def test_a_complex_double_library_is_scored_with_the_fp64_peak():
     assert complex_double.ridge() == double.ridge() == single.ridge() / 32
     assert complex_single.ridge() == single.ridge()
     assert complex_double.device.peak_tflops["f64"] == single.device.peak("S", "S", "S") / 32
+
+
+MET = "targets met and mean gain 3.14e-04 < 0.001"
+FALLBACK = "no kernel raises the mean under the runtime's fallback order"
+
+
+def _routing(used):
+    """The entry ``Synthesis.choose`` appends to a vector library's trace."""
+    entry = {"routing": "arithmetic-intensity bands", "used": used}
+    if not used:
+        entry["why_not"] = "no band count beat the runtime's fallback order on the validation sizes"
+    return entry
+
+
+TRACES = {
+    "matrix instruction": ([{"kernel": 3, "mean_gain": 0.01, "kernels": 4}, {"stop": MET}], MET),
+    "vector, bands not used": (
+        [{"kernel": 5, "mean": 0.69}, {"stop": FALLBACK}, _routing(False)],
+        FALLBACK,
+    ),
+    "vector, bands used": (
+        [{"kernel": 5, "mean": 0.69}, {"stop": FALLBACK}, _routing(True)],
+        FALLBACK,
+    ),
+    "no selection step": ([], None),
+    "no stop": ([{"kernel": 5, "mean": 0.69}], None),
+}
+
+
+@pytest.mark.parametrize("name", sorted(TRACES))
+def test_the_stop_of_a_selection_is_the_last_one_its_trace_gives(name):
+    trace, stop = TRACES[name]
+    assert synth.selection_stop(trace) == stop
+
+
+@pytest.mark.parametrize("name", sorted(TRACES))
+def test_a_record_reports_the_stop_of_its_selection(name, monkeypatch, tmp_path):
+    """The record of a (faked) synthesis whose selection left ``trace``: a vector library's
+    routing entry no longer hides the stop before it."""
+    trace, stop = TRACES[name]
+    real = synth.synthesize
+
+    def synthesize(*arguments, **options):
+        class Traced(synth.Synthesis):  # the harness's Synthesis, with this selection trace
+            def choose(self, frontier):
+                return dict(super().choose(frontier), refine=list(trace))
+
+        monkeypatch.setattr(synth, "Synthesis", Traced)
+        return real(*arguments, **options)
+
+    monkeypatch.setattr(synth, "synthesize", synthesize)
+    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
+    assert record["refine_trace"] == trace[-3:]
+    assert record["refine_stop"] == stop
+    assert record["certificate"]["passes"] is True

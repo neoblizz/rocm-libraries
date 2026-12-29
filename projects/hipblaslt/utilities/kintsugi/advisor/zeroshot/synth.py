@@ -219,6 +219,12 @@ def _merge(segments):
     return merged
 
 
+def selection_stop(trace):
+    """Why a selection stopped: the last entry of its trace that says so. A vector library's
+    routing entry follows the stop of the fallback order."""
+    return next((step["stop"] for step in reversed(trace) if "stop" in step), None)
+
+
 def mutate(genome, mode, rng, frozen=(), space=None):
     """A legal-looking move: one or two genes moved to a neighbouring value of ``space`` (the
     base registry's without one)."""
@@ -2113,7 +2119,7 @@ def _synthesize(
     record["train_regret"] = choice["train_regret"]
     record["saturate_trace"] = choice["saturate"][-3:]
     record["refine_trace"] = choice["refine"][-3:]
-    record["refine_stop"] = (choice["refine"][-1] if choice["refine"] else {}).get("stop")
+    record["refine_stop"] = selection_stop(choice["refine"])
     record["refusals_top"] = dict(sorted(synth.refusals.items(), key=lambda item: -item[1])[:8])
     selected = [synth.kernels[k] for k in rows]
     always_on_module.check_pins([c.state for c in selected], pins)
