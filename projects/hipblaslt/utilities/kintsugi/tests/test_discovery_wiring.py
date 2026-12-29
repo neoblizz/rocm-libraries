@@ -5,6 +5,7 @@
 slots only while probes have to run, and a stated worker count keeps its meaning."""
 
 import contextlib
+import functools
 import io
 import json
 import os
@@ -333,20 +334,29 @@ def test_the_base_plan_of_a_narrow_type_is_read_from_the_discovered_cases(monkey
 
 
 @pytest.mark.parametrize(
-    "setting, cpus, free, stated, pools, serial",
+    "setting, cpus, free, caller, pools, serial",
     [
-        ("1", 64, 8, None, [], 4),  # the operator's setting stays effective on a budget
-        (None, 4, 8, None, [], 4),  # a third of four CPUs is one process: this one
-        ("3", 64, 8, None, [3], 0),  # no wider than the setting
-        (None, 64, 2, None, [2], 0),  # and no wider than the slots that were free
-        ("1", 64, 8, 5, [4], 0),  # a stated count is the caller's own: one process a label
+        # A tool call of a server and a build without a cap: no wider than without a budget.
+        ("1", 64, 8, "a tool call", [], 8),  # the operator's setting stays effective
+        (None, 4, 8, "a tool call", [], 8),  # a third of four CPUs is one process: this one
+        ("3", 64, 8, "a tool call", [3], 0),  # as wide as the setting
+        (None, 64, 2, "a tool call", [2], 0),  # and no wider than the slots that were free
+        ("1", 64, 8, "a build", [], 8),
+        ("3", 64, 8, "a build", [3], 0),
+        # A build that states its cap, here 6: its count wins over the setting, as it did,
+        # on the slots that are granted.
+        ("1", 64, 8, 6, [6], 0),
+        ("1", 64, 2, 6, [2], 0),
+        # A discovery worker count the caller states is the caller's own: so many processes.
+        ("1", 64, 8, "a count of 5", [5], 0),
     ],
 )
-def test_the_mx_enumeration_is_no_wider_on_a_budget_than_without_one(
-    monkeypatch, machine, setting, cpus, free, stated, pools, serial
+def test_the_mx_enumeration_is_as_wide_on_a_budget_as_it_was_without_one(
+    monkeypatch, machine, setting, cpus, free, caller, pools, serial
 ):
     shared, made, probed = budget_module.Budget(8), [], []
     found = (["a row"], {"refused": 0})
+    labels = tuple("stuvwxyz")
 
     class Pool:
         """Stands for the process pool: how wide it is made, each label answered at once."""
@@ -366,10 +376,11 @@ def test_the_mx_enumeration_is_no_wider_on_a_budget_than_without_one(
             return answer
 
     monkeypatch.setattr(mx, "ProcessPoolExecutor", Pool)
-    monkeypatch.setattr(mx, "_known", lambda only: ("w", "x", "y", "z"))
+    monkeypatch.setattr(mx, "_known", lambda only: labels)
     monkeypatch.setattr(mx, "_load", lambda arch, label: None)
     monkeypatch.setattr(mx, "_compute", lambda arch, label: probed.append(label) or found)
     monkeypatch.setattr(mx, "_MATRIX", {ARCH: {}})
+    monkeypatch.setattr(coverage, "_MX", {})
     monkeypatch.setattr(coverage, "_cache_dir", lambda: None)
     monkeypatch.setattr(os, "cpu_count", lambda: cpus)
     if setting is None:
@@ -378,9 +389,17 @@ def test_the_mx_enumeration_is_no_wider_on_a_budget_than_without_one(
         monkeypatch.setenv(mx.WORKERS_ENV, setting)
     # Another build holds the rest (asking for no slot would be asking for every one).
     with shared.slots(8 - free) if free < 8 else contextlib.nullcontext():
-        rows = mx.matrix(ARCH, workers=stated or shared.slots)
-    assert rows == dict.fromkeys("wxyz", found)
-    assert (made, len(probed)) == (pools, serial)
+        if caller == "a tool call":
+            with discovery.stated(shared.slots):
+                rows = coverage.mx_matrix(ARCH)
+        elif caller == "a count of 5":
+            rows = coverage.mx_matrix(ARCH, workers=driver._mx_probes(5, None))
+        else:  # what ``build_all`` hands the enumeration: its claim, with its cap if it has one
+            limit = None if caller == "a build" else caller
+            claim = functools.partial(shared.slots, limit)
+            rows = coverage.mx_matrix(ARCH, workers=driver._mx_probes(claim, limit))
+    assert rows == dict.fromkeys(labels, found)
+    assert (made, len(probed)) == (pools, serial) and shared._used == 0
 
 
 def test_a_form_enumeration_one_slot_wide_still_hears_its_progress(monkeypatch):

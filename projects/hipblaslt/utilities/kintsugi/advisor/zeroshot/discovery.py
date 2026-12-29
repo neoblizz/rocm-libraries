@@ -118,6 +118,18 @@ def budgeted(claim):
     return claim
 
 
+def narrowed(claim, most):
+    """``claim`` (a budget's ``slots``, for ``held``) yielding ``most`` at most: for an
+    enumeration that uses no more processes than that where it is given no count."""
+
+    @contextlib.contextmanager
+    def narrower():
+        with claim() as count:
+            yield max(1, min(count, most))
+
+    return narrower
+
+
 @contextlib.contextmanager
 def held(workers):
     """The worker count of one enumeration: ``workers`` itself or, if it is callable, what the

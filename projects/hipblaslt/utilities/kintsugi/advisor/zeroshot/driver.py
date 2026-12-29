@@ -606,6 +606,16 @@ def _narrow_plan(arch, cases, label, layout):
     return mx_module.plan(arch, case)
 
 
+def _mx_probes(probes, limit):
+    """The worker count of a build's MX cases, in as many processes as before: ``probes``
+    itself where it is a count the caller states or the claim of a build that states its cap
+    ``limit``, which wins over the operator's setting; else the claim narrowed to what the
+    enumeration chooses by itself (``coverage.mx_width``). Never more than the slots granted."""
+    if callable(probes) and not limit:
+        return discovery.narrowed(probes, coverage.mx_width())
+    return probes
+
+
 def _expected_cost(served):
     """The order key that starts the libraries expected to take longest first: those of
     matrix-instruction kernels, which a (type, layout) the scorer models gets."""
@@ -925,6 +935,7 @@ def build_all(
     # run. A count the caller states is the caller's: that many processes.
     slots = functools.partial(budget.slots, limit, cancelled)
     probes = discovery.budgeted(slots) if discovery_workers is None else discovery_workers
+    mx_probes = _mx_probes(probes, limit)
     served, not_served = served_types(arch, progress, probes)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
@@ -938,7 +949,7 @@ def build_all(
     if mx_cases is not None:
         # ValueError before scope.json is written, against the cases the job is about to plan.
         scope["mx_cases"] = mx_module.scope_cases(
-            coverage.mx_matrix(arch, progress, probes), mx_scope, mx_cases
+            coverage.mx_matrix(arch, progress, mx_probes), mx_scope, mx_cases
         )
     # The forms are probed before any library is written: if they cannot be probed, nothing
     # is left behind. With one discovery worker stated, as many as the job has slots probe
@@ -971,7 +982,7 @@ def build_all(
     ]
     # A base library of a type with a 4- or 6-bit input is built from its MX plan (its kernel
     # rules); an MX case is a task of its own: (type, layout, plan).
-    cases = coverage.mx_matrix(arch, progress, probes)
+    cases = coverage.mx_matrix(arch, progress, mx_probes)
     narrow = {
         (verdict["type"], layout): _narrow_plan(arch, cases, verdict["type"], layout)
         for verdict in served

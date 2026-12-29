@@ -263,7 +263,8 @@ hand.
     build's cap `workers`, else as the budget has CPUs, the caller's own too.
   - MX labels are probed in spawned processes only when more than two are unprobed, more than one
     slot was granted and the enumeration would use more than one process without a budget
-    (`KINTSUGI_MX_WORKERS`, else a third of the CPUs): in no more processes than that. Otherwise
+    (`KINTSUGI_MX_WORKERS`, else a third of the CPUs): in no more processes than that, or in as many
+    as the build's cap `workers` if it states one, which wins over the setting as before. Otherwise
     they are probed in the calling process, while the build holds the slots it was granted for them.
   - Type and form probe processes and helpers set one thread for the math libraries before they load
     them. An MX probe process does not: it runs with what its parent's environment says, which the

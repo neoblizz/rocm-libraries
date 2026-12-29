@@ -1367,13 +1367,25 @@ def matrix(arch, progress=None, workers=None):
 def mx_matrix(arch, progress=None, workers=None):
     """The MX cases of ``arch`` with their staged verdicts (``mx.matrix``), probed once, also
     for callers that ask at the same time. ``workers``: as for ``matrix``, claimed only if
-    cases have to be probed; with none given and none stated, ``mx.matrix`` chooses."""
+    cases have to be probed; with none given and none stated, ``mx.matrix`` chooses, and of a
+    claim stated around the call no more is used than it would choose (``mx_width``)."""
     from . import discovery
 
     def compute():
-        return mx_module().matrix(arch, progress=progress, workers=discovery.named(workers))
+        count = discovery.named(workers)
+        if workers is None and callable(count):
+            # The claim stated around the call is for whatever the call enumerates: of it
+            # the MX cases take what they take without a budget, the pool only where it was.
+            count = discovery.narrowed(count, mx_width())
+        return mx_module().matrix(arch, progress=progress, workers=count)
 
     return discovery.once("MX case", _MX, arch, compute, progress, CoverageError)
+
+
+def mx_width():
+    """The processes ``mx.matrix`` probes in where it is given no count: the operator's
+    setting, else a third of the CPUs."""
+    return int(os.environ.get(mx_module().WORKERS_ENV) or (os.cpu_count() or 2) // 3)
 
 
 def variant_rows(arch, progress=None, workers=None):
