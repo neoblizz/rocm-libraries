@@ -7,6 +7,7 @@ Synthetic matrices test the gate; real gfx1201/gfx942 matrices need TensileLite'
 ROCm compiler (assembler, HIP headers) and a current origami-score. CPU only.
 """
 
+import copy
 import importlib
 import json
 import os
@@ -15,6 +16,7 @@ import subprocess
 import sys
 from concurrent.futures import Future
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from kintsugi.advisor.zeroshot import coverage, driver
@@ -267,6 +269,8 @@ def _job(**fields):
         ({"schema": "kintsugi.zero-shot-job/9"}, "schema"),
         ({"source": "logic"}, "zero-shot"),
         ({"out_dir": None}, "output directory"),
+        ({"mx_libraries": [{"type": "a", "layout": "NN"}]}, "rows name their MX case"),
+        ({"libraries": [{"type": "a", "layout": "NN", "mx": "a case"}]}, "rows name none"),
     ],
 )
 def test_a_malformed_job_is_refused(fields, words):
@@ -285,6 +289,48 @@ def test_cli_refuses_a_null_library_list(tmp_path, monkeypatch, capsys):
     (tmp_path / "job.json").write_text(json.dumps({"arch": "gfxX", "libraries": None}))
     assert coverage.main(["--arch", "gfxX", "--job", str(tmp_path / "job.json")]) == 2
     assert "zero-shot" in capsys.readouterr().err
+    # A well-formed job of another architecture is refused as plainly.
+    (tmp_path / "other.json").write_text(json.dumps(_job(arch="gfxY")))
+    assert coverage.main(["--arch", "gfxX", "--job", str(tmp_path / "other.json")]) == 2
+    assert capsys.readouterr().err == "coverage: --job is for gfxY, not gfxX\n"
+
+
+def test_the_cli_prints_the_report_it_writes_and_with_v_every_verdict(
+    tmp_path, monkeypatch, capsys
+):
+    """A schema 1 job, which the gate takes with a note. The lines the command prints are the
+    counts, notes and reasons of the report it writes; ``-v`` adds a line per type and layout."""
+    told = (("a", "served", "r"), ("g", "gap", "Origami does not model it"))
+    rows = [row(label, status, reason) for label, status, reason in told]
+    monkeypatch.setattr(coverage, "matrix", lambda arch, progress=None, workers=1: rows)
+    legacy = {
+        "schema": coverage.JOB_SCHEMAS[0],
+        "source": "zero-shot",
+        "arch": "gfxX",
+        "library_free": {"audit_dir": str(tmp_path / "audit")},
+        "libraries": [],
+    }
+    (tmp_path / "job.json").write_text(json.dumps(legacy))
+    command = ["--arch", "gfxX", "--job", str(tmp_path / "job.json")]
+    assert coverage.main([*command, "--output", str(tmp_path / "gate.json")]) == 1
+    gate = json.loads((tmp_path / "gate.json").read_text())
+    assert not gate["passes"] and gate["kind"] == "gate" and "schema 1 job" in gate["notes"][0]
+    counts = ", ".join(f"{name} {count}" for name, count in gate["counts"].items())
+    head = [f"gfxX gate ({gate['scope']}): {gate['candidates']} candidates, {counts}: FAIL"]
+    head.append("  MX: " + ", ".join(f"{k} {v}" for k, v in gate["mx"]["counts"].items()))
+    head += [f"  note: {note}" for note in gate["notes"]]
+    tail = [f"  architecture incomplete: {item}" for item in gate["incomplete"]]
+    tail += [f"  {reason}" for reason in gate["reasons"]]
+    assert gate["reasons"] and capsys.readouterr().out.splitlines() == head + tail
+    # Without --output nothing is written, and -v lists each verdict between the two parts.
+    assert coverage.main([*command, "-v"]) == 1
+    listing = [
+        f"  {status:12} {label} {layout}: {reason}"
+        for label, status, reason in told
+        for layout in coverage.LAYOUTS
+    ]
+    assert capsys.readouterr().out.splitlines() == head + listing + tail
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["gate.json", "job.json"]
 
 
 @needs_generator
@@ -311,7 +357,7 @@ def test_a_schema_1_job_is_translated_and_still_checked(tmp_path):
 
 
 @needs_generator
-def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch):
+def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
     """Every worker succeeds, but a known gap keeps the job from being accepted."""
     rows = [row(F16, "served"), row(BF16, "gap", "Origami does not model it")]
     monkeypatch.setattr(coverage, "_MATRIX", {"gfxX": rows})
@@ -374,6 +420,31 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch):
     assert result["coverage"]["reasons"] == [
         f"gap: {BF16} {layout}: Origami does not model it" for layout in coverage.LAYOUTS
     ]
+    # Asked for the forms too, the command probes without a job and -v lists, after the
+    # verdict of each type and layout, the verdict of each form.
+    form = {
+        "type": F16,
+        "variant": "OutputAmaxD",
+        "class": "amax",
+        "label": f"{F16}+OutputAmaxD",
+        "status": "scoped",
+        "layouts": {"NN": "refused", "TN": "scoped"},
+        "reasons": {"NN": "TensileLite refuses it", "TN": "legal on gfxX"},
+    }
+    capsys.readouterr()
+    with monkeypatch.context() as patch:
+        patch.setattr(coverage, "variant_rows", lambda arch, progress=None, workers=1: [form])
+        probe_out = tmp_path / "probe.json"
+        code = coverage.main(["--arch", "gfxX", "--variants", "-v", "--output", str(probe_out)])
+    probe = json.loads(probe_out.read_text())
+    assert probe["kind"] == "probe" and probe["variants"]["rows"] == [form]
+    assert code == 1 and not probe["passes"]  # one type is a gap
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith("gfxX probe (no job gated): 2 candidates, ")
+    at = lines.index(f"  form {'refused':11} {F16}+OutputAmaxD NN: TensileLite refuses it")
+    assert lines[at + 1] == f"  form {'scoped':11} {F16}+OutputAmaxD TN: legal on gfxX"
+    last = coverage.LAYOUTS[-1]
+    assert lines[at - 1] == f"  {'gap':12} {BF16} {last}: Origami does not model it"
 
 
 # --- MCP -----------------------------------------------------------------------------------
@@ -614,6 +685,205 @@ def test_a_tool_failure_after_preflight_is_an_error_not_an_exclusion(monkeypatch
     assert verdict["status"] == "gap" and "scorer init failed" in verdict["reason"]
 
 
+def scripted(patch, legal=lambda kernel, index: True, assembles=lambda kernel: None, refuse=None):
+    """Put an oracle that answers from a script in the place of TensileLite and the assembler.
+
+    ``legal(kernel, index)`` is True or TensileLite's reason against the ``index``-th kernel of
+    a batch, ``assembles(kernel)`` None or the assembler's diagnostic, and ``refuse`` what
+    TensileLite says of the problem type itself. The assembler knows every bare mnemonic."""
+    from kintsugi.advisor.zeroshot import oracle
+
+    class Scripted:
+        def __init__(self, arch, ptype, **_):
+            if refuse:
+                raise oracle.ProblemRefused(refuse)
+
+        def derive_many(self, kernels):
+            answers = [legal(kernel, index) for index, kernel in enumerate(kernels)]
+            return [
+                SimpleNamespace(
+                    legal=answer is True, reasons=[] if answer is True else [answer], kernel=kernel
+                )
+                for kernel, answer in zip(kernels, answers)
+            ]
+
+        def assembles(self, certificate):
+            return assembles(certificate.kernel)
+
+        def instruction(self, shape, mx_block=0):
+            return "v_mfma_f32_16x16x16_f16", None
+
+    patch.setattr(oracle, "Oracle", Scripted)
+
+
+@needs_generator
+def test_a_probe_says_what_stopped_it(monkeypatch):
+    from kintsugi.advisor.zeroshot import oracle, scoring, synth
+
+    fp32 = next(
+        label for label, found in coverage.candidates().items() if found["key"] == ["S"] * 4
+    )
+    shapes = coverage.mi_shapes(coverage.candidates()[F16]["fields"])
+    # Every kernel is legal and none assembles, for a reason that is not about the instruction:
+    # no capability rule explains it, so the type is neither served nor excluded.
+    with monkeypatch.context() as patch:
+        scripted(patch, assembles=lambda kernel: "error: operand out of range")
+        verdict = coverage.probe("gfx1201", F16)
+    assert (verdict["status"], verdict["served"]) == ("inconclusive", False)
+    assert verdict["refusals"] == {
+        str(shape): ("inconclusive", "error: operand out of range") for shape in shapes
+    }
+    assert verdict["reason"] == (
+        f"no kernel assembled for {len(shapes)} instruction(s) and no capability rule explains "
+        f"{len(shapes)} of them; {shapes[0]}: error: operand out of range"
+    )
+    # A type with vector arithmetic falls back to MAC kernels: TensileLite's tables refuse its
+    # matrix instructions, the first MAC seed of each batch is illegal and no other assembles.
+    seeds = len(synth.seed_genomes("mac")[:96])
+
+    def legal(kernel, index):
+        if kernel["MatrixInstruction"]:
+            return "MatrixInstruction not supported for these types"
+        return "ThreadTile too wide" if index == 0 else True
+
+    with monkeypatch.context() as patch:
+        scripted(patch, legal, assembles=lambda kernel: "error: no such register")
+        verdict = coverage.probe("gfx1201", fp32)
+    tables = coverage.mi_shapes(coverage.candidates()[fp32]["fields"])
+    assert verdict["status"] == "inconclusive" and set(verdict["refusals"]) == {
+        *map(str, tables),
+        "MAC",
+    }
+    assert all(verdict["refusals"][str(shape)][0] == "tensilelite" for shape in tables)
+    assert verdict["refusals"]["MAC"] == (
+        "inconclusive",
+        f"no MAC kernel of {seeds} seeds: ['ThreadTile too wide']",
+    )
+    assert verdict["reason"].endswith(
+        f"no capability rule explains 1 of them; MAC: no MAC kernel of {seeds} seeds: "
+        "['ThreadTile too wide']"
+    )
+    # A kernel assembles, and the scorer cannot rank for the target: a gap, not a served type.
+    with monkeypatch.context() as patch:
+        scripted(patch)
+        patch.setattr(coverage, "_SCORER", {})  # what preflight records ends with this block
+        patch.setattr(
+            scoring, "probe_native", lambda arch: {"available": False, "detail": "no scorer"}
+        )
+        coverage.preflight("gfx1201")  # asks the scorer, as an enumeration does first
+        verdict = coverage.probe("gfx1201", F16)
+    assert (verdict["status"], verdict["legal_matrix_instruction"]) == ("gap", shapes[0])
+    assert verdict["reason"] == (
+        "legal on gfx1201 (kernel assembles), but origami-score cannot rank for it: no scorer"
+    )
+
+    # A tool that fails once synthesis has started is an error of the run, as before it.
+    def launcher_died(*_arguments, **_options):
+        raise oracle.ToolError("the assembler could not run: launcher died")
+
+    with monkeypatch.context() as patch:
+        scripted(patch)
+        patch.setattr(coverage, "_SCORER", {})  # no recorded answer: taken as available
+        patch.setattr(synth, "Synthesis", launcher_died)
+        verdict = coverage.probe("gfx1201", F16)
+    assert (verdict["status"], verdict["reason"]) == (
+        "error",
+        "toolchain: the assembler could not run: launcher died",
+    )
+    # A problem type TensileLite refuses outright is excluded, in every layout.
+    with monkeypatch.context() as patch:
+        scripted(patch, refuse="TensileLite refused the problem type: no such layout")
+        verdict = coverage.probe("gfx1201", F16, "TT")
+    assert (verdict["status"], verdict["layout"]) == ("excluded", "TT")
+    assert verdict["reason"] == "TensileLite refused the problem type: no such layout"
+    assert verdict["layout_independent"] is True
+
+
+@needs_generator
+def test_a_toolchain_that_cannot_answer_stops_the_enumeration_with_its_reason(monkeypatch):
+    real = subprocess.run
+
+    def answering(answer):
+        def run(command, *arguments, **options):
+            if "--cuda-device-only" not in command:  # not the question about HIP's headers
+                return real(command, *arguments, **options)
+            if isinstance(answer, Exception):
+                raise answer
+            return subprocess.CompletedProcess(command, 0, answer, "")
+
+        return run
+
+    with monkeypatch.context() as patch:
+        patch.setattr(subprocess, "run", answering(OSError("no such compiler")))
+        with pytest.raises(
+            coverage.CoverageError,
+            match="cannot read HIP's fp8 encoding for gfxF: no such compiler",
+        ):
+            coverage.fp8_encodings("gfxF")
+        patch.setattr(subprocess, "run", answering("#define __HIP__ 1\n"))
+        with pytest.raises(
+            coverage.CoverageError, match="HIP's headers define no fp8 encoding for gfxF"
+        ):
+            coverage.fp8_encodings("gfxF")
+    # The compiler answers and the assembler refuses the first fp32 kernel TensileLite writes.
+    with monkeypatch.context() as patch:
+        scripted(patch, assembles=lambda kernel: "error: unknown token in expression")
+        with pytest.raises(
+            coverage.CoverageError,
+            match="the gfx1201 assembler refused TensileLite's fp32 MAC kernel: "
+            "error: unknown token in expression",
+        ):
+            coverage.preflight("gfx1201")
+    # Asked about a bare mnemonic, an assembler that cannot be run or that gives no diagnostic
+    # is a failure of the tool, not an answer about the instruction.
+    from kintsugi.advisor.zeroshot import oracle, synth
+
+    shape, ptype = [16, 16, 16, 1], oracle.problem_type(BF16, "NN", False)
+    assembler, capabilities = oracle.toolchain("gfx942")  # probed first, as the callers do
+    plain = oracle.Oracle("gfx942", ptype, toolchain=(assembler, capabilities))
+
+    def asked(answer):
+        def run(command, *arguments, **options):
+            if "assembler" not in command:  # not the question about the mnemonic
+                return real(command, *arguments, **options)
+            if isinstance(answer, Exception):
+                raise answer
+            return subprocess.CompletedProcess(command, 1, "", answer)
+
+        return run
+
+    with monkeypatch.context() as patch:
+        patch.setattr(subprocess, "run", asked(OSError("no such assembler")))
+        with pytest.raises(
+            oracle.ToolError, match="the assembler could not run: no such assembler"
+        ):
+            plain.instruction(shape)
+        patch.setattr(subprocess, "run", asked("warning: nothing to say\n"))
+        with pytest.raises(
+            oracle.ToolError, match="the assembler gave no diagnostic for a bare v_"
+        ):
+            plain.instruction(shape)
+
+    # So is an assembler that cannot be run on a kernel TensileLite wrote.
+    class CannotRun(type(assembler)):
+        def __call__(self, *_arguments, **_options):
+            raise OSError("no such assembler")
+
+    stuck = copy.copy(assembler)
+    stuck.__class__ = CannotRun
+    broken = oracle.Oracle("gfx942", ptype, toolchain=(stuck, capabilities))
+    certificate = broken.derive(synth.mi_probe(shape))
+    assert certificate.legal
+    with pytest.raises(oracle.ToolError, match="the assembler could not run: no such assembler"):
+        broken.assembles(certificate)
+    # And an architecture TensileLite does not know has no toolchain to ask, probed or not.
+    unknown = "TensileLite does not support ArchitectureName 'gfxNONE'"
+    with pytest.raises(oracle.ToolError, match=unknown):
+        oracle.toolchain("gfxNONE")
+    with pytest.raises(oracle.ToolError, match=unknown):
+        oracle.Oracle("gfxNONE", ptype)
+
+
 # --- real matrices ---------------------------------------------------------------------------
 
 
@@ -718,6 +988,13 @@ def test_gfx950_mx_variants_are_legal_and_scoped():
         row = {"type": label, "key": coverage.candidates()[label]["key"]}
         verdict = coverage._variant("gfx950", row, form, "TN", None, fixed_kernel=True)
         assert verdict[0] == "scoped", verdict
+    # The type's own verdict, where an input has four bits, is the staged one of its plain
+    # MX case in the layout asked for (its kernel rules vary by layout).
+    from kintsugi.advisor.zeroshot import mx
+
+    verdict = coverage.probe("gfx950", "fp4->bf16/f32", "TN")
+    assert verdict == mx.base_probe("gfx950", "fp4->bf16/f32", "TN")
+    assert (verdict["type"], verdict["layout"]) == ("fp4->bf16/f32", "TN") and "stage" in verdict
 
 
 @pytest.mark.slow
