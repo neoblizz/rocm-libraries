@@ -448,10 +448,10 @@ def _family(probe, kernels, assembles, final):
     """``(reference, legal, refused)`` of the kernels a family is tried on, in order: the
     first that derives and that the assembler takes (``assembles(certificate)`` is None), every
     ``(genome, certificate)`` that derives, and ``{reason: count}`` of the others. All are
-    asked, unless the first one's refusal is ``final``: one of the generator's instruction
-    tables, or of the instruction itself by the assembler."""
+    asked, unless the first one's refusal is final (``final(reason, by_assembler)``): the
+    generator's, by its instruction tables, or the assembler's, of the instruction itself."""
     reference, legal, refused = None, [], {}
-    for batch in (kernels[:1], kernels[1:]):
+    for first, batch in ((True, kernels[:1]), (False, kernels[1:])):
         for genome, certificate in zip(batch, probe.ask(batch, record=False) if batch else ()):
             if certificate.legal:
                 legal.append((genome, certificate))
@@ -462,8 +462,9 @@ def _family(probe, kernels, assembles, final):
             else:
                 why = str((certificate.reasons or ["refused without a reason"])[0])
             refused[why[:300]] = refused.get(why[:300], 0) + 1
-        if reference is None and final and any(final(why) for why in refused):
-            break
+            # Who refused decides what is final: the same words are another matter of the other.
+            if first and final and final(why, certificate.legal):
+                return None, legal, refused
     return reference, legal, refused
 
 
@@ -496,11 +497,13 @@ def derive(search, families, oracle=None, seeds=None, assembles=None, final=None
 
     ``families``: the kernel families to ask about, the search's own first. Each names its
     ``instruction`` shape (none for vector kernels), the ``kernels`` to try in order, why
-    the search has no kernel of it (``unsearched``) and whether it is ``foreign`` to the
-    kernels the library is built from. A family exists when one of its kernels derives and
+    the search has no kernel of it (``unsearched``; ``unsearched_probe`` where that is said
+    of its first kernel) and whether it is ``foreign`` to the kernels the library is built
+    from. A family exists when one of its kernels derives and
     ``assembles(certificate)`` is None; it starts from that kernel, and every kernel of it
-    that derives counts. The search's own family may also start from its first seed that
-    derives. ``final(reason)``: a refusal after which no other kernel of a shape is asked.
+    that derives counts. The search's own family may also start from the first seed of its
+    instruction that derives, a narrow-read one included. ``final(reason, by_assembler)``: a
+    refusal of a shape's first kernel after which no other kernel of the shape is asked.
 
     ``oracle``: the oracle of the problem type the library is planned to be published with.
     Every request here is asked of it, whatever the search's own type: the floor is one of
@@ -516,14 +519,23 @@ def derive(search, families, oracle=None, seeds=None, assembles=None, final=None
     vector = probe.space.mode != "mi"
     wide = [genome for genome in seeds or () if vector or not genome.get("grvw")]
     narrow = [genome for genome in seeds or () if not vector and genome.get("grvw")]
-    asked = probe.ask_seeds(wide) if wide else []
+    asked, unfloored = probe.ask_seeds(wide) if wide else [], None
     candidates, families, discarded, foreign = families, [], {}, []
     for index, family in enumerate(candidates):
         reference, legal, refused = _family(probe, family["kernels"], assembles, final)
-        if reference is None and index == 0:
-            # The search's own family: its first seed that derives stands for it.
-            pairs = zip(search.requests(wide)[0], asked)
-            fits = (g for g, c in pairs if c.legal and not (assembles and assembles(c)))
+        if reference is None and index == 0 and seeds:
+            # The search's own family: the first of its seeds that derives stands for it, in
+            # the order of the seeds, a narrow-read one as a search without a floor asks it.
+            unfloored = probe.ask_seeds(narrow, {}) if narrow else []
+            found = {id(g): c for g, c in (*zip(wide, asked), *zip(narrow, unfloored))}
+            pairs = zip(search.requests(list(seeds), {})[0], (found[id(g)] for g in seeds))
+            fits = (
+                genome
+                for genome, certificate in pairs
+                if probe.family(genome) == ()
+                and certificate.legal
+                and not (assembles and assembles(certificate))
+            )
             reference = next(fits, None)
         shape = family.get("instruction") or probe.instruction
         if reference is None:
@@ -538,7 +550,12 @@ def derive(search, families, oracle=None, seeds=None, assembles=None, final=None
         if refused:
             families[-1]["tried"]["refused"] = _top(refused)
         if family.get("unsearched"):
-            families[-1]["unsearched"] = family["unsearched"]
+            # Why the search has no kernel of the family. Where that is its probe kernel, the
+            # family may rest on another kernel of the shape.
+            why = family["unsearched"]
+            if family.get("unsearched_probe") and reference != family["kernels"][0]:
+                why += "; another kernel of it derives"
+            families[-1]["unsearched"] = why
     why = None
     if foreign:
         why = (
@@ -581,7 +598,8 @@ def derive(search, families, oracle=None, seeds=None, assembles=None, final=None
     default = {name: probe.least(name) for name in READS}
     # The narrow-read seeds as a search without a floor asks them, then each narrower width
     # on every kernel they are placed on: a floor the search follows must rest on all of them.
-    unfloored = probe.ask_seeds(narrow, {}) if narrow else []
+    if unfloored is None:
+        unfloored = probe.ask_seeds(narrow, {}) if narrow else []
     placed = _once([{key: genome[key] for key in genome if key != "grvw"} for genome in narrow])
     evidence = {}
     for name, other in zip(READS, reversed(READS)):

@@ -150,6 +150,14 @@ def alternatives(instruction):
     ]
 
 
+def final_refusal(why, by_assembler):
+    """Whether the refusal of an instruction shape's first kernel ends the shape: the
+    generator's does by its instruction tables, the assembler's when it is of the instruction
+    itself. The same words from the other one refuse that kernel only."""
+    refusal = coverage._ISA_REFUSAL if by_assembler else coverage._TABLE_REFUSAL
+    return bool(refusal.search(why))
+
+
 def mi_probe(instruction):
     """The small kernel of one matrix instruction that decides a type's mode."""
     return mi_params(mi_probe_genome(instruction), instruction)
@@ -610,37 +618,46 @@ class Synthesis:
     def floor_families(self):
         """The kernel families the floor asks about, the search's own first: for each its
         ``instruction`` shape (none for vector kernels), the ``kernels`` to try in order (the
-        mode probe's own and those the coverage probe tries, ``alternatives``), why the
-        search has no kernel of it (``unsearched``), and ``foreign`` for a matrix-instruction
-        shape of a vector library. Which of them TensileLite derives is not decided here:
-        the floor asks, of the problem type the library is published with."""
+        mode probe's own, then those the coverage probe tries, ``alternatives``), why the
+        search has no kernel of it (``unsearched``, in the words of its own verdict on the
+        shape: the open space's, else ``_usable``; ``unsearched_probe`` where the verdict is
+        one of the probe kernel), and ``foreign`` for a matrix-instruction shape of a vector
+        library. Which of them TensileLite derives is not decided here: the floor asks, of
+        the problem type the library is published with."""
 
-        def kernels(shape):
-            return [dict(genome, mi=list(shape)) for genome in alternatives(shape)]
+        def kernels(shape, first):
+            genomes = [first, self.probe_genome(shape), *alternatives(shape)]
+            return [genome for index, genome in enumerate(genomes) if genome not in genomes[:index]]
 
         vector = self.mode != "mi"
         if vector:
             families = [{"instruction": None, "kernels": seed_genomes("mac")[:24]}]
         else:
-            own = [self.probe_genome(self.instruction), *alternatives(self.instruction)]
-            own = [genome for index, genome in enumerate(own) if genome not in own[:index]]
+            own = kernels(self.instruction, self.probe_genome(self.instruction))
             families = [{"instruction": list(self.instruction), "kernels": own}]
         census = (self.space.census.get("mi") if self.space is not None else None) or {}
-        searched = [list(s) for s in self.space.shapes] if self.space is not None else None
         shapes = [*self.unranked, *self.mode_shapes()]
         shapes += [] if vector else coverage.mi_shapes(coverage.fields(self.label))
         for index, shape in enumerate(shapes):
             if shape == self.instruction or shape in shapes[:index]:
                 continue
-            family = {"instruction": list(shape), "kernels": kernels(shape)}
-            if self.mx and self.mx.get("probe"):  # the kernel the MX stages assembled
-                family["kernels"].append(dict(self.probe_genome(shape), mi=list(shape)))
+            # The standard probe first, then the one the MX stages assembled, then the rest.
+            tried = [dict(g, mi=list(shape)) for g in kernels(shape, mi_probe_genome(shape))]
+            family = {"instruction": list(shape), "kernels": tried}
             if vector:
                 family["foreign"] = True
-            elif searched is not None and list(shape) not in searched:
-                verdict = census.get(str(shape)) or {"status": "not tried by the search"}
-                why = verdict["status"] + (f": {verdict['reason']}" if "reason" in verdict else "")
-                family["unsearched"] = f"the search has no kernel of the shape ({why})"
+            else:
+                # What the search made of the shape says why it has no kernel of it; whether
+                # TensileLite derives one for the published type is the floor's to ask.
+                verdict = census.get(str(shape)) or self._usable(shape)
+                if verdict["status"] in ("refused", "not assembled"):
+                    family["unsearched"] = (
+                        f"the probe kernel of the shape is {verdict['status']} "
+                        f"({verdict.get('reason')})"
+                    )
+                    family["unsearched_probe"] = True
+                elif verdict["status"] != "legal":
+                    family["unsearched"] = verdict.get("reason")
             families.append(family)
         return families
 
@@ -674,17 +691,13 @@ class Synthesis:
             return None
         if self._floor is False:
             self._floor, oracle = None, self.published_oracle()
-            # A refusal after which no other kernel of an instruction shape is asked.
-            final = lambda why: bool(  # noqa: E731
-                coverage._TABLE_REFUSAL.search(why) or coverage._ISA_REFUSAL.search(why)
-            )
             self._floor = floor_module.derive(
                 self,
                 self.floor_families(),
                 oracle,
                 self.seeds or None,
                 assembles=lambda certificate: self._assembles(certificate, oracle),
-                final=final,
+                final=final_refusal,
                 notes=self.notes,
             )
         return self._floor
