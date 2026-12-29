@@ -1352,7 +1352,7 @@ and local search points in `adversarial_sizes` and the actual additions to train
 `feedback_sizes`. The search also logs every size it gives the scorer. Sizes scored outside the
 splits and rounds, today the 1,024³ mode probe of §3.2, go to `sizes.probes`. A search that stops
 on an error leaves the sizes it had scored in `sizes.observed` of its failed record. The
-evaluation sizes excludes these recorded sizes and never rebuilds a split from a seed (§6). The
+draw of the evaluation sizes excludes these recorded sizes and never rebuilds a split from a seed (§6). The
 unseen statistics remain conditional on shortlist serviceability and repeated stopping
 decisions. They describe the sampled problems, with no claim about deployment frequencies.
 
