@@ -168,7 +168,8 @@ The exchange is newline-delimited JSON-RPC:
   checks above stay manual, on `capabilities.json` and `parsed-request.json`: `no_existing_logic`,
   `origami_ranking` for the architecture and its `runtime_profile`, `source`, `data_types`,
   `coverage.passes` and `effective_request`. It stops at a question (`needs_input`, or a parse that is
-  not `ready`), prints the verdict line and exits 0 only when the job state is `succeeded` and every
+  not `ready`), prints the job's support table (what was built per data type and transpose) and then
+  the verdict line, and exits 0 only when the job state is `succeeded` and every
   `--then` tool answered. A `--then` tool gets this session's job ID, which its arguments cannot
   replace, and the JSON object after `=` (`@FILE` reads it from a file); a second call of the same
   tool is saved as `<tool>-2.json`.
@@ -182,7 +183,7 @@ Four records exist and are different things:
 | File | Written by | Content |
 |---|---|---|
 | `<job dir>/job.json` (under `--work-dir`; also the default `out_dir`) | the server's job manager | job state, error and the driver result |
-| `<out_dir>/zero-shot-job.json` | `driver.build_all` | scope, outcome, coverage, per-library rows, audit counts |
+| `<out_dir>/zero-shot-job.json` | `driver.build_all` | scope, outcome, coverage, per-library rows, audit counts, the support table (`support_matrix`) |
 | `<out_dir>/<type>/record_<layout>.json` | each worker | the synthesis record and certificate of one library |
 | `build-result.json` | the client | the final `kintsugi_job` answer |
 
