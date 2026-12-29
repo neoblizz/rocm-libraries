@@ -373,8 +373,12 @@ def test_a_share_that_changes_under_the_merge_ends_it(tmp_path, stub, monkeypatc
         said = f"{re.escape(name)} of share 1 changed while the job was merged: remove"
         with pytest.raises(shares.ShareError, match=said):
             _merge(job, 1)
+        # What it made is taken for a job by nothing: it has no job record and is not
+        # frozen, and neither a merge nor a share goes on in it.
         assert job.is_dir() and not (job / "zero-shot-job.json").exists()
-        assert not (job / name).exists()
+        assert not (job / name).exists() and freeze.verify(job)["status"] == "not frozen"
+        with pytest.raises(shares.ShareError, match="exists"):
+            shares.Share(job, 1, 1).reserve()
         monkeypatch.setattr(shares.Merge, "make", make)
         logic.write_bytes(kept)
         with pytest.raises(shares.ShareError, match="exists: a job is made once"):

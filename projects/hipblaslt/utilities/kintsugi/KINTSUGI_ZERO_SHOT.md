@@ -2062,8 +2062,11 @@ job by it. The late form libraries are built by the merge alone. The merge hands
 libraries to the planning of the late forms in plan order; a build on one host hands them in the
 order they finished, so where two accepted libraries could both admit a form, which one serves it
 there can depend on which finished first (`driver.build_all`: the records are collected with
-`as_completed` and passed to `coverage.accepted_headers` as they are). A merge that fails while it
-copies leaves part of a job in JOB, which is to be removed before the merge is run again. The
+`as_completed` and passed to `coverage.accepted_headers` as they are). A merge that fails or is
+stopped after it made JOB leaves part of a job there, without a job record or a freeze: nothing
+takes it for a job, and it is to be removed before the merge is run again. A share whose command
+is killed does what a build on one host does then: the library processes it started are not ended
+with it, finish the library they are building and stay until they are ended. The
 fingerprint does not cover a shared library the compiler loads, nor the path at which the scorer
 module is installed, which a record names: all hosts use one checkout at one path.
 
