@@ -105,6 +105,10 @@ def test_a_no_before_the_next_feature_does_not_disable_the_one_before_it(
         ("fp16 library\nbias no\ngradient off", {"bias": False, "gradient": False}),
         ("fp16 library, gradient off. Bias no longer backward-compatible", {"bias": False}),
         ("fp16 library with bias no fancy gradient", {"bias": False}),
+        # Nor does it move across a line end or a selector that stood between the two.
+        ("fp8 library, no bias no\nswizzle", {"bias": False, "swizzle": False}),
+        ("fp16 library\nbias no more\ngradient off", {"bias": False, "gradient": False}),
+        ("fp16 library, bias no\tarch=gfx1201\tgradient off", {"bias": False, "gradient": False}),
         ("fp8 library, no MXFP8", {"mx": False}),
         ("fp8 library without mx", {"mx": False}),
         ("fp8 library, MXFP8 off", {"mx": False}),
