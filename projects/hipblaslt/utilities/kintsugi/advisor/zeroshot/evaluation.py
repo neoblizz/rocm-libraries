@@ -25,9 +25,13 @@ dimensions, a general batch and so on. The arguments of a condition come from th
 ``conditions`` entries. The request a rendered command makes the client issue is derived from
 that command and must be the condition and nothing else; a base case must issue the library's
 base request. A condition the methodology does not state that way makes the plan
-``diagnostic`` with the reason. The plan records the request assumptions of the size model
-and, for a registered dataset, how many of its rows lie outside the planned cases and outside
-the recorded sampling domain (counts only).
+``diagnostic`` with the reason. One whose parameters the shipped default keeps at the default
+request of the bench it is written for is excluded instead when the library's base cases
+issue that request: they time it (a condition on a batch says so only with a batched base
+case). A base case that does not issue that request leaves it planned and named.
+The plan records the request assumptions of the size model and, for a registered dataset, how
+many of its rows lie outside the planned cases and outside the recorded sampling domain
+(counts only).
 
 The plan is published once, and its sha256 is the pre-registration receipt: ``record`` needs
 it, and so does every result row. Each ``record`` call stores its rows as an ingest; the
@@ -339,6 +343,7 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
         timing,
         rendering,
         capture,
+        requested=_requested(methodology),
     )
     for entry in exercised["timing"]:
         other = selected.setdefault(entry["options"], entry["case"])
@@ -436,8 +441,23 @@ def _condition_sizes(pool, condition, count):
     return fits[:count]
 
 
+def _requested(methodology):
+    """``{condition entry: parameters an override layer gives a value}`` of a resolved
+    methodology whose base is the shipped default; None for a replacement. The layers are
+    read as given: a value that is the default's own changes nothing and is still asked for."""
+    if methodology["base"]["by"] != "default":
+        return None
+    found = {}
+    for layer in methodology["overrides"]:
+        for name, entry in (layer["document"].get("conditions") or {}).items():
+            given = entry.get("parameters") if isinstance(entry, dict) else None
+            if isinstance(given, dict):
+                found.setdefault(name, set()).update(k for k, v in given.items() if v is not None)
+    return found
+
+
 def _condition_cases(
-    root, job, published, covered, drawn, steps, methodology, base, rendering, capture
+    root, job, published, covered, drawn, steps, methodology, base, rendering, capture, *, requested
 ):
     """Timing cases under every planned condition of every frozen library, and the check of
     its base timing cases: ``{catalog, timing, gaps}``.
@@ -447,13 +467,28 @@ def _condition_cases(
     derived from the command (``conditions.check_case``): a base case must issue the
     library's base request, a condition case the condition and nothing else. A condition the
     methodology does not state that way keeps its ``planned`` status, gets no case and is
-    named in ``gaps``, which makes the plan diagnostic.
+    named in ``gaps``, which makes the plan diagnostic. ``requested`` (``_requested``) is
+    not None for the default Kintsugi ships, with or without overrides. A condition it leaves
+    to the base cases (``conditions.left_to_base``) is excluded with that reason and is no
+    gap, unless a base case of the library does not issue its base request. A parameter
+    that binds (``conditions.binding``) is the value its cases request
+    (``conditions.unrequested``).
     """
     from . import conditions as conditions_module
 
     try:
         return _planned_conditions(
-            root, job, published, covered, drawn, steps, methodology, base, rendering, capture
+            root,
+            job,
+            published,
+            covered,
+            drawn,
+            steps,
+            methodology,
+            base,
+            rendering,
+            capture,
+            requested,
         )
     except (conditions_module.CatalogError, OSError, ValueError) as error:
         catalog = {
@@ -469,7 +504,7 @@ def _condition_cases(
 
 
 def _planned_conditions(
-    root, job, published, covered, drawn, steps, methodology, base, rendering, capture
+    root, job, published, covered, drawn, steps, methodology, base, rendering, capture, requested
 ):
     """``_condition_cases`` with the catalog's sources at hand; CatalogError without them."""
     from .. import models
@@ -495,6 +530,12 @@ def _planned_conditions(
     count = (settings.get(CONDITION_SIZES) or {}).get("value")
     init = settings["initialization"]["value"]
     template = steps["timing"]["command"]
+    # The values the shipped default keeps are the default request of the client it is
+    # written for. A replacement methodology or runner states a value to time, or a gap.
+    shipped, runner = requested is not None, methodology_module.runner_of(template)
+    client = runner is not None and runner is methodology_module.RUNNERS.get(
+        conditions_module.RUNNER
+    )
     timing, gaps = [], []
 
     def gap(text):
@@ -553,13 +594,16 @@ def _planned_conditions(
         pair = (row["type"], row["layout"])
         header = libraries[pair][0]
         transposed = {f"Transpose{side}": op != "N" for side, op in zip("AB", pair[1])}
-        for entry in base:
-            if (entry["type"], entry["layout"]) == pair:  # both sides: each runs its own
-                _, problems = conditions_module.check_case(
-                    None, entry["options"], _case_fields(entry)[2], pair[1], header
-                )
-                for problem in problems:
-                    gap(f"base cases: {pair[0]} {pair[1]}: {problem}")
+        issued = [entry for entry in base if (entry["type"], entry["layout"]) == pair]
+        based = bool(issued)  # the library's base cases issue its base request
+        for entry in issued:  # both sides: each runs its own
+            _, problems = conditions_module.check_case(
+                None, entry["options"], _case_fields(entry)[2], pair[1], header
+            )
+            based = based and not problems
+            for problem in problems:
+                gap(f"base cases: {pair[0]} {pair[1]}: {problem}")
+        batched = any(_case_fields(entry)[2]["batch"] > 1 for entry in issued)
         known = {condition.name: condition for condition in conditions_module.conditions(header)}
         pool = [
             size
@@ -572,12 +616,31 @@ def _planned_conditions(
                 continue
             condition = known[item["condition"]]
             key = condition.setting or condition.name
+            left = (
+                shipped
+                and client
+                and conditions_module.left_to_base(
+                    condition, entries.get(key), batched or not condition.batched()
+                )
+            )
+            if left and based:
+                # The default asks for no case of it: the base cases issue this request.
+                item.update(status="excluded", reason=left[0], evidence=left[1])
+                catalog["counts"]["planned"] -= 1
+                catalog["counts"]["excluded"] += 1
+                continue
             why = conditions_module.methodology_gaps(condition, entries.get(key), template)
+            if left:
+                why = [
+                    f"the base cases of {pair[0]} {pair[1]} do not issue the base request it "
+                    "is left to"
+                ]
             if not why and not methodology_module._count(count, 1):
                 why = [f"no setting {CONDITION_SIZES}"]
             cases = []
             if not why:
                 parameters = entries[key].get("parameters") or {}
+                given = requested.get(key, ()) if shipped else None
                 sizes = _condition_sizes(pool, condition, count)
                 if not sizes:
                     why = [f"no challenge size of {pair[0]} {pair[1]} fits it"]
@@ -586,6 +649,18 @@ def _planned_conditions(
                     size = dict(size, batch=size.get("batch", 1))
                     commands = render(key, entries[key], pair, size, placed)
                     request, why = checked(condition, commands, size, pair, header)
+                    # A parameter the plan records is the value the case requests.
+                    why = why or conditions_module.unrequested(
+                        condition,
+                        entries[key],
+                        given,
+                        placed,
+                        request,
+                        commands[SIDES[0]][2],
+                        size,
+                        pair[1],
+                        header,
+                    )
                     if why:
                         break
                     cases.append((size, commands, request))
