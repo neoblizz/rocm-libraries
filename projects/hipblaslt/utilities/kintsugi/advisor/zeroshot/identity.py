@@ -189,14 +189,25 @@ def _indexed():
 _RULES = _indexed()
 
 
+def _matches(path, pattern):
+    """Whether ``path`` fits the start of ``pattern``, a rule's key path."""
+    return all(
+        want == ANY or (have in want if isinstance(want, tuple) else have == want)
+        for have, want in zip(path, pattern)
+    )
+
+
 def _rule(kind, path):
     for rule in _RULES.get((kind, path[0]), ()):
-        if len(rule.path) == len(path) and all(
-            want == ANY or (have in want if isinstance(want, tuple) else have == want)
-            for have, want in zip(path, rule.path)
-        ):
+        if len(rule.path) == len(path) and _matches(path, rule.path):
             return rule
     return None
+
+
+def _reaches(kind, path):
+    """Whether a rule of ``kind`` is at ``path`` or below it."""
+    rules = _RULES.get((kind, path[0]), ())
+    return any(len(rule.path) >= len(path) and _matches(path, rule.path) for rule in rules)
 
 
 def normalized():
@@ -277,13 +288,13 @@ class _Job:
     def rooted(self, text):
         if HERE in text:  # it would read like a path of the job
             raise ValueError(f"{self.name}: a text holds the placeholder {HERE!r}")
-        return self._roots.sub(HERE, text)
+        return self._roots.sub(HERE, text) if "/" in text else text
 
     def staged(self, text):
-        return _STAGING.sub(".staging-*", text)
+        return _STAGING.sub(".staging-*", text) if ".staging-" in text else text
 
     def unnamed(self, text):
-        return _HELPER.sub("a helper", text)
+        return _HELPER.sub("a helper", text) if "helper " in text else text
 
     def text(self, value):
         for rule in _TEXT:
@@ -420,7 +431,8 @@ class _Job:
         loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
         try:
             text = data.decode("utf-8")
-            spans = _uid_spans(yaml.parse(text, Loader=loader), yaml)
+            node = yaml.compose(text, Loader=loader)
+            spans = _uid_spans(node, yaml) if node is not None else []
             if len(spans) != len(uids):
                 raise ValueError(f"{len(spans)} SolutionUIDs in the text of {len(uids)} solutions")
             pieces, last = [], 0
@@ -430,7 +442,7 @@ class _Job:
                     raise ValueError(f"{text[start:end]!r} is not the SolutionUID {uid!r}")
                 pieces += [text[last:start], self.ordinal(uid)]
                 last = end
-        except (yaml.YAMLError, UnicodeDecodeError, StopIteration) as error:
+        except (yaml.YAMLError, UnicodeDecodeError) as error:
             raise ValueError(f"{name}: not a logic file: {error}") from None
         except ValueError as error:
             raise ValueError(f"{name}: {error}") from None
@@ -453,32 +465,23 @@ _HOW = {
 }
 
 
-def _uid_spans(events, yaml):
-    """``[(start, end)]``: where the text the parser's ``events`` are of holds each scalar
+def _uid_spans(node, yaml, path=()):
+    """``[(start, end)]``: where the text a composed YAML ``node`` is of holds each scalar
     that ``RUN_DEPENDENT`` replaces in a logic file, in file order."""
-    spans = []
-
-    def node(event, path):
-        if isinstance(event, yaml.ScalarEvent):
-            if path and getattr(_rule(LOGIC, path), "how", None) == ORDINAL:
-                spans.append((event.start_mark.index, event.end_mark.index))
-        elif isinstance(event, yaml.SequenceStartEvent):
-            for index, item in enumerate(iter(lambda: next(events), None)):
-                if isinstance(item, yaml.SequenceEndEvent):
-                    return
-                node(item, (*path, index))
-        elif isinstance(event, yaml.MappingStartEvent):
-            for key in events:
-                if isinstance(key, yaml.MappingEndEvent):
-                    return
-                if not isinstance(key, yaml.ScalarEvent):
-                    raise ValueError("a mapping key that is not a scalar")
-                node(next(events), (*path, key.value))
-
-    for event in events:
-        if isinstance(event, yaml.DocumentStartEvent):
-            node(next(events), ())
-    return spans
+    if isinstance(node, yaml.ScalarNode):
+        replaced = path and getattr(_rule(LOGIC, path), "how", None) == ORDINAL
+        return [(node.start_mark.index, node.end_mark.index)] if replaced else []
+    if isinstance(node, yaml.SequenceNode):
+        items = enumerate(node.value)
+    else:
+        scalar = yaml.ScalarNode
+        items = ((key.value if isinstance(key, scalar) else None, item) for key, item in node.value)
+    return [
+        span
+        for key, item in items
+        if _reaches(LOGIC, (*path, key))
+        for span in _uid_spans(item, yaml, (*path, key))
+    ]
 
 
 def _clean(audit):
