@@ -1918,6 +1918,15 @@ def matrix(arch, only=None, progress=None, workers=None):
                         active.accessed[path] = active.accessed.get(path, 0) + count
                 counted.add(label)
 
+            def count_others(wait):
+                """Count the audit of each process not counted yet that answered: with
+                ``wait`` once its job is done, else only if it is done now."""
+                for label, job in jobs.items():
+                    if label in counted or job.cancelled() or not (wait or job.done()):
+                        continue
+                    if job.exception() is None:
+                        count_audit(label, job.result()[1])
+
             try:
                 for done, (label, job) in enumerate(jobs.items(), 1):
                     found, audit = job.result()
@@ -1933,10 +1942,12 @@ def matrix(arch, only=None, progress=None, workers=None):
             except BaseException:
                 # The pool waits for its other processes when the block is left. What each
                 # one that answers checked is counted first: its rows are not used, but its
-                # audit is the session's all the same.
-                for label, job in jobs.items():
-                    if label not in counted and not job.cancelled() and job.exception() is None:
-                        count_audit(label, job.result()[1])
+                # audit is the session's all the same. If that wait is interrupted, those
+                # that have answered are still counted.
+                try:
+                    count_others(wait=True)
+                finally:
+                    count_others(wait=False)
                 raise
     else:
         for label in missing:
