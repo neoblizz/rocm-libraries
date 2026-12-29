@@ -9,7 +9,10 @@ for gfx950 and gfx1250, and origami-score. CPU only.
 """
 
 import json
+import multiprocessing
+import os
 import re
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -586,20 +589,19 @@ def test_a_stage_that_was_skipped_is_never_a_pass(monkeypatch):
 @needs_scorer
 @pytest.mark.parametrize("arch", ["gfx950", "gfx1250"])
 def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, tmp_path):
-    """Derived from the catalog, not a sample: for every pair of input types (with its first
-    output type), every case the API accepts ends in a verdict that names its stage and
-    evidence, and every kernel that assembled went through TensileLite's loader and the
-    artifact gate. The synthesis path then builds a library from one served case of each
-    kernel scale layout."""
+    """The whole catalog, not a sample: every label in table order; every case the API accepts
+    ends in a verdict that names its stage and evidence; every kernel that assembled went
+    through TensileLite's loader and the artifact gate. The synthesis path is then asked for
+    a library of every kernel form (pinned parameters and scale layout) of the served cases,
+    and, from an unscored plan, of the gap cases whose kernel the scorer answers for and the
+    loader takes: each in a process of its own.
+    """
     from kintsugi.advisor.zeroshot import synth
 
     ready(arch)
-    pairs = {}
-    for label in mx.labels():
-        pairs.setdefault(tuple(coverage.candidates()[label]["key"][:2]), label)
-    assert set(pairs) == {tuple(coverage.candidates()[label]["key"][:2]) for label in mx.labels()}
-    found = mx.matrix(arch, only=list(pairs.values()))
-    kernels = {}
+    found = mx.matrix(arch)
+    assert tuple(found) == mx.labels()
+    served, unscored = {}, {}
     for label, (rows, refused) in found.items():
         accepted = [c for c in mx.cases(only=(label,)) if mx.api(arch, c)["status"] != "excluded"]
         assert [row["case"] for row in rows] == [mx.case_id(c) for c in accepted], label
@@ -607,10 +609,12 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         for row in rows:
             stage = row["stages"]
             assert row["status"] in ("served", "gap", "inconclusive", "excluded"), row["case"]
+            kernel = stage["generation"].get("kernel")
+            form = kernel and json.dumps([kernel["pins"], kernel["scale_format"]], sort_keys=True)
             if row["status"] == "served":
                 assert all(stage[name]["status"] == "pass" for name in mx.CPU_STAGES)
-                kernel = stage["generation"]["kernel"]
-                kernels.setdefault(kernel["scale_format"], mx.parse_id(row["case"]))
+                assert kernel, row["case"]
+                served.setdefault(form, mx.parse_id(row["case"]))
                 continue
             failed = stage[row["stage"]]
             assert row["stage"] in mx.CPU_STAGES and failed["reason"], row["case"]
@@ -621,33 +625,70 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
                 continue
             # A kernel assembled: each later stage has its own verdict, and the gate takes the
             # file as this case.
-            assert stage["generation"]["kernel"], row["case"]
+            assert kernel, row["case"]
             assert stage["scoring"]["status"] in ("pass", "blocked"), row["case"]
             assert stage["loader"]["status"] in ("pass", "fail"), row["case"]
             assert stage["publication"]["status"] == "pass", (row["case"], stage["publication"])
             assert stage["launch"]["status"] == "not_run" and stage["launch"]["request"]
-    for wanted in kernels.values():
-        plan = mx.plan(arch, wanted)
-        directory = tmp_path / mx.tag(wanted.layout, mx.case_id(wanted))
-        directory.mkdir()
-        record = synth.synthesize(
-            arch,
-            wanted.label,
-            wanted.layout,
-            directory,
-            progress=lambda _m: None,
-            targets={"hole_rounds": 0},
-            generations=1,
-            offspring=8,
-            mx=plan,
-        )
-        assert record["outcome"] == "accepted", record.get("reason") or record["validation"]
-        assert record["build_check"]["status"] == "accepted"
-        assert record["mx"]["case"] == plan["case"]
+            # The scorer answered and the loader took the kernel: synthesis is asked for it.
+            # A latency of an instruction Origami does not know is no rank (the scoring stage
+            # says so itself); such a form is kept apart from the ranked one.
+            probe = stage["scoring"].get("probe") or {}
+            ranked = bool(probe.get("mi_known"))
+            if probe.get("status") == "ok" and not ranked:
+                assert stage["scoring"]["status"] == "blocked", row["case"]
+                assert "cannot score the kernel" in stage["scoring"]["reason"], row["case"]
+            if probe.get("status") == "ok" and stage["loader"]["status"] == "pass":
+                unscored.setdefault((form, ranked), mx.parse_id(row["case"]))
+    jobs = [(wanted, mx.plan(arch, wanted), True) for wanted in served.values()]
+    jobs += [
+        (wanted, mx.plan(arch, wanted, scored=False), ranked)
+        for (_, ranked), wanted in unscored.items()
+    ]
+    assert all(plan for _, plan, _ in jobs)
+    # One reduced synthesis takes minutes: they run side by side, as the matrix probes do.
+    workers = int(os.environ.get(mx.WORKERS_ENV) or (os.cpu_count() or 2) // 3) or 1
+    directories = []
+    with ProcessPoolExecutor(
+        max_workers=min(workers, max(1, len(jobs))),
+        mp_context=multiprocessing.get_context("spawn"),
+    ) as pool:
+        pending = []
+        for index, (wanted, plan, _) in enumerate(jobs):
+            directories.append(tmp_path / f"{index}-{mx.tag(wanted.layout, mx.case_id(wanted))}")
+            directories[-1].mkdir()
+            pending.append(
+                pool.submit(
+                    synth.synthesize,
+                    arch,
+                    wanted.label,
+                    wanted.layout,
+                    directories[-1],
+                    targets={"hole_rounds": 0},
+                    generations=1,
+                    offspring=8,
+                    mx=plan,
+                )
+            )
+        records = [job.result() for job in pending]
+    for (wanted, plan, ranked), directory, record in zip(jobs, directories, records):
+        name = plan["case"]
+        assert record["mx"]["case"] == name
+        if not ranked:
+            # Origami knows no such instruction: synthesis says so of the plan's own, and
+            # builds no library on a placeholder latency.
+            seeding = record["seeding"]
+            assert seeding["mode"] == "mac", (name, seeding)
+            unranked = [why for why in seeding["refused"] if "has no such instruction" in why]
+            assert unranked and unranked[0].startswith(f"{plan['instruction']}:"), seeding
+            assert record["outcome"] == "failed" and not record.get("logic_file"), name
+            continue
+        assert record["outcome"] == "accepted", (name, record.get("reason") or record["validation"])
+        assert record["build_check"]["status"] == "accepted", name
         # Every size the library is trained and judged on is on the case's lattice.
         steps = [plan["lattice"][axis] for axis in "mnk"]
-        for name, sizes in record["sizes"]["splits"].items():
-            assert all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps)), name
+        for split, sizes in record["sizes"]["splits"].items():
+            assert all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps)), split
         logic = record["logic_file"]
         assert mx.artifact_problem(arch, wanted, logic, directory.resolve()) is None
         if mx.plain(wanted):
@@ -660,6 +701,83 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         other = wanted._replace(scale_a=PACKED, scale_b=PACKED)
         if other != wanted and wanted.scale_b:
             assert mx.artifact_problem(arch, other, logic, directory.resolve())
+
+
+# --- narrow reads -----------------------------------------------------------------------------
+
+
+def bare(types, layout="NN", pins=None, instruction=(16, 16, 128, 1)):
+    """A synthesis holding only what its narrow-read methods read."""
+    from kintsugi.advisor import models
+    from kintsugi.advisor.zeroshot import synth
+
+    search = object.__new__(synth.Synthesis)
+    search.types = models.Types(*types, "S", "S")
+    search.logic_type = {"TransposeA": layout[0] == "T", "TransposeB": layout[1] == "T"}
+    search.mode, search.instruction, search.pins = "mi", list(instruction), dict(pins or {})
+    return search
+
+
+def test_a_narrow_read_is_whole_bytes_of_each_operand():
+    """One 4-bit element is half a byte and one 6-bit element three quarters: TensileLite
+    refuses such a read, so the narrow read of an operand is the fewest elements that fill
+    whole bytes."""
+    a, b = "GlobalReadVectorWidthA", "GlobalReadVectorWidthB"
+    for types, one, two in (
+        (("F8", "F8"), (1, 1), (2, 2)),
+        (("H", "H"), (1, 1), (2, 2)),
+        (("F8", "F4"), (1, 2), (2, 2)),
+        (("F4", "F8"), (2, 1), (2, 2)),
+        (("F6", "F4"), (4, 2), (4, 2)),
+    ):
+        search = bare(types)
+        assert search.narrow_reads(1) == dict(zip((a, b), one)), types
+        assert search.narrow_reads(2) == dict(zip((a, b), two)), types
+        assert all(type(width) is int for width in search.narrow_reads(1).values())
+
+
+def test_narrow_read_seeds_sit_at_depths_the_instruction_takes():
+    """The seed grid holds its narrow reads at depths 16, 32 and 64. An instruction that sums
+    128 of K per call derives nothing there, and its types had no narrow-read seed: they move
+    to the smallest depths that hold a call."""
+    wide = [dict(wt0=1, du=du, grvw=0) for du in (16, 32, 64, 128, 256)]
+    narrow = [dict(wt0=1, du=du, grvw=grvw) for du in (16, 32, 64) for grvw in (1, 2)]
+    seeds = wide + narrow
+
+    def depths(instruction):
+        placed = bare(("F8", "F4"), instruction=instruction).placed(seeds)
+        assert [genome for genome in placed if not genome["grvw"]] == wide
+        return [(genome["du"], genome["grvw"]) for genome in placed if genome["grvw"]]
+
+    assert depths((16, 16, 16, 1)) == [(g["du"], g["grvw"]) for g in narrow]
+    assert bare(("H", "H"), instruction=(16, 16, 16, 1)).placed(seeds) == seeds
+    assert depths((16, 16, 32, 1)) == [(du, w) for du in (32, 64, 128) for w in (1, 2)]
+    # Two depths of the grid hold a call of 128: the third narrow depth has no place.
+    assert depths((16, 16, 128, 1)) == [(du, w) for du in (128, 256) for w in (1, 2)]
+    search = bare(("S", "S"))
+    search.mode = "mac"
+    assert search.placed(seeds) is seeds
+
+
+@needs_generator
+def test_a_narrow_read_narrows_a_pinned_read_width():
+    """A rule of an MX kernel can pin a read width (the wide read). A narrow-read genome asks
+    for a narrower one on that operand too, and is not refused for the pin it narrows."""
+    from kintsugi.advisor.zeroshot import synth
+
+    a, b = "GlobalReadVectorWidthA", "GlobalReadVectorWidthB"
+    search = bare(("F8", "F4"), "NT", pins={b: 16, "LDSTrInst": True})
+    seed = synth.mi_probe_genome(search.instruction)
+    wide, narrow = search.params([seed, dict(seed, grvw=1)], search.instruction)
+    assert a not in wide and wide[b] == 16 and wide["LDSTrInst"] is True
+    assert (narrow[a], narrow[b]) == (1, 2) and narrow["LDSTrInst"] is True
+    state = {a: 1, b: 2, "LDSTrInst": True}
+    assert search.dropped_pins(dict(seed, grvw=1), state) == []
+    assert search.dropped_pins(seed, state) == [b]
+    assert search.dropped_pins(dict(seed, grvw=1), dict(state, LDSTrInst=False)) == ["LDSTrInst"]
+    # Before the problem type is resolved a probe has no narrow read to place.
+    search.types = None
+    assert search.params([dict(seed, grvw=1)], search.instruction)[0][b] == 16
 
 
 def test_a_narrow_read_limit_is_a_whole_number_of_elements():
