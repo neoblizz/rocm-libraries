@@ -11,13 +11,15 @@ The client starts SERVER COMMAND (for example ``mcp-server.sh --work-dir DIR/wor
 around it and with no structured override, to ``kintsugi_parse_request`` and
 ``kintsugi_build_library``, polls ``kintsugi_job`` until the job ends, then calls each ``--then``
 tool for that job. Nothing of Kintsugi is imported: the library is produced only through the
-server's tools. When the job ends the client prints the support table of its record (what was
-built for each data type and transA/transB), then how the job ended.
+server's tools.
 
 Before it builds, the client checks that the server offers every tool it will call, that each
 planned call fits the schema the tool advertises (argument names, required arguments and number
 bounds; types are left to the server), that library mode is available, and that the parsed
 request is ready and is a library request. Every other check of an answer is the caller's.
+
+When the job ends, the client prints the support table of its record (``support_matrix``: what
+was built for each data type and transA/transB) and then the line that says how the job ended.
 
 DIR receives ``mcp-transcript.jsonl`` (every message in both directions with its time),
 ``capabilities.json``, ``parsed-request.json``, ``build-result.json`` (the last answer about the
@@ -439,6 +441,13 @@ def _latest(record):
     return last.get("message", "") if isinstance(last, dict) else ""
 
 
+def _ask(what, questions):
+    print(f"{what}: the server asks:")
+    for question in questions:
+        print(f"  - {question}")
+    return 1
+
+
 def _support_table(record):
     """The text of the support table a finished build's record carries (``support_matrix``):
     what was built for each data type and transpose. Empty for a record without one."""
@@ -446,13 +455,6 @@ def _support_table(record):
     table = result.get("support_matrix") if isinstance(result, dict) else None
     text = table.get("text") if isinstance(table, dict) else None
     return text if isinstance(text, list) and all(isinstance(line, str) for line in text) else []
-
-
-def _ask(what, questions):
-    print(f"{what}: the server asks:")
-    for question in questions:
-        print(f"  - {question}")
-    return 1
 
 
 def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
