@@ -242,16 +242,40 @@ hand.
   guard with the session's rules; what its guard checked is counted in the session's audit
   (`child_processes`), and a refused read or a dead process fails the enumeration. Rows are placed by
   table and layout position, so the matrix, the variants and their cache records are the same for any
-  count. The default is 1: every probe in the calling process. The count may be a function that returns
-  a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it is
-  called only when probes have to run, so a memoized or cached matrix claims nothing.
+  count. Without a count every probe runs in the calling process. The count may be a function that
+  returns a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it
+  is called only when probes have to run, so a memoized or cached matrix claims nothing.
+- A build probes on its CPU budget (§3.11): `build_all` passes the budget's `slots`, within its own cap
+  `workers`, for the types, the forms and the MX cases. The MCP server states its budget's `slots`
+  around every tool call (`discovery.stated`), which every enumeration of that call that names no
+  count then uses, so a call that has to enumerate waits for a slot and probes on the free ones, and a
+  call whose answer is known takes none. A server that has reached the end of its input refuses the
+  enumerations that still wait for a slot, and any that arrive, before it writes its session audit;
+  one that is already probing has the server's ten seconds to end, and a job that such a call claims
+  after that ends before it starts anything. Both take their count from `discovery.budgeted`, the
+  one place where this default is decided. What is not on the budget:
+  - A `discovery_workers` the caller states is that many processes of the caller's own, as before,
+    and holds no slot; the driver CLI states none. With a stated count of 0 or 1 the types are probed
+    in the calling process. The forms of a type are always probed in a process of their own (one
+    that dies is probed again in halves): with a stated count of 0 or 1 in as many processes as the
+    build's cap `workers`, else as the budget has CPUs, the caller's own too.
+  - MX labels are probed in spawned processes only when more than two are unprobed, more than one
+    slot was granted and the enumeration would use more than one process without a budget
+    (`KINTSUGI_MX_WORKERS`, else a third of the CPUs): in no more processes than that. Otherwise
+    they are probed in the calling process, while the build holds the slots it was granted for them.
+  - Type and form probe processes and helpers set one thread for the math libraries before they load
+    them. An MX probe process does not: it runs with what its parent's environment says, which the
+    driver CLI and a library-free server set at start (§3.11) and a Python caller of `build_all` or a
+    server started otherwise does not.
 - Failures leave nothing behind, whatever the count. A probe turns a read the library-free guard
   refuses into a verdict, so an enumeration during which the guard refused a read ends in
   `CoverageError` and is neither kept nor cached. A probe process journals each refusal as it happens:
   it reaches the session's audit even if the process dies or is stopped, and the audit lists every
   process that started with whether its report is complete. An error or a cancelled job kills each
-  probe process with everything it had started (its process group); the wait for a probe reports
-  every 30 s, which is where a cancelled job stops.
+  live probe process with everything it had started (its process group), and waits up to 10 s for
+  that and for what a probe process that is already dead had started, which is not signalled; the
+  slots of the enumeration are free after that. The wait for a probe reports every 30 s, which is
+  where a cancelled job stops. A probe's answer travels through its future.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. Each type's forms still run in a process of their own, and one that dies is
   still isolated down to the form that killed it; that process is now a probe process like the
@@ -474,7 +498,9 @@ python3 -m kintsugi.advisor.zeroshot.mx --api-tables HIPBLASLT_DIR
 `--case` prints one case's full verdict, attempts included. `--api-tables` prints the content of
 `mx_api.json` from a hipBLASLt source tree. The matrix is cached per label under the coverage cache; more
 than two unprobed labels are probed in spawned processes (`KINTSUGI_MX_WORKERS`, else a third of the
-CPUs). Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
+CPUs; a build and the MCP server probe on the slots their CPU budget grants, in no more processes than
+that, and simultaneous callers share one enumeration); one or two are probed in the calling process.
+Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
 argument names no type or case.
 
 *Results* (CPU; counts are cases). "Before": a scorer build without `scoring.capability`, 4- and
@@ -747,7 +773,7 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   is submitted, the budget lends the running libraries the slots that no library waits for, the one
   that holds the fewest first, eleven each at most (`driver.SPARE_MOST`: twelve processes share a
   generation's 48 candidates four each, and its scoring in four blocks each). Queued work always comes
-  first, so a build never runs more library workers and helpers than it holds slots.
+  first, so a build never runs more processes than it holds slots.
 - The worker reads what it is lent from an integer it shares with the budget (`budget.lent`). The pool
   grows to it before a derivation batch is shared and before a scoring request is cut into blocks
   (`HelperPool.grow`), and a helper that starts late is given the latest installation of each function.
@@ -821,7 +847,7 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 - `attest` binds helpers to the external trace: each one a published library's record lists must be
   created by that library's worker, be seen writing its audit and exit within the trace.
 - Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
-  job's). Once it is set, a library not yet
+  job's). Once it is set, a build that waits for a slot to probe on stops waiting, a library not yet
   started is skipped, a running one stops at its next progress message or derivation batch, stops its
   helpers and waits for them, and `build_all` raises. Reading the flag sets an event, and the build's
   own loop over its libraries, while it waits for one, looks at that event at least twice a second
@@ -1944,10 +1970,10 @@ as much as round 0.
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
 outnumber the slots and a worker that dies fails its own library (the job then publishes none of
-its libraries: the dead worker's audit is missing). A slot is one live process of a library: its
-worker or a helper it runs (a helper of an exact count, or one on a lent slot). Discovery probes run
-beside the budget, as before. The tools a worker runs and waits for (the assembler, a build check)
-hold no slot of their own: the worker waits meanwhile, and the build checks take turns (below).
+its libraries: the dead worker's audit is missing). A slot is one live process of any kind: a
+library's worker, a helper it runs (a helper of an exact count, or one on a lent slot) or a discovery
+probe (§3.1). The tools a worker runs and waits for (the assembler, a build check) hold no slot of
+their own: the worker waits meanwhile, and the build checks take turns (below).
 
 A worker leads a process group of its own, which it reports as it starts; one that cannot (not
 allowed, no process groups on the platform) fails as it takes its library, before anything of it has
@@ -1956,7 +1982,7 @@ helper watches its worker: it ends within half a second of it, unless it is stop
 native code. When a worker has exited, its slots are free once that group is empty. If something is
 still in it after ten seconds (a tool the worker had started, a helper that could not end itself), the
 library's outcome is handed to the build and its slots stay charged to the budget, quarantined: no
-other library or helper is started on them, the build does not wait for them, and they are
+other library, helper or probe is started on them, the build does not wait for them, and they are
 free when the group is seen empty. They are watched from before the outcome is handed over, so
 nothing the outcome sets off can hold them. The group is the worker's own number, which the build
 knows from its handle of the worker. Nothing in it is signalled, since the number may be another's
@@ -2011,10 +2037,11 @@ module lists what a caller would have to supply for that.
   allocation with little memory per CPU).
   Memory is the smallest of the machine's, the cgroup's limit (a container, a Slurm step) and Slurm's
   `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU`. The parent keeps 8 descriptors open per live worker, so
-  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`); the driver CLI therefore
-  raises its soft limit at start to what a library worker on every CPU needs, the hard limit at most
-  (`budget.raise_file_limit`, for an entry point to call before the budget is detected). `--workers`
-  and `workers` cap the slots a build holds for its libraries and their helpers; 0 is no cap.
+  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`); a library-free server and
+  the driver CLI therefore raise their soft limit at start to what a worker on every CPU needs, the hard
+  limit at most (`budget.raise_file_limit`, for an entry point to call before the budget is detected).
+  `--workers` and `workers` cap the slots a build holds, for its probes, its libraries and their
+  helpers; 0 is no cap.
 - **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
   others (recorded medians: 937 s against 468 s per library), each group in planned order. The job lists
   them in planned order. Builds running at once in one server share the slots: a free slot goes to the
