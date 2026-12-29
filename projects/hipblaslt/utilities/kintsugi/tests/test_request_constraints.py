@@ -1272,5 +1272,25 @@ def test_a_job_whose_mx_scope_is_not_its_requests_is_malformed():
     job["effective_request"]["mx_cases"] = {"required": ["a"], "excluded": []}
     with pytest.raises(coverage.JobError, match="effective request"):
         coverage.job_mx_cases(job)
+    for scope, effective in ((restricted, {}), ({}, restricted)):  # in one of them only
+        job = {
+            "scope": {"mx_cases": scope} if scope else {},
+            "effective_request": {"mx_cases": effective} if effective else {},
+        }
+        with pytest.raises(coverage.JobError, match="effective request"):
+            coverage.job_mx_cases(job)
+    assert coverage.job_mx_cases({"scope": {}, "effective_request": {}}) is None
+    assert coverage.job_mx_cases({"scope": {"mx_cases": restricted}}) == restricted
     with pytest.raises(coverage.JobError, match="must be"):
         coverage.job_mx_cases({"scope": {"mx_cases": {"required": ["a"]}}})
+
+
+@needs_generator
+def test_a_stated_b_free_block_builds_only_the_cases_that_scale_b(server):
+    from .test_mx import PRE, case, mx_row
+
+    a_only, both = mx_row(case(MIXED, "TN", PRE, None)), mx_row(case(MIXED, "TN", PRE, PRE))
+    mx_cases(a_only, both)
+    result = built(server, [MIXED], a_type="fp8", mx_block_free_b=1)
+    assert [row["mx"] for row in result["mx_libraries"]] == [both["case"]]
+    assert result["scope"]["mx_cases"] == {"required": [both["case"]], "excluded": [a_only["case"]]}
