@@ -98,7 +98,7 @@ run_group() {
             if (( workers > 1 )); then
                 options+=(-n "$workers")
                 # Under coverage, keep each costly module fixture on one worker.
-                if [[ $suite == utility && $part == fast && $trace == 0 ]]; then
+                if [[ $suite == utility && $trace == 0 ]]; then
                     options+=(--dist=load --maxschedchunk=1)
                 else
                     options+=(--dist=loadfile)
