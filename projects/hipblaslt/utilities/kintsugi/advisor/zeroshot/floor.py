@@ -590,8 +590,8 @@ def derive(search, references, oracle=None, seeds=None, unsearched=None, discard
         shared[name] = max(values, default=1)
     asked_all = {probe.family(family["reference"]): bool(family["steps"]) for family in families}
     kernels = []
-    for owner in dict.fromkeys(held for held, _ in probe.states):
-        states = [state for held, state in probe.states if held == owner]
+    for owner in dict.fromkeys(family for family, _ in probe.states):
+        states = [state for family, state in probe.states if family == owner]
         # Every tile the generator derived for a family counts, with the family's least
         # depth. A family whose smaller tiles were not all asked claims nothing of its tile,
         # and kernels of a family nothing was asked of claim nothing at all.
