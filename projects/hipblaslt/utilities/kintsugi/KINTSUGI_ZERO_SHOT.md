@@ -1201,14 +1201,21 @@ Whether two frozen jobs are the same build is therefore not a comparison of byte
 `python -m kintsugi.advisor.zeroshot.identity JOB_A JOB_B` (`identity.py`) answers it. It prints
 `identical: DIGEST` and exits 0, or prints `different: ...` with the libraries and places that differ and
 exits 1; it exits 2 when a job cannot be read or anything else in it fails. (Python itself exits 1 when it
-cannot import the package: read the first word of the output, not the status alone.)
+cannot import the package: read the first word of the output, not the status alone.) Its JSON output is
+valid JSON: a number that JSON cannot hold is written as `{"<non-finite>": "nan"}`.
 
 It compares what two verified freezes seal and attests neither job. Both freezes must verify, the tool
 reads the bytes that check hashed, and a job's rows, records, freeze entries, logic files and audits must
 account for each other one to one, with the hashes the job states for them: an audit that no record lists,
 a helper without a sealed clean audit of its own, a manifest that is not the sealed files, or a
-`scope.json` that is not the sealed scope is refused. A job with a `shards/` directory needs the freeze
-check of the multi-host build, which leaves that directory out.
+`scope.json` that is not the sealed scope is refused. So is a job in which a file that the check or the
+tool would open is not a regular file, before anything is read: a pipe would be read for ever (the names
+are checked, not the open files, so a file exchanged in between is not seen). A job with a `shards/`
+directory needs the freeze check of the multi-host build, which leaves that directory out.
+
+A job is read against the build directory its record states (`out_dir`), wherever it is read from: a
+copied or linked job has the view of the job it is a copy of, and no path is rewritten because it begins
+with the directory the job is read from.
 
 The job record, every library record, the scope, the gate's form rows and the freeze record are compared
 as parsed JSON. Every published logic file is compared as text, line by line: TensileLite's loader and
@@ -1223,21 +1230,29 @@ Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, 
 - wall and CPU times, memory, process ids and counts, worker and CPU counts, what discovery cost the
   process that produced it, and the hashes of files that hold UIDs or times (each hash is checked
   against the sealed bytes first);
-- the helper rows of a library's audit, the time prefix of log lines, and the progress lines among the
-  last lines of the build check's output (the last three lines of the check's own output stay);
+- the helper rows of a library's audit and the time prefix of log lines;
+- the output lines kept of the build check: progress output is dropped wherever it stands, the summary
+  (`Total`, `Keep`, `Reject`) is written from the counts the check recorded, and every other line stays.
+  The check keeps the last six lines of its output, so a diagnostic that long progress output pushed out
+  of them is not in the record;
 - the hosts of a multi-host build;
-- a text that is the job directory's path or a path inside it, by path ancestry; in errors and log lines
-  also the job's path wherever it stands between path boundaries, and in errors the random name of the
-  directory a library was checked in and the index and process id of a helper;
+- the job directory's path in the fields a build writes the paths of its own files to (`out_dir`, a
+  library's `logic_file`, the audit directory and a worker's audit file): the directory itself or a path
+  inside it that is spelled without `.`, `..` or an empty component. In errors, log lines and the lines
+  of the build check the path is replaced wherever it stands between path boundaries and is not followed
+  by a component that steps out of the job, and in them the random name of the directory a library was
+  checked in and the index and process id of a helper. Every other text stays as recorded, also where it
+  begins with the job's path: a note, the request, the path of an external executable such as the scorer;
 - the job's own summary of its rows' errors (it must be the rows' errors, which are compared);
-- in the session's guard: the entries that stood beside the job, or in a work directory around it that
-  the session allows (the guard denies each of them, so an explicitly denied one among them is not told
-  apart), and the path of an allowed directory around the job, which is written from the job. A denied
-  directory around the job stays the path it is.
+- in the session's guard: the entries of the directory whose entries the guard denies by itself, which is
+  the work directory a server session allows around its job, at whatever depth the job stands in it, and
+  for any other session the job's parent (the guard denies each of them, so an explicitly denied one
+  among them is not told apart); and the path of an allowed directory around the job, which is written
+  from the job. Every other denied root stays the path it is, a directory around the job included.
 
 Derivation and scorer-call counters, stage names, provenance, search settings, the thread policy and the
 certificate stay. The contents of `audit/`, the guard rules of the workers among them, follow the process
-layout and are not compared. A record text that holds the tool's placeholder `<job>` is refused. A
+layout and are not compared. A path or diagnostic that holds the tool's placeholder `<job>` is refused. A
 library whose minimum-cover solve stopped on its time limit (§3.8) is listed apart: what such a solve
 reports depends on the load of the machine in any build, and it is still compared. With one job the
 command prints the digest of its view.
