@@ -432,7 +432,8 @@ class Budget:
         from ..jobs import Cancelled
 
         claim, granted = _Claim(), threading.Event()
-        claim.spare = (wanted or self.cpus) - 1  # taken with the first slot, before any is lent
+        # Taken with the first slot, before any is lent.
+        claim.spare = (cap(wanted) or self.cpus) - 1
         try:
             if cancelled is not None and cancelled():
                 raise Cancelled("the job was cancelled")
@@ -455,11 +456,20 @@ class Budget:
         """Call ``start()`` once ``slots`` slots are held for ``claim``; ``grant`` is the
         record of a gate's call, which frees them with ``_free``."""
         slots = self._fit(claim, slots)
+        request = (slots, start, future, grant)
         with self._lock:
-            claim.waiting.append((slots, start, future, grant))
+            claim.waiting.append(request)
             if claim not in self._claims:
                 self._claims.append(claim)
-        self._grant()
+        try:
+            self._grant()
+        except BaseException:  # no thread to start it on: the request was not made
+            with self._lock:
+                if request in claim.waiting:
+                    claim.waiting.remove(request)
+                    if not claim.waiting and claim in self._claims:
+                        self._claims.remove(claim)
+            raise
 
     def _release(self, claim, slots):
         with self._lock:
@@ -474,17 +484,18 @@ class Budget:
             if not grant.held:
                 return
             grant.held = False
-            if grant.cell is not None:
-                self._borrowers.remove(grant)
+            slots, grant.lent = grant.slots + grant.lent, 0
+            grant.claim.held -= slots  # the accounting first: nothing below can undo it
+            self._used -= slots
+            cell, grant.cell = grant.cell, None
+            if cell is not None:
+                with contextlib.suppress(ValueError):
+                    self._borrowers.remove(grant)
                 try:
-                    self._lent.write(grant.cell, 0)
-                    self._cells.append(grant.cell)
+                    self._lent.write(cell, 0)
+                    self._cells.append(cell)
                 except (OSError, ValueError):
                     pass  # a cell that cannot be cleared is not given to another call
-                grant.cell = None
-            slots, grant.lent = grant.slots + grant.lent, 0
-            grant.claim.held -= slots
-            self._used -= slots
             self._lend()
         self._grant()
 
@@ -719,6 +730,8 @@ class Gate:
         is lent nothing.
         """
         budget, claim, future = self._budget, self._claim, Future()
+        if type(slots) is not int or slots < 1:
+            raise ValueError("slots must be a positive integer")
         if type(most) is not int or most < 0:
             raise ValueError("most must be a non-negative integer")
         if most and not self._own:
