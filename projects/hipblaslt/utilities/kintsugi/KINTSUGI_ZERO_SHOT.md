@@ -1156,10 +1156,18 @@ kernels do not bound those kernels: no floor is claimed, and a note of the recor
 
 A size is outside only when **every** floor kernel refuses it: every derived kernel asserts at
 least as much as one of them, so none serves such a size. The narrowest read of an operand whose
-leading size is free raises that axis's lower bound in `sizes.box`. `shapes.outside_reason` then
-answers `no kernel: <predicate>` from the recorded JSON alone, for the packed size, with the one
-implementation of the predicates (`models.runtime_predicates`); it does so past the box too,
-whose upper ends are where the floor kernels end. `sizes.floor.no_kernel` lists the sizes left
+leading size is free raises that axis's lower bound in `sizes.box`, and nothing else of the box
+moves: its upper ends stay those of the domain without the floor (`shapes.unfloored`), also
+under the caps of a challenge (`shapes.capped`). Projected through the floor they would cut off
+sizes a kernel serves, such as K = 0 beside a raised N. `shapes.outside_reason` then answers
+`no kernel: <predicate>` from the recorded JSON alone, for the packed size, with the one
+implementation of the predicates (`models.runtime_predicates`). A domain with a floor refuses
+what the same domain without it refuses, for the same reason (a size above an upper end of the
+box, or past the API's index limits, has the box's reason), and what every floor kernel refuses,
+and nothing else. In the prime stratum a side whose lower bound was raised draws its prime from
+that bound up to where the side ends beside the least primes of the other sides; the other
+sides, and every side of a domain without a floor, keep the stratum's common ceiling and the
+same draws of the random generator. `sizes.floor.no_kernel` lists the sizes left
 out in plain words: a leading size below the narrowest read, and the one offset condition the
 domain applies (every floor kernel fails a 32-bit buffer offset check, the load of A or B or the
 store of D). Each entry has its rule, TensileLite's own words for why no kernel asserts less,
@@ -2018,8 +2026,13 @@ as much as round 0.
      Rows are matched on the type (a label column, or the client's type columns against the frozen
      headers), the layout, and M, N, K and batch, as far as the dataset has them; rows whose type is
      not identified are counted. A library whose record states no domain is named, its rows are
-     counted as `domain_unknown`, and the plan is `diagnostic`. No row is stored; rows without integer sizes
-     are counted as `unparsed`. A dataset that cannot be read is refused; one above 64 MiB is
+     counted as `domain_unknown`, and the plan is `diagnostic`. A row outside for want of a kernel
+     (`no kernel: <predicate>`, §3.4), by the floor of a library whose certificate found that floor
+     not to hold (§3.10), is counted under its reason with `unverified: ` before it, and
+     `outside_domain.unverified` gives the number of such rows and each such library with its
+     certificate's `size domain:` reasons: the row may have a kernel. Every other reason, and every
+     library whose floor holds, is disclosed as without it. No row is stored; rows without
+     integer sizes are counted as `unparsed`. A dataset that cannot be read is refused; one above 64 MiB is
      registered without counts and the plan says so.
 
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).

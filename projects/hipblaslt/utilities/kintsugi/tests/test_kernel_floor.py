@@ -1186,6 +1186,7 @@ def test_a_search_asks_the_parameters_of_its_genomes_as_before():
     """``Synthesis.add`` calls ``params(genomes, instruction)`` with those two arguments, as
     it did before a floor existed: a stand-in of two arguments still goes through it. Only
     the floor's seed passes name the reads to ask for."""
+    np = pytest.importorskip("numpy")
     state = object.__new__(synth.Synthesis)
     state.mode, state.instruction, state.pins, state.train = "mac", None, {}, []
     state.kernels, state.index, state.refused, state.refusals = [], {}, 0, {}
