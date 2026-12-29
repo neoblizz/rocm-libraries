@@ -105,6 +105,17 @@ def grants(monkeypatch):
     return found
 
 
+def _checked(workers, function, calls, files=()):
+    """``[function(*call) for call in calls]`` as a loop over a job's libraries makes them:
+    ahead in ``workers`` processes, or where ``coverage.checking`` states for None."""
+    calls = list(calls)
+    paths = dict(zip(map(id, calls), files))
+    stated = coverage.checking(workers) if workers is not None else contextlib.nullcontext()
+    with stated:
+        check = coverage.ahead(function, lambda: calls, file=lambda call: paths.get(id(call)))
+    return [check(*call) for call in calls]
+
+
 def _job(tmp_path, monkeypatch, labels=("a", "b"), failures=None, workers=4, name="job"):
     """``(root, result)`` of a job of the stub harness, built by real library workers."""
     harness.install(monkeypatch, labels)
@@ -236,15 +247,15 @@ def test_answers_are_placed_by_position_not_by_completion(tmp_path, monkeypatch)
     plain = [(index,) for index in range(8)]
     started = stages_module.launched()
     for workers in (None, 1):
-        assert coverage.checked(workers, cases.answer, plain) == here
+        assert _checked(workers, cases.answer, plain) == here
     # One call needs no process either.
-    assert coverage.checked(8, cases.answer, plain[2:3]) == here[2:3]
-    assert coverage.checked(8, cases.answer, []) == [] and stages_module.launched() == started
+    assert _checked(8, cases.answer, plain[2:3]) == here[2:3]
+    assert _checked(8, cases.answer, []) == [] and stages_module.launched() == started
     for workers in (2, 8, 20):
         marker = _marker(tmp_path)
         # The first check starts only when the answer of the last one has arrived here.
         _note_when_answered(monkeypatch, 7, marker)
-        found = coverage.checked(workers, cases.answer, [(0, "after", marker), *plain[1:]])
+        found = _checked(workers, cases.answer, [(0, "after", marker), *plain[1:]])
         assert [position for position, _ in found] == list(range(8)), workers
         assert os.getpid() not in {pid for _, pid in found}
 
@@ -257,13 +268,13 @@ def test_the_error_raised_is_the_one_of_the_first_call_in_order(tmp_path, monkey
     calls = [(0,), (1,), (2, "after-raise", marker), (3,), (4, "raise"), (5,)]
     # It is raised by this process, which makes the failed call again: the words are its own.
     with pytest.raises(ValueError, match=f"^check 2 failed in process {os.getpid()}$"):
-        coverage.checked(workers, cases.answer, calls)
+        _checked(workers, cases.answer, calls)
 
 
 @pytest.mark.parametrize("workers", [None, 3])
 def test_an_error_that_cannot_cross_processes_is_raised_as_it_is(workers):
     with pytest.raises(cases.Odd, match="^check 1: failed oddly$"):
-        coverage.checked(workers, cases.answer, [(0,), (1, "odd"), (2, "raise"), (3,)])
+        _checked(workers, cases.answer, [(0,), (1, "odd"), (2, "raise"), (3,)])
 
 
 def test_after_the_first_failure_the_processes_make_no_more_calls(tmp_path, monkeypatch):
@@ -274,7 +285,7 @@ def test_after_the_first_failure_the_processes_make_no_more_calls(tmp_path, monk
     waiting = [(index, "after", marker, str(made)) for index in (1, 2)]
     later = [(index, None, None, str(made)) for index in range(3, 8)]
     with pytest.raises(ValueError, match="^check 0 failed"):
-        coverage.checked(2, cases.answer, [(0, "raise", None, str(made)), *waiting, *later])
+        _checked(2, cases.answer, [(0, "raise", None, str(made)), *waiting, *later])
     # None of the five was made; the two that waited may have been, or were stopped first.
     assert _made(made)[0] == 0 and set(_made(made)) <= {0, 1, 2}
 
@@ -287,7 +298,7 @@ def test_a_check_process_that_dies_fails_the_checks_closed(tmp_path, monkeypatch
     with fakes.session(tmp_path) as active:
         _note_when_read(active, monkeypatch, 2, marker)
         with pytest.raises(coverage.CheckDied) as died:
-            coverage.checked(3, cases.answer, calls, files)
+            _checked(3, cases.answer, calls, files)
     assert died.value.position == 2 and isinstance(died.value, coverage.CoverageError)
     assert str(died.value) == f"the process checking {files[2]} died before it answered"
     # The session's audit holds the processes, none of them as fully reported.
@@ -365,7 +376,7 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
 
     monkeypatch.setattr(coverage, "POOLED_BYTES", 60)
     with fakes.session(tmp_path) as active:
-        found = coverage.checked(claim, cases.answer, calls, files)
+        found = _checked(claim, cases.answer, calls, files)
     assert [position for position, _ in found] == list(range(6))
     assert grants == [[4, 4, 4, 0]]  # four slots held while the processes ran, then none
     # Never more processes than slots, each under the session's rules and in its audit.
@@ -375,22 +386,22 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
     assert all(child["complete"] for child in active.children.values())
     assert not active.violations
     # A budget's own claim is asked for as many slots as there are checks.
-    assert len(coverage.checked(shared.slots, cases.answer, calls[:3], files)) == 3
+    assert len(_checked(shared.slots, cases.answer, calls[:3], files)) == 3
     assert grants[1] == [3, 3, 3, 0]
     # The slots come back from checks that fail and from a process that dies.
     with pytest.raises(ValueError, match="check 1 failed"):
-        coverage.checked(claim, cases.answer, [(0,), (1, "raise"), (2,)], files)
+        _checked(claim, cases.answer, [(0,), (1, "raise"), (2,)], files)
     with pytest.raises(coverage.CheckDied):
-        coverage.checked(claim, cases.answer, [(0, "die"), (1,), (2,)], files)
+        _checked(claim, cases.answer, [(0, "die"), (1,), (2,)], files)
     assert grants[2:] == [[3, 3, 3, 0], [3, 3, 3, 0]]
     # Files too small to pay for processes: nothing is claimed, the checks run here.
     monkeypatch.setattr(coverage, "POOLED_BYTES", 61)
     started = stages_module.launched()
-    assert coverage.checked(claim, cases.answer, calls, files) == here
+    assert _checked(claim, cases.answer, calls, files) == here
     assert len(grants) == 4 and stages_module.launched() == started
     # A claim that is granted one slot starts no process: the checks run here.
     monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
-    assert coverage.checked(lambda most, _: shared.slots(1), cases.answer, calls, files) == here
+    assert _checked(lambda most, _: shared.slots(1), cases.answer, calls, files) == here
     assert grants[4] == [1, 1, 1, 0] and stages_module.launched() == started
 
     @contextlib.contextmanager
@@ -398,7 +409,7 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
         raise RuntimeError("6 CPU slots stay held for calls whose end could not be confirmed")
         yield
 
-    assert coverage.checked(lost, cases.answer, calls, files) == here
+    assert _checked(lost, cases.answer, calls, files) == here
     with shared.slots() as free:
         assert free == 6
 
@@ -418,7 +429,7 @@ def test_checks_wait_for_a_slot_another_build_holds(tmp_path, monkeypatch, machi
         return shared.slots(most, cancelled)
 
     def checks():
-        found["answers"] = coverage.checked(claim, cases.answer, [(0,), (1,), (2,)])
+        found["answers"] = _checked(claim, cases.answer, [(0,), (1,), (2,)])
 
     threads = [threading.Thread(target=another_build), threading.Thread(target=checks)]
     try:
@@ -442,15 +453,15 @@ def test_what_is_stated_around_a_check_is_its_worker_count_on_that_thread_only()
     found = {}
 
     def elsewhere():
-        found["thread"] = coverage.checked(None, cases.answer, calls)
+        found["thread"] = _checked(None, cases.answer, calls)
 
-    assert coverage.checked(None, cases.answer, calls) == here  # nothing stated: in process
+    assert _checked(None, cases.answer, calls) == here  # nothing stated: in process
     with coverage.checking(3):
-        pooled = coverage.checked(None, cases.answer, calls)
-        assert coverage.checked(1, cases.answer, calls) == here  # a count the caller names
+        pooled = _checked(None, cases.answer, calls)
+        assert _checked(1, cases.answer, calls) == here  # a count the caller names
         with coverage.checking(None):
-            assert coverage.checked(None, cases.answer, calls) == here
-        again = coverage.checked(None, cases.answer, calls)
+            assert _checked(None, cases.answer, calls) == here
+        again = _checked(None, cases.answer, calls)
         thread = threading.Thread(target=elsewhere)
         thread.start()
         thread.join(WAIT)
@@ -458,10 +469,10 @@ def test_what_is_stated_around_a_check_is_its_worker_count_on_that_thread_only()
     for answers in (pooled, again):
         assert [position for position, _ in answers] == list(range(4))
         assert os.getpid() not in {pid for _, pid in answers}
-    assert found["thread"] == here and coverage.checked(None, cases.answer, calls) == here
+    assert found["thread"] == here and _checked(None, cases.answer, calls) == here
     with pytest.raises(ValueError), coverage.checking(3):
-        coverage.checked(None, cases.answer, [(0,), (1, "raise")])
-    assert coverage.checked(None, cases.answer, calls) == here  # restored after an error too
+        _checked(None, cases.answer, [(0,), (1, "raise")])
+    assert _checked(None, cases.answer, calls) == here  # restored after an error too
 
 
 def test_a_job_cancelled_while_its_checks_wait_for_a_slot_makes_none(
@@ -474,12 +485,12 @@ def test_a_job_cancelled_while_its_checks_wait_for_a_slot_makes_none(
         assert held == 2
         # The job's own flag reaches the wait for a slot.
         with coverage.checking(shared.slots, lambda: True), pytest.raises(Cancelled):
-            coverage.checked(None, cases.answer, calls)
+            _checked(None, cases.answer, calls)
     with shared.slots() as free:
         assert free == 2
     # A job cancelled before its checks start makes none either.
     with coverage.checking(3, lambda: True), pytest.raises(Cancelled):
-        coverage.checked(None, cases.answer, calls)
+        _checked(None, cases.answer, calls)
     assert _made(made) == []
 
 
@@ -498,7 +509,7 @@ def test_a_job_cancelled_while_its_checks_run_stops_them(tmp_path, monkeypatch, 
         return len(_made(made)) == 3
 
     with coverage.checking(shared.slots, cancelled), pytest.raises(Cancelled):
-        coverage.checked(None, cases.answer, calls)
+        _checked(None, cases.answer, calls)
     assert _made(made) == [0, 1, 2]  # the running checks ended, no other was made
     assert grants == [[6, 3, 3, 0]]  # and the slots came back
     with shared.slots() as free:
@@ -512,14 +523,14 @@ def test_a_read_a_process_is_refused_is_answered_as_in_the_callers_process(tmp_p
     plain.write_text("plain\n")
     calls = [(str(plain),), (str(kernels),), (str(plain),)]
     # No guard in the caller: nothing is refused there, whatever a process's guard says.
-    assert coverage.checked(None, cases.read, calls) == ["plain\n", "a library\n", "plain\n"]
-    assert coverage.checked(3, cases.read, calls) == ["plain\n", "a library\n", "plain\n"]
+    assert _checked(None, cases.read, calls) == ["plain\n", "a library\n", "plain\n"]
+    assert _checked(3, cases.read, calls) == ["plain\n", "a library\n", "plain\n"]
     # Under a guard the read is refused in either, in the caller's own words; the session
     # counts the attempt of the process and the caller's own.
     refusals = []
     for workers, attempts in ((None, 1), (3, 2)):
         with fakes.session(tmp_path) as active, pytest.raises(PermissionError) as refused:
-            coverage.checked(workers, cases.read, calls)
+            _checked(workers, cases.read, calls)
         refusals.append(str(refused.value))
         assert [found["path"] for found in active.violations] == [str(kernels)] * attempts
     assert refusals[0] == refusals[1] and "a built kernel library file" in refusals[0]
