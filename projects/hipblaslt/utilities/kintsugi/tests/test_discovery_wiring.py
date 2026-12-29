@@ -423,3 +423,41 @@ def test_a_job_claimed_as_the_server_stops_starts_nothing(tmp_path, monkeypatch,
         )
         assert late["state"] == "failed" and ran == [1]
         assert "the server is stopping" in json.dumps(late["error"])
+
+
+def test_a_cold_enumeration_waits_for_a_slot_and_a_second_caller_of_it_claims_none(
+    monkeypatch, machine
+):
+    shared, probed, claims = budget_module.Budget(2), [], []
+    found = (["a row"], {"refused": 0})
+
+    def claim():
+        claims.append(threading.get_ident())
+        return shared.slots()
+
+    monkeypatch.setattr(mx, "_known", lambda only: ("x",))
+    monkeypatch.setattr(mx, "_load", lambda arch, label: None)
+    monkeypatch.setattr(mx, "_compute", lambda arch, label: probed.append(shared._used) or found)
+    monkeypatch.setattr(mx, "_MATRIX", {ARCH: {}})
+    monkeypatch.setattr(coverage, "_MX", {})
+    answers = []
+
+    def ask():
+        with discovery.stated(claim):  # as a tool call of a server states its budget
+            answers.append(coverage.mx_matrix(ARCH))
+
+    callers = [threading.Thread(target=ask) for _ in range(2)]
+    with shared.slots() as held:  # synthesis holds every CPU
+        assert held == 2
+        callers[0].start()
+        until(lambda: len(shared._claims) == 1)  # the cold enumeration waits for a slot
+        callers[1].start()  # the same enumeration, asked for again meanwhile
+        until(lambda: callers[1].ident is not None)
+        assert probed == [] and len(claims) == 1  # nothing was probed beside the synthesis
+    for caller in callers:
+        caller.join(WAIT)
+        assert not caller.is_alive()
+    # The slots were claimed where the cases are probed, by the caller that probes them: the
+    # one that waited for the other's answer asked the budget for nothing.
+    assert answers == [{"x": found}] * 2 and len(claims) == 1
+    assert len(probed) == 1 and probed[0] >= 1 and shared._used == 0
