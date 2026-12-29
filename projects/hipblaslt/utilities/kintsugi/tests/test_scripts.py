@@ -577,6 +577,45 @@ def test_a_job_that_ends_within_the_build_call_is_not_polled(tmp_path):
     assert run.saved("build-result.json") == COMPLETE["document"]
 
 
+TABLE = [
+    "gfxX: 1 of 2 libraries built (0 certified), 1 failed; 4 kernels",
+    "data type     NN       NT",
+    "f16->f16/f32  built 4  failed",
+]
+
+
+def test_client_prints_the_support_table_then_how_the_job_ended(tmp_path):
+    """The table is the server's: the text lines of the job record, as the record has them."""
+    result = {"support_matrix": {"text": TABLE, "rows": []}}
+    document = {**JOB, "state": "incomplete", "result": result}
+    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "INCOMPLETE: one failed"}])
+    lines = run.stdout.splitlines()
+    end = lines.index("result: INCOMPLETE: one failed")
+    assert lines[end - len(TABLE) : end] == TABLE
+    assert "job: incomplete" in lines[end - len(TABLE) - 1]  # nothing between the poll and it
+    assert run.status == 1 and run.saved("build-result.json") == document
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        None,
+        "text",
+        {},
+        {"support_matrix": None},
+        {"support_matrix": {"rows": []}},
+        {"support_matrix": {"text": "one string"}},
+        {"support_matrix": {"text": ["a line", 1]}},
+    ],
+)
+def test_client_prints_no_table_for_a_record_without_its_text(tmp_path, result):
+    document = {**JOB, "state": "succeeded", **({} if result is None else {"result": result})}
+    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "COMPLETE"}])
+    lines = run.stdout.splitlines()
+    assert run.status == 0, run.stderr
+    assert "job: succeeded" in lines[lines.index("result: COMPLETE") - 1]
+
+
 @pytest.mark.parametrize(
     "tool, document, question, calls",
     [
