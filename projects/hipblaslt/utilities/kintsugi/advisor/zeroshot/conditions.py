@@ -428,8 +428,8 @@ def bench_options():
             default, written = re.search(r"default_value\(", bare), None
             if default:
                 close = _closing(bare, default.end() - 1, "bench", "()")
-                default = _literal(entry[default.end() : close])
-                written = " ".join(entry[default.end() : close].split())
+                raw = entry[default.end() : close]
+                default, written = _literal(raw), " ".join(raw.split())
             out[name.group(1)] = {
                 "line": _line(text, position),
                 # The client's parser sets a value<bool> without reading a word, and
