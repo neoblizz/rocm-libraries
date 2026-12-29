@@ -7,17 +7,21 @@ import argparse
 import csv
 import shutil
 import signal
+import sys
 from copy import deepcopy
 from functools import partial
 from itertools import count
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from tensilelite.Kintsugi.parameters import tunable_parameter, tunable_parameters
 
 from .. import bench_runner, binding, launch, scheduler
+from ..cli import main
 from ..decision import decide
 from ..schema import SchemaError, decode, edit_id, encode, sha256
+from ..scoring import OrigamiScorer
 from . import cases
 
 CAPTURES = Path(__file__).parent / "fixtures" / "bench"
@@ -285,10 +289,12 @@ def test_replay_requires_adaptive_timing_evidence(bench, plan):
 
 
 @pytest.mark.parametrize("flag", ["--gpu-timer", "--no-gpu-timer", "--cold-iters=4", "--iters=48"])
-def test_fixed_timing_options_are_not_accepted(flag):
+def test_fixed_timing_options_are_not_accepted(flag, capsys):
     with pytest.raises(SystemExit) as caught:
         arguments(flag)
     assert caught.value.code == 2
+    # Refused as no option at all, whatever its value.
+    assert f"error: unrecognized arguments: {flag}\n" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("units", [None, 64, 32])
@@ -390,6 +396,15 @@ def test_bad_result_refuses_the_entire_edit(bench, plan, stage, section, change,
     assert message in record["detail"] and f"diagnostic from {stage}" in record["detail"]
     assert "pairs_us" not in record
     assert calls(bench)[-1]["stage"] == stage
+
+
+def test_throughput_is_checked_only_for_a_plain_gemm(bench, plan):
+    """With an activation the reported rate is not 2mnk per call, so only the time is read."""
+    for stage in ("probe", "baseline", "edited"):
+        replace(bench, stage, "problem", activation_type="relu")
+    replace(bench, "edited", "timing", gflops=1)
+    record = one(bench, plan, "--bench-args=--activation_type relu")
+    assert record["decision"] == "win" and record["detail"] is None
 
 
 @pytest.mark.parametrize("section", ["requested", "applied"])
@@ -521,12 +536,21 @@ def test_signal_exhaustion_discards_all_pairs(bench, plan, monkeypatch, limit, c
     assert len(calls(bench)) == 4 + record["relaunches"]
 
 
-@pytest.mark.parametrize("output", ["partial", "reported"])
-def test_never_relaunch_after_output(bench, plan, monkeypatch, output):
-    signal_exits(monkeypatch, {3: signal.SIGABRT}, output=output)
+@pytest.mark.parametrize(
+    "cause, name, output",
+    [
+        (signal.SIGABRT, "SIGABRT", "partial"),
+        (signal.SIGABRT, "SIGABRT", "reported"),
+        # A real-time signal has no name: the report gives its number.
+        (signal.SIGRTMIN + 1, f"signal {signal.SIGRTMIN + 1}", "reported"),
+    ],
+)
+def test_never_relaunch_after_output(bench, plan, monkeypatch, cause, name, output):
+    signal_exits(monkeypatch, {3: cause}, output=output)
     record = one(bench, plan)
     assert record["decision"] == "error" and record["relaunches"] == 0
-    assert "SIGABRT" in record["detail"] and len(calls(bench)) == 3
+    assert name in record["detail"] and len(calls(bench)) == 3
+    assert f"edited launch died from {name}: " in record["detail"]
 
 
 def test_ctrl_c_does_not_relaunch(bench, plan, monkeypatch):
@@ -612,26 +636,30 @@ def test_missing_bench_is_a_setup_error(bench, plan):
 
 
 @pytest.mark.parametrize(
-    "flag, value",
+    "flag, value, message",
     [
-        ("--repeats", "1"),
-        ("--noise-floor-pct", "0"),
-        ("--max-spread-pct", "0"),
-        ("--max-spread-pct", "inf"),
-        ("--cold-iters", "-1"),
-        ("--iters", "0"),
-        ("--timeout", "0"),
-        ("--timeout", "inf"),
-        ("--launch-retries", "-1"),
-        ("--workspace", "-1"),
-        ("--max-workers", "0"),
+        ("--repeats", "1", "--repeats must be at least 2"),
+        ("--noise-floor-pct", "0", "--noise-floor-pct must be between 0 and 100"),
+        ("--max-spread-pct", "0", "--max-spread-pct must be positive and finite"),
+        ("--max-spread-pct", "inf", "--max-spread-pct must be positive and finite"),
+        # The fixed timing options are gone: no value of them is a control.
+        ("--cold-iters", "-1", "unrecognized arguments: --cold-iters -1"),
+        ("--iters", "0", "unrecognized arguments: --iters 0"),
+        ("--timeout", "0", "--timeout must be positive and finite"),
+        ("--timeout", "inf", "--timeout must be positive and finite"),
+        ("--launch-retries", "-1", "--launch-retries must be a nonnegative integer"),
+        ("--workspace", "-1", "--workspace must be nonnegative"),
+        ("--max-workers", "0", "--max-workers must be positive"),
     ],
 )
-def test_bad_controls_fail_before_launch(bench, plan, flag, value, capsys):
+def test_bad_controls_fail_before_launch(bench, plan, flag, value, message, capsys):
     with pytest.raises(SystemExit) as caught:
         run(bench, plan, flag, value)
     assert caught.value.code == 2
-    assert flag in capsys.readouterr().err
+    # The usage text names every control, so only the error line shows which rule refused.
+    error = capsys.readouterr().err
+    assert flag in error
+    assert f"error: {message}\n" in error
     assert not (bench / "calls").exists()
 
 
@@ -657,7 +685,8 @@ def test_refuse_an_illegal_edit_without_affecting_the_next(bench, plan):
     assert environment["devices"] == [records[1]["device"]]
 
 
-def test_columns_added_by_the_runtime_survive_without_a_python_schema(bench, plan):
+@pytest.mark.parametrize("stamped", [True, False], ids=["stamp line", "no stamp line"])
+def test_columns_added_by_the_runtime_survive_without_a_python_schema(bench, plan, stamped):
     path = bench / "probe.csv"
     with path.open(newline="") as stream:
         stamp, columns, values = csv.reader(stream)
@@ -665,7 +694,8 @@ def test_columns_added_by_the_runtime_survive_without_a_python_schema(bench, pla
     columns.insert(position, "extra_device_option")
     values.insert(position, "001")
     with path.open("w", newline="") as stream:
-        csv.writer(stream).writerows([stamp, columns, values])
+        # A runtime that writes no "Git Version:" line still names its build in the row.
+        csv.writer(stream).writerows([stamp, columns, values] if stamped else [columns, values])
     record = one(bench, plan)
     assert record["incumbent"]["columns"][position] == "extra_device_option"
     assert record["incumbent"]["values"] == values
@@ -780,6 +810,18 @@ def test_malformed_probe_name_cannot_enter_the_report(bench, plan):
     assert failed["device"] == dict(id="3", name=None)
     assert environment["devices"] == [failed["device"]]
     assert [call["stage"] for call in calls(bench)] == ["probe"]
+
+
+def test_probe_without_a_device_name_keeps_the_discovered_one(bench, plan, monkeypatch):
+    monkeypatch.setattr(
+        scheduler, "detect_devices", lambda requested: [scheduler.Device("3", "Discovery name")]
+    )
+    for stage in ("probe", "baseline", "edited"):
+        replace(bench, stage, "device", name=None)
+    (timed,), environment = run(bench, plan, "--repeats", "2")
+    assert timed["decision"] == "win"
+    assert timed["device"] == dict(id="3", name="Discovery name")
+    assert environment["devices"] == [timed["device"]]
 
 
 def test_receipt_error_cannot_replace_the_measured_device_name(bench, plan, monkeypatch, tmp_path):
@@ -969,14 +1011,53 @@ def test_resume_declined_and_failed_records_without_pairs(bench, plan, tmp_path)
     assert len(calls(bench)) == 1
 
 
-def test_resume_a_launch_failure_does_not_repeat_it(bench, plan, tmp_path, monkeypatch):
+# A probe that fails binds no incumbent: its receipt holds the probe command alone.
+@pytest.mark.parametrize("stage, launches", [("edited", 3), ("probe", 1)])
+def test_resume_a_launch_failure_does_not_repeat_it(
+    bench, plan, tmp_path, monkeypatch, stage, launches
+):
     flags = ["--receipts", str(tmp_path / "receipts")]
-    monkeypatch.setenv("FAKE_NONZERO", "edited")
+    monkeypatch.setenv("FAKE_NONZERO", stage)
     failed = one(bench, plan, *flags)
     assert failed["decision"] == "error" and "exited 23" in failed["detail"]
+    assert sorted(failed["commands"]) == sorted(["probe", "baseline", "edited"][:launches])
+    assert (failed["incumbent"] is None) == (stage == "probe")
     monkeypatch.delenv("FAKE_NONZERO")
     assert one(bench, plan, *flags, "--retry-interrupted") == failed
-    assert len(calls(bench)) == 3
+    assert len(calls(bench)) == launches
+
+
+def test_receipt_is_not_resumed_after_any_input_changed(bench, plan, tmp_path):
+    """The plan, the bench and every control are inputs of a measurement: after a change the
+    saved one is neither returned nor replaced, and nothing is launched."""
+    directory = tmp_path / "receipts"
+    flags = ["--receipts", str(directory)]
+    measured = one(bench, plan, *flags)
+    assert measured["decision"] == "win"
+    receipt = directory / f"{measured['edit_id']}.json"
+    saved = receipt.read_bytes()
+
+    def refused(changed, *controls):
+        record = one(bench, changed, *flags, *controls)
+        return record["decision"] == "error" and "inputs digest mismatch" in record["detail"]
+
+    for controls in (
+        ["--repeats", "3"],
+        ["--noise-floor-pct", "2"],
+        ["--max-spread-pct", "4"],
+        ["--timeout", "30"],
+        ["--workspace", "4096"],
+        ["--bench-args=--initialization rand_int"],
+    ):
+        assert refused(plan, *controls), controls
+    assert refused(dict(plan, compute_units=64))
+    script = bench / "fake_bench.py"
+    build = script.read_bytes()
+    script.write_bytes(build + b"# another build\n")
+    assert refused(plan)
+    script.write_bytes(build)
+    assert one(bench, plan, *flags) == measured
+    assert receipt.read_bytes() == saved and len(calls(bench)) == 5
 
 
 def test_retry_errors_restarts_from_the_probe(bench, plan, tmp_path, monkeypatch):
@@ -1043,3 +1124,45 @@ def test_interrupted_attempt_restarts_with_a_new_probe(bench, plan, tmp_path, mo
         "baseline",
         "edited",
     ]
+
+
+def test_one_command_measures_and_writes_the_overlay(bench, plan, tmp_path, monkeypatch, capsys):
+    """``run`` from the logic file to the overlay, with bench processes and no fixture. Only
+    the planner, the scorer and device discovery are stood in for."""
+    logic = tmp_path / "logic.yaml"
+    logic.write_bytes(cases.LOGIC)
+    planner = SimpleNamespace(plan_candidates=lambda path, *, compute_units, targets: plan)
+    monkeypatch.setitem(sys.modules, "tensilelite.Kintsugi", planner)
+    monkeypatch.setattr(
+        OrigamiScorer,
+        "predict",
+        lambda self, request: cases.structural_predictions(request, lambda proposal: (10, 9)),
+    )
+    report, overlay = tmp_path / "report.json", tmp_path / "overlay.csv"
+    options = ["--bench", bench / "fake_bench.py", "--devices", "3", "--repeats", "2"]
+    command = ["run", "--logic", logic, *options, "--output", report, "--overlay", overlay]
+    assert main(list(map(str, command))) == 0
+    assert capsys.readouterr().out == (
+        "1 candidate, 1 queued; measured 1: 1 win, 0 losses, 0 unresolved, 0 skipped, "
+        "0 errors; 1 overlay row\n"
+    )
+    saved = decode(report.read_bytes())
+    (record,), (row,) = saved["measurements"], saved["exported"]
+    assert saved["verifier"] == record["verifier"] == "bench" and saved["exit_code"] == 0
+    assert record["decision"] == "win" and len(record["pairs_us"]) == 2
+    assert saved["environment"]["devices"] == [record["device"]]
+    # The row carries the identity hipBLASLt loaded, the override and the measured time.
+    assert row["solution_index"] == "26" and row["us"] == record["edited_median_us"]
+    assert row[cases.NON_DIRECTIONAL.cache_column] == plan["edits"][0]["to"]
+    assert row["measurement_sha256"] == sha256(encode(record))
+    # The overlay holds that row, in the column order of the probe's cache file.
+    header, values = overlay.read_text(encoding="utf-8").splitlines()
+    written = dict(zip(header.strip().split(","), values.split(","), strict=True))
+    assert list(written)[:3] == ["schema_version", "git_version", "transA"]
+    assert written["overlay_checksum"] == row["overlay_checksum"]
+    assert len(calls(bench)) == 5
+    # The saved report replays to the same overlay without the bench.
+    (bench / "fake_bench.py").unlink()
+    again = tmp_path / "again.csv"
+    assert main(["export", "--report", str(report), "--overlay", str(again)]) == 0
+    assert again.read_bytes() == overlay.read_bytes()

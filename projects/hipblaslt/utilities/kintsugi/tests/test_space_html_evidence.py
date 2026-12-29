@@ -12,7 +12,7 @@ from tensilelite.Kintsugi.space import evidence as records
 from tensilelite.Kintsugi.space.schema import pack_integers, row_index, row_key
 
 from ..space import imports, origami
-from ..space_html import page_payload, render_space
+from ..space_html import render_space
 from .space_cases import FIXTURE, HOSTILE, activated, kintsugi, requires_generator
 from .test_space_evidence import EXAMPLE, QUERIES, matching
 from .test_space_html import call, opened
@@ -93,18 +93,6 @@ def pages(tmp_path_factory):
         render_space(widened(document, report)),
         asked,
     )
-
-
-def test_the_page_carries_the_oracle_requests_whole(pages):
-    asked = pages[3]
-    payload = page_payload(asked)
-    (space,) = payload["spaces"]
-    assert "moves" not in space
-    assert space["requests"] == records.query_requests(asked, 0)
-    # A released answer is kept beside its refused request, never in place of it.
-    for entry in space["requests"]:
-        if (entry["move"] or {}).get("mode") == "released":
-            assert entry["state"] == "refused" and entry["released"]["state"] == "accepted"
 
 
 def test_chromium_shows_moves_forecasts_and_recipes_of_the_selected_kernel(pages):

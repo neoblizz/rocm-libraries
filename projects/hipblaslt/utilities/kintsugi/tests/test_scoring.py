@@ -103,23 +103,52 @@ def test_scorer_preserves_stderr(monkeypatch):
         OrigamiScorer().predict(candidates())
 
 
+def test_the_backends_that_answer_are_the_ones_asked_for(monkeypatch, tmp_path):
+    plan = candidates(edit())
+    answer = predictions(plan)  # from origami-analytical alone
+    asked = []
+
+    def score(command, **kwargs):
+        asked.append(command[1:3])
+        return subprocess.CompletedProcess(command, 0, stdout=response_bytes(answer))
+
+    monkeypatch.setattr(subprocess, "run", score)
+    assert OrigamiScorer("test-scorer", "origami-analytical", tmp_path).predict(plan) == answer
+    with pytest.raises(SchemaError, match="different scorer backend"):
+        OrigamiScorer("test-scorer", "formocast", tmp_path).predict(plan)
+    assert asked == [["--backend", "origami-analytical"], ["--backend", "formocast"]]
+    # Asked for all of them, an answer that lists a backend it did not run is refused too.
+    answer["backends"]["formocast"] = dict(kind="simulation")
+    with pytest.raises(SchemaError, match="different scorer backend"):
+        OrigamiScorer("test-scorer", repo_root=tmp_path).predict(plan)
+
+
 @pytest.mark.parametrize(
-    "name,value",
+    "where, name, value",
     [
-        ("input_sha256", "d" * 64),
-        ("logic_sha256", "f" * 64),
-        ("tensilelite_git", "c" * 40),
-        ("hardware", {"arch": "gfx950"}),
-        ("edit_id_scheme", None),
-        ("origami_source_hash", "unknown"),
-        ("scorer_source_hash", "sha256:"),
-        ("requested_backends", ["formocast"]),
+        # The scorer answered for other inputs, or does not say for which.
+        ("provenance", "input_sha256", "d" * 64),
+        ("provenance", "logic_sha256", "f" * 64),
+        ("provenance", "tensilelite_git", "c" * 40),
+        ("provenance", "hardware", {"arch": "gfx950"}),
+        ("provenance", "edit_id_scheme", None),
+        ("provenance", "origami_source_hash", "unknown"),
+        ("provenance", "scorer_source_hash", "sha256:"),
+        ("provenance", "requested_backends", ["formocast"]),
+        # One forecast is not a forecast of this plan.
+        ("prediction", "edit_id", "a" * 64),
+        ("prediction", "backend", "unexpected"),
+        ("prediction", "status", "pending"),
+        ("prediction", "base_us", 0),
+        ("prediction", "edit_us", True),
+        ("prediction", "predicted_delta_pct", -10),
     ],
 )
-def test_mismatched_scorer_provenance(name, value):
+def test_mismatched_provenance_or_invalid_prediction(where, name, value):
     plan = candidates(edit())
     result = predictions(plan)
-    result["provenance"][name] = value
+    target = result["provenance"] if where == "provenance" else result["predictions"][0]
+    target[name] = value
     with pytest.raises(SchemaError):
         validate_predictions(result, plan)
 
@@ -129,25 +158,6 @@ def test_reused_edit_ids_do_not_bind_different_plans():
     result = predictions(plan)
     plan["edits"][0]["code_object_sha256"] = "e" * 64
     with pytest.raises(SchemaError, match="another plan"):
-        validate_predictions(result, plan)
-
-
-@pytest.mark.parametrize(
-    "change",
-    [
-        {"edit_id": "a" * 64},
-        {"backend": "unexpected"},
-        {"status": "pending"},
-        {"base_us": 0},
-        {"edit_us": True},
-        {"predicted_delta_pct": -10},
-    ],
-)
-def test_invalid_prediction(change):
-    plan = candidates(edit())
-    result = predictions(plan)
-    result["predictions"][0].update(change)
-    with pytest.raises(SchemaError):
         validate_predictions(result, plan)
 
 
