@@ -1072,6 +1072,26 @@ def test_the_table_is_exactly_what_a_view_normalizes(built, tmp_path):
     assert groups == {"libraries", "mx_libraries", "published", "mx_published"}
 
 
+def test_the_module_names_no_architecture_and_writes_nothing(built, tmp_path):
+    source = Path(identity.__file__).read_text(encoding="utf-8")
+    assert not re.search(r"gfx\d", source)
+    # A view and a comparison leave a job as they found it, byte for byte and mode for mode.
+    job = _edited(built(3, pool=2), tmp_path / "job")
+
+    def state():
+        paths = sorted(job.rglob("*"))
+        return [
+            (str(path), path.stat().st_mode, path.stat().st_mtime_ns)
+            + ((_sha(path),) if path.is_file() else ())
+            for path in [job, *paths]
+        ]
+
+    before = state()
+    assert identity.compare(job, built(1))["identical"] is True
+    assert identity.main([str(job), "--view"]) == 0
+    assert state() == before
+
+
 # --- the command line --------------------------------------------------------------------------
 
 
