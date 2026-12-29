@@ -137,6 +137,22 @@ class StubSynthesis(synth.Synthesis):
         return (latency, admitted, utility, launchable), (reasons, launched, {})
 
 
+class UndecidedSynthesis(StubSynthesis):
+    """Its scoring cannot decide a selection clause at the sizes whose K is a multiple of
+    five, as the runtime's filter cannot without a host value. It counts each such pair under
+    the clause its kernel's tile names, so later kernels bring clauses earlier ones did not."""
+
+    _validation_cache = (None, None)  # no validation request scored yet
+
+    def _score(self, certificates, shapes):
+        arrays, (reasons, launched, undecided) = super()._score(certificates, shapes)
+        pairs = sum(shape["k"] % 5 == 0 for shape in shapes)
+        for item in certificates:
+            clause = f"clause {self._stored(item)['Tile'] % 3}"
+            undecided[clause] = undecided.get(clause, 0) + pairs
+        return arrays, (reasons, launched, undecided)
+
+
 class KeepingSynthesis(StubSynthesis):
     """Its scoring leaves the rows it scored last on the synthesis, in a helper process."""
 

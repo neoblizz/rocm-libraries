@@ -56,12 +56,6 @@ SESSION = [
 ]  # fmt: skip
 
 
-def plain_environment():
-    """The CPU environment without any Kintsugi setting of the caller's."""
-    environment = cpu_environment()
-    return {key: value for key, value in environment.items() if not key.startswith("KINTSUGI_")}
-
-
 def installed_helpers():
     """The TensileLite modules the benchmarks package installs beside Kintsugi.
 
@@ -86,7 +80,7 @@ def launch(tmp_path, name, kind, target, *arguments):
         input="".join(json.dumps(message) + "\n" for message in SESSION).encode(),
         capture_output=True,
         cwd=tmp_path,
-        env=plain_environment(),
+        env=cpu_environment(),  # without any Kintsugi setting of the caller's
         timeout=120,
     )  # fmt: skip
     assert process.returncode == 0, process.stderr.decode()
