@@ -952,11 +952,13 @@ def test_a_box_with_a_batch_axis_is_used_as_recorded(tmp_path, monkeypatch):
         "domains": [dict(DOMAIN, box=box)],
         "domain_unknown": {"rows": 0, "libraries": []},
     }
-    # without the batch above the interval only M is outside: batch 8 is admitted
+    # without the batch above the interval only M is outside: batch 8 is admitted; and
+    # without the row that has no integer M every row is parsed
     (tmp_path / "without").mkdir()
-    plan, _ = _with_dataset(tmp_path / "without", monkeypatch, rows, overrides=overrides)
+    parsed = "".join(rows.splitlines(keepends=True)[:-1])
+    plan, _ = _with_dataset(tmp_path / "without", monkeypatch, parsed, overrides=overrides)
     found = plan["dataset"]["disclosure"]
-    assert found["rows"] == 6 and found["unparsed"] == 1
+    assert found["rows"] == 5 and found["unparsed"] == 0
     assert found["outside_domain"]["rows"] == 1
     assert found["outside_domain"]["reasons"] == {"m outside [1, 32768]": 1}
     assert found["outside_domain"]["domains"] == [dict(DOMAIN, box=box)]
