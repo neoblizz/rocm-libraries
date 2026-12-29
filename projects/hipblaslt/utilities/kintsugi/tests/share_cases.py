@@ -377,7 +377,7 @@ def install_forms(patch, names, epilogue, steer=None):
     """The job fakes of ``test_forms`` for the command in this process: one type with the
     forms ``names``; without ``epilogue`` its base libraries lack the default epilogue, so
     the forms planned for them are built as libraries of their own once those are
-    accepted. The libraries are made in this process."""
+    built. The libraries are made in this process."""
     from . import test_forms as forms
     from . import zeroshot_fakes as fakes
 
@@ -456,7 +456,7 @@ def _called(asked):
             return 0
         part = shares.Merge(job, asked["merge"]) if "merge" in asked else None
         found = driver.build_all(ARCH, asked.get("out", job), shares=part, **given)
-        return 0 if found["verdict"]["status"] == "complete" else 1
+        return 0 if found["verdict"]["status"] == "checks_passed" else 1
     except (shares.ShareError, ValueError, FileExistsError) as error:
         print(f"refused: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
         return REFUSED
@@ -485,7 +485,7 @@ def _served(job):
     if found.get("state") == "failed":
         print(f"refused: {said}", file=sys.stderr, flush=True)
         return REFUSED
-    if found.get("state") not in ("succeeded", "incomplete"):
+    if found.get("state") not in ("succeeded", "checks_failed"):
         raise RuntimeError(f"the call built nothing: {said}")
     return 0 if found["state"] == "succeeded" else 1
 

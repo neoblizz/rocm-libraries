@@ -30,7 +30,7 @@ from .test_zeroshot import needs_scorer
 NAMES = cases.NAMES
 REFUSED = cases.REFUSED
 # One type with three forms; its base libraries are made without the default epilogue, so
-# the two forms planned for them get libraries of their own once those are accepted.
+# the two forms planned for them get libraries of their own once those are built.
 FORMS = {"forms": {"names": ["Activation", "UseBias=1", "OutputAmaxD"], "epilogue": False}}
 VARIANTS = ["--variant", "epilogue", "--variant", "amax"]
 LATE = ["Activation", "UseBias=1"]
@@ -286,7 +286,7 @@ def _late(job):
 @needs_generator
 def test_the_form_libraries_planned_after_the_first_are_built_by_the_merge(tmp_path, run):
     """A build on one host plans two form libraries only once its base libraries are
-    accepted, and builds them in a second pass. No share builds them or holds them: the
+    built, and builds them in a second pass. No share builds them or holds them: the
     merge does, and its job is that build's."""
     alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
     status = run.built(_build(alone, *VARIANTS), steer=FORMS)
@@ -565,7 +565,7 @@ def test_a_read_a_share_s_session_was_refused_is_in_the_verdict_of_the_merged_jo
 
     def answer(found):
         verdict = cases.record(found)["verdict"]
-        return verdict["status"], any(r.startswith("library-free") for r in verdict["reasons"])
+        return verdict["status"], any(r.startswith("file-read audit") for r in verdict["reasons"])
 
     assert answer(job) == answer(alone) == (cases.record(alone)["verdict"]["status"], True)
     session, clean = _part(job, 1)["session"], _part(job, 2)["session"]
@@ -791,7 +791,7 @@ def test_an_outcome_that_calls_a_session_clean_beside_an_audit_that_is_not_is_no
         assert not job.exists()
     else:
         reasons = cases.record(job)["verdict"]["reasons"]
-        assert any(reason.startswith("library-free") for reason in reasons), reasons
+        assert any(reason.startswith("file-read audit") for reason in reasons), reasons
 
 
 def test_two_library_audits_exchanged_in_a_share_are_not_merged(tmp_path, run):
@@ -1125,7 +1125,7 @@ def _record(attempt, document, entry):
 
 def _forged(attempt, logic):
     """Make the record of one library of ``attempt`` the short record of a library whose
-    worker died, which yet states an accepted library with the logic file ``logic``. The
+    worker died, which yet states a built library with the logic file ``logic``. The
     library's own files stay where they are, as files the share does not publish: every
     file is still the bytes the outcome lists."""
 
@@ -1141,7 +1141,7 @@ def _forged(attempt, logic):
             document["files"][listed[0]]["published"] = False
         record.update(
             error="worker: BrokenProcessPool: its process ended",
-            outcome="accepted",
+            outcome="built",
             logic_file=str(logic),
         )
         store()
@@ -1168,7 +1168,7 @@ def test_a_record_forged_as_a_dead_worker_s_moves_no_file_of_a_share(tmp_path, r
 
 @needs_generator
 def test_a_record_forged_as_a_dead_worker_s_does_not_make_the_merge_wait_for_a_pipe(tmp_path, run):
-    """In a job with forms the merge reads the header of every accepted library's logic
+    """In a job with forms the merge reads the header of every built library's logic
     file, to plan the libraries of the forms. The forged record names a pipe no one writes
     to, in an attempt of the share that was never finished. The share is refused: the
     merge does not wait."""
@@ -1343,7 +1343,7 @@ def test_a_place_to_keep_the_probes_beside_the_job_changes_no_verdict(tmp_path, 
 
     def answer(found):
         verdict = cases.record(found)["verdict"]
-        return verdict["status"], [r for r in verdict["reasons"] if r.startswith("library-free")]
+        return verdict["status"], [r for r in verdict["reasons"] if r.startswith("file-read audit")]
 
     status = run.built(_build(alone), steer=steer, environment={coverage.CACHE_ENV: str(filled)})
     assert cases.listing(filled) != {}
@@ -1471,7 +1471,7 @@ def test_the_libraries_expected_to_take_longest_are_dealt_first(tmp_path, run, o
 
 
 def _restated(attempt, change):
-    """Change the record of one accepted library of ``attempt`` (``change(record)``) and
+    """Change the record of one built library of ``attempt`` (``change(record)``) and
     bring along all that states it: the record file of the library, and its sha256 in
     what the record lists as written and in what the outcome lists."""
 
@@ -1500,7 +1500,7 @@ def _restated(attempt, change):
 
 @pytest.mark.parametrize("field", ["always_on", "arch", "search"])
 def test_a_record_that_leaves_out_how_its_library_was_built_is_not_merged(tmp_path, run, field):
-    """The record of an accepted library of the first share no longer states the always-on
+    """The record of a built library of the first share no longer states the always-on
     settings it was built with (or its architecture, or its search settings); its record
     file and every sha256 that states it follow. What a record does not state cannot be
     held to the plan: the share is refused."""
@@ -1520,7 +1520,7 @@ RESTATED = {
         violations=7, library_free=False
     ),
     # A text where the rest of the build reads an object.
-    "a-certificate-that-is-no-object": lambda record: record.update(certificate="passed"),
+    "a-selection-check-that-is-no-object": lambda record: record.update(selection_check="passed"),
 }
 
 
@@ -1528,7 +1528,7 @@ RESTATED = {
 def test_a_record_that_is_not_what_a_worker_returns_is_refused_before_the_job_is_made(
     tmp_path, run, what
 ):
-    """The record of an accepted library of the first share is changed, and its record file
+    """The record of a built library of the first share is changed, and its record file
     and every sha256 that states it follow. The merge takes no such record: it refuses the
     share, and does so before it makes the job, not while it writes it."""
     job = tmp_path / "job"
