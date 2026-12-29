@@ -891,9 +891,9 @@ def built(out, arch, label, layout, count):
             helpers=pool,
             generations=2,
             offspring=8,
-            targets={"hole_rounds": 0},
+            limits={"extra_rounds": 0},
         )
-    assert not active.violations and record["outcome"] == "accepted", record.get("validation")
+    assert not active.violations and record["outcome"] == "built", record.get("loader_check")
     if pool is not None:
         summary = {"file": str(active.log_path), "violations": 0, "library_free": True}
         audit = helpers.fold(summary, pool.report())
@@ -908,7 +908,7 @@ def built(out, arch, label, layout, count):
     for volatile in ("elapsed_s", "logic_file"):
         record.pop(volatile)
     record["timing"] = stage_facts(record["timing"])
-    record["validation"].pop("sha256")  # covers the solution UIDs
+    record["loader_check"].pop("sha256")  # covers the solution UIDs
     record["build_check"].pop("tail")  # the checker's progress bar prints a rate
     return json.loads(json.dumps(record, default=str).replace(str(out), "OUT")), text
 
@@ -928,12 +928,12 @@ def test_a_library_with_a_fragile_value_is_the_same_with_helpers(ready, tmp_path
     plain, plain_logic = built(tmp_path / "plain", "gfx950", "f16->f16/f32", "TN", 0)
     maps, wanted = mapped(monkeypatch), assembling(monkeypatch)
     shared, shared_logic = built(tmp_path / "shared", "gfx950", "f16->f16/f32", "TN", 2)
-    subtile = plain["genes"]["genes"]["subtile"]
+    subtile = plain["search_space"]["parameters"]["subtile"]
     assert subtile["probe"]["True"]["beside"] == {"mi": [16, 16, 32, 1], "sk": 3}
     assert subtile["searched"] and True in subtile["domain"]
     stages = {stage["stage"]: stage for stage in plain["timing"]["stages"]}
     assert stages["sizes"]["derivations"] > 400
-    assert plain["certificate"]["domain"] and assembled(maps) and sum(map(len, wanted)) > 8
+    assert plain["selection_check"]["domain"] and assembled(maps) and sum(map(len, wanted)) > 8
     differ = sorted(key for key in set(plain) | set(shared) if plain.get(key) != shared.get(key))
     assert not differ
     assert shared_logic == plain_logic
