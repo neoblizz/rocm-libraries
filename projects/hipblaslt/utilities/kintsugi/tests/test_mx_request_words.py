@@ -109,6 +109,11 @@ def test_a_no_before_the_next_feature_does_not_disable_the_one_before_it(
         ("fp8 library, no bias no\nswizzle", {"bias": False, "swizzle": False}),
         ("fp16 library\nbias no more\ngradient off", {"bias": False, "gradient": False}),
         ("fp16 library, bias no\tarch=gfx1201\tgradient off", {"bias": False, "gradient": False}),
+        ("fp16 library, turn off bias\nno gradient", {"bias": False, "gradient": False}),
+        (
+            "fp16 library, turn off bias no vector\nalpha",
+            {"bias": False, "scale_alpha_vector": False},
+        ),
         ("fp8 library, no MXFP8", {"mx": False}),
         ("fp8 library without mx", {"mx": False}),
         ("fp8 library, MXFP8 off", {"mx": False}),
@@ -198,6 +203,13 @@ def test_an_assigned_swizzle_keeps_the_operands_the_description_names(assigned, 
     found, wanted = switches(stated, {"swizzle_a": value, "swizzle_b": value})
     assert not questions and found == wanted and "swizzle" not in stated
     assert read(f"fp8 library, {prose}") == (stated, [])
+
+
+def test_a_swizzle_flag_outside_a_zero_shot_request_is_no_field():
+    # Only a zero-shot request has the field: elsewhere the flag is an unknown option, taken
+    # out of the text as before.
+    stated, _ = read("fp8 library --swizzle no GPU access", zero_shot=False)
+    assert "swizzle" not in stated and "swizzle_a" not in stated, stated
 
 
 def test_swizzle_after_a_colon_is_read_as_the_sentence_it_is():
