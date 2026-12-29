@@ -557,6 +557,7 @@ def test_gfx950_packed_scales_and_handwritten_formats_are_excluded_with_evidence
     assert found["status"] == "excluded" and "MX scales on one tensor only" in found["reason"]
 
 
+@pytest.mark.origami  # its gap is the scorer's own answer; without the scorer the reason differs
 @needs_generator
 def test_gfx950_plain_narrow_inputs_have_verdicts_not_guesses(ready):
     """A plain f8xfp4 kernel assembles; a plain fp4 one needs the subtile path's scaled
@@ -716,6 +717,7 @@ def form_libraries(request, tmp_path_factory):
     assert not unseen, unseen
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 @pytest.mark.parametrize("arch, wanted", FORMS, ids=[f"{a} {mx.case_id(c)}" for a, c in FORMS])
@@ -726,6 +728,34 @@ def test_every_form_the_generator_supports_loads_and_passes_the_gate(
     the scorer can rank it, the synthesis path builds its library (a small search); where it
     cannot, the case is a gap at the scoring stage and nothing else."""
     judge_form(arch, wanted, *form_libraries(arch, wanted, ready))
+
+
+def no_size_without_a_kernel(record, name):
+    """What a library holds beside held-out coverage: no training, adversarial or final test
+    size is left without a kernel or to one the model cannot rank (the final test sample is
+    judged after the selected kernels are settled); its own kernels serve what its frontier
+    serves and the loader took each of them; and the search derived no kernel below the floor
+    its size domain rests on, which would mean the domain leaves out a size a kernel serves."""
+    certificate, last, sizes = record["certificate"], record["rounds"][-1], record["sizes"]
+    # Every sample was drawn and judged: none of the counts below is of an empty sample.
+    for split in ("train", "heldout", "validation", "final_test"):
+        assert len(sizes["splits"][split]) == sizes[split] > 0, (name, split)
+    assert len(last["adversarial_sizes"]) == last["adversarial_searched"] > 0, name
+    assert certificate["final_test"]["sizes"] == sizes["final_test"], name
+    assert last["heldout_unserved_by_set"] == 0, name
+    assert last["adversarial_unserved_by_set"] == 0, name
+    assert "withdrawn_by_loader" not in record, name
+    # A training size the frontier serves and the library's own kernels do not has regret 1.
+    assert certificate["train_worst"] < 1, (name, certificate["train_worst"])
+    uncovered = certificate["uncovered"]
+    assert (uncovered["train"], uncovered["adversarial"]) == (0, 0), (name, uncovered)
+    final = certificate["final_test"]
+    assert (final["uncovered"], final["unserved"], final["missing_scores"]) == (0, 0, 0), (
+        name,
+        final,
+    )
+    assert certificate["missing_scores"] == 0, (name, certificate["missing_scores_by_split"])
+    assert certificate["floor_breaches"] == [], (name, certificate["floor_breaches"])
 
 
 def judge_form(arch, wanted, found, plan, directory, job):
@@ -750,6 +780,12 @@ def judge_form(arch, wanted, found, plan, directory, job):
     for split, sizes in record["sizes"]["splits"].items():
         on_lattice = all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps))
         assert on_lattice, split
+    # No held-out size is left without a kernel, nor a size of any other sample.
+    assert record["certificate"]["uncovered"]["heldout"] == 0, (
+        plan["case"],
+        record["rounds"][-1]["heldout_uncovered_examples"],
+    )
+    no_size_without_a_kernel(record, plan["case"])
     assert mx.artifact_problem(arch, wanted, record["logic_file"], directory) is None
     # The same file is no base library, and no library of another scale mode.
     base = coverage.artifact_problem(
@@ -788,6 +824,7 @@ def test_a_stage_that_was_skipped_is_never_a_pass(monkeypatch):
     assert found["status"] == "error" and "skipped" in found["reason"]
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 @pytest.mark.parametrize("arch", ["gfx950", "gfx1250"])
@@ -892,6 +929,12 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         steps = [plan["lattice"][axis] for axis in "mnk"]
         for split, sizes in record["sizes"]["splits"].items():
             assert all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps)), split
+        # No held-out size is left without a kernel, nor a size of any other sample.
+        assert record["certificate"]["uncovered"]["heldout"] == 0, (
+            name,
+            record["rounds"][-1]["heldout_uncovered_examples"],
+        )
+        no_size_without_a_kernel(record, name)
         logic = record["logic_file"]
         assert mx.artifact_problem(arch, wanted, logic, directory.resolve()) is None
         if mx.plain(wanted):
