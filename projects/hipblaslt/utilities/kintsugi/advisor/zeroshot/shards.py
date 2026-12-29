@@ -288,6 +288,9 @@ def _token(kind="host"):
     return f"{kind}-{os.urandom(8).hex()}"
 
 
+_HOST = re.compile(r"host-[0-9a-f]{16}")  # a host's name, as ``_token`` makes it
+
+
 # --- values between hosts --------------------------------------------------------------------
 
 _PLAIN = (type(None), bool, int, float, str)
@@ -460,14 +463,17 @@ class Host:
 
     ``local``: the host is the coordinator's process, which the plan's manifest was taken
     from and whose guard is the build's session. ``say`` receives one line per event.
+    ``cap``: the operator's limit on ``budget``, for the slots a host states while it waits
+    for the plan: its budget is detected when it starts to work, not before.
     """
 
-    def __init__(self, job, budget=None, *, limit=None, local=False, say=None):
+    def __init__(self, job, budget=None, *, limit=None, local=False, say=None, cap=None):
         from . import budget as budget_module
 
         self.files = _Files(job)
         self.budget = budget or budget_module.Budget()
         self.limit = limit or None
+        self._cap = cap
         self.local = local
         self.token = _token()
         self.say = say or (lambda message: None)
@@ -492,8 +498,11 @@ class Host:
         self._waits = 0  # signs of life it gave while it waited for the plan
         self._roster = {}  # place -> (host, slots), as far as the roster was read
         self._seen = {}  # other host -> (its newest sign of life, when this host saw it)
+        self._gone = set()  # other hosts that ended or left: an older sign brings none back
+        self._working = {}  # other host -> the slots its heartbeat states
         self._looked = None  # when the roster was last read
         self._said = set()  # the batches, by their first task, it said it has its share of
+        self._owed = None  # (first task, tasks, taken) of the batch it last left a task of
         self._stop = threading.Event()  # the running libraries must stop
         self._quit = threading.Event()  # this host stops working
         self._closing = threading.Event()  # the job closed, told in this process
@@ -510,72 +519,95 @@ class Host:
     def plan(self, wait_s=PLAN_WAIT_S):
         """The job's plan, waited for up to ``wait_s`` seconds; None if none appeared, or
         the job closed before it had one (``why`` says which). While it waits the host
-        says that it is there (``_register``); if no plan comes it says that it is gone."""
+        says that it is there (``_register``); if it gets no plan it says that it is gone."""
         deadline = time.monotonic() + wait_s
-        while True:
-            _poke(self.files.root, self.token)  # else the plan may go unseen for a minute
-            try:
-                data = _read(self.files.plan)
-                self._digest = _sha256(data)
-                return _parsed(data, self.files.plan)
-            except FileNotFoundError:
-                pass
-            if self.files.closed.exists():
-                self._why = "the job closed before it had a plan"
-                break
-            self._register()
-            if time.monotonic() >= deadline or self._told() or self._quit.wait(1.0):
-                self._why = self._why or f"no plan appeared in {self.files.root}"
-                break
-        self._retire()
-        return None
+        try:
+            while True:
+                _poke(self.files.root, self.token)  # else the plan may go unseen for a minute
+                try:
+                    data = _read(self.files.plan)
+                    self._digest = _sha256(data)
+                    plan = _parsed(data, self.files.plan)
+                    deadline = None  # it has its plan
+                    return plan
+                except FileNotFoundError:
+                    pass
+                if self.files.closed.exists():
+                    self._why = "the job closed before it had a plan"
+                    return None
+                self._register()
+                if time.monotonic() >= deadline or self._told() or self._quit.wait(1.0):
+                    self._why = self._why or f"no plan appeared in {self.files.root}"
+                    return None
+        finally:
+            if deadline is not None:
+                self.retire()
 
-    def _enrol(self):
+    def _enrol(self, slots):
         """Take this host's place in the job's roster, once: the lowest number no host has,
-        in a file that names the host and its slots and never changes, so that every host
+        in a file that names the host and ``slots`` and never changes, so that every host
         finds the others by opening the numbers in order, without a listing. Only in the
         directory the coordinator's ``owner`` file names as the job's: before that a host
-        writes nothing. OSError or ShardError while that cannot be done."""
+        writes nothing. A place that holds this host's name already is its own (the answer
+        to its first try was lost). OSError or ShardError while that cannot be done."""
         if self._number is not None:
             return
         owner = _document(self.files.owner)
-        if not os.path.samefile(str(owner.get("job")), self.files.job):
+        job = owner.get("job")
+        if (
+            type(job) is not str
+            or not os.path.isabs(job)
+            or type(owner.get("coordinator")) is not str
+        ):
+            raise ShardError(f"{self.files.owner} does not name the job's directory")
+        if not os.path.samefile(job, self.files.job):
             raise ShardError(f"{self.files.root} is not of the job its owner file names")
         _owned(self.files.root)
         with contextlib.suppress(FileExistsError):
             os.mkdir(self.files.roster, 0o700)
         _owned(self.files.roster)
-        document = {"schema": SCHEMA, "host": self.token, "slots": self._own()}
-        number = 1
-        while number <= ROSTER:
-            if not os.path.lexists(self.files.member(number)):
-                if _publish(self.files.member(number), document):
-                    self._number = number
-                    return
-            number += 1
+        document = {"schema": SCHEMA, "host": self.token, "slots": slots}
+        for number in range(1, ROSTER + 1):
+            try:
+                taken = _document(self.files.member(number)).get("host") == self.token
+            except FileNotFoundError:
+                taken = _publish(self.files.member(number), document)
+            except ShardError:
+                continue  # no entry anyone counts: the place is spent
+            if taken:
+                self._number = number
+                return
         raise ShardError(f"the roster of {self.files.job} is full")
 
     def _register(self):
         """Say, while this host waits for the plan, that it is there: its place in the
-        roster (``_enrol``) and a sign of life beside it. The hosts that see the plan first
-        then leave it its share (``_due``). A failure is no matter: the host is counted
-        once it works."""
+        roster (``_enrol``, with the slots it expects to have) and a sign of life beside
+        it. The hosts that see the plan first then leave it its share (``_due``). A failure
+        is no matter: the host is counted once it works."""
         from ...schema import atomic_write
+        from . import budget as budget_module
 
         with contextlib.suppress(OSError, ShardError, TypeError, ValueError):
-            self._enrol()
+            if self._number is None:
+                # Not this host's budget: that is detected when it starts to work.
+                slots = budget_module.detect(self._cap)["cpus"]
+                self._enrol(min(self.limit or slots, slots))
+            elif _document(self.files.member(self._number)).get("host") != self.token:
+                return  # the place is not this host's any longer: nothing is written beside it
             self._waits += 1
             sign = {"schema": SCHEMA, "host": self.token, "beat": self._waits, "state": "waiting"}
             atomic_write(self.files.waiting(self._number), _data(sign), overwrite=True)
 
-    def _retire(self):
+    def retire(self):
         """Say that this host, which waited, is gone without having worked: no other host
         leaves it a share any longer."""
         from ...schema import atomic_write
 
         if self._number is None or not self._waits:
             return
-        with contextlib.suppress(OSError, ShardError):
+        with contextlib.suppress(OSError, ShardError, TypeError, ValueError):
+            if _document(self.files.member(self._number)).get("host") != self.token:
+                return
             sign = {"schema": SCHEMA, "host": self.token, "beat": self._waits + 1, "state": "gone"}
             atomic_write(self.files.waiting(self._number), _data(sign), overwrite=True)
 
@@ -670,7 +702,7 @@ class Host:
             self._why = refusal
             self.say(f"refused: {refusal}")
             self.status = 3
-            self._retire()
+            self.retire()
             return 3
         for directory in (
             self.files.hosts,
@@ -680,7 +712,7 @@ class Host:
         ):
             _private(directory)
         with contextlib.suppress(OSError, ShardError, TypeError, ValueError):
-            self._enrol()  # a host that did not wait for the plan takes its place now
+            self._enrol(self._own())  # a host that did not wait takes its place now
         self._beat("working")
         threads = [
             threading.Thread(target=target, name=f"kintsugi-shard-{name}", daemon=True)
@@ -812,6 +844,12 @@ class Host:
                 submit.lend(on)
                 lending[0] = on
 
+        # A slot that is lent comes back only when its library ends. While a library runs
+        # that may hold lent slots (``borrowers``), this host takes an attempt only for a
+        # slot it knows to be free: one a library gave back while nothing was lent
+        # (``returned``). So it never takes an attempt that would wait behind its helpers.
+        borrowers, returned = set(), 0
+
         while True:
             with self._lock:
                 finished = [(key, future) for key, future in self._live.items() if future.done()]
@@ -827,6 +865,10 @@ class Host:
                 self._late.pop(key, None)
                 with self._lock:
                     del self._live[key]
+                borrowers.discard(key)
+                returned += not lending[0]
+            if not borrowers:
+                returned = 0  # nothing is lent: every slot without a library is free
             if self._told() or self._stop.is_set() or self._over():
                 return
             summary = _guard_summary()
@@ -845,15 +887,25 @@ class Host:
                     return
                 free = 0  # what runs is finished, and its outcomes are published
             opened = self._open() if free > 0 else ()
-            # Read before any attempt is taken: the stop is looked at after it, each time.
-            there = self._there() if opened and self._plan.get("share") else {}
+            there = {}
+            if opened and self._plan.get("share"):
+                there = self._there()
+                # The roster was read meanwhile: the host looks again whether it goes on.
+                if self._told() or self._stop.is_set() or self._over():
+                    return
+                if self._orphaned:
+                    opened = ()
+            if opened and borrowers:
+                lend(False)  # what a library gives back from now on stays free
+                free = min(free, returned)
             left = False  # attempts it leaves to the hosts whose share they are, for now
-            for task, attempt in opened:
+            for task, attempt in opened if free > 0 else ():
                 if self._told() or self._stop.is_set() or self._closing.is_set():
                     break  # told to stop meanwhile: nothing more is taken
                 key = (task, attempt)
                 if not self._due(key, there):
-                    left = True
+                    # Left to its host only if no host has it: a listing can lag.
+                    left = left or not self.files.claim(task, attempt).exists()
                     continue
                 with self._lock:
                     # Listed as running from before its claim exists: reading its task and
@@ -892,12 +944,18 @@ class Host:
                 if not self.local:
                     self.say(f"task {task} attempt {attempt}: started")
                 free -= 1
+                returned = max(0, returned - 1)
                 if free <= 0:
                     break
-            if free > 0 and not left:
+            if left:
+                self._tell(there)
+            elif free > 0:
                 # Nothing more to start, now or after the grace: the free slots may help
-                # what runs. A slot that is lent comes back only when its library ends.
+                # what runs, and every library that runs may hold some from now on.
                 lend(True)
+                with self._lock:
+                    borrowers = set(self._live) if lending[0] else set()
+                returned = 0
             with self._lock:
                 running = [future for future in self._live.values() if not future.done()]
             if running:
@@ -952,10 +1010,11 @@ class Host:
         return found
 
     def _sign(self, number, token):
-        """The newest sign of life of the host at ``number`` of the roster: ``(1, count)``
-        of its heartbeat while that says it works, ``(0, count)`` of the sign it gives
-        while it waits for the plan (0 before the first). None if it ended or is gone,
-        False if that cannot be read now."""
+        """``(sign, slots)`` of the host at ``number`` of the roster: its newest sign of
+        life, ``(1, count)`` of its heartbeat while that says it works on this plan (with
+        the slots it states), else ``(0, count)`` of the sign it gives while it waits for
+        the plan (0 before the first). None if it ended or is gone, False if that cannot
+        be read now."""
         try:
             found = _document(self.files.host(token))
         except FileNotFoundError:
@@ -963,49 +1022,84 @@ class Host:
         except (OSError, ShardError):
             return False
         if found is not None:
-            working = found.get("state") == "working" and type(found.get("beat")) is int
-            return (1, found["beat"]) if working else None
+            if (
+                found.get("host") != token
+                or found.get("plan") != self._digest
+                or found.get("state") != "working"
+                or type(found.get("beat")) is not int
+            ):
+                return None
+            slots = found.get("slots")
+            return (1, found["beat"]), slots if type(slots) is int and slots > 0 else None
         try:
             found = _document(self.files.waiting(number))
         except FileNotFoundError:
-            return (0, 0)  # it has its place and has said nothing yet
+            return (0, 0), None  # it has its place and has said nothing yet
         except (OSError, ShardError):
             return False
-        waiting = found.get("state") == "waiting" and type(found.get("beat")) is int
-        return (0, found["beat"]) if waiting else None
+        if (
+            found.get("host") != token
+            or found.get("state") != "waiting"
+            or type(found.get("beat")) is not int
+        ):
+            return None
+        return (0, found["beat"]), None
 
     def _there(self):
         """``{place: slots}`` of the other hosts that are there: those of the roster whose
         sign of life (``_sign``) this host saw advance within the lease, by its own clock
-        (a host seen for the first time counts from then; an older sign than the newest
-        seen is no advance). The roster is read again after the grace, each place by its
-        number: no listing decides who is counted."""
-        now, lease_s = time.monotonic(), self._plan["lease_s"]
-        if self._looked is None or now - self._looked >= min(lease_s / 4, GRACE_S):
-            self._looked = now
-            _poke(self.files.roster, self.token)  # a place taken since may be remembered absent
-            for number in range(1, ROSTER + 1):
+        at the moment it read it (a host seen for the first time counts from then; an
+        older sign than the newest seen is no advance; a host that ended or left stays
+        out). The roster is read again after the grace, each place by its number: no
+        listing decides who is counted. A place whose file names no host as ``_token``
+        makes one, or a host a lower place names, counts for nothing."""
+        lease_s = self._plan["lease_s"]
+        if self._looked is None or time.monotonic() - self._looked >= min(lease_s / 4, GRACE_S):
+            self._looked = time.monotonic()
+            try:
+                _owned(self.files.roster)
+                readable = True
+            except (OSError, ShardError):
+                readable = False  # no roster this host trusts: what it knew stands
+            if readable:
+                _poke(self.files.roster, self.token)  # a place taken since may be remembered absent
+            for number in range(1, ROSTER + 1) if readable else ():
                 entry = self._roster.get(number)
                 if entry is None:
                     try:
                         found = _document(self.files.member(number))
-                    except (OSError, ShardError):
-                        break  # the roster ends here, or cannot be read further now
+                    except FileNotFoundError:
+                        break  # the roster ends here: places are taken in order
+                    except ShardError:
+                        found = {}  # no entry to count; the roster goes on behind it
+                    except OSError:
+                        break  # not to be read further now
                     token, slots = found.get("host"), found.get("slots")
-                    counts = type(token) is str and type(slots) is int and slots > 0
+                    counts = (
+                        type(token) is str
+                        and _HOST.fullmatch(token) is not None
+                        and type(slots) is int
+                        and slots > 0
+                        and token not in {name for name, _ in self._roster.values()}
+                    )
                     entry = self._roster[number] = (token, slots) if counts else (None, 0)
                 token = entry[0]
-                if token is None or token == self.token:
+                if token is None or token == self.token or token in self._gone:
                     continue
-                sign = self._sign(number, token)
-                if sign is None:
+                found = self._sign(number, token)
+                if found is None:
+                    self._gone.add(token)
                     self._seen.pop(token, None)
-                elif sign is not False:
+                elif found is not False:
+                    sign, slots = found
                     last = self._seen.get(token)
                     if last is None or sign > last[0]:
-                        self._seen[token] = (sign, now)
+                        self._seen[token] = (sign, time.monotonic())
+                    if slots:
+                        self._working[token] = slots
+        now = time.monotonic()
         return {
-            number: slots
+            number: self._working.get(token, slots)
             for number, (token, slots) in self._roster.items()
             if token in self._seen and now - self._seen[token][1] <= lease_s
         }
@@ -1013,17 +1107,26 @@ class Host:
     def _quota(self, count, there):
         """This host's share of a batch of ``count`` tasks among the hosts of ``there``:
         the tasks times its slots over the slots of all, the remainders going one each to
-        the largest fractions, the lower place first. Hosts that see the same roster have
-        shares that add up to the batch. A host without a place rounds its own up."""
+        the largest fractions, the lower place first; where there are as many tasks as
+        hosts, a host whose share would be none gets one from the largest. Hosts that see
+        the same roster have shares that add up to the batch. A host without a place
+        rounds its own up."""
         own = self._own()
         if self._number is None:
             return math.ceil(count * own / (own + sum(there.values())))
         members = sorted({**there, self._number: own}.items())
         total = sum(slots for _, slots in members)
-        whole = sum(count * slots // total for _, slots in members)
+        shares = {number: count * slots // total for number, slots in members}
         order = sorted(members, key=lambda member: (-(count * member[1] % total), member[0]))
-        more = {number for number, _ in order[: count - whole]}
-        return count * own // total + (self._number in more)
+        for number, _ in order[: count - sum(shares.values())]:
+            shares[number] += 1
+        if count >= len(members):
+            for number, _ in members:
+                if not shares[number]:
+                    largest = max(shares, key=lambda found: (shares[found], -found))
+                    shares[largest] -= 1
+                    shares[number] = 1
+        return shares[self._number]
 
     def _due(self, key, there):
         """Whether this host may go for the attempt ``key`` now. With the plan's ``share``
@@ -1031,14 +1134,15 @@ class Host:
         ``there``); beyond that it takes an attempt no host has claimed since this one
         first saw it open, the grace ago (a quarter of the lease, ``GRACE_S`` at most): the
         share of a host that died or never came. A task it took before, a second attempt
-        and a claim the filesystem gave no answer for are its own to take at once."""
+        and a claim the filesystem gave no answer for are its own to take at once. Nothing
+        is read or written here."""
         task, attempt = key
         if not self._plan.get("share") or attempt > 1 or task in self._taken:
             return True
         if key in self._unsure:
             return True
-        now, grace = time.monotonic(), min(self._plan["lease_s"] / 4, GRACE_S)
-        if now - self._open_since.get(key, now) > grace:
+        grace = min(self._plan["lease_s"] / 4, GRACE_S)
+        if time.monotonic() - self._open_since.get(key, time.monotonic()) > grace:
             return True
         first, count = next(
             ((first, count) for first, count in self._ranges if first <= task < first + count),
@@ -1047,15 +1151,21 @@ class Host:
         taken = sum(first <= mine < first + count for mine in self._taken)
         if taken < self._quota(count, there):
             return True
-        if first not in self._said:
-            self._said.add(first)
-            own = self._own()
-            self.say(
-                f"took its share, {taken} of the {count} libraries from task {first} on, by "
-                f"its {own} of the {own + sum(there.values())} slots of the hosts that are "
-                f"there: it leaves the others to them for {grace:g} s"
-            )
+        self._owed = (first, count, taken)
         return False
+
+    def _tell(self, there):
+        """Say, once for a batch, that this host has its share and leaves the rest."""
+        if self._owed is None or self._owed[0] in self._said:
+            return
+        first, count, taken = self._owed
+        self._said.add(first)
+        own, grace = self._own(), min(self._plan["lease_s"] / 4, GRACE_S)
+        self.say(
+            f"took its share, {taken} of the {count} libraries from task {first} on, by its "
+            f"{own} of the {own + sum(there.values())} slots of the hosts that are there: it "
+            f"leaves the others to them for {grace:g} s"
+        )
 
     def _lasting(self, what, why):
         """ShardError once ``what`` has failed for the whole lease without a success
@@ -1111,6 +1221,9 @@ class Host:
             "attempt": attempt,
             "host": self.token,
             "nonce": nonce,
+            # Every heartbeat after this one lists the attempt while it runs: only those
+            # can say that it does not.
+            "beat": self._beats + 1,
         }
         self._nonces[key] = nonce  # never another one, whatever the filesystem answers
         self._unsure.add(key)
@@ -1216,6 +1329,7 @@ class Host:
             "pid": os.getpid(),
             "local": self.local,
             "cpus": self.budget.cpus,
+            "slots": self._own(),
             "beat": self._beats,
             "state": state,
             "live": live,
@@ -1950,9 +2064,11 @@ class Coordinator:
             last = self._beats[host] = (None, ended)
         lease_s = self.plan["lease_s"]
         name, dropped = f"{task.number}.{task.attempt}", False
-        # A heartbeat read before the claim was, or an older one than was seen already,
-        # says nothing of the attempt.
+        # A heartbeat read before the claim was, an older one than was seen already, or one
+        # the host wrote before it took the attempt, says nothing of the attempt.
+        after = task.claim.get("beat")
         current = type(beat) is int and beat >= (last[0] or 0) and read >= task.seen
+        current = current and (type(after) is not int or beat > after)
         if current and isinstance(live, list):
             if name in live:
                 task.unlisted = None
@@ -2442,12 +2558,14 @@ def _work(args):
         args.job,
         budget_module.Budget(args.cpus),
         say=lambda message: print(f"shards: {message}", file=sys.stderr, flush=True),
+        cap=args.cpus,
     )
     signal.signal(signal.SIGTERM, lambda *_: host.terminate())
     plan = host.plan()
     misplaced = None if plan is None else host.misplaced(plan)
     if plan is None or misplaced:
-        # Nothing is written: there is no plan, or it is not of the directory asked for.
+        host.retire()  # if it said that it waits: it does not any longer
+        # Nothing else is written: there is no plan, or it is not of the directory asked for.
         print(f"shards: {misplaced or host.why}", file=sys.stderr, flush=True)
         return 3 if misplaced else host.status or 2  # 4: stopped while it waited
     deny = [str(root) for root in plan.get("deny") or []]
