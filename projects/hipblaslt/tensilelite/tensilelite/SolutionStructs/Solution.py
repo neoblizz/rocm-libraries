@@ -120,6 +120,24 @@ def _oneSidedMXHead(state):
           % (problemType.get("MXBlockA", 0), problemType.get("MXBlockB", 0)))
 
 
+def _refuseMXWithoutMatrixInstruction(state, printRejectionReason):
+  """Refuse MX scales on a kernel without a matrix instruction; True when it did.
+
+  The scales are operands of the matrix instruction, and the scale tensors take their tiles
+  and read widths from it. A kernel without one cannot apply them, so the solution is
+  invalid even where NoReject silences the rejection.
+  """
+  problemType = state["ProblemType"]
+  if state["EnableMatrixInstruction"] or not (problemType["MXBlockA"] or problemType["MXBlockB"]):
+    return False
+  reject(state, printRejectionReason,
+         "MX scales (MXBlockA=%d, MXBlockB=%d) are implemented only for kernels with a matrix "
+         "instruction: the scales are operands of that instruction, which this kernel does not "
+         "have. Set a MatrixInstruction" % (problemType["MXBlockA"], problemType["MXBlockB"]))
+  state["Valid"] = False
+  return True
+
+
 def _deriveAndValidateMXScaleLayoutAndTransport(state, asmCaps, archCaps, printRejectionReason):
   """Resolve the ``MXLoadInst`` / ``MXScaleFormat`` / ``TDMInst`` triple.
 
@@ -1753,6 +1771,10 @@ class Solution(collections.abc.Mapping):
     if isgfx1250 and state["UseSubtileImpl"] \
         and (state["ProblemType"]["SwizzleTensorA"] or state["ProblemType"]["SwizzleTensorB"]):
         reject(state, printRejectionReason, "SwizzleTensor with UseSubtileImpl is validated on gfx950 only")
+
+    # The subtile derivation below reads the matrix instruction.
+    if state["UseSubtileImpl"] and _refuseMXWithoutMatrixInstruction(state, printRejectionReason):
+      return
 
     if state["UseSubtileImpl"]:
       state["VectorWidthA"] = 1
@@ -4320,6 +4342,10 @@ class Solution(collections.abc.Mapping):
       # not supported with multiple summations, bug is maybe something with
       # how stagger iteration is wrapped when unroll loop exits
       state["StaggerU"] = 0
+
+    # The scale tensors below take their tiles and read widths from the matrix instruction.
+    if _refuseMXWithoutMatrixInstruction(state, printRejectionReason):
+      return
 
     if state["ProblemType"]["MXBlockA"]:
       state["DirectToVgprMXSA"] = state["DirectToVgprA"]
