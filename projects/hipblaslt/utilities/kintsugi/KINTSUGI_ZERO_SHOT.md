@@ -2045,6 +2045,23 @@ per-library times from the per-layout records.
   probes the variants if no one has) and, after the sealed record, `record`, `freeze` and `verify`.
   A build through MCP starts with `request` (from the tool call to the job's start: the types are
   enumerated there, before the job is admitted) and ends with `reverify`, the job runner's own check.
+  - Once the libraries are done, the checks of `gate` (the logic file of each MX library) and of
+    `freeze` (the reconciliation of each published library) are made ahead in worker processes on
+    the build's CPU slots (`coverage.ahead`): at most one process per slot and per library, each
+    under the session guard's rules and counted in its audit, the slots held only while the
+    processes run. One process reads, hashes and parses a library whole. The stage's own loop then
+    takes the answers in the libraries' order, and makes again, in the build's process, every check
+    that failed or found a problem: a refusal and its words are that process's, as in a build
+    without check processes, and for the same job, record and time the freeze files are the same
+    bytes. After the first check that failed the processes make no more. A check process that dies
+    refuses the freeze, or fails the gate, naming the first library, in order, left without an
+    answer. Both stages keep `workers` 1, which counts library and probe processes: their check
+    processes show in `processes_started` and `children_cpu_s`.
+  - Each of the two stages checks in the build's own process when the logic files it reads hold
+    less than 8 MiB in all (the MX libraries' for the gate, every published one for the freeze),
+    and so does a caller of `freeze.freeze` or `coverage.report` that states no workers around
+    the call (`coverage.checking`, which `build_all` does with its budget's slots). `verify`
+    always reads and hashes in its caller's process (2 to 3 ms a file).
 - **`discovery`** (beside the stages) says what producing the matrix and the variants cost, measured
   where they were produced: the same figures as a stage, `computed` (false: read from the disk cache)
   and `in_run` (false: an earlier request of the same server produced them, so this job paid nothing).
