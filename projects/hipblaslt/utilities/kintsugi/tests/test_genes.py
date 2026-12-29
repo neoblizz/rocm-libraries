@@ -182,24 +182,33 @@ def _reads(name):
 
 
 def _definitions(source, name, takes=""):
-    """``(start, end)`` of the body of every binding function ``name`` whose parameters hold
-    ``takes``; at least one must be there."""
+    """``(start, end, parameters)`` of the body of every binding function ``name`` whose
+    parameters hold ``takes``; at least one must be there."""
     found = []
     for match in re.finditer(rf"\b{name}\(", source):
         depth, at = 1, match.end()
         while depth and at < len(source):
             depth += {"(": 1, ")": -1}.get(source[at], 0)
             at += 1
-        opened = re.match(
-            r"\s*(?:(?:const|noexcept|override|final)\s*)*(?:->[^{;()]+)?\{", source[at:]
-        )
-        if opened is None or takes not in source[match.end() : at]:
+        parameters, start, depth = source[match.end() : at - 1], None, 0
+        # on to the brace of a body, over qualifiers and a trailing return type; a call ends
+        # in the expression or statement it is part of
+        for here in range(at, len(source)):
+            depth += {"(": 1, ")": -1}.get(source[here], 0)
+            if depth < 0 or (depth == 0 and source[here] in ";,=}"):
+                break
+            if depth == 0 and source[here] == "{":
+                start = here
+                break
+        if start is None or takes not in parameters:
             continue  # a call, a declaration or an overload of other arguments
-        start, depth = at + opened.end() - 1, 0
+        if any(start == known for known, _, _ in found):
+            continue  # the same body, reached from a mention of the name before it
+        depth = 0
         for end in range(start, len(source)):
             depth += {"{": 1, "}": -1}.get(source[end], 0)
             if depth == 0:
-                found.append((start, end))
+                found.append((start, end, parameters))
                 break
     if not found:
         wanted = f" that takes {takes}" if takes else ""
@@ -207,18 +216,42 @@ def _definitions(source, name, takes=""):
     return found
 
 
-def _function(source, name, takes="nb::dict"):
-    """The bodies of the binding function ``name`` that takes a dict (every such overload)."""
-    return "\n".join(source[start:end] for start, end in _definitions(source, name, takes))
+def _bodies(source, name, takes="nb::dict"):
+    """``(parameters, body)`` of every overload of the binding function ``name`` that takes a
+    dict."""
+    return [
+        (parameters, source[start:end])
+        for start, end, parameters in _definitions(source, name, takes)
+    ]
 
 
 def _without(binding, names):
     """The binding without the bodies of the functions ``names`` that take what each is listed
     with: another overload of the name stays in the scan."""
     for name, takes in names.items():
-        for start, end in reversed(_definitions(binding, name, takes)):
+        for start, end, _ in reversed(_definitions(binding, name, takes)):
             binding = binding[:start] + binding[end:]
     return binding
+
+
+def _of_record(parameters):
+    """Whether a function takes a dict whose name says record."""
+    return re.search(rf"nb::dict&?\s+{RECORD}\s*(?:,|$)", parameters) is not None
+
+
+def _quoted(binding, names):
+    """``(solution fields, record keys)``: every name quoted by each overload of the functions
+    ``names`` that takes a dict, but those read of the type and the shape. An overload's names
+    are a loader record's keys if it takes a record, else a solution's fields."""
+    fields, keys = set(), set()
+    for name in names:
+        for parameters, body in _bodies(binding, name):
+            quoted = set(re.findall(r'"(\w+)"', body)) - set(re.findall(OTHER_READS, body))
+            if _of_record(parameters):
+                keys |= quoted
+            else:
+                fields |= quoted
+    return fields, keys
 
 
 def _placed(binding):
@@ -235,13 +268,13 @@ def _placed(binding):
     if unplaced:
         raise AssertionError(f"the binding names dicts this test does not place: {unplaced}")
     for name, takes in RECORD_AS_SOLUTION.items():
-        body = _function(binding, name, takes)
-        others = sorted(set(re.findall(rf"\b{SOLUTION}\b", body)) - {"solution"})
-        if "make_runtime_config(solution)" not in body or others:
-            raise AssertionError(
-                f"{name} is listed as given a loader record called solution, but does not make "
-                f"it a runtime config or names another solution: {others}"
-            )
+        for _, body in _bodies(binding, name, takes):
+            others = sorted(set(re.findall(rf"\b{SOLUTION}\b", body)) - {"solution"})
+            if "make_runtime_config(solution)" not in body or others:
+                raise AssertionError(
+                    f"{name} is listed as given a loader record called solution, but does not "
+                    f"make it a runtime config or names another solution: {others}"
+                )
     rest = _without(binding, RECORD_AS_SOLUTION)
     loaded = set(re.findall(r"\bmake_runtime_config\(\s*(\w+)\s*\)", rest))
     wrong = sorted(name for name in loaded if not re.fullmatch(RECORD, name))
@@ -261,10 +294,11 @@ def _record_keys(binding):
     that read a device's, and the reads of the functions given such a record as a solution."""
     for name in RECORD_READERS:
         _definitions(binding, name, "const nb::dict& record")
-    keys = set(re.findall(r'"(\w+)"', _function(binding, "make_runtime_config")))
+    keys = _quoted(binding, ("make_runtime_config",))[1]
     keys |= set(re.findall(_reads(RECORD), _without(binding, DEVICE_READERS)))
     for name, takes in RECORD_AS_SOLUTION.items():
-        keys |= set(re.findall(_reads("solution"), _function(binding, name, takes)))
+        for _, body in _bodies(binding, name, takes):
+            keys |= set(re.findall(_reads("solution"), body))
     return keys
 
 
@@ -429,6 +463,16 @@ class _Conversion:
                             f"{function.name} line {statement.lineno}: changes the solution it "
                             "converts"
                         )
+                if isinstance(statement, ast.Assign) and not (
+                    isinstance(statement.value, ast.Name)
+                    or isinstance(statement.value, ast.Call)
+                    and ast.unparse(statement.value.func) in FOLLOWED_ELSEWHERE
+                ):
+                    if any(getattr(target, "id", None) in aliases for target in statement.targets):
+                        raise AssertionError(
+                            f"{function.name} line {statement.lineno}: changes the solution it "
+                            "converts"
+                        )
                 if isinstance(statement, (ast.Assign, ast.AugAssign, ast.AnnAssign)):
                     given = statement.value
                     same = isinstance(given, ast.Name) and given.id in aliases
@@ -566,10 +610,10 @@ def _model_fields(binding, replay, policy, conversion, loader):
     read through InternalSupportParams, and, for each key the binding reads of a loader record,
     the fields TensileLite's conversion makes that key from. A key the loader does not write,
     or one made from nothing that is not a literal, is an error."""
-    found = set()
-    for name in SOLUTION_READERS:
-        body = _function(binding, name)
-        found |= set(re.findall(r'"(\w+)"', body)) - set(re.findall(OTHER_READS, body))
+    for name in SOLUTION_READERS:  # each must read a solution, not only a record
+        if all(_of_record(parameters) for parameters, _ in _bodies(binding, name)):
+            raise AssertionError(f"the binding defines no function {name} that takes a solution")
+    found = _quoted(binding, SOLUTION_READERS + ("make_runtime_config",))[0]
     _placed(binding)
     found |= _solution_reads(binding)
     found |= set(re.findall(r'hint\(\s*"(\w+)"', binding))
@@ -622,6 +666,20 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
     plain = genes.model_coverage(direct)
     assert set(plain) == direct <= fields
     assert plain["SupportStreamKPerTileExtraIters"]["role"] == "support"
+    grown = binding + '\n    field(solution, "NewBindingRead");'
+    assert grown != binding
+    for name, texts in (
+        ("NewBindingRead", (grown, replay, policy)),
+        ("NewReplayRead", (binding, replay + '\n    fields.get("NewReplayRead")', policy)),
+        ("NewSupportRead", (binding, replay + '\n    support.get("NewSupportRead")', policy)),
+        ("NewPolicyRead", (binding, replay, policy + '\n    state.get("NewPolicyRead")')),
+    ):
+        more = _direct_fields(*texts)
+        assert name in more
+        with pytest.raises(genes.Unclassified, match=name):
+            genes.model_coverage(more)
+    with pytest.raises(genes.Unclassified, match="FieldTheModelStartedReading"):
+        genes.model_coverage(direct | {"FieldTheModelStartedReading"})
     # the runtime ranks the record a library loader holds: each key the binding reads of it is
     # one the loader writes, and stands for the solution fields TensileLite makes it from
     keys = _record_keys(binding)
@@ -679,11 +737,32 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
                 *rest,
             ),
         ),
+        (  # an overload of the runtime config that takes a solution: its names are fields
+            "grvwA",
+            (
+                "int make_runtime_config(const nb::dict& solution, int) {"
+                + '\n  const char* key = "grvwA";\n  return field(solution, key);\n}\n'
+                + binding,
+                *rest,
+            ),
+        ),
+        (  # what another overload reads of the type does not take a name from a solution's
+            "NewUnitKey",
+            (
+                _grown(
+                    binding,
+                    units,
+                    units + '\n  const char* key = "NewUnitKey";\n  (void)field(solution, key);',
+                )
+                + '\nint check_compute_units(const nb::dict& type) { return field(type, "NewUnitKey"); }',
+                *rest,
+            ),
+        ),
         (  # a definition with a trailing return type
             "NewTrailingRead",
             (
-                "auto make_config(const nb::dict& solution) -> int {"
-                + '\n  return later(solution, "NewTrailingRead");\n}\n'
+                "auto make_config(const nb::dict& solution) -> decltype(0) {"
+                + '\n  const char* key = "NewTrailingRead";\n  return field(solution, key);\n}\n'
                 + binding,
                 *rest,
             ),
@@ -861,6 +940,11 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
             ),
         ),
         (
+            "changes the solution",
+            (binding, replay, policy)
+            + (_grown(conversion, first, "        d = d['Nested']\n" + first), loader),
+        ),
+        (
             "stored before the copy",
             (binding, replay, policy, conversion)
             + (
@@ -917,12 +1001,15 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
     assert set(covered) == fields
     # a derived field is a field the catalog derives, and its sources are classified inputs
     names = {field["name"]: field["namespace"] for field in genes.catalog()["fields"]}
-    for name, role in covered.items():
-        if role["role"] == "derived":
-            assert names.get(name, "derived") in ("derived", "artifact", "mi"), name
-            assert all(source in genes.parameters() for source in role["from"]), name
-        elif role["role"] == "pinned":
-            assert name in genes.MODEL_PINNED, f"{name} is read by the model: give its own reason"
+    for roles in (plain, covered):
+        for name, role in roles.items():
+            if role["role"] == "derived":
+                assert names.get(name, "derived") in ("derived", "artifact", "mi"), name
+                assert all(source in genes.parameters() for source in role["from"]), name
+            elif role["role"] == "pinned":
+                assert (
+                    name in genes.MODEL_PINNED
+                ), f"{name} is read by the model: give its own reason"
     with pytest.raises(genes.Unclassified, match="FieldTheModelStartedReading"):
         genes.model_coverage(fields | {"FieldTheModelStartedReading"})
 
