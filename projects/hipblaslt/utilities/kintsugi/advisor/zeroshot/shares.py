@@ -266,18 +266,6 @@ def _staged(tree, name):
         raise ShareError(f"{name} cannot be read: {error}") from None
 
 
-def _held(tree):
-    """The names of everything under a share's tree but its real directories."""
-    found, left = [], [""]
-    while left:
-        inside = left.pop()
-        with os.scandir(os.path.join(tree, inside)) as entries:
-            for entry in entries:
-                name = f"{inside}/{entry.name}" if inside else entry.name
-                (left if entry.is_dir(follow_symlinks=False) else found).append(name)
-    return sorted(found)
-
-
 def _written(arch, job, record):
     """``{name: sha256}`` of the files the library of ``record`` wrote, by their names in
     the job. ShareError unless they are exactly the files such a library writes (its
@@ -510,13 +498,13 @@ class Merge(_Plan):
     def _attempt(self, share, root):
         """The outcome of one complete attempt, checked whole: of this job, plan and share,
         of a host like this one, every file of every library with the bytes its record
-        states, and no other file. ShareError says what is not."""
+        states, and no other logic file, record or audit. ShareError says what is not."""
         data = _read(root / OUTCOME)
         try:
             outcome = json.loads(data, object_pairs_hook=_object)
         except ValueError as error:
             raise ShareError(f"its outcome is not one JSON object: {error}") from None
-        from . import coverage
+        from . import coverage, freeze
 
         wanted = (SCHEMA, share, self.shares, root.name, str(self.job), self.digest)
         names = ("schema", "share", "shares", "nonce", "job", "plan")
@@ -566,16 +554,15 @@ class Merge(_Plan):
                 and _sha256(_read(root / AUDIT)) != session["sha256"]
             ):
                 raise ShareError("its session audit is not the bytes its outcome states")
-        # Nothing else is in it: a file no record names is one no worker reported writing.
+        # As the freeze of a build on one host: a logic file, a record or an audit that no
+        # worker reported writing is not left aside.
         named = {name for _, _, written in found for name in written}
         tree = root / TREE
-        more = [
-            name for name in (_held(tree) if os.path.lexists(tree) else []) if name not in named
-        ]
-        mine = {TREE, OUTCOME} | ({AUDIT} if (session or {}).get("sha256") else set())
-        more += sorted(set(os.listdir(root)) - mine)
-        if more:
-            raise ShareError(f"{more[0]} is in the share, and its outcome does not name it")
+        held = {*freeze._logic_files(tree), *freeze._record_names(tree)}
+        if held - named:
+            raise ShareError(
+                f"{min(held - named)} is in the share, and its outcome does not name it"
+            )
         host = outcome.get("host")
         return {
             "share": share,

@@ -9,11 +9,14 @@ build it; the merge then makes the job.
 
 import hashlib
 import json
+import os
 import platform
+import sys
+import types
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import coverage, driver, freeze, provenance, shares
+from kintsugi.advisor.zeroshot import budget, coverage, driver, freeze, provenance, scoring, shares
 
 from . import parallel_harness as harness
 from . import test_forms as forms
@@ -221,13 +224,15 @@ def test_a_job_is_merged_only_from_whole_shares_of_its_own_plan(tmp_path, stub, 
     name = logic.relative_to(first.tree).as_posix()
     refused(f"share 1 \\({first.nonce}: {name} is not the bytes its record states\\)")
     logic.write_bytes(kept)
-    # Nor is one that holds a file its outcome does not name: no worker reported writing it.
-    for more in (first.tree / "more.yaml", first.root / "more.txt"):
-        more.write_text("a: 1\n")
-        refused(f"{more.name} is in the share, and its outcome does not name it")
-        more.unlink()
+    # Nor is one that holds a logic file, a record or an audit its outcome does not name: no
+    # worker reported writing it, and the freeze of a build on one host refuses such a file.
+    for more in ("more.yaml", f"{logic.parent.name}/record_more.json", "audit/more.json"):
+        (first.tree / more).write_text("a: 1\n")
+        refused(f"share 1 \\({first.nonce}: {more} is in the share, and its outcome does not")
+        (first.tree / more).unlink()
+    (first.tree / "notes.txt").write_text("of no kind a job holds: left where it is\n")
     result = _merge(job, 2)
-    assert freeze.verify(job)["status"] == "verified"
+    assert freeze.verify(job)["status"] == "verified" and not list(job.rglob("notes.txt"))
     listed = result["shards"]["parts"][1]
     assert listed["nonce"] == good.nonce and listed["complete"] == 3
     before = sorted(part.nonce for part in (other, elsewhere) if part.nonce < good.nonce)
@@ -241,6 +246,77 @@ def test_a_job_is_merged_only_from_whole_shares_of_its_own_plan(tmp_path, stub, 
     with pytest.raises(shares.ShareError, match="exists"):
         shares.Share(job, 1, 2).reserve()
     assert {path: path.read_bytes() for path in job.rglob("*") if path.is_file()} == sealed
+
+
+def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
+    """One complete share, and its outcome rewritten to state one thing no share of this
+    plan states: each time the merge names the share with the reason and creates nothing."""
+    job = tmp_path / "job"
+    part, _ = _share(job, 1, 1)
+    path = part.root / shares.OUTCOME
+    kept = json.loads(path.read_bytes())
+    logic = next(n for n, row in enumerate(kept["libraries"]) if row["record"].get("logic_file"))
+    name = next(iter(kept["libraries"][logic]["record"]["written"]))
+
+    def refused(why, change=None, text=None):
+        outcome = json.loads(json.dumps(kept))
+        if change:
+            change(outcome, outcome["libraries"][logic]["record"])
+        path.write_text(json.dumps(outcome) if text is None else text)
+        with pytest.raises(shares.ShareError, match=f"build again share 1 .*{why}"):
+            _merge(job, 1)
+        assert not job.exists()
+
+    refused("its outcome is not one JSON object", text="[1, 2")
+    refused("a key is given twice", text='{"share": 1, "share": 1}')
+    refused("of another plan, job or share", text="[]")
+    refused("of another plan, job or share", lambda o, r: o.update(share=2))
+    refused("of another plan, job or share", lambda o, r: o.update(plan="0" * 64))
+    refused("of another plan, job or share", lambda o, r: o.update(job=str(tmp_path / "other")))
+    refused("built by a host that differs in compiler", lambda o, r: o.update(fingerprint=None))
+    refused("exactly the libraries of its share", lambda o, r: o["libraries"].pop())
+    refused("exactly the libraries of its share", lambda o, r: o.update(libraries={"task": 0}))
+    refused("is of another library", lambda o, r: r.update(type="another"))
+    refused("is of another library", lambda o, r: o["libraries"][logic].update(record=[r]))
+    refused(
+        "does not name the audit of its library in the job",
+        lambda o, r: r["library_free_audit"].update(file=str(tmp_path / "audit.json")),
+    )
+    refused(
+        "which is no logic file of its library",
+        lambda o, r: r.update(logic_file=str(job / "elsewhere" / Path(r["logic_file"]).name)),
+    )
+    refused(
+        "does not name exactly the files of its library",
+        lambda o, r: r["written"].update({"more/more.yaml": "0" * 64}),
+    )
+    refused("does not name exactly the files of its library", lambda o, r: r.pop("written"))
+    refused("states no sha256 for a file it names", lambda o, r: r["written"].update({name: "0"}))
+    refused("its record is not the record file it wrote", lambda o, r: r.update(more="said"))
+    refused("no violation count of its session", lambda o, r: o.update(session={"sha256": None}))
+    # A file that is a link, or under a link, is not a file of the share.
+    path.write_text(json.dumps(kept))
+    file = part.tree / name
+    (tmp_path / "kept").write_bytes(file.read_bytes())
+    file.unlink()
+    file.symlink_to(tmp_path / "kept")
+    with pytest.raises(shares.ShareError, match=f"{name} cannot be read"):
+        _merge(job, 1)
+    file.unlink()
+    file.write_bytes((tmp_path / "kept").read_bytes())
+    file.parent.rename(tmp_path / "moved")
+    file.parent.symlink_to(tmp_path / "moved")
+    with pytest.raises(shares.ShareError, match="is not under real directories of its share"):
+        _merge(job, 1)
+    file.parent.unlink()
+    (tmp_path / "moved").rename(file.parent)
+    # As it was, the share is taken; what it says of its host is kept only if it is a name.
+    kept["host"] = ["no", "name"]
+    path.write_text(json.dumps(kept))
+    assert not job.exists()
+    result = _merge(job, 1)
+    assert result["shards"]["parts"][0]["host"] is None
+    assert freeze.verify(job)["status"] == "verified"
 
 
 def test_the_session_of_every_share_counts_in_the_verdict(tmp_path, stub):
@@ -296,6 +372,125 @@ def test_a_share_is_named_k_of_n(tmp_path):
         shares.Share(tmp_path / "job", 3, 2)
     with pytest.raises(ValueError):
         shares.Merge(tmp_path / "job", 0)
+
+
+# --- what a host is ----------------------------------------------------------------------------
+
+
+def test_the_fingerprint_states_every_part_and_none_may_be_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(coverage, "toolchain_digest", lambda arch: "a" * 64)
+    monkeypatch.setattr(coverage, "fp8_encodings", lambda arch: {"ocp"})
+    monkeypatch.setattr(coverage, "generator_digest", lambda: "b" * 64)
+    monkeypatch.setattr(coverage, "scorer_digest", lambda arch: "c" * 64)
+    monkeypatch.setattr(coverage, "profile_digest", lambda arch: "d" * 64)
+    monkeypatch.setattr(scoring, "probe_native", lambda arch=None: {"available": True})
+    resolved, compiler = shares._compiler, {"name": "the-compiler", "sha256": "e" * 64}
+    monkeypatch.setattr(shares, "_compiler", lambda: compiler)
+    for name in list(os.environ):
+        if name.startswith("KINTSUGI_"):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv("KINTSUGI_OPERAND_BUDGET_BYTES", "5")
+    monkeypatch.setenv("KINTSUGI_SCORER", "/somewhere/origami-score")
+    for name in shares.host_settings():  # what one host may use changes no library
+        monkeypatch.setenv(name, str(tmp_path / "cache") if name == coverage.CACHE_ENV else "9")
+    assert set(shares.host_settings()) >= {
+        budget.LIMIT_VARIABLE,
+        budget.WORKER_MEMORY_VARIABLE,
+        coverage.CACHE_ENV,
+    }
+    found = shares.fingerprint("gfxX")
+    assert found == {
+        "toolchain": {"status": "ok", "sha256": "a" * 64, "fp8_encodings": ["ocp"]},
+        "compiler": compiler,
+        "generator": "b" * 64,
+        "sources": provenance.sources()["sha256"],
+        "package": found["package"],
+        "scorer": "c" * 64,
+        "profile": "d" * 64,
+        "python": platform.python_version(),
+        "numpy": found["numpy"],
+        "scipy": found["scipy"],
+        "cpu": shares.cpu_model(),
+        # The digest of each value: an outcome shows no path or setting of the operator.
+        "settings": {
+            "KINTSUGI_OPERAND_BUDGET_BYTES": hashlib.sha256(b"5").hexdigest(),
+            "KINTSUGI_SCORER": hashlib.sha256(b"/somewhere/origami-score").hexdigest(),
+        },
+        "guard": {"deny_paths": [], "logic_root": None},
+    }
+    assert len(found["package"]) == 64 and found["numpy"] and found["scipy"] and found["cpu"]
+    assert shares.differences(found, found) == []
+    other = dict(found, cpu="another", scipy="0", settings={"KINTSUGI_SCORER": "elsewhere"})
+    assert shares.differences(found, other) == [
+        "cpu",
+        "scipy",
+        "settings: KINTSUGI_OPERAND_BUDGET_BYTES",
+        "settings: KINTSUGI_SCORER",
+    ]
+    assert "cpu" not in shares.differences(found, other, mixed_cpus=True)
+    # What a guard denies is compared as the host resolves it: one text, two directories.
+    monkeypatch.setenv("KINTSUGI_DENY_PATHS", os.pathsep.join(["logic", "/elsewhere/logic"]))
+    monkeypatch.setenv("KINTSUGI_LOGIC_ROOT", "trees/logic")
+    (tmp_path / "here").mkdir()
+    (tmp_path / "there").mkdir()
+    monkeypatch.chdir(tmp_path / "here")
+    here = shares.fingerprint("gfxX")
+    assert here["guard"] == {
+        "deny_paths": ["/elsewhere/logic", str(tmp_path / "here" / "logic")],
+        "logic_root": str(tmp_path / "here" / "trees" / "logic"),
+    }
+    monkeypatch.chdir(tmp_path / "there")
+    assert shares.differences(here, shares.fingerprint("gfxX")) == [
+        "guard: deny_paths",
+        "guard: logic_root",
+    ]
+    monkeypatch.delenv("KINTSUGI_DENY_PATHS")
+    monkeypatch.delenv("KINTSUGI_LOGIC_ROOT")
+    # The compiler is the file the generator's loader resolves, through its links.
+    real = tmp_path / "bin" / "clang-99"
+    real.parent.mkdir()
+    real.write_bytes(b"a compiler")
+    (tmp_path / "the-driver").symlink_to(real)
+    loader = types.ModuleType("tensilelite.Kintsugi.logic_loader")
+    loader.ToolchainDefaults = types.SimpleNamespace(CXX_COMPILER="the-driver")
+    loader.validateToolchain = lambda name: str(tmp_path / name)
+    generator = types.ModuleType("tensilelite.Kintsugi")
+    generator.logic_loader = loader
+    with monkeypatch.context() as patch:
+        patch.setitem(sys.modules, "tensilelite", types.ModuleType("tensilelite"))
+        patch.setitem(sys.modules, "tensilelite.Kintsugi", generator)
+        patch.setitem(sys.modules, "tensilelite.Kintsugi.logic_loader", loader)
+        assert resolved() == {
+            "name": "clang-99",
+            "sha256": hashlib.sha256(b"a compiler").hexdigest(),
+        }
+    # A part that cannot be read, a scorer that is not there or does not answer for the
+    # architecture: no host could be compared with this one, and it builds nothing.
+    assert shares.fingerprint("gfxX")["scorer"] == "c" * 64
+    monkeypatch.setattr(scoring, "probe_native", lambda arch=None: {"available": False})
+    assert shares.fingerprint("gfxX")["scorer"] is None
+    monkeypatch.setattr(scoring, "probe_native", lambda arch=None: {"available": True})
+    monkeypatch.setattr(coverage, "generator_digest", lambda: None)
+    monkeypatch.setattr(coverage, "scorer_digest", lambda arch: "unavailable")
+    monkeypatch.setattr(coverage, "profile_digest", lambda arch: 1 / 0)
+    for part in (shares.Share(tmp_path / "job", 1, 1), shares.Merge(tmp_path / "job", 1)):
+        with pytest.raises(shares.ShareError, match="cannot state its generator, profile, scorer:"):
+            part.plan("gfxX", {"types": []}, [])
+    assert not (tmp_path / "job").exists() and not shares.home(tmp_path / "job").exists()
+    # The package digest covers data files, not only the Python sources, and nothing of a
+    # job, of its shares or of a cache that lies inside the package.
+    package = tmp_path / "package"
+    (package / "data").mkdir(parents=True)
+    (package / "module.py").write_text("x = 1\n")
+    (package / "data" / "table.json").write_text("{}")
+    monkeypatch.setattr(provenance, "PACKAGE", package)
+    before = shares._package_digest()
+    (package / "job.shares" / "1-of-1").mkdir(parents=True)
+    (package / "job.shares" / "1-of-1" / "outcome.json").write_text("{}")
+    assert shares._package_digest([package / "job", package / "job.shares"]) == before
+    assert shares._package_digest() != before
+    (package / "data" / "table.json").write_text("[]")
+    assert shares._package_digest([package / "job.shares"]) != before
 
 
 # --- the command line --------------------------------------------------------------------------

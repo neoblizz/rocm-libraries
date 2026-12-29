@@ -2007,7 +2007,8 @@ anything: a job is made once, by one process. It runs discovery and plans the jo
 every share it takes, of the attempts that have an outcome, in the order of their directory names,
 the first one that is of this job, plan and share, whose host is like this one, whose every
 file is a regular file under real directories with the sha256 its record states, and which holds
-no file its outcome does not name; it reads and hashes all of that before it creates anything. A record must name exactly the files such a library writes
+no logic file, record or audit its outcome does not name (the freeze of a build on one host
+refuses such a file too); it reads and hashes all of that before it creates anything. A record must name exactly the files such a library writes
 (its record, its audit, its helpers' audits, its logic file in its own directory, named after the
 problem type the record states) and serialize to its record file. A complete attempt stays the
 share until its directory is removed: to replace one (a library of it failed for a reason that is
