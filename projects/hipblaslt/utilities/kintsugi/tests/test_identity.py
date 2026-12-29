@@ -352,6 +352,50 @@ def test_a_logic_file_is_compared_as_text(built, tmp_path):
     assert (result["differences"][0]["a"], result["differences"][0]["b"]) == ("", "# a note")
 
 
+def test_solution_uids_are_found_in_block_style_and_without_quotes(built, tmp_path):
+    def block(prefix):
+        """Each logic file as TensileLite's writer lays one out: a block mapping per solution
+        and unquoted UIDs, here in the ``0u`` form and after another key."""
+
+        def edit(root, job):
+            number = 0
+            for path in sorted(root.glob("b/*.yaml")):
+                document = yaml.safe_load(path.read_text())
+                record = next(path.parent.glob(f"record_{path.stem[-2:]}.json"))
+                text = record.read_text()
+                for index, solution in enumerate(document["Solutions"]):
+                    number += 1
+                    text = text.replace(solution["SolutionUID"], f"{prefix}K{number}")
+                    document["Solutions"][index] = {
+                        "SolutionIndex": index,
+                        "SolutionUID": f"{prefix}K{number}",
+                        "a": solution["a"],
+                        "b": solution["b"],
+                    }
+                record.write_text(text)
+                dumped = yaml.safe_dump(document, default_flow_style=False, sort_keys=False)
+                assert f"  SolutionUID: {prefix}K{number}\n" in dumped
+                path.write_text("# a comment before the document\n" + dumped)
+
+        return edit
+
+    one = _edited(built(1), tmp_path / "one", block("0u"))
+    other = _edited(built(1), tmp_path / "other", block("0U"))
+    assert identity.compare(one, other)["identical"] is True
+    lines = identity.view(one)[LOGIC]
+    assert lines[:5] == [
+        "# a comment before the document",
+        f"ArchitectureName: {harness.ARCH}",
+        "Solutions:",
+        "- SolutionIndex: 0",
+        "  SolutionUID: uid 4",
+    ]
+    assert [line for line in lines if "UID" in line] == [
+        f"  SolutionUID: uid {number}" for number in range(4, 8)
+    ]
+    assert identity.compare(built(1), one)["identical"] is False  # another layout is another text
+
+
 def test_swapped_solution_uids_differ_and_consistently_renamed_ones_do_not(built, tmp_path):
     reference = built(1)
 
