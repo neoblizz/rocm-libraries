@@ -13,12 +13,13 @@ import itertools
 import json
 import multiprocessing
 import os
-import queue
 import re
 import sys
 import threading
 import time
 from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout  # not the builtin before 3.11
+from concurrent.futures import as_completed
 from pathlib import Path
 
 from ..jobs import Cancelled
@@ -632,22 +633,27 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
 
 
 def _completed(futures, stopped, period=0.5):
-    """``futures`` in the order they complete, until ``stopped()`` is true: it is read
-    before each wait, of ``period`` seconds at most, and what has not completed by then is
-    not waited for. So a build that is cancelled leaves its pool's block, which cancels the
-    libraries still queued, instead of waiting for libraries that slots which may not come
-    back keep in the line."""
-    done = queue.SimpleQueue()
-    for future in futures:
-        future.add_done_callback(done.put)  # as each completes, on whichever thread
-    left = len(futures)
-    while left and not stopped():
+    """``futures`` as they complete, until ``stopped()`` is true: it is read after each
+    future and after ``period`` seconds without one. Then what has completed by now is still
+    given, and the rest is not waited for. So a build that is cancelled leaves its pool's
+    block, which cancels the libraries still queued, instead of waiting for libraries that
+    slots which may not come back keep in the line.
+
+    The futures come from ``as_completed``, which is told of a future's end before the
+    future's callbacks run, asked again after each ``period``: in the order they complete
+    while it waits, and in no particular order for those that completed between two of its
+    waits, as for those that had completed before a single ``as_completed`` began."""
+    pending = set(futures)
+    while pending and not stopped():
         try:
-            future = done.get(timeout=period)
-        except queue.Empty:  # none completed in time: look again
-            continue
-        left -= 1
-        yield future
+            for future in as_completed(pending, timeout=period):
+                pending.discard(future)
+                yield future
+                if stopped():
+                    break
+        except FutureTimeout:  # none completed in time: look again
+            pass
+    yield from [future for future in pending if future.done()]
 
 
 def build_all(

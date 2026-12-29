@@ -823,9 +823,11 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 - Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
   job's). Once it is set, a library not yet
   started is skipped, a running one stops at its next progress message or derivation batch, stops its
-  helpers and waits for them, and `build_all` raises. The build's own loop over its libraries looks
-  at the flag's event at least twice a second and then leaves its pool, which cancels the libraries
-  it has not started. A worker closes its pool however it ends. The
+  helpers and waits for them, and `build_all` raises. Reading the flag sets an event, and the build's
+  own loop over its libraries looks at that event at least twice a second as well; then it leaves its
+  pool, which cancels the libraries it has not started and waits for the running ones. So the loop
+  ends within about a second of the flag (two half-second polls, after the outcome it is handling),
+  and the build after the running libraries have reacted. A worker closes its pool however it ends. The
   helpers of a worker that died end within half a second of it unless they are stopped or held in
   native code, and a tool it had started ends when it is done: nothing bounds it any more, since the
   900 s limit of a build check was its worker's. The library's slots stay charged until all of
@@ -1976,7 +1978,8 @@ thread that leaves the block, as it always did: what a caller attached to such a
 with `add_done_callback` runs on that thread, and must not block on what it holds or on another
 library of the pool. Cancellation is what it was: the thread that watches the caller's flag sets the
 workers' event and does nothing else. The build's own loop over its libraries waits for the next one
-for at most half a second at a time and leaves the pool's block once the event is set; the
+for at most half a second at a time and leaves the pool's block once the event is set (about a
+second after the flag at most: the flag is read every half second too); the
 libraries still in the line are cancelled then, by the build's thread, and the block waits for the
 running libraries, which see the event, not for quarantined slots. Something else that uses the pool
 and waits for its futures another way keeps its queued libraries queued until it leaves the block.

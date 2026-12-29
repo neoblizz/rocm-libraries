@@ -18,6 +18,14 @@ the executor can tell (``left``), what its worker left behind is gone. Until the
 charged to the budget (``Budget.quarantined``), though the call's outcome is published. If
 nothing confirms it within ``QUARANTINE_S`` they are lost: never given out again, and a
 request they leave no room for fails instead of waiting.
+
+A rule of this module. While the budget's lock is held, nothing a caller owns is let go of,
+called, compared, hashed or converted: any of that can run code of the caller's (a finalizer,
+``__bool__``, ``__eq__``), which may ask the budget and would wait for the lock for ever.
+So what a caller passes is checked and converted where the call enters, and a request taken
+out of a line, which holds the function and the arguments its caller submitted, is let go of
+after the lock is released. And no thread of the budget keeps a caller's function or
+arguments across a wait: the thread that starts requests lets go of each as it has started it.
 """
 
 from __future__ import annotations
@@ -661,18 +669,23 @@ class Budget:
 
     def _withdraw(self, claim):
         """Drop the requests of ``claim`` that have not started; return ``(future, grant)``
-        of those of a gate."""
+        of those of a gate. The requests are let go of here, outside the lock and before
+        the caller cancels anything: a request holds what its caller submitted, and a
+        finalizer of that may ask the budget."""
         with self._lock:
-            dropped = [(found[2], found[3]) for found in claim.waiting if found[2] is not None]
+            requests = list(claim.waiting)  # kept past the lock: none is let go of under it
             claim.waiting.clear()
             if claim in self._claims:
                 self._claims.remove(claim)
+        dropped = [(future, grant) for _, _, future, grant in requests if future is not None]
+        del requests
         self._look()
         return dropped
 
     def _lending(self, claim, on):
+        on = bool(on)  # the caller's value: read before the lock is taken
         with self._lock:
-            claim.lending = bool(on)
+            claim.lending = on
             self._lend()
 
     def _lend(self):
@@ -838,12 +851,17 @@ class Budget:
                         self._changed.notify_all()
                 if failed is not None:
                     self._fail(*failed)
+                    del failed  # the requests: let go of here, outside the lock
                     return
                 claim, slots, start, future, grant = request
                 try:
                     start()
                 except BaseException as error:  # this request fails; the others still start
                     self._undo(claim, start, grant, error)
+                # Let go of it, outside the lock, before the wait for the next: by the time
+                # one fits this call may have ended, and nothing else holds what it was
+                # submitted with.
+                del request, claim, slots, start, future, grant
         finally:
             with self._lock:  # however this thread ends, the next request gets a starter
                 if self._starter is threading.current_thread():

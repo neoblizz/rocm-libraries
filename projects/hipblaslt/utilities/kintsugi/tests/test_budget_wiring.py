@@ -15,6 +15,7 @@ import multiprocessing
 import os
 import sys
 import threading
+import weakref
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from concurrent.futures import wait as wait_for
 from concurrent.futures.process import BrokenProcessPool
@@ -751,13 +752,179 @@ def test_a_cancelled_build_leaves_its_pool_though_its_queue_waits_for_quarantine
         assert [future.cancelled() for future in made].count(True) == 3 and len(made) == 4
         here = threading.current_thread()
         assert [thread for cancelled, thread in seen if cancelled] == [here, here, here]
-        assert all(thread.name != "kintsugi-cancel" for _, thread in seen) and len(seen) == 4
+        until(lambda: len(seen) == 4)  # and the dead library's own, on its own thread
+        assert all(thread.name != "kintsugi-cancel" for _, thread in seen)
         assert not list((tmp_path / "job").glob("a/record_*.json"))
     finally:
         (tmp_path / "end").touch()
     until(lambda: shared.quarantined == 0)  # the tool has ended: the slot is back
     with shared.slots() as free:
         assert free == 1
+
+
+def test_the_builds_loop_is_told_of_a_finished_call_before_the_calls_callbacks_have_run(machine):
+    calls, shared, shown = Calls(), budget_module.Budget(2), threading.Event()
+    waited, given = [], []
+
+    def stopped():  # the loop asks before it waits: now the calls end
+        calls.release("a", "b")
+        return False
+
+    with ThreadPoolExecutor(2) as threads, shared.gate(threads) as pool:
+        futures = [pool.submit(calls.run, name) for name in "ab"]
+        calls.wait_started(2)
+        for future in futures:  # added first: each waits for what only the loop's user does
+            future.add_done_callback(lambda _done: waited.append(shown.wait(WAIT)))
+        for future in driver._completed(futures, stopped):
+            given.append(future.result())
+            shown.set()  # as the build's line about a library
+    until(lambda: len(waited) == 2)
+    # Both calls were given though a callback of each was still waiting for the first.
+    assert sorted(given) == ["a", "b"] and waited == [True, True]
+
+
+class Held:
+    """In place of a budget's lock: one that knows the thread that holds it."""
+
+    def __init__(self):
+        self._lock, self.holder = threading.Lock(), None
+
+    def acquire(self, blocking=True, timeout=-1):
+        taken = self._lock.acquire(blocking, timeout)
+        if taken:
+            self.holder = threading.get_ident()
+        return taken
+
+    def release(self):
+        self.holder = None
+        self._lock.release()
+
+    def __enter__(self):
+        return self.acquire()
+
+    def __exit__(self, *_):
+        self.release()
+
+
+def test_nothing_of_a_callers_runs_or_is_let_go_of_under_the_budgets_lock(
+    tmp_path, monkeypatch, machine
+):
+    monkeypatch.setattr(budget_module, "QUARANTINE_POLL_S", 0.01)
+    monkeypatch.setattr(budget_module, "QUARANTINE_S", 2.0)
+    shared, lock, ran, made, done = budget_module.Budget(2), Held(), [], [], []
+    shared._lock, shared._changed = lock, threading.Condition(lock)
+
+    def hook(name, then=None):
+        """Code of the caller's: it notes whether its thread holds the budget's lock, and
+        asks the budget, which takes that lock."""
+        under = lock.holder == threading.get_ident()
+        ran.append((name, under or shared.cpus + shared.quarantined < 0))
+        if then is not None:
+            then()
+
+    class Own:
+        """What a caller submits or sets: whatever is done to it runs the caller's code."""
+
+        def __init__(self, name, truth=True, then=None):
+            self.name, self.truth = name, truth
+            made.append(name)
+            weakref.finalize(self, hook, f"{name}: let go", then)
+
+        def __call__(self, *arguments):
+            hook(f"{self.name}: called")
+            return len(arguments)
+
+        def __bool__(self):
+            hook(f"{self.name}: truth")
+            return self.truth
+
+        def __index__(self):
+            hook(f"{self.name}: index")
+            return 1
+
+        def __eq__(self, other):
+            hook(f"{self.name}: compared")
+            return self is other
+
+        __lt__ = __gt__ = __le__ = __ge__ = __eq__
+
+        def __hash__(self):
+            hook(f"{self.name}: hashed")
+            return id(self)
+
+    class Leaves(ThreadPoolExecutor):
+        """An executor whose call leaves something running that never ends."""
+
+        def __init__(self):
+            super().__init__(1)
+
+        def left(self):
+            return lambda: False
+
+    def scenario():
+        calls, cancel, freed = Calls(), threading.Event(), threading.Event()
+        # What is not a number is refused where the call enters.
+        for bad in ("limit", "wanted", "slots", "most"):
+            with pytest.raises(ValueError), shared.gate(owned([])) as pool:
+                if bad == "limit":
+                    shared.gate(owned([]), Own("a limit"))
+                elif bad == "wanted":
+                    with shared.slots(Own("a count of slots")):
+                        pass
+                else:
+                    pool.submit(int, 1, **{bad: Own(f"a call's {bad}")})
+        # A call that runs and ends, and lending switched on and off.
+        with shared.gate(owned([])) as pool:
+            ended = pool.submit(Own("a function"), Own("an argument"), most=1)
+            assert ended.result(WAIT) == 1
+            pool.lend(Own("lending on"))
+            pool.lend(Own("lending off", truth=False))
+        # A wide request waits behind a call that waits for the argument of one that ended.
+        with ThreadPoolExecutor(2) as threads, shared.gate(threads) as pool:
+            with shared.slots():  # both slots, for now: the three calls line up
+                first = pool.submit(freed.wait, WAIT)
+                second = pool.submit(Own("a function that ended"), Own("its", then=freed.set))
+                wide = pool.submit(int, 7, slots=2)
+            assert (second.result(WAIT), first.result(WAIT), wide.result(WAIT)) == (1, True, 7)
+        # A queued call is withdrawn as its caller leaves the block.
+        with ThreadPoolExecutor(1) as threads:
+            with pytest.raises(RuntimeError, match="stop"), shared.gate(threads, 1) as pool:
+                running = pool.submit(calls.run, "running")
+                calls.wait_started(1)
+                queued = pool.submit(Own("a queued function"), Own("a queued argument"))
+                raise RuntimeError("stop")
+            assert queued.cancelled()
+            calls.release("running")
+            assert running.result(WAIT) == "running"
+        # A cancelled pool, left as a build leaves it, with a library still queued.
+        with shared.slots():
+            pool = driver.library_pool(shared, cancelled=cancel.is_set)
+            with pytest.raises(Cancelled), pool as submit:
+                options = {"taken_uids": Own("a queued library's option")}
+                library = submit(ARCH, "a", "NN", tmp_path, (), options)
+                del options
+                cancel.set()
+                assert list(driver._completed([library], submit.stopped)) == []
+            assert library.cancelled()
+        # A call that leaves something running: its slot is quarantined, then lost, and the
+        # request that can no longer fit is failed.
+        with shared.gate(Leaves) as pool:
+            assert pool.submit(Own("a function that leaves"), Own("what it was given")).result(WAIT)
+        with shared.gate(owned([])) as pool:
+            stranded = pool.submit(Own("a stranded function"), Own("its argument"), slots=2)
+            assert "could not be confirmed" in str(stranded.exception(WAIT))
+        done.append(True)
+
+    thread = threading.Thread(target=scenario, daemon=True)
+    thread.start()
+    thread.join(2 * WAIT)
+    assert not thread.is_alive() and done == [True]  # nothing waited for the lock for ever
+    # Everything the caller handed over was let go of, and none of its code, a finalizer
+    # included, ran on a thread that held the budget's lock.
+    until(lambda: {f"{name}: let go" for name in made} <= {name for name, _ in ran})
+    assert [name for name, under in ran if under] == []
+    assert len(made) == 17
+    assert {name.split(": ")[1] for name, _ in ran} >= {"let go", "called", "truth"}
 
 
 def test_slots_nothing_confirms_free_are_lost_after_a_bound(machine, monkeypatch):
