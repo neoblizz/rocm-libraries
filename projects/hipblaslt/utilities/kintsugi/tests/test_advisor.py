@@ -484,7 +484,6 @@ def test_families_keep_fused_operations_and_handwritten_kernels_out(tmp_path, mo
     fp16 = from_arguments({"arch": "gfx950", "a_type": "fp16", "transpose": "TN"})
     with pytest.raises(engine.Failed, match="handwritten"):
         engine.context(fp16, root)
-    assert corpus.unchecked({"NoReject": True})  # exempt from rejection: never checked either
     # The Stream-K file of the HHS family is classified by the normalized execution policy.
     hhs = engine.context(
         from_arguments({"arch": "gfx942", "a_type": "fp16", "transpose": "NN"}), root
@@ -495,6 +494,7 @@ def test_families_keep_fused_operations_and_handwritten_kernels_out(tmp_path, mo
     stream = [kernel for kernel in hhs.kernels if kernel.source == root / STREAM_K]
     assert stream and all(kernel.stream_k for kernel in stream)
     assert models.OrigamiProbe.refuses(stream[0].solution, stream[0].stream_k)
+    assert corpus.unchecked({"NoReject": True})  # exempt from rejection: never checked either
 
 
 # --- models ---------------------------------------------------------------------------------
@@ -648,13 +648,13 @@ def test_backends_are_checked_against_the_device(tmp_path, monkeypatch):
         models.resolve("origami-analytical", "gfxX")
     monkeypatch.setattr(models, "origami_hardware", lambda executable=None: {})
     assert models.resolve("auto", "gfx942", 304) == "roofline"  # an executable with no module
-    assert models.origami_unsupported(None) is None  # no device to check: a scorer is there
     kernel = _Kernel("k")
     kernel.solution = {"PrefetchGlobalRead": 1}
     plan, _ = models.OrigamiProbe("formocast", compute_units=80)._probe(
         tmp_path, [kernel], [(0, 0)], _HEADER, [dict(m=64, n=64, k=64, batch=1)]
     )
     assert plan["compute_units"] == 80
+    assert models.origami_unsupported(None) is None  # no device to check: a scorer is there
 
 
 def test_the_probe_says_why_a_kernel_or_a_scorer_cannot_be_probed(tmp_path, monkeypatch):
@@ -778,10 +778,10 @@ def test_coverage_counts_unserved_sizes_exactly():
     assert not report["all_sizes_at_target"] and report["fraction_at_target"] == 0.5
     assert report["statistics_over"] == "served sizes" and report["min_efficiency"] == 1.0
     assert report["unserved"][0]["problem"] == matrix.problems[1]
-    assert matrix.efficiency(0, 0) == 1.0 and matrix.efficiency(0, 1) is None  # never scored
     many = synthetic([[1.0] * 20000 + [None]])
     big = select.cover(many, 0.8).report()
     assert not big["all_sizes_at_target"] and big["fraction_at_target"] < 1.0
+    assert matrix.efficiency(0, 0) == 1.0 and matrix.efficiency(0, 1) is None  # never scored
 
 
 def test_the_modeled_matrix_is_bounded(monkeypatch):
@@ -910,6 +910,11 @@ def test_file_names_never_leave_the_output_directory(tmp_path):
     for schedule in ("../../sibling/override", "a/b", ".hidden", "x\x00"):
         with pytest.raises(ValueError):
             library.file_name(name, "gfx942", schedule)
+    target = tmp_path / "out" / "x.yaml"
+    library.publish(target, b"one")
+    with pytest.raises(FileExistsError):
+        library.publish(target, b"two")
+    assert target.read_bytes() == b"one"
     # A source name that is no plain YAML name is refused too; one of another device is kept.
     for source in ("notes.txt", "a..b.yaml", ".hidden.yaml"):
         with pytest.raises(ValueError, match="refusing to write a logic file named"):
@@ -920,11 +925,6 @@ def test_file_names_never_leave_the_output_directory(tmp_path):
     fresh = library.fresh_uids(2, taken)
     assert len(set(fresh)) == 2 and not set(fresh) & set(taken)
     assert all(uid.startswith("0u") for uid in fresh)
-    target = tmp_path / "out" / "x.yaml"
-    library.publish(target, b"one")
-    with pytest.raises(FileExistsError):
-        library.publish(target, b"two")
-    assert target.read_bytes() == b"one"
 
 
 @pytest.mark.timing
