@@ -553,11 +553,18 @@ class _Plan:
             raise ValueError("a job has one share or more")
         self.job, self.shares = Path(job).resolve(), shares
         self.arch = self.tasks = self.digest = self.fingerprint = None
-        if coverage._cache_dir() is not None:
-            raise ShareError(
-                f"a coverage cache is set ({coverage._cache_dir()}): the hosts of a job "
-                f"built as shares share nothing, so unset {coverage.CACHE_ENV}"
-            )
+        cache = coverage._cache_dir()
+        if cache is not None:
+            cache = Path(cache).resolve()
+            for root in (self.job, home(self.job)):
+                if root == cache or root in cache.parents:
+                    raise ShareError(
+                        f"the coverage cache {cache} lies inside {root}: a share writes into "
+                        "its own directory only, and the job is its merge's to make"
+                    )
+            # The one thing the hosts of a job read in common: a prepared cache. A share
+            # and the merge read it and never write it (``coverage.set_cache_dir``).
+            coverage.set_cache_dir(cache, read_only=True)
         package = provenance.PACKAGE
         if package == self.job.parent or package in self.job.parents:
             raise ShareError(
