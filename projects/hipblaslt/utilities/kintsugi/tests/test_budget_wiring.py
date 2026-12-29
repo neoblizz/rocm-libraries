@@ -59,17 +59,24 @@ def what_a_worker_is_lent_stays_in_its_test(monkeypatch):
 
 
 def ended(pids):
-    """Whether none of ``pids`` runs any more: each is gone, or has ended and only waits to
-    be collected by whoever inherited it."""
-    if not os.path.exists("/proc/self"):
-        return gone(pids)
+    """Whether none of ``pids`` runs any more: the kernel knows no such process, or /proc, if
+    it is this process's own, shows the process as one that has ended and only waits to be
+    collected. A process that cannot be looked at counts as running."""
+    try:
+        own = os.readlink("/proc/self") == str(os.getpid())
+    except OSError:
+        own = False
     for pid in pids:
+        try:
+            os.kill(pid, 0)  # asks only whether it is there
+        except ProcessLookupError:
+            continue
         try:
             with open(f"/proc/{pid}/stat", "rb") as file:
                 state = file.read().rpartition(b")")[2].split()[0]
-        except (FileNotFoundError, ProcessLookupError):
-            continue
-        if state != b"Z":
+        except (OSError, IndexError):
+            return False
+        if not own or state != b"Z":
             return False
     return True
 
@@ -513,46 +520,25 @@ def test_a_worker_its_executor_left_behind_is_ended_and_its_slot_comes_back(
         assert free == 1
 
 
-def test_a_refused_group_query_confirms_nothing(monkeypatch):
-    group = (1 << 22) + 1  # no process has this number
+def test_only_the_kernels_no_such_group_confirms_that_a_group_is_empty(monkeypatch):
+    answers = {
+        "there": None,
+        "refused": PermissionError("not permitted"),
+        "failed": OSError("input/output error"),
+        "none": ProcessLookupError("no such process"),
+    }
+    asked = []
 
-    def refuse(_group, _signal):
-        raise PermissionError("not permitted")
+    def killpg(group, signal_):
+        asked.append((group, signal_))
+        if answers[group] is not None:
+            raise answers[group]
 
-    def none(_group, _signal):
-        raise ProcessLookupError("no such process")
-
-    monkeypatch.setattr(os, "killpg", refuse, raising=False)
-    monkeypatch.setattr(driver, "_listed", lambda: False)
-    assert driver._occupied(group)  # nowhere to look: not confirmed empty
-    monkeypatch.setattr(driver, "_listed", lambda: True)
-    monkeypatch.setattr(driver, "_running", lambda _group: True)
-    assert driver._occupied(group)
-    monkeypatch.setattr(driver, "_running", lambda _group: None)
-    assert driver._occupied(group)  # an entry could not be read: the answer is open
-    looks = iter([False, None])
-    monkeypatch.setattr(driver, "_running", lambda _group: next(looks))
-    assert driver._occupied(group)  # also in the second look
-    monkeypatch.setattr(driver, "_running", lambda _group: False)
-    assert not driver._occupied(group)  # every entry read, twice: none of the group runs
-    monkeypatch.setattr(driver, "_running", lambda _group: True)
-    monkeypatch.setattr(os, "killpg", none)
-    assert not driver._occupied(group)  # the kernel's word needs nothing else
-    monkeypatch.undo()
-    # A process that has ended and waits to be collected runs nothing; this one runs.
-    assert driver._listed() is os.path.exists("/proc/self")
-    if not driver._listed():
-        return
-    assert driver._running(os.getpgid(0)) is True and driver._running(group) is False
-    real, mine = open, f"/proc/{os.getpid()}/stat"
-
-    def unreadable(path, *rest):
-        if path == mine:
-            raise PermissionError("not permitted")
-        return real(path, *rest)
-
-    monkeypatch.setattr("builtins.open", unreadable)
-    assert driver._running(group) is None  # not "none runs": one entry was not read
+    monkeypatch.setattr(os, "killpg", killpg, raising=False)
+    found = {group: driver._occupied(group) for group in answers}
+    # A query that succeeds, is refused or fails otherwise leaves the group's slots charged.
+    assert found == {"there": True, "refused": True, "failed": True, "none": False}
+    assert asked == [(group, 0) for group in answers]  # asked only: nothing is signalled
 
 
 @pytest.mark.parametrize("fate", ["gone", "lost"])
@@ -594,25 +580,32 @@ def test_a_callback_that_waits_for_slots_cannot_hold_a_quarantined_slot(machine,
         assert "could not be confirmed" in seen[0] and shared.quarantined == 1
 
 
-def test_a_callback_of_one_withdrawn_call_cannot_keep_another_from_being_cancelled(machine):
-    calls, shared, seen = Calls(), budget_module.Budget(1), []
-    with shared.gate(lambda: ThreadPoolExecutor(1)) as pool:
+def test_withdrawn_calls_are_cancelled_in_order_on_the_thread_that_withdraws(machine):
+    calls, shared, seen = Calls(), budget_module.Budget(2), []
+
+    def then(future):  # may ask the budget for a slot: one is free
+        with shared.slots(1) as free:
+            seen.append((threading.current_thread(), future.cancelled(), second.cancelled(), free))
+
+    with shared.gate(lambda: ThreadPoolExecutor(1), 1) as pool:
         running = pool.submit(calls.run, "running")
         calls.wait_started(1)
         first = pool.submit(calls.run, "first")
         second = pool.submit(calls.run, "second")
-        # Once the first is cancelled its callback waits for the second, withdrawn with it.
-        first.add_done_callback(lambda _future: seen.append(wait_for([second], WAIT).done))
+        first.add_done_callback(then)
         pool.withdraw()
-        assert first.cancelled() and second.cancelled() and seen == [{second}]
-        # The gate takes no more: a call submitted after that is cancelled too.
+        # As leaving the block always did: here, the first before the second.
+        assert seen == [(threading.current_thread(), True, False, 1)]
+        assert first.cancelled() and second.cancelled()
+        assert wait_for([first, second], WAIT).not_done == set()
+        # The gate takes no more: a call submitted after that is cancelled as it is made.
         late = pool.submit(calls.run, "late")
-        assert wait_for([late], WAIT).done and late.cancelled()
+        assert late.cancelled() and wait_for([late], WAIT).done == {late}
         calls.release("running")
         assert running.result(WAIT) == "running"
     assert calls.started == ["running"]
     with shared.slots() as free:
-        assert free == 1
+        assert free == 2
 
 
 def test_a_worker_handle_is_let_go_once_the_worker_is_waited_for():
@@ -634,34 +627,59 @@ def test_a_worker_handle_is_let_go_once_the_worker_is_waited_for():
     assert driver._Library(None).left() is None  # an executor that started no process
     assert driver._Library(None, None, workers).left() is None
     # Its descriptors go with it: closed where that cannot disturb another thread that
-    # starts a process (Python 3.11 on), let go for the collector before that.
-    assert workers == [] and worker.closed is (sys.version_info >= (3, 11))
+    # starts a process (Python 3.12 on), let go for the collector before that.
+    assert workers == [] and worker.closed is (sys.version_info >= (3, 12))
 
 
-def test_a_library_worker_that_cannot_lead_or_report_its_group_fails_at_start(monkeypatch):
+def test_a_worker_that_leads_no_reported_group_runs_nothing_of_its_library(monkeypatch):
     led, reported, ran = [], [], []
+    monkeypatch.setattr(driver, "_UNLED", None)
     monkeypatch.setattr(os, "setpgid", lambda pid, group: led.append((pid, group)), raising=False)
     # In this process, as a test's pool of threads runs it: no group is asked for.
     driver._start_worker(None, ran.append, ("first",), reported.append)
-    assert (led, reported, ran) == ([], [], ["first"])
+    assert (led, reported, ran, driver._UNLED) == ([], [], ["first"], None)
     # In a worker process: it leads a group and reports it before anything else.
     monkeypatch.setattr(multiprocessing, "parent_process", lambda: object())
     driver._start_worker(None, ran.append, ("second",), reported.append)
     assert (led, reported, ran) == ([(0, 0)], [os.getpid()], ["first", "second"])
     driver._start_worker(None, ran.append, ("third",))  # not a library pool's: none either
-    assert len(led) == 1 and ran == ["first", "second", "third"]
+    assert len(led) == 1 and driver._UNLED is None
 
     def refuse(pid, group):
         raise PermissionError("not allowed")
 
-    monkeypatch.setattr(os, "setpgid", refuse)
-    with pytest.raises(PermissionError):
-        driver._start_worker(None, ran.append, ("never",), reported.append)
-    monkeypatch.setattr(os, "setpgid", lambda pid, group: None)
-    with pytest.raises(OSError, match="no file to report"):
-        driver._start_worker(None, ran.append, ("never",), driver._unreported)
-    # Nothing of the library ran in a worker that failed there.
-    assert reported == [os.getpid()] and ran == ["first", "second", "third"]
+    # It does not fail as it starts: it takes its call first, and fails there.
+    for setpgid, report, why in (
+        (refuse, reported.append, "PermissionError: not allowed"),
+        (lambda pid, group: None, driver._unreported, "OSError: no file to report"),
+    ):
+        monkeypatch.setattr(os, "setpgid", setpgid)
+        driver._start_worker(None, ran.append, ("started",), report)
+        with pytest.raises(RuntimeError, match="leads no process group: " + why):
+            driver._worker("an arch", "a type", "NN", "nowhere", [], {})
+    assert reported == [os.getpid()] and ran[3:] == ["started", "started"]
+    driver._start_worker(None)  # the next worker of this process starts clean
+    assert driver._UNLED is None
+
+
+def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_other(
+    tmp_path, monkeypatch, machine
+):
+    if not hasattr(os, "killpg"):
+        pytest.skip("no process groups here")
+    monkeypatch.setattr(budget_module, "cells", lambda: None)  # nowhere to report a group
+    shared = budget_module.Budget(1)
+    # A call too large for the executor's pipe to hold: the worker reads it before it fails.
+    deny = [str(tmp_path / f"earlier-{index:05d}") for index in range(4000)]
+    with driver.library_pool(shared) as submit:
+        failed = submit(ARCH, "a", "NN", tmp_path, deny, {})
+        error = failed.exception(WAIT)
+        assert isinstance(error, RuntimeError) and "leads no process group" in str(error)
+        again = submit(ARCH, "b", "NN", tmp_path, deny, {})
+        assert "leads no process group" in str(again.exception(WAIT))
+    assert shared.quarantined == 0 and not list(tmp_path.iterdir())  # nothing of them ran
+    with shared.slots() as free:
+        assert free == 1
 
 
 def test_slots_nothing_confirms_free_are_lost_after_a_bound(machine, monkeypatch):

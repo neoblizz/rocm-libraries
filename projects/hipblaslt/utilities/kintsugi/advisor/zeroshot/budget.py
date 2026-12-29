@@ -845,9 +845,6 @@ class Budget:
                 self._changed.notify_all()
 
 
-_WITHDRAWN = object()  # in place of an error: the call was withdrawn before it started
-
-
 def _refuse(future, error):
     """Fail ``future``, started or not, with ``error`` unless it has an outcome. One its
     caller cancelled while it waited is told to whoever waits for it instead."""
@@ -892,12 +889,10 @@ class Gate:
     watched on another thread, started before the outcome is published; if none can start
     they are lost.
 
-    Withdrawing the calls that have not started (``withdraw``, leaving the block) is the
-    standard library's ``Executor.shutdown(cancel_futures=True)``: what was attached to a
-    call's future with ``add_done_callback`` runs while that future is cancelled. Such a
-    callback may ask the budget for slots; it must not wait for another future of the same
-    gate, which is cancelled beside it and is not done for ``wait`` before its own callbacks
-    have returned.
+    The calls that have not started are withdrawn (``withdraw``, leaving the block) by the
+    thread that withdraws them, one after the other. The callbacks of a withdrawn call run
+    on that thread; they must not block on what that thread holds or on another call of the
+    gate.
 
     A call submitted with ``most`` may be lent free slots while it runs, once ``lend`` has
     said so; they are freed with its own, after its executor has closed.
@@ -927,13 +922,12 @@ class Gate:
         return False
 
     def withdraw(self):
-        """Cancel the calls that have not started, and take no more. Each is cancelled on
-        its own thread, so a callback of one cannot keep another from being cancelled;
-        returns once every one of them is."""
-        dropped = self._budget._withdraw(self._claim, close=True)
-        for _, grant in dropped:
-            grant.tell(None, None, _WITHDRAWN)
-        wait([future for future, _ in dropped])
+        """Cancel the calls that have not started, on this thread and in their order, and
+        take no more: a call submitted after this is cancelled as it is submitted."""
+        for future, grant in self._budget._withdraw(self._claim, close=True):
+            future.cancel()
+            future.set_running_or_notify_cancel()  # tells wait() and as_completed()
+            grant.tell(None, None, None)  # its own thread has nothing to end
 
     def lend(self, on=True):
         """Let the budget lend the running calls of this gate the slots nothing waits for
@@ -966,7 +960,7 @@ class Gate:
         def tell(pool, inner, error):
             """How the call ended, for its own thread; the first to say so counts. ``inner``:
             the executor's future, None for a call that was not submitted to it. ``error``:
-            why it did not start (``_WITHDRAWN``: it is to be cancelled)."""
+            why it did not start."""
             if not ended.is_set():
                 how.append((pool, inner, error))
                 ended.set()
@@ -979,11 +973,6 @@ class Gate:
             ended.wait()
             pool, inner, error = how[0]
             how.clear()  # the executor's future keeps the callback that holds this list
-            if error is _WITHDRAWN:
-                future.cancel()
-                with contextlib.suppress(RuntimeError):
-                    future.set_running_or_notify_cancel()  # tells wait() and as_completed()
-                return
             closing = gone = kept = None
             try:
                 if not self._own:
@@ -1049,7 +1038,9 @@ class Gate:
             tell(None, None, None)
             raise
         if not queued:  # the gate was withdrawn: cancelled like the calls it had not started
-            tell(None, None, _WITHDRAWN)
+            future.cancel()
+            future.set_running_or_notify_cancel()
+            tell(None, None, None)
         return future
 
 
