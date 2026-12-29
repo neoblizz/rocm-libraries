@@ -1822,11 +1822,13 @@ class Handlers:
             "manifest": drawn["manifest"],
         }
 
-    def _evaluation_input(self, name, value, instead=None):
+    def _evaluation_input(self, name, value, instead=None, spelled=False):
         """An evaluation input the caller names, resolved: inside the work directory or one of
         the operator's evaluation roots, and not a path this session's guard denies (which is
         checked without touching it). InvalidArguments otherwise; ``instead`` is what it tells
-        the caller to do with a denied input (default: the evaluation command line)."""
+        the caller to do with a denied input (default: the evaluation command line).
+        ``spelled``: ``value`` is the path the kernel has for an open file, which holds no
+        link, and is held to the rule as it is written, not resolved again."""
         path = Path(os.path.abspath(os.path.expanduser(value)))
         guard = getattr(self.server, "session_guard", None)
         if guard is not None and guard.reason(str(path)):
@@ -1837,7 +1839,7 @@ class Handlers:
             raise InvalidArguments(
                 f"{name} is denied to this server, which reads no existing logic: {instead}"
             )
-        resolved = path.resolve()
+        resolved = path if spelled else path.resolve()
         roots = [self.server.work_dir, *getattr(self.server, "evaluation_roots", ())]
         if not any(resolved.is_relative_to(Path(root).resolve()) for root in roots):
             raise InvalidArguments(
@@ -2064,19 +2066,27 @@ class Handlers:
     @contextlib.contextmanager
     def _opened(self, name, value, instead):
         """A path under which a reader gets the file the caller named, which is opened here,
-        once. What was opened must be a regular file and is held to the rule of
-        ``_evaluation_input`` by the path the kernel has for the descriptor, whatever the name
-        leads to afterwards. The path is a link to the open file that ends as ``value`` ends
-        (a reader may tell the format by the suffix), in a directory of this call inside the
-        work directory. Linux: it needs ``/proc``."""
+        once: by the path the rule of ``_evaluation_input`` accepted, not by the name, and
+        with no link followed at its end. What was opened must be a regular file, and the
+        path the kernel has for the descriptor is held to that rule as it is written: it
+        holds no link, so nothing on it is resolved again, and a name exchanged before or
+        after the open cannot stand in for the file. A file without a name by then (removed)
+        is refused. The path is a link to the open file that ends as ``value`` ends (a reader
+        may tell the format by the suffix), in a directory of this call inside the work
+        directory. Linux: it needs ``/proc``."""
         given = os.path.abspath(os.path.expanduser(value))
-        self._evaluation_input(name, given, instead)  # first: a denied path is never touched
-        descriptor = os.open(given, os.O_RDONLY | os.O_NONBLOCK)  # no wait for a pipe's writer
+        # First: a denied path is never touched.
+        accepted = self._evaluation_input(name, given, instead)
+        # No wait for the writer of a pipe.
+        descriptor = os.open(str(accepted), os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
         try:
             if not stat.S_ISREG(os.fstat(descriptor).st_mode):
                 raise InvalidArguments(f"{name} is not a regular file")
             opened = f"/proc/{os.getpid()}/fd/{descriptor}"
-            self._evaluation_input(name, os.readlink(opened), instead)
+            held = os.readlink(opened)
+            if not os.path.isabs(held) or held.endswith(" (deleted)"):
+                raise InvalidArguments(f"{name} was removed while it was opened: {held}")
+            self._evaluation_input(name, held, instead, spelled=True)
             with tempfile.TemporaryDirectory(dir=self.server.work_dir, prefix=".input-") as own:
                 link = Path(own) / f"{name}{Path(given).suffix}"
                 link.symlink_to(opened)

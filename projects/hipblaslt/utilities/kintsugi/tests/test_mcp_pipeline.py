@@ -263,6 +263,17 @@ def test_identity_never_waits_for_the_writer_of_a_pipe_in_a_job(tmp_path, monkey
     again = build(server)
     ids = {"job_id": job["job_id"], "other_job_id": again["job_id"]}
     compare = identity.compare
+    unpiped = call(server, IDENTITY, **ids)
+
+    def piped_afterwards(*jobs):
+        found = compare(*jobs)
+        (out / freeze.LIST).unlink()
+        os.mkfifo(out / freeze.LIST)
+        return found
+
+    # Put there after the last read, it holds nothing up: no file is read again.
+    monkeypatch.setattr(identity, "compare", piped_afterwards)
+    assert joined(lambda: call(server, IDENTITY, **ids)) == [unpiped]
 
     def piped(*jobs):
         (out / freeze.LIST).unlink()
@@ -477,8 +488,8 @@ def test_a_review_writes_nothing_through_a_link_and_waits_for_no_pipe(
 def test_a_review_is_of_the_file_it_opened_whatever_its_name_leads_to_afterwards(
     tmp_path, monkeypatch, session_guard
 ):
-    """The reviewer's exchange: the trace is replaced between the tool's check and the read.
-    The tool opens the trace once and hands the reader that open file."""
+    """The trace is replaced between the tool's check and the reader's read. The tool opens
+    the trace once and hands the reader that open file."""
     server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
     outside = tmp_path.parent / f"{tmp_path.name}-outside.txt"  # a trace with a denied read
     outside.write_bytes(
@@ -513,6 +524,112 @@ def test_a_review_is_of_the_file_it_opened_whatever_its_name_leads_to_afterwards
     assert session_guard.violations == []
 
 
+def at_the_open(monkeypatch, paths, before=None, read=None, after=None):
+    """Run ``before`` once just before one of ``paths`` is opened with ``os.open``, ``read``
+    once just before the kernel is asked for the path of a file this process has open, and
+    ``after`` once just after it answered: the moments at which a process beside the server
+    would have to exchange a name. Returns the list of the paths that were opened."""
+    real_open, real_readlink, own = os.open, os.readlink, f"/proc/{os.getpid()}/fd/"
+    steps, opened = {"before": before, "read": read, "after": after}, []
+
+    def run(moment):
+        step, steps[moment] = steps[moment], None
+        if step:
+            step()
+
+    def opening(path, *arguments, **options):
+        if isinstance(path, str) and path in paths:
+            run("before")
+            opened.append(path)
+        return real_open(path, *arguments, **options)
+
+    def reading(path, *arguments, **options):
+        if not (opened and isinstance(path, str) and path.startswith(own)):
+            return real_readlink(path, *arguments, **options)
+        run("read")
+        found = real_readlink(path, *arguments, **options)
+        run("after")
+        return found
+
+    monkeypatch.setattr(os, "open", opening)
+    monkeypatch.setattr(os, "readlink", reading)
+    return opened
+
+
+def test_a_file_opened_through_an_exchanged_directory_is_refused_by_its_own_path(
+    tmp_path, monkeypatch, session_guard
+):
+    """A directory on the trace's path becomes a link to one outside the roots just before the
+    open, and the path of what was opened is made to lead back into the work directory just
+    after the kernel gave it. The rule is asked of that path as it is written."""
+    server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
+    clean = Path(_trace(out, WORKERS)).read_bytes()
+    spot, kept = tmp_path / "spot", tmp_path / "kept"
+    outside = tmp_path.parent / f"{tmp_path.name}-outside"
+    for directory in (spot, outside):
+        directory.mkdir()
+        (directory / "trace.txt").write_bytes(clean)  # a clean trace of the job in each
+
+    def lead_outside():
+        spot.rename(kept)
+        spot.symlink_to(outside)
+
+    def lead_back():
+        outside.rename(outside.with_name(f"{outside.name}-moved"))
+        outside.symlink_to(kept)
+
+    named = spot / "trace.txt"
+    opened = at_the_open(monkeypatch, {str(named)}, before=lead_outside, after=lead_back)
+    refused = refusal(server, REVIEW, job_id=job["job_id"], trace=str(named))
+    assert "trace must be inside the work directory or an evaluation root" in str(refused)
+    assert opened == [str(named)] and spot.is_symlink() and outside.is_symlink()  # both made
+    # Of the review the job holds the lock file it waited on, and nothing else.
+    assert [path.name for path in (out / records.DIRECTORY).iterdir()] == [records.LOCK]
+    assert session_guard.violations == []
+
+
+def test_a_name_exchanged_twice_around_the_open_is_never_opened(tmp_path, monkeypatch):
+    """The name is a link outside the roots to a file inside them. It is exchanged for a
+    regular file outside the roots just before the open, and exchanged back just after the
+    kernel gave the path of what was opened. The tool opens the path the rule accepted, not
+    the name: the review is of the file inside the roots."""
+    server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
+    outside = tmp_path.parent / f"{tmp_path.name}-outside"
+    outside.mkdir()
+    name, other = outside / "x", outside / "y"
+    harmless = f'openat(AT_FDCWD, "{tmp_path}/ok.py", O_RDONLY) = 3'
+    other.write_bytes(Path(_trace(out, WORKERS, extra=[harmless])).read_bytes())  # clean too
+    inside = Path(_trace(out, WORKERS))
+    accepted = inside.read_bytes()
+    assert other.read_bytes() != accepted
+    name.symlink_to(inside)
+
+    def exchange():
+        spare = outside / "z"
+        name.rename(spare)
+        other.rename(name)
+        spare.rename(other)
+
+    opened = at_the_open(monkeypatch, {str(name), str(inside)}, before=exchange, after=exchange)
+    found = call(server, REVIEW, job_id=job["job_id"], trace=str(name))
+    assert opened == [str(inside)] and name.is_symlink() and not other.is_symlink()
+    assert found["status"] == "clean"
+    assert found["trace_sha256"] == hashlib.sha256(accepted).hexdigest()
+    assert gzip.decompress((out / attest.TRACE).read_bytes()) == accepted
+
+
+def test_a_trace_removed_while_it_is_opened_is_refused(tmp_path, monkeypatch):
+    """A file without a name cannot be held to the rule by its path: the kernel gives the last
+    one with a mark, and anything could stand under that text by then."""
+    server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
+    named = Path(_trace(out, WORKERS))
+    opened = at_the_open(monkeypatch, {str(named)}, read=named.unlink)
+    refused = refusal(server, REVIEW, job_id=job["job_id"], trace=str(named))
+    assert str(refused) == f"trace was removed while it was opened: {named} (deleted)"
+    assert opened == [str(named)] and not named.exists()
+    assert [path.name for path in (out / records.DIRECTORY).iterdir()] == [records.LOCK]
+
+
 def test_a_trace_exchanged_while_a_review_waits_for_its_turn_is_checked_as_it_is_then(
     tmp_path, monkeypatch, session_guard
 ):
@@ -535,17 +652,19 @@ def test_a_trace_exchanged_while_a_review_waits_for_its_turn_is_checked_as_it_is
         assert thread.is_alive() and not (out / attest.OUTPUT).exists()
         named.unlink()
         named.symlink_to(outside)
+        counted = session_guard.accessed.get(str(named))
     thread.join(60)
     assert not thread.is_alive()
     (refused,) = found
     assert "trace must be inside the work directory or an evaluation root" in str(refused)
     assert session_guard.accessed[str(outside)] == 1  # written by this test, never opened
+    assert session_guard.accessed.get(str(named)) == counted  # nor through the given name
     assert not (out / attest.OUTPUT).exists() and session_guard.violations == []
 
 
 def test_an_acceptance_check_during_a_review_waits_for_the_whole_record(tmp_path, monkeypatch):
-    """The reviewer's exchange: an acceptance check that runs between the two files a review
-    replaces would read the new kept trace with the old record."""
+    """An acceptance check that ran between the two files a review replaces would read the
+    new kept trace with the old record."""
     from kintsugi import schema
 
     server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
