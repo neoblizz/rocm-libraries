@@ -88,6 +88,10 @@ def test_typed_values_keep_their_type():
     assert typed(0.25) == {"f": "0.25"} and type(untyped(typed(1.0))) is float
     assert typed({1: "a", "1": 2}) == {"m": [["1", 2], [1, "a"]]}  # integer keys stay integers
     assert untyped(typed({3: [1, 2], 2: None})) == {3: [1, 2], 2: None}
+    assert typed({3, 1}) == typed(frozenset([1, 3])) == {"s": [1, 3]}
+    assert untyped({"s": [1, 3]}) == (1, 3)
+    with pytest.raises(SpaceError, match="unknown value tag"):
+        untyped({"future": []})
     assert [pair[0] for pair in typed({3: 0, 2: 0})["m"]] == [2, 3]  # integer keys, fixed order
     for value in (True, 1, -1, 0.5, "x", None, [1, [2, True]], {"a": 1}):
         assert untyped(typed(value)) == value and type(untyped(typed(value))) is type(value)
