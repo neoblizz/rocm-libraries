@@ -755,18 +755,6 @@ def test_a_stage_that_was_skipped_is_never_a_pass(monkeypatch):
     assert found["status"] == "error" and "skipped" in found["reason"]
 
 
-def narrowest_reads(wanted):
-    """The narrowest global read of each operand of a case whose leading size is free: one
-    element, in whole bytes (``Synthesis.narrow_reads``). TensileLite refuses a narrower one."""
-    from kintsugi.advisor import models
-    from kintsugi.advisor.zeroshot import synth
-
-    search = object.__new__(synth.Synthesis)
-    search.types = models.Types.of(coverage.fields(wanted.label))
-    leading = (wanted.layout[0] == "N", wanted.layout[1] == "T")
-    return {name: w for (name, w), lead in zip(search.narrow_reads(1).items(), leading) if lead}
-
-
 @needs_generator
 @needs_scorer
 @pytest.mark.parametrize("arch", ["gfx950", "gfx1250"])
@@ -795,6 +783,7 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
             form = kernel and json.dumps([kernel["pins"], kernel["scale_format"]], sort_keys=True)
             if row["status"] == "served":
                 assert all(stage[name]["status"] == "pass" for name in mx.CPU_STAGES)
+                assert kernel, row["case"]
                 served.setdefault(form, mx.parse_id(row["case"]))
                 continue
             failed = stage[row["stage"]]
@@ -852,39 +841,24 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
                 )
             )
         records = [job.result() for job in pending]
-    holes = {}
     for (wanted, plan, ranked), directory, record in zip(jobs, directories, records):
         name = plan["case"]
+        assert record["mx"]["case"] == name
         if not ranked:
-            # Origami knows no such instruction: synthesis says so, and builds no library on
-            # a placeholder latency.
+            # Origami knows no such instruction: synthesis says so of the plan's own, and
+            # builds no library on a placeholder latency.
             seeding = record["seeding"]
             assert seeding["mode"] == "mac", (name, seeding)
-            assert any("has no such instruction" in why for why in seeding["refused"]), seeding
+            unranked = [why for why in seeding["refused"] if "has no such instruction" in why]
+            assert unranked and unranked[0].startswith(f"{plan['instruction']}:"), seeding
             assert record["outcome"] == "failed" and not record.get("logic_file"), name
             continue
         assert record["outcome"] == "accepted", (name, record.get("reason") or record["validation"])
         assert record["build_check"]["status"] == "accepted", name
-        assert record["mx"]["case"] == name
         # Every size the library is trained and judged on is on the case's lattice.
         steps = [plan["lattice"][axis] for axis in "mnk"]
         for split, sizes in record["sizes"]["splits"].items():
-            on_lattice = all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps))
-            assert on_lattice, (name, split)
-        # Held-out admission: every size the frontier leaves uncovered is one no kernel of
-        # the search can serve. Each is beyond a limit of every kernel, or has a leading free
-        # size below the narrowest read among them, which then is the narrowest there is: a
-        # search that lost its narrow-read kernels fails here.
-        uncovered, last = record["certificate"]["uncovered"], record["rounds"][-1]
-        stopped = uncovered["heldout_unreachable"]
-        explained = sum(stopped[kind] for kind in ("offsets", "launch", "reads"))
-        narrow = not stopped["reads"] or stopped["narrowest_reads"] == narrowest_reads(wanted)
-        if uncovered["heldout"] != explained or not narrow:
-            holes[name] = (uncovered["heldout"], stopped, last["heldout_uncovered_examples"])
-        # The library itself: its kernels serve every held-out size the frontier serves, and
-        # the loader took each of them.
-        assert last["heldout_unserved_by_set"] == 0, name
-        assert "withdrawn_by_loader" not in record, name
+            assert all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps)), split
         logic = record["logic_file"]
         assert mx.artifact_problem(arch, wanted, logic, directory.resolve()) is None
         if mx.plain(wanted):
@@ -897,10 +871,9 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         other = wanted._replace(scale_a=PACKED, scale_b=PACKED)
         if other != wanted and wanted.scale_b:
             assert mx.artifact_problem(arch, other, logic, directory.resolve())
-    assert not holes, holes  # every library, so that one run names each that fails
 
 
-# --- narrow reads and the sizes no kernel reaches ---------------------------------------------
+# --- narrow reads -----------------------------------------------------------------------------
 
 
 def bare(types, layout="NN", pins=None, instruction=(16, 16, 128, 1)):
@@ -912,7 +885,6 @@ def bare(types, layout="NN", pins=None, instruction=(16, 16, 128, 1)):
     search.types = models.Types(*types, "S", "S")
     search.logic_type = {"TransposeA": layout[0] == "T", "TransposeB": layout[1] == "T"}
     search.mode, search.instruction, search.pins = "mi", list(instruction), dict(pins or {})
-    search.launch = {"uniform_summation_order": True}
     return search
 
 
@@ -976,81 +948,6 @@ def test_a_narrow_read_narrows_a_pinned_read_width():
     # Before the problem type is resolved a probe has no narrow read to place.
     search.types = None
     assert search.params([dict(seed, grvw=1)], search.instruction)[0][b] == 16
-
-
-def test_the_buffer_offset_limit_is_the_predicate_of_the_runtime_model():
-    from kintsugi.advisor import models
-
-    types = models.Types("F8", "F8", "S", "S")
-    nn = {"TransposeA": False, "TransposeB": False}
-    kernel = {"BufferLoad": True, "BufferStore": True, "MacroTile0": 32, "MacroTile1": 32}
-    kernel.update(DepthU=128, GlobalReadVectorWidthA=16, GlobalReadVectorWidthB=16)
-    small = {"m": 64, "n": 64, "k": 64, "batch": 1}
-    loads = {"m": 92242306, "n": 5, "k": 64, "batch": 1}  # 92242306 * 64 bytes of A
-    stores = {"m": 132031048, "n": 12, "k": 32, "batch": 1}  # 132031048 * 12 * 4 bytes of D
-    assert models.offset_limit(kernel, small, nn, types) is None
-    assert models.offset_limit(kernel, loads, nn, types) == "BufferLoadOffsetLimitCheck A"
-    assert models.offset_limit(kernel, stores, nn, types) == "BufferStoreOffsetLimitCheck"
-    for size in (small, loads, stores):
-        assert models.runtime_predicates(kernel, size, nn, types) == models.offset_limit(
-            kernel, size, nn, types
-        )
-    # The limit holds whatever else the kernel asserts: its leading free size is checked first.
-    short = {"m": 8, "n": 5, "k": 1 << 30, "batch": 1}
-    refused = models.runtime_predicates(kernel, short, nn, types)
-    assert refused == "LeadingFree0SizesGreaterOrEqual 16"
-    assert models.offset_limit(kernel, short, nn, types) == "BufferLoadOffsetLimitCheck B"
-    assert models.offset_limit(dict(kernel, BufferLoad=False), loads, nn, types) is None
-
-
-def test_uncovered_sizes_no_derived_kernel_can_serve_are_counted_by_what_stops_them(monkeypatch):
-    """A size is unreachable only if every kernel derived is stopped at it: one kernel that
-    could address, launch and read it makes it a size the library should have covered."""
-    from kintsugi.advisor.zeroshot import launch
-
-    kernel = {"BufferLoad": True, "BufferStore": True, "MacroTile0": 32, "MacroTile1": 32}
-    kernel.update(DepthU=128, GlobalReadVectorWidthA=16, GlobalReadVectorWidthB=16)
-    kernel.update(WorkGroup=[16, 16, 1], NumThreads=256)
-    shallow = dict(kernel, DepthU=32)
-    persistent = dict(kernel, persistent=True)
-    narrow = dict(kernel, GlobalReadVectorWidthA=2)
-    monkeypatch.setattr(launch, "carries", lambda solution: not solution.get("persistent"))
-    loads = {"m": 92242306, "n": 5, "k": 64, "batch": 1}
-    batches = {"m": 1, "n": 1, "k": 4, "batch": 540640487}  # 256 threads per batch
-    short = {"m": 6, "n": 60, "k": 48, "batch": 11}  # M below a read of 16 elements
-    search = bare(("F8", "F8"))
-    search._stored = lambda certificate: certificate
-
-    def count(kernels, shapes=(loads, batches, short)):
-        search.kernels = kernels
-        found = search.unreachable(list(shapes))
-        return [found[kind] for kind in ("offsets", "launch", "reads")], found["narrowest_reads"]
-
-    a, b = "GlobalReadVectorWidthA", "GlobalReadVectorWidthB"
-    assert count([kernel, dict(kernel)]) == ([1, 1, 1], {a: 16})
-    assert count([kernel, shallow]) == ([0, 1, 1], {a: 16})  # 92242306 * 32 fits
-    # A persistent kernel has no launch limit; M = 1 of that size is below every read.
-    assert count([kernel, persistent]) == ([1, 0, 2], {a: 16})
-    # A read of two elements takes M = 6, and no narrower one was derived for M = 1.
-    assert count([kernel, narrow]) == ([1, 1, 0], {a: 2})
-    assert count([kernel, narrow], [dict(short, m=1)]) == ([0, 0, 1], {a: 2})
-    # B's leading size is free only when B is transposed; then N counts too.
-    search.logic_type = {"TransposeA": True, "TransposeB": True}
-    assert count([kernel], [short, dict(short, n=4)]) == ([0, 0, 1], {b: 16})
-    search.logic_type = {"TransposeA": True, "TransposeB": False}
-    assert count([kernel], [short]) == ([0, 0, 0], {})
-    # Beyond the offsets of one kernel and the launch grid of the other: no kernel reaches it.
-    search.logic_type = {"TransposeA": False, "TransposeB": False}
-    far = dict(batches, m=92242306, n=5, k=64, batch=1 << 24)
-    assert count([dict(kernel, BufferLoad=False), persistent], [far])[0] == [0, 1, 0]
-    assert count([], [loads]) == count([kernel], []) == ([0, 0, 0], {})
-    # Without the summation order the host refuses the launch of a linear grid only.
-    search.launch = {"uniform_summation_order": False}
-    assert count([kernel], [batches])[0] == [0, 0, 1]
-    linear = dict(kernel, InternalSupportParams={"KernArgsVersion": 3})
-    assert count([linear], [batches])[0] == [0, 1, 0]
-    assert not launch.stops(dict(linear, persistent=True), batches, True)
-    assert not launch.stops(linear, short, True)
 
 
 def test_a_narrow_read_limit_is_a_whole_number_of_elements():

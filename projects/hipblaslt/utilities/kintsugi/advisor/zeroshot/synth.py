@@ -734,46 +734,6 @@ class Synthesis:
             if name not in narrowed and seen.get(name) != pinned
         ]
 
-    def unreachable(self, shapes):
-        """Of ``shapes``, the sizes no kernel this search holds can serve, by what stops every
-        one of them:
-
-        - ``offsets``: each kernel fails a 32-bit buffer offset check (``models.offset_limit``);
-        - ``launch``: the others exceed a limit of the host's launch grid (``launch.stops``);
-        - ``reads``: a leading free size is below the narrowest global read among the kernels
-          for its operand (``narrowest_reads``, of the operands that have one; empty without
-          ``shapes``).
-
-        The kernels are the legal ones the search derived and scored (``kernels``). A size
-        outside all three is one of them could serve: the library should have covered it.
-        """
-        out = {"offsets": 0, "launch": 0, "reads": 0, "narrowest_reads": {}}
-        if not shapes or not self.kernels:
-            return out
-        stored = [self._stored(certificate) for certificate in self.kernels]
-        leading = (not self.logic_type.get("TransposeA"), bool(self.logic_type.get("TransposeB")))
-        for name, lead in zip(READ_WIDTHS, leading):
-            widths = [k[name] for k in stored if type(k.get(name)) is int]
-            if lead and widths:
-                out["narrowest_reads"][name] = min(widths)
-        short = [out["narrowest_reads"].get(name, 0) for name in READ_WIDTHS]
-        order = self.launch["uniform_summation_order"]
-        for shape in shapes:
-            kinds = set()
-            for solution in stored:
-                if models.offset_limit(solution, shape, self.logic_type, self.types):
-                    kinds.add("offsets")
-                elif launch_module.stops(solution, shape, order):
-                    kinds.add("launch")
-                else:
-                    kinds = None
-                    break
-            if kinds:
-                out["offsets" if kinds == {"offsets"} else "launch"] += 1
-            elif shape["m"] < short[0] or shape["n"] < short[1]:
-                out["reads"] += 1
-        return out
-
     def add(self, genomes):
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
         shaping = {k: v for k, v in self.pins.items() if k not in gene_module.shadow(self.pins)}
@@ -1709,8 +1669,6 @@ def _synthesize(
                 "heldout_uncovered_examples": [
                     {k: s[k] for k in (*shape_module.AXES, "regime")} for s in uncovered[:8]
                 ],
-                # of those, the sizes no kernel of the search can serve, by what stops each
-                "heldout_unreachable": synth.unreachable(uncovered),
                 "train_uncovered": train_split["unadmitted_sizes"],
                 "adversarial_uncovered": hunt["uncovered"],
                 "adversarial_searched": hunt["searched"],
@@ -1964,13 +1922,6 @@ def _synthesize(
             "meaning": "sizes no kernel of the frontier admits (the runtime would find no "
             "solution); counted as regret 1 holes, never inside the regret statistics; a "
             "size admitted without a model score is in missing_scores instead",
-            "heldout_unreachable": final["heldout_unreachable"],
-            "unreachable_meaning": "of the uncovered held-out sizes, those no kernel this "
-            "search holds (derived and scored) can serve: every one exceeds its 32-bit buffer "
-            "load or store offsets (offsets), else a limit of the host's launch grid "
-            "(launch), or a leading free size is below the narrowest global read among them "
-            "for its operand (reads, against narrowest_reads). They stay counted above; any "
-            "other uncovered size is one such a kernel could serve",
         },
         "regret_reference": (
             "the frontier's best kernel at each size (Origami runtime latency)"
