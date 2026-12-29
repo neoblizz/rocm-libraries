@@ -31,13 +31,15 @@ import pytest
 from kintsugi.advisor.jobs import Cancelled
 from kintsugi.advisor.zeroshot import driver, shards
 
+from . import budget_wiring_cases as wiring
 from . import parallel_harness as harness
 from . import shard_cases as cases
 
 # JSON, see ``worker`` and ``_inject``: {"notes": directory, "die_first": [library],
-# "hold": {library: "before" | "after"}, "release": file, "cheat_first": {library: how},
-# "host": {"stale": {directory: "always" | "flaky"}, "garble": [file, how], "unreadable": true,
-# "crash": file, "manifest": "real", "reads": {part: value}}}
+# "die_one": true, "hold": {library: "before" | "after"}, "release": file,
+# "cheat_first": {library: how}, "host": {"stale": {directory: "always" | "flaky"},
+# "garble": [file, how], "unreadable": true, "crash": file, "violate": file, "cached": true,
+# "pause": [file, release], "manifest": "real", "reads": {part: value}}}
 STEER = "SHARD_FAILURE_CASES"
 MODULE = "kintsugi.tests.shard_failure_cases"
 MANIFEST = shards.manifest  # the module's own: ``cases.install`` puts the stub's in its place
@@ -152,7 +154,8 @@ def worker(arch, label, layout, out_dir, deny, options):
     ``notes``: a directory that gets a note per library process started (``starts``), per
     library held (``held``) and per record returned (``ended``), and the marks of what
     happens once. ``die_first``: libraries whose first process (over all hosts) dies as the
-    stub's ``die`` failure does, before it publishes. ``hold``: libraries that wait, before
+    stub's ``die`` failure does, before it publishes; ``die_one``: the first library process
+    that is not held does. ``hold``: libraries that wait, before
     synthesis or after writing every file, until the test releases them (``_hold``).
     ``cheat_first``: ``{library: how}``, a record that must not be believed (``_cheated``),
     once.
@@ -168,18 +171,23 @@ def worker(arch, label, layout, out_dir, deny, options):
     }
     mark = f"{label}-{layout}.{os.getpid()}"
     _note(steer, f"start-{mark}", mine)
-    if name in steer.get("die_first", ()) and _first(steer, f"died-{label}-{layout}"):
-        stub = json.loads(os.environ.get(harness.STUB_ENV) or "{}")
-        stub["failures"] = dict(stub.get("failures") or {}, **{name: "die"})
-        os.environ[harness.STUB_ENV] = json.dumps(stub)  # of this process only
     how = steer.get("hold", {}).get(name)
     if how == "before":
         _hold(steer, mark, mine)
+    if (name in steer.get("die_first", ()) and _first(steer, f"died-{label}-{layout}")) or (
+        steer.get("die_one") and _first(steer, "died-one")
+    ):
+        _note(steer, f"dying-{mark}", mine)
+        stub = json.loads(os.environ.get(harness.STUB_ENV) or "{}")
+        stub["failures"] = dict(stub.get("failures") or {}, **{name: "die"})
+        os.environ[harness.STUB_ENV] = json.dumps(stub)  # of this process only
     if stage and (label, layout) in harness.WAITS:
         # The stub waits for another library's mark, which no private stage ever gets.
         awaited = harness.WAITS[label, layout]
         threading.Thread(target=_marked, args=(Path(stage), awaited), daemon=True).start()
-    record = harness.worker(arch, label, layout, out_dir, deny, options)
+    # With helpers, the stub that derives on the pool its worker gives it.
+    stub = wiring.worker if options.get("helpers") else harness.worker
+    record = stub(arch, label, layout, out_dir, deny, options)
     cheat = steer.get("cheat_first", {}).get(name)
     if cheat and stage and _first(steer, f"cheated-{label}-{layout}"):
         record = _cheated(record, cheat, label, layout, options)
@@ -207,6 +215,11 @@ def starts(directory):
 def held(directory, session=None):
     """The notes of the libraries held so far, of the host ``session`` if given."""
     return [note for note in _notes(directory, "held") if session in (None, note["session"])]
+
+
+def dying(directory):
+    """The notes of the library processes that were made to die."""
+    return _notes(directory, "dying")
 
 
 def ended(directory):
@@ -369,6 +382,20 @@ def until(condition, what, timeout=120.0):
         time.sleep(0.05)
 
 
+def status(job, timeout=60.0):
+    """What the status command says of ``job``."""
+    done = subprocess.run(
+        [sys.executable, "-m", MODULE, "status", "--job", str(job)],
+        env=_environment(1, None, None),
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
 def finish(process, result, log=None, timeout=240.0):
     """What the build ``process`` (``coordinate``) returned: its result, or ``{"raised":
     [type, message]}``. A build that does not end in ``timeout`` seconds fails the test."""
@@ -413,6 +440,7 @@ GARBLE = {
     "another host": _edited(lambda document: document.update(host=f"{document['host']}-other")),
     "no guard summary": _edited(lambda document: document.pop("guard")),
     "no violation count": _edited(lambda document: document["guard"].pop("violations")),
+    "a violation": _edited(lambda document: document["guard"].update(violations=1)),
     "an error": _failing,  # the write fails once, as on a filesystem that is late
 }
 
@@ -427,7 +455,12 @@ def _inject(patch, host, steer, job=None):
     outcome by this process fails once. ``crash``: this process, the build of ``job``, ends
     at once after it linked a file into place: the file of that name in the job, or with
     ``PUBLICATION`` the first file of a library that enters the job from a stage, in the
-    middle of that library's publication. ``manifest: "real"``: the manifest is the one
+    middle of that library's publication. ``violate``: once this file exists, the guard of
+    this process records a violation. ``cached``: a lookup under the shard directory that
+    finds nothing is remembered, and answered from memory, until this process itself creates
+    or removes an entry of that directory, as the client of a network filesystem does.
+    ``pause``: ``[file, release]``, this process writes the file of that name in the job
+    only once the file ``release`` exists. ``manifest: "real"``: the manifest is the one
     ``shards.manifest`` computes, with fixed digests for what the stub does not have, and
     ``reads`` gives what this host reads instead of its own Python version, NumPy version,
     CPU model or package file.
@@ -485,6 +518,33 @@ def _inject(patch, host, steer, job=None):
                 os._exit(CRASHED)
 
         patch.setattr(os, "link", link)
+    if host.get("cached"):
+        _remember(patch, steer, Path(os.path.abspath(job)) / shards.DIRECTORY)
+    if host.get("pause"):
+        from kintsugi import schema
+
+        held, release = host["pause"]
+        late_write, written = schema.atomic_write, Path(os.path.abspath(job)) / held
+
+        def paused_write(path, data, *, overwrite):
+            if Path(os.path.abspath(path)) == written:
+                _note(steer, "paused-write", {"file": held})
+                deadline = time.monotonic() + HOLD_S
+                while not os.path.exists(release) and time.monotonic() < deadline:
+                    time.sleep(0.02)
+            return late_write(path, data, overwrite=overwrite)
+
+        patch.setattr(schema, "atomic_write", paused_write)
+    if host.get("violate"):
+
+        def violate():
+            while not os.path.exists(host["violate"]):
+                time.sleep(0.02)
+            with contextlib.suppress(OSError):  # a built library's name: the guard denies it
+                open(Path(job, "TensileLibrary_stub.co")).close()
+            _note(steer, "violated-host", {"pid": os.getpid()})
+
+        threading.Thread(target=violate, daemon=True).start()
     if host.get("unreadable"):
         plain_open = os.open
 
@@ -535,13 +595,77 @@ def _inject(patch, host, steer, job=None):
             )
 
 
+def _remember(patch, steer, root):
+    """Make this process remember the lookups under ``root`` that found nothing: opening or
+    examining such a path again fails from memory until the process creates, removes,
+    renames or links an entry of its directory. The first miss of a path leaves the mark
+    ``missed-<dir>-<name>``."""
+    missing, lock = set(), threading.Lock()
+    changing = ("unlink", "mkdir", "rmdir", "rename", "replace", "link")  # of a directory
+    plain = {name: getattr(os, name) for name in ("open", "stat", "lstat", *changing)}
+
+    def inside(path):
+        if not isinstance(path, (str, os.PathLike)):
+            return None
+        found = os.path.abspath(os.fspath(path))
+        return found if found.startswith(f"{root}{os.sep}") else None
+
+    def changed(found):
+        with lock:
+            parent = os.path.dirname(found)
+            missing.difference_update({name for name in missing if os.path.dirname(name) == parent})
+
+    def looked(name):
+        def lookup(path, *arguments, **options):
+            found = inside(path)
+            if found:
+                with lock:
+                    known = found in missing
+                if known:
+                    raise FileNotFoundError(errno.ENOENT, "remembered: no such file", found)
+            try:
+                return plain[name](path, *arguments, **options)
+            except FileNotFoundError:
+                if found:
+                    with lock:
+                        missing.add(found)
+                    place = Path(found)
+                    _first(steer, f"missed-{place.parent.name}-{place.name}")
+                raise
+
+        return lookup
+
+    def opened(path, flags, *arguments, **options):
+        found = inside(path)
+        if found and flags & os.O_CREAT:
+            descriptor = plain["open"](path, flags, *arguments, **options)
+            changed(found)
+            return descriptor
+        return looked("open")(path, flags, *arguments, **options)
+
+    def changes(name):
+        def change(*paths, **options):
+            answer = plain[name](*paths, **options)
+            for found in filter(None, map(inside, paths)):
+                changed(found)
+            return answer
+
+        return change
+
+    patch.setattr(os, "open", opened)
+    patch.setattr(os, "stat", looked("stat"))
+    patch.setattr(os, "lstat", looked("lstat"))
+    for name in changing:
+        patch.setattr(os, name, changes(name))
+
+
 def _build(patch, job, result, settings):
     """One job of the stub built in this process: ``settings`` holds ``workers``, ``labels``
-    (default ``LABELS``), ``types``, ``options``, ``deny`` (roots, given to the build as
-    paths), ``cancel`` (the build is cancelled once this file exists) and ``shards``
-    (settings of ``shards.Coordinator``; a build on one host without it). The result, or
-    what the build raised, goes to the file ``result``. With ``cli`` (arguments) the job is
-    built by the driver's command instead (``_command``)."""
+    (default ``LABELS``), ``helpers``, ``types``, ``options``, ``deny`` (roots, given to the
+    build as paths), ``cancel`` (the build is cancelled once this file exists) and
+    ``shards`` (settings of ``shards.Coordinator``; a build on one host without it). The
+    result, or what the build raised, goes to the file ``result``. With ``cli`` (arguments)
+    the job is built by the driver's command instead (``_command``)."""
     install(patch, settings.get("labels", LABELS))
     _inject(patch, steering().get("host", {}), steering(), job)
     if "cli" in settings:
@@ -556,6 +680,7 @@ def _build(patch, job, result, settings):
                 harness.ARCH,
                 job,
                 workers=settings["workers"],
+                helpers=settings.get("helpers", 0),
                 deny=deny,
                 types=settings.get("types"),
                 options=settings.get("options"),
@@ -604,7 +729,8 @@ def main(argv=None):
         if argv and argv[0] == "build":
             return mine._build(patch, argv[1], argv[2], json.loads(argv[3]))
         mine.install(patch, ())
-        mine._inject(patch, mine.steering().get("host", {}), mine.steering())
+        job = argv[argv.index("--job") + 1] if "--job" in argv else None
+        mine._inject(patch, mine.steering().get("host", {}), mine.steering(), job)
         return shards.main(argv)
 
 
