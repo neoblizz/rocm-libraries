@@ -67,7 +67,8 @@ E3. An enumeration that runs out of its request budget claims nothing of its fie
 E4. One collection. The kernels these requests derive count with every kernel the search's
     oracle and the floor's had derived before, for whoever asked (the mode probes and the
     gene-space probes of the search): a kernel of the search's type is not one of the
-    published type, and counting it can only lower the floor. Nothing of the floor is
+    published type, and counting it can only lower the floor (a read is claimed no higher
+    than the kernels of the floor's own oracle alone would claim it). Nothing of the floor is
     decided while requests are still made: the earlier kernels join once the floor's own
     requests have settled, each held against the floor of those requests, the passes run
     again where one joins, and the floor kernels are built once, from all of them, after the
@@ -77,11 +78,12 @@ E4. One collection. The kernels these requests derive count with every kernel th
     less than every floor kernel fails it, and the job reports what the floor leaves out as
     unverified. The domain is not widened after its sizes were drawn. A derivation is
     judged by itself, at both times: it is no kernel when it is below the floor and the
-    assembler refuses it, and the first 300 characters of each such refusal are kept with
-    the kernel's fields. Only a shape whose instruction the assembler does not have is none
-    by its name. What the library publishes is a kernel. Assembling a kernel of the search's
-    oracle that kept no solution derives it again there: that asks the generator nothing
-    new, and is no request of the floor.
+    assembler refuses it. When the floor is built each such kernel is kept with its fields
+    and the first 300 characters of its refusal (``derived_before.left_out``); at the
+    certificate a note of the record counts them by those 300 characters. Only a shape whose
+    instruction the assembler does not have is none by its name. What the library publishes
+    is a kernel. Assembling a kernel of the search's oracle that kept no solution derives it
+    again there: that asks the generator nothing new, and is no request of the floor.
 E5. A library published as another problem type than the floor was asked of fails the same
     way: nothing was asked of that type.
 
@@ -141,6 +143,7 @@ OFFSETS = {
 # The family of the vector kernels TensileLite derived for a matrix-instruction library.
 VECTOR = ("vector",)
 SEEDS = ("seed",)  # the pass that asks the seeds
+ASSEMBLER = "the assembler: "  # before the refusal of a kernel the generator derived
 UNBUILT = "the assembler does not have the instruction"  # in place of a family's reference
 UNCLAIMED = (
     "the seeds of the search were not given: nothing is claimed of the reads, the tiles and "
@@ -163,7 +166,9 @@ RULE = (
 
 
 def _why(certificates):
-    """``{reason: count}`` of the generator's first reason for each refused certificate."""
+    """``{reason: count}`` of the first reason of each refused certificate: the generator's
+    own, or for a kernel it derived and the assembler refused when the earlier kernels
+    joined, the assembler's, marked as such (``ASSEMBLER``)."""
     counts = {}
     for certificate in certificates:
         if not certificate.legal:
@@ -263,10 +268,10 @@ class _Probe:
         for key, answer in zip(fresh, self.oracle.derive_many(list(fresh.values()))):
             if id(answer) in self.rejected:
                 # The oracle kept this answer, and the assembler refused it (``_join``): what
-                # was no kernel then is none now.
-                answer = oracle_module.Certificate(
-                    answer.genome, False, [self.rejected[id(answer)]]
-                )
+                # was no kernel then is none now, in the assembler's words, not the
+                # generator's.
+                why = ASSEMBLER + self.rejected[id(answer)]
+                answer = oracle_module.Certificate(answer.genome, False, [why])
             self.answers[key] = answer
         for key, genome, extra in zip(keys, genomes, extras):
             use = asked.setdefault(key, _Use(self.family(genome), genome, extra))
@@ -308,15 +313,17 @@ class _Probe:
         self.dropped |= {key for key, kernel in self.kernels.items() if kernel[0] == family}
         self.kernels = {key: k for key, k in self.kernels.items() if key not in self.dropped}
 
-    def least(self, name, family=None, named=None):
+    def least(self, name, family=None, named=None, mine=False):
         """The least value of a field among the kernels (of one family; ``named`` False:
-        among those a request derived that named no read at all, of either operand)."""
+        among those a request derived that named no read at all, of either operand;
+        ``mine``: among those the floor's own oracle derived)."""
         values = [
             state[name]
-            for owner, state, how, _ in self.kernels.values()
+            for owner, state, how, own in self.kernels.values()
             if type(state.get(name)) is int
             and (family is None or family == owner)
             and (named is None or named is how)
+            and (own or not mine)
         ]
         return min(values, default=None)
 
@@ -914,15 +921,20 @@ def derive(
         where a read bounds a size: the least derived. One element where the narrower widths
         of an operand were not all asked: its requests ran out, or the least of all is that
         of kernels no read was asked of (a family that is not enumerated), so that no
-        refusal stands behind the sizes it would leave out."""
+        refusal stands behind the sizes it would leave out. Of all families the bound is
+        taken twice, from every kernel and from those of the floor's own oracle, and is the
+        smaller: a kernel of another oracle may bring it down and never up."""
         reads = {}
         for name in bounding:
-            width = probe.least(name, owner)
-            asked = owner is not None or any(probe.least(name, o) == width for o in owners)
-            if ("read", name) in probe.cut or not asked:
-                width = 1
-            if type(width) is int:
-                reads[name] = width
+            widths = []
+            for mine in (False,) if owner is not None else (False, True):
+                width = probe.least(name, owner, mine=mine)
+                asked = owner is not None or any(
+                    probe.least(name, o, mine=mine) == width for o in owners
+                )
+                widths.append(1 if ("read", name) in probe.cut or not asked else width)
+            if all(type(width) is int for width in widths):
+                reads[name] = min(widths)
         return reads
 
     def claims():

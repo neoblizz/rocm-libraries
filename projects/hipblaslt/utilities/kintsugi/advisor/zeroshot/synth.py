@@ -745,10 +745,12 @@ class Synthesis:
     def derives_without(self, name):
         """Whether TensileLite derives a kernel of this library that carries ``name``
         (``BufferLoad`` or ``BufferStore``) false, for the problem type it is published with:
-        whether the oracle of that type derived one, in the requests the size domain rests
-        on or before them. False where nothing is known. The floor's own flag is also off
-        for such a kernel of the search's type, where that is another one: the cautious side
-        for a size, and no answer to this."""
+        whether the oracle of that type derived one, in the requests the floor of the size
+        domain rests on or before them. It speaks only where a floor is claimed: without one
+        (before the mode is chosen, no kernel of the search's own family, a vector library
+        whose type has a matrix-instruction kernel) nothing is known here, and it says
+        False. The floor's own flag is also off for such a kernel of the search's type,
+        where that is another one: the cautious side for a size, and no answer to this."""
         floor = self.kernel_floor()
         return floor is not None and bool(floor["evidence"][name].get("without"))
 
