@@ -1,0 +1,316 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""Evaluation records written under earlier names still read: the acceptance criteria, the
+plan, the stored result sets and the summary. The earlier forms are built here from today's
+records by the renamings ``names`` lists, read backwards; CPU fakes only."""
+
+import copy
+import json
+
+import pytest
+from kintsugi.advisor.zeroshot import evaluation
+from kintsugi.advisor.zeroshot import methodology as methodology_module
+from kintsugi.advisor.zeroshot import names, promotion, records
+
+from . import zeroshot_fakes as fakes
+from .test_mechanized import BAR, HELP, _attested, _planned, _rows, _sha, _write
+from .test_methodology import _planned as _planned_with_the_default
+
+EARLIER_CRITERIA = {"schema": "kintsugi.promotion-bar/1", "criteria": {"min_speedup": 1.0}}
+EARLIER_DEFAULT = 4  # the version of the shipped default before the renames
+
+
+@pytest.fixture(autouse=True)
+def session_guard(tmp_path):
+    with fakes.session(tmp_path) as active:
+        yield active
+
+
+def _rewrite(path, document):
+    path.chmod(0o644)
+    path.write_text(json.dumps(document, indent=1) + "\n")
+    return _sha(path)
+
+
+def _earlier_plan(plan):
+    """``plan`` (a stored plan of today) as the code before the renames wrote it."""
+    found = copy.deepcopy(plan)
+    found["schema"] = "kintsugi.eval-plan/3"
+    found["label"] = {"acceptance": "promotion"}.get(found["label"], found["label"])
+    criteria = found.pop("acceptance_criteria")
+    if criteria is not None:
+        document = dict(criteria["document"], schema="kintsugi.promotion-bar/1")
+        criteria = {"sha256": evaluation._canonical(document), "document": document}
+    found["gates"] = criteria
+    found["challenge_sha256"] = found.pop("evaluation_sizes_sha256")
+    if found.get("dataset"):
+        found["dataset"]["isolation"] = found["dataset"].pop("withheld_from_build")
+    for library in found["conditions"].get("libraries", ()):
+        for row in library["conditions"]:
+            if "not_timed_because" in row:
+                row["unstated"] = row.pop("not_timed_because")
+            if "reason" in row:  # a sentence, as the earlier code worded it
+                row["reason"] = "earlier wording: " + row["reason"]
+    record = found["methodology"]
+    if record["base"]["by"] == "default" and not record["overridden"]:
+        # The default of that version, sentence for sentence (its sha256 is pinned).
+        document = record["document"]
+        document["version"] = EARLIER_DEFAULT
+        entry = document["settings"]["condition_sizes"]
+        entry["note"] = (
+            entry["note"]
+            .replace("fresh evaluation sizes", "fresh challenge sizes")
+            .replace("acceptance criterion", "promotion criterion")
+        )
+        record["sha256"] = methodology_module.canonical(document)
+        record["base"].update(version=EARLIER_DEFAULT, sha256=record["sha256"])
+    found["flags_detail"] = "earlier wording: " + str(found["flags_detail"])
+    return found
+
+
+def _reissue(out, document):
+    """Store ``document`` as the job's plan with a receipt that names it: what a job planned
+    before the renames holds. Returns the plan's sha256."""
+    digest = _rewrite(out / "evaluation/plan.json", document)
+    receipt = out / "evaluation" / records.RECEIPT
+    _rewrite(receipt, dict(json.loads(receipt.read_text()), plan_sha256=digest))
+    return digest
+
+
+def test_todays_default_holds_the_recipe_of_the_default_before_the_renames():
+    """What lets a plan issued under version 4 be re-derived from today's default: the two
+    differ in sentences only. A change of a value ends that, and such a plan is refused."""
+    shipped = methodology_module.default()
+    sha256, recipe = methodology_module.EARLIER_DEFAULTS[EARLIER_DEFAULT]
+    assert shipped["version"] > EARLIER_DEFAULT
+    assert methodology_module.recipe(shipped) == recipe
+    assert methodology_module.canonical(shipped) != sha256
+    worded = copy.deepcopy(shipped)
+    worded["description"] = "other words"
+    worded["settings"]["rotating_buffer"].update(source="other words", note="other words")
+    assert methodology_module.recipe(worded) == recipe
+    for section, name, field, value in (
+        ("settings", "rotating_buffer", "value", 1024),
+        ("settings", "rotating_buffer", "status", "inferred"),
+        ("steps", "timing", "command", "hipblaslt-bench -m {m}"),
+        ("conditions", "workspace", "parameters", {"workspace_bytes": 1}),
+    ):
+        changed = copy.deepcopy(shipped)
+        changed[section][name][field] = value
+        assert methodology_module.recipe(changed) != recipe, (section, name, field)
+
+
+def test_criteria_under_their_earlier_schema_id_are_registered_under_todays(tmp_path, monkeypatch):
+    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=EARLIER_CRITERIA)
+    stored = json.loads((out / "evaluation/plan.json").read_text())
+    today = dict(EARLIER_CRITERIA, schema=evaluation.CRITERIA_SCHEMA)
+    assert stored["acceptance_criteria"]["document"] == today
+    assert stored["acceptance_criteria"]["sha256"] == evaluation._canonical(today)
+    assert "gates" not in stored and stored["schema"] == evaluation.PLAN_SCHEMA
+    assert evaluation.check_plan(out, evaluation._verified(out)[1])[1] == plan["plan_sha256"]
+
+
+@pytest.mark.generator
+def test_a_plan_issued_under_earlier_names_reads_as_the_plan_derived_now(tmp_path, monkeypatch):
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    check = evaluation._verified(out)[1]
+    today, _ = evaluation.check_plan(out, check)
+    assert today["label"] == "acceptance" and today["diagnostic_reasons"] == []
+    earlier = _earlier_plan(json.loads((out / "evaluation/plan.json").read_text()))
+    assert names.current("plan", earlier) != earlier  # some rule applies: it is an earlier form
+    digest = _reissue(out, earlier)
+    assert digest != plan["plan_sha256"]
+    found, sha256 = evaluation.check_plan(out, check, digest)
+    # The plan callers get is the one derived now, under the sha256 of the stored bytes.
+    assert sha256 == digest and found == today
+    # Its results are recorded and checked as those of any plan.
+    recorded = evaluation.record(out, _write(out, _rows(out, digest)), plan_sha256=digest)
+    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["plan_sha256"] == digest and recorded["label"] == "acceptance"
+    checked = promotion.check(out, digest, result_set_sha256=recorded["result_set_sha256"])
+    assert checked["eligible"], checked["gates"]
+
+
+@pytest.mark.generator
+@pytest.mark.parametrize(
+    "part",
+    ["timing", "library_load_proof", "acceptance_criteria", "covered", "label", "conditions"],
+)
+def test_an_earlier_plan_is_held_to_what_it_makes_a_run_execute(tmp_path, monkeypatch, part):
+    """Its sentences are not compared; what a GPU run executes and the checks count is."""
+    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
+    check = evaluation._verified(out)[1]
+    earlier = _earlier_plan(json.loads((out / "evaluation/plan.json").read_text()))
+    _reissue(out, earlier)
+    evaluation.check_plan(out, check)  # as issued, it reads
+    edits = {
+        "timing": lambda p: p["steps"]["timing"][0].update(
+            options=p["steps"]["timing"][0]["options"] + " --flush"
+        ),
+        "library_load_proof": lambda p: p["steps"]["library_load_proof"].update(command="true"),
+        "acceptance_criteria": lambda p: p["gates"]["document"]["criteria"].update(min_speedup=0.5),
+        "covered": lambda p: p["covered"].append(["f64->f64/f64", "NN"]),
+        "label": lambda p: p.update(label="diagnostic"),
+        "conditions": lambda p: p["conditions"]["libraries"][0]["conditions"][0].update(
+            status="excluded", cases=7
+        ),
+    }
+    edits[part](earlier)
+    _reissue(out, earlier)  # receipt and all: only the derivation shows the change
+    with pytest.raises(evaluation.EvaluationError, match="changed after it was issued") as refused:
+        evaluation.check_plan(out, check)
+    assert part in str(refused.value)
+    assert promotion.check(out)["gates"]["plan"]["status"] == "fail"
+
+
+@pytest.mark.generator  # the default names the bench's types from TensileLite's table
+def test_a_plan_issued_under_the_default_before_the_renames_reads(tmp_path, monkeypatch):
+    server, job, out, plan = _planned_with_the_default(tmp_path, monkeypatch, gates=BAR)
+    check = evaluation._verified(out)[1]
+    today, _ = evaluation.check_plan(out, check)
+    shipped = dict(methodology_module.default_identity(), by="default")
+    assert today["methodology"]["base"] == shipped and shipped["version"] > EARLIER_DEFAULT
+    earlier = _earlier_plan(json.loads((out / "evaluation/plan.json").read_text()))
+    # The earlier form holds the default of version 4 itself, to the byte.
+    pinned, _ = methodology_module.EARLIER_DEFAULTS[EARLIER_DEFAULT]
+    assert earlier["methodology"]["base"]["sha256"] == pinned
+    assert methodology_module.canonical(earlier["methodology"]["document"]) == pinned
+    digest = _reissue(out, earlier)
+    found, sha256 = evaluation.check_plan(out, check)
+    assert sha256 == digest and found == today
+    # Another version, or other bytes under that version, is another default: refused.
+    for version, sha256 in ((3, pinned), (EARLIER_DEFAULT, "0" * 64)):
+        other = copy.deepcopy(earlier)
+        other["methodology"]["base"].update(version=version, sha256=sha256)
+        _reissue(out, other)
+        with pytest.raises(evaluation.EvaluationError, match="issued under default methodology"):
+            evaluation.check_plan(out, check)
+    # Version 4 itself stops reading once the shipped default holds another recipe.
+    _reissue(out, earlier)
+    evaluation.check_plan(out, check)
+    shipped = methodology_module.default()
+    shipped["settings"]["rotating_buffer"]["value"] = 1024
+    monkeypatch.setattr(methodology_module, "_default_text", lambda: json.dumps(shipped))
+    with pytest.raises(evaluation.EvaluationError, match="issued under default methodology"):
+        evaluation.check_plan(out, check)
+
+
+def _earlier_result_set(document):
+    found = {("ingest" if key == "result_set" else key): value for key, value in document.items()}
+    return dict(found, schema="kintsugi.eval-ingest/2")
+
+
+@pytest.mark.generator
+def test_result_sets_stored_under_their_earlier_name_read_and_grow_in_place(tmp_path, monkeypatch):
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    receipt = plan["plan_sha256"]
+    rows = _rows(out, receipt)
+    first = evaluation.record(out, _write(out, rows[:-1], "first"), plan_sha256=receipt)
+    assert first["status"] == "incomplete" and first["result_set"] == 1
+    # The job as it was left before the renames: the directory and the record of that time.
+    today, earlier = out / "evaluation/result-sets", out / "evaluation/ingests"
+    stored = json.loads((today / "0001.json").read_text())
+    assert stored["schema"] == records.RESULT_SET_SCHEMA and stored["result_set"] == 1
+    today.rename(earlier)
+    digest = _rewrite(earlier / "0001.json", _earlier_result_set(stored))
+    assert records.result_set_directory(out) == earlier
+    read = evaluation.review(out)
+    assert read["result_set"] == 1 and read["result_set_sha256"] == digest
+    assert read["status"] == "incomplete" and read["reasons"] == first["reasons"]
+    # A later record follows it in the same directory, under today's names.
+    second = evaluation.record(
+        out, _write(out, rows, "second"), plan_sha256=receipt, result_set_sha256=digest
+    )
+    assert second["status"] == "complete" and second["result_set"] == 2
+    assert not today.exists() and sorted(p.name for p in earlier.iterdir()) == [
+        "0001.json",
+        "0002.json",
+    ]
+    added = json.loads((earlier / "0002.json").read_text())
+    assert added["schema"] == records.RESULT_SET_SCHEMA and added["previous"] == digest
+    assert [item["sha256"] for item in second["result_sets"]] == [
+        digest,
+        _sha(earlier / "0002.json"),
+    ]
+    assert promotion.check(out, receipt, result_set_sha256=second["result_set_sha256"])["eligible"]
+    # An earlier record of another version stays refused.
+    _rewrite(
+        earlier / "0001.json", dict(_earlier_result_set(stored), schema="kintsugi.eval-ingest/1")
+    )
+    with pytest.raises(evaluation.EvaluationError, match="0001.json is unreadable or out of"):
+        evaluation.review(out)
+
+
+@pytest.mark.generator
+def test_a_job_that_holds_both_directories_of_result_sets_is_refused(tmp_path, monkeypatch):
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    receipt = plan["plan_sha256"]
+    evaluation.record(out, _write(out, _rows(out, receipt)), plan_sha256=receipt)
+    (out / "evaluation/ingests").mkdir()
+    with pytest.raises(evaluation.EvaluationError, match="holds both evaluation/ingests and"):
+        evaluation.review(out)
+    with pytest.raises(evaluation.EvaluationError, match="holds both evaluation/ingests and"):
+        evaluation.record(out, _write(out, _rows(out, receipt), "again"), plan_sha256=receipt)
+    found = promotion.check(out, receipt)
+    assert not found["eligible"] and found["gates"]["results"]["status"] == "fail"
+
+
+def _earlier_summary(summary):
+    """``summary`` (today's ``results.json``) as the code before the renames wrote it."""
+    found = copy.deepcopy(summary)
+    found["schema"] = "kintsugi.eval-results/3"
+    found["label"] = {"acceptance": "promotion"}.get(found["label"], found["label"])
+    found["ingests"] = [
+        {
+            {"result_set": "ingest", "kernel_match": "parity"}.get(key, key): value
+            for key, value in item.items()
+        }
+        for item in found.pop("result_sets")
+    ]
+    for old, new in (
+        ("ingest", "result_set"),
+        ("ingest_sha256", "result_set_sha256"),
+        ("parity", "kernel_match"),
+        ("baseline_parity", "baseline_kernel_match"),
+        ("bar", "speedup"),
+    ):
+        found[old] = found.pop(new)
+    found["bar"]["residual_holes"] = found["bar"].pop("known_failing_sizes")
+    found["methodology"]["source"] = "earlier wording"
+    found["reasons"] = ["earlier wording: " + reason for reason in found["reasons"]]
+    return found
+
+
+@pytest.mark.generator
+def test_a_summary_written_under_earlier_names_is_compared_without_its_sentences(
+    tmp_path, monkeypatch
+):
+    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    receipt = plan["plan_sha256"]
+    recorded = evaluation.record(out, _write(out, _rows(out, receipt)), plan_sha256=receipt)
+    assert recorded["status"] == "complete"
+    summary = out / "evaluation/results.json"
+    derived = evaluation.review(out)
+    assert json.loads(summary.read_text()) == derived
+    earlier = _earlier_summary(derived)
+    assert earlier != derived and evaluation.same_summary(earlier, derived)
+    _rewrite(summary, earlier)
+    assert promotion.check(out, receipt)["eligible"]
+    # What it measured is still held to the derivation.
+    for edit in (
+        lambda s: s["bar"]["fresh"].update(min_speedup=99.0),
+        lambda s: s.update(ingest_sha256="0" * 64),
+        lambda s: s["parity"].update(agree=0),
+        lambda s: s.update(status="incomplete"),
+    ):
+        changed = copy.deepcopy(earlier)
+        edit(changed)
+        assert not evaluation.same_summary(changed, derived)
+        _rewrite(summary, changed)
+        found = promotion.check(out, receipt)
+        assert not found["eligible"] and found["gates"]["results"]["status"] == "fail"
+    # A summary of today's names is compared whole, sentences included.
+    worded = copy.deepcopy(derived)
+    worded["methodology"]["source"] = "other words"
+    assert not evaluation.same_summary(worded, derived)

@@ -24,13 +24,14 @@ inside it. Free text (reasons, progress lines) is never rewritten.
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 
 ROWS = ("libraries[]", "mx_libraries[]")  # the summary rows of a job record
 
 # The kinds of document: a job record (zero-shot-job.json, and the result of an MCP job), a
 # library's record_<layout>.json, zero-shot-freeze.json, a file-read audit, the evaluation's
-# plan, results and criteria, and the evaluation sizes.
-KINDS = ("job", "library", "freeze", "audit", "plan", "results", "criteria", "sizes")
+# plan, results, criteria and one stored result set, and the evaluation sizes.
+KINDS = ("job", "library", "freeze", "audit", "plan", "results", "criteria", "result_set", "sizes")
 
 # Verdicts, outcomes and job states.
 VERDICTS = {}
@@ -44,8 +45,41 @@ SUMMARY = {}
 # The statistics of a library and the settings of its search.
 SEARCH = {}
 
-# The evaluation's documents.
-EVALUATION = {}
+# The evaluation's documents. A plan or a summary holds sentences too, which no rule rewrites:
+# ``evaluation`` compares one that a rule changed without them (``evaluation.check_plan``).
+_CRITERIA = ("schema", {"kintsugi.promotion-bar/1": "kintsugi.acceptance-criteria/1"})
+_LABEL = ("label", {"promotion": "acceptance"})
+EVALUATION = {
+    "criteria": [("", *_CRITERIA)],
+    "plan": [
+        ("", "schema", {"kintsugi.eval-plan/3": "kintsugi.eval-plan/4"}),
+        ("", *_LABEL),
+        # The criteria document stays as it was registered: the plan holds its sha256.
+        ("", "gates", "acceptance_criteria"),
+        ("", "challenge_sha256", "evaluation_sizes_sha256"),
+        ("dataset", "isolation", "withheld_from_build"),
+        ("conditions.libraries[].conditions[]", "unstated", "not_timed_because"),
+    ],
+    "results": [
+        ("", "schema", {"kintsugi.eval-results/3": "kintsugi.eval-results/4"}),
+        ("", *_LABEL),
+        ("", "ingests", "result_sets"),
+        (("", "result_sets[]"), "ingest", "result_set"),
+        ("", "ingest_sha256", "result_set_sha256"),
+        (("", "result_sets[]"), "parity", "kernel_match"),
+        ("", "baseline_parity", "baseline_kernel_match"),
+        ("", "bar", "speedup"),
+        ("speedup", "residual_holes", "known_failing_sizes"),
+    ],
+    "result_set": [
+        ("", "schema", {"kintsugi.eval-ingest/2": "kintsugi.eval-result-set/1"}),
+        ("", "ingest", "result_set"),
+    ],
+}
+
+# A directory of a job that took another name: {today's path below the job directory: the
+# earlier one}. A job that holds the earlier one keeps it (``stored``).
+PATHS = {"evaluation/result-sets": "evaluation/ingests"}
 
 SUBJECTS = (VERDICTS, SERVER, SUMMARY, SEARCH, EVALUATION)  # {kind: rules}, applied in this order
 
@@ -107,3 +141,16 @@ def current(kind, document):
     """``document``, a parsed record of ``kind`` (one of ``KINDS``), with today's keys and
     values: a deep copy, equal to the document when it already has them."""
     return translate(document, rules(kind))
+
+
+def stored(root, relative):
+    """The path of ``relative`` (a path of ``PATHS`` under today's name) in the job directory
+    ``root``: where the job holds the path of the earlier name and not today's, that one.
+    ValueError if it holds both: one of them would be passed over."""
+    path = Path(root) / relative
+    earlier = Path(root) / PATHS[Path(relative).as_posix()]
+    if not earlier.exists():
+        return path
+    if path.exists():
+        raise ValueError(f"the job holds both {PATHS[Path(relative).as_posix()]} and {relative}")
+    return earlier

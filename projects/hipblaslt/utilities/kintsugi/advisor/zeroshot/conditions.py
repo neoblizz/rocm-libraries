@@ -8,7 +8,7 @@ C in the same memory as D or apart from it, a bias vector of some type, an activ
 leading dimensions or batch strides, the batch layout, the alpha source, operand scaling, a
 small workspace. Exercising one means timing a request that states it and capturing the
 kernel that served it; nothing here checks a kernel's output. The batch count is a size:
-the challenge sizes draw it, and a condition on a batch is planned at a batched size.
+the evaluation sizes draw it, and a condition on a batch is planned at a batched size.
 
 No list of cases is written by hand. Per library the conditions come from:
 
@@ -85,7 +85,7 @@ ACCESSORS = {
 }
 # Runtime predicates that read no request property of ACCESSORS, by what they do read.
 OTHER_PREDICATES = {
-    "sizes: evaluated on M, N, K and batch, which the sampled and challenge sizes cover": (
+    "sizes: evaluated on M, N, K and batch, which the sampled and evaluation sizes cover": (
         "Free0SizeMultiple Free1SizeMultiple BatchSizeMultiple BatchSizeEqual BoundSizeMultiple "
         "SynchronizerSizeCheck ProblemSizeEqual MaxProblemSizeGreaterThan SizeEqual "
         "SizeGreaterThan SizeLessThan SizeMultiple SizeInRange LeadingFree0SizesGreaterOrEqual "

@@ -201,7 +201,7 @@ def test_the_default_is_complete_and_says_where_every_entry_comes_from():
     stated = document["conditions"]
     assert all(len(entry["source"]) > 40 for entry in {**steps, **settings, **stated}.values())
     identity = methodology.default_identity()
-    assert identity["version"] == 4 and identity["sha256"] == methodology.canonical(document)
+    assert identity["version"] == 5 and identity["sha256"] == methodology.canonical(document)
 
 
 def test_the_default_is_one_copy_without_an_architecture_or_a_dataset():
@@ -1071,7 +1071,11 @@ def test_each_side_reports_the_command_of_its_own_library(tmp_path, monkeypatch)
             if "options" in row:
                 row["options"] = change(row["options"])
         found = _record(server, job, _write(out, rows, name=name), receipt)
-        return [why for why in found["reasons"] if why.startswith("option mismatch")]
+        return [
+            why
+            for why in found["reasons"]
+            if why.startswith("the command differs from the planned one")
+        ]
 
     # Each side with the other's library: no row reports its planned command.
     swap = {dirs["zero-shot"]: dirs["baseline"], dirs["baseline"]: dirs["zero-shot"]}
@@ -1223,7 +1227,7 @@ def test_a_plan_whose_methodology_record_was_edited_is_never_read(tmp_path, monk
     shipped["settings"]["rotating_buffer"]["value"] = 1024
     monkeypatch.setattr(methodology, "_default_text", lambda: json.dumps(shipped))
     with pytest.raises(
-        evaluation.EvaluationError, match="issued under default methodology version 4"
+        evaluation.EvaluationError, match="issued under default methodology version 5"
     ):
         evaluation.check_plan(out, evaluation._verified(out)[1])
 
@@ -1259,7 +1263,7 @@ def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, mon
     promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     # The default holds a value for every condition a stock library admits: its plan is a
     # promotion plan, and nothing keeps the job from being eligible.
-    assert plan["label"] == "promotion" and _stored(out)["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and _stored(out)["diagnostic_reasons"] == []
     assert promotion["eligible"] and promotion["blocking"] == []
     assert promotion["gates"]["plan"]["status"] == "pass"
     assert promotion["gates"]["plan"]["detail"].endswith(

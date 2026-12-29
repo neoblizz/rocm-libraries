@@ -6,7 +6,7 @@
 Every gate is ``pass``, ``fail`` or ``unavailable``, and ``unavailable`` is not a pass. Nothing
 recorded earlier is taken on trust: the freeze is verified, the verdict recomputed, the
 external audit validated, the plan re-derived from its own inputs (``evaluation.check_plan``)
-and the results re-derived from the plan and every stored ingest (``evaluation.review``), with
+and the results re-derived from the plan and every stored result set (``evaluation.review``), with
 the dispatch parity replayed and each criterion of the pre-registered bar evaluated on the
 measurements. A bar that cannot be evaluated, bench flags that were not validated and a
 registered dataset whose isolation is unproven all block. So do a plan that leaves a run-time
@@ -15,7 +15,7 @@ replayed (``baseline_parity``). The check changes nothing and installs nothing.
 
 A caller that kept what was issued passes it in: the freeze digest of the build, the plan's
 receipt and the sha256 a record call returned. A directory that holds another freeze, another
-plan or a changed history of ingests then fails, however consistent it is in itself.
+plan or a changed history of result sets then fails, however consistent it is in itself.
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ def _uncovered(plan):
 
 
 def _summary(path):
-    """``(document, problem)`` of the stored summary, read as strictly as the ingests: None and
+    """``(document, problem)`` of the stored summary, read as strictly as the result sets: None and
     no problem if there is none, None and why if it repeats a JSON field or is not JSON."""
     try:
         return decode(path.read_bytes()), None
@@ -89,15 +89,15 @@ def _plan_gates(root, frozen, plan_sha256):
     except evaluation_module.EvaluationError as error:
         status = "unavailable" if str(error).startswith("no evaluation plan") else "fail"
         return None, {"plan": _gate(status, error), "flags": _gate("unavailable", "no plan")}
-    if plan.get("label") != "promotion":
+    if plan.get("label") != evaluation_module.ACCEPTANCE:
         why = "; ".join(plan.get("diagnostic_reasons") or [])
         found = _gate("fail", "a diagnostic plan cannot promote" + (": " + why) * bool(why))
     elif _uncovered(plan):
         found = _gate("fail", "; ".join(_uncovered(plan)))
-    elif not plan.get("gates"):
-        found = _gate("fail", "no promotion bar was pre-registered in the plan")
+    elif not plan.get("acceptance_criteria"):
+        found = _gate("fail", "no acceptance criteria were registered with the plan")
     else:
-        found = _gate("pass", f"bar {plan['gates']['sha256'][:12]}")
+        found = _gate("pass", f"acceptance criteria {plan['acceptance_criteria']['sha256'][:12]}")
     # A changed methodology does not block; the gate says which one the plan was made with.
     found["detail"] += f"; methodology: {plan['methodology']['source']}"
     flags = _gate(
@@ -107,12 +107,12 @@ def _plan_gates(root, frozen, plan_sha256):
     return plan, {"plan": found, "flags": flags}
 
 
-def _result_gates(root, plan_sha256, ingest_sha256):
+def _result_gates(root, plan_sha256, result_set_sha256):
     """The results, parity and bar gates, from a fresh ``evaluation.review``."""
     names = ("results", "parity", "baseline_parity", "bar")
     try:
         results = evaluation_module.review(
-            root, plan_sha256=plan_sha256, ingest_sha256=ingest_sha256
+            root, plan_sha256=plan_sha256, result_set_sha256=result_set_sha256
         )
     except evaluation_module.EvaluationError as error:
         missing = str(error).startswith(("no recorded results", "no evaluation plan"))
@@ -121,27 +121,27 @@ def _result_gates(root, plan_sha256, ingest_sha256):
     stored, problem = _summary(root / evaluation_module.DIRECTORY / "results.json")
     if problem:
         gates["results"] = _gate("fail", f"results.json is unreadable: {problem}")
-    elif stored != results:
+    elif not evaluation_module.same_summary(stored, results):
         gates["results"] = _gate(
-            "fail", "results.json is not what the plan and the stored ingests produce"
+            "fail", "results.json is not what the plan and the stored result sets produce"
         )
     else:
         gates["results"] = _gate(
             "pass" if results["status"] == "complete" else "fail", "; ".join(results["reasons"])
         )
-    parity = results["parity"]
+    parity = results["kernel_match"]
     gates["parity"] = _gate(
         {"ok": "pass", "mismatch": "fail"}.get(parity.get("status"), "unavailable"),
         parity.get("reason") or f"{parity.get('agree')}/{parity.get('cases')} agree",
     )
-    baseline = results["baseline_parity"]
+    baseline = results["baseline_kernel_match"]
     gates["baseline_parity"] = _gate(
         {"ok": "pass", "mismatch": "fail"}.get(baseline.get("status"), "unavailable"),
         baseline.get("reason") or f"{baseline.get('agree')}/{baseline.get('cases')} agree",
     )
-    criteria = results["bar"]["criteria"]
+    criteria = results["speedup"]["criteria"]
     if criteria is None:
-        gates["bar"] = _gate("unavailable", "no promotion bar to evaluate")
+        gates["bar"] = _gate("unavailable", "no acceptance criteria to evaluate")
     else:
         states = {item["status"] for item in criteria.values()}
         gates["bar"] = _gate(
@@ -172,10 +172,10 @@ def profile_gate(profile, parity_passed):
     )
 
 
-def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
+def check(job_dir, plan_sha256=None, *, freeze_digest=None, result_set_sha256=None):
     """The advisory check of a frozen job. What the caller kept is held against the directory:
     ``freeze_digest`` (the digest the build issued), ``plan_sha256`` (the plan's receipt) and
-    ``ingest_sha256`` (what a record call returned). A freeze, a plan or a history of ingests
+    ``result_set_sha256`` (what a record call returned). A freeze, a plan or a history of result sets
     that is not the one issued under them fails."""
     root = Path(job_dir).resolve()
     gates = {}
@@ -206,11 +206,11 @@ def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
             states.get(audit.get("status"), "unavailable"),
             audit.get("reason") or audit.get("status", ""),
         )
-        # One view of the plan, the ingests and their summary: a call that writes them waits.
+        # One view of the plan, the result sets and their summary: a call that writes them waits.
         with records.locked(root, shared=True):
             plan, found = _plan_gates(root, frozen, plan_sha256)
             gates.update(found)
-            gates.update(_result_gates(root, plan_sha256, ingest_sha256))
+            gates.update(_result_gates(root, plan_sha256, result_set_sha256))
         profile = (((job.get("provenance") or {}).get("scorer") or {}).get("probe") or {}).get(
             "runtime_profile"
         ) or {}
@@ -219,8 +219,9 @@ def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
         if dataset:
             # Registering a dataset claims it was held out: the claim has to be proven.
             gates["dataset"] = _gate(
-                "pass" if dataset.get("isolation") == "proven" else "fail",
-                f"{dataset.get('isolation')}: {dataset.get('detail')}; {dataset.get('use')}",
+                "pass" if dataset.get("withheld_from_build") == "proven" else "fail",
+                f"{dataset.get('withheld_from_build')}: {dataset.get('detail')}; "
+                f"{dataset.get('use')}",
             )
     blocking = [name for name, gate in gates.items() if gate["status"] != "pass"]
     return {
@@ -239,9 +240,9 @@ def main(argv=None):
     )
     parser.add_argument("dir")
     parser.add_argument("--plan-sha256", help="the receipt the plan command printed")
-    parser.add_argument("--ingest-sha256", help="the digest a record command printed")
+    parser.add_argument("--result-set-sha256", help="the digest a record command printed")
     args = parser.parse_args(argv)
-    result = check(args.dir, args.plan_sha256, ingest_sha256=args.ingest_sha256)
+    result = check(args.dir, args.plan_sha256, result_set_sha256=args.result_set_sha256)
     print(json.dumps(result, indent=1))
     return 0 if result["eligible"] else 1
 

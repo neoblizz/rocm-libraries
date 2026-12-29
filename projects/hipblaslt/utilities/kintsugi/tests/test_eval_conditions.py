@@ -80,7 +80,7 @@ STRIDES = " ".join(f"--stride_{o} {{stride_{o}}}" for o in "abcd")
 def test_the_plan_times_every_planned_condition(tmp_path, monkeypatch):
     server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
     document = _document(out)
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     assert plan["conditions"] == document["conditions"]["counts"]
     assert plan["request_assumptions"] == [
         "storage",
@@ -249,7 +249,7 @@ def test_a_methodology_that_does_not_state_a_condition_gives_a_diagnostic_plan(
     row = next(
         r for r in document["conditions"]["libraries"][0]["conditions"] if r["condition"] == name
     )
-    assert row["status"] == "planned" and row["cases"] == 0 and row["unstated"]
+    assert row["status"] == "planned" and row["cases"] == 0 and row["not_timed_because"]
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     assert gate["gates"]["plan"]["status"] == "fail" and words in gate["gates"]["plan"]["detail"]
 
@@ -308,7 +308,7 @@ def test_a_base_command_may_state_the_client_defaults(tmp_path, monkeypatch):
     command = TIMING.replace("{condition}", "--beta 0 --alpha 1 {condition}")
     _, _, out, plan = _plan(tmp_path, monkeypatch, changes={"steps__timing__command": command})
     # a condition that states beta or alpha after them is read with its own value
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     timing = _document(out)["steps"]["timing"]
     beta = next(e for e in timing if e.get("condition") == "beta")
     assert "--beta 0 --alpha 1 --beta 0.5 --c_equal_d" in beta["options"]
@@ -332,7 +332,7 @@ def test_a_batched_condition_may_state_the_strided_mode(tmp_path, monkeypatch):
         "conditions__padded_batch_strides__arguments": f"{STRIDES} --batch_mode 0",
     }
     _, _, out, plan = _plan(tmp_path, monkeypatch, changes=changes)
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     timing = _document(out)["steps"]["timing"]
     strided = [e for e in timing if e.get("condition") == "padded_batch_strides"]
     assert strided
@@ -366,7 +366,7 @@ def test_a_batched_condition_no_drawn_size_fits_is_named_and_has_no_case(tmp_pat
         next(r for r in library["conditions"] if r["condition"] == "padded_batch_strides")
         for library in document["conditions"]["libraries"]
     ]
-    assert [(row["status"], row["cases"], row["unstated"]) for row in rows] == [
+    assert [(row["status"], row["cases"], row["not_timed_because"]) for row in rows] == [
         ("planned", 0, [reason]) for reason in unfit
     ]
     gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
@@ -415,7 +415,7 @@ def test_a_replacement_runner_keeps_its_own_options_in_a_condition(tmp_path, mon
     # the fixture's runner is not the client: an option only it knows is its own to read
     changes = {"conditions__beta__arguments": "--beta 0.5 --c_equal_d --custom"}
     _, _, out, plan = _plan(tmp_path, monkeypatch, changes=changes)
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     beta = next(e for e in _document(out)["steps"]["timing"] if e.get("condition") == "beta")
     assert beta["options"].endswith("--beta 0.5 --c_equal_d --custom")
 
@@ -427,7 +427,7 @@ def test_condition_flags_are_checked_on_the_commands_a_plan_renders(tmp_path, mo
     unused = HELP.replace("  --workspace X\n", "")
     assert unused != HELP
     _, _, _, plan = _plan(tmp_path / "unused", monkeypatch, bench_help=unused)
-    assert plan["label"] == "promotion" and plan["flags_validated"] is True
+    assert plan["label"] == "acceptance" and plan["flags_validated"] is True
     # one that a planned case emits must be
     missing = HELP.replace("  --bias_vector X\n", "")
     assert evaluation.check_methodology(methodology(), missing)[2]["validated"] is True
@@ -439,7 +439,7 @@ def test_condition_flags_are_checked_on_the_commands_a_plan_renders(tmp_path, mo
 def test_a_library_without_the_epilogue_is_planned_without_those_conditions(tmp_path, monkeypatch):
     plain = {(LABEL, "TT"): {"header": fakes.PLAIN_HEADER}}
     _, _, out, plan = _plan(tmp_path, monkeypatch, overrides=plain)
-    assert plan["label"] == "promotion"
+    assert plan["label"] == "acceptance"
     document = _document(out)
     library = next(row for row in document["conditions"]["libraries"] if row["layout"] == "TT")
     rows = {row["condition"]: row for row in library["conditions"]}
@@ -563,11 +563,11 @@ def test_complete_results_with_conditions_record_and_promote(tmp_path, monkeypat
     timing = _document(out)["steps"]["timing"]
     zero_shot = [e for e in timing if e["side"] == "zero-shot"]
     assert any(e.get("condition") for e in zero_shot)
-    parity, baseline = recorded["parity"], recorded["baseline_parity"]
+    parity, baseline = recorded["kernel_match"], recorded["baseline_kernel_match"]
     assert parity["status"] == "ok" and parity["agree"] == parity["cases"] == len(zero_shot)
     assert baseline["status"] == "ok" and baseline["agree"] == baseline["cases"] == len(zero_shot)
     # the bar is over the fresh cases; each condition is summarized apart
-    bar = recorded["bar"]
+    bar = recorded["speedup"]
     assert bar["passes"] is True and bar["fresh"]["cases"] < len(zero_shot)
     assert {"beta", "bias_f32_r", "padded_batch_strides", "c_equals_d"} <= set(bar["conditions"])
     assert bar["conditions"]["beta"]["min_speedup"] == pytest.approx(1.2)
@@ -582,12 +582,13 @@ def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_p
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     monkeypatch.setattr(evaluation, "predict_baseline", None)
     recorded = _recorded(server, job, out, plan)
-    assert recorded["parity"]["status"] == "ok"
-    assert recorded["baseline_parity"]["status"] == "unavailable"
+    assert recorded["kernel_match"]["status"] == "ok"
+    assert recorded["baseline_kernel_match"]["status"] == "unavailable"
     assert (
-        "no CPU replay of the baseline library's dispatch" in recorded["baseline_parity"]["reason"]
+        "no CPU replay of the baseline library's dispatch"
+        in recorded["baseline_kernel_match"]["reason"]
     )
-    assert recorded["reasons"] == ["baseline parity: unavailable"]
+    assert recorded["reasons"] == ["baseline kernel match: unavailable"]
     assert recorded["status"] == "incomplete"
     check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     assert not check["eligible"] and check["blocking"] == ["results", "baseline_parity"]
@@ -638,7 +639,7 @@ RECORD_GAPS = [
     (
         "other-baseline",
         lambda rows: _each(rows, ":baseline", solution_uid="x"),
-        "baseline parity: mismatch",
+        "baseline kernel match: mismatch",
     ),
     # a condition case is planned evidence like any other
     (
@@ -690,7 +691,7 @@ def test_a_missing_baseline_uid_is_counted_and_never_agreed(tmp_path, monkeypatc
                 del row["solution_uid"]
 
     recorded = _recorded(server, job, out, plan, drop)
-    baseline = recorded["baseline_parity"]
+    baseline = recorded["baseline_kernel_match"]
     assert baseline["status"] == "mismatch" and baseline["agree"] == 0
     assert baseline["unlaunched"] == baseline["cases"]
     assert sum(r.startswith("no launched uid:") for r in recorded["reasons"]) == baseline["cases"]
@@ -706,17 +707,20 @@ def test_a_plan_that_times_nothing_has_no_parity_on_either_side(tmp_path, monkey
     recorded = _recorded(server, job, out, plan)  # the load proof alone
     assert recorded["results"] == 1
     # agreement over no case is not an agreement
-    assert recorded["parity"] == {
+    assert recorded["kernel_match"] == {
         "status": "unavailable",
         "reason": "no planned zero-shot timing case",
     }
-    assert recorded["baseline_parity"] == {
+    assert recorded["baseline_kernel_match"] == {
         "status": "unavailable",
         "reason": "no planned baseline timing case",
     }
-    assert recorded["reasons"] == ["parity: unavailable", "baseline parity: unavailable"]
+    assert recorded["reasons"] == [
+        "kernel match: unavailable",
+        "baseline kernel match: unavailable",
+    ]
     assert recorded["status"] == "incomplete"
-    assert recorded["bar"]["criteria"]["min_speedup"]["status"] == "unavailable"
+    assert recorded["speedup"]["criteria"]["min_speedup"]["status"] == "unavailable"
 
 
 def test_results_over_a_plan_without_a_catalog_have_no_parity_and_compare_no_request(
@@ -733,14 +737,14 @@ def test_results_over_a_plan_without_a_catalog_have_no_parity_and_compare_no_req
         reported.append(timed["id"])
 
     recorded = _recorded(server, job, out, plan, capture)
-    parity = recorded["parity"]
+    parity = recorded["kernel_match"]
     assert parity["status"] == "unavailable" and set(parity) == {"status", "reason"}
     assert parity["reason"].startswith("EvaluationError: ")
     assert parity["reason"].endswith("the frozen library has no ProblemType header")
     # the request the case reported is named as not compared, not passed over
     assert recorded["reasons"] == [
         f"request not compared: {reported[0]}: EvaluationError",
-        "parity: unavailable",
+        "kernel match: unavailable",
     ]
     assert recorded["status"] == "incomplete"
 
@@ -780,7 +784,7 @@ def test_parity_replays_the_request_each_command_states(tmp_path, monkeypatch):
     assert "padded_batch_strides" in batched_conditions
     padded = [shape for shape in seen if shape["lda"] not in (shape["m"], shape["k"])]
     assert padded and all(shape["ldd"] == shape["m"] + 3 for shape in padded)
-    parity = recorded["parity"]
+    parity = recorded["kernel_match"]
     assert parity["status"] == "mismatch" and len(parity["mismatches"]) == len(stated)
     assert all(item["beta"] == 0.5 for item in parity["mismatches"])
 
@@ -806,7 +810,7 @@ def test_a_batched_case_the_replay_cannot_decide_keeps_its_batch(tmp_path, monke
         ]
 
     monkeypatch.setattr(evaluation, "predict", replay)
-    parity = _recorded(server, job, out, plan)["parity"]
+    parity = _recorded(server, job, out, plan)["kernel_match"]
     assert parity["status"] == "unavailable" and not parity["mismatches"]
     assert parity["agree"] == parity["cases"] - len(at_batch)
     assert len(parity["undecided"]) == len(at_batch) > 0
@@ -831,7 +835,7 @@ def test_a_case_the_replay_cannot_decide_is_unavailable_not_agreed(tmp_path, mon
         ]
 
     monkeypatch.setattr(evaluation, "predict", replay)
-    parity = _recorded(server, job, out, plan)["parity"]
+    parity = _recorded(server, job, out, plan)["kernel_match"]
     assert parity["status"] == "unavailable" and parity["agree"] < parity["cases"]
     assert "cases have no replay: automatic split unresolved" in parity["reason"]
     assert parity["undecided"][0]["beta"] == 0.5 and not parity["mismatches"]
@@ -970,7 +974,7 @@ def test_a_ratio_that_is_not_finite_is_no_measurement(tmp_path, monkeypatch):
                 row["time_us"] = 1e-200 if row["id"].endswith(":zero-shot") else 1e308
 
     recorded = _recorded(server, job, out, plan, overflow)
-    bar = recorded["bar"]
+    bar = recorded["speedup"]
     assert bar["fresh"]["measured"] == bar["fresh"]["cases"] - 1
     assert bar["fresh"]["min_speedup"] == pytest.approx(1.2)  # no infinite ratio entered it
     assert bar["criteria"]["min_speedup"]["status"] == "unavailable" and bar["passes"] is False
@@ -1048,7 +1052,7 @@ def test_a_registered_dataset_is_disclosed_by_counts_only(tmp_path, monkeypatch)
     for own in (plan["dataset"]["path"], plan["dataset"]["sha256"]):
         shown = shown.replace(own, "")  # the file's path and digest can hold any digits
     assert "SENTINEL" not in text and "224" not in shown
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     # the disclosure is part of the plan that was issued: the plan still holds
     check = evaluation.freeze_module.verify(out)
     assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
