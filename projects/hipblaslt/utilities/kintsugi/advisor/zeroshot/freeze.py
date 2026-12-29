@@ -169,10 +169,12 @@ def _name(row):
 def _reconciling(root, result):
     """``_reconcile`` for the loop over the job's published rows. Where ``coverage.checking``
     states worker processes around the freeze, the rows are reconciled ahead in them
-    (``coverage.ahead``): a row is read, hashed and parsed whole by one process, so its entry
-    still describes the bytes its hashes are of, and a row that does not agree is reconciled
-    again here, which raises the refusal. FreezeError for the first row a process that died
-    left unanswered."""
+    (``coverage.ahead``): a row's logic file, worker record and audit are read, hashed and
+    parsed whole by one process, so its entry still describes the bytes its hashes are of
+    (the audits of its helpers are checked there and, as ever, hashed by the freeze after
+    the rows), and a row that does not agree is reconciled again here, which raises the
+    refusal. FreezeError for the first row that a process which died, or could not start,
+    left unreconciled."""
     from . import coverage
 
     def rows():
@@ -185,12 +187,14 @@ def _reconciling(root, result):
         return found
 
     check = coverage.ahead(_reconcile, rows, file=lambda call: call[1]["logic_file"])
+    if check is _reconcile:
+        return check
 
     def reconcile(root, row):
         try:
             return check(root, row)
         except coverage.CheckDied:
-            reason = f"{_name(row)}: the process checking it died before it answered"
+            reason = f"{_name(row)}: not checked: a check process died or could not start"
             raise FreezeError(reason) from None
 
     return reconcile

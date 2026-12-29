@@ -7,7 +7,8 @@ freeze's own check of a library behind a switch, and a stand-in for the MX artif
 A spawned process imports this module by name. A check is told ``how`` to behave, with a
 ``marker`` file where the test decides when it goes on:
 
-- ``after``: in a worker process, the check starts only once the marker is noted. In the
+- ``after``: in a worker process, the check goes on only once the marker is noted (a marker
+  that is never noted leaves ``<marker>.missed`` behind, which fails the test). In the
   caller's own process it does not wait;
 - ``die``: the check's process ends; ``die-after``: once the marker is noted. Never the
   caller's own process: there the check fails instead;
@@ -29,6 +30,8 @@ from kintsugi.advisor.zeroshot import freeze, mx
 
 STEER = "JOB_CHECKS_STEER"
 PATIENCE = 300.0  # seconds a check waits for its marker before it fails
+MISSED = ".missed"  # beside a marker: a check gave up waiting for it
+ENDED = ".ended"  # after a position: the check has returned or raised
 REAL_RECONCILE = freeze._reconcile
 
 
@@ -49,12 +52,14 @@ def _in_worker():
 
 
 def _wait(marker):
-    """In a worker process: go on once ``marker`` is noted; RuntimeError if it never is."""
+    """In a worker process: go on once ``marker`` is noted. If it never is, that is noted
+    beside it for the test to find, and the check fails."""
     if not _in_worker():
         return
     deadline = time.monotonic() + PATIENCE
     while not os.path.exists(marker):
         if time.monotonic() > deadline:
+            _note(os.path.dirname(marker), os.path.basename(marker) + MISSED)
             raise RuntimeError(f"stub: nothing noted {marker}")
         time.sleep(0.01)
 
@@ -71,21 +76,27 @@ def _before(how, marker):
 
 
 def _note(directory, name):
-    with open(os.path.join(directory, str(name)), "a"):
-        pass
+    """One more mark in the note ``name``: a note holds as many as it was noted times."""
+    with open(os.path.join(directory, str(name)), "a") as note:
+        note.write(".")
 
 
 def answer(position, how=None, marker=None, made=None):
     """A check that answers ``(position, pid)``; see the module for ``how``. ``made``: a
-    directory in which the check notes its position when it is made in a worker process."""
+    directory in which a check made in a worker process notes its position when it starts,
+    and again (``ENDED``) when it has returned or raised."""
     if made and _in_worker():
         _note(made, position)
-    _before(how, marker)
-    if how == "odd":
-        raise Odd(position, "failed oddly")
-    if how in ("raise", "after-raise"):
-        raise ValueError(f"check {position} failed in process {os.getpid()}")
-    return position, os.getpid()
+    try:
+        _before(how, marker)
+        if how == "odd":
+            raise Odd(position, "failed oddly")
+        if how in ("raise", "after-raise"):
+            raise ValueError(f"check {position} failed in process {os.getpid()}")
+        return position, os.getpid()
+    finally:
+        if made and _in_worker():
+            _note(made, f"{position}{ENDED}")
 
 
 def read(path):

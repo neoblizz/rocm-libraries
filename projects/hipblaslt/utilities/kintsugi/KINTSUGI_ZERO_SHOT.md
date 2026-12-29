@@ -2036,14 +2036,17 @@ per-library times from the per-layout records.
     `freeze` (the reconciliation of each published library) are made ahead in worker processes on
     the build's CPU slots (`coverage.ahead`): at most one process per slot and per library, each
     under the session guard's rules and counted in its audit, the slots held only while the
-    processes run. One process reads, hashes and parses a library whole. The stage's own loop then
-    takes the answers in the libraries' order, and makes again, in the build's process, every check
-    that failed or found a problem: a refusal and its words are that process's, as in a build
-    without check processes, and for the same job, record and time the freeze files are the same
-    bytes. After the first check that failed the processes make no more. A check process that dies
-    refuses the freeze, or fails the gate, naming the first library, in order, left without an
-    answer. Both stages keep `workers` 1, which counts library and probe processes: their check
-    processes show in `processes_started` and `children_cpu_s`.
+    processes run. One process reads, hashes and parses a library's logic file, worker record and
+    audit whole (the audits of its helpers are checked there and hashed by the freeze afterwards,
+    as in one process). The stage's own loop then takes the answers in the libraries' order, and
+    makes again, in the build's process, every check that raised an error or reported a problem: a
+    refusal and its words are that process's, as in a build without check processes, and for the
+    same job, record and time the freeze files are the same bytes. No more checks are handed out
+    than there are processes, and none once a check has raised in its process or the job is
+    cancelled; the checks being made then are waited for. A check process that dies, or cannot
+    start, ends the others and refuses the freeze, or fails the gate, naming the first library, in
+    order, left unchecked. Both stages keep `workers` 1, which counts library and probe processes:
+    their check processes show in `processes_started` and `children_cpu_s`.
   - Each of the two stages checks in the build's own process when the logic files it reads hold
     less than 8 MiB in all (the MX libraries' for the gate, every published one for the freeze),
     and so does a caller of `freeze.freeze` or `coverage.report` that states no workers around

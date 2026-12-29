@@ -1567,15 +1567,16 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
 # worker processes take longer to start than that much parsing takes.
 POOLED_BYTES = 8 << 20
 _CHECKING = threading.local()  # what this thread's checks are told when their caller names none
-_STOP = None  # in a check process: set by its caller once no more calls are wanted
 
 
 class CheckDied(ProbeDied):
-    """A process checking a job's files ended before it answered. ``position`` is the first
-    call, in order, left without an answer."""
+    """A file of a job was not checked: a process checking the job's files ended, or could
+    not start. ``position`` is the first call, in order, that this left without an answer."""
 
     def __init__(self, position, path=None):
-        super().__init__(f"the process checking {path or 'a file'} died before it answered")
+        super().__init__(
+            f"{path or 'a file'} was not checked: a check process died or could not start"
+        )
         self.position = position
 
 
@@ -1599,16 +1600,23 @@ def ahead(function, calls, file=None, trusted=None):
     """``check``, to call in place of ``function`` in a loop over a job's libraries.
 
     With nothing stated around the call (``checking``) it is ``function`` itself. Else the
-    calls the loop is about to make (``calls()``: their argument tuples, in the loop's order)
-    are made ahead in worker processes (``discovery.Probes``: spawned, one CPU each, under the
-    rules of the guard active here, their audits counted in it), each call whole in one
-    process, and ``check(*arguments)`` hands the loop the answer of its next call. The loop
-    stays what it is: ``check`` makes a call itself, in this process, when it was not made
-    ahead with these arguments, when it raised in its process (the error, and its words, are
-    then this process's own), when ``trusted(answer)`` is given and false, and when a
-    process's guard refused it a read that no guard refuses here. After the first call that
-    raised the processes make no more calls. ``check`` raises ``CheckDied`` for the first
-    call a process that died, or could not start, left unanswered.
+    calls the loop is about to make (``calls()``: their argument tuples, in the loop's order,
+    not changed until the loop is over) are made ahead in worker processes
+    (``discovery.Probes``: spawned, one CPU each, under the rules of the guard active here,
+    their audits counted in it), each call whole in one process and never more of them handed
+    out than there are processes, and ``check(*arguments)`` hands the loop the answer of its
+    next call. The loop stays what it is: ``check`` makes a call itself, in this process,
+    when it was not made ahead with these arguments, when it raised in its process (the
+    error, and its words, are then this process's own), when ``trusted(answer)`` is given and
+    false, and when a process's guard refused it a read that no guard refuses here. Once a
+    call has raised in its process no further call is handed out; the ones being made are
+    waited for.
+
+    A process that dies, or cannot start, ends the others, and ``check`` raises ``CheckDied``
+    for the first call, in order, that this left without an answer; the answers before it
+    are still handed out. A job that is cancelled hands out no further call, waits for the
+    ones being made and raises ``jobs.Cancelled``, also from a ``check`` about to make a call
+    itself.
 
     ``file(call)``: the logic file a call reads. A budget's claim is asked for as many slots
     as there are calls, held only while the processes run, and not asked at all when the
@@ -1632,6 +1640,8 @@ def _ahead(workers, cancelled, function, calls, files, trusted=None):
         return _handed(workers, cancelled, function, calls, files, trusted)
     if len(calls) < 2 or _bytes(files) < POOLED_BYTES:
         return function
+    if cancelled is not None and cancelled():
+        raise Cancelled("the job was cancelled")
     with contextlib.ExitStack() as held:
         try:
             count = held.enter_context(workers(len(calls), cancelled))
@@ -1655,9 +1665,11 @@ def _bytes(files):
 
 def _handed(count, cancelled, function, calls, files, trusted):
     """``ahead``'s ``check`` for ``calls`` made in ``count`` processes."""
+    from ..jobs import Cancelled
+
     if not count or count < 2 or len(calls) < 2:
         return function
-    found, died = _answers(count, cancelled, function, calls)
+    found, dead = _answers(count, cancelled, function, calls)
     state = {"next": 0}
 
     def check(*arguments):
@@ -1665,12 +1677,14 @@ def _handed(count, cancelled, function, calls, files, trusted):
         state["next"] = len(calls)  # out of the calls' order: nothing more is handed out
         if index < len(calls) and _same(arguments, calls[index]):
             state["next"] = index + 1
-            if index < len(found):
-                made, answer = found[index]
-                if made and (trusted is None or trusted(answer)):
-                    return answer
-            elif died:
-                raise CheckDied(index, files[index] if index < len(files) else None)
+        else:
+            index = len(calls)
+        if dead is not None and index >= dead:
+            raise CheckDied(dead, files[dead] if dead < len(files) else None)
+        if index in found and (trusted is None or trusted(found[index])):
+            return found[index]
+        if cancelled is not None and cancelled():
+            raise Cancelled("the job was cancelled")
         return function(*arguments)
 
     return check
@@ -1683,31 +1697,28 @@ def _same(arguments, call):
         return False
 
 
-def _stopping(stop):
-    """Set-up of a check process: the event that tells it to make no more calls."""
-    global _STOP
-    _STOP = stop
-
-
 def _answer(function, call):
-    """In a check process: ``(True, value)`` of one call, or ``(False, None)`` if it raised
-    or its caller wants no more calls: the caller makes that call itself."""
-    if _STOP is not None and _STOP.is_set():
-        return False, None
+    """In a check process: ``(True, value)`` of one call, or ``(False, None)`` if it raised:
+    the caller makes that call itself."""
     try:
         return True, function(*call)
-    except Exception:  # noqa: BLE001 - raised again where the caller makes the call
+    except (Exception, SystemExit):  # noqa: BLE001 - raised again where the caller makes it
         return False, None
 
 
 def _answers(count, cancelled, function, calls):
-    """``(found, died)``: ``(made, answer)`` of ``calls``, made in ``count`` check processes
-    and read in call order, up to the first that raised; ``died`` if a process ended, or
-    none could start, before the call after them answered. Once ``cancelled()`` is true the
-    processes make no more calls, the running ones are waited for and ``jobs.Cancelled`` is
-    raised."""
-    import multiprocessing
-    from concurrent.futures import wait
+    """``(found, dead)`` of ``calls`` made in ``count`` check processes: ``found[position]``
+    is the answer of a call that returned one a caller under this process's guard would have
+    been given; ``dead`` is the first call, in order, that a process which died, or could
+    not start, left without an answer (None: no such call).
+
+    No more calls are handed out than there are processes, in order, and none once a call
+    has raised in its process, or could not be sent to one, or ``cancelled()`` is true; the
+    calls being made are waited for, so that no process is ended while it answers, and then
+    ``jobs.Cancelled`` is raised for a cancelled job. After a death or a failed start the
+    pool is left as on an error: what is left of its processes is ended and their audits
+    count as not complete."""
+    from concurrent.futures import FIRST_COMPLETED, wait
     from concurrent.futures.process import BrokenProcessPool
 
     from ..jobs import Cancelled
@@ -1718,59 +1729,54 @@ def _answers(count, cancelled, function, calls):
 
     if over():
         raise Cancelled("the job was cancelled")
-    found, died, broken, given_up, draining = [], False, False, False, False
-    stop = multiprocessing.get_context("spawn").Event()
+    size = min(count, len(calls))
     try:
-        with discovery.Probes(min(count, len(calls)), _stopping, (stop,)) as pool:
-            futures, failure = [], None
-            try:
-                for call in calls:
-                    futures.append(pool.submit(_answer, function, call))
-            except Exception as error:  # noqa: BLE001 - no process could start, or one died
-                died, failure = True, error
-            for future in futures:
-                if not draining:
-                    while not given_up and not wait([future], 0.5 if cancelled else None).done:
-                        given_up = over()
-                    given_up = given_up or over()
-                    if not given_up:
-                        try:
-                            answer, error, refused = pool._count(future)
-                        except BrokenProcessPool:
-                            died = broken = True
-                            raise
-                        except Exception:  # noqa: BLE001 - a call that could not be sent
-                            answer, error, refused = (False, None), None, ()
-                        made = error is None and answer[0]
-                        here = made and bool(refused) and pool.guard is None
-                        found.append((made and not here, answer[1] if made and not here else None))
-                        if made:
-                            continue
-                    # Cancelled, or the first call that raised: no more calls are wanted. The
-                    # running ones are waited for, so that no process is ended while it answers.
-                    draining = True
-                    stop.set()
-                    for other in futures:
-                        other.cancel()
-                    if not given_up:
-                        continue
-                if not future.cancelled():
+        pool = discovery.Probes(size)
+    except Exception:  # noqa: BLE001 - the host cannot give what a pool needs
+        return {}, 0
+    found, dead, enough, given_up, leaving = {}, None, False, False, False
+    outstanding, position = {}, 0  # future -> the position of its call; the next call
+    try:
+        with pool:
+            while True:
+                given_up = given_up or over()
+                while (
+                    not (enough or given_up)
+                    and dead is None
+                    and position < len(calls)
+                    and len(outstanding) < size
+                ):
                     try:
-                        pool._count(future)
-                    except BrokenProcessPool:
-                        broken = True
-                        raise
-                    except Exception:  # noqa: BLE001 - only its audit was wanted
-                        pass
-            if isinstance(failure, BrokenProcessPool):
-                broken = True
-                raise failure  # the answers before it are read: close as after a death
-    except ProbeDied:
-        if not broken:
+                        future = pool.submit(_answer, function, calls[position])
+                    except Exception:  # noqa: BLE001 - no process could start, or one died
+                        dead = position
+                        break
+                    outstanding[future] = position
+                    position += 1
+                if not outstanding:
+                    break
+                done = wait(outstanding, 0.5 if cancelled else None, FIRST_COMPLETED).done
+                for future in done:
+                    at, error = outstanding.pop(future), future.exception()
+                    if isinstance(error, BrokenProcessPool):
+                        dead = at if dead is None else min(dead, at)
+                    elif error is not None:  # the call could not be sent to a process
+                        enough = True
+                    else:
+                        answer, error, refused = pool._count(future)
+                        if error is not None or not answer[0]:
+                            enough = True  # it raised: the caller makes it, and words it
+                        elif not refused or pool.guard is not None:
+                            found[at] = answer[1]
+            if dead is not None:
+                leaving = True
+                raise CheckDied(dead)  # leaves the pool as on an error
+    except Exception:  # noqa: BLE001 - what closing a pool that failed raises is no news
+        if not leaving:
             raise
-    if given_up:
+    if given_up or over():
         raise Cancelled("the job was cancelled")
-    return found, died
+    return found, dead
 
 
 # --- the report ----------------------------------------------------------------------------
