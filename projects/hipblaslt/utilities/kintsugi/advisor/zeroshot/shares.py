@@ -168,7 +168,7 @@ def fingerprint(arch, job=None):
 
     toolchain = part(provenance.toolchain, arch) or {}
     scorer = part(coverage.scorer_digest, arch)
-    answers = (part(probe_native, arch=arch) or {}).get("available") is True
+    answers = (part(lambda: probe_native(arch=arch)) or {}).get("available") is True
     apart = [job, home(job), part(coverage._cache_dir)] if job else [part(coverage._cache_dir)]
     skipped = host_settings()
     found = {

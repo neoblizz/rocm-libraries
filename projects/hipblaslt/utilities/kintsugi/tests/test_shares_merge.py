@@ -436,7 +436,7 @@ def test_the_fingerprint_states_every_part_and_none_may_be_missing(tmp_path, mon
     monkeypatch.chdir(tmp_path / "here")
     here = shares.fingerprint("gfxX")
     assert here["guard"] == {
-        "deny_paths": ["/elsewhere/logic", str(tmp_path / "here" / "logic")],
+        "deny_paths": sorted(["/elsewhere/logic", str(tmp_path / "here" / "logic")]),
         "logic_root": str(tmp_path / "here" / "trees" / "logic"),
     }
     monkeypatch.chdir(tmp_path / "there")

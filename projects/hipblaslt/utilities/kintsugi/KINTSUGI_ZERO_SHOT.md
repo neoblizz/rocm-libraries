@@ -2000,7 +2000,9 @@ session audit there and, last, `outcome.json`, whole and never in place of anoth
 | `session` | The sha256 of the session audit and its violation count |
 
 A share without `outcome.json` is not complete, and nothing of it is ever read. A library whose
-worker died is in the outcome as it is in a build on one host: a failed row without an audit.
+worker died is in the outcome as it is in a build on one host: a failed row without an audit, which
+withdraws the job. If it left a logic file, a record or an audit behind, the merge does not take
+the attempt at all.
 
 **The merge** (`build_all(shares=shares.Merge(JOB, N))`) refuses a JOB that exists before it reads
 anything: a job is made once, by one process. It runs discovery and plans the job itself. For
