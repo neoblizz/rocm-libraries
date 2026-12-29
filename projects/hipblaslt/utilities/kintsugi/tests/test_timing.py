@@ -96,7 +96,7 @@ NO_FILE = {("a", layout): {"logic_file": None, "outcome": "failed"} for layout i
 @pytest.mark.parametrize(
     "overrides, mismatch, check, checks, line",
     [
-        (None, False, "verified", 1, "COMPLETE: 4 of 4 libraries built for {} in {} ("),
+        (None, False, "verified", 1, "CHECKS PASSED: 4 of 4 libraries built for {} in {} ("),
         (NO_FILE, False, "skipped", 0, "FAILED: 0 of 4 libraries built for {} in {} ("),
         (
             {("a", "NN"): {"kernel_count": 3}},

@@ -1012,7 +1012,7 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(
         log.unlink()
     assert jobs[1] == jobs[3]
     document, _, files, forms, rows = jobs[3]
-    assert document["verdict"] == {"status": "complete", "reasons": []}
+    assert document["verdict"] == {"status": "checks_passed", "reasons": []}
     served = ["slow-served", "served", "mixed", "served-2", "served-3"]  # table order
     mine = ["slow-served", "served", "served-2"] if scope else served
     in_scope = ["served", "served-2", "slow-served"] if scope else sorted(served)

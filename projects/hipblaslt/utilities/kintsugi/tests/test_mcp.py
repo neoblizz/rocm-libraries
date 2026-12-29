@@ -721,14 +721,14 @@ def test_jobs_run_in_the_background_and_can_be_polled(tmp_path, root):
 
 def test_job_ids_are_unique_and_failures_are_reported(tmp_path):
     first, second = jobs.Jobs(tmp_path), jobs.Jobs(tmp_path)
-    one = first.start("library", lambda job: {"outcome": "accepted"}, wait=5)
-    two = second.start("library", lambda job: {"outcome": "accepted"}, wait=5)
+    one = first.start("library", lambda job: {"outcome": "built"}, wait=5)
+    two = second.start("library", lambda job: {"outcome": "built"}, wait=5)
     assert one.id != two.id and one.directory != two.directory
     failed = first.start(
         "analytical",
         lambda job: {
             "outcome": "failed",
-            "validation": {"reason": "loader_refused", "detail": "no"},
+            "loader_check": {"reason": "loader_refused", "detail": "no"},
         },
         wait=5,
     )
@@ -773,7 +773,7 @@ def test_a_listener_that_fails_is_dropped_and_the_job_goes_on(tmp_path):
     def talks(job):
         job.progress("one")
         job.progress("two")
-        return {"outcome": "accepted"}
+        return {"outcome": "built"}
 
     job = jobs.Jobs(tmp_path).start("library", talks, wait=30, listener=gone)
     job.detach(gone)  # as the tool does when its request ends: the listener is gone already
@@ -791,11 +791,11 @@ def test_a_server_runs_four_jobs_at_once_and_remembers_sixty_four_finished(tmp_p
     # With 64 finished jobs the first can still be polled. The 65th pushes it out; its record
     # stays on disk.
     finished = [
-        server.jobs.start("analytical", lambda job: {"outcome": "accepted"}, wait=30)
+        server.jobs.start("analytical", lambda job: {"outcome": "built"}, wait=30)
         for _ in range(64)
     ]
     assert payload(poll(finished[0].id))["state"] == "succeeded"
-    server.jobs.start("analytical", lambda job: {"outcome": "accepted"}, wait=30)
+    server.jobs.start("analytical", lambda job: {"outcome": "built"}, wait=30)
     forgotten = poll(finished[0].id)
     assert forgotten["result"]["isError"] is True
     assert payload(forgotten)["error"].startswith(f"ValueError: unknown job '{finished[0].id}'")
@@ -804,7 +804,7 @@ def test_a_server_runs_four_jobs_at_once_and_remembers_sixty_four_finished(tmp_p
     # Four jobs run at once. A fifth is refused, with what to do, and leaves nothing behind.
     release = threading.Event()
     monkeypatch.setattr(
-        engine, "analytical", lambda *a, **k: release.wait(60) and {"outcome": "accepted"}
+        engine, "analytical", lambda *a, **k: release.wait(60) and {"outcome": "built"}
     )
     request = {"description": "fp16 NN gfx942 64x64x64 cpu only", "wait_seconds": 0}
     try:
@@ -834,7 +834,10 @@ def test_a_failed_job_is_a_tool_error(tmp_path, monkeypatch):
     monkeypatch.setattr(
         advisor_engine,
         "analytical",
-        lambda *a, **k: {"outcome": "failed", "validation": {"status": "refused", "detail": "no"}},
+        lambda *a, **k: {
+            "outcome": "failed",
+            "loader_check": {"status": "refused", "detail": "no"},
+        },
     )
     reply = server.handle(
         call(1, "kintsugi_optimize_gemm", {"description": "fp16 NN gfx942 64x64x64 cpu only"})
@@ -889,8 +892,11 @@ def test_without_the_loader_a_file_is_written_and_reported_unchecked(tmp_path, r
         return job["result"], corpus.read_logic(job["result"]["logic_file"])
 
     result, written = choose(2, [tuned])
-    assert result["outcome"] == "unchecked" and result["validation"]["status"] == "unchecked"
-    assert "not importable here" in result["validation"]["detail"]
+    assert (
+        result["outcome"] == "written_not_loaded"
+        and result["loader_check"]["status"] == "unchecked"
+    )
+    assert "not importable here" in result["loader_check"]["detail"]
     assert len(written["Solutions"]) == 1 and written["LibraryType"] == "Equality"
     # The written row has the form of the family's rows, leading dimensions included.
     assert [key for key, _ in written["ExactLogic"]] == [shipped]
@@ -972,7 +978,7 @@ def test_a_library_build_writes_into_the_directory_the_caller_names(tmp_path, mo
 
     def build(request, directory, **options):
         seen.append((directory, directory.is_dir()))
-        return {"outcome": "accepted"}
+        return {"outcome": "built"}
 
     monkeypatch.setattr(engine, "build_library", build)  # stands for the build itself
     work = tmp_path / "work"
@@ -1130,10 +1136,10 @@ def test_a_library_for_every_data_type_needs_no_type_question(tmp_path, root, mo
         )
     assert status["state"] == "succeeded", status
     result = status["result"]
-    assert result["kind"] == "library-set" and result["outcome"] == "accepted"
+    assert result["kind"] == "library-set" and result["outcome"] == "built"
     assert [row["type"] for row in result["data_types"]] == ["fp16", "bf16"]
     assert all(
-        row["validation"] == "accepted" and row["kernels"] > 0 for row in result["data_types"]
+        row["loader_check"] == "accepted" and row["kernels"] > 0 for row in result["data_types"]
     )
     # The structured field does the same; a type named beside it is a question.
     structured = payload(
@@ -1327,8 +1333,8 @@ def test_three_modes_end_to_end_over_stdio(tmp_path, root):
         assert built["state"] == "succeeded", built
         library = built["result"]
         assert library["target_met"] and library["budget"]["within_budget"]
-        assert library["coverage"]["all_sizes_at_target"] and library["outcome"] == "accepted"
-        assert library["validation"]["status"] == "accepted"
+        assert library["coverage"]["all_sizes_at_target"] and library["outcome"] == "built"
+        assert library["loader_check"]["status"] == "accepted"
         assert library["backend"]["name"] == "roofline" and library["evidence"] == "analytical"
         assert Path(library["logic_file"]).is_relative_to(work)
         assert corpus.read_logic(library["logic_file"])["LibraryType"] == "Prediction"
@@ -1343,7 +1349,7 @@ def test_three_modes_end_to_end_over_stdio(tmp_path, root):
         )
         assert analytical["state"] == "succeeded", analytical
         result = analytical["result"]
-        assert result["kind"] == "analytical" and result["validation"]["status"] == "accepted"
+        assert result["kind"] == "analytical" and result["loader_check"]["status"] == "accepted"
         assert Path(result["logic_file"]).parent == work / "analytical"
         assert [size["problem"]["k"] for size in result["sizes"]] == [1024, 8192]
 
@@ -1419,7 +1425,7 @@ def test_gpu_mode_end_to_end_through_the_server(tmp_path, root, monkeypatch):
     assert result["evidence"] == "measured" and result["backend"]["name"] == "gpu"
     assert result["sizes"][0]["chosen"]["kernel"] == kernel.name
     assert result["sizes"][0]["chosen"]["measured_us"] == 7.5
-    assert result["validation"]["status"] == "accepted" and result["outcome"] == "accepted"
+    assert result["loader_check"]["status"] == "accepted" and result["outcome"] == "built"
     assert len(calls(sweep)) == 1
 
 

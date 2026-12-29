@@ -736,7 +736,7 @@ def no_size_without_a_kernel(record, name):
     judged after the selected kernels are settled); its own kernels serve what its frontier
     serves and the loader took each of them; and the search derived no kernel below the floor
     its size domain rests on, which would mean the domain leaves out a size a kernel serves."""
-    certificate, last, sizes = record["certificate"], record["rounds"][-1], record["sizes"]
+    certificate, last, sizes = record["selection_check"], record["rounds"][-1], record["sizes"]
     # Every sample was drawn and judged: none of the counts below is of an empty sample.
     for split in ("train", "heldout", "validation", "final_test"):
         assert len(sizes["splits"][split]) == sizes[split] > 0, (name, split)
@@ -773,7 +773,7 @@ def judge_form(arch, wanted, found, plan, directory, job):
     assert found["status"] == "served" and plan["case"] == mx.case_id(wanted)
     assert plan == mx.plan(arch, wanted)
     record = job.result()
-    assert record["outcome"] == "accepted", record.get("reason") or record["validation"]
+    assert record["outcome"] == "built", record.get("reason") or record["loader_check"]
     assert record["build_check"]["status"] == "accepted" and record["mx"]["case"] == plan["case"]
     # Every size the library is trained and judged on is on the case's lattice.
     steps = [plan["lattice"][axis] for axis in "mnk"]
@@ -781,7 +781,7 @@ def judge_form(arch, wanted, found, plan, directory, job):
         on_lattice = all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps))
         assert on_lattice, split
     # No held-out size is left without a kernel, nor a size of any other sample.
-    assert record["certificate"]["uncovered"]["heldout"] == 0, (
+    assert record["selection_check"]["uncovered"]["heldout"] == 0, (
         plan["case"],
         record["rounds"][-1]["heldout_uncovered_examples"],
     )
@@ -923,14 +923,14 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
             assert unranked and unranked[0].startswith(f"{plan['instruction']}:"), seeding
             assert record["outcome"] == "failed" and not record.get("logic_file"), name
             continue
-        assert record["outcome"] == "accepted", (name, record.get("reason") or record["validation"])
+        assert record["outcome"] == "built", (name, record.get("reason") or record["loader_check"])
         assert record["build_check"]["status"] == "accepted", name
         # Every size the library is trained and judged on is on the case's lattice.
         steps = [plan["lattice"][axis] for axis in "mnk"]
         for split, sizes in record["sizes"]["splits"].items():
             assert all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps)), split
         # No held-out size is left without a kernel, nor a size of any other sample.
-        assert record["certificate"]["uncovered"]["heldout"] == 0, (
+        assert record["selection_check"]["uncovered"]["heldout"] == 0, (
             name,
             record["rounds"][-1]["heldout_uncovered_examples"],
         )
@@ -1278,7 +1278,7 @@ def test_gate_accepts_requested_scaling_attached_to_an_mx_library(tmp_path, monk
     # The job gate hands the library's attached fields and the job's settings to the check.
     found = {F8: ([mx_row(wanted)], {})}
     rows = [dict(fakes.row(F8), key=coverage.candidates()[F8]["key"])]
-    built = dict(type=F8, layout="TN", mx=mx.case_id(wanted), outcome="accepted", logic_file=logic)
+    built = dict(type=F8, layout="TN", mx=mx.case_id(wanted), outcome="built", logic_file=logic)
     libraries = every(root, "gfx950", [F8]) + [dict(built, always_on={"fields": attached})]
     settings = {"in_process": {}, "post_selection": list(requested)}
     gate = coverage.report(
@@ -1321,7 +1321,7 @@ def test_report_and_gate_include_the_mx_cases(tmp_path, monkeypatch):
         type=F8,
         layout="TN",
         mx=mx.case_id(served),
-        outcome="accepted",
+        outcome="built",
         logic_file=write_mx(root, "gfx950", served),
     )
     gate = coverage.report("gfx950", rows, libraries + [built], **scope)
@@ -1368,7 +1368,7 @@ def test_a_job_builds_lists_gates_and_freezes_its_mx_libraries(tmp_path, monkeyp
     assert [row["mx"] for row in result["mx_libraries"]] == [mx.case_id(served)]
     assert all(row["mx"] is None for row in result["libraries"]) and len(result["libraries"]) == 4
     assert result["coverage"]["mx"]["covered"] == [mx.case_id(served)]
-    assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+    assert result["verdict"] == {"status": "checks_passed", "reasons": []}, result["verdict"]
     assert result["freeze"]["status"] == "frozen" and result["freeze"]["libraries"] == 5
     out_dir = Path(result["out_dir"])
     listed = (out_dir / freeze.LIST).read_text()
@@ -1397,7 +1397,7 @@ def test_a_job_builds_lists_gates_and_freezes_its_mx_libraries(tmp_path, monkeyp
         )
     assert len(seen) == 4 and not any(plan for _, plan in seen)
     assert plain["mx_libraries"] == [] and len(plain["libraries"]) == 4
-    assert plain["verdict"] == {"status": "complete", "reasons": []}, plain["verdict"]
+    assert plain["verdict"] == {"status": "checks_passed", "reasons": []}, plain["verdict"]
     assert plain["coverage"]["mx"]["required"] == [] and plain["freeze"]["libraries"] == 4
     # The rows the gate is handed count, not the ones it would resolve: with the served case
     # among them, the job without an MX library is incomplete.
