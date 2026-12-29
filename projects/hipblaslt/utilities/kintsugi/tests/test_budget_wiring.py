@@ -698,7 +698,7 @@ def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_oth
         assert found["b"] == found["a"] and found["written"] == []
     else:  # the first worker's report alone: the library beside it is built
         assert "leads no process group: OSError: no space left" in text
-        assert found["b"] == "accepted"
+        assert found["b"] == "built"
         assert "b" in found["written"] and "a" not in found["written"]
 
 
@@ -2109,7 +2109,7 @@ def test_a_job_is_the_same_for_any_helper_mode_and_budget(tmp_path, monkeypatch,
     }
     assert results["alone"]["verdict"]["status"] == "checks_failed"
     rows = {(row["type"], row["layout"]): row for row in results["alone"]["libraries"]}
-    assert len(rows) == 8 and [r["outcome"] for r in rows.values()].count("accepted") == 7
+    assert len(rows) == 8 and [r["outcome"] for r in rows.values()].count("built") == 7
     # The library fails with the generator's error, whoever derived: no helper is named.
     assert rows["b", "NT"]["error"] == "RuntimeError: stub: the derivation failed"
     # Its record is the partial one of a real synthesis: the stages it reached, with what
@@ -2158,7 +2158,7 @@ def test_a_generator_exit_fails_its_library_alike_with_and_without_helpers(
     rows = {row["layout"]: row for row in results["alone"]["libraries"]}
     assert rows["NT"]["error"] == "RuntimeError: SystemExit: stub: the generator exited"
     assert results["alone"]["verdict"]["status"] == "checks_failed"
-    assert [rows[layout]["outcome"] for layout in ("NN", "TN", "TT")] == ["accepted"] * 3
+    assert [rows[layout]["outcome"] for layout in ("NN", "TN", "TT")] == ["built"] * 3
     record = json.loads((Path(results["alone"]["out_dir"]) / "b/record_NT.json").read_text())
     stages = {stage["stage"]: stage for stage in record["timing"]["stages"]}
     assert stages["seeds"]["derivations"] == (1 if where == "first" else 9) and "sizes" in record
