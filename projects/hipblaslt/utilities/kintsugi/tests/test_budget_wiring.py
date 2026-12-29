@@ -14,6 +14,7 @@ import multiprocessing
 import os
 import sys
 import threading
+import weakref
 from concurrent.futures import CancelledError, ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from concurrent.futures import wait as wait_for
 from concurrent.futures.process import BrokenProcessPool
@@ -694,7 +695,7 @@ def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_oth
 
 
 def test_the_callbacks_of_an_abandoned_call_run_once_and_at_once_when_it_is_done(machine):
-    calls, shared, ran = Calls(), budget_module.Budget(1), []
+    calls, shared, ran, released = Calls(), budget_module.Budget(1), [], []
     inside, go, lock = threading.Event(), threading.Event(), threading.RLock()
 
     def note(name):
@@ -704,7 +705,7 @@ def test_the_callbacks_of_an_abandoned_call_run_once_and_at_once_when_it_is_done
         ran.append(("first", threading.current_thread()))
         future.add_done_callback(note("within"))  # the future is done: at once, here
         inside.set()
-        go.wait(WAIT)
+        released.append(go.wait(WAIT))
 
     def during(_future):
         with lock:  # the lock its registering thread holds
@@ -728,7 +729,10 @@ def test_the_callbacks_of_an_abandoned_call_run_once_and_at_once_when_it_is_done
             queued.add_done_callback(during)
             assert ran[2:] == [("during", threading.current_thread())]
         go.set()
-        until(lambda: len(ran) == 4)
+        delivery.join(WAIT)
+        # The call's own thread was let go on, not timed out, and has ended: it delivers
+        # nothing after this.
+        assert not delivery.is_alive() and released == [True]
         queued.add_done_callback(note("after"))
         # Each ran once: those added before the call ended on its own thread, in order.
         assert [name for name, _ in ran] == ["first", "within", "during", "second", "after"]
@@ -776,6 +780,51 @@ def test_a_cancelled_pool_runs_no_callback_on_its_watcher_and_tells_waiters_firs
     if caller == "waits":
         assert set(found[:-1]) == set(made) and len(found) == 3
     until(lambda: seen == [(True, "kintsugi-budget-call")])  # then, on the call's own thread
+    with shared.slots() as free:
+        assert free == 1
+
+
+def test_a_cancelled_pool_lets_go_of_a_queued_library_on_the_librarys_own_thread(
+    tmp_path, monkeypatch, machine
+):
+    monkeypatch.setattr(driver, "_worker", cases.leave_a_tool)  # never started: no slot
+    shared, lock, cancel = budget_module.Budget(1), threading.RLock(), threading.Event()
+    seen, made, found = [], [], []
+
+    def then(future):  # takes the lock its caller holds
+        with lock:
+            seen.append(("callback", threading.current_thread().name))
+
+    def let_go():  # the argument of the queued library is gone: cancel the library
+        seen.append(("finalizer", threading.current_thread().name, abandoned(made[0])))
+        made[0].cancel()
+
+    def scenario():
+        with lock, shared.slots():  # the caller holds a lock and the budget's one slot
+            pool = driver.library_pool(shared, cancelled=cancel.is_set)
+            with pytest.raises(Cancelled), pool as submit:
+                taken = {"a uid"}  # once this name is gone, only the queued library has it
+                made.append(submit(ARCH, "a", "NN", tmp_path, (), {"taken_uids": taken}))
+                made.append(submit(ARCH, "b", "NN", tmp_path, (), {}))
+                made[0].add_done_callback(then)
+                weakref.finalize(taken, let_go)
+                del taken
+                cancel.set()
+                found.extend(as_completed(made, timeout=WAIT))
+            found.append([abandoned(future) for future in made] + [list(seen)])
+
+    thread = threading.Thread(target=scenario, daemon=True)
+    thread.start()
+    thread.join(2 * WAIT)
+    # The watcher let go of nothing: no finalizer ran on it, so no callback did, and the
+    # caller, who joins it, left the block with both libraries done.
+    assert not thread.is_alive() and found[-1] == [True, True, []]
+    assert set(found[:-1]) == set(made) and len(found) == 3
+    # Then, on the library's own thread: its callback, and once it is done, the finalizer
+    # of what it was submitted with, for which there is nothing left to cancel.
+    own = "kintsugi-budget-call"
+    until(lambda: seen == [("callback", own), ("finalizer", own, True)])
+    assert abandoned(made[0])
     with shared.slots() as free:
         assert free == 1
 

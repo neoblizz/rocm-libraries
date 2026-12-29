@@ -1974,10 +1974,11 @@ A pool whose block ends cancels the libraries that have not started, one after t
 thread that leaves the block, as it always did: what a caller attached to such a library's future
 with `add_done_callback` runs on that thread, and must not block on what it holds or on another
 library of the pool. A build that is cancelled withdraws its queued libraries at once. The thread
-that watches the cancellation runs no callback: a library it takes out of the line ends, on a thread
-of its own, with `CancelledError` as its exception (its future is done, not `cancelled()`), and
-whoever waits for it is told before its callbacks run, by the standard library's own order. A
-library submitted after that is cancelled as it is submitted.
+that watches the cancellation runs no callback and lets go of nothing a caller submitted: a library
+it refuses ends, on a thread of its own, with `CancelledError` as its exception (its future is done,
+not `cancelled()`), whoever waits for it is told before its callbacks run, by the standard library's
+own order, and what it was submitted with is let go of on that thread, after that. A library
+submitted after the cancellation is cancelled as it is submitted.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the

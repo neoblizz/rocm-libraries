@@ -388,7 +388,7 @@ class _Claim:
         self.spare = 0  # free slots a ``slots`` block takes with its first
         self.lending = False  # whether its running calls may be lent slots (``Gate.lend``)
         self.error = None  # why the request of a ``slots`` block failed, if it did
-        self.closed = False  # a gate that was withdrawn takes no more requests
+        self.closed = False  # a gate that was withdrawn or abandoned takes no more requests
 
 
 class _Grant:
@@ -666,15 +666,47 @@ class Budget:
 
     def _withdraw(self, claim, close=False):
         """Drop the requests of ``claim`` that have not started; return ``(future, grant)``
-        of those of a gate. With ``close`` the claim takes no request after this."""
+        of those of a gate. With ``close`` the claim takes no request after this. Nothing
+        of a claim that is closed already is dropped: what ``_abandon`` left in its line
+        has been refused, and each such call takes its own request out."""
+        dropped = []
         with self._lock:
-            claim.closed = claim.closed or close
-            dropped = [(found[2], found[3]) for found in claim.waiting if found[2] is not None]
-            claim.waiting.clear()
-            if claim in self._claims:
-                self._claims.remove(claim)
+            if not claim.closed:
+                claim.closed = close
+                dropped = [(found[2], found[3]) for found in claim.waiting if found[2] is not None]
+                claim.waiting.clear()
+                if claim in self._claims:
+                    self._claims.remove(claim)
         self._look()
         return dropped
+
+    def _abandon(self, claim):
+        """Close the gate's ``claim`` and refuse each call still in its line, on the call's
+        own thread (``CancelledError``). The line itself is left alone: nothing of it starts
+        any more, and each call takes its own request out once its outcome is published
+        (``_out``). So this thread takes hold of no request, and nothing a caller submitted
+        is let go of here, where a finalizer of the caller's would run."""
+        with self._lock:
+            claim.closed = True
+            if claim in self._claims:
+                self._claims.remove(claim)  # the starter sees none of it any more
+            # By their grants: no name here holds a request, so none is let go of here.
+            for grant in map(lambda found: found[3], claim.waiting):
+                grant.tell(None, None, CancelledError())
+        self._look()
+
+    def _out(self, grant):
+        """On the call's own thread, once its outcome is published: take its request out of
+        its claim's line, if ``_abandon`` left it there, and let go of it here, with the
+        function and the arguments its caller submitted."""
+        line = grant.claim.waiting
+        with self._lock:
+            grants = list(map(lambda found: found[3], line))  # no other request is named
+            if grant not in grants:
+                return
+            request = line[grants.index(grant)]
+            del line[grants.index(grant)]
+        del request  # outside the lock: a finalizer of the caller's may ask the budget
 
     def _lending(self, claim, on):
         with self._lock:
@@ -943,15 +975,15 @@ class Gate:
             grant.tell(None, None, None)  # its own thread has nothing to end
 
     def abandon(self):
-        """Take the calls that have not started out of the line, and take no more, without
-        running anything of the caller's here or waiting for it. A call taken out of the
-        line this way ends, on its own thread, with ``CancelledError`` as its exception: its
-        future is done, not ``cancelled()``. Whoever waits for it is told before its
+        """Refuse the calls that have not started, and take no more, without running
+        anything of the caller's here, waiting for it or taking hold of a request. A call
+        refused this way ends, on its own thread, with ``CancelledError`` as its exception:
+        its future is done, not ``cancelled()``. Whoever waits for it is told before its
         callbacks run, by the standard library's own order (``Future.set_exception``): a
-        callback that blocks holds up its own call alone. One its caller cancelled meanwhile
-        stays cancelled."""
-        for _, grant in self._budget._withdraw(self._claim, close=True):
-            grant.tell(None, None, CancelledError())  # refused on its own thread
+        callback that blocks holds up its own call alone. What the call was submitted with
+        is let go of on that thread, after that. One its caller cancelled meanwhile stays
+        cancelled."""
+        self._budget._abandon(self._claim)
 
     def lend(self, on=True):
         """Let the budget lend the running calls of this gate the slots nothing waits for
@@ -1028,10 +1060,13 @@ class Gate:
                     error = closing
                 elif error.__context__ is None:
                     error.__context__ = closing
-            if error is not None:
-                _refuse(future, error)
-            elif inner is not None:
-                _publish(future, inner)
+            try:
+                if error is not None:
+                    _refuse(future, error)
+                elif inner is not None:
+                    _publish(future, inner)
+            finally:  # also if a callback of the caller's ends this thread
+                budget._out(grant)
 
         def start():
             pool = inner = None
