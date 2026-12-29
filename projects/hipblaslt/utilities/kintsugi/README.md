@@ -592,8 +592,9 @@ runs outside the server. Each refuses when its precondition fails, and none test
 output: a configuration TensileLite accepts is taken as valid. Always-on settings (`always_on` of
 `kintsugi_build_library`, or the server's `--always-on JSON`) pin solution parameters on every
 candidate or attach shipped epilogue patterns after selection.
-The builds of one server share a CPU budget (`--cpu-budget`): discovery probes, libraries and the
-helper processes lent to them each hold one of its slots. Every library record and the job
+The builds of one server share a CPU budget (`--cpu-budget`): discovery probes, libraries, the
+helper processes lent to them and the processes that check a finished build's libraries for its
+gate and its freeze each hold one of its slots. Every library record and the job
 carry stage timings (`kintsugi.stages/1`, described under [stage records](KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze)).
 
 Three documents hold the details:

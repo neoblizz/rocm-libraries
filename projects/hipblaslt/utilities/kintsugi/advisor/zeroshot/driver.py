@@ -567,8 +567,8 @@ def build_all(
     A library starts when ``budget`` (a ``budget.Budget``, shared by the builds of one process;
     made from ``workers`` if omitted) has a free CPU slot, the longest first, in a worker
     process of its own. ``workers`` is the most slots this build holds at once, for its
-    probes, its libraries and their helpers (None or 0: the budget's). Neither changes a
-    library's record.
+    probes, its libraries, their helpers and the checks of the libraries' files for its gate
+    and its freeze (None or 0: the budget's). Neither changes a library's record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
@@ -810,7 +810,9 @@ def build_all(
     stages.lap("gate")
     # The gate and the freeze check the libraries' files on the build's slots, as its probes
     # run: stated around the two calls, whose arguments stay what they were.
-    on_slots = coverage.checking(slots)
+    on_slots = coverage.checking(
+        lambda most: budget.slots(min(most, limit or most), cancelled), cancelled
+    )
     gate = on_slots(coverage.report)(
         arch,
         coverage.matrix(arch),

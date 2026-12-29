@@ -222,11 +222,17 @@ def freeze(out_dir, result, job_sha256=None):
         raise FreezeError(f"{root} is already frozen")
     if not (root / JOB).is_file():
         raise FreezeError(f"{root} has no {JOB}")
-    base, scaled = (
-        [row for row in result.get(name) or [] if row.get("logic_file")]
-        for name in ("libraries", "mx_libraries")
-    )
+    base, scaled, malformed = [], [], None
+    try:
+        for rows, name in ((base, "libraries"), (scaled, "mx_libraries")):
+            for row in result.get(name) or []:
+                if row.get("logic_file"):
+                    rows.append(row)
+    except (AttributeError, TypeError) as error:
+        malformed = error  # a row that is no record: raised once the rows before it agree
     every = _reconciled(root, base + scaled)
+    if malformed is not None:
+        raise malformed
     libraries, mx_libraries = every[: len(base)], every[len(base) :]
     published = {item["file"]: root / item["file"] for item in every}
     if len(published) != len(every):

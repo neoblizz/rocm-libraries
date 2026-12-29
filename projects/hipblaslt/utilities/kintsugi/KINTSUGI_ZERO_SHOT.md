@@ -2000,16 +2000,19 @@ per-library times from the per-layout records.
   enumerated there, before the job is admitted) and ends with `reverify`, the job runner's own check.
   - Once the libraries are done, `gate` checks the logic file of each MX library and `freeze`
     reconciles each published library in worker processes on the build's CPU slots
-    (`coverage.checked`): at most one process per slot, each under the session guard's rules and
-    counted in its audit, the slots held only while the processes run. One process reads, hashes and
-    parses a library whole, and the answers are taken in the libraries' order, so the gate, the
-    freeze files and a refusal are those of a single process. A check process that dies refuses the
-    freeze, or fails the gate, naming the library. Both stages keep `workers` 1: their processes
-    show in `processes_started` and `children_cpu_s`.
-  - A job whose logic files hold less than 8 MB in all checks them in the build's own process, and
-    so does a caller of `freeze.freeze` or `coverage.report` that states no workers around the call
-    (`coverage.checking`, which `build_all` does with its budget's slots). `verify` always reads and
-    hashes in its caller's process (2 to 3 ms a file).
+    (`coverage.checked`): at most one process per slot and per library, each under the session
+    guard's rules and counted in its audit, the slots held only while the processes run. One
+    process reads, hashes and parses a library whole, and the answers are read in the libraries'
+    order, so the gate, the freeze files and a refusal are those a single process gives for the
+    same job. After a refusal the checks not yet started are dropped and the running ones waited
+    for. A check process that dies refuses the freeze, or fails the gate, naming the first
+    library, in order, left without an answer. Both stages keep `workers` 1, which counts library
+    and probe processes: their check processes show in `processes_started` and `children_cpu_s`.
+  - Each of the two stages checks in the build's own process when the logic files it reads hold
+    less than 8 MiB in all (the MX libraries' for the gate, every published one for the freeze),
+    and so does a caller of `freeze.freeze` or `coverage.report` that states no workers around
+    the call (`coverage.checking`, which `build_all` does with its budget's slots). `verify`
+    always reads and hashes in its caller's process (2 to 3 ms a file).
 - **`discovery`** (beside the stages) says what producing the matrix and the variants cost, measured
   where they were produced: the same figures as a stage, `computed` (false: read from the disk cache)
   and `in_run` (false: an earlier request of the same server produced them, so this job paid nothing).

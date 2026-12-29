@@ -1960,12 +1960,14 @@ def form_label(case):
 def solutions_problem(path, case):
     """None if every solution of the logic file reads a scale layout the case's scale modes
     can use (``MXScaleFormat``, resolved over the file's defaults), else why not."""
+    import yaml
+
     allowed = API["layouts"][need(case)]
     if not allowed:
         return None
     try:
         with open(path) as handle:
-            logic = coverage.load_yaml(handle)
+            logic = yaml.safe_load(handle)
         default = (logic.get("DefaultSolution") or {}).get("MXScaleFormat")
         found = [s.get("MXScaleFormat", default) for s in logic.get("Solutions") or []]
     except Exception as error:  # noqa: BLE001 - an unreadable file is not a library
@@ -2076,8 +2078,8 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
     if libraries is not None:
         by_case = {row["case"]: row for row in in_scope}
         accepted, problems = {}, {}
-        # Each file is checked once, in worker processes where ``coverage.checking`` says
-        # so; the loop below takes the answers in its own order.
+        # Each library is checked once, in worker processes where ``coverage.checking``
+        # says so; the loop below takes the answers in its own order.
         calls = [
             (
                 arch,
@@ -2088,7 +2090,8 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
                 (always_on or {}).get("post_selection") or (),
             )
             for lib in libraries
-            if lib.get("mx") in by_case and lib.get("outcome") == "accepted" and out_dir is not None
+            if lib.get("mx") and lib.get("outcome") == "accepted"
+            if lib["mx"] in by_case and out_dir is not None
         ]
         files = [call[2] for call in calls]
         checks = iter(coverage.checked(None, artifact_problem, calls, files))
