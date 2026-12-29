@@ -19,13 +19,23 @@ charged to the budget (``Budget.quarantined``), though the call's outcome is pub
 nothing confirms it within ``QUARANTINE_S`` they are lost: never given out again, and a
 request they leave no room for fails instead of waiting.
 
-A rule of this module. While the budget's lock is held, nothing a caller owns is let go of,
-called, compared, hashed or converted: any of that can run code of the caller's (a finalizer,
-``__bool__``, ``__eq__``), which may ask the budget and would wait for the lock for ever.
-So what a caller passes is checked and converted where the call enters, and a request taken
-out of a line, which holds the function and the arguments its caller submitted, is let go of
-after the lock is released. And no thread of the budget keeps a caller's function or
-arguments across a wait: the thread that starts requests lets go of each as it has started it.
+A rule of this module, for what a caller submits (a call's function and arguments) and sets
+(counts, limits, flags). The budget's own statements do not let go of it, call, compare, hash
+or convert it while the budget's lock is held: any of that can run code of the caller's (a
+finalizer, ``__bool__``, ``__eq__``), which may ask the budget and would wait for the lock for
+ever. So what a caller passes is checked and converted where the call enters, and a request
+taken out of a line, which holds the function and the arguments its caller submitted, is let
+go of after the lock is released. And in the normal course of starting a call no thread of
+the budget keeps the function or the arguments across a wait: the thread that starts requests
+lets go of each as it has started it.
+
+The rule goes no further. The budget opens its files, detects the machine and starts its
+threads while it holds its lock, and an audit hook of the process runs there: the library-free
+guard's does, when a build runs under it, and it can refuse a named path it denies (the
+budget's files have no name). An error raised while a call is started keeps the call's
+function and arguments, through its traceback, until the call is settled. And nothing is
+promised about the moment an object is destroyed: what waits for a submitted object to be let
+go of depends on which thread holds it last.
 
 Caller contract. The callers of this module are Kintsugi's own modules: the driver's library
 pool, and through it the builds of the CLI and of the server. They pass module-level
@@ -430,6 +440,7 @@ class _Grant:
         self.lent = 0  # slots lent on top of ``slots``
         self.cell = None  # where its worker reads ``lent``, while it may be lent any
         self.held = False
+        self.taken = False  # the starter has taken its request out of the line: the call is made
         self.tell = None  # tells the call's own thread how it ended: (executor, future, error)
 
 
@@ -549,14 +560,30 @@ class Budget:
                     self._claims.append(claim)
                 if self._starter is None:
                     self._starter = self._thread(self._start_requests, "kintsugi-budget")
-            except BaseException:
+                self._changed.notify_all()
+            except BaseException:  # an interrupt as well: the lock is held, nothing has it yet
                 with contextlib.suppress(ValueError):
                     claim.waiting.remove(request)
                 if not claim.waiting and claim in self._claims:
                     self._claims.remove(claim)
                 raise
-            finally:
-                self._changed.notify_all()
+
+    def _unrequest(self, grant):
+        """After the submission of a gate's call raised, whatever raised: decide, under the
+        lock, whether the call is made. Its request is taken out of the line if it is there:
+        then it is not made, and neither is one that never entered the line (True). If the
+        starter has taken it already (``grant.taken``), the call is made and follows its
+        course like any other (False)."""
+        claim = grant.claim
+        with self._lock:
+            requests = [found for found in claim.waiting if found[3] is grant]
+            if requests:
+                claim.waiting.remove(requests[0])
+                if not claim.waiting and claim in self._claims:
+                    self._claims.remove(claim)
+            made = grant.taken
+        del requests  # let go of outside the lock
+        return not made
 
     def _release(self, claim, slots):
         with self._lock:
@@ -796,11 +823,11 @@ class Budget:
             if grant is not None:
                 if grant.cell is not None:
                     self._borrowers.append(grant)
-                grant.held = True
+                grant.held = grant.taken = True
         except BaseException:
             claim.held, claim.served, self._used, self._grants = before
             if grant is not None:
-                grant.held = False
+                grant.held = grant.taken = False
                 with contextlib.suppress(ValueError):
                     self._borrowers.remove(grant)
                 if grant.cell is not None and not celled:  # its cell goes back too
@@ -1079,12 +1106,16 @@ class Gate:
                 tell(pool, inner, error)
 
         grant.tell = tell
-        # The call's thread comes first: a call that cannot have one is not made.
-        budget._thread(complete, "kintsugi-budget-call")
         try:
+            # The call's thread comes first: a call that cannot have one is not made.
+            budget._thread(complete, "kintsugi-budget-call")
             budget._request(claim, slots, start, future, grant)
         except BaseException:
-            tell(None, None, None)
+            # Refused, or interrupted at any point: one of two, decided under the lock.
+            # Not made: its thread is told that nothing started. Or the starter has it:
+            # it is made and ends like any other call, and nothing is told here.
+            if budget._unrequest(grant):
+                tell(None, None, None)
             raise
         return future
 

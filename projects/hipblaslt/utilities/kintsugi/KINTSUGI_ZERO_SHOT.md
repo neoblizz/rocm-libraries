@@ -824,7 +824,8 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   job's). Once it is set, a library not yet
   started is skipped, a running one stops at its next progress message or derivation batch, stops its
   helpers and waits for them, and `build_all` raises. Reading the flag sets an event, and the build's
-  own loop over its libraries looks at that event at least twice a second as well; then it leaves its
+  own loop over its libraries, while it waits for one, looks at that event at least twice a second
+  as well; then it leaves its
   pool, which cancels the libraries it has not started and waits for the running ones. So the two
   polls add about a second to the flag; on top come the submission of the batch if it is still
   going on, the handling of the outcomes that are already there, the shutdown of the running
@@ -1989,11 +1990,18 @@ and waits for its futures another way keeps its queued libraries queued until it
 
 The budget has a caller contract, stated in its module. Its callers are Kintsugi's own modules,
 which pass module-level functions, picklable arguments and plain integer and boolean counts, limits
-and flags, and get ordinary exceptions back. For them nothing a caller owns is let go of, called,
-compared, hashed or converted while the budget's lock is held. Outside the contract is an object
-whose finalizer, conversion or comparison method, or an audit, profile or trace hook, that calls
-into the budget, waits for another call of the budget, or raises. A build can stop making progress
-if such an object is submitted; the module lists what a caller would have to supply for that.
+and flags, and get ordinary exceptions back. For them the budget's own statements do not let go of,
+call, compare, hash or convert what was submitted while the budget's lock is held, and the thread
+that starts requests keeps nothing of a call it has started. That is as far as it goes: the budget
+opens its files, detects the machine and starts its threads under its lock, where the session's own
+audit hook (the library-free guard's) runs and can refuse a denied named path; an error raised
+while a call is started keeps the call's arguments, through its traceback, until the call is
+settled; and nothing is promised about the moment an object is destroyed. Outside the contract is
+an object whose finalizer, conversion or comparison method, or an audit, profile or trace hook,
+that calls into the budget, waits for another call of the budget, or raises; so are an executor
+factory whose release something waits for and an executor whose futures run a blocking callback
+before the budget's own. A build can stop making progress if such an object is submitted; the
+module lists what a caller would have to supply for that.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the

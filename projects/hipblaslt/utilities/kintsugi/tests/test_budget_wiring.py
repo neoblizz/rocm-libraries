@@ -816,13 +816,14 @@ class Frozen(Exception):
     reason: str = "its own"
 
 
-def test_a_call_is_settled_and_published_whatever_its_errors_refuse(machine, caplog):
-    calls, shared = Calls(), budget_module.Budget(2)
+@pytest.mark.parametrize("refused", ["truth", "context"])
+def test_a_call_is_settled_and_published_whatever_its_errors_refuse(machine, caplog, refused):
+    calls, shared, found = Calls(), budget_module.Budget(1), []
 
     class Stuck(ThreadPoolExecutor):
         """An executor that does not close: nothing confirms that its worker ended."""
 
-        failure = OSError
+        failure = Untrue if refused == "truth" else OSError
 
         def __init__(self):
             super().__init__(1)
@@ -831,20 +832,23 @@ def test_a_call_is_settled_and_published_whatever_its_errors_refuse(machine, cap
             super().__exit__(*details)
             raise self.failure("the worker did not end")
 
-    class Untruthful(Stuck):
-        failure = Untrue
+    def scenario():
+        with shared.gate(Stuck) as pool:
+            if refused == "truth":  # the close fails with an error that has no truth value
+                found.append(type(pool.submit(int, 7).exception(WAIT)))
+            else:  # the call's own error takes no context: the close failure is logged
+                own = pool.submit(calls.run, "frozen", Frozen())
+                calls.release("frozen")
+                found.append(type(own.exception(WAIT)))
 
-    with shared.gate(Untruthful) as pool:
-        # The close failed with an error that has no truth value: the outcome all the same.
-        assert isinstance(pool.submit(int, 7).exception(WAIT), Untrue)
-    with shared.gate(Stuck) as pool:
-        own = pool.submit(calls.run, "frozen", Frozen())
-        calls.release("frozen")
-        # The call's own error takes no context: it is the outcome, the close is logged.
-        assert isinstance(own.exception(WAIT), Frozen)
-    assert "did not close" in caplog.text
-    until(lambda: shared._lost == 2)  # both slots were settled: nothing confirmed them free
-    assert shared.quarantined == 2
+    thread = threading.Thread(target=scenario, daemon=True)
+    thread.start()
+    thread.join(2 * WAIT)
+    # The outcome all the same, and the gate's block is left: the slot was settled.
+    assert not thread.is_alive() and found == [Untrue if refused == "truth" else Frozen]
+    assert ("did not close" in caplog.text) is (refused == "context")
+    until(lambda: shared._lost == 1)  # nothing confirmed it free: lost
+    assert shared.quarantined == 1
 
 
 @pytest.mark.parametrize("raised", [SystemExit, asyncio.CancelledError])
@@ -898,30 +902,20 @@ class Held:
         self.release()
 
 
-def test_nothing_of_a_callers_runs_or_is_let_go_of_under_the_budgets_lock(
-    tmp_path, monkeypatch, machine
-):
-    if not hasattr(os, "killpg"):
-        pytest.skip("no process groups here")
-    monkeypatch.setattr(budget_module, "QUARANTINE_POLL_S", 0.01)
-    monkeypatch.setattr(budget_module, "QUARANTINE_S", 4.0)
-    monkeypatch.setattr(driver, "GROUP_WAIT_S", 0.2)
-    monkeypatch.setattr(driver, "_worker", cases.leave_a_tool)
-    (tmp_path / "tools").mkdir()
-    shared, lock, ran, made, done = budget_module.Budget(2), Held(), [], [], []
-    shared._lock, shared._changed = lock, threading.Condition(lock)
+def owned_by_a_caller(shared, lock):
+    """``(Own, ran, made)``. ``Own`` is a class of objects of a caller's: what it submits or
+    sets. Whatever is done to one, its finalizer included, notes in ``ran`` whether its
+    thread holds ``lock``, the budget's, and asks the budget, which takes that lock, when
+    it does not. ``made`` lists the names of the objects made."""
+    ran, made = [], []
 
     def hook(name, then=None):
-        """Code of the caller's: it notes whether its thread holds the budget's lock, and
-        asks the budget, which takes that lock."""
         under = lock.holder == threading.get_ident()
         ran.append((name, under or shared.cpus + shared.quarantined < 0))
         if then is not None:
             then()
 
     class Own:
-        """What a caller submits or sets: whatever is done to it runs the caller's code."""
-
         def __init__(self, name, truth=True, then=None, wait=None):
             self.name, self.truth, self.wait = name, truth, wait
             made.append(name)
@@ -950,6 +944,18 @@ def test_nothing_of_a_callers_runs_or_is_let_go_of_under_the_budgets_lock(
         def __hash__(self):
             hook(f"{self.name}: hashed")
             return id(self)
+
+    return Own, ran, made
+
+
+def test_nothing_of_a_callers_runs_or_is_let_go_of_under_the_budgets_lock(
+    tmp_path, monkeypatch, machine
+):
+    monkeypatch.setattr(budget_module, "QUARANTINE_POLL_S", 0.01)
+    monkeypatch.setattr(budget_module, "QUARANTINE_S", 2.0)
+    shared, lock, done = budget_module.Budget(2), Held(), []
+    shared._lock, shared._changed = lock, threading.Condition(lock)
+    Own, ran, made = owned_by_a_caller(shared, lock)
 
     class Leaves(ThreadPoolExecutor):
         """An executor whose call leaves something running that never ends."""
@@ -1009,15 +1015,6 @@ def test_nothing_of_a_callers_runs_or_is_let_go_of_under_the_budgets_lock(
                 cancel.set()
                 assert list(driver._completed([library], submit.stopped)) == []
             assert library.cancelled()
-        # A real worker dies with a tool of its own running: its slot is quarantined, and
-        # is free again once the tool has ended.
-        with driver.library_pool(shared) as submit:
-            dead = submit(ARCH, "dies", "NN", tmp_path, (), {})
-            assert isinstance(dead.exception(WAIT), BrokenProcessPool)
-        (tool,) = [int(pid) for pid in os.listdir(tmp_path / "tools")]
-        assert not gone([tool]) and shared.quarantined == 1
-        (tmp_path / "end").touch()
-        until(lambda: shared.quarantined == 0 and gone([tool]))
         # A call that leaves something running for good: its slot is quarantined, then
         # lost, and the request that can no longer fit is failed.
         with shared.gate(Leaves) as pool:
@@ -1037,6 +1034,139 @@ def test_nothing_of_a_callers_runs_or_is_let_go_of_under_the_budgets_lock(
     assert [name for name, under in ran if under] == []
     assert len(made) == 17
     assert {name.split(": ")[1] for name, _ in ran} >= {"let go", "called", "truth"}
+
+
+def test_a_dead_workers_quarantine_and_its_end_keep_the_rule_of_the_lock(
+    tmp_path, monkeypatch, machine
+):
+    if not hasattr(os, "killpg"):
+        pytest.skip("no process groups here")
+    monkeypatch.setattr(driver, "GROUP_WAIT_S", 0.2)
+    monkeypatch.setattr(budget_module, "QUARANTINE_POLL_S", 0.01)
+    monkeypatch.setattr(driver, "_worker", cases.leave_a_tool)
+    (tmp_path / "tools").mkdir()
+    shared, lock, done = budget_module.Budget(2), Held(), []
+    shared._lock, shared._changed = lock, threading.Condition(lock)
+    Own, ran, made = owned_by_a_caller(shared, lock)
+
+    def scenario():
+        # A real worker dies with a tool of its own running: its slot is quarantined.
+        with driver.library_pool(shared) as submit:
+            dead = submit(ARCH, "dies", "NN", tmp_path, (), {})
+            assert isinstance(dead.exception(WAIT), BrokenProcessPool)
+        (tool,) = [int(pid) for pid in os.listdir(tmp_path / "tools")]
+        assert not gone([tool]) and shared.quarantined == 1
+        # A call that needs both slots waits for that one, and runs once the tool has ended
+        # and the slot is free again.
+        with shared.gate(owned([])) as pool:
+            wide = pool.submit(Own("a function that waited"), Own("its argument"), slots=2)
+            assert not wait_for([wide], 0.3).done and shared.quarantined == 1
+            (tmp_path / "end").touch()
+            assert wide.result(WAIT) == 1
+        assert shared.quarantined == 0 and gone([tool])
+        done.append(True)
+
+    thread = threading.Thread(target=scenario, daemon=True)
+    thread.start()
+    try:
+        thread.join(2 * WAIT)
+    finally:
+        (tmp_path / "end").touch()  # whatever happened: the tool ends
+    assert not thread.is_alive() and done == [True]
+    until(lambda: {f"{name}: let go" for name in made} <= {name for name, _ in ran})
+    assert [name for name, under in ran if under] == [] and len(made) == 2
+    with shared.slots() as free:
+        assert free == 2
+
+
+@pytest.mark.parametrize("where", ["telling", "queued", "taken"])
+def test_an_interrupted_submission_is_made_or_not_and_never_both(machine, monkeypatch, where):
+    calls, shared, armed, done, closed = Calls(), budget_module.Budget(2), [], [], []
+    tell, request = shared._changed.notify_all, shared._request
+
+    class Counted(ThreadPoolExecutor):
+        """A call's executor, which notes that the call's own thread closed it."""
+
+        def __init__(self):
+            super().__init__(1)
+
+        def __exit__(self, *details):
+            closed.append(1)
+            return super().__exit__(*details)
+
+    def interrupt():
+        """Whether the submitting thread is interrupted here: once."""
+        mine = bool(armed) and armed[0] is threading.current_thread()
+        if mine:
+            armed.clear()
+        return mine
+
+    def notify_all():  # as the request tells of itself, queued and under the lock
+        if where == "telling" and interrupt():
+            raise KeyboardInterrupt
+        return tell()
+
+    def queue(*arguments, **options):  # once the request is in the line for good
+        queued = request(*arguments, **options)
+        if where != "telling" and interrupt():
+            if where == "taken":
+                calls.wait_started(2)  # the starter has taken it, and it runs
+            raise KeyboardInterrupt
+        return queued
+
+    monkeypatch.setattr(shared._changed, "notify_all", notify_all)
+    monkeypatch.setattr(shared, "_request", queue)
+
+    def scenario():
+        # One slot for the gate where the request is to wait in the line, two elsewhere.
+        with shared.gate(Counted, 1 if where == "queued" else 2) as pool:
+            running = pool.submit(calls.run, "a")
+            calls.wait_started(1)
+            armed.append(threading.current_thread())
+            with pytest.raises(KeyboardInterrupt):
+                pool.submit(calls.run, "b")
+            # Decided once: made, and it holds its slot; or not made, and nothing of it is
+            # in the line or charged.
+            done.append((shared._used, len(pool._claim.waiting)))
+            calls.release("a", "b")
+            assert running.result(WAIT) == "a"
+        done.append((sorted(calls.started), len(closed)))
+
+    thread = threading.Thread(target=scenario, daemon=True)
+    thread.start()
+    thread.join(2 * WAIT)
+    # The gate's block was left: every slot that was charged came back. A call that was
+    # made ran, and its own thread ended it; one that was not made never ran.
+    assert not thread.is_alive()
+    assert done == ([(2, 0), (["a", "b"], 2)] if where == "taken" else [(1, 0), (["a"], 1)])
+    with shared.slots() as free:
+        assert free == 2
+
+
+def test_a_withdrawal_lets_what_waited_behind_start_before_it_lets_go_of_its_requests(machine):
+    calls, shared, started, seen = Calls(), budget_module.Budget(3), threading.Event(), []
+
+    class Token:
+        """An argument of the withdrawn request, with a finalizer."""
+
+    with ThreadPoolExecutor(3) as threads, shared.gate(threads) as other:
+        first = other.submit(calls.run, "a")
+        calls.wait_started(1)
+        with shared.gate(threads) as pool:
+            token = Token()
+            weakref.finalize(token, lambda: seen.append(started.wait(5)))
+            wide = pool.submit(len, [token], slots=3)  # waits for every slot
+            del token
+            behind = other.submit(started.set)  # would fit, but the wide one is first in line
+            assert not started.wait(0.3)
+        # Leaving the block withdrew the wide request. The one behind it was let start
+        # before the request, and with it its argument, was let go of.
+        assert wide.cancelled() and seen == [True]
+        assert behind.result(WAIT) is None
+        calls.release("a")
+        assert first.result(WAIT) == "a"
+    with shared.slots() as free:
+        assert free == 3
 
 
 def test_slots_nothing_confirms_free_are_lost_after_a_bound(machine, monkeypatch):
