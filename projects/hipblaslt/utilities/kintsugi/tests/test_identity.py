@@ -1425,31 +1425,73 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         assert mine["detail"] == theirs["detail"] or name == "list removed", name
         with pytest.raises(ValueError, match="does not verify"):
             identity.view(copy)
-    # A job at a root so long that the freeze check cannot spell the path of its list: the
-    # freeze record still fits, the longer name does not. Read below a pinned root every file
-    # has a short name, and the job is refused all the same.
+    # A job at a root so long that the freeze check cannot spell a path it needs. Read below
+    # a pinned root every name is short, and the job is refused all the same: where the list
+    # no longer fits (the freeze record still does), and where everything sealed fits and an
+    # empty directory with the name of a logic file does not (the freeze check asks about it).
     limit = os.pathconf(tmp_path, "PC_PATH_MAX")
-    deep, target = tmp_path.resolve(), limit - 15
-    while len(os.fsencode(str(deep))) < target:
-        room = target - len(os.fsencode(str(deep))) - 1
-        deep = deep / ("d" * (room if room <= 200 else min(200, room - 2)))
+    unspelled = "y" * 95 + ".yaml"
+    for index, (length, extra, name) in enumerate(
+        ((limit - 15, None, freeze.LIST), (limit - 96, unspelled, unspelled))
+    ):
+        deep = (tmp_path / f"long {index}").resolve()
         deep.mkdir()
-    assert len(os.fsencode(str(deep))) == target
-    monkeypatch.chdir(deep)
-    try:
-        shutil.copytree(job, ".", symlinks=True, dirs_exist_ok=True)
-        theirs, mine = freeze.verify("."), _checked(Path(".").resolve())[0]
-        assert theirs["status"] == mine["status"] == "mismatch"
-        assert "File name too long" in theirs["detail"] and freeze.LIST in theirs["detail"]
-        assert f"{freeze.LIST}: with the job's directory its path is longer" in mine["detail"]
-        with pytest.raises(ValueError, match="longer than a path may be"):
-            identity.view(".")
-        assert identity.main(["."]) == 2
-    finally:
-        for path in [Path("."), *Path(".").rglob("*")]:  # so that the tree can be removed
-            if path.is_dir() and not path.is_symlink():
-                path.chmod(0o755)
-        monkeypatch.chdir(tmp_path)
+        while len(os.fsencode(str(deep))) < length:
+            room = length - len(os.fsencode(str(deep))) - 1
+            deep = deep / ("d" * (room if room <= 200 else min(200, room - 2)))
+            deep.mkdir()
+        assert len(os.fsencode(str(deep))) == length
+        monkeypatch.chdir(deep)
+        try:
+            shutil.copytree(job, ".", symlinks=True, dirs_exist_ok=True)
+            if extra:  # without it the job is sound at this root, for both checks
+                assert freeze.verify(".")["status"] == "verified"
+                assert _checked(Path(".").resolve())[0]["status"] == "verified"
+                assert identity.digest(identity.view(".")) == identity.digest(identity.view(job))
+                Path(".").chmod(0o755)
+                Path(extra).mkdir()
+            theirs, mine = freeze.verify("."), _checked(Path(".").resolve())[0]
+            assert theirs["status"] == mine["status"] == "mismatch", name
+            assert "File name too long" in theirs["detail"] and name in theirs["detail"]
+            assert f"{name}: with the job's directory its path is longer" in mine["detail"]
+            with pytest.raises(ValueError, match="longer than a path may be"):
+                identity.view(".")
+            assert identity.main(["."]) == 2
+        finally:
+            for path in [Path("."), *Path(".").rglob("*")]:  # so that the tree can be removed
+                if path.is_dir() and not path.is_symlink():
+                    path.chmod(0o755)
+            monkeypatch.chdir(tmp_path)
+
+
+def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path, monkeypatch):
+    job = built(1)
+    wide = tmp_path / "wide"
+    shutil.copytree(job, wide, symlinks=True)
+    wide.chmod(0o755)
+    for index in range(40):  # directories that hold nothing sealed
+        (wide / f"empty {index}" / "below").mkdir(parents=True)
+    read, held = identity._read, []
+
+    def counting(tree, name):
+        held.append(len(tree.fds))
+        return read(tree, name)
+
+    monkeypatch.setattr(identity, "_read", counting)
+    before = len(os.listdir("/proc/self/fd"))
+    assert identity.digest(identity.view(wide)) == identity.digest(identity.view(job))
+    assert len(os.listdir("/proc/self/fd")) == before  # nothing is left open
+    # The job, and the directories that hold its records, its audits and its logic files.
+    sealed = {name.split("/")[0] for name in json.loads((job / JOB).read_text())["written"]}
+    assert max(held) <= 1 + len(sealed) < 10
+    # A descriptor that cannot be closed does not keep the others open, and is not passed over.
+    tree = identity._Tree(job, job)
+    root, audit = tree.directory(()), tree.directory(("audit",))
+    os.close(audit)
+    with pytest.raises(OSError):
+        tree.close()
+    with pytest.raises(OSError):
+        os.fstat(root)
 
 
 def test_only_a_difference_exits_with_one(built, monkeypatch, capsys):

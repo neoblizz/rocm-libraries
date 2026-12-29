@@ -1228,9 +1228,11 @@ could not spell the path of one of its files is refused as well.
 What the reader establishes is this: every byte it compares was read through descriptors below the root
 it pinned, and those are the bytes it verified. It establishes no more. A directory is pinned when it is
 first opened, so a job that someone changes while the tool reads it can yield a verified collection of
-bytes that never stood there together: the tool compares jobs at rest. The descriptors of the directories
-that hold records stay open during a view, so a job with more of them than the process may hold
-descriptors is refused (exit status 2), like every other job the tool cannot read; it never waits.
+bytes that never stood there together: the tool compares jobs at rest. At its peak the reader holds one
+descriptor for the job, one for each directory that holds a sealed file, and those on the way down to the
+directory it is searching; a directory that holds no record is released as soon as it is listed. A job
+with more directories of sealed files than the process may hold descriptors is refused (exit status 2),
+like every other job the tool cannot read; it never waits.
 A job's rows, records, freeze entries, logic files and audits must account for each other one to one,
 with the hashes the job states for them: an audit that no record lists, a helper without a sealed clean
 audit of its own, a manifest that is not the sealed files, or a `scope.json` that is not the sealed scope

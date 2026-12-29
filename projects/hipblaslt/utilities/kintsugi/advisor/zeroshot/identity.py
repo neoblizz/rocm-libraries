@@ -207,7 +207,7 @@ _DIRECTORY = getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
 # Whether this platform can do what pinning a job needs: open below a directory descriptor
 # without following a link, without waiting, and list a directory by its descriptor.
 _PINS = (
-    all(hasattr(os, flag) for flag in ("O_DIRECTORY", "O_NOFOLLOW", "O_NONBLOCK"))
+    all(hasattr(os, name) for name in ("O_DIRECTORY", "O_NOFOLLOW", "O_NONBLOCK", "fpathconf"))
     and os.open in os.supports_dir_fd
     and os.scandir in os.supports_fd
 )
@@ -618,7 +618,9 @@ class _Tree:
     What this establishes: every byte that is compared was read below the pinned root. A
     directory is pinned when it is first opened, so a job that someone changes while it is
     read can give a verified collection of bytes that never stood there together: a view
-    is of a job at rest. A job with more directories of records than the process may hold
+    is of a job at rest. At its peak the reader holds one descriptor for the job, one for
+    each directory that holds a sealed file, and those on the way down to the directory it
+    is searching; a job with more directories of sealed files than the process may hold
     descriptors is refused."""
 
     def __init__(self, path, root):
@@ -626,28 +628,46 @@ class _Tree:
             raise ValueError("this platform cannot open below a directory without following links")
         # A link given as the job is followed here, once.
         self.fds = {(): os.open(os.fspath(path), os.O_RDONLY | os.O_DIRECTORY)}
-        # The freeze check opens each file by its path below ``root``: a path it cannot
-        # spell is a file it cannot verify, and this reader does not accept more than it.
-        self.prefix = len(os.fsencode(str(root))) + 1
         try:
-            self.limit = os.fpathconf(self.fds[()], "PC_PATH_MAX")
-        except (OSError, ValueError):
-            self.limit = 0
-        self.limit = self.limit if self.limit > 0 else 4096
+            # The freeze check opens each file by its path below ``root``: a path it cannot
+            # spell is a file it cannot verify, and this reader does not accept more than it.
+            self.prefix = len(os.fsencode(str(root))) + 1
+            try:
+                limit = os.fpathconf(self.fds[()], "PC_PATH_MAX")
+            except (OSError, ValueError):
+                limit = 0
+            self.limit = limit if limit > 0 else 4096
+        except BaseException:
+            os.close(self.fds.pop(()))
+            raise
 
     def close(self):
-        fds, self.fds = self.fds, {}
-        for fd in fds.values():  # every one, whatever one of them says
+        """Close every descriptor, whatever one of them says; the first error is raised
+        afterwards unless another exception is on its way already."""
+        fds, self.fds, first = self.fds, {}, None
+        for fd in fds.values():
             try:
                 os.close(fd)
-            except OSError:
-                pass
+            except OSError as error:
+                first = first or error
+        if first is not None and sys.exc_info()[0] is None:
+            raise first
 
     def release(self, parts):
         """Close the descriptor of a directory that nothing more is read from."""
         fd = self.fds.pop(tuple(parts), None)
         if fd is not None:
             os.close(fd)
+
+    def spelled(self, name):
+        """ValueError unless the freeze check could spell the path of ``name`` below the
+        job's directory: it reaches every file, and asks about every candidate for a logic
+        file, by that path."""
+        if self.prefix + len(os.fsencode(name)) >= self.limit:
+            raise ValueError(
+                f"{name}: with the job's directory its path is longer than a path may be "
+                f"({self.limit} bytes), so the freeze check cannot reach it"
+            )
 
     def directory(self, parts):
         """The descriptor of the directory ``parts`` below the root."""
@@ -680,11 +700,7 @@ class _Tree:
         directory's descriptor without following a link and without waiting for the writer
         of a pipe; ValueError for anything else."""
         parts = name.split("/")
-        if self.prefix + len(os.fsencode(name)) >= self.limit:
-            raise ValueError(
-                f"{name}: with the job's directory its path is longer than a path may be "
-                f"({self.limit} bytes), so the freeze check cannot open it"
-            )
+        self.spelled(name)
         try:
             fd = os.open(parts[-1], os.O_RDONLY | _OPEN, dir_fd=self.directory(parts[:-1]))
         except OSError as error:
@@ -708,60 +724,62 @@ def _read(tree, name):
     return tree.read(name)
 
 
-def _logic_names(tree, skipped):
-    """Every logic file of a pinned job outside the top directories ``skipped``, as the freeze
-    finds them: by name and kind, without opening one. A link with such a name counts."""
-    found = []
+def _names(tree, skipped, transport):
+    """``(logic files, records)`` of a pinned job by name, as the freeze finds them: every
+    file with a logic suffix outside the top directories ``skipped`` and ``.staging-*``, a
+    link with such a name included; and ``<directory>/record_*.json``, ``audit/*.json`` and
+    the form rows outside the top directories ``transport``. Each directory is listed once
+    and its descriptor is released at once, unless it is a top directory that holds a
+    record: the records are read from it afterwards.
 
-    def walk(parts):
-        # A directory below the top ones that was opened for this search alone is closed
-        # again: nothing is read from it later.
-        mine = len(parts) > 1 and tuple(parts) not in tree.fds
-        for name, kind in tree.entries(parts).items():
-            if not parts and (name in skipped or name.startswith(".staging-")):
-                continue
+    ValueError for a link at the top of the job or in place of a record (the freeze would
+    search a linked directory for records, and a link is never looked through here, not even
+    to see what it leads to), and for a name with a logic suffix whose path the freeze check
+    could not spell: it asks about each of them by its path, whatever the name stands for."""
+    logic, records = [], set()
+
+    def candidate(parts, name, kind):
+        relative = "/".join((*parts, name))
+        if Path(name).suffix in freeze.LOGIC:
+            tree.spelled(relative)  # before it matters what it is
+            if kind in ("file", "link"):
+                logic.append(relative)
+
+    def search(parts):
+        for name, kind in sorted(tree.entries(parts).items()):
+            candidate(parts, name, kind)
             if kind == "directory":
-                walk((*parts, name))
-            elif kind in ("file", "link") and Path(name).suffix in freeze.LOGIC:
-                found.append("/".join((*parts, name)))
-        if mine:
-            tree.release(parts)
+                search((*parts, name))
+        tree.release(parts)
 
-    walk(())
-    return sorted(found)
-
-
-def _record_names(tree, transport):
-    """The records, audits and form rows of a pinned job by name, as the freeze finds them:
-    ``<directory>/record_*.json``, ``audit/*.json`` and the form rows, outside the top
-    directories ``transport``. ValueError for one that is a link, and for any link at the top
-    of the job: the freeze would search a linked directory for records, and a link is never
-    looked through here, not even to see what it leads to."""
-    top, names = tree.entries(), set()
-    for directory, kind in sorted(top.items()):
-        if directory in transport:
+    for name, kind in sorted(tree.entries().items()):
+        if name in transport:
             continue
-        if kind == "link" and directory != FORMS:
-            raise ValueError(f"{directory}: a symbolic link, not a file or directory of the job")
+        searched = not (name in skipped or name.startswith(".staging-"))
+        if searched:
+            candidate((), name, kind)
+        if kind == "link":
+            what = "file a worker wrote" if name == FORMS else "file or directory of the job"
+            raise ValueError(f"{name}: a symbolic link, not a {what}")
+        if name == FORMS:
+            records.add(FORMS)
         if kind != "directory":
             continue
         held = False
-        for name, sort in sorted(tree.entries((directory,)).items()):
-            record = name.startswith("record_") and name.endswith(".json")
-            if record or (directory == "audit" and name.endswith(".json")):
+        for entry, sort in sorted(tree.entries((name,)).items()):
+            record = entry.startswith("record_") and entry.endswith(".json")
+            if record or (name == "audit" and entry.endswith(".json")):
                 if sort == "link":
-                    raise ValueError(
-                        f"{directory}/{name}: a symbolic link, not a file a worker wrote"
-                    )
-                names.add(f"{directory}/{name}")
+                    raise ValueError(f"{name}/{entry}: a symbolic link, not a file a worker wrote")
+                records.add(f"{name}/{entry}")
                 held = True
+            if searched:
+                candidate((name,), entry, sort)
+                if sort == "directory":
+                    search((name, entry))
         if not held:
-            tree.release((directory,))  # nothing more is read from it
-    if FORMS in top:
-        if top[FORMS] == "link":
-            raise ValueError(f"{FORMS}: a symbolic link, not a file a worker wrote")
-        names.add(FORMS)
-    return sorted(names)
+            tree.release((name,))  # nothing more is read from it
+    return sorted(logic), sorted(records)
 
 
 def _verified(tree, root):
@@ -826,10 +844,10 @@ def _verified(tree, root):
         record = json.loads(files[JOB])
         sharded = isinstance(record, dict) and record.get("shards") is not None
         skipped = freeze.unfrozen(sharded) if hasattr(freeze, "unfrozen") else freeze.UNFROZEN
-        added = sorted(set(_logic_names(tree, skipped)) - set(listed))
+        found, names = _names(tree, skipped, skipped[len(freeze.UNFROZEN) :])
+        added = sorted(set(found) - set(listed))
         if added:
             return mismatch(f"{added[0]}: not in the frozen list")
-        names = _record_names(tree, skipped[len(freeze.UNFROZEN) :])
         for name, wanted in sorted(document["records"].items()):
             if name not in names:
                 return mismatch(f"{name}: missing")
@@ -895,7 +913,14 @@ def _viewed(job_dir):
             return _view(given, tree, root)
         finally:
             tree.close()
-    except (OSError, LookupError, TypeError, AttributeError, RecursionError) as error:
+    except (
+        OSError,
+        LookupError,
+        TypeError,
+        AttributeError,
+        RecursionError,
+        NotImplementedError,
+    ) as error:
         # A file that cannot be read, or a record of another shape: never a comparison.
         raise ValueError(f"{given}: {type(error).__name__}: {error}") from None
 
