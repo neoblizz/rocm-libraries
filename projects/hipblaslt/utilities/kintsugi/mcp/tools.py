@@ -1390,6 +1390,7 @@ class Handlers:
                 directory,
                 deny=deny,
                 budget=getattr(self.server, "budget", None),
+                helpers=driver.SPARE,  # the CPUs no library waits for help the running ones
                 progress=job.progress,
                 cancelled=job.cancelled.is_set,
                 types=labels,

@@ -125,16 +125,18 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `synth.py` | One (arch, type, layout) synthesis: epilogue probe, mode, gene space, sizes, seeds, MAP-Elites, frontier, selection, hole loop, write |
 | `scoring.py` | Origami latency (`RuntimeScorer`), the selection filter (`admits`), the runtime's pick (`picks`), `loader_record`, `probe_native` |
 | `shapes.py` | Log-space Sobol and Halton samples, boundary strata, regime labels, dedupe and exclusion |
+| `floor.py` | The floor of a library: the least its kernels assert of a size (narrowest reads, shallowest loop, smallest macro tiles, buffer loads and stores), asked of the generator; the sizes every floor kernel refuses leave the size domain (§3.4) |
 | `launch.py` | The host's launch-grid task predicate in the dispatch replay, under the handle's summation-order policy |
 | `select.py` | `saturate`, `refine`, `minimum_cover`, `online_bound`/`certificate`, `stats`, `meets`, `certificate_verdict` |
 | `mx.py` | MX block scaling and 4-/6-bit inputs: the catalog of cases, one verdict per stage, the kernel rules, the plan a library is built from, the MX artifact gate and a CLI (§3.1) |
 | `driver.py` | Served types, the process pool, guard per worker, audit-gated withdrawal, the coverage gate, the job record |
-| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns |
+| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns, and the lending of spare slots to running libraries |
 | `guard.py` | `LibraryFree` PEP 578 audit hook; `audit_trace` for an external strace log |
 | `always_on.py` | Always-on settings: parsing, in-process pins, attachment after selection, and the survey of shipped epilogue patterns (§6.1) |
 | `provenance.py` | What built a job: commit, source, scorer and toolchain hashes, the fixed targets and the search settings |
 | `freeze.py` | Reconciles each published file with its worker's record and audit, seals the job (`libraries.sha256`, `freeze.json`, `FROZEN`) and verifies a freeze |
 | `attest.py` | The session record of a job, and the review of an external `strace` log bound to the job's freeze |
+| `identity.py` | Whether two frozen jobs are the same build: the canonical view of a job (each Solution UID by its order of first appearance, only the listed run-dependent keys normalized), its digest, the comparison, the sessions' guard policies reported apart, and a CLI (§3.4) |
 | `challenge.py` | The challenge set drawn from the freeze |
 | `evaluation.py` | The evaluation plan from a methodology, the stored result ingests, their review and the CPU replay of the dispatch |
 | `promotion.py` | The advisory promotion check |
@@ -531,10 +533,18 @@ argument names no type or case.
   of 1,024 held-out sizes on gfx950), because no narrow-read seed was legal for them: the seeds sat
   at depths below the K of the 16×16×128 instruction, asked for one 4-bit element (half a byte), and
   on NT the pinned read width of B replaced the narrow one. All three are fixed (see "MI seeds"):
-  the same reduced search now leaves 2 held-out sizes uncovered on each NN library and 56 on NT, and
-  0 to 3 on the other ten. The 55 of NT that have N = 1 need a read of one 4-bit element, which is
-  no whole byte and which TensileLite refuses ("invalid local write block width"). The certificate
-  counts every one of them. No MX library has been built at the default settings.
+  the same reduced search then left 2 held-out sizes uncovered on each NN library and 56 on NT, and
+  0 to 3 on the other ten. None of those sizes had a kernel the search could have found. The 55
+  of NT that have N = 1 need a read of one 4-bit element, which is no whole byte and which
+  TensileLite refuses ("invalid local write block width"). The others lie past the 32-bit buffer
+  offsets of every kernel TensileLite derives for the library, or need a kernel that is both
+  narrow and persistent, which no seed asked for. The first two kinds now leave the library's
+  size domain by the generator's own answers and are listed as accepted by the API and served
+  by no kernel (§3.4); the third is seeded (see "MI seeds"). The same reduced search now leaves
+  no held-out, final-test, train or adversarial size uncovered or unserved on any of the 13
+  libraries, nor on the 16 libraries the form test builds (`FORMS` in `tests/test_mx.py`), and
+  no kernel of those searches is below the floor of its domain. No MX library has been built at
+  the default settings.
 - **Routing.** On gfx950, 4,719 accepted cases are `conditional`: by default hipBLASLt answers an E8/32
   request from rocRoller (`useRocRoller`), except fp4×fp4 and fp8×fp8 (E4M3) with pre-swizzled scales on
   both operands. Of the 207 served cases 84 are conditional, 60 of them among the 80 pure 8-bit ones:
@@ -576,6 +586,22 @@ argument names no type or case.
   - an uncovered required pair or required MX case;
   - a requested label that is not served;
   - an empty `required`.
+- **Sizes without a kernel.** Each library row carries `no_kernel`: what its size domain leaves out
+  (§3.4), with the rule and TensileLite's words. The gate result lists them per accepted library
+  under `no_kernel`. It is information and fails nothing. That list holds only the libraries
+  whose floor is verified (§3.10). A row whose floor is not (a kernel derived below the floor, a
+  library published as another problem type than the floor was asked of, or a record that does
+  not prove the floor) also carries `floor_failures`, the `size domain:` reasons of that
+  verdict, and the gate lists what that domain leaves out under `no_kernel_unverified`, each
+  library with those `reasons`: such a size may have a kernel. The gate's `passes` does not
+  change; in the row a floor that is not verified fails the certificate (`certificate_passes`
+  false), which fails the job's verdict.
+  A row whose record holds a floor states that verdict itself as `floor_verified` (true only when
+  `driver.floor_failures` finds nothing against the recorded floor). The gate lists under
+  `no_kernel` only a row in the form a job writes for a verified floor, `floor_verified` true
+  and no `floor_failures`; every other row with such sizes, one written before rows stated a
+  verdict included, is listed under `no_kernel_unverified`, with its `floor_failures` or, where
+  it holds no list of them, with the reason that it states no verdict.
 - **In the build.** `outcome = accepted` only if every library is accepted **and** the gate passes.
   Otherwise it is `partial`, or `failed` when no logic file was written. The build computes the gate
   itself.
@@ -740,12 +766,44 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
   derivations (`tests/test_derivation_independence.py`, real generator; skipped without it).
 - `printExit` (`SystemExit`) inside codegen is caught: it once killed an fp64 worker with exit 255.
 
-**Helper processes (optional).** `build_all(helpers=N)` and the driver's `--helpers N` give each library
-N helper processes (`helpers.HelperPool`) that derive candidates and score beside the library's own
-process, so a library runs on N + 1 processes. The default, 0, does everything in the library's process.
+**Helper processes.** A library's worker can run helper processes (`helpers.HelperPool`) that derive
+candidates and score beside it. `build_all`'s default, 0, does everything in the library's process. The
+driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 
-- The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
-  (`Oracle.use_helpers`). Those probes and always-on attachment (§6.1) use oracles of their own and stay
+- A library starts on one slot of the CPU budget with a pool that has no helper. Once the whole batch
+  is submitted, the budget lends the running libraries the slots that no library waits for, the one
+  that holds the fewest first, eleven each at most (`driver.SPARE_MOST`: twelve processes share a
+  generation's 48 candidates four each, and its scoring in four blocks each). Queued work always comes
+  first, so a build never runs more library workers and helpers than it holds slots.
+- The worker reads what it is lent from an integer it shares with the budget (`budget.lent`). The pool
+  grows to it before a derivation batch is shared and before a scoring request is cut into blocks
+  (`HelperPool.grow`), and a helper that starts late is given the latest installation of each function.
+  It never shrinks: a lent slot comes back when its library ends, with the library's own, once its
+  worker process has exited and nothing is left of what it started. A request that arrives while slots
+  are lent therefore waits for a library to end.
+- First measurement (one matrix-instruction type, four libraries on 48 CPUs, eleven helpers each): a
+  library took 71 to 95 s instead of 268 to 295 s, and the synthesis stage 70 % more CPU time. About
+  25 s of such a library (its sizes, writing and checks) run in its own process only.
+- A library that was lent no helper has the record and the audit of a library without helpers; one that
+  was lists the helpers it set out to start. A helper that cannot start fails its library, and its audit
+  says that one is missing.
+- `build_all(helpers=N)` and the driver's `--helpers N` give each library exactly N instead, started
+  when its oracle is settled (below). The library asks for N + 1 slots from its start and holds them as
+  far as the budget has them: a count the
+  budget cannot hold still starts, and such a library runs alone, on more processes than slots.
+- A library's record does not say which process computed what. When a candidate, a block or a trial
+  raises, in a helper or in the library's process, the library's process puts its counters back and
+  computes the whole request again alone, in order. The error, the derivations and scorer calls its
+  stage counts and the cached certificates are then those of a library without helpers, and so is the
+  partial record of a library that fails there. Only a failure the helper alone has names the helper:
+  it died (nothing is computed again for it), it could not be set up, or its function raised where the
+  library's own does not. An exit of the generator (`SystemExit`) that escapes a derivation fails its
+  library like any error: `synthesize` raises a `RuntimeError` that names it, with the partial record.
+
+- The pool is handed to the oracle once per library, when the epilogue probe and `choose_mode` have
+  settled it (`Oracle.use_helpers`). An exact count starts its helpers then, when the derivation is
+  installed; a pool on lent slots starts a helper when a batch is shared or a request is cut and a
+  slot has been lent. Those probes and always-on attachment (§6.1) use oracles of their own and stay
   in process. So does coverage, which needs the derived `Solution` to assemble it: a helper returns none,
   and `Oracle.assembles` refuses a certificate without one.
 - A helper is set up from the library's toolchain and ISA data, so it does not probe the assembler again.
@@ -763,8 +821,10 @@ process, so a library runs on N + 1 processes. The default, 0, does everything i
   helper are in flight. `_score` changes nothing of its synthesis: each block returns its Origami
   refusal counts, launch-outcome counts and scorer calls, and the library's process adds them in block
   order once every block has answered, and records the sizes seen itself. So `refusals_top`,
-  `host_launch`, the observed sizes and `origami_calls` do not depend on N, and a failed request
-  leaves no count behind. Smaller requests stay in process: measured on MI and MAC kernels, helpers
+  `host_launch`, the observed sizes and `origami_calls` do not depend on N. A request that fails is
+  scored again in one piece by the library's process, so it fails with the error and the scorer calls
+  it has without helpers; one that does not fail there (a helper's own failure) leaves no count
+  behind. Smaller requests stay in process: measured on MI and MAC kernels, helpers
   were faster from 3,000 pairs up and slower below 1,000, and one helper was slower for 1,000 kernels
   at 4 sizes, where every helper receives every kernel's state. A helper loads the scorer module itself; one that
   loaded another module than the library's fails the first block it is given. A block that rebinds
@@ -782,13 +842,30 @@ process, so a library runs on N + 1 processes. The default, 0, does everything i
   freeze (§3.11).
 - A helper whose function raises fails its library, as the same error in the library's own process does,
   and the other libraries stand. The error is recorded apart from the guard's evidence, as
-  `helpers_failed`.
+  `helpers_failed`. A helper that leaves no clean audit (it died, or was killed because it had not
+  ended 60 s after its pool closed on an error) is another matter: it withdraws every library of the
+  job, as above.
 - `attest` binds helpers to the external trace: each one a published library's record lists must be
   created by that library's worker, be seen writing its audit and exit within the trace.
 - Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
-  job's). Once it is set, a library not yet started is skipped, a running one stops at its next progress
-  message or derivation batch, stops its helpers and waits for them, and `build_all` raises. A worker
-  closes its pool however it ends, and a helper whose library process disappears exits by itself.
+  job's). Once it is set, a library not yet
+  started is skipped, a running one stops at its next progress message or derivation batch, stops its
+  helpers and waits for them, and `build_all` raises. Reading the flag sets an event, and the build's
+  own loop over its libraries, while it waits for one, looks at that event at least twice a second
+  as well; then it leaves its
+  pool, which cancels the libraries it has not started and waits for the running ones. So the two
+  polls add about a second to the flag; on top come the submission of the batch if it is still
+  going on, the handling of the outcomes that are already there, the shutdown of the running
+  libraries' executors once they have reacted, and the waits for their process groups. The command
+  line takes an interrupt (Ctrl-C) the same way while it builds: as a flag that cancels the build,
+  raised as `KeyboardInterrupt` once the build has ended, so that it cannot land in the middle of a
+  lock or of the build's clean-up; a second interrupt puts the usual handling back, and a third
+  ends the command at once. A worker
+  closes its pool however it ends. The
+  helpers of a worker that died end within half a second of it unless they are stopped or held in
+  native code, and a tool it had started ends when it is done: nothing bounds it any more, since the
+  900 s limit of a build check was its worker's. The library's slots stay charged until all of
+  them are gone (§3.11). Cancellation does not end them.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
@@ -978,8 +1055,15 @@ to be a gene, a pin with its own reason (`genes.MODEL_PINNED`), a field derived 
   (`Synthesis.placed`) at the smallest depths of the grid that hold a call of its matrix instruction:
   an instruction that sums 128 of K per call derives nothing at 16, 32 or 64 ("LoopIters need to
   greater than 0"), so its narrow seeds sit at 128 and 256 (128 seeds). A narrow read is `grvw`
-  elements of each operand in whole bytes (`Synthesis.narrow_reads`: one 4-bit element becomes two,
-  one 6-bit element four), and it narrows a read width an MX rule pinned.
+  elements of each operand, raised to a whole number of bytes (one 4-bit element becomes two),
+  and it narrows a read width an MX rule pinned (`Synthesis.narrow_reads`). The floor of the
+  size domain (§3.4) does not change what a seed asks: it asks the seeds as the search does.
+- A spread of at most 8 of the narrowest-read kernels the seeds derive is also asked for in every
+  Stream-K mode the target takes: the mode set on the kernel as it is, and beside whatever the
+  gene space's probe, which ran on wide kernels, only took the mode beside
+  (`Synthesis.narrow_forms`, `Space.beside`; `narrow_seeds` in the record): M or N of 1 on a
+  launch grid above the host's work-item limit needs a kernel that is both narrow and
+  persistent, and the kernels that read the narrowest serve every such size.
 
 **MAC seeds** (1,680, unchanged): tt ∈ {2,4,8,16}², 10 work groups, du ∈ {8,16,32}, grvw ∈ {1,4} with
 vw = grvw, pgr 1. Gates apply only when min(tt) ≥ 8.
@@ -1059,6 +1143,150 @@ in `sizes` and `certificate.domain` in each frozen library record. The four inte
 give the maximum of each axis with the other three at one. To check a complete problem, call
 `shapes.outside_reason(problem, sizes)`. It returns `None` for a fit and a reason otherwise.
 
+**Sizes without a kernel** (`floor.py`, `Synthesis.kernel_floor`). The hipBLASLt API accepts
+sizes that no kernel TensileLite derives for a library can serve, and such a size is outside
+that library's domain. Two predicates of every kernel decide it: a leading free size is at least
+the kernel's global read width (`LeadingFree0/1SizesGreaterOrEqual`), and the operands lie within
+its 32-bit buffer offsets (`BufferLoadOffsetLimitCheck`, `BufferStoreOffsetLimitCheck`). Both only
+grow with the read width, `DepthU` and the macro tile. Once the mode is chosen, the gene space is
+open and the seeds are placed, the synthesis asks the generator through the oracle of the problem
+type the library is published with. No rule of the generator is copied and no size is listed by
+hand. The floor is the least of the kernels derived in the requests recorded, not of every kernel
+TensileLite could derive, and what it may claim is held to a standard:
+
+- **E1.** Every exclusion rests on requests made of the generator. Each answer is kept with what
+  was asked, and the record (`sizes.floor.evidence`) is written from them after the last
+  request, whatever the order they were made in: the counts, the generator's refusal texts, and
+  for a read that leaves sizes out the refusals of the widths below the least derived.
+- **E2.** The requests, all of the oracle of the published type:
+  - (a) seeds: every seed the search starts from, as `Synthesis.add` asks it
+    (`Synthesis.requests`);
+  - (b) reads, of each operand, family by family: every registry width below the least the
+    family derives, alone and, where no kernel derives it alone, beside every registry width of
+    the other operand; on every kernel the family was tried on that derives, on its reference,
+    on its smallest tile kernels (the first kernel derived of each of its smallest tile pairs,
+    with the reads its request named) and, for an operand whose read bounds a size, on every
+    kernel the family's narrow-read seeds are placed on;
+  - (c) tiles, family by family, on its reference as the generator reads it by default (a
+    vector genome names its reads: its reference is asked with its own): every pair of tile and
+    group products from 1×1 up to the reference's (at least 4 a side) that is not above a pair
+    already derived, in every factorization the gene space admits; at the reference's depth
+    and twice it, then, while none derives, at every depth of the seed lattice (16 to 256 in
+    octaves for matrix-instruction kernels, 8 to 32 for vector ones) and every registry depth
+    below it; at each as it is, then, while none derives, with the family's least reads that
+    are narrower than its kernels read unasked, each alone and both together;
+  - (d) depth, family by family: the powers of two below the least it derives, on the seed
+    lattice of tiles (with the smallest groups the gene space admits and the reference's, at
+    every prefetch the seeds carry and at the reference's), until one derives; then every
+    registry depth below the least, on the smallest tile kernels as they were asked, the
+    reference and the lattice kernel found, and on the first of them with the reads of (c),
+    until one derives;
+  - (e) buffers, on the kernels of (b) but the seeds': `BufferLoad` off on the kernel at each
+    `PrefetchGlobalRead` of 0, 1 and 2; `BufferStore` off on the kernel as it splits, with
+    `GlobalSplitU` 1, and as a persistent kernel. Six requests a kernel, all of them made;
+  - (f) families: every instruction shape of the generator's tables for the types, ranked by
+    the search or not, on its probe kernel, the one an MX plan assembled and the others the
+    coverage probe tries (`Synthesis.floor_families`). The assembler is asked of those that
+    derive, in that order, until it takes one. A shape is no family only when the first
+    refusal is the tables' or, by the assembler, of the instruction itself, or when none of
+    its kernels derives and assembles.
+
+  A request is the parameters of a genome after the library's pins. What a pass names beyond
+  a genome is set after them: a read, a buffer off, and the split of 1 beside flat stores. A
+  kernel derived so may not carry a pin; it counts all the same, which can only lower the
+  floor. The prefetch of a flat-load request and the persistent mode of a flat-store request
+  are genes of the genome asked, and follow the pins like any gene. (b) to (e) ask by what was
+  derived so far: they are run again until a round makes no request that was not made before,
+  so each list is whole for the kernels the floor is built from (`evidence.rounds`). Should
+  that take more than 8 rounds, nothing is claimed of reads, tiles and depth.
+- **E3.** An enumeration that runs out of its request budget claims nothing of its field (a 1×1
+  tile, a read of one element). A floor asked before the seeds are placed claims nothing of
+  reads, tiles and depth (`evidence.unclaimed`); a synthesis places them first. The least read
+  of an operand is claimed only where a family that was asked for its reads attains it.
+- **E4.** One collection. The kernels these requests derive count with every kernel the
+  search's oracle and the floor's had derived before, for whoever asked (the mode probes and
+  the gene-space probes of the search, which an oracle keeps): a kernel of the search's type
+  is not one of the published type, and counting it can only lower the floor. They join once
+  the floor's own requests have settled, each held against the floor of those requests, and
+  the passes run again where one joins (`evidence.derived_before`). The floor kernels are
+  built once, from all of them, after the last request, and no floor is returned that is above
+  one of them. The certificate (§3.10) holds every kernel the two oracles derive afterwards,
+  scored or not, and every kernel the library publishes against the floor: one that asserts
+  less than every floor kernel fails it, and the job reports what the floor leaves out as
+  unverified (§3.1). The domain is not widened: its four samples were drawn before the search
+  started, so a domain widened afterwards would hold sizes none of them tried. A derivation is
+  judged by itself, at both times: it is no kernel when it is below the floor and the
+  assembler refuses it, and the first 300 characters of each such refusal are kept with the
+  kernel's fields (`derived_before.left_out`, a note of the record). Only a shape whose
+  instruction the assembler does not have is none by its name (`evidence.unbuilt`). What the
+  library publishes is a kernel.
+- **E5.** A library published as another problem type than the floor was asked of fails the
+  same way: nothing was asked of that type. The two types are compared by their resolved
+  fields (`evidence.asked_type`), not by their names.
+
+The limit is part of the standard: a kernel TensileLite derives only for a combination of genes
+outside E2 (a tile at a depth that is neither on the seed lattice nor below it, a read on a
+kernel no family was tried on and no seed is placed on, a seed kernel that derives only for
+reads the search does not ask) is not excluded by evidence, and E4 fails the certificate when
+a search derives it. Asking each smaller tile at every registry depth instead would cost 42,000
+to 160,000 requests for a library of a 4-bit type, which every synthesis would pay. The search
+pays nothing for its seeds a second time, because the oracle keeps each answer, except in a
+build with post-selection patterns (§6.1): its floor is asked of the planned published type,
+and its search derives the seeds again under its own.
+
+The floor is a short list of floor kernels in `sizes.floor.kernels`: for each kernel family its
+shallowest loop with every macro tile derived for it, kept minimal (TensileLite derives a 16×32
+and a 32×16 tile and no 16×16 one for some libraries). All carry the buffer flags and, where a
+read bounds a size, the least read of all families; each family's own least reads are in
+`evidence.families[].reads`. `evidence.<buffer>.without` says whether the published type's own
+oracle derived a kernel without the buffer (`Synthesis.derives_without`); the flag of the floor
+kernels is also off for such a kernel of the search's type. A kernel family is an instruction
+shape. A size only a shape Origami cannot rank serves stays in the domain and shows as
+uncovered, and the evidence names the family with what the search made of the shape
+(`unsearched`: the verdict of the open gene space, else of the mode probe, which
+`choose_mode` keeps); the shapes that are no family are in `evidence.discarded` with the
+refusals. A vector library has the one family of its seeds. Where TensileLite derives a
+matrix-instruction shape for its type, the vector kernels do not bound those kernels: no floor
+is claimed, and a note of the record says so. A matrix-instruction library whose type also has
+vector kernels: those an oracle derived (a synthesis probes 24 of them) are kernels of the type
+and count, as a family of their own, so the floor is at or below them; that family is not
+enumerated.
+
+A size is outside only when **every** floor kernel refuses it: every kernel derived in the
+recorded requests asserts at least as much as one of them, so none of those serves such a
+size. The narrowest read of an operand whose
+leading size is free raises that axis's lower bound in `sizes.box`, and nothing else of the box
+moves: its upper ends stay those of the domain without the floor (`shapes.unfloored`), also
+under the caps of a challenge (`shapes.capped`). Projected through the floor they would cut off
+sizes a kernel serves, such as K = 0 beside a raised N. `shapes.outside_reason` then answers
+`no kernel: <predicate>` from the recorded JSON alone, for the packed size, with the one
+implementation of the predicates (`models.runtime_predicates`). A domain with a floor refuses
+what the same domain without it refuses, for the same reason (a size above an upper end of the
+box, or past the API's index limits, has the box's reason), and what every floor kernel refuses,
+and nothing else. In the prime stratum a floor that raises no least size above 2 changes
+nothing: 2 is the least prime, so every side keeps the stratum's common ceiling
+(⌊√(8 × budget / (bits_A + bits_B + bits_D))⌋, the side of a cube that fills the memory budget,
+at most 16,383) and the draws of the random generator, as in a domain without a floor. Where a
+least size is above 2, the primes are drawn one side after another, each from its least size up
+to where its side ends beside the primes already drawn and the least primes of the sides still
+to come (at most 16,383 for a side whose least size is above 2, the common ceiling for
+another), so every triple fits whenever the least one does.
+`sizes.floor.no_kernel` lists the sizes left
+out in plain words: a leading size below the narrowest read, and the one offset condition the
+domain applies (every floor kernel fails a 32-bit buffer offset check, the load of A or B or the
+store of D). Each entry has its rule, TensileLite's own words for why no kernel asserts less,
+and `api: accepted`. `sizes.floor.evidence` holds what was asked and what was refused.
+
+With post-selection patterns the published type is the search's type plus the patterns shipped
+logic carries (§6.1): TensileLite refuses a kernel without buffer loads for a bias. A library
+without a legal reference kernel has no floor. A floor that asserts nothing leaves the domain as
+it was, key for key, and every sample with it. The floor is built before the search and does
+not read what the search then finds. The certificate checks the other direction (§3.10): a
+kernel no floor kernel bounds field by field is listed in `certificate.floor_breaches` and
+fails the certificate, and so does a library published as another type than the floor was
+asked of. The failed certificate says that the
+sizes left out may have a kernel.
+
 The log-uniform draws use positive M, N, K and batch. K = 0 is inside the domain as the
 `epilogue_only` stratum: the argument checks in `rocblaslt_mat_utils.hpp` state that it is no
 quick return, so the runtime still selects a kernel to apply beta, bias and activation. The
@@ -1090,13 +1318,27 @@ widths and allocation rule. Neither source measures the target's free memory.
 
 **Sampling.** Scrambled, seeded Sobol points propose M, N, K and batch. Each coordinate maps to
 `round(exp(log(lo) + u × (log(hi) − log(lo))))`, giving each octave equal weight before rounding.
+`lo` and `hi` are the ends of the axis in `sizes.box`, but beside a floor `hi` is where the axis
+ends with the other sizes at their least: the box keeps the upper ends of the domain without the
+floor, which those least sizes may not reach. A domain with a floor whose least size does not
+fit (only its epilogues do) has no such draw.
 The sampler rejects proposals outside the joint limits. Acceptance and deduplication change the
 marginal distribution of each axis.
 
 The training set adds up to 32 draws per boundary stratum. The Halton sequences are also
 scrambled and seeded. The table shows proposal ranges before the joint limits. A stratum whose
 lower bounds already exceed a limit appears in `sizes.excluded_strata` with its reason. When
-only some tiny values fit, the record names the first excluded value.
+only some tiny values fit, the record names the first excluded value. A stratum whose lower
+corner is below the least size a kernel reads is drawn from that size instead (the primes of
+`prime` from the first prime at or above it), and a tiny value below it is named (`tiny_n = 1`)
+and passed over: the stratum keeps its count on the other values.
+If the first value left is itself excluded, the tail is named from it (`tiny_n >= 4`) and not as
+the whole stratum, because the values passed over have their own reason. Where the corner a
+stratum starts at beside the floor exceeds a limit that the stratum's own corner fits without
+the floor, the floor alone keeps the stratum out, and its recorded reason is the floor's
+(`no kernel: <predicate>`), not the limit's. Beside a floor the `epilogue_only` stratum is
+judged, and its ranges are taken, at K = 0, where its sizes are: A and B are empty there, so it
+reaches sizes that the least positive size beside a raised M or N would cut off.
 
 | Strata | Proposed sizes |
 |---|---|
@@ -1187,6 +1429,10 @@ those kept, and the reason for a stratum the domain or a cap makes infeasible. W
 caps `large_m_n`, `large_m_k` and `large_n_k` are infeasible, because one operand alone has more
 than 2³⁰ elements there. Raise `max_elements` to challenge them. A pair with no fresh case
 prevents the draw.
+For a library whose floor is not verified (§3.10), each reason in `strata` that is the floor's
+(`no kernel: ...`) starts with `unverified: `, and the manifest names the library with why its
+floor is not verified under `unverified_floors`, a key only such a job has: what that floor
+leaves out was not drawn and may have a kernel.
 
 The set is published by one directory rename. Every later call recomputes the manifest and the
 ordered sizes from the freeze and returns the stored set only if both are identical, so an edited
@@ -1196,6 +1442,136 @@ subset with matching counts and digest is refused, and a concurrent call returns
 TensileLite, Origami build, Python dependencies and worker count, the ordered genomes and selections
 repeat. Solution UIDs include time and 24 random bits, so file hashes and the challenge seed derived
 from them can change between builds.
+
+Whether two frozen jobs are the same build is therefore not a comparison of bytes.
+`python -m kintsugi.advisor.zeroshot.identity JOB_A JOB_B` (`identity.py`) answers it. It prints
+`identical: DIGEST` and exits 0, or prints `different: ...` with the libraries and places that differ and
+exits 1; it exits 2 when a job cannot be read or anything else in it fails. (Python itself exits 1 when it
+cannot import the package: read the first word of the output, not the status alone.) Its JSON output is
+valid JSON: a number that JSON cannot hold is written as `{"<non-finite>": "nan"}`.
+
+After the result the command prints `guard policy: equal`, or `guard policy: differs` with both recorded
+values of every place that differs, a list of roots whole, in its order and with its repeats
+(`guard_policy` in the JSON output). The guard policy of a job's session is the roots it
+allowed and denied, the path of its audit file and the number of denied roots in both copies of the
+provenance. These are not results of the build: they name the job's own directory and whatever stood
+beside it. So they are not in a view or its digest; they are compared as recorded, with nothing
+normalized, and two builds in two directories normally say `differs` (their own paths). The line is
+information for the operator: that two jobs are the same build is what `identical` states, and neither
+the digest nor the exit status depends on the guard policy. Two jobs whose sessions denied different roots
+can be `identical`, with exit status 0.
+
+It compares what two verified freezes seal and attests neither job: a job that someone with the build's
+user id edited and sealed again verifies, and the tool then compares the edited job. Both freezes must
+verify. The tool has one reader and makes the checks of the freeze itself, on bytes it reads once each.
+It opens the job's directory once, by the name it is given, and pins it as a descriptor; no other path is
+walked, before or after, and how the kernel spells the opened directory is read from the descriptor
+(`/proc/thread-self/fd`; the tool needs that file system, and refuses a job where it cannot read it). It
+looks up every name and reads every byte through descriptors below that root: a directory is opened from
+a descriptor above it without following a link, a file likewise and without waiting for the writer of a
+pipe, and what was opened must be a regular file.
+"Verified", in the tool's answer, means that the freeze's rules hold for the bytes it read through its
+pinned descriptors: the mark, the record's digest, the list, the sha256 of every sealed file, and no
+logic file or record that is not sealed. The product's own check is `freeze.verify`, which reads by path;
+the tool does not call it.
+A link is never looked through, not even to see what it leads to: a link in place of a sealed file, of a
+directory on the way to one, or anywhere at the top of the job (the transport of a multi-host job apart,
+which is not looked into) is a refusal, and what a name stands for is asked of its directory's descriptor
+without following.
+Case-sensitive lookups are required. The reader refuses detected aliases, including either literal glob
+name. Selective case folding can escape the probe, and the reader can return a digest on such a
+filesystem. In detail: the freeze's check finds the two names it writes out in a pattern (the form rows,
+the `audit` directory) by a lookup under one Python and among the listed spellings under another, so
+where one of them answers without being listed the result of that check can depend on the interpreter: an
+unsealed `Coverage-forms.json` is a record too many for one and of no concern to the other. It need not:
+a job whose `audit` directory is spelled `Audit` and holds no audits misses the same sealed audits for both.
+The tool therefore asks the job's directory for every fixed name that it or the freeze's check looks up
+there (the mark, the freeze record, the list, the job record, `scope.json`, the form rows and `audit`),
+as it is written, and for the mark and the freeze record in two other spellings each (a directory that
+ignores case for every name lists one of them at most). A name that answers without being listed is an
+alias, and the job is refused (exit status 2): lookups must agree exactly with the listed spellings.
+The refusal says which name answered and states that requirement. How the directory comes to answer is
+not known to the tool: case folding and Unicode compatibility normalization are two ways. The refusal
+ends with the case the requirement guards against, as an example and in its first words: a job spells a
+pattern name another way,
+`its directory answers to names it does not list (case-insensitive lookups)`, and the freeze's own check
+differs between interpreters there. That is said of the example. It is the refused job's own case only
+where a pattern name is what answered: the mark, the freeze record, the list and the job record the
+freeze's check looks up as the tool does, and `scope.json` it does not read.
+In a directory that passes, each of those fixed names answers only if it is listed, so a lookup and a
+match against the listing are one question. The probe asks for these names and no others. Aliases
+outside the probe can go undetected. A job that passes the remaining checks can yield a digest or an
+identical comparison. Not every such job passes them: if a sealed `b/kernel.yaml` still answers but the
+listing spells its directory `wide-b`, the path `wide-b/kernel.yaml` that the listing yields is not in
+the frozen list, and the job is refused. The names of sealed files come from the list and the records;
+the tool and the freeze's check both look them up and both match the patterns against listings, so the
+two answer alike there. `scope.json` is read by the tool alone.
+A tree that only a reader by path cannot examine is refused where the tool can see the
+reason: a file it reads, a directory, or a name with a logic suffix, whose path below the job's directory
+would be too long for a path (the freeze's check lists every directory, and asks about every such name,
+by its path), and such a name that cannot be examined. Any other such tree is outside what the tool
+decides.
+What the reader establishes is this: every byte it compares was read through descriptors below the root
+it pinned, and those are the bytes it verified; and each directory is one directory for the whole view:
+it is opened once, and what is listed in it and what is read from it come through that one descriptor.
+It establishes no more. The directories are opened one after another, so a job that someone changes while
+the tool reads it can yield a verified collection of bytes that never stood there together: the tool
+compares jobs at rest. At its peak the reader holds one descriptor for the job; one for each directory
+that holds a listed logic file and for each directory above it, until it has been listed; one for each
+top directory that holds a record or an audit, from its listing on; one for each directory on the way
+down in which something is left to examine; and two more, for the directory it lists and for the listing
+or the file it reads. A directory is released before the last thing in it that needs it is entered.
+A job with more of these than the process may hold descriptors is refused (exit status 2), like every
+other job the tool cannot read. The tool never waits for the writer of a pipe; it asks the kernel for
+every name, so a file system that does not answer makes it wait like any other program.
+A job's rows, records, freeze entries, logic files and audits must account for each other one to one,
+with the hashes the job states for them: an audit that no record lists, a helper without a sealed clean
+audit of its own, a manifest that is not the sealed files, or a `scope.json` that is not the sealed scope
+is refused. A job with a `shards/` directory needs the freeze of the multi-host build, which leaves that
+directory out.
+
+A job is read against the build directory its record states (`out_dir`), wherever it is read from: a
+copied or linked job has the view of the job it is a copy of, and no path is rewritten because it begins
+with the directory the job is read from.
+
+The job record, every library record, the scope, the gate's form rows and the freeze record are compared
+as parsed JSON. Every published logic file is compared as text, line by line: TensileLite's loader and
+PyYAML read some scalars differently, so nothing in it is read as a number or a string. Each Solution UID
+is first replaced by its order of first appearance in the job's planned library order, in logic files,
+records and the freeze record alike, so which row names which kernel is compared. A UID is taken as
+TensileLite decodes it, so two spellings of one UID are one UID; in a logic file each solution must hold
+its UID once, as one scalar on one line after its key.
+
+Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, is normalized:
+
+- wall and CPU times, memory, process ids and counts, worker and CPU counts, what discovery cost the
+  process that produced it, and the hashes of files that hold UIDs or times (each hash is checked
+  against the sealed bytes first);
+- the helper rows of a library's audit and the time prefix of log lines (a signed time: the wall clock
+  can be set back between its two readings);
+- the output lines kept of the build check: of the build check's retained output only its counts are
+  compared (`Total`, `Keep`, `Reject`; a count that the six kept lines no longer hold is the one the check
+  recorded). Progress output in any format, warnings and every other line are left out: which of them
+  are among the kept lines follows the load of the machine, so a warning or a diagnostic line alone
+  cannot change the result. The check's other fields (exit status, counts, chip-id failures, status,
+  command) are compared one by one;
+- the hosts of a multi-host build;
+- the job directory's path in the fields a build writes the paths of its own files to (`out_dir`, a
+  library's `logic_file`, the audit directory and a worker's audit file): the directory itself or a path
+  inside it that is spelled without `.`, `..` or an empty component. In errors and log lines the path is
+  replaced wherever it stands between path boundaries, if the whole path there is spelled that way, and
+  in them the random name of the directory a library was checked in and the index and process id of a
+  helper. Every other text stays as recorded, also where it begins with the job's path: a note, the
+  request, the path of an external executable such as the scorer;
+- the job's own summary of its rows' errors (it must be the rows' errors, which are compared);
+- the session's guard policy, which is left out and reported apart (above).
+
+Derivation and scorer-call counters, stage names, provenance, search settings, the thread policy and the
+certificate stay. The contents of `audit/`, the guard rules of the workers among them, follow the process
+layout and are not compared. A path or diagnostic that holds the tool's placeholder `<job>` is refused. A
+library whose minimum-cover solve stopped on its time limit (§3.8) is listed apart: what such a solve
+reports depends on the load of the machine in any build, and it is still compared. With one job the
+command prints the digest of its view.
 
 ### 3.5 Scoring: Origami, roofline and runtime dispatch
 
@@ -1632,6 +2008,28 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
      admitted kernel has a finite score for (`missing_scores` per round, with `missing_scores_by_split`).
      They are reported apart from the uncovered sizes. Adversarial holes are recorded per sample as
      `holes.dense` and `holes.local`.
+
+   After the rounds, two checks of the size domain's floor (§3.4) fail the certificate with a
+   reason that starts `size domain:`. One is a kernel that no floor kernel bounds, among every
+   kernel the search's oracle and the floor's derived, scored or not, and those an always-on
+   attachment derived again and wrote in their place (`certificate.floor_breaches`, empty when
+   there is none; a derived kernel below the floor that the assembler refuses is no kernel,
+   and a note of the record counts those with the refusals). The other is a library published
+   as another problem type than the floor was asked of, because TensileLite refused a planned
+   post-selection pattern: nothing was asked of that type. `certificate.floor_published` names
+   both types and is `None` when the library is published as the type asked. The job then
+   lists what that domain leaves out as unverified (§3.1).
+   An object in `certificate.floor_published` is a failure of the floor whatever it holds:
+   nothing is asked of the published type again, so nothing in it establishes what the floor
+   leaves out.
+   Every reader of a recorded floor takes one verdict, `driver.floor_failures`, and it is a
+   proof: the floor is verified only when (1) the certificate is an object that states a verdict
+   (`passes`, a boolean); (2) it carries its `reasons`, a list, and none starts `size domain:`;
+   (3) `floor_breaches` is a list and empty, and `floor_published` is present and `None`;
+   (4) the certificate's domain holds the floor and, where the record has its sampled `sizes`,
+   they hold the same floor by canonical JSON; (5) each recorded floor names the problem type
+   it was asked of (`evidence.asked_type`, an object that is not empty); anything else, a
+   record that cannot be read for these included, is a `size domain:` reason.
 5. **Stop labels:**
 
    | Label | Condition |
@@ -1891,21 +2289,98 @@ as much as round 0.
      Rows are matched on the type (a label column, or the client's type columns against the frozen
      headers), the layout, and M, N, K and batch, as far as the dataset has them; rows whose type is
      not identified are counted. A library whose record states no domain is named, its rows are
-     counted as `domain_unknown`, and the plan is `diagnostic`. No row is stored; rows without integer sizes
-     are counted as `unparsed`. A dataset that cannot be read is refused; one above 64 MiB is
+     counted as `domain_unknown`, and the plan is `diagnostic`. A row outside for want of a kernel
+     (`no kernel: <predicate>`, §3.4), by the floor of a library whose floor is not verified
+     (§3.10), is counted under its reason with `unverified: ` before it, and
+     `outside_domain.unverified` gives the number of such rows and each such library with the
+     `size domain:` reasons of that verdict: the row may have a kernel. Every other reason, and every
+     library whose floor is verified, is disclosed without it, but for the two rows named below.
+     No row is stored; rows without
+     integer sizes are counted as `unparsed`. A dataset that cannot be read is refused; one above 64 MiB is
      registered without counts and the plan says so.
+     A row is counted as outside only when every domain read for it leaves it out: one that any
+     of them admits is not outside, and beside a library whose record states no domain it is
+     counted under `domain_unknown` alone. Among the rows that are outside, two more carry the
+     `unverified: ` mark: one that a library whose floor is not verified leaves out only by a
+     least size of M or N above 1, which only a floor raises; and one that a floor leaves out
+     and that also matches a library whose record states no domain, where
+     `outside_domain.unverified` names that library with that for its reason and the row is
+     counted under `domain_unknown` too.
 
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
-outnumber the slots and a worker that dies fails its own library only.
+outnumber the slots and a worker that dies fails its own library (the job then publishes none of
+its libraries: the dead worker's audit is missing). A slot is one live process of a library: its
+worker or a helper it runs (a helper of an exact count, or one on a lent slot). Discovery probes run
+beside the budget, as before. The tools a worker runs and waits for (the assembler, a build check)
+hold no slot of their own: the worker waits meanwhile, and the build checks take turns (below).
+
+A worker leads a process group of its own, which it reports as it starts; one that cannot (not
+allowed, no process groups on the platform) fails as it takes its library, before anything of it has
+run. A
+helper watches its worker: it ends within half a second of it, unless it is stopped or held in
+native code. When a worker has exited, its slots are free once that group is empty. If something is
+still in it after ten seconds (a tool the worker had started, a helper that could not end itself), the
+library's outcome is handed to the build and its slots stay charged to the budget, quarantined: no
+other library or helper is started on them, the build does not wait for them, and they are
+free when the group is seen empty. They are watched from before the outcome is handed over, so
+nothing the outcome sets off can hold them. The group is the worker's own number, which the build
+knows from its handle of the worker. Nothing in it is signalled, since the number may be another's
+by then. The group is empty when the kernel says that no such group exists. A query that succeeds
+or is refused confirms nothing: a process of the group that someone else stopped or hides, and a
+number that has gone to another group, keep the slots charged. After 1,000 s quarantined slots count
+as lost, whether or not what holds them still runs: they are not given out again in this process,
+and a request they leave no room for fails instead of waiting. A cancelled build withdraws the
+libraries it has not started, so it does not wait for such slots.
+
+The executor's close confirms that a worker has exited. If the close fails, or a worker was spawned
+and never given its library (the executor's own thread could not start), the build ends that worker
+through its own handle and waits for it, and the library fails, with its own error if it had one.
+Only if that fails too is the exit unconfirmed and are the slots lost at once. Every library has a
+thread of its own in the build's process from the moment it is submitted, which closes the
+library's executor, settles its slots and then hands its outcome to the build: a library's slots are
+free, or quarantined, before its outcome is handed over, and the end of one library waits neither
+for a thread nor for another library.
+
+A pool whose block ends cancels the libraries that have not started, one after the other, on the
+thread that leaves the block, as it always did: what a caller attached to such a library's future
+with `add_done_callback` runs on that thread, and must not block on what it holds or on another
+library of the pool. Cancellation is what it was: the thread that watches the caller's flag sets the
+workers' event and does nothing else. The build's own loop over its libraries waits for the next one
+for at most half a second at a time and leaves the pool's block once the event is set (the flag is
+read every half second too: about a second of polling, plus the handling of the outcomes that are
+already there); the
+libraries still in the line are cancelled then, by the build's thread, and the block waits for the
+running libraries, which see the event, not for quarantined slots. Something else that uses the pool
+and waits for its futures another way keeps its queued libraries queued until it leaves the block.
+
+The budget has a caller contract, stated in its module. Its callers are Kintsugi's own modules,
+which pass module-level functions, picklable arguments and plain integer and boolean counts, limits
+and flags, and get ordinary exceptions back. For them the budget's own statements do not let go of,
+call, compare, hash or convert what was submitted while the budget's lock is held, and the thread
+that starts requests keeps nothing of a call it has started. That is as far as it goes: the budget
+opens its files, detects the machine and starts its threads under its lock, where the session's own
+audit hook (the library-free guard's) runs and can refuse a denied named path; an error raised
+while a call is started keeps the call's arguments, through its traceback, until the call is
+settled; and nothing is promised about the moment an object is destroyed. Outside the contract is
+an object whose finalizer, conversion or comparison method, or an audit, profile or trace hook,
+that calls into the budget, waits for another call of the budget, or raises; so are an executor
+factory whose release something waits for and an executor whose futures run a blocking callback
+before the budget's own. A build can stop making progress if such an object is submitted; the
+module lists what a caller would have to supply for that.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
   server, `--workers` on the driver CLI, `KINTSUGI_CPU_BUDGET`) and by memory at 512 MB per worker
-  (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds).
+  (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds
+  and at up to 690 MB for a matrix-instruction library in a full build, so set the variable to 768 on an
+  allocation with little memory per CPU).
   Memory is the smallest of the machine's, the cgroup's limit (a container, a Slurm step) and Slurm's
   `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU`. The parent keeps 8 descriptors open per live worker, so
-  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`).
+  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`); the driver CLI therefore
+  raises its soft limit at start to what a library worker on every CPU needs, the hard limit at most
+  (`budget.raise_file_limit`, for an entry point to call before the budget is detected). `--workers`
+  and `workers` cap the slots a build holds for its libraries and their helpers; 0 is no cap.
 - **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
   others (recorded medians: 937 s against 468 s per library), each group in planned order. The job lists
   them in planned order. Builds running at once in one server share the slots: a free slot goes to the
@@ -1918,8 +2393,13 @@ outnumber the slots and a worker that dies fails its own library only.
 - **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
   a time per 24 CPUs of the budget. A check waits for its turn as long as it takes and none is skipped;
   the slot of a worker that died is free at once (a byte-range lock the kernel releases).
-- **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
-  changes a library: the same request gives the same records for any number of slots.
+- **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound).
+  `workers` is the libraries that run at once when each holds one slot; with an exact helper count
+  fewer do (four libraries on four slots with one helper each run two at a time), which the build's
+  first progress line says beside its slots. Neither changes a library: the same request gives the same
+  records for any number of slots, the partial record of a library that fails included. The budget
+  counts the slots it holds for libraries that have ended (`Budget.quarantined`); the job does not
+  record them.
 
 The runs in the table below used the earlier rule, `min(tasks, cpu_count // 3)`: 8 workers on the build
 workstation.
@@ -1933,7 +2413,9 @@ The outer time is from the client's `build-result.json`; the driver time from `z
 per-library times from the per-layout records.
 
 **Stage records** (`stages.py`, schema `kintsugi.stages/1`). Every per-layout record and the job carry
-`timing`: the clock (`monotonic`), `cpus`, the ordered `stages` and a `total`.
+`timing`: the clock (`monotonic`), `cpus`, the ordered `stages` and a `total`. Two builds of one request
+agree in the stages, their order, their facts and their counters, and differ in what was measured:
+`identity.py` compares two finished jobs on exactly that (§3.4).
 
 - **Each stage** has `wall_s`, `cpu_s` (the process, all threads), `thread_cpu_s`, `children_cpu_s`
   (descendants that ended and were waited for during the stage), `peak_rss_mb` and
@@ -2725,6 +3207,16 @@ synchronously, which takes minutes on gfx1201.
   inside every axis interval can still exceed a joint limit. Workspace, extra buffers and available
   device memory can further restrict a launch. Check the recorded budget source before applying a
   result to a different device.
+- **The floor of a size domain is what was asked.** The sizes a domain leaves out as having no
+  kernel rest on the generator's answers to the requests of the standard in §3.4 (E2) and on
+  the kernels its oracles had derived before. No kernel among those is below the floor. A
+  kernel TensileLite would derive only elsewhere (a tile at a depth that is neither on the seed
+  lattice nor below it, a feature, a seed kernel that derives only for reads the search does
+  not ask, a vector kernel of a matrix-instruction library beyond the 24 a synthesis probes) is
+  not asked for. The certificate fails when a kernel an oracle derived afterwards, or a written
+  one, undercuts the floor; it does not look for one. A size only an instruction shape Origami
+  cannot rank serves stays in the domain and counts as uncovered, and so does one of a shape
+  the search's single probe kernel discards while another kernel of it derives.
 - **Launch grids above the work-item limit.** With uniform summation order off (gfx11xx, gfx120x,
   gfx942 by default) the runtime selects a non-persistent kernel over the limit and refuses its
   launch, instead of passing over it as it does under the order. The replay gives such a
@@ -2824,7 +3316,7 @@ synchronously, which takes minutes on gfx1201.
   - Scoring evidence is that the scorer is given the blocks, not that it costs them: every served MX
     case carries `read_by_the_score: false` for its blocks (the bullet above).
   - The libraries of §3.1 were synthesized with a reduced search. None has been built at the default
-    settings, and a reduced search leaves sizes uncovered.
+    settings. The reduced search leaves no sampled size uncovered and misses its regret targets.
   - 84 of the 207 served gfx950 cases are reached only with `HIPBLASLT_USE_ROCROLLER=0`.
   - `hipblaslt-bench` cannot make the request of 113 of the 207 served gfx950 cases (its argument
     checks refuse a block scale with an 8-bit output and a swizzled bf8 operand, and it does not
@@ -2909,13 +3401,12 @@ synchronously, which takes minutes on gfx1201.
   - M8, N3 and M1;
   - full type coverage;
   - a fresh challenge-set evaluation of all served types against a current baseline.
-- **A worker process that dies** (a native crash, an out-of-memory kill) breaks the whole library pool:
-  every library not finished by then fails with `BrokenProcessPool`, and which ones those are depends
-  on the worker count. No library of such a job is published: the audits are missing, so `build_all`
-  moves every logic file of the job to `withdrawn-audit/`, the file of a worker that died after
-  publishing included, and the verdict is `failed`. The failed rows still differ between worker
-  counts; `tests/test_parallel_results.py` keeps that as an expected failure. A library whose
-  synthesis raises fails alone, with the same records for any worker count.
+- **A worker process that dies** (a native crash, an out-of-memory kill) fails its own library: each
+  library has a worker and an executor of its own, so the others run to their end and the failed rows
+  are the same for any worker count (`tests/test_parallel_results.py`). No library of such a job is
+  published: the dead worker's audit is missing, so `build_all` moves every logic file of the job to
+  `withdrawn-audit/`, the file of a worker that died after publishing included, and the verdict is
+  `failed`. A library whose synthesis raises fails alone, with the same records for any worker count.
 
 ---
 
@@ -2933,8 +3424,8 @@ synchronously, which takes minutes on gfx1201.
   - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
   - `genes.py`: `classify`, `model_coverage`, `Space` (`probe`, `mutate`, `seeds`, `feature_seeds`,
     `record`), `audit_pins`, `BLIND_RULE`, CLI `main`;
-  - `helpers.py`: `HelperPool` (`install`, `map`, `close`), `fold`;
-  - `score_helpers.py`: `split`, `utility`, `Trials`, `SPLIT_PAIRS`;
+  - `helpers.py`: `HelperPool` (`install`, `grow`, `available`, `map`, `close`), `fold`;
+  - `score_helpers.py`: `split`, `blocks`, `Trials`, `SPLIT_PAIRS`;
   - `synth.py`: `DEFAULT_TARGETS`, `choose_mode`, `open_space`, `settle`, `make_sizes`, `map_elites`,
     `choose`, `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;
   - `always_on.py`: `parse`, `merge`, `from_cli`, `pin`, `check_pins`, `evidence`, `plan`, `attach`,
@@ -2943,6 +3434,12 @@ synchronously, which takes minutes on gfx1201.
   - `provenance.py`: `base`, `collect`, `missing`; `freeze.py`: `freeze`, `verify`; `attest.py`:
     `session`, `attest`, `load`; `challenge.py`: `draw`; `evaluation.py`: `plan`, `record`, `review`,
     `parity`; `promotion.py`: `check`;
+  - `floor.py`: `derive`, `least`, `counted`, `no_kernel`, `breaches`; in `synth.py`
+    `kernel_floor`, `floor_families`, `known_kernels`, `derived_kernels`, `final_refusal`,
+    `mode_shapes`, `alternatives`,
+    `floor_least`, `derives_without`, `floor_published`, `floor_breaches`, `starting_seeds`,
+    `narrow_forms`; in `shapes.py` `floored`, `least_sizes`, `no_kernel_reason`;
+  - `identity.py`: `RUN_DEPENDENT`, `view`, `digest`, `compare`, `guard_policy`, `time_limited`, CLI `main`;
   - `select.py`, `scoring.py`, `shapes.py`, `guard.py`.
 - `advisor/models.py`: `Roofline`, `ideal_us`, the hardware tables.
 - `advisor/library.py` (`validate`, `publish`), `advisor/jobs.py` (job states, limits), `advisor/spec.py`
