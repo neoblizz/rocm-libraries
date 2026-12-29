@@ -21,8 +21,8 @@ from kintsugi.advisor.zeroshot import methodology as methodology_module
 from kintsugi.mcp.tools import TOOLS
 
 from . import zeroshot_fakes as fakes
+from .advisor_cases import needs_generator
 from .test_mechanized import HELP, LABEL, _replay, _rows, _trace, _traced_job, _write, methodology
-from .test_methodology import BENCH_HELP
 
 PACKAGE = Path(__file__).resolve().parents[1]
 DESIGN = PACKAGE / "KINTSUGI_ZERO_SHOT.md"
@@ -203,7 +203,9 @@ def declared(script):
     own = set(OPTION.findall(" ".join(ARM.findall(loop[: loop.index("esac")]))))
     (line,) = re.findall(rf"^# Usage: {re.escape(script)} (.*)$", text, re.MULTILINE)
     assert own - {"--help"} == set(OPTION.findall(line)) and own, (script, own)
-    assert f"-m {FORWARDS[script]} " in text
+    # The command the wrapper builds (no comment line) ends in that module and "$@".
+    code = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+    assert any(f"-m {FORWARDS[script]} " in line and '"$@"' in line for line in code), script
     return own
 
 
@@ -329,9 +331,22 @@ def _named(module, written):
     return " ".join([module.rpartition(".")[2], *re.findall(r"^[a-z]+\b", written)])
 
 
+# The conditions the README says the default leaves unstated ("Evaluation methodology").
+UNSTATED = {
+    "alpha_host_scalar",
+    "padded_leading_dimensions",
+    "padded_batch_strides",
+    "workspace",
+    "bias",
+}
+
+
+@needs_generator  # the default names the bench's types from TensileLite's table
 def test_the_runbook_plans_with_the_default_methodology_as_written(tmp_path, monkeypatch, capsys):
     """Step 9 exactly as the runbook gives it, with no option added: the plan is made with
     the default methodology, for hipblaslt-bench, checked against a capture of its help."""
+    from .test_methodology import BENCH_HELP  # the capture of hipblaslt-bench --help
+
     out, values, bar = _finished_job(tmp_path, monkeypatch, BENCH_HELP)
     step = commands("Step 9.")[:3]
     assert [_named(*command) for command in step] == [
@@ -357,6 +372,9 @@ def test_the_runbook_plans_with_the_default_methodology_as_written(tmp_path, mon
     reasons = plan["diagnostic_reasons"]
     assert plan["label"] == "diagnostic" and reasons
     assert all(reason.startswith("methodology: ") for reason in reasons), reasons
+    named = {reason.split(": ")[1] for reason in reasons}
+    always = {"alpha_host_scalar", "padded_leading_dimensions", "padded_batch_strides"}
+    assert always <= named <= UNSTATED, reasons
     lines = printed["evaluation plan"].splitlines()
     assert lines[0] == f"diagnostic plan: {len(plan['steps']['timing'])} timing entries"
     assert lines[1] == "methodology: built-in default"
@@ -386,6 +404,7 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
             # has a fake bench: its methodology replaces the default, as step 9 says.
             arguments += f" --methodology {values['methodology.json']}"
             planned = (module, arguments)
+        assert not re.search(r"<[^>]*>", arguments), arguments
         status = entry(module)(shlex.split(arguments))
         printed = capsys.readouterr()
         assert status == 0, (module, arguments, printed)

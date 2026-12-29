@@ -1043,7 +1043,7 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     assert set(document["steps"]) == {"timing", "library_load_proof"}
     timing = document["steps"]["timing"]
     assert plan["counts"] == {"timing": len(timing)}
-    sides = {}
+    sides, bare = {}, {}
     for entry in timing:
         # The two sides of a case differ in the library directory of their side only: one
         # --lib option, in the same place, and every other word the same.
@@ -1053,6 +1053,7 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
         sides.setdefault(entry["case"], set()).add(
             entry["options"].replace(library, "--lib LIBRARY ")
         )
+        bare.setdefault(entry["case"], set()).add(entry["options"].replace(library, ""))
         assert "--rotating 512 --flush --warm 10 --iters 20" in entry["options"]
         assert (entry["iterations"], entry["warmup_iterations"]) == (20, 10)
         assert "--init trig_float " in entry["options"] and entry["initialization"] == "trig_float"
@@ -1061,6 +1062,9 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     assert len(timing) == 2 * len(sides)
     assert all(len(options) == 1 for options in sides.values())
     assert len({next(iter(options)) for options in sides.values()}) == len(sides)
+    # Apart from the library, no two cases are one command, wherever the option stands.
+    assert set(bare) == set(sides) and all(len(options) == 1 for options in bare.values())
+    assert len({next(iter(options)) for options in bare.values()}) == len(bare)
     assert {entry["layout"] for entry in timing} == set(fakes.LAYOUTS)
     assert {entry["sample"] for entry in timing} == {"fresh", "residual-hole", "condition"}
     proof = document["steps"]["library_load_proof"]
@@ -1426,6 +1430,7 @@ def test_each_result_gap_is_a_named_reason(tmp_path, monkeypatch, kind, words):
     receipt = plan["plan_sha256"]
     rows = _rows(out, receipt)
     timed, launched = rows[0], rows[0]["solution_uid"]  # the row ``_break`` changes
+    assert timed["id"].startswith("timing:")
     rows = _break(rows, kind)
     if kind == "other-library":  # a kernel the freeze holds, of another layout's library
         frozen = server.handlers.call("kintsugi_freeze_check", {"job_id": job["job_id"]})
@@ -1459,6 +1464,7 @@ def test_two_records_of_one_step_are_a_duplicate_whatever_their_order(tmp_path, 
     rows = _rows(out, receipt)
     # A second record of one timing step, with another measurement: neither is chosen.
     other = dict(rows[0], time_us=rows[0]["time_us"] * 3)
+    assert other["id"].startswith("timing:")
     if order in ("first", "last"):
         directory = Path(_write(out, [other, *rows] if order == "first" else [*rows, other]))
     else:
