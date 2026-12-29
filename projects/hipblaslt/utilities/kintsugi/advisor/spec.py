@@ -381,14 +381,17 @@ _NEGATION = (
 )
 _NEG = _NEGATION + r"\s+(?:an?\s+|any\s+|the\s+|use\s+|using\s+|need\s+|want\s+)?"
 # Negations that follow a feature: "bias disabled", "gradient off", "bias: no", "swizzle no
-# longer allowed", "bias no more" (not the limit "no more than"). Any other bare "no" before
-# another word of the clause negates that word instead ("mxfp8 no swizzle"), unless the word
-# only joins what follows ("bias no on this target").
+# longer allowed", "bias no more". A bare "no", "no longer" or "no more" before another word
+# of the clause negates that word instead ("mxfp8 no swizzle", "mxfp8 no longer swizzled";
+# "no more than" is a limit), unless the word only joins what follows ("bias no on this
+# target").
 _JOINING = r"(?:on|for|at|in|with|and|or|to)(?![a-z0-9])"
+_DONE = r"(?:allowed|enabled|needed|required|supported|used|wanted)"
+_NO = rf"no(?:\s+(?:longer|more)(?:\s+{_DONE})?)?(?!\s+(?!{_JOINING})[a-z0-9])"
 _POST_NEG = (
-    r"\s*(?:(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|0|no\s+(?:longer|more(?!\s+than))|"
+    r"\s*(?:(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|0|"
     r"not\s+(?:needed|required|used|wanted|enabled))|(?:is\s+|=\s*|:\s*)no|"
-    rf"no(?!\s+(?!{_JOINING})[a-z0-9]))(?![a-z0-9])"
+    rf"{_NO})(?![a-z0-9])"
 )
 _WORD_NUMBERS = {
     "a": 1,
@@ -449,9 +452,20 @@ def _amount(text):
     return float(sum(_WORD_NUMBERS[part] for part in parts))
 
 
+_CLAUSE_END = r"[,;.!?()\n]|\bbut\b|\bwhile\b"
+
+
 def _clauses(text):
     """Pieces of the text a negation cannot cross: split at punctuation and 'but'."""
-    return [piece for piece in re.split(r"[,;.!?()\n]|\bbut\b|\bwhile\b", text) if piece.strip()]
+    return [piece for piece in re.split(_CLAUSE_END, text) if piece.strip()]
+
+
+def _clause_at(text, span):
+    """The clause of ``text`` (``_clauses``) around ``span``, without the span's own text."""
+    before = [found.end() for found in re.finditer(_CLAUSE_END, text[: span[0]])]
+    after = re.search(_CLAUSE_END, text[span[1] :])
+    end = span[1] + after.start() if after else len(text)
+    return text[before[-1] if before else 0 : span[0]] + " " + text[span[1] : end]
 
 
 def _negated_in_clause(clause, position):
@@ -700,8 +714,12 @@ def _selectors(text, request, zero_shot, properties):
     extra = request.problem_fields
     low = text.lower()
 
-    def state(target, value):
-        stated.setdefault(target, []).append(value)
+    def state(target, value, span=None):
+        names = (target,)
+        if target == "swizzle" and span:  # the operands its own clause names, as in prose
+            names = _swizzle_names(_clause_at(low, span))
+        for name in names:
+            stated.setdefault(name, []).append(value)
 
     def unread(name, word, target):
         request.questions.append(
@@ -737,7 +755,7 @@ def _selectors(text, request, zero_shot, properties):
             except ValueError:
                 keyed(target, True)
         elif _ASSIGNABLE[target] is _boolean:
-            state(target, True)
+            state(target, True, span)
         elif _ASSIGNABLE[target] is _transposed:
             value = {"n": False, "t": True}.get((word or "").lower())
             state(target, True if value is None else value)
@@ -788,7 +806,7 @@ def _selectors(text, request, zero_shot, properties):
         else:
             try:
                 for field_name, value in _literal(target, word):
-                    state(field_name, value)
+                    state(field_name, value, span)
             except (ValueError, OverflowError):
                 unread(name, word, "swizzle_a or swizzle_b" if target == "swizzle" else target)
         spans.append(span)
@@ -913,10 +931,6 @@ def _read(text, request, *, zero_shot=False, properties=()):
     request.text = text
     plain, stated = _selectors(text, request, zero_shot, properties)
     low = " " + plain.lower().replace("\n", " ") + " "
-    if "swizzle" in stated:  # assigned: the operands the description names, as for the prose
-        values = stated.pop("swizzle")
-        for name in _swizzle_names(low):
-            stated.setdefault(name, []).extend(values)
     spec = request.spec
     notes = request.assumptions
     conflicts = request.questions if zero_shot else None
