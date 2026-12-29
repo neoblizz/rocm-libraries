@@ -1045,10 +1045,14 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     assert plan["counts"] == {"timing": len(timing)}
     sides = {}
     for entry in timing:
-        # The two sides of a case differ in the library directory of their side only.
+        # The two sides of a case differ in the library directory of their side only: one
+        # --lib option, in the same place, and every other word the same.
         library = f"--lib libs/{entry['side']} "
         assert library in entry["options"] and entry["library_dir"] == f"libs/{entry['side']}"
-        sides.setdefault(entry["case"], set()).add(entry["options"].replace(library, ""))
+        assert entry["options"].count("--lib") == entry["options"].count("libs/") == 1
+        sides.setdefault(entry["case"], set()).add(
+            entry["options"].replace(library, "--lib LIBRARY ")
+        )
         assert "--rotating 512 --flush --warm 10 --iters 20" in entry["options"]
         assert (entry["iterations"], entry["warmup_iterations"]) == (20, 10)
         assert "--init trig_float " in entry["options"] and entry["initialization"] == "trig_float"
@@ -1123,6 +1127,12 @@ def _sha(path):
         ({"settings__uid_capture__value": False}, "uid_capture: value must be"),
         ({"settings__warmup_iterations__value": -1}, "warmup_iterations: value must be"),
         ({"settings__iterations__value": True}, "iterations: value must be"),
+        # The warm-up count is also the cold-launch count: a Boolean is no count there either.
+        ({"settings__warmup_iterations__value": True}, "warmup_iterations: value must be"),
+        (
+            {"settings__warmup_iterations__value": {"iterations_divided_by": True}},
+            "warmup_iterations: value must be",
+        ),
         ({"settings__initialization__value": ["trig_float"]}, "initialization: value must be"),
     ],
 )
@@ -1719,6 +1729,19 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
     assert promotion["gates"]["results"]["status"] == "fail" and not promotion["eligible"]
     assert promotion["gates"]["plan"] == {"status": "fail", "detail": changed}
     assert promotion["gates"]["results"]["detail"] == changed
+    # With the retained receipt re-signed as well, the receipt the caller kept and the plan
+    # the stored ingest was recorded under are still the issued plan's.
+    kept = out / "evaluation/receipt.json"
+    issued = kept.read_text()
+    kept.chmod(0o644)
+    kept.write_text(json.dumps(dict(json.loads(issued), plan_sha256=_sha(path))) + "\n")
+    with pytest.raises(InvalidArguments, match="not the one issued under this plan_sha256"):
+        _record(server, job, _write(out, rows, "receipt-resigned"), receipt)
+    with pytest.raises(evaluation.EvaluationError, match="recorded under another plan"):
+        evaluation.review(out)
+    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert promotion["gates"]["results"]["status"] == "fail" and not promotion["eligible"]
+    kept.write_text(issued)
     path.write_text(original)
     assert server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})["eligible"]
     other = {"job_id": job["job_id"], "plan_sha256": "0" * 64}
