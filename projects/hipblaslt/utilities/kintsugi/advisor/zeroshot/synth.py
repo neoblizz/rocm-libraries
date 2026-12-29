@@ -875,8 +875,10 @@ class Synthesis:
 
     def narrow_forms(self):
         """Every Stream-K mode the target takes on a spread of at most ``NARROW_FORMS`` of
-        the narrowest-read kernels derived so far, beside whatever the target only takes
-        the mode beside (``Space.beside``, as for the feature seeds).
+        the narrowest-read kernels derived so far: the mode set on the kernel as it is, and
+        beside whatever the gene space's probe only took the mode beside (``Space.beside``,
+        as for the feature seeds). The probe ran on wide kernels: what it needed beside a
+        mode there, a narrow kernel may not need, or may not take.
 
         A narrow read serves a leading free size below the wide read, and a persistent
         kernel is what the host launches on a grid above its work-item limit: a size that
@@ -890,12 +892,13 @@ class Synthesis:
         narrow = [genome for genome in narrow if genome["grvw"] == least]
         picks = narrow[:: max(1, len(narrow) // NARROW_FORMS)][:NARROW_FORMS]
         item, companions = self.space.genes["sk"], self.space.companions
-        return [
-            self.space.beside(genome, item, mode, companions.get(("sk", mode), ()))
-            for mode in self.space.domains["sk"]
-            for genome in picks
-            if mode != gene_module.stream_k(genome)
-        ]
+        forms = []
+        for mode in self.space.domains["sk"]:
+            for genome in picks:
+                if mode != gene_module.stream_k(genome):
+                    beside = self.space.beside(genome, item, mode, companions.get(("sk", mode), ()))
+                    forms += [dict(genome, sk=mode), beside]
+        return [form for index, form in enumerate(forms) if form not in forms[:index]]
 
     def dropped_pins(self, genome, state):
         """The pins the derived ``state`` of ``genome`` does not carry. Two are not dropped:

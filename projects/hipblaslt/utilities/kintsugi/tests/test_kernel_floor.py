@@ -1087,15 +1087,18 @@ def test_narrow_read_kernels_are_seeded_in_every_launch_form():
         dict(one, sk=5),
         dict(held, sk=5),
     ]
-    # A mode the target only takes beside another instruction shape is asked beside it, at
-    # the depth that keeps the instructions per loop iteration (``Space.beside``).
+    # A mode the probe of the gene space only took beside another instruction shape is asked
+    # as it is and beside that shape, at the depth that keeps the instructions per loop
+    # iteration (``Space.beside``): the probe's kernels were wide, these are not.
     space.companions["sk", 3] = (("mi", (32, 32, 64, 1)),)
     beside = dict(mi=[32, 32, 64, 1], du=64, sk=3)
     assert [form for form in search.narrow_forms() if form["sk"] == 3] == [
+        dict(one, sk=3),
         dict(one, **beside),
+        dict(held, sk=3),
         dict(held, **beside),
     ]
-    assert len(search.narrow_forms()) == 6
+    assert len(search.narrow_forms()) == 8
     del space.companions["sk", 3]
     # A spread of them, not all: each mode is asked of at most NARROW_FORMS kernels.
     many = [dict(one, du=128 + index) for index in range(3 * synth.NARROW_FORMS)]
