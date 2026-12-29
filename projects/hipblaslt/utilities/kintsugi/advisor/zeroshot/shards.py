@@ -20,6 +20,8 @@ else can write it), all JSON without duplicate keys::
 
     plan.json          the build: architecture, deny roots, lease, attempts, helper mode and
                        the manifest every host must match (``manifest``)
+    owner              the coordinator that began the build: of two that begin at once in
+                       one directory, one
     coordinator.json   the coordinator's heartbeat: a job has one coordinator at a time
     tasks/<n>.json     the arguments of task n; n counts on over the batches of a build
     batches/<b>.json   batch b, complete: the build's scope and the sha256 of each of its
@@ -106,6 +108,7 @@ class _Files:
         self.plan = self.root / "plan.json"
         self.closed = self.root / "closed"
         self.coordinator = self.root / "coordinator.json"
+        self.owner = self.root / "owner"
         self.tasks = self.root / "tasks"
         self.batches = self.root / "batches"
         self.offers = self.root / "offers"
@@ -957,6 +960,8 @@ def _abandon(closed, plan, state):
     """End the heartbeat of a coordinator that is gone and, if it never closed the job it
     had made its own, close it: the hosts that wait for it stop waiting."""
     state["stop"].set()
+    if state["heart"] is not None:
+        state["heart"].join(10)  # it leaves no file half written
     if state["mine"] and not state["closed"]:
         with contextlib.suppress(OSError, ShardError):
             _publish(closed, {"schema": SCHEMA, "plan": plan, "reason": "abandoned"})
@@ -1102,8 +1107,13 @@ class Coordinator:
         # Before discovery, whose cache may be inside: the directory is this build's alone.
         _private(self.files.root)
         self.token = _token("coordinator")
+        # Hosts that are a coordinator's own process, under its session's guard: this one's
+        # and, of a resumed build, the one's whose libraries the stopped coordinator took.
+        self._own = set()
         if resume:
-            self._take_over(lease_s)
+            self._own |= self._take_over(lease_s)
+        elif not _publish(self.files.owner, {"schema": SCHEMA, "coordinator": self.token}):
+            raise ShardError(f"{self.files.job} has a coordinator at work")
         self._lock = threading.Lock()
         self._tasks = []
         self._scope = None
@@ -1113,41 +1123,60 @@ class Coordinator:
         self._opened = self._closed = False
         self._failure = None  # the error that stopped the queue
         self._stopped = False  # cancelled: no submission is accepted any more
-        self._thread = self._host = self._host_thread = None
+        self._thread = self._host_thread = None
+        self._host = None
+        if self.works:
+            self._host = Host(self.files.job, budget, limit=self._limit, local=True, say=self._say)
+            self._own.add(self._host.token)
         self._processes = []
         self._poll_s = _poll_s(lease_s)
         self._leases_at = 0.0
-        # The heartbeat runs from here, through discovery, until the build closes or is gone:
-        # then the hosts that wait are told. It holds no reference to this object.
-        # "mine": the job is this build's to close. A resumed one is, once its first batch
-        # was found to be the stored one: a resume that is refused changes nothing.
+        # "mine": the job is this build's to write into and to close. A resumed one is, once
+        # its first batch was found to be the stored one: a resume that is refused changes
+        # no file. The heartbeat then runs until the build closes or is gone; it holds no
+        # reference to this object.
         self._state = {
             "closed": False,
             "superseded": False,
             "stop": threading.Event(),
             "mine": not resume,
+            "heart": None,
         }
-        document = {"schema": SCHEMA, "plan": self.digest, "token": self.token}
-        threading.Thread(
+        weakref.finalize(self, _abandon, self.files.closed, self.digest, self._state)
+        if not resume:
+            self._own_it()
+
+    def _own_it(self):
+        """Start this coordinator's heartbeat: the job is its own."""
+        self._state["mine"] = True
+        document = {
+            "schema": SCHEMA,
+            "plan": self.digest,
+            "token": self.token,
+            "host": self._host.token if self._host is not None else None,
+        }
+        self._state["heart"] = threading.Thread(
             target=_heartbeat,
-            args=(self.files.coordinator, document, lease_s / 4, self._state),
+            args=(self.files.coordinator, document, self.plan["lease_s"] / 4, self._state),
             name="kintsugi-shard-coordinator",
             daemon=True,
-        ).start()
-        weakref.finalize(self, _abandon, self.files.closed, self.digest, self._state)
+        )
+        self._state["heart"].start()
 
     # --- one coordinator at a time -----------------------------------------------------------
 
     def _take_over(self, lease_s):
-        """ShardError if the coordinator this build is resumed from is still at work: it
-        did not say it stopped, and its heartbeat changes within half the lease."""
+        """The name of the stopped coordinator's own host, as a set (empty if it had none).
+        ShardError if the coordinator this build is resumed from is still at work: it did
+        not say it stopped, and its heartbeat changes within half the lease."""
         try:
             was = _document(self.files.coordinator)
         except FileNotFoundError:
-            return
+            return set()
+        own = {was["host"]} if isinstance(was.get("host"), str) else set()
         with contextlib.suppress(OSError, ShardError):
             if _document(self.files.closed).get("reason") != "built":
-                return  # it stopped, and said so; after "built" it may be merging
+                return own  # it stopped, and said so; after "built" it may be merging
         deadline = time.monotonic() + lease_s / 2
         while time.monotonic() < deadline:
             time.sleep(min(1.0, lease_s / 10))
@@ -1157,6 +1186,7 @@ class Coordinator:
                 continue
             if (now.get("token"), now.get("beat")) != (was.get("token"), was.get("beat")):
                 raise ShardError(f"{self.files.job} has a coordinator at work")
+        return own
 
     def _mine(self):
         """_Superseded once another coordinator's heartbeat took this one's place."""
@@ -1286,7 +1316,8 @@ class Coordinator:
                     f"{self._batch + 1} is not these {len(mine)} libraries in this scope"
                 )
             self._batch += 1
-            self._state["mine"] = True
+            if not self._state["mine"]:
+                self._own_it()  # a resumed build: its first batch is the stored one
             for task in mine:
                 if self._resume:
                     self._replay(task)
@@ -1313,10 +1344,7 @@ class Coordinator:
 
     def _start_hosts(self):
         """Start this process's host and the launched workers."""
-        if self.works:
-            self._host = Host(
-                self.files.job, self._budget, limit=self._limit, local=True, say=self._say
-            )
+        if self._host is not None:
             self._host_thread = threading.Thread(
                 target=self._work, name="kintsugi-shard-host", daemon=True
             )
@@ -1364,6 +1392,8 @@ class Coordinator:
             superseded = _Superseded(f"another coordinator took {self.files.job} over")
         self._state["closed"] = True
         self._state["stop"].set()
+        if self._state["heart"] is not None:
+            self._state["heart"].join()  # it leaves no file half written
         if superseded is None and self._state["mine"]:
             with contextlib.suppress(OSError, ShardError):
                 _publish(
@@ -1371,10 +1401,10 @@ class Coordinator:
                     {
                         "schema": SCHEMA,
                         "plan": self.digest,
-                        "reason": reason or ("stopped" if unfinished else "built"),
+                        "reason": reason or ("built" if tasks and not unfinished else "stopped"),
                     },
                 )
-        if self._host is not None:
+        if self._host_thread is not None:
             # Told in this process: its end must not depend on the shared directory.
             if superseded is None:
                 self._host.end()
@@ -1418,7 +1448,6 @@ class Coordinator:
             if entry["outcome"] == "published"
         }
         tokens = sorted({a["host"] for task in tasks for a in task.attempts if a.get("host")})
-        mine = self._host.token if self._host is not None else None
         deadline = time.monotonic() + self.plan["lease_s"]
         hosts = []
         for token in tokens:
@@ -1427,14 +1456,16 @@ class Coordinator:
                 with contextlib.suppress(OSError, ShardError):
                     found = _document(self.files.host(token))
                 ended = found.get("state") not in (None, "working")
-                if ended or token not in published or time.monotonic() >= deadline:
+                # A stopped coordinator's own host ended with it, and wrote nothing more.
+                waited = token in published and token not in self._own
+                if ended or not waited or time.monotonic() >= deadline:
                     break
                 time.sleep(self._poll_s)
             audit = found.get("audit") if isinstance(found.get("audit"), dict) else None
             hosts.append(
                 {
                     "host": token,
-                    "local": token == mine,
+                    "local": token in self._own,
                     "published": token in published,
                     "cpus": found.get("cpus"),
                     "state": found.get("state"),
@@ -1665,8 +1696,14 @@ class Coordinator:
             raise _Refused("its claim is not of this plan")
         if any(outcome.get(name) != value for name, value in bound.items()):
             raise _Refused("its outcome is not of the claim that took the attempt")
-        if self._host is None or bound["host"] != self._host.token:
-            # This process's own host runs under the session's guard, which the job records.
+        journal, noted = self.files.journal(task.number, attempt), None
+        with contextlib.suppress(FileNotFoundError):
+            # A coordinator of this job took the attempt before this one resumed the build.
+            noted = _document(journal, MAX_RECORD)
+            if noted.get("own") is True:
+                self._own.add(bound["host"])
+        if noted is None and bound["host"] not in self._own:
+            # A coordinator's own host runs under its session's guard, which the job records.
             guard = outcome.get("guard") if isinstance(outcome.get("guard"), dict) else {}
             if guard.get("status") != "guarded" or type(guard.get("violations")) is not int:
                 raise _Refused(f"its host {bound['host']} states no guard of its own")
@@ -1701,10 +1738,9 @@ class Coordinator:
         text = (json.dumps(stated, indent=1, default=str) + "\n").encode()
         if _sha256(text) != written[f"{task.slug}/record_{task.tag}.json"]:
             raise _Refused("its record is not the record file it wrote")
-        journal = self.files.journal(task.number, attempt)
-        resumed = False
-        with contextlib.suppress(FileNotFoundError):
-            resumed = _document(journal, MAX_RECORD).get("files") == written
+        if noted is not None and noted.get("files") != written:
+            raise _Refused("another publication of the attempt is recorded")
+        resumed = noted is not None
         tree, todo = stage / "tree", []
         for name, sha256 in written.items():
             target = self.files.job / name
@@ -1714,8 +1750,16 @@ class Coordinator:
                     raise _Refused(f"{name} is published already, by another library")
                 continue
             todo.append((name, _staged(tree, name, sha256), target))
-        if not _publish(journal, {"schema": SCHEMA, "plan": self.digest, "files": written}):
-            raise _Refused("another publication of the attempt is recorded")
+        if noted is None:
+            note = {
+                "schema": SCHEMA,
+                "plan": self.digest,
+                "coordinator": self.token,
+                "own": bound["host"] in self._own,
+                "files": written,
+            }
+            if not _publish(journal, note):
+                raise _Refused("another publication of the attempt is recorded")
         placed = []
         try:
             for name, (source, inode), target in todo:

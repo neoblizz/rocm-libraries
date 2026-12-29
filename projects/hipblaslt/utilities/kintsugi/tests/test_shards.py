@@ -8,7 +8,6 @@ libraries are the stub's (``parallel_harness``): no generator, scorer or GPU.
 """
 
 import contextlib
-import copy
 import errno
 import gc
 import hashlib
@@ -108,14 +107,6 @@ def _meanwhile(action):
             raise raised[0]
 
     return join
-
-
-def _without_verdict(found):
-    """A comparable job without its verdicts, and those verdicts."""
-    found = copy.deepcopy(found)
-    verdicts = [found[name].pop("verdict") for name in ("result", "zero-shot-job.json")]
-    verdicts.append(found.get("freeze.json", {}).pop("verdict", None))
-    return found, verdicts
 
 
 # --- identity --------------------------------------------------------------------------------
@@ -536,16 +527,12 @@ def test_a_killed_coordinator_is_resumed_beside_the_host_that_kept_working(
     assert again and all(_outcomes(entries) == ["dead", "published"] for entries in again)
     assert all("renewed nothing for 6 s" in entries[0]["reason"] for entries in again)
     assert not mine & {entries[0]["host"] for entries in again}
-    # The libraries are those of an unbroken build. The killed process left no audit of its
-    # session: if a library it built is in the job, the verdict says so.
-    found, verdicts = _without_verdict(cases.comparable(result))
-    unbroken, (verdict, _, _) = _without_verdict(plain)
-    assert found == unbroken
+    # The job is that of an unbroken build. What the killed coordinator had published is
+    # not judged again: its own host is listed as a coordinator's, as this build's is.
+    assert cases.comparable(result) == plain
     listed = {host["host"]: host for host in result["shards"]["hosts"]}
-    unclean = [f"library-free: the host {gone} left no clean audit"]
-    expected = unclean if gone in listed and listed[gone]["published"] else []
-    assert result["verdict"]["reasons"] == verdict["reasons"] + expected
-    assert all(sealed in (None, result["verdict"]) for sealed in verdicts)
+    assert listed[gone]["local"] is True and listed[gone]["state"] == "working"
+    assert [host["local"] for host in listed.values()].count(True) == 2
 
 
 def test_a_coordinator_that_another_took_the_job_from_stops_without_closing_it(
@@ -576,6 +563,16 @@ def test_a_coordinator_that_another_took_the_job_from_stops_without_closing_it(
     for key in cases.claims(job):  # its libraries stopped: the new coordinator's to offer
         outcome = _outcome(job, key)
         assert outcome["state"] == "dead" and "another coordinator took" in outcome["reason"]
+
+
+def test_two_builds_that_begin_at_once_in_one_directory_are_one(tmp_path, monkeypatch):
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    first = shards.Coordinator(harness.ARCH, job)
+    with pytest.raises(shards.ShardError, match="has a coordinator at work"):
+        shards.Coordinator(harness.ARCH, job)
+    assert shards._document(job / "shards" / "owner")["coordinator"] == first.token
+    first.close()
 
 
 def test_a_host_whose_coordinator_went_quiet_finishes_and_leaves(tmp_path, monkeypatch, hosts):
