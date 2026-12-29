@@ -190,6 +190,8 @@ def _cheated(record, how, label, layout, options):
         (tree / logic).symlink_to(elsewhere)
     elif how == "an unnamed link":
         (tree / slug / "link.txt").symlink_to(tree / logic)
+    elif how == "a kept link":  # to the staged logic file, beside the tree
+        os.link(tree / logic, tree.parent / "kept.yaml")
     else:
         raise ValueError(how)
     return dict(record, written=written)
@@ -566,7 +568,9 @@ GARBLE = {
     "no violation count": _edited(lambda document: document["guard"].pop("violations")),
     "a violation": _edited(lambda document: document["guard"].update(violations=1)),
     "an error": _failing,  # the write fails once, as on a filesystem that is late
+    "errors": _failing,  # every write of that file fails
 }
+PIPE = "a pipe"  # in place of the file: who opens it to read waits for a writer
 
 
 def _inject(patch, host, steer, job=None):
@@ -575,7 +579,7 @@ def _inject(patch, host, steer, job=None):
     ``stale``: ``{name: how}``, shard directories whose listing is empty here, as a stale
     one is: ``always``, or ``flaky`` (every other time it is listed).
     ``garble``: ``[file, how]``, the first ``claim`` or ``outcome`` this process writes is not
-    the document it should be, or fails (``GARBLE``). ``unreadable``: the first read of an
+    the document it should be, fails (``GARBLE``), or is a named pipe (``PIPE``). ``unreadable``: the first read of an
     outcome by this process fails once. ``crash``: this process, the build of ``job``, ends
     at once after it linked a file into place: the file of that name in the job, or with
     ``PUBLICATION`` the first file of a library that enters the job from a stage, in the
@@ -611,8 +615,12 @@ def _inject(patch, host, steer, job=None):
         directory = {"claim": "claims", "outcome": "outcome"}[what]
         plain_write = schema.atomic_write
 
+        failing = []  # with "errors": the file whose every write fails
+
         def atomic_write(path, data, *, overwrite):
             found = Path(path)
+            if found in failing:
+                _failing(data)
             if (
                 found.parent.name != directory
                 or found.parent.parent.name != shards.DIRECTORY
@@ -620,15 +628,20 @@ def _inject(patch, host, steer, job=None):
                 or Path(steer["notes"], f"garbled-{what}").exists()
             ):
                 return plain_write(path, data, overwrite=overwrite)
-            try:
-                changed = GARBLE[how](data)
-            finally:  # a write that is made to fail has happened, as far as the test goes
-                if how == "an error" and _first(steer, f"garbled-{what}"):
-                    _note(steer, f"garble-{found.name}", {"file": what, "attempt": found.name})
-            if changed == data:
-                raise AssertionError(f"{how!r} changes nothing in {data!r}")
-            # Lost to another host's file: nothing was garbled, and the next one is.
-            plain_write(path, changed, overwrite=overwrite)
+            if how == PIPE:
+                os.mkfifo(found, 0o600)  # FileExistsError: another host has it, as below
+                changed = None
+            else:
+                try:
+                    changed = GARBLE[how](data)
+                finally:  # a write that is made to fail has happened, as far as the test goes
+                    if how in ("an error", "errors") and _first(steer, f"garbled-{what}"):
+                        failing.extend([found] if how == "errors" else [])
+                        _note(steer, f"garble-{found.name}", {"file": what, "attempt": found.name})
+                if changed == data:
+                    raise AssertionError(f"{how!r} changes nothing in {data!r}")
+                # Lost to another host's file: nothing was garbled, and the next one is.
+                plain_write(path, changed, overwrite=overwrite)
             if _first(steer, f"garbled-{what}"):
                 _note(steer, f"garble-{found.name}", {"file": what, "attempt": found.name})
 
