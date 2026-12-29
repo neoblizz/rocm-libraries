@@ -74,6 +74,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 import threading
 from pathlib import Path
@@ -93,6 +94,14 @@ JOB_SCHEMAS = (
 LAYOUTS = ("NN", "NT", "TN", "TT")
 CONJUGATE_LAYOUTS = ("NC", "CN", "TC", "CT", "CC")  # C: transposed and conjugated
 FAILING = ("gap", "inconclusive", "error")
+# How a printed line says each problem-type status; reports and records keep the values.
+STATUS_WORDS = {
+    "served": "supported",
+    "gap": "not buildable",
+    "inconclusive": "undetermined",
+    "excluded": "not supported",
+    "error": "check error",
+}
 # What hipBLASLt's API can request, from rocblaslt/src/include/tensile_type_map.hpp (checked
 # against that file by the tests; the library-free server may not read it).
 API_UNREACHABLE_STORAGE = {
@@ -515,7 +524,7 @@ def probe(arch, label, layout="NN"):
             legal_matrix_instruction=legal_mi,
         )
         if mi_ok:
-            return out("served", "", origami_scoreable=True, **details)
+            return out("served", "", ranked_by_origami=True, **details)
         if fma and not found["mac"]:  # the search stopped at an instruction Kintsugi cannot use
             try:
                 found["mac"] = _search(plain, [], True)["mac"]
@@ -526,7 +535,7 @@ def probe(arch, label, layout="NN"):
                 "served",
                 "no matrix instruction on the target that Origami models for this type; MAC "
                 "kernels, chosen under the runtime's fallback order",
-                origami_scoreable=False,
+                ranked_by_origami=False,
                 **details,
             )
         cause = (
@@ -580,7 +589,7 @@ def _same_kernel(arch, label, layout, nn):
         return None
     instruction = (
         (nn.get("kernel_family") or {}).get("matrix_instruction")
-        if nn["origami_scoreable"]
+        if nn["ranked_by_origami"]
         else None
     )
     try:
@@ -615,14 +624,14 @@ _RANK = {"error": 0, "inconclusive": 1, "gap": 2, "served": 3, "excluded": 4}
 def _row(label, verdicts):
     """A label's row: the details of one layout, per-layout verdicts and the most severe status.
 
-    The details say how the type is served (``origami_scoreable``, ``kernel_family``): those of the
+    The details say how the type is served (``ranked_by_origami``, ``kernel_family``): those of the
     first served layout Origami scores, so that the row holds a matrix instruction whenever a
     served layout uses one, else of the first served layout, else NN's. NN is the first layout:
     a row keeps NN's unless NN is not served, or takes MAC kernels where another layout,
     probed on its own, takes a matrix instruction."""
     nn = verdicts["NN"]
     served = [v for v in verdicts.values() if v["served"]]
-    scored = [v for v in served if v.get("origami_scoreable")]
+    scored = [v for v in served if v.get("ranked_by_origami")]
     details = (scored or served or [nn])[0]
     statuses = {v["status"] for v in verdicts.values()}
     status = min(statuses, key=_RANK.get)
@@ -636,7 +645,7 @@ def _row(label, verdicts):
         layouts={
             layout: {
                 key: v[key]
-                for key in ("status", "reason", "origami_scoreable")
+                for key in ("status", "reason", "ranked_by_origami")
                 if v.get(key) is not None
             }
             for layout, v in verdicts.items()
@@ -769,7 +778,7 @@ def _variants_of(arch, row, forms, unowned_mx=False, evidence=True):
             entry.setdefault("pins", {})[layout] = pins
 
     family = row.get("kernel_family") or {}
-    instruction = family.get("matrix_instruction") if row.get("origami_scoreable") else None
+    instruction = family.get("matrix_instruction") if row.get("ranked_by_origami") else None
     for layout, listed in forms.items():
         for form in listed:
             record(form, layout, *_variant(arch, row, form, layout, instruction))
@@ -799,6 +808,43 @@ def _variants_of(arch, row, forms, unowned_mx=False, evidence=True):
 
 # TensileLite's native code can end the process on a problem type it does not expect.
 _DIED = "TensileLite's generator process died while it probed this form"
+# What ``variants`` probes in one process (``_pieces``): a type of at most WHOLE_PROBES
+# probes whole, since a probe process asks the assembler for the target's capabilities
+# before its first probe; else each layout, cut where it holds more than PIECE_PROBES.
+WHOLE_PROBES = 16
+PIECE_PROBES = 150
+
+
+def _pieces(forms):
+    """``forms`` (``_forms_of``) as the pieces probed in a process each, in probe order:
+    ``forms`` itself for a type of at most ``WHOLE_PROBES`` probes, else the forms of one
+    layout, a layout of more than ``PIECE_PROBES`` in the fewest runs of at most that many,
+    of even size. A piece names every layout of ``forms``: the rows beside the forms name
+    each."""
+    if sum(len(found) for found in forms.values()) <= WHOLE_PROBES:
+        return [forms]
+    pieces = []
+    for layout, found in forms.items():
+        count = -(-len(found) // PIECE_PROBES)
+        for index in range(count):
+            part = found[len(found) * index // count : len(found) * (index + 1) // count]
+            pieces.append({name: part if name == layout else [] for name in forms})
+    return pieces
+
+
+def _merged(entries):
+    """The form rows of one type from the rows of parts of its forms, in probe order: a form
+    probed in several parts is one row, with every layout's verdict."""
+    merged = {}
+    for entry in entries:
+        have = merged.setdefault(entry["variant"], entry)
+        if have is not entry:
+            for part in ("layouts", "reasons", "pins"):
+                if part in entry:
+                    have.setdefault(part, {}).update(entry[part])
+    for entry in merged.values():
+        entry["status"] = next(s for s in VARIANT_STATUSES if s in entry["layouts"].values())
+    return list(merged.values())
 
 
 def _isolated(arch, row, forms, unowned_mx, evidence=True, watch=None):
@@ -843,49 +889,119 @@ def _isolated(arch, row, forms, unowned_mx, evidence=True, watch=None):
         piece = {layout: [f for at, f in half if at == layout] for layout in forms}
         first = not index
         entries += _isolated(arch, row, piece, unowned_mx and first, evidence and first, watch)
-    merged = {}
-    for entry in entries:
-        have = merged.setdefault(entry["variant"], entry)
-        if have is not entry:
-            for part in ("layouts", "reasons", "pins"):
-                if part in entry:
-                    have.setdefault(part, {}).update(entry[part])
-    for entry in merged.values():
-        entry["status"] = next(s for s in VARIANT_STATUSES if s in entry["layouts"].values())
-    return list(merged.values())
+    return _merged(entries)
 
 
 def variants(arch, rows, workers=1, progress=None):
     """The forms of every type the target computes, probed per served layout.
 
     The forms are listed here and handed to the probes, so a worker process needs no owner
-    registered. Each type is probed in a process of its own (``_isolated``), ``workers`` of
-    them at a time, each under a guard. A form of a served type is tried with the type's own
-    kernel first; MX blocks, until the MX stage report registers its forms, in TN with every
-    matrix instruction of the types. ``progress`` hears of each type as its process ends and
-    every 30 s until then, which is where a cancelled job stops the processes.
+    registered. A type's forms are probed in pieces (``_pieces``: one layout or less; a small
+    type whole), each in a probe process of its own as ``_isolated`` starts one, ``workers``
+    of them at a time and every type's next piece before any type's one after, so that the
+    enumeration does not wait for the type with the most to probe. A type's rows are merged
+    in probe order (``_merged``): they are the rows of one process for the whole type.
+
+    If the process of a piece dies, nothing the type's pieces answered is kept: the type is
+    probed again whole by ``_isolated``, which finds the form whose probe ends a process.
+    A type that is one piece is probed by ``_isolated`` at once, and with one worker every
+    type is: one process at a time gains nothing from pieces. Every process is guarded.
+
+    A form of a served type is tried with the type's own kernel first; MX blocks, until the
+    MX stage report registers its forms, in TN with every matrix instruction of the types.
+    ``progress`` hears of each piece as its process ends and every 30 s until then, which is
+    where a cancelled job stops the processes.
     """
     import threading
     from concurrent.futures import ThreadPoolExecutor
 
+    from . import discovery
+
     unowned = "mx" not in axes.OWNERS
-    tasks = [(arch, row, forms, unowned) for row in rows for forms in [_forms_of(row)] if forms]
+    tasks = [(row, forms) for row in rows for forms in [_forms_of(row)] if forms]
     if not tasks:
         return []
     stopped = threading.Event()
+    died = set()  # the types one of whose pieces ended its process
 
-    def watch(label, done):
-        if stopped.is_set():
-            raise CoverageError(f"the forms of {label} were not probed: the enumeration stopped")
-        if progress:
-            progress(f"{'probed' if done else 'probing'} the forms of {label} on {arch}")
+    def watch(part):
+        def report(label, done):
+            if stopped.is_set():
+                raise CoverageError(
+                    f"the forms of {label} were not probed: the enumeration stopped"
+                )
+            if progress:
+                progress(
+                    f"{'checked' if done else 'checking'} the problem-type variants of {label} "
+                    f"on {arch}{part}"
+                )
 
-    pool = ThreadPoolExecutor(max_workers=max(1, min(workers or 1, len(tasks))))
+        return report
+
+    def piece(at, forms, unowned_mx, evidence, report):
+        """One piece of type ``at`` in a probe process of its own, as ``_isolated`` probes a
+        whole type; None if the process died, or if one of the type's did before."""
+        row = tasks[at][0]
+        if at in died:
+            return None
+        raised = []  # what ``report`` raised: the caller's own error, not a dead process
+
+        def tick(done, _total):
+            try:
+                report(row["type"], bool(done))
+            except BaseException as error:
+                raised.append(error)
+                raise
+
+        call = (arch, row, forms, unowned_mx, evidence)
+        setup = (arch, _SCORER.get(arch))
+        try:
+            answer = discovery.each(1, _variants_of, [call], discovery.adopt_preflight, setup, tick)
+        except ProbeDied as error:
+            if error in raised:
+                raise
+            died.add(at)
+            return None
+        return answer[0]
+
+    wide = max(1, workers or 1)
+    cut = [_pieces(forms) if wide > 1 else [forms] for _, forms in tasks]
+    # Every type's first piece, then every type's second, and so on: the types with the most
+    # to probe have a piece in every turn.
+    queue = sorted((turn, at) for at, pieces in enumerate(cut) for turn in range(len(pieces)))
+    pool = ThreadPoolExecutor(max_workers=min(wide, len(queue)))
     try:
-        futures = [pool.submit(_isolated, *task, True, watch) for task in tasks]
-        return [entry for future in futures for entry in future.result()]
+        futures = {}
+        for turn, at in queue:
+            row, forms = tasks[at]
+            if len(cut[at]) == 1:
+                futures[at, turn] = pool.submit(
+                    _isolated, arch, row, forms, unowned, True, watch("")
+                )
+                continue
+            # Only a type's last piece writes the rows beside the forms: they are its last.
+            last = turn == len(cut[at]) - 1
+            part = watch(f" (piece {turn + 1} of {len(cut[at])})")
+            futures[at, turn] = pool.submit(piece, at, cut[at][turn], unowned and last, last, part)
+        answers = {key: futures[key].result() for key in futures}
+        again = {
+            at: pool.submit(_isolated, arch, *tasks[at], unowned, True, watch(""))
+            for at in sorted(died)
+        }
+        found = []
+        for at, pieces in enumerate(cut):
+            if at in again:
+                found += again[at].result()
+            elif len(pieces) == 1:
+                found += answers[at, 0]
+            else:
+                entries = [entry for turn in range(len(pieces)) for entry in answers[at, turn]]
+                for entry in entries:
+                    del entry["status"]  # written again by the merge: a row's last key
+                found += _merged(entries)
+        return found
     finally:
-        # After an error or a cancelled job the types not started are dropped, and the
+        # After an error or a cancelled job the pieces not started are dropped, and the
         # running ones stop at their next report.
         stopped.set()
         pool.shutdown(wait=True, cancel_futures=True)
@@ -1057,13 +1173,14 @@ _VARIANT_OWNERS = {}  # arch -> axes.providers() the rows of _VARIANTS were list
 
 # --- on-disk cache of the matrix and variant rows -------------------------------------------
 
-# 2: the generator in the key, a payload digest, and shape checks before a hit is used.
-CACHE_SCHEMA = "kintsugi.coverage-cache/2"
+# 3: the generator in the key, a payload digest that follows the order of the rows' keys, and
+# shape checks before a hit is used.
+CACHE_SCHEMA = "kintsugi.coverage-cache/3"
 CACHE_ENV = "KINTSUGI_COVERAGE_CACHE"
 # None disables the cache, unless CACHE_ENV names a directory and set_cache_dir was not called.
 CACHE_DIR = None
 _CACHE_DIR_SET = False
-_VERDICT_KEYS = {"status", "reason", "origami_scoreable"}
+_VERDICT_KEYS = {"status", "reason", "ranked_by_origami"}
 _VARIANT_KEYS = {"type", "variant", "class", "layouts", "reasons", "status"}
 _VARIANT_OPTIONAL = {"label", "via", "pins", "count"}
 
@@ -1156,7 +1273,7 @@ def profile_digest(arch):
     from .scoring import probe_native
 
     probe = probe_native(arch=arch)
-    report = probe.get("runtime_profile") or {}
+    report = probe.get("device_profile") or {}
     facts = {
         "available": probe.get("available"),
         "detail": probe.get("detail"),
@@ -1168,7 +1285,9 @@ def profile_digest(arch):
 
 
 def _cache_key(arch):
-    """Everything the rows of ``arch`` are computed from, or None when a part has no digest."""
+    """Everything the rows of ``arch`` are computed from, or None when a part has no digest.
+    The package sources are part of it, so a cache written before a key of the rows was
+    renamed has another key and is not read."""
     key = {
         "arch": arch,
         "toolchain": toolchain_digest(arch),
@@ -1213,7 +1332,9 @@ def _decode(value):
 
 
 def _payload_digest(encoded):
-    return hashlib.sha256(_canonical(encoded).encode()).hexdigest()
+    """sha256 of the encoded rows as text, with the keys of every object in their order: a
+    build writes its form rows as text, so the same values in another order are other rows."""
+    return hashlib.sha256(json.dumps(encoded).encode()).hexdigest()
 
 
 def _valid_verdict(verdict):
@@ -1222,7 +1343,7 @@ def _valid_verdict(verdict):
         and set(verdict) <= _VERDICT_KEYS
         and verdict.get("status") in _RANK
         and isinstance(verdict.get("reason"), str)
-        and isinstance(verdict.get("origami_scoreable", False), bool)
+        and isinstance(verdict.get("ranked_by_origami", False), bool)
     )
 
 
@@ -1289,11 +1410,42 @@ def _valid_variants(rows):
 _VALID = {"matrix": _valid_matrix, "variants": _valid_variants}
 
 
-def _cache_load(path, kind, key):
-    """The cached rows at ``path`` for ``key``, or None: absent, stale, altered, or not the full
-    answer a fresh enumeration would give."""
+def _entry_text(path):
+    """The text of the cache entry at ``path``, or None if it is not a regular file. Only a
+    regular file is opened and, where the platform can, without waiting: the open of a pipe
+    waits for its writer, a device's for its driver. OSError as for any read, and for a path
+    that cannot be examined."""
     try:
-        record = json.loads(path.read_text())
+        if not stat.S_ISREG(os.stat(path).st_mode):
+            return None
+    except (FileNotFoundError, NotADirectoryError):
+        pass  # no entry: the open says so, as before
+    no_wait = getattr(os, "O_NONBLOCK", 0)
+    if not no_wait:
+        with open(path) as entry:
+            return entry.read()
+    try:
+        fd = os.open(path, os.O_RDONLY | no_wait)
+    except BlockingIOError:  # a lease on the file, or data to recall: wait, as a read does
+        fd = os.open(path, os.O_RDONLY)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):  # put there since the path was examined
+            return None
+        os.set_blocking(fd, True)
+        with open(fd, closefd=False) as entry:
+            return entry.read()
+    finally:
+        os.close(fd)
+
+
+def _cache_load(path, kind, key):
+    """The cached rows at ``path`` for ``key``, or None: absent, not a regular file, stale,
+    altered, or not the full answer a fresh enumeration would give."""
+    try:
+        text = _entry_text(path)
+        if text is None:
+            return None
+        record = json.loads(text)
         if (
             record.get("schema") != CACHE_SCHEMA
             or record.get("kind") != kind
@@ -1328,10 +1480,25 @@ def _cache_store(path, kind, key, rows):
         pass
 
 
+def _tool_failure(kind, rows):
+    """Whether ``rows`` of ``kind`` hold the failure of a tool, which says nothing of the
+    target: a layout verdict ``error`` of the matrix, or a form left ``unresolved`` because the
+    assembler could not run (``_variant``) or the probe process died (``_isolated``)."""
+    if kind == "matrix":
+        return any(v["status"] == "error" for row in rows for v in row["layouts"].values())
+    failed = ("toolchain: ", _DIED)
+    return any(
+        isinstance(reason, str) and reason.startswith(failed)
+        for row in rows
+        for reason in (row.get("reasons") or {}).values()
+    )
+
+
 @stages_module.producer
 def _cached(kind, arch, compute, extra=None):
     """``compute()``, or its rows from the cache directory under the key of ``arch`` with
-    ``extra`` (what else the rows depend on)."""
+    ``extra`` (what else the rows depend on). Form rows that hold a tool failure are not
+    stored."""
     directory = _cache_dir()
     key = _cache_key(arch) if directory is not None else None
     if key is None:
@@ -1341,7 +1508,10 @@ def _cached(kind, arch, compute, extra=None):
     rows = _cache_load(path, kind, key)
     if rows is None:
         rows = compute()
-        _cache_store(path, kind, key, rows)
+        # Stored, a form's tool failure reads as a search that found no kernel and withholds
+        # the form from every later build: the next process probes again, as for the MX cases.
+        if not (kind == "variants" and _tool_failure(kind, rows)):
+            _cache_store(path, kind, key, rows)
     return rows
 
 
@@ -1354,7 +1524,7 @@ def _compute_matrix(arch, progress, workers=1):
     rows = []
     for label in candidates():
         if progress:
-            progress(f"probing {label} on {arch}")
+            progress(f"checking TensileLite support for {label} on {arch}")
         nn = probe(arch, label, "NN")
         verdicts = {"NN": nn}
         for layout in layouts(label)[1:]:
@@ -1372,7 +1542,7 @@ def _shared(kind, memo, arch, compute, progress, extra=None):
     and read from or written to the on-disk cache under the key of ``arch`` with ``extra``.
 
     A CoverageError is every waiting caller's answer too. An enumeration during which the
-    library-free guard refused a read ends in one (``discovery.unrefused``): a probe turns the
+    file-read guard refused a read ends in one (``discovery.unrefused``): a probe turns the
     refusal into a verdict, and such rows are neither kept nor cached."""
     from . import discovery
 
@@ -1416,7 +1586,7 @@ def variant_rows(arch, progress=None, workers=1):
         from . import discovery
 
         if progress:
-            progress(f"probing the forms of every served type on {arch}")
+            progress(f"checking the problem-type variants of every supported data type on {arch}")
         rows = matrix(arch, progress, workers)
         with discovery.held(workers) as count:
             if count and count > 1:
@@ -1471,7 +1641,7 @@ def load_job(record, job_dir=None):
             "schema 1 job: labels translated by LEGACY_LABELS; no scope recorded, so it is gated against the whole architecture"
         )
         scope = None
-        audit = (job.get("library_free") or {}).get("audit_dir")
+        audit = (job.get("file_read_audit") or {}).get("audit_dir")
         out_dir = str(Path(audit).parent) if audit else None
     else:
         recorded = job.get("scope")
@@ -1539,9 +1709,9 @@ def _header(path):
 
 
 def _attached(arch, label, layout, attached, requested):
-    """``(fields, why)``: the always-on fields a library record claims, each of a pattern the
-    job requested and with the value the target's shipped evidence gives that pattern for
-    the library's types; ``why`` names the first that is not."""
+    """``(fields, why)``: the fields of required epilogue features a library record claims,
+    each of a feature the job required and with the value the target's shipped evidence gives
+    that feature for the library's types; ``why`` names the first that is not."""
     from . import always_on
     from . import oracle as oracle_module
 
@@ -1557,9 +1727,9 @@ def _attached(arch, label, layout, attached, requested):
     for name, value in attached.items():
         pattern = next((p for p, fields in always_on.PATTERNS.items() if name in fields), None)
         if pattern is None:
-            return {}, f"{name} is not a field an always-on pattern sets"
+            return {}, f"{name} is not a field a required epilogue feature sets"
         if pattern not in requested:
-            return {}, f"{name} attached but not requested by the job's always_on"
+            return {}, f"{name} attached but not requested by the job's required settings"
         if name not in allowed or allowed[name] != value:
             why = planned["refused"].get(pattern) or f"shipped evidence sets {planned['fields']}"
             return {}, f"{name}={value!r} attached against the evidence: {why}"
@@ -1571,8 +1741,8 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
 
     The header must read, to TensileLite, as the problem type of the label and layout in
     every key (``axes.header_problem``); ``label`` may name a form. ``attached``: the
-    ProblemType fields an always-on post-selection pass wrote on the library. Each must be a
-    field of a pattern the job ``requested``, with the value the target's shipped evidence
+    ProblemType fields that attaching the required epilogue features wrote on the library.
+    Each must be a field of a feature the job ``requested``, with the value the shipped evidence
     carries for the library's types (``_attached``); scaling there is then the type's
     epilogue, not a scaled form."""
     if not path:
@@ -2414,6 +2584,7 @@ def report(
     are. ``mx_cases``: the MX restriction of the job's scope (``mx.scope_cases``); the cases
     it excludes are outside the gate, and the architecture is then not complete.
     """
+    always_on = names.current("required_settings", always_on)
     mx_rows = mx_matrix(arch) if mx_rows is None else mx_rows
     rows = matrix(arch) if rows is None else rows
     if types is not None:
@@ -2488,8 +2659,8 @@ def report(
                     pair[1],
                     lib.get("logic_file"),
                     out_dir,
-                    (lib.get("always_on") or {}).get("fields"),
-                    (always_on or {}).get("post_selection") or (),
+                    (lib.get("required_settings") or {}).get("fields"),
+                    (always_on or {}).get("epilogue") or (),
                 )
                 if out_dir is not None and known(pair[0])
                 else (
@@ -2717,25 +2888,93 @@ def report(
     return result
 
 
+def some(number, noun, plural=None):
+    """``1 library``, ``2 libraries``: a count with its noun in the number that fits."""
+    return f"{number} {noun if number == 1 else plural or noun + 's'}"
+
+
+def headline(arch, result):
+    """The first line the command prints of a report: what was checked; the data types of the
+    architecture by status; for the scope, the libraries it requires with how many are built
+    and missing, and the same for the variants it names, counted per transpose; whether the
+    check passed. Every count of the report is in the line: one without words here is
+    printed by its name, and one the report lacks is left out."""
+    counts = dict(result["counts"])
+    if result["kind"] == "probe":
+        what = "support check (no job)"
+    else:
+        what = f"problem-type coverage check of the job ({result['scope']})"
+
+    def worded(words):
+        return ", ".join(
+            f"{counts.pop(name)} {word}" for name, word in words.items() if name in counts
+        )
+
+    statuses = worded(STATUS_WORDS)
+    parts = []
+    if "required_libraries" in counts:
+        required = counts.pop("required_libraries")
+        text = f"{some(required, 'library', 'libraries')} required in scope"
+        built = worded({"covered": "built", "uncovered": "missing"})
+        # A library that only serves a variant of the scope is counted as built too.
+        note = " (with the libraries of variants)" if "required_forms" in counts else ""
+        parts.append(text + (f", {built}{note}" if built else ""))
+    if "required_forms" in counts:
+        required = counts.pop("required_forms")
+        text = f"{some(required, 'variant and transpose pair')} required in scope"
+        covered = worded({"covered_forms": "covered", "uncovered_forms": "missing"})
+        parts.append(text + (f", {covered}" if covered else ""))
+    parts += [f"{name} {count}" for name, count in counts.items()]
+    return (
+        f"{arch} {what}: {some(result['candidates'], 'data type')} of the architecture"
+        + (f" ({statuses})" if statuses else "")
+        + "".join(f"; {part}" for part in parts)
+        + f": {'PASS' if result['passes'] else 'FAIL'}"
+    )
+
+
+# The label a reason or an incomplete item of a report starts with, as a printed line says it.
+LABEL_WORDS = {
+    **{status: STATUS_WORDS[status] for status in FAILING},
+    "uncovered": "no built library",
+    "uncovered form": "no built library for the variant",
+    "requested but not served": "requested but not supported",
+    "forms not probed": "variants not checked",
+}
+
+
+def said(text):
+    """A reason or an incomplete item of a report as a line says it: its leading label in the
+    printed word. The report keeps its own text."""
+    label, colon, rest = text.partition(": ")
+    return f"{LABEL_WORDS[label]}: {rest}" if colon and label in LABEL_WORDS else text
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.coverage",
-        description="Enumerate an architecture's GEMM problem types and gate a zero-shot job's "
-        "coverage. Exit 0 when complete, 1 when a type is uncovered, a gap, inconclusive or an "
-        "error, 2 when the enumeration cannot run or the job is malformed.",
+        description="List an architecture's GEMM problem types with what TensileLite supports "
+        "(the support check), and with a job, check that the job built a library for each one "
+        "in its scope (the problem-type coverage check). Exit 0 when the check passes, 1 when "
+        "it fails (the lines after the first say why), 2 when the support check cannot run or "
+        "the job is malformed.",
     )
     parser.add_argument("--arch", required=True)
-    parser.add_argument("--job", help="zero-shot-job.json or build-result.json of a job to gate")
+    parser.add_argument("--job", help="zero-shot-job.json or build-result.json of a job to check")
     parser.add_argument("--output", help="write the report as JSON here")
     parser.add_argument(
-        "--variants", action="store_true", help="probe the forms of every served type (slow)"
+        "--variants",
+        action="store_true",
+        help="also check the problem-type variants of every supported data type (slow)",
+    )
+    parser.add_argument("--workers", type=int, default=1, help="processes of the support check")
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="print the status of every problem type"
     )
     parser.add_argument(
-        "--workers", type=int, default=1, help="processes probing the types and the forms"
-    )
-    parser.add_argument("-v", "--verbose", action="store_true", help="print every verdict")
-    parser.add_argument(
-        "--coverage-cache", metavar="DIR", help=f"cache the probed matrix here (env {CACHE_ENV})"
+        "--coverage-cache",
+        metavar="DIR",
+        help=f"keep the support check's results here (env {CACHE_ENV})",
     )
     args = parser.parse_args(argv)
     if args.coverage_cache:
@@ -2764,7 +3003,7 @@ def main(argv=None):
             notes=notes,
             variant_list=variant_rows(args.arch, workers=args.workers) if probed else None,
             forms=forms,
-            always_on=job.get("always_on") if args.job else None,
+            always_on=job.get("required_settings") if args.job else None,
             mx_cases=mx_cases,
         )
     except (CoverageError, OSError, ValueError) as error:
@@ -2774,28 +3013,23 @@ def main(argv=None):
     if args.output:
         with open(args.output, "w") as handle:
             handle.write(text + "\n")
-    counts = result["counts"]
-    kind = "probe (no job gated)" if result["kind"] == "probe" else f"gate ({result['scope']})"
-    print(
-        f"{args.arch} {kind}: {result['candidates']} candidates, "
-        + ", ".join(f"{k} {v}" for k, v in counts.items())
-        + f": {'PASS' if result['passes'] else 'FAIL'}"
-    )
+    print(headline(args.arch, result))
     if "mx" in result:
-        print("  MX: " + ", ".join(f"{k} {v}" for k, v in result["mx"]["counts"].items()))
+        print("  " + mx_module().summary(result["mx"]))
     for note in result["notes"]:
         print(f"  note: {note}")
     if args.verbose:
         for row in matrix(args.arch):
             for layout, v in row["layouts"].items():
-                print(f"  {v['status']:12} {row['type']} {layout}: {v.get('reason', '')}"[:300])
+                word = STATUS_WORDS.get(v["status"], v["status"])
+                print(f"  {word:14} {row['type']} {layout}: {v.get('reason', '')}"[:300])
         for v in (result.get("variants") or {}).get("rows", []):
             for layout, (status, reason) in variant_pairs(v).items():
-                print(f"  form {status:11} {v['type']}+{v['variant']} {layout}: {reason}"[:300])
+                print(f"  variant {status:11} {v['type']}+{v['variant']} {layout}: {reason}"[:300])
     for item in result["incomplete"]:
-        print(f"  architecture incomplete: {item}")
+        print(f"  architecture incomplete: {said(item)}")
     for reason in result["reasons"]:
-        print(f"  {reason}")
+        print(f"  {said(reason)}")
     return 0 if result["passes"] else 1
 
 

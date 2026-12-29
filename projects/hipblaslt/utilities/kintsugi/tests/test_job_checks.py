@@ -330,7 +330,7 @@ def _unreported(active):
     assert sorted(active.violations, key=lambda refusal: refusal["pid"]) == sorted(
         refusals, key=lambda refusal: refusal["pid"]
     )
-    assert active.report()["library_free"] is False
+    assert active.report()["clean"] is False
 
 
 def _saved(value):
@@ -1134,7 +1134,7 @@ def _damage(root, label, layout, kind):
         record.write_text(json.dumps(stored))
     else:
         stored = json.loads(audit.read_text())
-        audit.write_text(json.dumps(dict(stored, library_free=False)))
+        audit.write_text(json.dumps(dict(stored, clean=False)))
 
 
 @pytest.mark.parametrize(
@@ -1143,7 +1143,7 @@ def _damage(root, label, layout, kind):
         ("bytes", "the file's bytes are not the ones the worker validated and published"),
         ("record", "unreadable record, audit or logic file: [Errno 2] No such file or directory"),
         ("kernels", "the kernel counts of the row, the worker record and its kernel list differ"),
-        ("audit", "the worker's library-free audit is not clean"),
+        ("audit", "the worker's file-read audit is not clean"),
     ],
 )
 def test_a_refused_freeze_is_refused_the_same_with_check_processes(
@@ -1274,10 +1274,10 @@ def _helped(root, label, layout, pid=4242):
     helper, whose audit is beside the worker's, and the job says both were written so."""
     record = _record(root, label, layout)
     helper = root / "audit" / f"{label}_{layout}.helper-1.json"
-    helper.write_text(json.dumps({"library_free": True, "violations": [], "pid": pid}))
+    helper.write_text(json.dumps({"clean": True, "violations": [], "pid": pid}))
     stored = json.loads(record.read_text())
     listed = {"helper": 1, "exit": 0, "pid": pid, "audit": {"file": str(helper)}}
-    stored["library_free_audit"].update(helpers_expected=1, helpers=[listed], helpers_failed=None)
+    stored["file_read_audit"].update(helpers_expected=1, helpers=[listed], helpers_failed=None)
     record.write_text(json.dumps(stored))
     job = json.loads((root / freeze.JOB).read_text())
     for path in (record, helper):
@@ -1426,7 +1426,7 @@ def test_a_withdrawn_job_is_the_same(tmp_path, monkeypatch, grants):
         root, pooled = _job(tmp_path, monkeypatch, failures=failures, name="pooled")
     assert harness.comparable(pooled) == harness.comparable(serial)
     assert all(row["logic_file"] is None for row in pooled["libraries"])
-    assert pooled["verdict"] == {"status": "failed", "reasons": ["no library file was written"]}
+    assert pooled["verdict"] == {"status": "failed", "reasons": ["no logic file was written"]}
     assert "freeze" not in pooled and not any((root / name).exists() for name in FILES)
     assert grants == []  # no published library: nothing to parse
 
@@ -1476,7 +1476,7 @@ def test_the_command_line_states_check_processes_and_an_mcp_server_does_not(
     assert freeze.verify(out)["status"] == "verified" and not coverage.stated()
     # Its session audit holds every check process, each with all it opened.
     audit = json.loads((out / "library-free-audit.json").read_text())
-    assert audit["library_free"] is True and 1 <= len(audit["child_processes"]) <= 4
+    assert audit["clean"] is True and 1 <= len(audit["child_processes"]) <= 4
     assert all(child["complete"] for child in audit["child_processes"])
     # An MCP server: the same build makes no check process and claims nothing for one.
     status = {"status": "ok", "traced": False, "pid": None, "comm": "strace"}
@@ -1737,7 +1737,7 @@ def _gate_job(tmp_path, monkeypatch):
     monkeypatch.setattr(coverage, "artifact_problem", header)
     monkeypatch.setattr(mx, "form_label", lambda case: case.label)
 
-    def library(case, name, outcome="accepted", directory=root):
+    def library(case, name, outcome="built", directory=root):
         (directory / name).write_text(LOGIC[name], newline="")
         row = dict(type=MX_LABEL, layout=case.layout, mx=mx.case_id(case), outcome=outcome)
         return dict(row, logic_file=str(directory / name))
@@ -1746,7 +1746,7 @@ def _gate_job(tmp_path, monkeypatch):
         library(served[0], "nn.yaml"),
         library(served[1], "nt.yaml"),  # solutions of another scale layout
         library(served[2], "tn.yaml"),  # not YAML
-        library(served[3], "tt.yaml", outcome="failed"),  # not accepted: not judged
+        library(served[3], "tt.yaml", outcome="failed"),  # not built: not judged
         library(served[4], "empty.yaml"),
         library(served[5], "bom.yaml", directory=tmp_path),  # outside the job: not read
         dict(library(served[0], "set.yaml"), mx="no case of the job"),  # not read either
@@ -1791,7 +1791,7 @@ def test_the_mx_gate_is_the_same_with_its_parses_made_beside_it(tmp_path, monkey
     assert [item["case"] for item in serial[0]["mx"]["uncovered"]] == names[1:]
     assert serial[0]["mx"]["uncovered"][1]["problem"].startswith("unreadable solutions: ")
     assert serial[0]["mx"]["uncovered"][4]["problem"].startswith("logic file outside")
-    # The gate opens the four accepted libraries of the job's cases once each, and no other.
+    # The gate opens the four built libraries of the job's cases once each, and no other.
     assert serial[2] == {
         **dict.fromkeys(LOGIC),
         **dict.fromkeys(list(LOGIC)[:3], 1),
@@ -1799,7 +1799,7 @@ def test_the_mx_gate_is_the_same_with_its_parses_made_beside_it(tmp_path, monkey
     }
     for workers in (2, 6):
         assert gate(workers) == serial, workers
-    # The three accepted files that are YAML were parsed by check processes, the one that
+    # The three built files that are YAML were parsed by check processes, the one that
     # is not was parsed again by the gate, for its words; the others were not read.
     assert made == [True, True, False, True, False, False] * 2
 
@@ -1825,7 +1825,7 @@ def test_the_gate_with_the_generator_s_header_check_is_the_same(tmp_path, monkey
         real.FP4: ([real.mx_row(unscaled)], {}),
     }
     libraries = [
-        dict(type=case.label, layout=case.layout, mx=mx.case_id(case), outcome="accepted")
+        dict(type=case.label, layout=case.layout, mx=mx.case_id(case), outcome="built")
         | dict(logic_file=path)
         for case, path in files.items()
     ]
@@ -1847,7 +1847,7 @@ def test_the_gate_with_the_generator_s_header_check_is_the_same(tmp_path, monkey
     # The libraries whose header TensileLite accepts and whose solutions are checked had
     # them parsed by a check process; the others were not read further, as without them.
     assert made == [True, True, False, False] * 2
-    # A library given solutions of another layout after it was accepted: refused the same.
+    # A library given solutions of another layout after it was built: refused the same.
     Path(files[one]).write_text(real.logic_text(ARCH, one, ("0u0", "0u1"), ("NoSwizzle",)))
     with _no_pool(monkeypatch):
         tampered = gate(None)

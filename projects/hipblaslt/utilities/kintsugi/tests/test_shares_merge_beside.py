@@ -460,7 +460,7 @@ def test_the_session_audit_of_a_merge_with_check_processes_holds_the_paths_of_on
     beside, alone = audits
     assert libraries[0] == libraries[1] and libraries[0]
     assert beside["violations"] == alone["violations"] == []
-    assert beside["library_free"] is alone["library_free"] is True
+    assert beside["clean"] is alone["clean"] is True
     assert "child_processes" not in alone
     children = beside["child_processes"]
     assert children and all(child["complete"] and not child["violations"] for child in children)

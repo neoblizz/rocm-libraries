@@ -568,8 +568,8 @@ def test_a_read_a_share_s_session_was_refused_is_in_the_verdict_of_the_merged_jo
 
     assert answer(job) == answer(alone) == (cases.record(alone)["verdict"]["status"], True)
     session, clean = _part(job, 1)["session"], _part(job, 2)["session"]
-    assert session["violations"] >= 1 and session["library_free"] is False
-    assert clean["violations"] == 0 and clean["library_free"] is True
+    assert session["violations"] >= 1 and session["clean"] is False
+    assert clean["violations"] == 0 and clean["clean"] is True
     audit = _attempt(job, 1, 2) / cases.AUDIT
     assert session["sha256"] == hashlib.sha256(audit.read_bytes()).hexdigest()
     assert opening[job]["refuse"] in audit.read_text()
@@ -755,7 +755,7 @@ def test_an_outcome_that_calls_a_session_clean_beside_an_audit_that_is_not_is_no
     attempt = _attempt(job, 1, 2)
     assert cases.outcome(attempt)["session"]["violations"] >= 1
     assert str(denied) in (attempt / cases.AUDIT).read_text()
-    _edited(attempt, lambda document: document["session"].update(violations=0, library_free=True))
+    _edited(attempt, lambda document: document["session"].update(violations=0, clean=True))
     merge = run.start(_merge(job, 2))
     if run.finish(merge) == REFUSED:
         assert not job.exists()
@@ -994,7 +994,10 @@ def test_a_dataset_is_not_shown_kept_from_a_job_a_share_of_which_ran_unguarded(
     denying = {"KINTSUGI_LOGIC_ROOT": str(held)}
     alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
     run.built(_build(alone), environment=denying)
-    assert evaluation.register_dataset(suite, alone, cases.record(alone))["isolation"] == "proven"
+    assert (
+        evaluation.register_dataset(suite, alone, cases.record(alone))["withheld_from_build"]
+        == "proven"
+    )
     run.built(_share(job, 2, 2), environment=denying)
     run.built(_call(job=job, share=[1, 2], deny=[str(held)]))
     assert cases.outcome(_attempt(job, 1, 2))["session"] is None
@@ -1003,7 +1006,7 @@ def test_a_dataset_is_not_shown_kept_from_a_job_a_share_of_which_ran_unguarded(
         assert not job.exists()
         return
     found = evaluation.register_dataset(suite, job, cases.record(job))
-    assert found["isolation"] == "unproven", found
+    assert found["withheld_from_build"] == "unproven", found
 
 
 def _record(attempt, document, entry):
@@ -1398,9 +1401,9 @@ def _restated(attempt, change):
     _edited(attempt, edit)
 
 
-@pytest.mark.parametrize("field", ["always_on", "arch", "search"])
+@pytest.mark.parametrize("field", ["required_settings", "arch", "search"])
 def test_a_record_that_leaves_out_how_its_library_was_built_is_not_merged(tmp_path, run, field):
-    """The record of a built library of the first share no longer states the always-on
+    """The record of a built library of the first share no longer states the required
     settings it was built with (or its architecture, or its search settings); its record
     file and every sha256 that states it follow. What a record does not state cannot be
     held to the plan: the share is refused."""
@@ -1416,8 +1419,8 @@ RESTATED = {
     # A library of no MX case that its record calls one: the job would count it as such.
     "a-base-library-called-an-mx-one": lambda record: record.update(mx_library=True),
     # A clean audit beside a record that says the guard refused seven reads.
-    "another-count-than-its-audit-s": lambda record: record["library_free_audit"].update(
-        violations=7, library_free=False
+    "another-count-than-its-audit-s": lambda record: record["file_read_audit"].update(
+        violations=7, clean=False
     ),
     # A text where the rest of the build reads an object.
     "a-selection-check-that-is-no-object": lambda record: record.update(selection_check="passed"),
@@ -1497,9 +1500,9 @@ def test_what_is_no_attempt_in_the_directory_of_a_share_is_neither_read_nor_name
 def test_a_library_of_a_share_that_opens_a_file_of_the_job_is_refused_it_and_says_so(tmp_path, run):
     """A library of a share opens a file where the job would be. Its guard refuses it: the
     library's audit lists that very path among what it refused and is not library-free,
-    and its record says so too. The merge takes no such share for a clean one: it refuses
-    it, or the job is the job of a build on one host whose library opened a file it may
-    not: every library withdrawn for the file-read audit, none published, no freeze."""
+    and its record says so too. The merged job is the job of a build on one host whose
+    library opened a file it may not: every library withdrawn for the file-read audit,
+    none published, no freeze."""
     alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
     earlier = alone.parent / "earlier-job" / "library.yaml"
     earlier.parent.mkdir(parents=True)
@@ -1515,20 +1518,26 @@ def test_a_library_of_a_share_that_opens_a_file_of_the_job_is_refused_it_and_say
     ]
     document = json.loads(_one(attempt, "a_NN.json").read_text())
     assert [found["path"] for found in document["violations"]] == [wanted]
-    assert document["library_free"] is False and not job.exists()
+    assert document["clean"] is False and not job.exists()
     merge = run.start(_merge(job, 2))
     merged = run.finish(merge)
     if merged == REFUSED:
         assert not job.exists()
-        return
+        pytest.fail(cases.said(merge.log))
 
     def answer(found):
         record = cases.record(found)
         rows = sorted(
-            (row["type"], row["layout"], row["outcome"], row["logic_file"], row["library_free"])
+            (
+                row["type"],
+                row["layout"],
+                row["outcome"],
+                row["logic_file"],
+                row["file_read_audit_clean"],
+            )
             for row in record["libraries"]
         )
-        return record["verdict"], record["library_free"]["all_library_free"], rows
+        return record["verdict"], record["file_read_audit"]["all_clean"], rows
 
     verdict, clean, rows = answer(job)
     assert answer(alone) == (verdict, clean, rows)

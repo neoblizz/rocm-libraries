@@ -151,10 +151,10 @@ def _reconcile(root, row, read=None, made=()):
         or "the kernel counts of the row, the worker record and its kernel list differ",
         sorted(in_file, key=repr) == sorted(uids, key=repr)
         or "the logic file's solutions are not the worker record's kernels",
-        (audit.get("library_free") is True and not audit.get("violations"))
-        or "the worker's library-free audit is not clean",
-        helpers.unaccounted(record.get("library_free_audit") or {}, audit_path) is None
-        or "a helper's library-free audit is missing or not clean",
+        (audit.get("clean") is True and not audit.get("violations"))
+        or "the worker's file-read audit is not clean",
+        helpers.unaccounted(record.get("file_read_audit") or {}, audit_path) is None
+        or "a helper's file-read audit is missing or not clean",
     )
     for problem in checks:
         if problem is not True:
@@ -263,7 +263,7 @@ def _read_ahead(root, rows):
             read = name, path, record_path, audit_path, logic_bytes, record_bytes, audit_bytes
             read = (*read, record)
             try:  # what ``helpers.unaccounted`` asks before it reads a helper's audit
-                listed = record.get("library_free_audit") or {}
+                listed = record.get("file_read_audit") or {}
                 alone = "helpers" not in listed and "helpers_expected" not in listed
             except Exception:  # noqa: BLE001 - whatever it is, ``_reconcile`` meets it in turn
                 alone = False
