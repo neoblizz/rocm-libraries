@@ -485,15 +485,21 @@ def _negated_in_clause(clause, position):
     return re.search(_NEGATION, clause[:position]) is not None
 
 
-def _flag(text, words, name, questions):
-    """True if a feature is present, False if it is negated, None if absent."""
+def _flag(text, words, name, questions, marked=None):
+    """True if a feature is present, False if it is negated, None if absent. ``marked``: the
+    text with its line ends and removed selectors as line ends (``_read``), which a "no" does
+    not reach a feature across."""
     word = rf"(?<![a-z0-9])(?:{words})(?![a-z0-9])"
-    states = set()
-    for clause in _clauses(text):
+    marked = text if marked is None else marked
+    states, start = set(), 0
+    for boundary in (*re.finditer(_CLAUSE_END, text), None):
+        end = boundary.start() if boundary else len(text)
+        clause = text[start:end]
         for found in re.finditer(word, clause):
             before = re.search(rf"{_NEG}(?:[a-z0-9_-]+\s+)?$", clause[: found.start()])
-            after = re.match(_POST_NEG, clause[found.end() :])
+            after = re.match(_POST_NEG, marked[start + found.end() : end])
             states.add(not (before or after))
+        start = boundary.end() if boundary else end
     if len(states) > 1 and questions is not None:
         questions.append(f"The description both requests and disables {name}. Which setting?")
     return min(states, default=None)
@@ -877,19 +883,23 @@ def _swizzle_names(low):
     return ("swizzle",)
 
 
-def _read_problem_fields(low, request, roles, questions):
+def _read_problem_fields(low, request, roles, questions, marked=None):
     """Keep even selectors which have no equivalent in the shipped-library GemmSpec."""
+
+    def flag(text, words, name, questions):  # every feature of this text, with its marks
+        return _flag(text, words, name, questions, marked)
+
     spec = request.spec
     extra = request.problem_fields
     words = problem_words.WORDS
     for name, key in problem_words.SPEC_FLAGS.items():
-        setattr(spec, name, _flag(low, words[key], name, questions))
+        setattr(spec, name, flag(low, words[key], name, questions))
     for name, key in problem_words.PROBLEM_FLAGS.items():
-        value = _flag(low, words[key], name, questions)
+        value = flag(low, words[key], name, questions)
         if value is not None:
             extra[name] = value
     for name, key in problem_words.LAYOUT_FLAGS.items():  # "transA", "TransposeB"
-        value = _flag(low, words[key], name, questions)
+        value = flag(low, words[key], name, questions)
         if value is not None and getattr(spec, name) is None:
             setattr(spec, name, value)
         elif value is not None and getattr(spec, name) != value and questions is not None:
@@ -898,17 +908,17 @@ def _read_problem_fields(low, request, roles, questions):
         mode = re.search(r"\b(scalar|vector)\s+(?:a/b|scal)|scal\w*\s*[=:]\s*(scalar|vector)", low)
         if mode:
             extra["scale_ab_mode"] = (mode[1] or mode[2]).title()
-    swizzle = _flag(low, _SWIZZLE, "swizzle", questions)
+    swizzle = flag(low, _SWIZZLE, "swizzle", questions)
     if swizzle is not None:
         names = _swizzle_names(low)
         if len(names) > 1 or not ("swizzle_a" in extra or "swizzle_b" in extra):
             extra.update(dict.fromkeys(names, swizzle))
-    mx = _flag(low, problem_words.MX, "mx", questions)
+    mx = flag(low, problem_words.MX, "mx", questions)
     extra.update(problem_words.mx_fields(low, mx))
     for key, values in problem_words.VALUES.items():
         chosen = set()
         for literal, pattern in values.items():
-            value = _flag(low, pattern, key, questions)
+            value = flag(low, pattern, key, questions)
             if value is not None and literal.lower() in BOOLEANS:
                 # A negated true-or-false word states the other value ("no pointer array").
                 chosen.add(_boolean(literal) is value)
@@ -931,7 +941,7 @@ def _read_problem_fields(low, request, roles, questions):
     for key, pattern in words.items():
         if key in parsed:
             continue
-        value = _flag(low, pattern, key, questions)
+        value = flag(low, pattern, key, questions)
         if value is None:
             continue
         if extra.get(key, value) is not value and value is False and questions is not None:
@@ -944,9 +954,10 @@ def _read(text, request, *, zero_shot=False, properties=()):
     """Fill ``request`` with what the text states, and nothing else."""
     request.text = text
     plain, stated = _selectors(text, request, zero_shot, properties)
-    # A line that ends on a feature's "no" ends its clause there ("bias no" on a line of its own).
-    lines = re.sub(rf"(?<![a-z0-9])((?:{_FEATURE})[ \t]+no)[ \t]*\n", r"\1.\n", plain.lower())
-    low = " " + lines.replace("\n", " ") + " "
+    low = " " + plain.lower().replace("\n", " ") + " "
+    # The same text with its line ends kept and each selector it lost as line ends.
+    marked = ("\n" if kept == " " and not was.isspace() else kept for kept, was in zip(plain, text))
+    marked = " " + "".join(marked).lower() + " "
     spec = request.spec
     notes = request.assumptions
     conflicts = request.questions if zero_shot else None
@@ -1003,7 +1014,7 @@ def _read(text, request, *, zero_shot=False, properties=()):
         elif re.search(positive, low):
             setattr(spec, name, True)
 
-    _read_problem_fields(low, request, roles, conflicts)
+    _read_problem_fields(low, request, roles, conflicts, marked)
     kinds = set(re.findall(r"(?<![a-z])d?(relu|gelu|swish|silu|clamp)(?![a-z])", low))
     other = set(re.findall(r"(?<![a-z])(sigmoid|tanh)(?![a-z])", low)) if zero_shot else set()
     if spec.activation is not False and spec.activation_type is None:
