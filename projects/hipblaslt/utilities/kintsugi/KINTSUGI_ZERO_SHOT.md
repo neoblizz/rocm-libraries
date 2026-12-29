@@ -3372,18 +3372,18 @@ synchronously, which takes minutes on gfx1201.
  "arguments": {"description": "Build an Origami library for gfx1201 for every data type you support, ..."}}
 // → {"job_id": "<JOB>", ...}; poll:
 {"name": "kintsugi_job", "arguments": {"job_id": "<JOB>", "wait_seconds": 600}}
-// 2. Gate the finished job
+// 2. The problem-type coverage check of the finished job
 {"name": "kintsugi_problem_type_support", "arguments": {"job_id": "<JOB>"}}
-// 3. Probe an architecture's coverage matrix
+// 3. Which problem types an architecture supports
 {"name": "kintsugi_problem_type_support", "arguments": {"arch": "gfx942"}}
-// 4. Refused in library-free mode: a cap
+// 4. A server that reads no existing logic asks about a cap of 32 kernels
 {"name": "kintsugi_build_library", "arguments": {"description": "fp16 on gfx1201", "max_kernels": 32}}
 // → needs_input includes the reason for refusing max_kernels
-// 5. Zero-shot with always-on settings: Stream-K pinned, shipped epilogue patterns attached
+// 5. Zero-shot with required settings: StreamK fixed to 3, and every epilogue feature the shipped logic has
 {"name": "kintsugi_build_library",
  "arguments": {"description": "fp8 on gfx1201",
                "required_settings": {"kernel_parameters": {"StreamK": 3}, "epilogue": "shipped"}}}
-// 6. Normal (not library-free) server: analytical tuning from shipped logic
+// 6. A server that reads the shipped logic: analytical tuning from it
 {"name": "kintsugi_optimize_gemm",
  "arguments": {"description": "bf16 NN on gfx950, 4096x4096x4096, no GPU", "mode": "analytical"}}
 ```

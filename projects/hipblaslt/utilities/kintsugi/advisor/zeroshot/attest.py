@@ -440,9 +440,9 @@ def load(job_dir, digest):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.attest",
-        description="Review an strace -f log of a library-free server against a frozen job's "
-        "deny roots and keep a gzip copy of it in the job. Exit 0 if clean, 1 on violations or "
-        "an inconclusive trace, 2 if refused.",
+        description="Review an strace -f log of a server that reads no existing logic against a "
+        "frozen job's deny roots and keep a gzip copy of it in the job. Exit 0 if clean, 1 on "
+        "violations or an inconclusive trace, 2 if refused.",
     )
     parser.add_argument("trace", help="the strace -o file, as written or gzip (.gz)")
     parser.add_argument("--job", required=True, help="the frozen job directory")
