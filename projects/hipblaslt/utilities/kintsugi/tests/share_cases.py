@@ -375,7 +375,7 @@ def install(patch, labels=LABELS, steer=None):
         # The libraries the build expects to take longest: those the scorer models.
         for row in coverage._MATRIX[ARCH]:
             for layout, verdict in row["layouts"].items():
-                verdict["origami_scoreable"] = f"{row['type']} {layout}" in steer["modelled"]
+                verdict["ranked_by_origami"] = f"{row['type']} {layout}" in steer["modelled"]
 
 
 def install_forms(patch, names, epilogue, steer=None):
@@ -409,11 +409,11 @@ def _staged(fake):
         audit.unlink()  # the fake's own: the guard's writer makes the file
         written[f"audit/{audit.name}"] = driver._guard(out_dir, deny, None, stage).write(audit)
         stated = json.loads(audit.read_text())
-        made["library_free_audit"] = {
+        made["file_read_audit"] = {
             "file": str(audit),
             "violations": len(stated["violations"]),
             "distinct_paths": stated["distinct_paths"],
-            "library_free": stated["library_free"],
+            "clean": stated["clean"],
             "pid": stated["pid"],
         }
         made.update(
@@ -796,10 +796,10 @@ def comparable(job, stub=True):
         found = _compared(Path(job), result)
     for name in ("result", "zero-shot-job.json"):
         found[name].pop("shards", None)
-        session = (found[name].get("library_free") or {}).get("session")
+        session = (found[name].get("file_read_audit") or {}).get("session")
         if isinstance(session, dict):
             kept = {key: session.get(key) for key in ("status", "violations")}
-            found[name]["library_free"]["session"] = kept
+            found[name]["file_read_audit"]["session"] = kept
     found.pop(AUDIT, None)
     return found
 

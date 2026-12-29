@@ -46,7 +46,7 @@ That sentence is the exact run 8 request. Besides wait times, it was the only in
 | CPU only | No GPU before the libraries are frozen | Operator: device masks and the hidden device node (workers default only `HIP_VISIBLE_DEVICES`). The synthesis code never launches a kernel |
 | Library-free | No shipped logic, installed library, earlier run or benchmark data is read | PEP 578 audit hook in the server, the driver CLI and every worker (Python-level, not a sandbox); a job without an active session audit is incomplete. An external `strace` run by the operator is reviewed by `attest`, which accepts only a trace of that job (§6) |
 | Origami-scored | MI kernels are ranked with the Origami latency the runtime uses to dispatch; MAC kernels use the advisor roofline | `rank_latency` / `rank_order` bindings on a device profile; a profile exists for every architecture Origami names given a device record, and is the runtime's own construction only where device properties are on record (§3.5) |
-| No caller knobs | Kernel count, target, budget and sizes are not taken from the request | MCP returns `needs_input` for every stated target, duration, cap, size, basis, backend, CU count or hardware override, and for a batch count or problem class that no library of the build holds, as a field or in the prose (§8.2). Runs 6 to 8 predate this: there a percentage or duration in the prose was parsed and ignored |
+| No caller knobs | Kernel count, target, budget and sizes are not taken from the request | MCP returns `needs_input` for every stated target, duration, cap, size, efficiency reference, backend, CU count or hardware override, and for a batch count or problem class that no library of the build holds, as a field or in the prose (§8.2). Runs 6 to 8 predate this: there a percentage or duration in the prose was parsed and ignored |
 | Post-hoc evaluation | GPU results never feed back into the run they measure | Automatic freeze, a challenge set seeded by the architecture and the digest of the frozen library list, a plan published once with a receipt, and results re-derived from stored ingests (§6). Runs 6 to 8 used a manual freeze; run 8 reused run 7's challenge set ([history §3.1][h-3.1]) |
 
 ### 1.3 End-to-end flow
@@ -68,7 +68,7 @@ MCP request ─► kintsugi_parse_request ─► kintsugi_build_library (server 
                 → validate staged copy + `tensilelite logic --check-all` → publish
         ├─ audit check: any missing/unclean worker audit → every library moved to withdrawn-audit/
         ├─ coverage.report gate → outcome built | partial | failed
-        ├─ provenance + library_free.session → verdict checks_passed | checks_failed | failed
+        ├─ provenance + file_read_audit.session → verdict checks_passed | checks_failed | failed
         └─ zero-shot-job.json (schema 4, with the effective request)
              → freeze: each file reconciled with its worker's record, audit and validated bytes,
                then libraries.sha256, freeze.json, FROZEN, read-only
@@ -94,7 +94,7 @@ Seven separate decisions are easy to conflate:
 | Worker audit | A missing or unclean worker audit withdraws every library. The server audit and the external strace are reviewed separately | `driver.build_all` (`withdrawn-audit/`) |
 | Batch outcome | `built` needs every row `built` **and** a passing scoped coverage gate. Otherwise `partial` if any file was written, else `failed` | `driver.build_all` (the result's `outcome`) |
 | MCP job state | **Changed in the mechanization pass:** the job runner recomputes `driver.final_verdict` (the verdict, plus a freeze that verifies under the digest the build issued) and sets `succeeded` only for `checks_passed`; otherwise `checks_failed` (libraries were written and a build check did not pass) or `failed`. The tool result's first text block is `CHECKS PASSED`, `CHECKS FAILED: reasons` or `FAILED: reasons` | `advisor/jobs.py`, `driver.verdict`, `driver.final_verdict`, `mcp/server.py` |
-| Promotion | **Changed in the mechanization pass:** `kintsugi_acceptance_check` re-derives every check and reports each gate as pass, fail or unavailable; advisory, it changes nothing | `promotion.py` |
+| Acceptance check | **Changed in the mechanization pass:** `kintsugi_acceptance_check` re-derives every check and reports each as pass, fail or unavailable; advisory, it changes nothing | `acceptance.py` |
 
 Run 8 (built at `06aed4a`) produced **36 accepted libraries and 4,532 kernels with zero passing regret
 certificates**. Re-gated at `0600323`, the same job has `architecture_complete=true` but `passes=false`,
@@ -130,7 +130,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `select.py` | `saturate`, `refine`, `minimum_cover`, `online_bound`/`certificate`, `stats`, `meets`, `certificate_verdict` |
 | `mx.py` | MX block scaling and 4-/6-bit inputs: the catalog of cases, one verdict per stage, the kernel rules, the plan a library is built from, the MX artifact gate and a CLI (§3.1) |
 | `driver.py` | Served types, the process pool, guard per worker, audit-gated withdrawal, the coverage gate, the job record |
-| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns, and the lending of spare slots to running libraries |
+| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns, the helper processes lent to running libraries and the spare slots they compute on |
 | `guard.py` | `LibraryFree` PEP 578 audit hook; `audit_trace` for an external strace log |
 | `always_on.py` | Always-on settings: parsing, in-process pins, attachment after selection, and the survey of shipped epilogue patterns (§6.1) |
 | `provenance.py` | What built a job: commit, source, scorer and toolchain hashes, the fixed targets and the search settings |
@@ -139,7 +139,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `identity.py` | Whether two frozen jobs are the same build: the canonical view of a job (each Solution UID by its order of first appearance, only the listed run-dependent keys normalized), its digest, the comparison, the sessions' guard policies reported apart, and a CLI (§3.4) |
 | `challenge.py` | The challenge set drawn from the freeze |
 | `evaluation.py` | The evaluation plan from a methodology, the stored result ingests, their review and the CPU replay of the dispatch |
-| `promotion.py` | The advisory promotion check |
+| `acceptance.py` | The advisory acceptance check |
 | `names.py` | Reads a record that was written with earlier names under today's: one rule per renamed key or value, by kind of document (job record, library record, freeze, audit, evaluation documents) |
 | `conditions.py` | The run-time conditions a frozen library is exercised under (beta, bias, activation, strides, batch layout, alpha source, scaling, workspace) and their timing cases in an evaluation plan |
 | `stages.py` | The stage records (`kintsugi.stages/1`): per stage of a library and of the job, wall and CPU time, peak memory, processes started and worker count (§3.11) |
@@ -230,7 +230,7 @@ hand.
 - A layout-independent exclusion is copied to every layout.
 - For a type served in NN, each other layout re-derives and assembles NN's kind of kernel
   (`_same_kernel`). It falls back to a full probe only if that fails.
-- A type's row carries the details of **one layout** (`origami_scoreable`, `seeding`): those of the first
+- A type's row carries the details of **one layout** (`ranked_by_origami`, `seeding`): those of the first
   served layout Origami scores, else of the first served layout, else NN's (NN is the first layout), so
   the form probes of every layout start from a matrix instruction whenever a served layout uses one; the
   expanded grid search of a form still takes that one instruction, whatever the other layouts use. The
@@ -442,7 +442,12 @@ fields, the pins are set on every candidate, `choose_mode` starts from the plan'
 sampled size is moved onto the lattice (a moved size that repeats one is dropped, so the splits stay
 disjoint). `build_all` builds one library per served MX case of the scope that the request does not
 exclude (`scope.mx_cases`, §8.2) and lists them as `mx_libraries`, each naming its case; a base library
-of a type with a 4- or 6-bit input is built from its plan as well. `mx.plan(arch, case, scored=False)`
+of a type with a 4- or 6-bit input is built from its plan as well. The build takes that plan from the
+staged verdict its own process has of the pair, which probes the pair unless the process holds its
+stages already (it does when it probed the types itself). If that verdict is not served (a probe that
+failed, say), the build stops before synthesis with a `CoverageError` that names the pair and what
+stopped its case: no library is built by other rules than those its pair was found served under.
+`mx.plan(arch, case, scored=False)`
 gives the plan of any case whose kernel assembled, for building a library the scoring stage has not
 accepted.
 
@@ -481,6 +486,9 @@ python3 -m kintsugi.advisor.zeroshot.mx --api-tables HIPBLASLT_DIR
 than two unprobed labels are probed in spawned processes (`KINTSUGI_MX_WORKERS`, else a third of the
 CPUs). Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
 argument names no type or case.
+
+`kintsugi_mx_support` (§8.2) gives the same report, or the one case's verdict, through the MCP: it
+calls the same functions and takes no worker count of its own.
 
 *Results* (CPU; counts are cases). "Before": a scorer build without `scoring.capability`, 4- and
 6-bit operand types or a gfx1250 profile. "After": the scorer of this tree.
@@ -772,22 +780,47 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
 candidates and score beside it. `build_all`'s default, 0, does everything in the library's process. The
 driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 
-- A library starts on one slot of the CPU budget with a pool that has no helper. Once the whole batch
-  is submitted, the budget lends the running libraries the slots that no library waits for, the one
-  that holds the fewest first, eleven each at most (`driver.SPARE_MOST`: twelve processes share a
-  generation's 48 candidates four each, and its scoring in four blocks each). Queued work always comes
-  first, so a build never runs more library workers and helpers than it holds slots.
-- The worker reads what it is lent from an integer it shares with the budget (`budget.lent`). The pool
-  grows to it before a derivation batch is shared and before a scoring request is cut into blocks
-  (`HelperPool.grow`), and a helper that starts late is given the latest installation of each function.
-  It never shrinks: a lent slot comes back when its library ends, with the library's own, once its
-  worker process has exited and nothing is left of what it started. A request that arrives while slots
-  are lent therefore waits for a library to end.
+- A library starts on one slot of the CPU budget with a pool that has no helper. A helper is two
+  things. Its process holds memory until its library ends. It holds a CPU only while it computes:
+  between a library's batches (selection, dispatch replay, writing) its helpers wait.
+- Helper processes: once the whole batch is submitted and no library waits for a slot, the budget
+  lends the running libraries helper processes, the one that holds the fewest first, 23 each at most
+  (`driver.SPARE_MOST`: with the library's own process, two of a generation's 48 candidates each).
+  It lends two for each spare slot at most (`budget.PROCESSES_PER_CPU`), no library more than there
+  are spare slots, and all only as far as memory has room for worker processes (`budget.processes`;
+  one for each slot where no memory limit is known). The count is the budget's, apart from its CPU
+  slots; a lent process is counted until its library ends, once the library's worker has exited.
+  An allocation gets two processes a CPU when it has twice the worker memory a CPU (1 GB at the
+  default 512 MB a worker); with less it gets what fits, one a CPU at least. A build's own cap
+  (`--workers`) below its budget's CPUs bounds its libraries and their helper processes together;
+  a cap at the budget's CPUs bounds the slots, and leaves the helper processes to memory.
+- CPU slots: the slots no library holds itself are spare. The budget publishes their number (one
+  integer in its unnamed file, lowered before a library that takes a slot starts), and a helper takes
+  a slot below that number itself, by locking its byte without waiting, before any work: a function's
+  set-up or a call. It asks again before each call and gives the slot back when it has answered and no
+  call waits for it. A helper that can take no slot computes nothing: it hands the call back at once,
+  and the library's own process, which always has its slot, computes it. So the helpers of a library
+  with a batch ready compute on the CPUs that another library's helpers leave idle, and the processes
+  that compute do not outnumber the slots. The lock is the helper's own: if its library's worker dies,
+  the slot stays taken until the helper has ended.
+- Not under a slot: the start of a helper process (its interpreter and the imports of its entry
+  module, once a process) and the audit it writes as it stops. A library that starts while helpers
+  compute on the spare slots (a second build on one budget; never within one build, which submits
+  every library before any helper is lent) takes a slot from them: the helper on it gives it up after
+  the call it is computing. Where memory has no room for the worker of a request that arrives while
+  helper processes are lent, the request waits for a library to end.
+- The worker reads how many helper processes it may run from an integer it shares with the budget
+  (`budget.lent`). The pool starts more when a batch or a request has work that the running helpers do
+  not take, fewer run than may, and each running helper has computed on a slot: one at first, then as
+  many again as run. A helper is given calls once it has said that it is up, and none stops before its
+  library ends. A function is installed in a
+  helper with the first call that needs it, and a helper computes a call only with the installation
+  the call was made for.
 - First measurement (one matrix-instruction type, four libraries on 48 CPUs, eleven helpers each): a
   library took 71 to 95 s instead of 268 to 295 s, and the synthesis stage 70 % more CPU time. About
   25 s of such a library (its sizes, writing and checks) run in its own process only.
-- A library that was lent no helper has the record and the audit of a library without helpers; one that
-  was lists the helpers it set out to start. A helper that cannot start fails its library, and its audit
+- A library that started no helper has the record and the audit of a library without helpers; one that
+  did lists the helpers it set out to start. A helper that cannot start fails its library, and its audit
   says that one is missing.
 - `build_all(helpers=N)` and the driver's `--helpers N` give each library exactly N instead, started
   when its oracle is settled (below). The library asks for N + 1 slots from its start and holds them as
@@ -804,8 +837,8 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 
 - The pool is handed to the oracle once per library, when the epilogue probe and `choose_mode` have
   settled it (`Oracle.use_helpers`). An exact count starts its helpers then, when the derivation is
-  installed; a pool on lent slots starts a helper when a batch is shared or a request is cut and a
-  slot has been lent. Those probes and always-on attachment (§6.1) use oracles of their own and stay
+  installed; a pool of lent helper processes starts a helper when a batch that is shared or a request
+  that is cut has work for it. Those probes and always-on attachment (§6.1) use oracles of their own and stay
   in process. So does coverage, which needs the derived `Solution` to assemble it: a helper returns none,
   and `Oracle.assembles` refuses a certificate without one.
 - A helper is set up from the library's toolchain and ISA data, so it does not probe the assembler again.
@@ -837,7 +870,7 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   `tests/test_score_helpers.py` checks both on a stub scorer and on one MI and one MAC library.
 - Each helper runs under `LibraryFree` with the library's rules and writes
   `audit/<type>_<layout>.helper-<n>.json`; a process under a guard cannot start helpers outside it.
-  The library's `library_free_audit` lists the number of helpers expected (`helpers_expected`) and each
+  The library's `file_read_audit` lists the number of helpers expected (`helpers_expected`) and each
   one's pid, exit code and audit (`helpers`). `build_all` and the freeze read every listed helper's audit
   file again: a helper that exited with another code than 0, or whose audit is missing, changed, unclean
   or of another process, withdraws the job's libraries like an unclean worker audit, or refuses the
@@ -1579,6 +1612,10 @@ library whose minimum-cover solve stopped on its time limit (§3.8) is listed ap
 reports depends on the load of the machine in any build, and it is still compared. With one job the
 command prints the digest of its view.
 
+`kintsugi_job_identity` (§8.2) gives the same digest for a job of its session and the same comparison
+for two of them, from the same functions. Jobs of two sessions are compared by their digests, or with
+the command.
+
 ### 3.5 Scoring: Origami, roofline and runtime dispatch
 
 **Ideal time and utility** (`models.ideal_us`, `Synthesis._utility`):
@@ -1601,7 +1638,7 @@ Origami names (`architectures`, 14 today) and builds any of them from a record:
 
 | Record kind | Fields | Origami factory | Claim |
 |---|---|---|---|
-| `properties` | What HIP and a hipBLASLt handle report for the device: `multiProcessorCount` (WGPs on RDNA; the physical count where HIP has it), `sharedMemPerBlock`, `regsPerBlock`, `l2CacheSize`, `clockRate`, `memoryClockRate`, `numXccs`, `pciChipId`, `uniformSummationOrder` | `hardware_t::get_hardware_for_properties`, the runtime's path (`HipHardware.cpp`) | The runtime's own profile (`runtime_profile.status = reported`) |
+| `properties` | What HIP and a hipBLASLt handle report for the device: `multiProcessorCount` (WGPs on RDNA; the physical count where HIP has it), `sharedMemPerBlock`, `regsPerBlock`, `l2CacheSize`, `clockRate`, `memoryClockRate`, `numXccs`, `pciChipId`, `uniformSummationOrder` | `hardware_t::get_hardware_for_properties`, the runtime's path (`HipHardware.cpp`) | The runtime's own profile (`device_profile.status = matches_runtime`) |
 | `nominal` | `compute_units`, `lds_capacity`, `rf_capacity`, `l2_capacity`, `compute_clock_khz`, `uniformSummationOrder` | `hardware_t::get_hardware_for_arch` | A model without a device; no runtime parity (`status = nominal`) |
 
 The device's variants are the record's: the CU count, the XCC count, and the PCI chip id that selects
@@ -1618,7 +1655,7 @@ the values are on record: device properties for gfx1201 (64 CUs, 64 KiB LDS, 8 M
 The other architectures have no reference record and the probe says so by name; they are scored once a
 record is
 supplied. The job records the record, its hash, the derived hardware and the launch policy under
-`provenance.scorer.probe.runtime_profile`, and the driver hands that record and policy to every
+`provenance.scorer.probe.device_profile`, and the driver hands that record and policy to every
 synthesis worker and to the parity replay (`options.profile`), so one job ranks on one profile whatever
 the environment of a later process. The coverage cache key includes the profile's hash.
 
@@ -1796,8 +1833,9 @@ A thread tile reads TT0 + TT1 operands per TT0·TT1 FMAs, so small tiles are LDS
 tiles at small sizes. That is the leading **hypothesis** for the measured fp32 losses ([history §3][h-3]); it has not
 been isolated experimentally. For fp64 and complex double (f64c, double precision) the synthesis takes
 the profile's fp64 peak where Origami lists an fp64 matrix instruction, and otherwise assumes fp32/32.
-MAC types are flagged `origami_unscoreable` in the library records and are listed
-under `data_types.not_ranked_by_origami` in the answer of `kintsugi_parse_request`.
+The library record of a MAC type carries `not_ranked_by_origami` and its job row
+`ranked_by_origami: false`; the answer of `kintsugi_parse_request` lists such a type under
+`data_types.not_ranked_by_origami`.
 
 **Scale.** About 9–10 M Origami calls per MI library (run 6).
 
@@ -2125,8 +2163,8 @@ as much as round 0.
    `withdrawn-audit/` and marks each one withdrawn; a logic file no worker record names (its worker
    died after publishing it) is moved too. Then it runs the coverage gate (§3.1), computes the
    verdict and writes `zero-shot-job.json`, schema `kintsugi.zero-shot-job/4`. The record holds the
-   scope, `out_dir`, per-task outcomes, audit counts, violations, `all_library_free`, the session record
-   (`library_free.session`), coverage, `provenance` (with `cwd`, the directory the session started
+   scope, `out_dir`, per-task outcomes, audit counts, violations, `all_clean`, the session record
+   (`file_read_audit.session`), coverage, `provenance` (with `cwd`, the directory the session started
    in), `request_assumptions` (§3.10) and `verdict`, and `written`: the sha256 of each worker record,
    audit and published logic file as its worker returned it to the build. `support_matrix`
    (`support.py`) is the summary of all of it for a person: one row per data type
@@ -2163,7 +2201,7 @@ as much as round 0.
      `final_verdict`, which also needs the freeze to verify under the digest the build issued.
 
 6. **After the freeze: run-time conditions in the plan and the record** (`conditions.py`,
-   `evaluation.py`, `promotion.py`; the plan, record and promotion check themselves are in §6 and
+   `evaluation.py`, `acceptance.py`; the plan, record and acceptance check themselves are in §6 and
    §8.2). CPU only. These steps time requests and check Kintsugi's own records; none tests a
    kernel's output.
    - **Run-time conditions** (`conditions.py`). A condition is what a request states beyond its problem
@@ -2336,8 +2374,8 @@ as much as round 0.
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
 outnumber the slots and a worker that dies fails its own library (the job then publishes none of
-its libraries: the dead worker's audit is missing). A slot is one live process of a library: its
-worker or a helper it runs (a helper of an exact count, or one on a lent slot). Discovery probes run
+its libraries: the dead worker's audit is missing). A slot is one process of a library that computes: its
+worker, a helper of an exact count, or a lent helper process for as long as it has work. Discovery probes run
 beside the budget, as before. The tools a worker runs and waits for (the assembler, a build check)
 hold no slot of their own: the worker waits meanwhile, and the build checks take turns (below).
 
@@ -2446,7 +2484,7 @@ agree in the stages, their order, their facts and their counters, and differ in 
 - **Each stage** has `wall_s`, `cpu_s` (the process, all threads), `thread_cpu_s`, `children_cpu_s`
   (descendants that ended and were waited for during the stage), `peak_rss_mb` and
   `children_peak_rss_mb` (largest so far: the kernel keeps no per-stage peak) and `workers` (how many
-  processes the stage may run at once).
+  library or probe processes the stage may run at once).
   - `processes_started` counts processes started with `subprocess` or `multiprocessing`, pool workers
     included, when the launch returns: a launch that fails is not counted, a worker that dies later is.
     It needs `sys.monitoring` (Python 3.12) and is null before that.
@@ -2466,13 +2504,68 @@ agree in the stages, their order, their facts and their counters, and differ in 
   probes the variants if no one has) and, after the sealed record, `record`, `freeze` and `verify`.
   A build through MCP starts with `request` (from the tool call to the job's start: the types are
   enumerated there, before the job is admitted) and ends with `reverify`, the job runner's own check.
+  - `gate` and `freeze` spend nearly all their time parsing the libraries' logic files (the whole
+    file of each MX library for the gate, every published one for the freeze). Each of the two
+    loops reads a library's files and then judges it. In a build of the driver's command line the
+    reading runs a few libraries ahead of the one being judged (`coverage.window`: at most one
+    per check process), and what was read is parsed meanwhile by check processes on the build's
+    CPU slots (at most one per slot; each is guarded while it parses and what its guard checked
+    is counted in the session's audit; they open no file of the job). Every file is still read
+    by the build's own process, in the order it was without them, and every library is judged in
+    its turn with the parse of exactly what was read for it. The loop parses in place whatever a
+    check process cannot give it as this process would have made it: a parse that raised (so an
+    error and its words are the in-process ones), a value pickling could change (a set, a NaN),
+    less recursion depth left here than the parse was given, a check process that died, a
+    cancelled job. A file the gate read ahead is then parsed from the text stream the
+    interpreter gives for an open file of those bytes, so it decodes, and fails, as there.
+  - What differs from a build without check processes is when a file is read, not what is read.
+    On a job the freeze refuses at some library, the libraries read ahead by then (at most one
+    per check process) have been read too: their paths are in the session's audit, a read the
+    guard refuses among them is recorded, and a file among them whose read never returns holds
+    the stage where it would otherwise have ended with the earlier refusal. The gate reads an MX
+    library's file to its end to hand its bytes out, where the parser alone stops at what it
+    refuses. Nothing is read ahead of a library whose turn reads more files, or of what could
+    keep a reader waiting. A library built with helpers has their audits read when it is
+    judged: at the first such library the freeze lets its check processes go and reads and
+    judges library by library from there, so the freeze of a build with helpers is the one
+    without check processes. The same holds from a library on whose file is not a regular file
+    (its kind is asked without waiting for it; it is then opened once more, in its turn). An
+    error of a read is raised at its library's turn, and nothing is read after it. Leaving the
+    stage waits for the parses being made and ends no process; a check process that dies ends
+    the use of the others (the interpreter's pool ends them) and the loop goes on in place.
+    If a parse that was handed out had not reported by then, what the pool's processes checked
+    did not all come back: the session's audit then holds a refusal for each of them and is not
+    clean. After a death in the gate the job's verdict is failed for it; after one in the
+    freeze, which follows the job record, the session's audit file says so. Both
+    stages keep `workers` 1, which counts library and probe processes: their check processes
+    show in `processes_started` and `children_cpu_s`.
+  - What the check processes rest on. No check process is started before the freeze's loop has
+    read 256 KiB or the gate has an MX library to check, on a Python older than 3.12, where a
+    new pipe holds less than 64 KiB or the interpreter's path and arguments take more than
+    half of that (an estimate of what a new process is sent at its start, not a bound on it),
+    where the signal a pool ends its processes with is ignored or blocked, in a build with one
+    worker, or in a build an MCP server runs (until its
+    discovery runs on the same CPU budget): there the two loops are the statements they are
+    without this, and a caller of `freeze.freeze` or `coverage.report` gets them too unless it
+    states check processes as the command line does (`coverage.beside` and `coverage.checking`).
+    There are at most `min(items, the build's workers, 128)` check processes. They run only
+    while the build's process parses as a new process does: the first one tells its
+    interpreter, text encoding, limit on integer digits and PyYAML's safe loaders, code and
+    tables, and a process in which any of that was changed at run time where the comparison
+    sees it (a constructor or resolver added, a function or class replaced) has no check
+    processes and parses in place. A change it cannot see (another object under a name a
+    function of PyYAML uses, code run during a parse that answers differently in another
+    process) is outside what this supports, and the gate or the freeze of such a build can
+    differ from the plain one. `verify` always reads and hashes in its caller's process (2 to
+    3 ms a file).
 - **`discovery`** (beside the stages) says what producing the matrix and the variants cost, measured
   where they were produced: the same figures as a stage, `computed` (false: read from the disk cache)
   and `in_run` (false: an earlier request of the same server produced them, so this job paid nothing).
 - **`to_verdict_s`** is the monotonic time from the start (the request's, through MCP) to the verdict
   that is published, and **`freeze_check`** says what the freeze verification behind that verdict did:
-  `verified`, `failed`, or `skipped` (nothing was written, or the freeze was refused). The CLI prints
-  "freeze verified, verdict after N s" only for `verified`. `zero-shot-job.json` holds the stages up to `gate`
+  `verified`, `failed`, or `skipped` (nothing was written, or the freeze was refused). The CLI's last
+  line ends with "(N s); freeze verified", "freeze verification failed" or "not frozen" for the
+  three. `zero-shot-job.json` holds the stages up to `gate`
   and `discovery`, as the freeze seals it; the result `build_all` returns and MCP's `job.json` hold the
   rest. `elapsed_s` still stops before the freeze.
 - Process-wide figures include every thread of the process, so jobs running together in one MCP server
@@ -2781,10 +2874,10 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | Step | Where it lives now | Notes |
 |---|---|---|
 | Type enumeration, all served types | **Code** (`coverage.matrix`, `build_all(types=None)`) | The MCP passes `types=None` for an unrestricted all-types request and explicit labels for a subset; the agent cannot pass a type list. The matrix can be cached on disk (`--coverage-cache`), keyed by arch, toolchain, generator, sources and scorer; a cached matrix is used only if its digest matches and it holds every label and layout of the table with well-formed verdicts |
-| Request constraints | **MCP** (`_zero_shot_plan` in parse and build) | Structured or prose. A field must select a supported build or prompt a question. The MCP records the constraints in `effective_request` and `scope` (§8.2). Parse and build return the same `effective_request` and no pool/80 %/600 s defaults; the build seals it in the frozen job record |
-| Scorer check | **MCP** (`capabilities.modes.library.origami_ranking`, per arch) | Every arch Origami names without `arch`, each with its own reason when it has no profile; `runtime_profile` is `reported` for device properties, `nominal` for a nominal record, else `unknown`. A build refuses an arch whose probe fails |
+| Request constraints | **MCP** (`_zero_shot_plan` in parse and build) | Structured or prose. A field must select a supported build or prompt a question. The MCP records the constraints in `effective_request` and `scope` (§8.2). Parse and build return the same `effective_request` and no best_kernel/80 %/600 s defaults; the build seals it in the frozen job record |
+| Scorer check | **MCP** (`capabilities.modes.library.origami_ranking`, per arch) | Every arch Origami names without `arch`, each with its own reason when it has no profile; `device_profile.status` is `matches_runtime` for device properties, `nominal` for a nominal record, else `unknown`. A build refuses an arch whose probe fails |
 | Refusal of logic-tree tools | **MCP** (`_refuse_library_free`) | `find_logic`, `rank_kernels`, `optimize_gemm` |
-| Library-free reads | **Code** (PEP 578 guard in the server, the driver CLI and the workers; withdrawal on a bad worker audit; `library_free.session` in the job: a missing or inactive session guard or a session violation makes it incomplete; the server refuses to start without all three device masks) + **CLI** (`attest`: strace review with per-process cwd, bound to the freeze and to the job) + **operator** (running strace, `KINTSUGI_DENY_PATHS`, device-node hiding, fresh dir) | Python hooks miss some `dir_fd`-relative and all native access; native code is visible only to strace. `attest` refuses a job that was not traced and a trace that does not show the job's server, job record and workers (each a descendant of the server, writing its record and exiting); a line it cannot read or a path it cannot resolve makes the review inconclusive; the descriptor path of an open is checked, so a link into a denied root is a violation, and one that is cut off is inconclusive. The record is not trusted later: the promotion check reviews the kept trace against the frozen job again. A second `rename` path and hard links are not examined. No sandbox |
+| Library-free reads | **Code** (PEP 578 guard in the server, the driver CLI and the workers; withdrawal on a bad worker audit; `file_read_audit.session` in the job: a missing or inactive session guard or a session violation makes it incomplete; the server refuses to start without all three device masks) + **CLI** (`attest`: strace review with per-process cwd, bound to the freeze and to the job) + **operator** (running strace, `KINTSUGI_DENY_PATHS`, device-node hiding, fresh dir) | Python hooks miss some `dir_fd`-relative and all native access; native code is visible only to strace. `attest` refuses a job that was not traced and a trace that does not show the job's server, job record and workers (each a descendant of the server, writing its record and exiting); a line it cannot read or a path it cannot resolve makes the review inconclusive; the descriptor path of an open is checked, so a link into a denied root is a violation, and one that is cut off is inconclusive. The record is not trusted later: the promotion check reviews the kept trace against the frozen job again. A second `rename` path and hard links are not examined. No sandbox |
 | Legality (derive + codegen; assembly in coverage) and `logic --check-all` | **Code** | Enforced |
 | **Stream-K** | **Code, in-process**: gene `sk` of MI and MAC kernels (`StreamK` 3, 4 or 5, else `GlobalSplitU=-1`); optional always-on pin `in_process.StreamK` | By default searched per kernel: base seeds off, each mode seeded on legal parents. With a pin: set on every candidate, checked on every selected kernel; a type that refuses it fails (§6.1) |
 | **Kernel features** | **Code** (`genes.py`): every catalog parameter is a gene, pinned or excluded; each feature value is probed on the target | A value TensileLite refuses or drops is recorded, not searched. The record lists the genes, domains, usage and where the model was blind (§3.3) |
@@ -2801,7 +2894,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | Evaluation plan (timing cases whose two sides differ only in their library directory, UID capture, library-load proof; timing cases under each planned run-time condition; request assumptions) | **MCP** `kintsugi_evaluation_plan`, from the default methodology (§7), overrides of it or a replacement | Every bench flag comes from the methodology document, none from code, and the plan records the effective document, its source and every overridden value. The request each rendered command states is derived from it; a condition the methodology does not state, or a base case that is not the client's default request, makes the plan diagnostic (§3.11). No correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, the library and every setting), setting values are type-checked, unknown steps, settings and fields are refused, and rendered commands must tell cases apart. Commands are plain words with plain placeholders; a `hipblaslt-bench` option carries only the setting it means, with values and counts the bench accepts; every rendered command is checked before publication. Flags are validated only against a supplied `--help` capture that lists every option a command emits, with a value only where it says so. A registered step that no plan renders is refused. Published once (exclusive create); `plan_sha256` is the receipt |
 | GPU build and timing | **Operator**, from the plan | Outside the MCP; no GPU result in this pass |
 | Results, UID isolation, parity replay | **MCP** `kintsugi_record_evaluation`, with the receipt | Rows carry the freeze digest and `plan_sha256`; each call is stored as an ingest and the evaluation is re-derived from the plan, the freeze and the stored ingests (`evaluation.review`): the latest ingest is the one evaluated, and earlier ones stay listed. One result per planned step and no unplanned one; the executed options equal the plan's; each zero-shot timing row names a launched UID of that library and each baseline row a UID that is no frozen kernel; a positive time on both sides and a finite ratio; the load proof lists every frozen library. A plan that is not what its inputs produce is refused. Parity covers every planned case with `rank_configs`' own order, under the request its command states; the baseline side has its own parity, unavailable until a replay of the baseline's dispatch exists, which keeps the results incomplete; a missing UID is not an agreement; a replay by another scorer module than the frozen job's, or an unavailable scorer, is unavailable. Inputs are regular files inside the work directory or an `--evaluation-root`, bounded in number and size |
-| Promotion bar and eligibility | **MCP** `kintsugi_acceptance_check` (advisory); bar (`kintsugi.promotion-bar/1`) attached to the plan only | Every check is re-derived. Each criterion is evaluated on the paired measurements of the fresh cases; a missing measurement makes it unavailable. The cases under a run-time condition are summarized apart. `baseline_parity` is its own gate. Unvalidated flags, an external audit that is malformed, unbound or not what a new review of its kept trace gives, and a registered dataset whose isolation is unproven block. Changes nothing; `unavailable` is not a pass |
+| Promotion bar and eligibility | **MCP** `kintsugi_acceptance_check` (advisory); bar (`kintsugi.promotion-bar/1`) attached to the plan only | Every check is re-derived. Each criterion is evaluated on the paired measurements of the fresh cases; a missing measurement makes it unavailable. The cases under a run-time condition are summarized apart. `baseline_kernel_match` is its own check. Unvalidated flags, an external audit that is malformed, unbound or not what a new review of its kept trace gives, and a registered dataset whose isolation is unproven block. Changes nothing; `unavailable` is not a pass |
 | External dataset | **MCP/CLI** registration in the plan, after the freeze | Records the sha256 and whether the session guard and every worker guard, as recorded, refused the file (an allowed root inside a denied one counts as readable). Registered only: no case of it is planned. Its rows are read once to count those outside the planned cases and outside the recorded sampling domain (§3.11). The server never reads a path it is denied; such a file is registered with the CLI in a separate process |
 | New-arch scorer profile | **Code**: built from Origami's table and a device record; the probe names what is missing | Recording the device's properties is manual (a GPU-side read of `hipGetDeviceProperties`) |
 | Evaluation records (issued freeze, plan receipt, ingest history, one lock) | **Code** (`records.py`) and the **MCP** session | The evaluation tools serve a job only while its directory holds the freeze digest its build issued. The plan's receipt (`kintsugi.eval-receipt/1`) is retained in `evaluation/receipt.json` before the plan: a plan that is missing or is not the one it names is never replaced or read, and the session keeps the first receipt of a job. A dataset's isolation is derived again from the frozen guards whenever the plan is read. Result files and stored records are read strictly (a repeated JSON field or a non-finite number is refused); a row with a number out of range is named as malformed and not stored; every stored row is validated again on read. Each ingest (`kintsugi.eval-ingest/2`) names the sha256 of the one before it, and the summary (`kintsugi.eval-results/3`) names the ingest it evaluates with its sha256 and lists every ingest with its status, malformed count and parity. Planning, recording and the promotion check take turns under `evaluation/.lock`. The files stay rewritable by their owner: a change shows only to a caller that kept the freeze digest, the `plan_sha256` or the `ingest_sha256` |
@@ -3018,7 +3111,7 @@ protocol owns fd 1.
 - **Not covered:** `dir_fd`-relative access is incompletely covered, and native code (C extensions, the
   compiler and assembler subprocesses) is invisible to the hook; only the external trace sees it. Workers
   set only `HIP_VISIBLE_DEVICES` by default. The server audit closes with the session; each job records
-  the server's pid, the guard's roots and its violation count at job end (`library_free.session`), and
+  the server's pid, the guard's roots and its violation count at job end (`file_read_audit.session`), and
   only a guard that is checking the process counts as `guarded`. Provenance (git) is collected before
   the guard starts.
 
@@ -3036,6 +3129,8 @@ and for a failed or unavailable gate to be reported as blocking. They describe
 `required_settings` with an example call and explain how a required scaled variant (`scale_ab`, a form with
 a library of its own) differs from attaching `UseScaleAB`/`UseScaleCD` support. Forecasts are
 reported as forecasts, with their backend named.
+Beside the sequence they name `kintsugi_strace_review` (the external audit that
+`kintsugi_acceptance_check` requires), `kintsugi_job_identity` and `kintsugi_mx_support`.
 
 ### 8.2 Tools
 
@@ -3066,19 +3161,22 @@ tool's inputs and what it does on a library-free server.
 
 | Tool | Extra inputs | Output and behaviour | Library-free |
 |---|---|---|---|
-| `kintsugi_capabilities` | `arch?` only | Modes and backends: logic tree, TensileLite loader, `origami-score`, bench, GPU nodes | Reports `no_existing_logic: true`; analytical and gpu unavailable; `modes.library.origami_ranking` maps each probed arch (`arch`, or every arch Origami names) to `{available, module, detail, runtime_profile}`; `available` if the generator and any probe are. `modes.library.required_settings` gives the server default, the allowed kernel parameters and the epilogue features with their fields |
-| `kintsugi_parse_request` | `mode?` (gpu/analytical/library, can be inferred), `target_efficiency?`, `time_budget_s?`, `max_kernels?`, `basis?`, `required_settings?`, `variants?` and the other zero-shot fields | Structured request, assumptions, questions, `ready`, `next_tool`, `stated` | No target, basis, budget, cap, backend or CU-count field at top level (stated ones are under `stated_but_unused`). In library mode: `source: zero-shot`; `data_types {served, not_ranked_by_origami, not_served[status, reason]}`; a `coverage` probe block; the `effective_request` and assumptions the build returns; `ready=false` if a constraint cannot be enforced, with the same questions the build asks |
-| `kintsugi_find_logic` | `limit?` (default 10, 1–100) | Exact count, matching shipped logic files and pool family | **Refused** |
+| `kintsugi_capabilities` | `arch?` only | Modes and backends: logic tree, TensileLite loader, `origami-score`, bench, GPU nodes | Reports `no_existing_logic: true`; analytical and gpu unavailable; `modes.library.origami_ranking` maps each probed arch (`arch`, or every arch Origami names) to `{available, module, detail, device_profile}`; `available` if the generator and any probe are. `modes.library.required_settings` gives the server default, the allowed kernel parameters and the epilogue features with their fields |
+| `kintsugi_parse_request` | `mode?` (gpu/analytical/library, can be inferred), `target_efficiency?`, `time_budget_s?`, `max_kernels?`, `efficiency_reference?`, `required_settings?`, `variants?` and the other zero-shot fields | Structured request, assumptions, questions, `ready`, `next_tool`, `stated` | No target, efficiency reference, budget, cap, backend or CU-count field at top level (stated ones are under `stated_but_unused`). In library mode: `source: zero-shot`; `data_types {served, not_ranked_by_origami, not_served[status, reason]}`; a `coverage` probe block; the `effective_request` and assumptions the build returns; `ready=false` if a constraint cannot be enforced, with the same questions the build asks |
+| `kintsugi_find_logic` | `limit?` (default 10, 1–100) | Exact count, matching shipped logic files and the candidate logic files (`candidate_logic_files`) | **Refused** |
 | `kintsugi_rank_kernels` | `top?` (default 5, 1–50) | Per-size analytical forecasts for generator-checked kernels | **Refused** |
 | `kintsugi_optimize_gemm` | `mode` (gpu/analytical), `devices` (one 1–3 digit string), `edits` (0–10, default 3), `workspace_bytes` (gpu mode: the workspace of every bench launch; default the evaluation methodology's), `time_budget_s`, `wait_seconds`, `output_dir` | GPU timing or CPU logic YAML (job) | **Refused** |
-| `kintsugi_build_library` | `target_efficiency?` (0, 1], `time_budget_s?` (1–604800), `max_kernels?` (1–10000), `basis` (pool/roofline), `required_settings?` (§6.1), `variants?`, `wait_seconds`, `output_dir` | Normal: build from shipped kernels to a target. Backend `gpu` is refused | **Zero-shot**; see the field effects below. The result carries `scope`, `out_dir`, `coverage`, `outcome`, `verdict`, `provenance`, `library_free.session`, `freeze`, `effective_request`, `origami_ranking`, the job's `always_on` (with `unmet`) and, on failure, `detail` |
+| `kintsugi_build_library` | `target_efficiency?` (0, 1], `time_budget_s?` (1–604800), `max_kernels?` (1–10000), `efficiency_reference` (best_kernel/roofline), `required_settings?` (§6.1), `variants?`, `wait_seconds`, `output_dir` | Normal: build from shipped kernels to a target. Backend `gpu` is refused | **Zero-shot**; see the field effects below. The result carries `scope`, `out_dir`, `coverage`, `outcome`, `verdict`, `provenance`, `file_read_audit.session`, `freeze`, `effective_request`, `origami_ranking`, the job's `always_on` (with `unmet`) and, on failure, `detail` |
 | `kintsugi_problem_type_support` | `arch?`, `job_id?` (one at least), `variants?` | `arch`: the probe report. `job_id`: the **gate** for a finished zero-shot job (refuses a running job, an arch mismatch, or a missing scope; accepts an incomplete one). `passes`, `counts`, `gaps`, `inconclusive`, `errors`, `architecture_complete`, `reasons`; `variants` on request | Available |
+| `kintsugi_mx_support` | `arch`, `types?`, `case?` | The report of the MX command (§3.1): the `mx` section for the named types (default, also for an empty list: every type with an MX case) with the catalog's `axes`; with `case`, the full staged verdict of that case and nothing else. Refuses a type without an MX case, a text that is no case id, an architecture whose toolchain does not answer, and a server without TensileLite's generator | Available |
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file, also for a verified freeze that is not the one the build issued; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
+| `kintsugi_job_identity` | `job_id`, `other_job_id?`, `limit?` (0–10000, default 50) | What the identity command answers (§3.4): `digest` and `time_limited` of one job, or the comparison of two (`identical`, `digests`, `verdicts`, `differences` up to `limit`, `guard_policy`, `time_limited`). Refuses a job the command cannot view, in the command's words (the job is read by the identity reader alone, through its own descriptors: a pipe or a link in the job is refused at once), and a job that was read under another freeze than the one its build issued (`identity.frozen_view` gives the view and the freeze's digest from one read); writes nothing | This session's jobs; a build of another session is compared by its digest, or with the command |
+| `kintsugi_strace_review` | `job_id`, `trace` | What `attest` does (§6): reviews an `strace` log of the server against the job's deny roots and writes `evaluation/external-audit.json` with the kept trace, under the evaluation lock (an acceptance check that starts once the job has its lock file reads both or neither; the lock is not taken through a linked `evaluation` directory, which `attest` refuses); returns the record, whose `status` is `clean`, `violations` or `inconclusive`. Refuses a job whose session was not traced and a trace that does not show the job's server, job record and workers | Available; `trace` is a regular file inside the work dir or an `--evaluation-root`, never a path the session is denied. It is opened once, after the lock is taken, by the path the rule accepted and not by the name, and the path the kernel has for the open file is held to the rule as it is written, without following a link again: the review is of that open file, whatever the name leads to before or afterwards, and a file removed in between is refused; the suffix of the given name says whether it is gzip (`.gz`). In the build's session the trace is the server's own, as far as it is written; the command reviews the whole of it once the server has exited |
 | `kintsugi_evaluation_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
 | `kintsugi_evaluation_methodology` | `methodology?`, `methodology_overrides?`, `bench_help?` | The effective methodology (document, sha256, source, overridden values, known steps and settings) without planning; refuses what the plan would refuse | Available |
 | `kintsugi_evaluation_plan` | `job_id`, `methodology?`, `methodology_overrides?`, `bench_help?`, `dataset?`, `acknowledge?`, `acceptance_criteria?` | Publishes `evaluation/plan.json` once and returns `plan_sha256` and the methodology's source and overridden values; refuses an incomplete methodology, an unknown step, setting or field, a template that does not bind its step, invalid setting values, unknown or formatted placeholders, a command the bench would not read as the settings say, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
 | `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/ingests/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `complete` or `incomplete` with named reasons, the list of ingests, the parity replay, the baseline parity and the bar's criteria | Available; `results_dir` inside the work dir or an `--evaluation-root` |
-| `kintsugi_acceptance_check` | `job_id`, `plan_sha256?` | `eligible`, `blocking` and every gate (freeze, verdict, coverage, attestation, plan, flags, results, parity, baseline parity, bar, runtime profile, dataset if registered) as pass/fail/unavailable; advisory | Available |
+| `kintsugi_acceptance_check` | `job_id`, `plan_sha256?` | `passes`, `not_passed` and `checks`: every check (`freeze`, `verdict`, `problem_type_coverage`, `external_audit`, `plan`, `bench_flags`, `results`, `kernel_match`, `baseline_kernel_match`, `acceptance_criteria`, `device_profile`, and `dataset` if one is registered) as pass/fail/unavailable; advisory | Available |
 | `kintsugi_job` | `job_id`, `wait_seconds?` | State, the last 8 progress messages and, when finished, the result | Available |
 
 `output_dir` must be a relative path under the work dir that is new or empty. In normal mode the logic
@@ -3117,7 +3215,7 @@ target computes (`coverage.fp8_encodings`).
 | **MX cases** | A request that states a field an MX case sets (`mx`, `swizzle`, `swizzle_a`, `swizzle_b`, `mx_block_*`, `mx_block_free_*`, `mx_scale_type_*`, or a type word such as `mxfp8`) restricts the job's MX cases (§3.1) to those that hold it. Each case is read as its layout's base fields plus `mx.problem(case)`. `mx` and `swizzle` are met by either operand: `mx` means “has an MX block on A or B”. An `mx_*` field states `mx=true`, and beside `mx=false` it gets a question. A scale type or free block of an operand is held only when that operand has a block: on an unscaled operand TensileLite's default is not a scale. `mx=true` builds the served scaled cases beside the base libraries of their type, as a form is built, and `mx=false` builds no scaled case but keeps the unscaled swizzled cases of a type with a 4- or 6-bit input. A case that holds the stated MX fields but is a gap, inconclusive or an error stays in the gate. A type is selected by its base libraries, by a form or by a served case that holds every stated field; when nothing is selected and a case that would hold them is not served, the question names that case, its stage and its reason. No base library or MX case of the job contradicts the request, whether or not it states an MX field: a served case the job would build that does not hold a stated field its type's base libraries all hold (a layout), or a base library of a type selected through an MX case that does not hold the stated fields an MX case does not set, gets the question of **Layouts**, once the batch count has left out the types it leaves out. A named variant is added as named (**Variants**). A request that states no MX field restricts nothing: every served MX case of the selected types is built and required. |
 | **Layouts** | A transpose or conjugation is a field of each library like any other, stated as `transpose`, `trans_a`, `trans_b`, `TransposeA=false` or `transA`. The driver builds every served layout of a type, so a type is selected only when all its libraries hold the stated value. Otherwise the request gets a question that lists the layouts the job would include. |
 | **Batch** | `HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT` uses `int32_t` and defaults to 1, so the parser accepts counts from 1 through 2,147,483,647. A count selects labels whose sampled batch range includes it. The sampler still chooses individual sizes. A sampler without a batch axis draws single GEMMs, so only the default count is accepted and `batch=32` gets a question. |
-| **Other questions** | The build chooses its own sizes, budget policy and scoring configuration. It asks about `problems`, `max_kernels`, `target_efficiency`, `time_budget_s`, `basis`, `backend`, `compute_units` and `hardware`. A failed scorer probe also stops a build. |
+| **Other questions** | The build chooses its own sizes, budget policy and scoring configuration. It asks about `problems`, `max_kernels`, `target_efficiency`, `time_budget_s`, `efficiency_reference`, `backend`, `compute_units` and `hardware`. A failed scorer probe also stops a build. |
 | **Required settings** | The server merges `required_settings` with `--required-settings` (§6.1). Only a server that reads no existing logic accepts these settings. |
 | **Job control** | `wait_seconds` (0–600, default 50 on start and 0 when polling), `output_dir` and a progress token. |
 
@@ -3181,7 +3279,7 @@ labels (`None` for an unrestricted all-types request), the merged always-on sett
 variants, the MX restriction and the effective request, which it records in the job before the
 freeze.
 `kintsugi_problem_type_support {job_id}` passes the job's `always_on` to the gate. The result has
-`effective_request` and no `request`, so no pool, 80 % or 600 s default appears (N3).
+`effective_request` and no `request`, so no efficiency reference, 80 % or 600 s default appears (N3).
 
 **Client responsibilities.** Send the exact prose with no overrides; call parse first; poll; report the
 verdict line verbatim, and the scope, coverage and limitations; follow the post-freeze tools in order.
@@ -3460,7 +3558,7 @@ synchronously, which takes minutes on gfx1201.
   - `driver.py`: `build_all(always_on=)`, CLI `main`;
   - `provenance.py`: `base`, `collect`, `missing`; `freeze.py`: `freeze`, `verify`; `attest.py`:
     `session`, `attest`, `load`; `challenge.py`: `draw`; `evaluation.py`: `plan`, `record`, `review`,
-    `parity`; `promotion.py`: `check`;
+    `parity`; `acceptance.py`: `check`;
   - `floor.py`: `derive`, `least`, `counted`, `no_kernel`, `breaches`; in `synth.py`
     `kernel_floor`, `floor_families`, `known_kernels`, `derived_kernels`, `final_refusal`,
     `mode_shapes`, `alternatives`,

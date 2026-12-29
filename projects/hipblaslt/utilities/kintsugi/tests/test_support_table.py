@@ -48,9 +48,9 @@ def library(label, layout, kernels=2, passed=False, mx=None, **changes):
         "type": label,
         "layout": layout,
         "mx": mx,
-        "outcome": "accepted",
+        "outcome": "built",
         "kernels": kernels,
-        "certificate_passes": passed,
+        "selection_check_passed": passed,
         "logic_file": f"/job/{label}/{layout}.yaml",
         "elapsed_s": 1.5,
         **changes,
@@ -135,11 +135,11 @@ def test_a_cell_says_what_the_job_has_for_a_data_type_and_transpose():
     "changes",
     [
         {"outcome": "failed"},
-        {"outcome": "unchecked"},  # a file TensileLite's loader did not load
-        {"outcome": "withdrawn: library-free audit missing or failed", "logic_file": None},
+        {"outcome": "written_not_loaded"},  # a file TensileLite's loader did not load
+        {"outcome": "withdrawn: file-read audit missing or failed", "logic_file": None},
         {"logic_file": None},
     ],
-    ids=["failed", "unchecked", "withdrawn", "no file"],
+    ids=["failed", "not loaded", "withdrawn", "no file"],
 )
 def test_only_a_library_the_loader_accepts_with_its_file_is_built(changes):
     record = job([probed("a", {"NN": "served"})], libraries=[library("a", "NN", **changes)])
@@ -155,27 +155,26 @@ def test_a_selection_check_counts_only_when_it_is_true():
         assert cells(table, "a")["NN"]["state"] == "built", value
 
 
-def test_a_row_reads_the_same_under_the_names_it_is_being_renamed_to():
-    """The outcome ``accepted`` becomes ``built``, ``certificate_passes`` becomes
-    ``selection_check_passed`` and the status ``served`` becomes ``supported``: a record with
-    either set of names gives the same table."""
-    old = job(
+def test_a_record_written_with_earlier_names_gives_the_same_table():
+    """An earlier record says ``accepted`` for ``built`` and ``certificate_passes`` for
+    ``selection_check_passed``: the table reads it through ``names.current``. The status
+    ``supported``, which ``served`` is to become, is read like it."""
+    new = job(
         [probed("a", {"NN": "served", "NT": "served", "TN": "served"})],
         libraries=[library("a", "NN", passed=True), library("a", "NT")],
         types=["a"],
     )
-    new = copy.deepcopy(old)
-    for row in new["libraries"]:
-        row["outcome"] = "built"
-        row["selection_check_passed"] = row.pop("certificate_passes")
-    for verdict in new["served_types"][0]["layouts"].values():
+    old = copy.deepcopy(new)
+    for row in old["libraries"]:
+        row["outcome"] = "accepted"
+        row["certificate_passes"] = row.pop("selection_check_passed")
+    later = copy.deepcopy(new)
+    for verdict in later["served_types"][0]["layouts"].values():
         verdict["status"] = "supported"
-    table = support.matrix(old)
-    assert table == support.matrix(new)
+    table = support.matrix(new)
+    assert table == support.matrix(old) == support.matrix(later)
     assert [cell["state"] for cell in cells(table, "a").values()] == ["passed", "built", "failed"]
-    # The new name wins where a row holds both.
-    new["libraries"][0]["certificate_passes"] = False
-    assert cells(support.matrix(new), "a")["NN"]["state"] == "passed"
+    assert old["libraries"][0]["outcome"] == "accepted"  # the record given is not rewritten
 
 
 def test_a_library_the_coverage_check_rejects_is_not_built():
@@ -186,7 +185,7 @@ def test_a_library_the_coverage_check_rejects_is_not_built():
         libraries=[library("a", "NN"), library("a", "NT")],
         coverage={
             "uncovered": [
-                {"type": "a", "layout": "NT", "outcome": "accepted", "problem": "wrong header"},
+                {"type": "a", "layout": "NT", "outcome": "built", "problem": "wrong header"},
                 {"type": "a", "layout": "NN", "outcome": "failed"},  # states no problem
             ]
         },
@@ -308,7 +307,7 @@ def test_mx_cells_count_the_libraries_of_a_transposes_mx_cases():
     text = table["text"]
     at = text.index("data type  MX TN           MX TT")
     assert text[at + 1] == (
-        "m          built 2/3 (42)  failed 0/1, 1 not buildable, 1 undetermined, 1 check error"
+        "m          built 2/3 (42)  1 failed, 1 not buildable, 1 undetermined, 1 check error"
     )
     assert text[at - 1].endswith("with their kernel count (-: no such case):")
     # Each word the MX cells use is explained, after the grid.
@@ -324,9 +323,9 @@ def test_mx_cells_count_the_libraries_of_a_transposes_mx_cases():
         (dict(cases=2, passed=2, built=2, kernels=9), "passed 2/2 (9)"),
         (dict(cases=3, passed=2, built=2, failed=1, kernels=9), "passed 2/3 (9)"),
         (dict(cases=2, passed=1, built=2, kernels=9), "built 2/2 (9)"),
-        (dict(cases=2, failed=2), "failed 0/2"),
-        (dict(cases=2, not_requested=2), "not requested 0/2"),
-        (dict(cases=2, failed=1, not_requested=1), "failed 0/2"),
+        (dict(cases=2, failed=2), "2 failed"),
+        (dict(cases=2, not_requested=2), "2 not requested"),
+        (dict(cases=3, failed=1, not_requested=2), "1 failed, 2 not requested"),
         (dict(undetermined=3), "3 undetermined"),
         (dict(not_buildable=1, check_error=2), "1 not buildable, 2 check error"),
         (None, "-"),
@@ -334,6 +333,30 @@ def test_mx_cells_count_the_libraries_of_a_transposes_mx_cases():
 )
 def test_an_mx_cell_reads_as_libraries_over_supported_cases(cell, text):
     assert support._mx_text(None if cell is None else mx_cell(**cell)) == text
+
+
+def test_mx_rows_that_name_no_case_or_repeat_one_are_not_counted_twice():
+    """A record is read as it is: an MX row without a case id is no MX library of the table,
+    a second row of one case does not count again, and the cases of a data type the record
+    does not list get a row of their own."""
+    record = mx_job()
+    first = record["mx_libraries"][0]
+    record["mx_libraries"] += [dict(first, kernels=99), dict(first, mx=None), dict(first, mx="x")]
+    assert support.matrix(record)["rows"][0]["mx"] == support.matrix(mx_job())["rows"][0]["mx"]
+    # A supported case the check does not require: not requested, of a data type without a row.
+    record["coverage"]["mx"]["served"].append(f"other TN {BLOCK} column/column")
+    table = support.matrix(record)
+    assert table["rows"][-1] == {
+        "data_type": "other",
+        "cells": {},
+        "mx": {"TN": mx_cell(cases=1, not_requested=1)},
+    }
+    # The row has no cell of a plain transpose: it is in the MX grid only.
+    text = table["text"]
+    at = next(index for index, line in enumerate(text) if line.startswith("data type  MX TN"))
+    assert not any(line.startswith("other ") for line in text[:at])
+    # After m's line: one supported case in TN that was not requested, none in TT.
+    assert text[at + 2].split() == ["other", "1", "not", "requested", "-"]
 
 
 def test_mx_cases_of_a_record_without_a_required_list_follow_the_scope():
@@ -500,8 +523,90 @@ def test_the_cli_prints_the_table_and_ends_with_the_verdict(tmp_path, monkeypatc
         f"{ARCH}: 4 of 4 libraries built (4 passed the selection check), 0 failed; 8 kernels"
     )
     assert printed[-1 - len(text) : -1] == text
-    # The verdict's word is being renamed (COMPLETE to CHECKS PASSED): either, then the count.
-    assert re.match(r"(COMPLETE|CHECKS PASSED): 4 libraries in ", printed[-1]), printed[-1]
+    assert printed[-1].startswith(f"CHECKS PASSED: 4 of 4 libraries built for {ARCH} in {out} (")
+
+
+@pytest.mark.parametrize(
+    "row, line",
+    [
+        (
+            library("f16->f16/f32", "NN", 164, heldout_worst_regret=0.1712, residual_holes=201),
+            "f16->f16/f32 NN: built, 164 kernels; selection check not passed "
+            "(worst throughput loss on unseen sizes 17.1%, 201 sizes above the limit)",
+        ),
+        (
+            library("f16->f16/f32", "NN", 1, True, heldout_worst_regret=0.0, residual_holes=1),
+            "f16->f16/f32 NN: built, 1 kernel; selection check passed "
+            "(worst throughput loss on unseen sizes 0.0%, 1 size above the limit)",
+        ),
+        # The names these two numbers are being renamed to, and an MX library by its case.
+        (
+            library("m", "TN", 9, mx=f"m TN {BLOCK} column/swizzled", unseen_worst_loss=0.5),
+            f"m TN {BLOCK} column/swizzled: built, 9 kernels; selection check not passed "
+            "(worst throughput loss on unseen sizes 50.0%)",
+        ),
+        (
+            library("a", "NT", 3, True, sizes_above_limit=0, residual_holes=7),
+            "a NT: built, 3 kernels; selection check passed (0 sizes above the limit)",
+        ),
+        # A library whose search recorded neither number.
+        (
+            library("a", "NT", 3, heldout_worst_regret=None, residual_holes=float("nan")),
+            "a NT: built, 3 kernels; selection check not passed",
+        ),
+        # A row without a selection check, as a record written before the check has it.
+        (
+            library("a", "NT", 3, passed=None),
+            "a NT: built, 3 kernels; selection check not recorded",
+        ),
+        (
+            library("a", "TT", outcome="failed", logic_file=None, error="KeyError: 'x'\nmore"),
+            "a TT: failed: KeyError: 'x'",
+        ),
+        (
+            library("a", "TT", outcome="written_not_loaded"),
+            "a TT: failed: written not loaded",
+        ),
+        # No error on the row: what TensileLite's loader said of the file.
+        (
+            library("a", "TT", outcome="failed", logic_file=None, loader_check="rejected"),
+            "a TT: failed: TensileLite's loader rejected the logic file",
+        ),
+        (
+            library("a", "TT", outcome="failed", logic_file=None, loader_check="refused"),
+            "a TT: failed: TensileLite's loader refused the logic file",
+        ),
+        (
+            library("a", "TT", outcome="failed", logic_file=None, loader_check="unchecked"),
+            "a TT: failed: no library file",
+        ),
+        (library("a", "TT", logic_file=None), "a TT: failed: no library file"),
+        (library("a", "TT", outcome="failed", logic_file=None), "a TT: failed: no library file"),
+    ],
+)
+def test_a_finished_library_is_reported_in_one_line(row, line):
+    assert support.library_line(row) == line
+
+
+def test_a_build_says_what_it_builds_and_how_each_library_ended(tmp_path, monkeypatch):
+    failed = {("a", "TN"): {"logic_file": None, "outcome": "failed", "error": "no kernel fits"}}
+    fakes.install(monkeypatch, overrides=failed)
+    said = []
+    driver.build_all(ARCH, tmp_path / "job", progress=said.append)
+    assert re.fullmatch(
+        rf"building 4 libraries \(0 of them for MX cases\) for 1 data type on {ARCH}, "
+        r"[1-9]\d* at a time on [1-9]\d* CPU slots?: a",
+        said[0],
+    )
+    ended = [line for line in said if line.startswith("[")]
+    assert sorted(line.split("] ")[0] for line in ended) == ["[1/4", "[2/4", "[3/4", "[4/4"]
+    assert sorted(line.split("] ", 1)[1] for line in ended) == [
+        "a NN: built, 2 kernels; selection check passed",
+        "a NT: built, 2 kernels; selection check passed",
+        "a TN: failed: no kernel fits",
+        "a TT: built, 2 kernels; selection check passed",
+    ]
+    assert len(ended) == 4 and not any("zero-shot" in line for line in said)
 
 
 def test_the_command_prints_the_table_of_a_job_on_disk(tmp_path, monkeypatch, capsys):

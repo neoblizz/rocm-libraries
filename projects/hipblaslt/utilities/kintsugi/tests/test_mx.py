@@ -1444,7 +1444,7 @@ def test_probe_workers_run_under_the_guard_of_the_process_that_asked(tmp_path, m
 
     monkeypatch.setattr(fakes.Pool, "worker", pooled)
     with fakes.session(tmp_path) as active:
-        with pytest.raises(coverage.CoverageError, match="library-free guard denies"):
+        with pytest.raises(coverage.CoverageError, match="file-read guard denies"):
             mx.matrix("gfx950", only=labels, workers=2)
     assert [v["path"] for v in active.violations] == [str(denied / "library.yaml")]
     # Unguarded callers probe unguarded; a guarded one's clean probes leave no violation.

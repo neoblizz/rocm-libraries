@@ -35,10 +35,11 @@ For one (architecture, data type, layout):
 In this code a searched parameter is a *gene* and the values one kernel was derived from are
 its *genome*; records and reports say searched parameters.
 
-A type whose kernels Origami cannot rank (no matrix instruction on the target, so the runtime
-model rejects every kernel and the runtime falls back to its arithmetic-intensity order) is
-built explicitly as ``origami_unscoreable``: its kernels are compared with the advisor's
-roofline model and chosen under the runtime's real fallback order, and the result says so.
+A type whose kernels Origami cannot rank (no matrix instruction on the target: the runtime
+model rejects a kernel without one, except at M < 3, and the runtime otherwise launches by
+its fallback order, tile arithmetic intensity) is built explicitly as
+``not_ranked_by_origami``: its kernels are compared with the advisor's roofline model and
+chosen under the runtime's real fallback order, and the result says so.
 """
 
 from __future__ import annotations
@@ -1907,7 +1908,7 @@ def _synthesize(
         "ridge_flop_per_byte": synth.ridge(),
     }
     if synth.mode == "mac":
-        record["origami_unscoreable"] = {
+        record["not_ranked_by_origami"] = {
             "reason": "the target has no matrix instruction for this type; Origami has no "
             "validated vector-FMA cost: its runtime model rejects a kernel without one except "
             "at M < 3 (dot2 lanes), where it returns a latency the runtime ranks by; elsewhere "

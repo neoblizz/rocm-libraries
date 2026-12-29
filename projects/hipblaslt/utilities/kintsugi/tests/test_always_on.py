@@ -686,7 +686,7 @@ def test_a_job_passes_settings_to_workers_and_reports_unmet_patterns(tmp_path, m
             "type": label,
             "layout": layout,
             "outcome": "built",
-            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+            "file_read_audit": {"file": str(audit), "clean": True, "violations": 0},
         }
         if "always_on" not in options:
             return dict(record, logic_file=write_logic(out_dir, arch, label, layout))
@@ -831,7 +831,7 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys)
             "reason": reason,
             "refusals": {"Stream-K refused for this type": 1680, "other": 2},
             "required_settings": options["always_on"],
-            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+            "file_read_audit": {"file": str(audit), "clean": True, "violations": 0},
         }
 
     class Pool:
@@ -863,7 +863,8 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys)
     runner = jobs.Jobs(tmp_path / "jobs")
     job = runner.start("library", lambda _job: result, wait=30)
     assert job.describe()["error"]["message"].startswith(f"{label} NN: {reason}")
-    # The command line names each failed library with that reason and its leading refusal.
+    # The command line names each failed library with that reason and its most frequent
+    # rejection.
     from kintsugi.advisor.zeroshot import provenance
 
     with monkeypatch.context() as patch:  # the session's facts, without reading the checkout
@@ -872,8 +873,8 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys)
         assert driver.main(command) == 1
     said = capsys.readouterr().err
     for layout in coverage.LAYOUTS:
-        lines = f"  {label} {layout}: {reason}\n    leading refusal (1680x): Stream-K refused"
-        assert lines + " for this type\n" in said
+        lines = f"  {label} {layout}: {reason}\n    most frequent TensileLite rejection "
+        assert lines + "(1680 starting kernels): Stream-K refused for this type\n" in said
 
 
 @needs_generator

@@ -92,16 +92,16 @@ LAUNCHERS = ("Tensile_ASM_COMPILER_LAUNCHER", "Tensile_CXX_COMPILER_LAUNCHER")
 # which the hosts of a job may share. No share and no merge is built with one.
 DEBUG_OUTPUT = ("ENABLE_DEBUG_STINKYTOFU_ASM", "ENABLE_DEBUG_STINKYTOFU_LOGICAL")
 RESOURCES = (".yaml", ".yml", ".json", ".txt", ".toml", ".cfg", ".csv")  # beside its sources
-GUARD_AUDIT = "kintsugi.library-free-audit/1"  # what a guard writes
+GUARD_AUDIT = "kintsugi.file-read-audit/1"  # what a guard writes
 # The keys of the record a worker returns for a library that raised (``driver._worker``);
 # it may hold ``sizes`` too, and what says that it is of an MX plan.
-FAILED = {"type", "layout", "outcome", "error", "timing", "library_free_audit", "log", "written"}
+FAILED = {"type", "layout", "outcome", "error", "timing", "file_read_audit", "log", "written"}
 # What the build reads of a record as an object, after the libraries are there: the job's
 # rows, the gate and the freeze (``driver._summary``, ``freeze``).
 OBJECTS = (
+    "file_read_audit",
     "form",
     "kernel_family",
-    "library_free_audit",
     "loader_check",
     "mx",
     "refusals",
@@ -607,7 +607,7 @@ def _audit(data, what):
         document.get("schema") == GUARD_AUDIT
         and type(document.get("pid")) is int
         and type(violations) is list
-        and document.get("library_free") is (not violations)
+        and document.get("clean") is (not violations)
         and all(type(r) is list and all(type(root) is str for root in r) for r in roots)
         and type(children) is list
         and all(type(c) is dict and type(c.get("violations")) is int for c in children)
@@ -624,12 +624,12 @@ def _guarded(document, allowed, denied):
 
 
 def _accounted(said, own, helpers):
-    """Why ``said``, the ``library_free_audit`` of a record, is not what a worker derives
+    """Why ``said``, the ``file_read_audit`` of a record, is not what a worker derives
     from the audit of its own guard (``own``, its document) and of its helpers' guards
     (``helpers``: each one's document by its number), else None: the process, what it
-    opened, the reads refused, and whether the library is library-free
-    (``driver._worker``, ``helpers.fold``). A record may say that its library is not
-    library-free where the audits show nothing (its pool knows more than they do: a helper
+    opened, the reads refused, and whether the audit is clean
+    (``driver._worker``, ``helpers.fold``). A record may say that its audit is not
+    clean where the audits show nothing (its pool knows more than they do: a helper
     that was not given all it needed); it may not say that it is where they show otherwise."""
     refused, clean = len(own["violations"]), not own["violations"]
     if "helpers" in said or "helpers_expected" in said:
@@ -648,7 +648,7 @@ def _accounted(said, own, helpers):
                 and document is not None
                 and _same(row.get("pid"), document["pid"])
                 and _same(summary.get("violations"), len(document["violations"]))
-                and summary.get("library_free") is (not document["violations"])
+                and summary.get("clean") is (not document["violations"])
                 and _same(summary.get("distinct_paths"), document.get("distinct_paths"))
             ):
                 return (
@@ -656,7 +656,7 @@ def _accounted(said, own, helpers):
                 )
             refused += len(document["violations"])
             clean = clean and row.get("exit") == 0 and not document["violations"]
-    stated = said.get("library_free")
+    stated = said.get("clean")
     if not (
         _same(said.get("pid"), own["pid"])
         and _same(said.get("violations"), refused)
@@ -800,7 +800,7 @@ def _written(arch, job, record):
     tag = driver.mx_module.tag(str(record.get("layout")), case)
     audit = f"audit/{folder}_{tag}"
     names, stated = {f"{folder}/record_{tag}.json", f"{audit}.json"}, {}
-    found = record.get("library_free_audit")
+    found = record.get("file_read_audit")
     if type(found) is not dict or found.get("file") != str(Path(job) / f"{audit}.json"):
         raise ShareError("its record does not name the audit of its library in the job")
     for helper in found.get("helpers") or []:
@@ -1314,7 +1314,7 @@ class Merge(_Plan):
                 for name, document in sorted(documents.items()):
                     if not _guarded(document, str(self.job), denied):
                         raise ShareError(f"{inside}{name} is of no guard of this share's libraries")
-                said = record["library_free_audit"]
+                said = record["file_read_audit"]
                 helpers = {
                     row["helper"]: documents[f"audit/{stem}.helper-{row['helper']}.json"]
                     for row in said.get("helpers") or []
@@ -1388,9 +1388,11 @@ class Merge(_Plan):
             session = {
                 "sha256": files[AUDIT]["sha256"],
                 "violations": len(document["violations"]),
-                "library_free": not document["violations"],
+                "clean": not document["violations"],
             }
-        if outcome.get("session") is not None and not _same(outcome["session"], session):
+        # A share built before the key was renamed says ``library_free`` there.
+        stated = names_module.current("audit", outcome.get("session"))
+        if stated is not None and not _same(stated, session):
             raise ShareError(
                 "its outcome's word of its session is not what its session audit holds"
             )
