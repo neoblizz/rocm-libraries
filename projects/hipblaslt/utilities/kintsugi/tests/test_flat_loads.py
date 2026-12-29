@@ -234,6 +234,7 @@ def test_flat_requests_carry_the_predicates_of_their_size():
     assert requests == [{"DepthU": 64, "AssertSizeGreaterThan": {3: 2000}}]
 
 
+@needs_generator  # the gene catalog
 def test_the_step_of_the_other_operand_is_bounded_as_for_a_buffer_load_kernel():
     from kintsugi.advisor.zeroshot import genes
     from kintsugi.advisor.zeroshot.synth import Synthesis
@@ -1004,6 +1005,7 @@ def _library(record):
     return document["ProblemType"], document["Solutions"]
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_gfx950_fp64_kernels_take_flat_loads_for_the_sizes_past_their_offsets():
@@ -1106,6 +1108,7 @@ def test_gfx950_fp64_kernels_take_flat_loads_for_the_sizes_past_their_offsets():
     assert "GlobalSplitU requires BufferStore" in report["BufferStore"]["False"]["reason"]
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_a_library_published_with_a_bias_keeps_it_and_holds_no_flat_load_kernel(tmp_path):
@@ -1149,6 +1152,7 @@ def test_a_library_published_with_a_bias_keeps_it_and_holds_no_flat_load_kernel(
     assert all(solution.get("BufferLoad", True) is True for solution in solutions)
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_a_written_vector_library_holds_banded_and_far_kernels(tmp_path):
@@ -1180,6 +1184,7 @@ def test_a_written_vector_library_holds_banded_and_far_kernels(tmp_path):
     assert verdict["status"] == "accepted", verdict
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_a_layout_no_operand_of_which_k_leads_is_offered_no_flat_load_kernel():
