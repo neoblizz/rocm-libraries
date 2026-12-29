@@ -218,6 +218,9 @@ def test_the_profile_gate_passes_alone_only_for_a_reported_profile(profiles):
             assert detail.startswith(f"{status} profile")
 
 
+# The record reads each planned request with the generator's type table: without it the parity
+# check is unavailable and no result is complete.
+@pytest.mark.generator
 @pytest.mark.parametrize("status", ["reported", "nominal", "unknown"])
 def test_promotion_always_needs_the_replay_whatever_profile_the_job_recorded(
     tmp_path, monkeypatch, session_guard, profiles, status
