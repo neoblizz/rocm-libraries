@@ -2063,7 +2063,7 @@ def _synthesize(
             rounds[-1]["stop"] = "certificate passes"
             break
         if round_ == synth.limits["extra_rounds"]:
-            rounds[-1]["stop"] = "round limit reached: failing sizes remain (certificate fails)"
+            rounds[-1]["stop"] = "round limit reached: failing sizes remain"
             break
         if round_ >= 2 and len(rounds) >= 3:
             recent = [r["worst_case_loss"] for r in rounds[-3:]]
