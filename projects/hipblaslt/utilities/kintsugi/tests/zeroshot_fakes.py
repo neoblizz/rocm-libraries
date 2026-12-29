@@ -238,7 +238,8 @@ def install(
     monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
     monkeypatch.setattr(coverage, "_MX", {arch: {}})
     monkeypatch.setattr(driver, "ProcessPoolExecutor", Pool)
-    Pool.worker = worker(overrides, pids)
+    # Through monkeypatch: the class gets back what it had, also after a test's own worker.
+    monkeypatch.setattr(Pool, "worker", worker(overrides, pids))
 
     def report(arch, rows=None, libraries=None, types=None, **_):
         return {
