@@ -363,6 +363,12 @@ class Selection:
             scaled, unserved = self._mx_matching(served, base, meets, typed)
         except (LookupError, ValueError, RuntimeError, ImportError, OSError) as error:
             return [], [], {}, f"the build cannot list its MX cases ({error})"
+        # A type selected by any route builds everything it would include (every-layout rule).
+        partial += [
+            f"{label} would include {', '.join(self._offending[label][:3])}"
+            for label in sorted({*kept, *forms, *scaled})
+            if self._offending.get(label)
+        ]
         if partial:
             return [], [], {}, f"{EVERY_LAYOUT}. {'; '.join(partial[:3])}"
         chosen = [row for row in served if {row["type"]} & {*kept, *forms, *scaled}]
@@ -407,12 +413,11 @@ class Selection:
         """Judge the MX cases of the served types by the stated fields.
 
         Fills ``self._mx``, per type: ``required``, the served cases whose library holds the
-        stated fields an MX case sets (the job builds them); ``excluded``, the cases the job's
-        scope leaves out: a served case that does not hold those fields, and a case that is not
-        served and does not hold every stated field (decision 3: such a case is not gated).
-        ``self._offending``, per type: what the job would build for it that contradicts a
-        stated field, its built MX cases and, for a type an MX case selects, its base
-        libraries; ``resolve`` refuses the request if a type it still selects has any.
+        stated fields an MX case sets (the job builds them); ``excluded``, the cases that do
+        not hold them (the job's scope leaves them out). ``self._offending``, per type: what
+        the job would build for it that contradicts a stated field: a built MX case that does
+        not hold every stated field and, for a type an MX case selects, a base library that
+        does not hold the stated fields an MX case does not set.
         Returns ``(types, unserved)``: the types with a served case that holds every stated
         field, built beside the type's base libraries as a form is, and the cases that would
         hold them all but are not served.
@@ -437,11 +442,7 @@ class Selection:
                 for verdict, fields in every
                 if verdict["status"] == "served" and meets(fields, names)
             ]
-            gated = {verdict["case"] for verdict, _ in built} | {
-                verdict["case"]
-                for verdict, fields in every
-                if verdict["status"] != "served" and meets(fields)
-            }
+            gated = {verdict["case"] for verdict, fields in every if meets(fields, names)}
             self._mx[label] = {
                 "required": [verdict["case"] for verdict, _ in built],
                 "excluded": [
@@ -522,14 +523,6 @@ class Selection:
                 else:
                     kept.append(row)
             served, excluded = kept, outside + excluded
-        # After every type-level filter: a type still selected builds all it would include.
-        offending = [
-            f"{row['type']} would include {', '.join(self._offending[row['type']][:3])}"
-            for row in served
-            if self._offending.get(row["type"])
-        ]
-        if offending:
-            return self._excluded(f"{EVERY_LAYOUT}. {'; '.join(offending[:3])}")
         if not served and not excluded:
             return self._excluded("no matching row of TensileLite's typed-GEMM table")
         names = {name for row in served for name in forms.get(row["type"], ())}
