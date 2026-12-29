@@ -1658,6 +1658,8 @@ class Coordinator:
             for pattern in (".*.part", ".coordinator-*"):  # copies, and what asked anew
                 with contextlib.suppress(OSError):
                     for path in list(directory.glob(pattern)):
+                        if self.token in path.name:
+                            continue  # this coordinator's own, in use by its watcher
                         with contextlib.suppress(OSError):
                             path.unlink()
 
