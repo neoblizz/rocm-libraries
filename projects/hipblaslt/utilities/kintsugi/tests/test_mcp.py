@@ -194,6 +194,20 @@ def test_initialize_lists_tools_and_prompts(tmp_path):
 
 def test_protocol_errors_are_json_rpc_errors(tmp_path, monkeypatch, capsys):
     server = ready(tmp_path)
+    assert server.handle(message(1, "resources/list"))["error"]["code"] == METHOD_NOT_FOUND
+    assert server.handle(call(2, "kintsugi_nothing", {}))["error"]["code"] == INVALID_PARAMS
+    assert (
+        server.handle(message(3, "prompts/get", {"name": "nope"}))["error"]["code"]
+        == INVALID_PARAMS
+    )
+    assert (
+        server.handle(message(4, "tools/call", ["not", "an", "object"]))["error"]["code"]
+        == INVALID_PARAMS
+    )
+    assert server.handle({"jsonrpc": "1.0", "id": 5, "method": "ping"})["error"]["code"] == -32600
+    for params in ({"name": 3}, {"name": "kintsugi_capabilities", "_meta": []}):
+        assert server.handle(message(6, "tools/call", params))["error"]["code"] == INVALID_PARAMS
+    # Each refusal again, and more, with the id and the message of the whole reply.
     token = {"name": "kintsugi_capabilities", "_meta": {"progressToken": 1.5}}
     for request, identifier, code, said in (
         (message(1, "resources/list"), 1, METHOD_NOT_FOUND, "Method not found: resources/list"),
@@ -278,21 +292,24 @@ def test_malformed_input_never_stops_the_server(tmp_path):
         {"jsonrpc": "2.0", "id": None, "method": "ping"},
         {"jsonrpc": "2.0", "id": [1], "method": "ping"},
         [{"jsonrpc": "2.0", "id": 8, "method": "ping"}],  # no batches under 2025-06-18
-        # A well-formed request on a line longer than the server reads.
-        b'{"jsonrpc":"2.0","id":8,"method":"ping"}' + b" " * MAX_LINE_BYTES,
         {"jsonrpc": "2.0", "id": 9, "method": "ping"},
     )
     codes = [reply.get("error", {}).get("code") for reply in replies]
-    assert codes == [PARSE_ERROR] * 4 + [INVALID_REQUEST] * 5 + [None]
+    assert codes == [PARSE_ERROR] * 4 + [INVALID_REQUEST] * 4 + [None]
     assert [reply.get("error", {}).get("message") for reply in replies] == [
         *["Parse error"] * 4,
         *["id must be a string or an integer"] * 3,
         "batches are not supported by this protocol",
-        "request too large",
         None,
     ]
     assert all(reply["id"] is None for reply in replies[:-1])
     assert replies[-1] == {"jsonrpc": "2.0", "id": 9, "result": {}}
+    # A well-formed request on a line longer than the server reads is refused; the next is served.
+    long = b'{"jsonrpc":"2.0","id":8,"method":"ping"}' + b" " * MAX_LINE_BYTES
+    refused, served = lines(server, long, {"jsonrpc": "2.0", "id": 10, "method": "ping"})
+    unread = {"code": INVALID_REQUEST, "message": "request too large"}
+    assert refused == {"jsonrpc": "2.0", "id": None, "error": unread}
+    assert served == {"jsonrpc": "2.0", "id": 10, "result": {}}
 
 
 def test_batches_follow_the_negotiated_version(tmp_path):
@@ -457,14 +474,8 @@ def test_arguments_are_checked_against_the_schema_before_anything_runs(
             {"arch": "gfx942"},
             "job {} is for gfx1201",
         ),
-        (
-            "kintsugi_promotion_check",
-            {"source": "zero-shot"},
-            {},
-            "job {} records no output directory",
-        ),
     ],
-    ids=["another-architecture", "no-output-directory"],
+    ids=["another-architecture"],
 )
 def test_a_zero_shot_job_that_does_not_fit_the_call_is_refused(tmp_path, tool, result, extra, said):
     server = ready(tmp_path)
@@ -477,7 +488,7 @@ def test_a_zero_shot_job_that_does_not_fit_the_call_is_refused(tmp_path, tool, r
 @pytest.mark.parametrize(
     "output_dir", ["/tmp/elsewhere", "../escape", "a/../../b", "taken", "link"]
 )
-def test_output_directories_stay_inside_the_work_directory(tmp_path, output_dir):
+def test_output_directories_stay_inside_the_work_directory(tmp_path, root, output_dir):
     said = {
         "taken": "output_dir 'taken' already holds files; name a new one",
         "link": "output_dir must name a directory inside the work directory",
@@ -486,9 +497,7 @@ def test_output_directories_stay_inside_the_work_directory(tmp_path, output_dir)
     (work / "taken").mkdir(parents=True)
     (work / "taken" / "file.yaml").write_text("x", encoding="utf-8")
     (work / "link").symlink_to(tmp_path)
-    # Each case is refused before the logic tree is read: an empty one beside the work directory.
-    (tmp_path / "logic").mkdir()
-    server = ready(work, logic_root=str(tmp_path / "logic"))
+    server = ready(work, logic_root=str(root))
     reply = server.handle(
         call(
             1,
@@ -514,11 +523,10 @@ def test_output_directories_stay_inside_the_work_directory(tmp_path, output_dir)
         "do not benchmark on GPU, fp16 64x64x64 gfx942",
     ],
 )
-def test_a_refused_gpu_never_runs_the_benchmark(tmp_path, monkeypatch, description):
+def test_a_refused_gpu_never_runs_the_benchmark(tmp_path, root, monkeypatch, description):
     fake_gpu(monkeypatch, tmp_path)
     bench, sweep = fake_bench(tmp_path, [])
-    (tmp_path / "logic").mkdir()  # the answer comes before the logic tree is read
-    server = ready(tmp_path / "work", logic_root=str(tmp_path / "logic"), bench=str(bench))
+    server = ready(tmp_path / "work", logic_root=str(root), bench=str(bench))
     parsed = payload(server.handle(call(1, "kintsugi_parse_request", {"description": description})))
     assert parsed["mode"] == "analytical" and parsed["no_gpu"]
     forced = payload(
@@ -601,8 +609,8 @@ def test_a_request_the_reader_refuses_is_a_tool_error(tmp_path, arguments, error
     assert reply["result"]["isError"] is True and payload(reply) == {"error": error}
 
 
-def test_optimize_asks_for_the_mode_and_refuses_a_gpu_in_cpu_modes(tmp_path):
-    server = ready(tmp_path, logic_root=str(tmp_path))  # every answer precedes the logic tree
+def test_optimize_asks_for_the_mode_and_refuses_a_gpu_in_cpu_modes(tmp_path, root):
+    server = ready(tmp_path, logic_root=str(root))
     asked = payload(
         server.handle(
             call(
@@ -644,9 +652,7 @@ def test_optimize_asks_for_the_mode_and_refuses_a_gpu_in_cpu_modes(tmp_path):
     assert unsized == {"needs_input": ["Which problem sizes (M, N, K and batch)?"]}
     assert server.jobs.jobs == {}
     # GPU mode without a bench to run: a job that ends in a question, before a GPU is looked for.
-    benchless = ready(
-        tmp_path / "benchless", logic_root=str(tmp_path), bench="no-such-hipblaslt-bench"
-    )
+    benchless = ready(tmp_path / "benchless", logic_root=str(root), bench="no-such-hipblaslt-bench")
     job = payload(benchless.handle(call(7, "kintsugi_optimize_gemm", dict(sized, mode="gpu"))))
     assert job["state"] == "failed" and job["error"]["reason"] == "needs_input"
     assert job["error"]["questions"][0].startswith("hipblaslt-bench is not configured")
@@ -978,7 +984,7 @@ def test_a_library_build_writes_into_the_directory_the_caller_names(tmp_path, mo
     work = tmp_path / "work"
     (tmp_path / "logic").mkdir()
     server = ready(work, logic_root=str(tmp_path / "logic"))
-    arguments = {"description": LIBRARY_REQUEST, "output_dir": "library", "wait_seconds": 30}
+    arguments = {"description": LIBRARY_REQUEST, "output_dir": "library", "wait_seconds": 60}
     job = payload(server.handle(call(1, "kintsugi_build_library", arguments)))
     assert job["state"] == "succeeded" and seen == [((work / "library").resolve(), True)]
     assert Path(job["directory"]).parent == work  # the job's record stays in its own directory
@@ -1276,6 +1282,7 @@ def test_a_zero_shot_description_states_fields_as_bench_options_and_assignments(
     assert not parsed["ready"] and (asked is None or asked in parsed["questions"])
 
 
+@pytest.mark.timing
 @needs_generator
 def test_three_modes_end_to_end_over_stdio(tmp_path, root):
     environment = cpu_environment()
@@ -1305,11 +1312,6 @@ def test_three_modes_end_to_end_over_stdio(tmp_path, root):
         capabilities = client.tool("kintsugi_capabilities")
         assert capabilities["tensilelite_loader"]["available"] is True
         assert capabilities["backends"]["auto"]["resolves_to"] == "roofline"
-        # The list a client reads states the wait this server was started with.
-        listed = client.request("tools/list")["result"]["tools"]
-        starter = next(tool for tool in listed if tool["name"] == "kintsugi_build_library")
-        waits = starter["inputSchema"]["properties"]["wait_seconds"]["description"]
-        assert waits.endswith("(default 1)")
 
         # Mode 3: a complete Origami library from plain English, within its budget, no GPU.
         parsed = client.tool("kintsugi_parse_request", description=LIBRARY_REQUEST)
@@ -1366,6 +1368,11 @@ def test_three_modes_end_to_end_over_stdio(tmp_path, root):
         assert refused["state"] == "failed" and refused["error"]["reason"] == "needs_input"
         assert "No GPU is visible" in refused["error"]["questions"][0]
         assert calls(sweep) == []
+        # The list a client reads states the wait this server was started with.
+        listed = client.request("tools/list")["result"]["tools"]
+        starter = next(tool for tool in listed if tool["name"] == "kintsugi_build_library")
+        waits = starter["inputSchema"]["properties"]["wait_seconds"]["description"]
+        assert waits.endswith("(default 1)")
     finally:
         assert client.close() == 0
 

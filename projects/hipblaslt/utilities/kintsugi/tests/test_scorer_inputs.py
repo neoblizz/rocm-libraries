@@ -152,8 +152,6 @@ def problem_type(a, b, dest="Float", *, mac_a=None, mac_b=None, **fields):
 
 @needs_scorer
 def test_the_type_table_is_tensilelites_joined_to_origamis():
-    from ..space import origami as space
-
     enum = source(HIPBLASLT / "tensilelite" / "rocisa" / "rocisa" / "include" / "enum.hpp")
     body = enum[enum.index("enum class DataType") :]
     named = [item.strip() for item in body[body.index("{") + 1 : body.index("}")].split(",")]
@@ -186,8 +184,6 @@ def test_the_type_table_is_tensilelites_joined_to_origamis():
             assert row["name"] == pair[0].removesuffix("_fnuz") + pair[1], row
     assert not re.search(r"case \d+:", source(ORIGAMI / "edit_delta" / "bindings.cpp"))
     assert scoring.data_types() == TYPES
-    # The space module's own codes, which the next test reads from the header, are these ids.
-    assert space.DATA_TYPES == IDS
 
 
 def test_the_python_type_codes_are_tensilelites():
@@ -201,6 +197,8 @@ def test_the_python_type_codes_are_tensilelites():
     named = [item for item in named if item and item != "Count" and not item.startswith("None")]
     assert origami.DATA_TYPES == {name: code for code, name in enumerate(named)}
     assert sorted(origami.DATA_TYPES.values()) == list(range(len(named)))
+    if TYPES:
+        assert origami.DATA_TYPES == IDS
 
 
 @needs_scorer
