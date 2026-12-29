@@ -18,7 +18,8 @@ from kintsugi.advisor.zeroshot import coverage, driver
 
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
-from .test_budget import unmeasured
+from .parallel_harness import stage_facts
+from .test_budget import job_stages
 from .test_zeroshot import needs_scorer
 
 ARCH = "gfx1201"
@@ -27,7 +28,7 @@ LAYOUTS = ("NN", "TN")
 # What two builds of one library may differ in: when and where they ran (the build check's
 # last output lines hold a progress bar with times), the fresh solution UIDs and the hash of
 # the file that holds them. Of the stage timing only what it measures may differ
-# (``unmeasured``): the stages, their rounds and their counts are compared.
+# (``stage_facts``): the stages, their rounds and their counts are compared.
 VOLATILE = ("elapsed_s", "log", "library_free_audit", "logic_file")
 
 
@@ -53,7 +54,7 @@ def library(directory, layout):
     times = json.loads(Path(audit["file"]).read_text())
     for name in VOLATILE:
         del record[name]
-    record["timing"] = unmeasured(record["timing"])
+    record["timing"] = stage_facts(record.pop("timing"))
     del record["validation"]["sha256"]
     del record["build_check"]["tail"]
     return record, document, (audit["pid"], times["started"], times["stopped"])
@@ -92,7 +93,7 @@ def test_real_libraries_are_the_same_built_alone_and_side_by_side(tmp_path, monk
             "gate": result["coverage"],
             "outcome": result["outcome"],
             "verdict": result["verdict"],
-            "stages": unmeasured(result["timing"]),
+            "stages": job_stages(result["timing"]),
             "records": [record for record, _, _ in libraries],
             "files": [document for _, document, _ in libraries],
         }

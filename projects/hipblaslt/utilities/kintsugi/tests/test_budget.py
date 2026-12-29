@@ -25,6 +25,7 @@ from kintsugi.advisor.zeroshot import coverage, driver, oracle
 from kintsugi.mcp import server as server_module
 
 from . import zeroshot_fakes as fakes
+from .parallel_harness import stage_facts
 
 ARCH = "gfx1201"
 WAIT = 60  # seconds a test waits for a thread or an event before it fails
@@ -34,16 +35,6 @@ DIES = "BUDGET_TEST_DIES"  # "type/layout" of the library whose stub worker dies
 # A worker's environment as it was started with, and the threads of a process.
 needs_environ = pytest.mark.skipif(not Path("/proc/self/environ").exists(), reason="needs /proc")
 needs_tasks = pytest.mark.skipif(not Path("/proc/self/task").exists(), reason="needs /proc")
-# What a stage record measures; the rest of it is the same for every run of one request.
-MEASURED = (
-    "wall_s",
-    "cpu_s",
-    "thread_cpu_s",
-    "children_cpu_s",
-    "peak_rss_mb",
-    "children_peak_rss_mb",
-    "to_verdict_s",
-)
 
 
 @pytest.fixture
@@ -849,22 +840,13 @@ def build(directory, **options):
         )
 
 
-def unmeasured(timing):
-    """A stage record without what it measures: the stages in order with their facts and
-    counts, the processes they started, the CPUs and the freeze check stay. The synthesis
-    stage of a job runs as many workers at once as the job has: that count is left out."""
-
-    def facts(entry):
-        return {name: value for name, value in entry.items() if name not in MEASURED}
-
-    found = facts(timing)
-    found["stages"] = [facts(stage) for stage in timing["stages"]]
+def job_stages(timing):
+    """A job's stage record as two worker counts must agree on it (``stage_facts``). The
+    synthesis stage runs as many workers at once as the job has: that one count is left out."""
+    found = stage_facts(timing)
     for stage in found["stages"]:
         if stage["stage"] == "synthesis":
             del stage["workers"]
-    found["total"] = facts(timing["total"])
-    if "discovery" in found:
-        found["discovery"] = {kind: facts(cost) for kind, cost in timing["discovery"].items()}
     return found
 
 
@@ -876,7 +858,7 @@ def comparable(result, root):
     job = json.loads(json.dumps(result, default=str).replace(str(root), "ROOT"))
     for name in ("workers", "cpu_budget", "elapsed_s"):
         del job[name]
-    job["timing"] = unmeasured(job["timing"])
+    job["timing"] = job_stages(job["timing"])
     job["written"] = {
         name: sha256 if name.endswith(".yaml") else "names its job directory and process"
         for name, sha256 in job["written"].items()
@@ -1061,6 +1043,9 @@ def test_a_job_on_real_worker_processes_is_the_same_for_one_and_three(
         assert len({note["pid"] for note in notes} - {os.getpid()}) == len(notes) == 8
         assert all(note["running"] == LIMITED and note["throttled"] for note in notes)
         assert sealed(result, tmp_path / name) == 3 * len(notes)
+        synthesis = next(s for s in result["timing"]["stages"] if s["stage"] == "synthesis")
+        assert synthesis["libraries"] == 8 and synthesis["workers"] == workers
+        assert synthesis["processes_started"] in (8, None)  # None before Python 3.12
         jobs[name] = (comparable(result, tmp_path / name), files(tmp_path / name, processes=True))
     assert jobs["three"] == jobs["one"]
 
