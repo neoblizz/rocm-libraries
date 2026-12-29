@@ -33,3 +33,18 @@ def echo():
 def refused():
     """A set-up that fails with an error without text."""
     raise KeyError(Mute())
+
+
+def _refuse_to_load():
+    raise KeyError(Mute())
+
+
+class _Unloadable:
+    def __reduce__(self):
+        return (_refuse_to_load, ())
+
+
+def unloadable():
+    """A helper function whose result leaves the helper and fails, without text, when its owner
+    loads it."""
+    return lambda _value: _Unloadable()

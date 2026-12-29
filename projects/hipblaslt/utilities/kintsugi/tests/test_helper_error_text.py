@@ -75,6 +75,17 @@ def test_a_failed_set_up_is_reported_by_the_first_call():
     assert [row["exit"] for row in report["helpers"]] == [0]
 
 
+def test_a_result_that_fails_to_load_without_text_fails_the_map_as_one_that_cannot_be_read():
+    with helpers.HelperPool(1) as pool:
+        pool.install("unloadable", cases.unloadable)
+        unread = r"helper 1 \(pid \d+\) sent a result that cannot be read: \(its text"
+        with pytest.raises(helpers.HelperError, match=unread):
+            pool.map("unloadable", [1])
+    report = pool.report()
+    assert report["clean"] and "cannot be read" in report["failed"]
+    assert [row["exit"] for row in report["helpers"]] == [0]
+
+
 def test_what_ends_the_owners_call_from_outside_passes_through_the_map():
     """Not an ``Exception``: the map notes why the pool stopped and lets it pass, whatever its
     text."""
