@@ -90,12 +90,12 @@ RUN_DEPENDENT = (
     Rule(_BUILT, ("timing", "total", _MEASURED), MASKED, "what the whole run took"),
     Rule(_BUILT, ("timing", "stages", ANY, "workers"), MASKED, "processes a stage may run at once"),
     Rule(_BUILT, ("timing", "cpus"), MASKED, "CPUs of the machine and of the process"),
-    Rule((JOB,), ("timing", "discovery", ANY, _MEASURED), MASKED, "what a discovery result took"),
     Rule(
         (JOB,),
-        ("timing", "discovery", ANY, ("computed", "in_run")),
+        ("timing", "discovery"),
         MASKED,
-        "whether this build, an earlier request of its server or a cache produced the result",
+        "what each discovery result cost the process that produced it: the results listed "
+        "are those its process produced so far, also for earlier requests of a server",
     ),
     Rule(_BUILT, ("elapsed_s",), MASKED, "wall time"),
     Rule((JOB,), (_ROWS, ANY, "elapsed_s"), MASKED, "a library's wall time"),

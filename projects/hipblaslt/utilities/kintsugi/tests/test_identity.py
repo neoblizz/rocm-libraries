@@ -82,8 +82,9 @@ def built(tmp_path_factory, monkeypatch):
             assert freeze.verify(root)["status"] == "verified"
             outcomes = [row["outcome"] for row in result["libraries"]]
             assert outcomes == ["accepted"] * 4 + ["failed"] * 4
-            # The build ran as wide as asked: the budget did not clip the worker count.
-            assert json.loads((root / JOB).read_text())["workers"] == workers
+            # The build ran as wide as asked, or as wide as this machine's CPU budget lets it.
+            recorded = json.loads((root / JOB).read_text())
+            assert recorded["workers"] == min(workers, recorded["cpu_budget"]["cpus"])
             for path in root.glob("*/record_*.json"):
                 audit = json.loads(path.read_text())["library_free_audit"]
                 assert audit.get("helpers_expected", 0) == len(audit.get("helpers", [])) == pool
@@ -621,6 +622,9 @@ def _scattered(root, job):
             shutil.copy(root / FIRST, root / name / "work")
     job["library_free"]["session"] = _session(root, 4242, "an-earlier-job")
     job["provenance"]["cwd"] = str(root.parent / "started-here")
+    # A server lists what it produced for the architecture so far, also for earlier requests.
+    earlier = {"wall_s": 9.5, "computed": True, "in_run": False}
+    job["timing"]["discovery"] = {"matrix": dict(earlier, in_run=True), "variants": earlier}
 
 
 def test_hosts_sessions_and_neighbours_of_a_job_are_not_compared(built, tmp_path):
@@ -1097,8 +1101,7 @@ def _everything(root, job):
     session = job["library_free"]["session"]
     session["audit_file"] = str(root.parent / "library-free-audit.json")
     session["allowed_roots"] = [str(root), str(root.parent)]
-    cost = {name: 1.5 for name in identity._MEASURED}
-    job["timing"]["discovery"] = {"matrix": dict(cost, computed=True, in_run=False, rows=3)}
+    job["timing"]["discovery"] = {"matrix": {"wall_s": 1.5, "computed": True, "in_run": True}}
     failed = "HelperError: helper 1 (pid 99) died while computing"
     for row in (job["libraries"][-1], job["mx_libraries"][0]):
         row["error"] = failed
