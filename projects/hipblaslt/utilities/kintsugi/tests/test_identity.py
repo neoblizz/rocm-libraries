@@ -370,9 +370,12 @@ def _scattered(root, job):
         "hosts": [{"token": "host-1", "cpus": 64}],
         "tasks": [{"task": 0, "attempts": [{"host": "host-1", "outcome": "accepted"}]}],
     }
-    for name in ("shards", "evaluation"):
-        (root / name).mkdir()
+    for name in {*freeze.UNFROZEN, "shards"}:
+        (root / name / "work").mkdir(parents=True)
         (root / name / "report.json").write_text('{"host": "host-1"}\n')
+        if name in freeze.UNFROZEN:  # what the freeze leaves out may hold copies of a library
+            shutil.copy(_logic(root), root / name / "work")
+            shutil.copy(root / FIRST, root / name / "work")
     job["library_free"]["session"] = _session(root, 4242, "an-earlier-job")
     job["provenance"]["cwd"] = str(root.parent / "started-here")
 
