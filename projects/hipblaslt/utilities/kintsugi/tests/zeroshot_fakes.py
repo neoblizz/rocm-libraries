@@ -123,7 +123,8 @@ def shape_record(arch):
                 "worst_case_sizes": [[11, 13, 17, 5]],
                 "feedback_sizes": [dict(m=11, n=13, k=17, batch=5)],
             },
-            # The last round both fed a hole back and left one: only the second is residual.
+            # The last round both fed a hole back and left one: only the second is a known
+            # failing size.
             {
                 "worst_case_searched": 2,
                 "worst_case_sizes": [list(shapes.key(HOLE)), list(shapes.key(FEEDBACK))],
