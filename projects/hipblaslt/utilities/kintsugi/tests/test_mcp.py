@@ -326,95 +326,115 @@ def test_notifications_never_run_requests_and_requests_wait_for_initialize(tmp_p
     assert called == []
 
 
+# Each row: the tool, then its arguments with what the server says of them.
 @pytest.mark.parametrize(
-    "name, arguments, said",
+    "name, arguments",
     [
-        ("kintsugi_parse_request", {}, "arguments.description is required"),
+        ("kintsugi_parse_request", ({}, "arguments.description is required")),
         (
             "kintsugi_parse_request",
-            {"description": "fp16", "surprise": 1},
-            "arguments.surprise is not a known field",
-        ),
-        (
-            "kintsugi_parse_request",
-            {"description": "fp16", "bias": "false"},
-            "arguments.bias must be of type boolean",
+            ({"description": "fp16", "surprise": 1}, "arguments.surprise is not a known field"),
         ),
         (
             "kintsugi_parse_request",
-            {"description": "fp16", "logic_root": "/"},
-            "arguments.logic_root is not a known field",
+            ({"description": "fp16", "bias": "false"}, "arguments.bias must be of type boolean"),
+        ),
+        (
+            "kintsugi_parse_request",
+            (
+                {"description": "fp16", "logic_root": "/"},
+                "arguments.logic_root is not a known field",
+            ),
         ),
         (
             "kintsugi_optimize_gemm",
-            {"description": "fp16", "bench": "/bin/sh"},
-            "arguments.bench is not a known field",
+            ({"description": "fp16", "bench": "/bin/sh"}, "arguments.bench is not a known field"),
         ),
         (
             "kintsugi_optimize_gemm",
-            {"description": "fp16", "wait_seconds": "soon"},
-            "arguments.wait_seconds must be of type number",
+            (
+                {"description": "fp16", "wait_seconds": "soon"},
+                "arguments.wait_seconds must be of type number",
+            ),
         ),
         (
             "kintsugi_optimize_gemm",
-            {"description": "fp16", "devices": "0,1"},
-            "arguments.devices does not match ^[0-9]{1,3}$",
+            (
+                {"description": "fp16", "devices": "0,1"},
+                "arguments.devices does not match ^[0-9]{1,3}$",
+            ),
         ),
         (
             "kintsugi_optimize_gemm",
-            {"description": "fp16", "problems": [{"m": 1, "n": 1}]},
-            "arguments.problems[0] matches no allowed form: arguments.problems[0] must be of "
-            "type string; arguments.problems[0].k is required",
+            (
+                {"description": "fp16", "problems": [{"m": 1, "n": 1}]},
+                "arguments.problems[0] matches no allowed form: arguments.problems[0] must be of "
+                "type string; arguments.problems[0].k is required",
+            ),
         ),
         (
             "kintsugi_build_library",
-            {"description": "fp16", "time_budget_s": 1e12},
-            "arguments.time_budget_s must be at most 604800",
+            (
+                {"description": "fp16", "time_budget_s": 1e12},
+                "arguments.time_budget_s must be at most 604800",
+            ),
         ),
         (
             "kintsugi_build_library",
-            {"description": "fp16", "hardware": {"clock_ghz": -1}},
-            "arguments.hardware.clock_ghz must be above 0",
+            (
+                {"description": "fp16", "hardware": {"clock_ghz": -1}},
+                "arguments.hardware.clock_ghz must be above 0",
+            ),
         ),
         (
             "kintsugi_build_library",
-            {"description": "fp16", "max_kernels": True},
-            "arguments.max_kernels must be of type integer",
+            (
+                {"description": "fp16", "max_kernels": True},
+                "arguments.max_kernels must be of type integer",
+            ),
         ),
-        ("kintsugi_job", {"job_id": 3}, "arguments.job_id must be of type string"),
-        ("kintsugi_job", {"job_id": ""}, "arguments.job_id has an invalid length"),
+        ("kintsugi_job", ({"job_id": 3}, "arguments.job_id must be of type string")),
+        ("kintsugi_job", ({"job_id": ""}, "arguments.job_id has an invalid length")),
         (
             "kintsugi_parse_request",
-            {"description": "x" * 4001},
-            "arguments.description has an invalid length",
+            ({"description": "x" * 4001}, "arguments.description has an invalid length"),
         ),
         (
             "kintsugi_parse_request",
-            {"description": "fp16", "transpose": "XX"},
-            "arguments.transpose must be one of NN, NT, TN, TT, nn, nt, tn, tt",
+            (
+                {"description": "fp16", "transpose": "XX"},
+                "arguments.transpose must be one of NN, NT, TN, TT, nn, nt, tn, tt",
+            ),
         ),
         (
             "kintsugi_optimize_gemm",
-            {"description": "fp16", "problems": ["1x1x1"] * 257},
-            "arguments.problems has more than 256 items",
+            (
+                {"description": "fp16", "problems": ["1x1x1"] * 257},
+                "arguments.problems has more than 256 items",
+            ),
         ),
         # What only a library-free server takes, and a coverage report of nothing.
         (
             "kintsugi_parse_request",
-            {"description": "fp16", "always_on": {}},
-            "always_on needs a library request on a library-free server",
+            (
+                {"description": "fp16", "always_on": {}},
+                "always_on needs a library request on a library-free server",
+            ),
         ),
         (
             "kintsugi_build_library",
-            {"description": "fp16", "batch": 8},
-            "batch applies to zero-shot synthesis: start the server with --library-free",
+            (
+                {"description": "fp16", "batch": 8},
+                "batch applies to zero-shot synthesis: start the server with --library-free",
+            ),
         ),
-        ("kintsugi_type_coverage", {}, "give arch, job_id or both"),
+        ("kintsugi_type_coverage", ({}, "give arch, job_id or both")),
     ],
 )
 def test_arguments_are_checked_against_the_schema_before_anything_runs(
-    tmp_path, monkeypatch, name, arguments, said
+    tmp_path, monkeypatch, name, arguments
 ):
+    arguments, said = arguments
     server = ready(tmp_path / "work")
     started = []
     monkeypatch.setattr(server.jobs, "start", lambda *a, **k: started.append(a))
@@ -441,6 +461,7 @@ def test_arguments_are_checked_against_the_schema_before_anything_runs(
             "job {} records no output directory",
         ),
     ],
+    ids=["another-architecture", "no-output-directory"],
 )
 def test_a_zero_shot_job_that_does_not_fit_the_call_is_refused(tmp_path, tool, result, extra, said):
     server = ready(tmp_path)
@@ -450,20 +471,14 @@ def test_a_zero_shot_job_that_does_not_fit_the_call_is_refused(tmp_path, tool, r
     assert reply["error"] == {"code": INVALID_PARAMS, "message": said.format(job.id)}
 
 
-RELATIVE = "output_dir must be a relative path inside the work directory"
-
-
 @pytest.mark.parametrize(
-    "output_dir, said",
-    [
-        ("/tmp/elsewhere", RELATIVE),
-        ("../escape", RELATIVE),
-        ("a/../../b", RELATIVE),
-        ("taken", "output_dir 'taken' already holds files; name a new one"),
-        ("link", "output_dir must name a directory inside the work directory"),
-    ],
+    "output_dir", ["/tmp/elsewhere", "../escape", "a/../../b", "taken", "link"]
 )
-def test_output_directories_stay_inside_the_work_directory(tmp_path, output_dir, said):
+def test_output_directories_stay_inside_the_work_directory(tmp_path, output_dir):
+    said = {
+        "taken": "output_dir 'taken' already holds files; name a new one",
+        "link": "output_dir must name a directory inside the work directory",
+    }
     work = tmp_path / "work"
     (work / "taken").mkdir(parents=True)
     (work / "taken" / "file.yaml").write_text("x", encoding="utf-8")
@@ -483,7 +498,8 @@ def test_output_directories_stay_inside_the_work_directory(tmp_path, output_dir,
         )
     )
     assert reply["error"]["code"] == INVALID_PARAMS, reply
-    assert reply["error"]["message"] == said
+    relative = "output_dir must be a relative path inside the work directory"
+    assert reply["error"]["message"] == said.get(output_dir, relative)
     assert sorted(path.name for path in work.iterdir()) == ["link", "taken"]
 
 
@@ -574,6 +590,7 @@ def test_parse_request_says_what_to_ask(tmp_path):
             "ValueError: Invalid a_type. unknown data type 'fp17'",
         ),
     ],
+    ids=["time-budget", "kernel-cap", "size", "batch-count", "data-type"],
 )
 def test_a_request_the_reader_refuses_is_a_tool_error(tmp_path, arguments, error):
     """A value outside its bounds is refused with the reason, never clamped or dropped."""
@@ -928,6 +945,12 @@ def test_a_library_build_writes_into_the_directory_the_caller_names(tmp_path, mo
     job = payload(server.handle(call(1, "kintsugi_build_library", arguments)))
     assert job["state"] == "succeeded" and seen == [((work / "library").resolve(), True)]
     assert Path(job["directory"]).parent == work  # the job's record stays in its own directory
+    # A zero-shot build takes the same argument.
+    fakes.install(monkeypatch)
+    free = Server(tmp_path / "free", library_free=True)
+    built = free.handlers.call("kintsugi_build_library", dict(arguments, description=EVERY_TYPE))
+    out = (tmp_path / "free" / "library").resolve()
+    assert Path(built["result"]["out_dir"]) == out and (out / "zero-shot-job.json").is_file()
 
 
 def test_progress_ends_with_the_request_and_end_of_input_stops_jobs(tmp_path, monkeypatch):
@@ -1114,6 +1137,17 @@ def test_parsing_never_recommends_a_build_no_data_type_can_serve(tmp_path, root)
     assert built["needs_input"] == parsed["questions"]
 
 
+@pytest.mark.parametrize("setting, value", [("variants", "all"), ("always_on", {})])
+def test_a_library_free_server_takes_build_settings_with_a_library_request_only(
+    tmp_path, setting, value
+):
+    server = ready(tmp_path, library_free=True)
+    arguments = {"description": "fp16 on gfx1201, 64x64x64", "mode": "analytical", setting: value}
+    reply = server.handle(call(1, "kintsugi_parse_request", arguments))
+    said = f"{setting} needs a library request on a library-free server"
+    assert reply["error"] == {"code": INVALID_PARAMS, "message": said}
+
+
 def unanswered(*arguments, **options):
     """Stands for the generator or the scorer when it cannot answer for the target."""
     raise coverage.CoverageError("no toolchain")
@@ -1153,6 +1187,7 @@ UNMET = "Kintsugi cannot satisfy {} on gfx1201. {}. Change the request?"
             ),
         ),
     ],
+    ids=["types", "field-variants", "named-variants", "mx-cases", "batch-range"],
 )
 def test_a_library_free_server_asks_when_it_cannot_check_what_a_request_states(
     tmp_path, monkeypatch, stated, module, name, question
@@ -1187,6 +1222,7 @@ def test_a_library_free_server_asks_when_it_cannot_check_what_a_request_states(
             "The description gives two values for a_type. Which type?",
         ),
     ],
+    ids=["bench-layout", "assigned-layout", "bench-batch", "bare-key", "unread", "two-types"],
 )
 def test_a_zero_shot_description_states_fields_as_bench_options_and_assignments(
     tmp_path, words, read, asked
@@ -1383,7 +1419,7 @@ def test_the_sweep_keeps_the_records_of_this_size_timed_on_this_device(tmp_path)
         {"index": 3, "us": 1.0, "cus": 100},
         {"index": 4, "us": 1.0, "timing": None},
         {"index": 5, "us": 0},
-        {"index": 6, "us": 1.0, "timing": {"us": 1.0, "use_gpu_timer": False}},
+        {"index": 6, "us": 1.0, "timing": {"us": 1.0, "use_gpu_timer": False, "status": "stable"}},
     ]
     usable = [
         {"index": 1, "uid": "0uSlower", "us": 9.0},
@@ -1422,6 +1458,7 @@ PLAIN = (
             "--scaleA 2 --scaleB 2 --scaleAlpha_vector",
         ),
     ],
+    ids=["bias", "bias-from-a", "bias-as-asked", "activation", "aux-gradient", "scaling"],
 )
 def test_the_sweep_states_the_epilogue_its_logic_file_is_written_for(stored, asked, options):
     size = dict(m=64, n=32, k=16, batch=2)
@@ -1437,6 +1474,7 @@ def test_the_sweep_states_the_epilogue_its_logic_file_is_written_for(stored, ask
         ({"BiasSrc": "E"}, ValueError, "cannot take its bias from 'e'"),
         ({"DataTypeA": 24}, ValueError, "hipblaslt-bench cannot describe this problem type"),
     ],
+    ids=["activation", "block-scaling", "bias-source", "int4"],
 )
 def test_the_sweep_asks_or_refuses_where_the_bench_cannot_be_told(stored, error, said):
     size = dict(m=64, n=32, k=16, batch=2)

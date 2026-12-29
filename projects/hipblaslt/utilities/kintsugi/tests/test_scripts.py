@@ -947,7 +947,9 @@ def test_later_tool_arguments_can_come_from_a_file(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "text, saved", [('{"verified": true}', {"verified": True}), ("verified", "verified")]
+    "text, saved",
+    [('{"verified": true}', {"verified": True}), ("verified", "verified")],
+    ids=["json", "words"],
 )
 def test_client_reads_an_answer_that_carries_text_alone(tmp_path, text, saved):
     """Without structured content the text is the document: JSON if it parses, else as it is."""
@@ -963,6 +965,7 @@ def test_client_reads_an_answer_that_carries_text_alone(tmp_path, text, saved):
         ("mcp-transcript.jsonl", "cannot start the transcript:"),
         ("capabilities.json", "cannot write capabilities.json:"),
     ],
+    ids=["transcript", "answer"],
 )
 def test_client_never_writes_a_record_through_a_link(tmp_path, name, said):
     out = tmp_path / "out"
