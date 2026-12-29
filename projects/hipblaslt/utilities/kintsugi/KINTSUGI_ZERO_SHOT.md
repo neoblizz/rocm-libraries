@@ -2202,8 +2202,10 @@ text, number, boolean or null does not go: the attempt ends with the value named
   retraction, the claim to the record, the record) is made behind a fence: the coordinator's newest
   heartbeat set out less than a quarter of the lease ago, or it asks the owner files and writes a
   heartbeat first. A resume takes a job over only after it watched the heartbeat stand still for half
-  the lease, so a fenced change is over before a resume can begin; a `closed` file spares a resume
-  that watch only if it is of the coordinator the heartbeat names. A coordinator that was stalled
+  the lease, so a fenced change is over before a resume can begin, unless the coordinator's process
+  is stopped in the middle of it for that long (the limit stated below: the freeze then fails); a
+  `closed` file spares a resume that watch only if it is of the coordinator that the newest owner
+  file and the heartbeat name. A coordinator that was stalled
   while it wrote the record asks once more and removes a record it wrote in vain. A worker whose
   coordinator's heartbeat has not changed for the lease finishes what it runs, takes nothing new and
   exits; its outcomes stay for a resume.
