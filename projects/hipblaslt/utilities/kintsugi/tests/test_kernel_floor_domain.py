@@ -603,12 +603,12 @@ def test_a_box_that_starts_above_one_without_a_floor_draws_its_primes_as_it_did(
 # --- a failed floor in the challenge ----------------------------------------------------------
 
 
-def _challenged(directory, monkeypatch, caps=None, **failed):
+def _challenged(directory, monkeypatch, caps=None, found=None, **failed):
     """The challenge manifest of a frozen fixture job whose TN and TT libraries have a floor
-    (N of 2 or more); ``failed``: the reasons of a layout's certificate; ``caps``: the
-    challenge's own."""
+    (N of 2 or more, or ``found``); ``failed``: the reasons of a layout's certificate;
+    ``caps``: the challenge's own."""
     half = models.Types("H", "H", "H", "S")
-    found = _floor(types=half, asked_type=dict(ASKED))
+    found = found or _floor(types=half, asked_type=dict(ASKED))
     floored = shapes.domain("gfx1201", half, profile=fakes.DEVICE, floor=found)
     overrides = {}
     for layout in ("TN", "TT"):
@@ -745,6 +745,87 @@ def test_a_stratum_only_the_floor_keeps_out_has_the_floors_reason(tmp_path, monk
     assert _infeasible(failed, "a TT")["skinny_m"] == "exceeds the max_mnk cap"
     assert "long_k" not in _infeasible(failed, "a NN")
     assert failed["unverified_floors"] == {"a TT": [drift]}
+
+
+def test_a_cap_on_the_first_tiny_value_left_is_said_from_that_value_up(tmp_path, monkeypatch):
+    """A least N of 4 under a product cap of 12,288. The tiny N of 1 to 3 fit the domain
+    without the floor ((64, 3, 64, 1) is at the cap): the floor alone leaves them out. 4,
+    the first value left, is over the cap. The cap is then said of N of 4 and more, as it
+    is without the floor, and not of the stratum: of the three below it is no fact."""
+    caps = {"max_mnk": 12288, "max_elements": 1 << 30}
+    rule, cap = "no kernel: LeadingFree1SizesGreaterOrEqual 4", "exceeds the max_mnk cap"
+    plain = shapes.capped(_domain(), **caps)
+    domain = shapes.capped(_domain(_floor({B: 4})), **caps)
+    assert domain["box"]["n"][0] == 4
+    size = {"m": 64, "n": 1, "k": 64, "batch": 1}
+    tiny = (1, 2, 3, 4)
+    assert [shapes.outside_reason(dict(size, n=n), plain) for n in tiny] == [None] * 3 + [cap]
+    assert [shapes.outside_reason(dict(size, n=n), domain) for n in tiny] == [rule] * 3 + [cap]
+
+    def named(excluded, stratum="tiny_n"):
+        return {name: why for name, why in excluded.items() if name.startswith(stratum)}
+
+    def drawn(sample, stratum):
+        return [shapes.key(s) for s in sample if s["stratum"] == stratum]
+
+    before, after = {}, {}
+    old = shapes.boundary_strata(3, 4, plain, excluded=before)
+    new = shapes.boundary_strata(3, 4, domain, excluded=after)
+    assert sorted(n for _, n, _, _ in drawn(old, "tiny_n")) == [1, 2, 3]
+    assert named(before) == {"tiny_n >= 4": cap} and drawn(new, "tiny_n") == []
+    assert named(after) == {
+        "tiny_n = 1": rule,
+        "tiny_n = 2": rule,
+        "tiny_n = 3": rule,
+        "tiny_n >= 4": cap,
+    }
+    # M has no least size above 1: its stratum is the one of the domain without the floor.
+    assert named(after, "tiny_m") == named(before, "tiny_m") == {"tiny_m >= 4": cap}
+    assert drawn(new, "tiny_m") == drawn(old, "tiny_m") and len(drawn(new, "tiny_m")) == 3
+    # A value below a higher least size that is over the cap says so itself; the cap on the
+    # first value left starts there.
+    excluded, rule8 = {}, "no kernel: LeadingFree1SizesGreaterOrEqual 8"
+    shapes.boundary_strata(3, 4, shapes.capped(_domain(_floor({B: 8})), **caps), excluded=excluded)
+    assert named(excluded) == {
+        "tiny_n = 1": rule8,
+        "tiny_n = 2": rule8,
+        "tiny_n = 3": rule8,
+        "tiny_n = 4": cap,
+        "tiny_n = 5": cap,
+        "tiny_n = 7": cap,
+        "tiny_n >= 8": cap,
+    }
+    # Both least sizes raised: each stratum names its own tail.
+    excluded = {}
+    both = shapes.capped(_domain(_floor({A: 4, B: 4})), **caps)
+    shapes.boundary_strata(3, 4, both, excluded=excluded)
+    assert excluded["tiny_m >= 4"] == excluded["tiny_n >= 4"] == cap
+    assert "tiny_m" not in excluded and "tiny_n" not in excluded
+    assert excluded["tiny_m = 3"] == "no kernel: LeadingFree0SizesGreaterOrEqual 4"
+    # A box that starts above 1 without a floor names its stratum as it did.
+    boxed = shapes.capped(_domain(), **caps)
+    boxed["box"]["n"][0] = 4
+    excluded = {}
+    shapes.boundary_strata(3, 4, boxed, excluded=excluded)
+    assert named(excluded) == {
+        "tiny_n = 1": "n outside [4, 12288]",
+        "tiny_n = 2": "n outside [4, 12288]",
+        "tiny_n = 3": "n outside [4, 12288]",
+        "tiny_n": cap,
+    }
+    # In the challenge of a frozen job: the cap is a fact of N of 4 and more for every
+    # library; what the floor leaves out below is one only where the floor holds (TN).
+    drift = "size domain: the floor was asked of Cijk_Bias; the library is published as Cijk"
+    found = _floor({B: 4}, types=models.Types("H", "H", "H", "S"), asked_type=dict(ASKED))
+    manifest = _challenged(tmp_path, monkeypatch, caps=caps, found=found, TT=[drift])
+    assert named(_infeasible(manifest, "a NN")) == {"tiny_n >= 4": cap}
+    assert named(_infeasible(manifest, "a TN")) == named(after)
+    assert named(_infeasible(manifest, "a TT")) == {
+        "tiny_n = 1": f"unverified: {rule}",
+        "tiny_n = 2": f"unverified: {rule}",
+        "tiny_n = 3": f"unverified: {rule}",
+        "tiny_n >= 4": cap,
+    }
 
 
 def test_a_floor_whose_certificate_gives_no_verdict_is_disclosed_as_unverified(tmp_path):

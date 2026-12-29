@@ -445,7 +445,11 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None):
             count = len(range(place, per_stratum, len(kept)))
             partners = draw(name, 100 + 2 * index + axis, low, high, count=count)
             if not partners:
-                if place and excluded is not None:
+                # The values a floor passed over are named one by one, each with its own
+                # reason: what stops the first value left says nothing of them, so it is
+                # said of that value and those above it, not of the stratum.
+                first = index if FLOOR in domain else place
+                if first and excluded is not None:
                     excluded[f"{name} >= {value}"] = excluded.pop(name)
                 break
             out += partners
