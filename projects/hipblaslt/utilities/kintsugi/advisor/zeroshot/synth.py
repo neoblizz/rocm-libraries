@@ -1543,7 +1543,7 @@ class Synthesis:
         columns = np.where(servable)[0]
         if len(columns) == 0 or len(frontier) == 0:
             return None
-        far = [bool(self.kernels[k].genome_compact.get("far")) for k in frontier]
+        far = [self.kernels[k].state.get("BufferLoad") is False for k in frontier]
         near = [i for i in range(len(frontier)) if not far[i]]
         beyond = [i for i in self._fallback_local if far[i]]
         if not near:
@@ -2090,7 +2090,8 @@ def _synthesize(
         synth.helpers = helpers
     synth.seeds = seeds = synth.starting_seeds()
     synth.make_sizes()
-    genes = synth.space.record()  # the sizes settle where flat loads are searched
+    if synth.space is not None:  # the sizes settle where flat loads are searched
+        genes = synth.space.record()
     record["sizes"] = {
         **synth.domain,
         "axes": list(shape_module.AXES),

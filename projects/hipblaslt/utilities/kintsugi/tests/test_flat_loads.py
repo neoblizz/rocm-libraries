@@ -764,7 +764,9 @@ def _vector_search(kernels, train, efficiency, validation, validation_efficiency
     sizes carry their intensity, and the runtime launches the first admitted member."""
     size = lambda ai: {"m": 1, "n": 1, "k": 1, "batch": 1, "ai": ai}  # noqa: E731
     fake = SimpleNamespace(
-        kernels=[SimpleNamespace(genome_compact=genome) for genome in kernels],
+        kernels=[
+            SimpleNamespace(state={"BufferLoad": not genome.get("far")}) for genome in kernels
+        ],
         train=[size(ai) for ai in train],
         validation=[size(ai) for ai in validation],
         targets={"flat": 1e-3},
