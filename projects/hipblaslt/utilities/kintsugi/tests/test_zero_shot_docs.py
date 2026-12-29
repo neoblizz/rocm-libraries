@@ -458,6 +458,7 @@ def test_the_runbook_plans_with_the_default_methodology_as_written(tmp_path, mon
     assert re.fullmatch(r"plan_sha256 [0-9a-f]{64}", lines[-1])
 
 
+@pytest.mark.generator  # the catalog and the parity replay read the generator's data types
 def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
     """Every command of steps 6 to 11 as the runbook gives it, after the server has exited:
     the offline gate, the trace review, the freeze check, one plan with the bar the runbook
