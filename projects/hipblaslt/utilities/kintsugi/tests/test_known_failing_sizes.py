@@ -2,7 +2,11 @@
 # SPDX-License-Identifier: MIT
 
 """The known failing sizes of a challenge set under today's name, and a set, a plan and a
-summary of results that were published under the earlier one; CPU fakes only."""
+summary of results that were published under the earlier one; CPU fakes only.
+
+A stored set is held to exactly what the writer of its manifest schema published: the tests
+edit a set of each schema, also into the other schema's spelling of one name, and each edit
+is refused."""
 
 import copy
 import json
@@ -36,6 +40,12 @@ EARLIER_EXCLUDED = (
     "had scored; a residual hole is never a fresh case"
 )
 EDITED = "the existing challenge set was edited: "
+# What each manifest schema calls the known failing sizes: its id, the sample, the stratum,
+# the key of the counts and the sentence on what is excluded.
+TODAY = (challenge.SCHEMA, KNOWN_FAILING, KNOWN_FAILING, "known_failing_sizes", challenge.EXCLUDED)
+EARLIER = (EARLIER_SCHEMA, EARLIER_SAMPLE, EARLIER_STRATUM, EARLIER_COUNTS, EARLIER_EXCLUDED)
+# A stored set by its schema: its own names, and the other schema's.
+FORMS = {"schema 4": (TODAY, EARLIER), "schema 3": (EARLIER, TODAY)}
 
 
 def _counts(found):
@@ -126,22 +136,35 @@ def test_a_set_published_under_the_earlier_names_verifies_and_reads_as_todays(
     assert again["sizes"] == sizes
     assert again["manifest"] == dict(manifest, sizes_sha256=earlier[0]["sizes_sha256"])
     assert _bytes(out) == stored  # a published set is never rewritten
-    # The one place that knows the earlier names gives the same reading, once or twice.
+    # The one place that knows the earlier names gives the same reading, once or twice,
+    # and the same earlier form of today's set (whose sha256 the challenge takes again).
     found = names.current("sizes", {"manifest": earlier[0], "sizes": earlier[1]})
     assert found == {"manifest": again["manifest"], "sizes": sizes}
     assert names.current("sizes", found) == found
+    before = names.earlier("sizes", {"manifest": manifest, "sizes": sizes})
+    assert _exact(before["sizes"]) == _exact(earlier[1])
+    assert before["manifest"]["sizes_sha256"] == manifest["sizes_sha256"]
+    assert _exact(dict(before["manifest"], sizes_sha256=earlier[0]["sizes_sha256"])) == _exact(
+        earlier[0]
+    )
     # It is never redrawn with other parameters, like a set of today.
     with pytest.raises(challenge.ChallengeError, match="never redrawn"):
         challenge.draw(out, draws=9, per_stratum=1)
     assert _bytes(out) == stored
 
 
-def _edit(name, manifest, sizes):
-    """One edit of a set stored under the earlier names. All but the first two keep the set
-    consistent: its counts add up and its sha256 is that of its sizes."""
-    failing = next(size for size in sizes if size["sample"] == EARLIER_SAMPLE)
+def _exact(document):
+    return json.dumps(document, sort_keys=True)
+
+
+def _edit(name, manifest, sizes, own, other):
+    """One edit of a stored set that has the names ``own`` (``other``: the other schema's).
+    All but ``size`` and ``sha256`` leave the sha256 the manifest states that of its sizes."""
+    _, sample, stratum, counts, _ = own
+    failing = next(size for size in sizes if size["sample"] == sample)
     fresh = next(size for size in sizes if size["sample"] == FRESH)
     pair = f"{failing['type']} {failing['layout']}"
+    found = manifest["pairs"][pair]
     if name == "size":  # one size changed under the manifest as it was
         fresh["m"] += 1
         return
@@ -152,28 +175,47 @@ def _edit(name, manifest, sizes):
         fresh["m"] += 1
     elif name == "promoted":  # a known failing size relabelled as an independent case
         failing["sample"] = FRESH
-        counts = manifest["pairs"][pair]
-        counts[FRESH], counts[EARLIER_SAMPLE] = counts[FRESH] + 1, counts[EARLIER_SAMPLE] - 1
+        found[FRESH], found[sample] = found[FRESH] + 1, found[sample] - 1
     elif name == "dropped":  # one known failing size left out, and not counted as kept
         sizes.remove(failing)
-        manifest["pairs"][pair][EARLIER_SAMPLE] -= 1
-        manifest[EARLIER_COUNTS][pair]["kept"] -= 1
+        found[sample] -= 1
+        manifest[counts][pair]["kept"] -= 1
     elif name == "stratum":  # a fresh size under the stratum of the known failing ones
-        fresh["stratum"] = EARLIER_STRATUM
+        fresh["stratum"] = stratum
     elif name == "counts":
-        manifest[EARLIER_COUNTS][pair]["recorded"] += 1
-    elif name == "both keys":  # the counts under today's key as well, with another value
-        manifest["known_failing_sizes"] = {pair: {"recorded": 0, "kept": 0}}
+        manifest[counts][pair]["recorded"] += 1
+    elif name == "both keys":  # the counts under the other schema's key as well
+        manifest[other[3]] = copy.deepcopy(manifest[counts])
     elif name == "sentence":
-        manifest["excluded"] = challenge.EXCLUDED + "."
+        manifest["excluded"] += "."
     elif name == "seed":
         manifest["seed"] += 1
     elif name == "order":
         sizes.reverse()
+    # One name in the other schema's spelling, everything else as it was.
+    elif name == "other schema":
+        manifest["schema"] = other[0]
+    elif name == "other sample":  # of one known failing size, its stratum left
+        failing["sample"] = other[1]
+    elif name == "other stratum":  # of one known failing size, its sample left
+        failing["stratum"] = other[2]
+    elif name == "other key":
+        manifest[other[3]] = manifest.pop(counts)
+    elif name == "other count":  # the name of the sample in one pair's counts
+        found[other[1]] = found.pop(sample)
+    elif name == "other sentence":
+        manifest["excluded"] = other[4]
+    # A value of another JSON type that Python holds equal to the one published.
+    elif name == "float":
+        fresh["m"] = float(fresh["m"])
+    elif name == "true":
+        assert found[sample] == 1 and found[sample] is not True
+        found[sample] = True
     else:
         raise AssertionError(name)
-    found = manifest["pairs"].values()
-    manifest["samples"] = {s: sum(c[s] for c in found) for s in (FRESH, EARLIER_SAMPLE)}
+    if name in ("promoted", "dropped"):
+        totals = manifest["pairs"].values()
+        manifest["samples"] = {s: sum(c[s] for c in totals) for s in (FRESH, sample)}
     manifest["sizes"] = len(sizes)
     manifest["sizes_sha256"] = challenge._digest(sizes)
 
@@ -181,16 +223,20 @@ def _edit(name, manifest, sizes):
 # The edits that leave the sha256 the manifest states other than that of the stored sizes.
 UNSEALED = ("size", "sha256")
 EDITS = (*UNSEALED, "size, signed", "promoted", "dropped", "stratum", "counts", "both keys")
-EDITS += ("sentence", "seed", "order")
+EDITS += ("sentence", "seed", "order", "other schema", "other sample", "other stratum")
+EDITS += ("other key", "other count", "other sentence", "float", "true")
 
 
+@pytest.mark.parametrize("form", FORMS)
 @pytest.mark.parametrize("edit", EDITS)
-def test_an_edited_set_of_the_earlier_names_is_still_refused(tmp_path, monkeypatch, edit):
+def test_an_edited_set_is_refused_whichever_schema_it_declares(tmp_path, monkeypatch, form, edit):
+    own, other = FORMS[form]
     out, manifest, sizes = _drawn(tmp_path, monkeypatch)
-    earlier = _earlier(manifest, sizes)
-    edited = copy.deepcopy(earlier)
-    _edit(edit, *edited)
-    assert edited != earlier
+    published = _earlier(manifest, sizes) if own is EARLIER else (manifest, sizes)
+    assert published[0]["schema"] == own[0]
+    edited = copy.deepcopy(published)
+    _edit(edit, *edited, own, other)
+    assert _exact(edited) != _exact(published)
     _store(out, *edited)
     stored = _bytes(out)
     with pytest.raises(challenge.ChallengeError) as refused:
@@ -198,10 +244,13 @@ def test_an_edited_set_of_the_earlier_names_is_still_refused(tmp_path, monkeypat
     words = "sizes.json does not match" if edit in UNSEALED else "not the set this freeze draws"
     assert str(refused.value) == EDITED + words
     assert _bytes(out) == stored  # neither served nor replaced
-    # The set as it was published verifies again.
-    _store(out, *earlier)
+    # The set as it was published verifies again, and reads under today's names.
+    _store(out, *published)
     again = challenge.draw(out, **DRAW)
-    assert again["status"] == "existing" and again["sizes"] == sizes
+    assert again["status"] == "existing" and _exact(again["sizes"]) == _exact(sizes)
+    assert _exact(again["manifest"]) == _exact(
+        dict(manifest, sizes_sha256=published[0]["sizes_sha256"])
+    )
 
 
 def test_a_set_of_another_schema_is_another_protocol(tmp_path, monkeypatch):
@@ -294,3 +343,103 @@ def test_a_plan_and_a_summary_under_the_earlier_name_still_hold(tmp_path, monkey
     cases[0]["sample"] = EARLIER_SAMPLE
     assert _resign(out, document) == receipt
     assert evaluation.check_plan(out, check, receipt) == (today, receipt)
+
+
+# --- the earlier form of a document (``names.earlier``) ---------------------------------------
+
+BACKWARDS = {
+    "job": [
+        ("", "section", "part"),
+        ("part", "was", "now"),  # by the name the section has when the rule runs
+        ("part.rows[]", "state", {"old": "new", "aged": "fresh"}),
+        (("part.counts", "part.pairs{}"), "old-name", "new_name"),
+    ]
+}
+BEFORE = {
+    "section": {
+        "was": 1,
+        "rows": [{"state": "old"}, {"state": "aged"}, {"state": "other"}, "text"],
+        "counts": {"old-name": 2, "kept": 3},
+        "pairs": {"a": {"old-name": 4}, "b": "text"},
+    },
+    "numbers": [1, 1.0, True, None],
+}
+AFTER = {
+    "part": {
+        "now": 1,
+        "rows": [{"state": "new"}, {"state": "fresh"}, {"state": "other"}, "text"],
+        "counts": {"new_name": 2, "kept": 3},
+        "pairs": {"a": {"new_name": 4}, "b": "text"},
+    },
+    "numbers": [1, 1.0, True, None],
+}
+
+
+def test_the_rules_of_a_kind_applied_backwards_give_the_earlier_form(monkeypatch):
+    monkeypatch.setattr(names, "SUBJECTS", (BACKWARDS,))
+    today = copy.deepcopy(AFTER)
+    assert names.current("job", BEFORE) == AFTER
+    found = names.earlier("job", today)
+    # Exactly: no value changes its JSON type on the way.
+    assert _exact(found) == _exact(BEFORE) and today == AFTER
+    assert found["section"] is not today["part"]  # a copy: nothing is shared
+    assert names.current("job", found) == AFTER
+    # A key does not move back onto one that is there.
+    both = names.earlier("job", {"part": {"now": 1, "was": 2}})
+    assert both == {"section": {"now": 1, "was": 2}}
+    # What is not a mapping is returned as it is, and a kind without rules as it was.
+    for document in (None, [], "old", [{"state": "new"}]):
+        assert names.earlier("job", document) is document
+    assert names.earlier("library", AFTER) == AFTER
+    with pytest.raises(ValueError, match="unknown kind of record 'jobs'"):
+        names.earlier("jobs", {})
+
+
+@pytest.mark.parametrize(
+    "rules",
+    [
+        [("", "a", "c"), ("", "b", "c")],
+        [("", "state", {"a": "c", "b": "c"})],
+        [(("x", "y"), "a", "c"), ("y", "b", "c")],
+    ],
+)
+def test_rules_with_two_earlier_names_for_one_have_no_earlier_form(monkeypatch, rules):
+    monkeypatch.setattr(names, "SUBJECTS", ({"job": rules},))
+    assert names.current("job", {"a": 1}) is not None  # read forwards as before
+    with pytest.raises(ValueError, match="c at .* was both a and b: .* no one earlier form"):
+        names.earlier("job", {"c": 1})
+
+
+def test_the_rules_of_the_evaluation_sizes_have_one_earlier_form():
+    """``challenge.draw`` holds a stored set to the earlier form of its own draw: the rules
+    of the kind must give one, and only the names of the known failing sizes differ in it."""
+    today = {
+        "manifest": {
+            "schema": challenge.SCHEMA,
+            "known_failing_sizes": {"a NN": {"recorded": 1, "kept": 1}},
+            "pairs": {"a NN": {FRESH: 2, KNOWN_FAILING: 1}},
+            "samples": {FRESH: 2, KNOWN_FAILING: 1},
+            "excluded": challenge.EXCLUDED,
+            "sizes_sha256": "0" * 64,
+        },
+        "sizes": [
+            {"m": 1, "sample": FRESH, "stratum": "challenge"},
+            {"m": 2, "sample": KNOWN_FAILING, "stratum": KNOWN_FAILING},
+        ],
+    }
+    assert names.earlier("sizes", today) == {
+        "manifest": {
+            "schema": EARLIER_SCHEMA,
+            EARLIER_COUNTS: {"a NN": {"recorded": 1, "kept": 1}},
+            "pairs": {"a NN": {FRESH: 2, EARLIER_SAMPLE: 1}},
+            "samples": {FRESH: 2, EARLIER_SAMPLE: 1},
+            "excluded": EARLIER_EXCLUDED,
+            "sizes_sha256": "0" * 64,
+        },
+        "sizes": [
+            {"m": 1, "sample": FRESH, "stratum": "challenge"},
+            {"m": 2, "sample": EARLIER_SAMPLE, "stratum": EARLIER_STRATUM},
+        ],
+    }
+    assert names.current("sizes", names.earlier("sizes", today)) == today
+    assert challenge._schemas() == (challenge.SCHEMA, EARLIER_SCHEMA)

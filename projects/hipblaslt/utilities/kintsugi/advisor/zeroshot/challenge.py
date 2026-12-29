@@ -16,8 +16,8 @@ nothing to measure: both refuse the draw and nothing is written.
 
 The set and its manifest are published once, atomically, to ``evaluation/challenge/``; a later
 call recomputes both from the freeze and returns the stored set only if it is identical. A set
-published under an earlier manifest schema is held to the same comparison and returned under
-today's names (``names.current``).
+published under the earlier manifest schema is held, as exactly, to what that schema's writer
+published for the same draw (``names.earlier``), and is returned under today's names.
 
 Usage: ``python -m kintsugi.advisor.zeroshot.challenge DIR [--draws N] [--per-stratum N]
 [--max-mnk N] [--max-elements N]``.
@@ -297,13 +297,7 @@ def _compute(root, check, parameters):
 
 
 def _stored(out):
-    """``(manifest, sizes, sealed)`` of the published set, or None without one.
-
-    The manifest and the sizes are under today's names (``names.current``): what a set
-    published under an earlier manifest schema calls otherwise is renamed, and nothing else
-    is changed. ``sealed``: whether the sha256 the manifest states is that of the sizes as
-    they are stored, which it stays.
-    """
+    """``(manifest, sizes)`` of the published set as its files hold them, or None without one."""
     if not (out / "manifest.json").exists():
         return None
     try:
@@ -313,9 +307,28 @@ def _stored(out):
         raise ChallengeError(f"the existing challenge set is unreadable: {error}") from None
     if not isinstance(manifest, dict) or not isinstance(sizes, list):
         raise ChallengeError("the existing challenge set is unreadable: not a manifest and sizes")
-    sealed = _digest(sizes) == manifest.get("sizes_sha256")
-    found = names.current("sizes", {"manifest": manifest, "sizes": sizes})
-    return found["manifest"], found["sizes"], sealed
+    return manifest, sizes
+
+
+def _schemas():
+    """The manifest schemas a stored set may declare: today's, and the earlier one whose
+    names ``names`` knows."""
+    return SCHEMA, names.earlier("sizes", {"manifest": {"schema": SCHEMA}})["manifest"]["schema"]
+
+
+def _published(manifest, sizes, schema):
+    """``(manifest, sizes)`` of this draw exactly as the writer of manifest ``schema`` published
+    it: today's set itself, or the set under the earlier names (``names.earlier``) with the
+    sha256 of the sizes so written."""
+    if schema == SCHEMA:
+        return manifest, sizes
+    found = names.earlier("sizes", {"manifest": manifest, "sizes": sizes})
+    return dict(found["manifest"], sizes_sha256=_digest(found["sizes"])), found["sizes"]
+
+
+def _exact(document):
+    """A document as canonical JSON: 1, 1.0 and true are three values, as in the files."""
+    return json.dumps(document, sort_keys=True)
 
 
 def _publish(out, manifest, sizes):
@@ -337,7 +350,7 @@ def _publish(out, manifest, sizes):
 def draw(job_dir, freeze_digest=None, **parameters):
     """Publish (or verify and return) the job's challenge set: ``{status, manifest, sizes}``.
 
-    An existing set is returned under today's names, whatever manifest schema it was
+    An existing set is returned under today's names, whichever manifest schema it was
     published under; its ``sizes_sha256`` is of the sizes as they are stored.
 
     Raises ChallengeError if the freeze does not verify or is not the one issued under
@@ -364,20 +377,21 @@ def draw(job_dir, freeze_digest=None, **parameters):
     stored = stored or _stored(out)  # a concurrent call published first
     if stored is None:
         raise ChallengeError("the challenge set could not be published")
-    held, listed, sealed = stored
-    _same_request(held, check, parameters)
-    if not sealed:
+    _same_request(stored[0], check, parameters)
+    if _digest(stored[1]) != stored[0].get("sizes_sha256"):
         raise ChallengeError("the existing challenge set was edited: sizes.json does not match")
-    # Every field and every size is compared under today's names. The sha256 alone is of the
-    # sizes as they are stored: it is held to them (``sealed``) and they are held to this
-    # draw here, so it is the draw's own sha256 wherever the stored names are today's.
-    if dict(held, sizes_sha256=manifest["sizes_sha256"]) != manifest or listed != sizes:
+    # The stored files against what the writer of their schema published for this draw, as
+    # canonical JSON: a name in the other schema's spelling, 11.0 for 11 or true for 1 is an
+    # edit, and so is anything else that differs.
+    if _exact(stored) != _exact(_published(manifest, sizes, stored[0]["schema"])):
         raise ChallengeError("the existing challenge set was edited: not the set this freeze draws")
-    return {"status": "existing", "manifest": held, "sizes": listed, "dir": str(out)}
+    # Today's names; the sha256 stays that of the sizes as they are stored.
+    held = dict(manifest, sizes_sha256=stored[0]["sizes_sha256"])
+    return {"status": "existing", "manifest": held, "sizes": sizes, "dir": str(out)}
 
 
 def _same_request(manifest, check, parameters):
-    if manifest.get("schema") != SCHEMA or manifest.get("domain") != DOMAIN:
+    if manifest.get("schema") not in _schemas() or manifest.get("domain") != DOMAIN:
         raise ChallengeError("the existing challenge uses a different sampling protocol")
     if manifest.get("freeze_digest") != check["digest"]:
         raise ChallengeError("the existing challenge set belongs to another freeze")
