@@ -14,6 +14,7 @@ from kintsugi.advisor.zeroshot import coverage, driver, shapes, synth
 from .advisor_cases import needs_generator
 from .test_certificate_stats import _synthesize
 from .test_coverage import row, write_logic
+from .test_kernel_floor import _domain, _floor
 
 ARCH, LABEL = "gfxX", "f16->f16/f32"
 # What a floor leaves out, as its domain records it: entries the report passes on unread.
@@ -120,7 +121,74 @@ def test_every_floor_failure_of_a_certificate_is_carried_once():
     assert nothing["no_kernel"] is None and nothing["floor_failures"] == _failures([SHALLOW])
 
 
+def test_a_library_published_as_another_type_names_the_sizes_in_that_types_words():
+    reworded = [dict(entry, why="the published type's words") for entry in LEFT_OUT]
+    published = {"asked_of": "Cijk_Bias", "no_kernel": reworded, "differs": [], "drift": None}
+    record = _record("NT")
+    # Published as the type the floor was asked of: the floor's own words.
+    record["certificate"]["floor_published"] = None
+    assert driver._summary(record) == driver._summary(_record("NT"))
+    record["certificate"]["floor_published"] = published
+    summary = driver._summary(record)
+    assert summary == dict(driver._summary(_record("NT")), no_kernel=reworded)
+    assert coverage.no_kernel([summary]) == [{"type": LABEL, "layout": "NT", "sizes": reworded}]
+    # A published type that answers otherwise is a drift: its words are unverified too.
+    drifted = _record("NT", drift=DRIFT)
+    drifted["certificate"]["floor_published"] = dict(published, differs=["BufferLoad"], drift=DRIFT)
+    summary = driver._summary(drifted)
+    assert summary["no_kernel"] == reworded and summary["floor_failures"] == _failures(drift=DRIFT)
+    assert coverage.no_kernel([summary]) == []
+    assert coverage.no_kernel([summary], verified=False) == [
+        {"type": LABEL, "layout": "NT", "sizes": reworded, "reasons": _failures(drift=DRIFT)}
+    ]
+    # Nothing reworded leaves the floor's own list: what a domain leaves out is never dropped.
+    for nothing in ({"asked_of": "Cijk_Bias"}, dict(published, no_kernel=None), {"no_kernel": []}):
+        drifted["certificate"]["floor_published"] = nothing
+        assert driver._summary(drifted)["no_kernel"] == LEFT_OUT
+
+
 # --- the lists of a job -----------------------------------------------------------------------
+
+
+def test_the_job_names_the_sizes_without_a_kernel():
+    """Over a domain as ``shapes.domain`` records a floor (the fixture of the floor's own
+    tests): the row's list is the floor's, and a job lists it per accepted library."""
+    found = _floor()
+    label = "f8xfp4->f32/f32"
+    certificate = {"passes": True, "domain": _domain(found)}
+    record = {"type": label, "layout": "NT", "outcome": "accepted", "certificate": certificate}
+    held = driver._summary(record)
+    assert held["no_kernel"] == found["no_kernel"] and "floor_failures" not in held
+    plain = driver._summary(dict(record, layout="NN", certificate={"domain": _domain()}))
+    assert plain["no_kernel"] is None and "floor_failures" not in plain
+    failed = dict(held, layout="TT", outcome="failed")
+    libraries = [held, plain, failed, dict(held, mx="case id")]
+    listed = [
+        {"type": label, "layout": "NT", "sizes": found["no_kernel"]},
+        {"type": label, "layout": "NT", "mx": "case id", "sizes": found["no_kernel"]},
+    ]
+    assert coverage.no_kernel(libraries) == listed
+    assert coverage.no_kernel(libraries, verified=False) == []
+    # Information only: a job is judged the same with the list and without it. With a file
+    # the verdict reaches the rows; without one it stops before them.
+    assert (
+        driver.verdict({"libraries": [held]})["reasons"]
+        == driver.verdict({"libraries": [dict(held, no_kernel=None)]})["reasons"]
+    )
+    written = dict(held, logic_file="library.yaml")
+    judged = driver.verdict({"libraries": [written]})
+    assert judged["status"] == "incomplete"
+    assert judged == driver.verdict({"libraries": [dict(written, no_kernel=None)]})
+    # The same floor with a kernel derived below it: the same sizes, apart, with the reason.
+    certificate = dict(certificate, passes=False, floor_breaches=[BREACH])
+    certificate["reasons"] = _failures([BREACH])
+    undercut = driver._summary(dict(record, certificate=certificate))
+    assert undercut == dict(held, certificate_passes=False, floor_failures=_failures([BREACH]))
+    libraries += [undercut, dict(undercut, mx="case id"), dict(undercut, outcome="failed")]
+    assert coverage.no_kernel(libraries) == listed
+    assert coverage.no_kernel(libraries, verified=False) == [
+        dict(entry, reasons=_failures([BREACH])) for entry in listed
+    ]
 
 
 def test_what_a_failed_floor_left_out_is_listed_apart_with_its_reasons():

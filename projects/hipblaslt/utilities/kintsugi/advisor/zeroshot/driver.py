@@ -234,6 +234,10 @@ def _summary(record):
     post = settings.get("post") or {}
     refusals = record.get("refusals") or {}  # set only when every seed was refused
     genes = record.get("genes") or {}
+    floor = (certificate.get("domain") or {}).get("floor") or {}
+    # A library published as another problem type than its floor was asked of has what the
+    # floor leaves out worded for that type.
+    published = certificate.get("floor_published") or {}
     # Why the certificate found the floor of the size domain not to hold: its reasons of the
     # size domain, and a breach it lists without one.
     reasons = certificate.get("reasons") or []
@@ -263,7 +267,7 @@ def _summary(record):
         "adversarial_worst_regret": certificate.get("adversarial_worst"),
         "residual_holes": certificate.get("residual_holes"),
         # the sizes the hipBLASLt API accepts and no kernel of the library serves, by rule
-        "no_kernel": ((certificate.get("domain") or {}).get("floor") or {}).get("no_kernel"),
+        "no_kernel": published.get("no_kernel") or floor.get("no_kernel"),
         # Only with a floor that does not hold: the sizes above may then have a kernel.
         **({"floor_failures": floor_failures} if floor_failures else {}),
         "logic_file": record.get("logic_file"),
