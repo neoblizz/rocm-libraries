@@ -246,13 +246,14 @@ def fallback(pool, ranked="tile", scored=6):
     return chosen, trace, served
 
 
-def serves_the_fastest(chosen, served, latency, admitted, efficiency, scored=6):
+def serves_the_fastest(chosen, served, latency, admitted, efficiency, tie=0.0, scored=6):
     """Whether each scored size is served by an admitted kernel of ``chosen`` with the least
-    latency there (by nothing, if the set admits none)."""
+    latency there (by nothing, if the set admits none). ``tie``: the latency difference
+    within which the ranking's tie-breaks, not the latency, order two kernels."""
     for x in range(scored):
         able = [k for k in chosen if admitted[k, x]]
         least = min((latency[k, x] for k in able), default=None)
-        winners = [efficiency[k, x] for k in able if latency[k, x] <= least + 1e-9]
+        winners = [efficiency[k, x] for k in able if latency[k, x] <= least + tie]
         if served[x] not in (winners or [0.0]):
             return False
     return True
@@ -338,10 +339,14 @@ def test_the_runtime_scorers_fallback_selection_is_the_same_with_trials_side_by_
     chosen, trace, served, search = select(None)
     assert type(search.scorer).__name__ == "RuntimeScorer"
     problems = shapes.to_problems(sizes)
-    latency, _ = search.scorer.matrix(search.stored(range(shape[0])), problems)
+    latency, reasons = search.scorer.matrix(search.stored(range(shape[0])), problems)
     assert np.isfinite(latency[:, :6]).all() and np.isinf(latency[:, 6:]).all()
+    # every other pair is one Origami's model rejects, not one the scorer cannot rank
+    assert reasons == {"the model rejected the launch": shape[0] * 54}
     assert len(chosen) > 1 and trace[-1].get("stop")
-    assert serves_the_fastest(chosen, served, latency, admitted, efficiency)
+    # Origami takes latencies within 1e-9 cycles as tied; the matrix is in microseconds
+    tie = 1e-9 / (search.scorer.profile.hardware["compute_clock_ghz"] * 1000)
+    assert serves_the_fastest(chosen, served, latency, admitted, efficiency, tie)
 
     blocks = mapped(monkeypatch)
     pool = helpers.HelperPool(count)

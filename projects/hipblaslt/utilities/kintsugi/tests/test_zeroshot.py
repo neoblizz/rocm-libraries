@@ -544,9 +544,13 @@ def test_zero_k_requests_are_scored_and_routed():
 
 
 def _reference_profiles(native):
-    """The profile of every architecture the scorer has a reference record for."""
-    for arch in dict.fromkeys(str(record["arch"]) for record in native.reference_devices()):
-        yield scoring.profile(native, arch)
+    """The profile of every architecture the scorer has a reference record for, on that
+    record (the first it lists), whatever device record the environment names."""
+    records = {}
+    for record in native.reference_devices():
+        records.setdefault(str(record["arch"]), dict(record))
+    for arch, record in records.items():
+        yield scoring.profile(native, arch, record)
 
 
 def _half_kernel(native, profile, tile, depth, **fields):
