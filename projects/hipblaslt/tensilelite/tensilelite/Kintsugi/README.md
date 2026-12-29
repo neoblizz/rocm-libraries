@@ -404,8 +404,10 @@ group with `--timing`, `--slow` or `--fast`. A plain pytest selection after `--`
 With a group flag, the runner intersects a pytest `-m` expression with that group.
 
 Install the utility's `test` extra for pytest-cov and parallel workers. With pytest-xdist
-the runner assigns whole files to workers and uses up to eight workers within the CPU
-allocation. Set `KINTSUGI_TEST_WORKERS` to override the count or to `1` for serial runs.
+the runner uses up to eight workers within the CPU allocation. It keeps each TensileLite
+file on one worker to share grid fixtures and distributes individual utility cases so
+library builds run in parallel. Set `KINTSUGI_TEST_WORKERS` to override the count or
+to `1` for serial runs.
 `KINTSUGI_TEST_TIMEOUT` sets a time limit in seconds per suite, shared across its groups.
 Focused pytest invocations and `--timing` default to 1,800 seconds. Allowing for real
 library builds, the other runs default to 7,200 seconds, or 21,600 under coverage.

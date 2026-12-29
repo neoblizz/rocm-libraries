@@ -95,7 +95,14 @@ run_group() {
             cost=slow
             if [[ $part == fast ]]; then cost="not slow"; fi
             selection="not (timing or resource) and $cost${markers:+ and ($markers)}"
-            if (( workers > 1 )); then options+=(-n "$workers" --dist=loadfile); fi
+            if (( workers > 1 )); then
+                options+=(-n "$workers")
+                # Share expensive grid fixtures, but distribute independent library builds.
+                case "$suite" in
+                    tensilelite) options+=(--dist=loadfile) ;;
+                    utility) options+=(--dist=load --maxschedchunk=1) ;;
+                esac
+            fi
             if (( trace )); then
                 options+=(--cov="$utility" --cov="$generator" --cov-branch --cov-append
                           --cov-config="$utility/pyproject.toml" --cov-report=)
