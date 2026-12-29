@@ -284,6 +284,7 @@ def test_a_worker_is_handed_the_form_and_the_parameters_its_probe_found(monkeypa
     axes.adopt(label, "TN", axes.Form(**handed))
     assert axes.form_of(label, "TN").pins == {"TDMInst": 3}
     # An owner's form needs no owner in the worker: the label's fields are the form's.
+    monkeypatch.setattr(axes, "OWNERS", {})
     owned = f"{F16}+MXBlockA=32+MXBlockB=32"
     with pytest.raises(ValueError, match="not registered"):
         axes.fields(owned)
