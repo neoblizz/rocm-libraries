@@ -531,10 +531,18 @@ argument names no type or case.
   of 1,024 held-out sizes on gfx950), because no narrow-read seed was legal for them: the seeds sat
   at depths below the K of the 16×16×128 instruction, asked for one 4-bit element (half a byte), and
   on NT the pinned read width of B replaced the narrow one. All three are fixed (see "MI seeds"):
-  the same reduced search now leaves 2 held-out sizes uncovered on each NN library and 56 on NT, and
-  0 to 3 on the other ten. The 55 of NT that have N = 1 need a read of one 4-bit element, which is
-  no whole byte and which TensileLite refuses ("invalid local write block width"). The certificate
-  counts every one of them. No MX library has been built at the default settings.
+  the same reduced search then left 2 held-out sizes uncovered on each NN library and 56 on NT, and
+  0 to 3 on the other ten. None of those sizes had a kernel the search could have found. The 55
+  of NT that have N = 1 need a read of one 4-bit element, which is no whole byte and which
+  TensileLite refuses ("invalid local write block width"). The others lie past the 32-bit buffer
+  offsets of every kernel TensileLite derives for the library, or need a kernel that is both
+  narrow and persistent, which no seed asked for. The first two kinds now leave the library's
+  size domain by the generator's own answers and are listed as accepted by the API and served
+  by no kernel (§3.4); the third is seeded (see "MI seeds"). The same reduced search now leaves
+  no held-out, final-test, train or adversarial size uncovered or unserved on any of the 13
+  libraries, nor on the 16 libraries the form test builds (`FORMS` in `tests/test_mx.py`), and
+  no kernel of those searches is below the floor of its domain. No MX library has been built at
+  the default settings.
 - **Routing.** On gfx950, 4,719 accepted cases are `conditional`: by default hipBLASLt answers an E8/32
   request from rocRoller (`useRocRoller`), except fp4×fp4 and fp8×fp8 (E4M3) with pre-swizzled scales on
   both operands. Of the 207 served cases 84 are conditional, 60 of them among the 80 pure 8-bit ones:
@@ -2589,6 +2597,16 @@ synchronously, which takes minutes on gfx1201.
   inside every axis interval can still exceed a joint limit. Workspace, extra buffers and available
   device memory can further restrict a launch. Check the recorded budget source before applying a
   result to a different device.
+- **The floor of a size domain is what was asked.** The sizes a domain leaves out as having no
+  kernel (§3.4) rest on the generator's answers to a fixed set of requests: the seeds of the
+  search, each smaller tile at the seed lattice's depths and the registry depths below them, each
+  narrower read on the reference kernels and the kernels the narrow-read seeds use. No kernel
+  among those is below the floor. A kernel TensileLite would derive only elsewhere (another
+  depth, a feature, a narrow-read kernel off the seed lattice, which asks for the floor's read
+  width) is not asked for, and of a published type that differs from the searched one only the
+  buffer question is asked again. The certificate fails when a searched or written kernel
+  undercuts the floor; it does not look for one. A size only an instruction shape Origami cannot
+  rank serves stays in the domain and counts as uncovered.
 - **Launch grids above the work-item limit.** With uniform summation order off (gfx11xx, gfx120x,
   gfx942 by default) the runtime selects a non-persistent kernel over the limit and refuses its
   launch, instead of passing over it as it does under the order. The replay gives such a
@@ -2688,7 +2706,7 @@ synchronously, which takes minutes on gfx1201.
   - Scoring evidence is that the scorer is given the blocks, not that it costs them: every served MX
     case carries `read_by_the_score: false` for its blocks (the bullet above).
   - The libraries of §3.1 were synthesized with a reduced search. None has been built at the default
-    settings, and a reduced search leaves sizes uncovered.
+    settings. The reduced search leaves no sampled size uncovered and misses its regret targets.
   - 84 of the 207 served gfx950 cases are reached only with `HIPBLASLT_USE_ROCROLLER=0`.
   - `hipblaslt-bench` cannot make the request of 113 of the 207 served gfx950 cases (its argument
     checks refuse a block scale with an 8-bit output and a swizzled bf8 operand, and it does not
