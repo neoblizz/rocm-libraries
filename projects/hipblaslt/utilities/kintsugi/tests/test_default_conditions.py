@@ -2,16 +2,18 @@
 # SPDX-License-Identifier: MIT
 
 """The run-time conditions of the default methodology: what a plan made from the default alone
-times, what it names as unstated, and how an override states or removes a condition; CPU
-fakes only, under a library-free session guard."""
+times, what it leaves to the base cases, and how an override states or removes a condition;
+CPU fakes only, under a library-free session guard."""
 
 import json
 import re
 from pathlib import Path
 
 import pytest
+from kintsugi.advisor import models
 from kintsugi.advisor.zeroshot import conditions, evaluation, methodology
 
+from . import test_mechanized as mechanized
 from . import zeroshot_fakes as fakes
 from .test_mechanized import (  # noqa: F401 - session_guard is the session fixture
     BAR,
@@ -22,6 +24,7 @@ from .test_mechanized import (  # noqa: F401 - session_guard is the session fixt
     _replay,
     _rows,
     _write,
+    build,
     session_guard,
 )
 
@@ -33,6 +36,7 @@ def _source(path):
 
 
 CLIENT = _source("clients/bench/src/client.cpp")
+ARGUMENTS = _source("clients/common/src/hipblaslt_arguments.cpp")
 DOCUMENTS = {
     name: _source(name)
     for name in (
@@ -46,7 +50,24 @@ DOCUMENTS = {
 }
 DEFAULT = methodology.default()
 TIMING = DEFAULT["steps"]["timing"]["command"]
-# What no document states for a stock library, as a plan made from the default names it.
+# The parameters of the default: the product dashboard's values (the bench's default where
+# it has none), each the value of the client's default request.
+DASHBOARD = {
+    "padded_leading_dimensions": {"padding": 0},
+    "padded_batch_strides": {"padding": 0},
+    "alpha_host_scalar": {"alpha": 1},
+    "workspace": {"workspace_bytes": 128 << 20},
+}
+LEFT = "the value of the client's default request, which the base cases time"
+# An override that takes those values away again.
+REMOVED = {
+    "conditions": {
+        "alpha_host_scalar": None,
+        "padded_leading_dimensions": {"parameters": None},
+        "padded_batch_strides": {"parameters": None},
+    }
+}
+# What a plan then names for a stock library.
 UNSTATED = [
     "methodology: padded_leading_dimensions: conditions entry padded_leading_dimensions gives "
     "no integer parameter padding",
@@ -87,6 +108,22 @@ def _planned(tmp_path, monkeypatch, libraries=None, **call):
     return server, job, out, plan, json.loads((out / "evaluation/plan.json").read_text())
 
 
+def _layered(tmp_path, monkeypatch, server, call, libraries=None, **arguments):
+    """``_planned`` with overrides of the server's own under the call's:
+    ``(job, plan, stored plan)``."""
+    monkeypatch.setattr(evaluation, "scorer_identity", lambda: fakes.SCORER_MODULE)
+    monkeypatch.setattr(evaluation, "predict", _replay())
+    monkeypatch.setattr(evaluation, "predict_baseline", fakes.baseline_replay)
+    fakes.install(monkeypatch, labels=(LABEL,), overrides=libraries)
+    found = fakes.server(tmp_path, evaluation_overrides=server)
+    job = build(found)
+    _challenge(found, job)
+    asked = dict(job_id=job["job_id"], methodology_overrides=call, **arguments)
+    plan = found.handlers.call("kintsugi_evaluation_plan", asked)
+    stored = Path(job["result"]["out_dir"]) / "evaluation/plan.json"
+    return job, plan, json.loads(stored.read_text())
+
+
 def _arguments(document, layout="NN"):
     """``{condition: the words its cases add to the base command}`` of one library, the same
     on each side."""
@@ -104,6 +141,30 @@ def _rows_of(document, layout):
     return {row["condition"]: row for row in library["conditions"]}
 
 
+def _planned_rows_hold(document):
+    """Every planned condition of every library has one fresh size on both sides, or none
+    and the reason: ``{layout: the conditions without a case}``."""
+    timing = document["steps"]["timing"]
+    fresh = {entry["case"] for entry in timing if entry["sample"] == "fresh"}
+    unstated = {}
+    for layout in fakes.LAYOUTS:
+        for name, row in _rows_of(document, layout).items():
+            if row["status"] != "planned":
+                continue
+            cases = [
+                entry
+                for entry in timing
+                if entry.get("condition") == name and entry["layout"] == layout
+            ]
+            # one fresh size on both sides, or none and the reason
+            assert row["cases"] == (0 if "unstated" in row else 1), row
+            assert len(cases) == 2 * row["cases"]
+            assert all(entry["case"].split("@")[0] in fresh for entry in cases)
+        rows = _rows_of(document, layout).items()
+        unstated[layout] = {name for name, row in rows if row.get("unstated")}
+    return unstated
+
+
 # --- the default document --------------------------------------------------------------------
 
 
@@ -111,24 +172,40 @@ def test_the_default_states_every_condition_a_document_gives_arguments_for():
     stated = DEFAULT["conditions"]
     known = {found.setting or found.name: found for found in conditions.conditions()}
     assert set(stated) <= set(known)
-    # No document gives a host alpha other than 1 as a value to time (the general-batched
-    # guide shows 1.5 as an example of the option); mode 2 of the alpha vector is never
-    # requested by the host, so no library is planned under it.
-    assert set(known) - set(stated) == {"alpha_host_scalar", "alpha_vector_mode_2"}
-    # A value the methodology must choose is a parameter, and the default chooses none.
-    assert not [name for name, entry in stated.items() if "parameters" in entry]
+    # Mode 2 of the alpha vector is never requested by the host, so no library is planned
+    # under it.
+    assert set(known) - set(stated) == {"alpha_vector_mode_2"}
+    # A value the methodology must choose is a parameter. The default takes the alpha and the
+    # paddings from the product dashboard's runs and the workspace from the bench's default:
+    # each is the value of the client's default request.
+    given = {name: entry["parameters"] for name, entry in stated.items() if "parameters" in entry}
+    assert given == DASHBOARD
     needing = [name for name, found in known.items() if found.parameters and name in stated]
     assert needing == ["padded_leading_dimensions", "padded_batch_strides", "workspace"]
-    for name in needing:
+    # the host alpha alone may be stated by the arguments themselves
+    stating = {name: found.optional for name, found in known.items() if found.optional}
+    assert stating == {"alpha_host_scalar": ("alpha",)}
+    assert not [name for name, found in known.items() if found.optional and found.parameters]
+    for name in (*needing, *stating):
         assert "parameter" in stated[name]["source"] and "override" in stated[name]["note"]
+        assert "product dashboard" in stated[name]["source"]
+        assert "the request the base cases" in stated[name]["note"]
+        assert stated[name]["parameters"] == {
+            key: conditions.BASE[key] for key in stated[name]["parameters"]
+        }
+    # the dashboard's records hold the alpha and the layout; they hold no workspace
+    assert "bench's own default" in stated["workspace"]["source"]
+    assert "have no such field" in stated["workspace"]["source"]
     assert DEFAULT["settings"]["condition_sizes"]["value"] == 1
     assert "request_capture" not in DEFAULT["settings"]
     assert TIMING.endswith(" --print_kernel_info {condition}")
     statuses = {name: entry["status"] for name, entry in stated.items()}
-    # Only the value of a nonzero beta comes from other bench inputs than the product's.
+    # Only the value of a nonzero beta comes from other bench inputs than the product's, and
+    # the workspace from the bench's default.
     assert {name for name, status in statuses.items() if status == "inferred"} == {
         "beta",
         "c_differs_from_d",
+        "workspace",
     }
     assert set(statuses.values()) == {"documented", "inferred"}
 
@@ -180,6 +257,32 @@ def test_every_literal_of_the_default_conditions_is_in_a_document():
             assert re.search(rf"^\s*--{option} <value>", DOCUMENTS[name], re.M), (name, option)
 
 
+def test_the_default_parameters_are_the_clients_default_request():
+    assert conditions.BASE == {"padding": 0, "alpha": 1, "workspace_bytes": 128 << 20}
+    named = {
+        name for found in conditions.conditions() for name in found.parameters + found.optional
+    }
+    assert named == set(conditions.BASE)  # every parameter has its value there
+    # the bench's default workspace is the one the size model takes a request to have
+    assumed = {item["name"]: item for item in models.request_assumptions()["assumptions"]}
+    assert conditions.BASE["workspace_bytes"] == assumed["workspace_bytes"]["assumed"]
+    assert conditions.BASE["workspace_bytes"] == models.MAX_GSU_WORKSPACE
+    if CLIENT is None or ARGUMENTS is None:
+        pytest.skip("the bench sources are not checked out")
+    options = conditions.bench_options()
+    assert options["alpha"]["default"] == 1.0 and options["alphai"]["default"] == 0.0
+    # the default of --workspace is an expression: 128 MiB outside the bench's tuning mode,
+    # which the timing command clears
+    option = re.search(r'\("workspace",\s*value<size_t>\(&arg\.(\w+)\)->default_value\(', CLIENT)
+    end = CLIENT.index('"Set fixed workspace memory size', option.end())
+    assert " ".join(CLIENT[option.end() : end].split()) == (
+        "tuningEnv && tuningMaxWorkSpace ? atoi(tuningMaxWorkSpace) : 128 * 1024 * 1024),"
+    )
+    assert 'tuningEnv = getenv("HIPBLASLT_TUNING_FILE")' in " ".join(CLIENT.split())
+    assert "-u HIPBLASLT_TUNING_FILE " in TIMING
+    assert f"{option[1]} = 128 * 1024 * 1024;" in ARGUMENTS  # and before any option is read
+
+
 def test_the_default_conditions_pass_the_in_tree_help_capture():
     if DOCUMENTS["clients/bench/README.md"] is None:
         pytest.skip("the bench sources are not checked out")
@@ -198,11 +301,11 @@ def test_the_default_conditions_pass_the_in_tree_help_capture():
 
 
 def test_a_plan_from_the_default_alone_times_the_documented_conditions(tmp_path, monkeypatch):
-    _, _, out, plan, document = _planned(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan, document = _planned(tmp_path, monkeypatch, gates=BAR)
     assert plan["methodology"]["source"] == "built-in default"
-    # diagnostic for the conditions without a documented value, and for nothing else: neither
-    # the command's own alpha 1 and beta 0 nor a base case is a reason
-    assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == UNSTATED
+    # every condition a stock library admits has a value: neither a parameter at the
+    # dashboard's value, the command's own alpha 1 and beta 0 nor a base case is a reason
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
     assert _arguments(document) == {
         "beta": "--beta 1 --c_equal_d",
         "c_differs_from_d": "--beta 1",
@@ -219,31 +322,83 @@ def test_a_plan_from_the_default_alone_times_the_documented_conditions(tmp_path,
     assert all(" --alpha 1 --beta 0 " in entry["options"] for entry in timing)
     beta = next(entry for entry in timing if entry.get("condition") == "beta")
     assert beta["request"] == {"beta": 1.0, "c_equals_d": True}  # the later --beta counts
-    fresh = {entry["case"] for entry in timing if entry["sample"] == "fresh"}
+    # no planned condition of any library is left without a case
+    assert _planned_rows_hold(document) == {layout: set() for layout in fakes.LAYOUTS}
     for layout in fakes.LAYOUTS:
-        for name, row in _rows_of(document, layout).items():
-            if row["status"] != "planned":
-                continue
-            cases = [
-                entry
-                for entry in timing
-                if entry.get("condition") == name and entry["layout"] == layout
-            ]
-            # one fresh size on both sides, or none and the reason
-            assert row["cases"] == (0 if "unstated" in row else 1), row
-            assert len(cases) == 2 * row["cases"]
-            assert all(entry["case"].split("@")[0] in fresh for entry in cases)
-    unstated = {name for name, row in _rows_of(document, "NN").items() if row.get("unstated")}
-    assert unstated == {"padded_leading_dimensions", "padded_batch_strides", "alpha_host_scalar"}
-    # the stored plan is what its inputs produce
+        # what the default leaves at the dashboard's value is excluded with the parameter,
+        # and no case states it: the base cases are its cases
+        left = {
+            name: row["evidence"]
+            for name, row in _rows_of(document, layout).items()
+            if row["status"] == "excluded" and LEFT in row["reason"]
+        }
+        stock = ("padded_leading_dimensions", "padded_batch_strides", "alpha_host_scalar")
+        assert left == {name: {"parameters": DASHBOARD[name]} for name in stock}
+        for name in stock:
+            row = _rows_of(document, layout)[name]
+            assert f"another value in conditions.{name}.parameters" in row["reason"]
+            assert "cases" not in row and "unstated" not in row
+    assert not [entry for entry in timing if entry.get("condition") in DASHBOARD]
+    base = [entry["options"] for entry in timing if not entry.get("condition")]
+    assert base and not [
+        word for options in base for word in ("--ld", "--stride", "--workspace") if word in options
+    ]
+    assert plan["conditions"] == document["conditions"]["counts"]
+    listed = [
+        row for library in document["conditions"]["libraries"] for row in library["conditions"]
+    ]
+    assert plan["conditions"] == {
+        status: sum(row["status"] == status for row in listed) for status in ("planned", "excluded")
+    }
+    # the stored plan is what its inputs produce, and its conditions are covered
     check = evaluation.freeze_module.verify(out)
     assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
+    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert gate["gates"]["plan"]["status"] == "pass", gate["gates"]["plan"]
 
 
-def test_the_default_names_a_small_workspace_it_cannot_state(tmp_path, monkeypatch):
+def test_a_default_without_its_parameters_names_what_it_cannot_state(tmp_path, monkeypatch):
+    server, job, out, plan, document = _planned(
+        tmp_path, monkeypatch, gates=BAR, methodology_overrides=REMOVED
+    )
+    # diagnostic for the conditions without a value, and for nothing else: neither the
+    # command's own alpha 1 and beta 0 nor a base case is a reason
+    assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == UNSTATED
+    assert _arguments(document) == _arguments(_default_plan(tmp_path / "default", monkeypatch))
+    names = {"padded_leading_dimensions", "padded_batch_strides", "alpha_host_scalar"}
+    # in every library: planned, without a case, with the reason
+    assert _planned_rows_hold(document) == {layout: names for layout in fakes.LAYOUTS}
+    for layout in fakes.LAYOUTS:
+        rows = _rows_of(document, layout)
+        assert all(rows[name]["status"] == "planned" and rows[name]["cases"] == 0 for name in names)
+    assert not [e for e in document["steps"]["timing"] if e.get("condition") in names]
+    # the stored plan is what its inputs produce, and it cannot promote
+    check = evaluation.freeze_module.verify(out)
+    assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
+    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert gate["gates"]["plan"]["status"] == "fail" and not gate["eligible"]
+
+
+def _default_plan(tmp_path, monkeypatch):
+    return _planned(tmp_path, monkeypatch)[4]
+
+
+def test_the_default_leaves_a_split_kernel_the_benchs_own_workspace(tmp_path, monkeypatch):
     split = [{"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4}, {}]
     libraries = {(LABEL, "NT"): {"solutions": split}}
-    _, _, _, plan, document = _planned(tmp_path, monkeypatch, libraries=libraries)
+    _, _, _, plan, document = _planned(tmp_path / "default", monkeypatch, libraries=libraries)
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    row = _rows_of(document, "NT")["workspace"]
+    assert row["status"] == "excluded" and LEFT in row["reason"]
+    assert row["evidence"] == {"parameters": {"workspace_bytes": 128 << 20}}
+    assert not [e for e in document["steps"]["timing"] if e.get("condition") == "workspace"]
+    none = _rows_of(document, "NN")["workspace"]  # no kernel splits: the library's own reason
+    assert none["status"] == "excluded" and "no kernel of the library" in none["reason"]
+    # without the parameter the plan names the size it cannot state
+    removed = {"conditions": {**REMOVED["conditions"], "workspace": {"parameters": None}}}
+    _, _, _, plan, document = _planned(
+        tmp_path / "removed", monkeypatch, libraries=libraries, methodology_overrides=removed
+    )
     words = (
         "methodology: workspace: conditions entry workspace gives no integer parameter "
         "workspace_bytes"
@@ -251,6 +406,15 @@ def test_the_default_names_a_small_workspace_it_cannot_state(tmp_path, monkeypat
     assert plan["diagnostic_reasons"] == [*UNSTATED, words]
     assert _rows_of(document, "NT")["workspace"]["cases"] == 0
     assert _rows_of(document, "NN")["workspace"]["status"] == "excluded"  # no kernel splits
+    # a size above the bench's default is neither that default nor a small workspace
+    large = {"conditions": {"workspace": {"parameters": {"workspace_bytes": 1 << 30}}}}
+    _, _, _, plan, document = _planned(
+        tmp_path / "large", monkeypatch, libraries=libraries, methodology_overrides=large
+    )
+    assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == [
+        "methodology: workspace: workspace_bytes is 1073741824: it must be below the cap"
+    ]
+    assert _rows_of(document, "NT")["workspace"]["unstated"]
 
 
 def test_the_default_states_the_modes_a_library_may_enable(tmp_path, monkeypatch):
@@ -273,7 +437,15 @@ def test_the_default_states_the_modes_a_library_may_enable(tmp_path, monkeypatch
     assert evaluation._case_fields(case)[2]["batch"] > 1  # at a batched fresh size
     # a library that needs a general batch still needs a timing command of its own (§10)
     others = [reason for reason in plan["diagnostic_reasons"] if f"{LABEL} TT" not in reason]
-    assert [reason for reason in others if "strided" not in reason] == UNSTATED
+    assert [reason for reason in others if "strided" not in reason] == []
+    # nothing is left to base cases that do not issue that library's base request
+    rows = _rows_of(document, "TT")
+    for name in ("padded_leading_dimensions", "alpha_host_scalar"):
+        assert rows[name]["status"] == "planned" and rows[name]["cases"] == 0
+        assert rows[name]["unstated"] == [
+            f"the base cases of {LABEL} TT do not issue the base request it is left to"
+        ]
+    assert _rows_of(document, "NT")["alpha_host_scalar"]["status"] == "excluded"
 
 
 # --- overrides -------------------------------------------------------------------------------
@@ -286,10 +458,14 @@ def test_an_override_states_what_the_default_leaves_out(tmp_path, monkeypatch):
     assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
     assert plan["methodology"]["source"] == "built-in default with overrides"
     changed = {change["path"]: change["to"] for change in plan["methodology"]["overridden"]}
+    # the default holds each entry: an override changes the fields it names
     assert changed == {
-        "conditions.alpha_host_scalar": STATED["conditions"]["alpha_host_scalar"],
-        "conditions.padded_leading_dimensions.parameters": {"padding": 3},
-        "conditions.padded_batch_strides.parameters": {"padding": 5},
+        **{
+            f"conditions.alpha_host_scalar.{field}": value
+            for field, value in STATED["conditions"]["alpha_host_scalar"].items()
+        },
+        "conditions.padded_leading_dimensions.parameters.padding": 3,
+        "conditions.padded_batch_strides.parameters.padding": 5,
     }
     record, default = document["methodology"]["document"]["conditions"], DEFAULT["conditions"]
     assert {name: record[name] for name in default if name not in STATED["conditions"]} == {
@@ -319,6 +495,702 @@ def test_an_override_states_what_the_default_leaves_out(tmp_path, monkeypatch):
     )
 
 
+def test_an_override_of_a_parameter_times_its_condition(tmp_path, monkeypatch):
+    split = {(LABEL, "NT"): {"solutions": [{"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4}, {}]}}
+    call = {
+        "conditions": {
+            "alpha_host_scalar": {"parameters": {"alpha": 2.5}},
+            "padded_leading_dimensions": {"parameters": {"padding": 3}},
+            "padded_batch_strides": {"parameters": {"padding": 5}},
+            "workspace": {"parameters": {"workspace_bytes": 1 << 20}},
+        }
+    }
+    _, _, _, plan, document = _planned(
+        tmp_path / "all", monkeypatch, libraries=split, gates=BAR, methodology_overrides=call
+    )
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    changed = {change["path"]: change for change in plan["methodology"]["overridden"]}
+    assert {path: (change["from"], change["to"]) for path, change in changed.items()} == {
+        "conditions.alpha_host_scalar.parameters.alpha": (1, 2.5),
+        "conditions.padded_leading_dimensions.parameters.padding": (0, 3),
+        "conditions.padded_batch_strides.parameters.padding": (0, 5),
+        "conditions.workspace.parameters.workspace_bytes": (128 << 20, 1 << 20),
+    }
+    record = document["methodology"]["document"]["conditions"]
+    for name in DASHBOARD:
+        # the arguments stay the default's; the value and its provenance are the caller's
+        assert record[name]["arguments"] == DEFAULT["conditions"][name]["arguments"]
+        assert record[name]["status"] == "override" and record[name]["source"] == "call override"
+        row = _rows_of(document, "NT")[name]
+        assert row["status"] == "planned" and row["cases"] == 1, row
+    timing = document["steps"]["timing"]
+    alpha = next(entry for entry in timing if entry.get("condition") == "alpha_host_scalar")
+    assert alpha["options"].endswith(" --print_kernel_info --alpha 2.5")
+    assert " --alpha 1 --beta 0 " in alpha["options"] and alpha["request"] == {"alpha": 2.5}
+    padded = next(e for e in timing if e.get("condition") == "padded_leading_dimensions")
+    assert padded["request"]["ldd"] == evaluation._case_fields(padded)[2]["m"] + 3
+    strided = next(e for e in timing if e.get("condition") == "padded_batch_strides")
+    size = evaluation._case_fields(strided)[2]
+    assert size["batch"] > 1 and strided["request"]["stride_d"] == size["m"] * size["n"] + 5
+    small = next(entry for entry in timing if entry.get("condition") == "workspace")
+    assert small["options"].endswith(" --workspace 1048576") and small["layout"] == "NT"
+    assert small["request"] == {"workspace_bytes": 1 << 20}
+    # one input alone: the others stay at the dashboard's values, left to the base cases
+    one = {"conditions": {"alpha_host_scalar": {"parameters": {"alpha": 2}}}}
+    _, _, _, plan, document = _planned(tmp_path / "one", monkeypatch, methodology_overrides=one)
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    rows = _rows_of(document, "NN")
+    assert rows["alpha_host_scalar"]["status"] == "planned" and rows["alpha_host_scalar"]["cases"]
+    assert _arguments(document)["alpha_host_scalar"] == "--alpha 2"
+    for name in ("padded_leading_dimensions", "padded_batch_strides"):
+        assert rows[name]["status"] == "excluded" and LEFT in rows[name]["reason"]
+    # the dashboard's own value, stated by a call, is the default again
+    same = {"conditions": {"alpha_host_scalar": {"parameters": {"alpha": 1}}}}
+    _, _, _, plan, document = _planned(tmp_path / "same", monkeypatch, methodology_overrides=same)
+    assert plan["label"] == "promotion" and plan["methodology"]["overridden"] == []
+    assert plan["methodology"]["source"] == "built-in default"
+    assert _rows_of(document, "NN")["alpha_host_scalar"]["status"] == "excluded"
+
+
+def test_an_override_inserts_what_another_removed(tmp_path, monkeypatch):
+    # a server without the default's values: the call's override adds whole entries
+    _, plan, document = _layered(tmp_path, monkeypatch, REMOVED, STATED, gates=BAR)
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    by = {"server": {}, "call": {}}
+    for change in plan["methodology"]["overridden"]:
+        by[change["by"]][change["path"]] = (change["from"], change["to"])
+    default = DEFAULT["conditions"]
+    assert by["server"] == {
+        "conditions.alpha_host_scalar": (default["alpha_host_scalar"], None),
+        "conditions.padded_leading_dimensions.parameters": ({"padding": 0}, None),
+        "conditions.padded_batch_strides.parameters": ({"padding": 0}, None),
+    }
+    assert by["call"] == {
+        "conditions.alpha_host_scalar": (None, STATED["conditions"]["alpha_host_scalar"]),
+        "conditions.padded_leading_dimensions.parameters": (None, {"padding": 3}),
+        "conditions.padded_batch_strides.parameters": (None, {"padding": 5}),
+    }
+    assert _arguments(document)["alpha_host_scalar"] == "--alpha 2"
+    rows = _rows_of(document, "NN")
+    assert all(rows[name]["cases"] == 1 for name in STATED["conditions"])
+
+
+def test_a_call_that_states_no_padding_leaves_the_condition_to_the_base_cases(
+    tmp_path, monkeypatch
+):
+    zero = {"padded_batch_strides": {"parameters": {"padding": 0}}}
+    call = {"conditions": {**STATED["conditions"], **zero}}
+    server, job, _, plan, document = _planned(
+        tmp_path, monkeypatch, gates=BAR, methodology_overrides=call
+    )
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    # the value is the default's: no change of it is recorded
+    paths = [change["path"] for change in plan["methodology"]["overridden"]]
+    assert not [path for path in paths if "padded_batch_strides" in path]
+    for layout in fakes.LAYOUTS:
+        rows = _rows_of(document, layout)
+        strided = rows["padded_batch_strides"]
+        assert strided["status"] == "excluded" and LEFT in strided["reason"]
+        assert strided["evidence"] == {"parameters": {"padding": 0}}
+        assert "cases" not in strided and "unstated" not in strided  # no case is counted
+        assert rows["padded_leading_dimensions"]["cases"] == 1  # padding 3: timed
+        assert rows["alpha_host_scalar"]["cases"] == 1  # stated by the arguments: timed
+    timing = document["steps"]["timing"]
+    assert not [entry for entry in timing if entry.get("condition") == "padded_batch_strides"]
+    for layout in fakes.LAYOUTS:
+        assert _arguments(document, layout)["alpha_host_scalar"] == "--alpha 2"
+    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert gate["gates"]["plan"]["status"] == "pass", gate["gates"]["plan"]
+    assert not gate["eligible"]  # no result is recorded
+
+
+def test_without_a_batched_size_the_default_asks_for_no_strided_case(tmp_path, monkeypatch):
+    drawn = evaluation.challenge_module.draw
+    hole = evaluation.challenge_module.HOLE
+
+    def unbatched(*args, **kwargs):  # every size has batch 1
+        found = drawn(*args, **kwargs)
+        return dict(found, sizes=[size for size in found["sizes"] if size.get("batch", 1) == 1])
+
+    def holes(*args, **kwargs):  # the batched sizes are residual holes: no fresh size has one
+        found = drawn(*args, **kwargs)
+        sizes = [
+            dict(size, sample=hole) if size.get("batch", 1) > 1 else size for size in found["sizes"]
+        ]
+        return dict(found, sizes=sizes)
+
+    def batched(document, layout):
+        """Whether a base case of the library is a batch."""
+        return any(
+            evaluation._case_fields(entry)[2]["batch"] > 1
+            for entry in document["steps"]["timing"]
+            if not entry.get("condition") and entry["layout"] == layout
+        )
+
+    asked = {"conditions": {"padded_batch_strides": {"parameters": {"padding": 5}}}}
+    for name, draw, base in (("unbatched", unbatched, False), ("holes", holes, True)):
+        monkeypatch.setattr(evaluation.challenge_module, "draw", draw)
+        _, _, out, plan, document = _planned(tmp_path / name, monkeypatch)
+        timing = document["steps"]["timing"]
+        fresh = [entry for entry in timing if entry["sample"] == "fresh" or not base]
+        assert fresh and all(evaluation._case_fields(entry)[2]["batch"] == 1 for entry in fresh)
+        # zero padding asks for nothing: the plan is not diagnostic for the strides
+        assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+        for layout in fakes.LAYOUTS:
+            rows = _rows_of(document, layout)
+            strided = rows["padded_batch_strides"]
+            assert strided["status"] == "excluded"
+            assert strided["evidence"] == {"parameters": {"padding": 0}}
+            # the row says that the base cases time the strides only where one is a batch
+            assert batched(document, layout) is base
+            assert (LEFT in strided["reason"]) is base
+            assert (
+                "no base case of the library has a batch above 1: no case issues such a "
+                "request" in strided["reason"]
+            ) is not base
+            # the conditions that need no batch are left to the base cases as before
+            for other in ("padded_leading_dimensions", "alpha_host_scalar"):
+                assert rows[other]["status"] == "excluded" and LEFT in rows[other]["reason"]
+        check = evaluation.freeze_module.verify(out)
+        assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
+        # a padding that is asked for has no fresh size to be timed at: named, as before
+        _, _, _, plan, document = _planned(
+            tmp_path / f"{name}-asked", monkeypatch, methodology_overrides=asked
+        )
+        assert plan["label"] == "diagnostic" and sorted(plan["diagnostic_reasons"]) == sorted(
+            f"methodology: padded_batch_strides: no challenge size of {LABEL} {layout} fits it"
+            for layout in fakes.LAYOUTS
+        )
+        for layout in fakes.LAYOUTS:
+            strided = _rows_of(document, layout)["padded_batch_strides"]
+            assert strided["status"] == "planned" and strided["cases"] == 0
+            assert strided["unstated"]
+
+
+def test_a_base_request_the_plan_rejects_times_nothing_for_the_default(tmp_path, monkeypatch):
+    # base cases that issue another alpha: no condition is left to them
+    command = TIMING.replace(" --alpha 1 ", " --alpha 2 ")
+    assert command != TIMING
+    call = {"steps": {"timing": {"command": command}}}
+    _, _, _, plan, document = _planned(tmp_path, monkeypatch, methodology_overrides=call)
+    assert plan["label"] == "diagnostic"
+    assert any(reason.startswith("base cases: ") for reason in plan["diagnostic_reasons"])
+    names = ("padded_leading_dimensions", "padded_batch_strides", "alpha_host_scalar")
+    for layout in fakes.LAYOUTS:
+        rows = _rows_of(document, layout)
+        for name in names:
+            assert rows[name]["status"] == "planned" and rows[name]["cases"] == 0
+            assert rows[name]["unstated"] == [
+                f"the base cases of {LABEL} {layout} do not issue the base request it is left to"
+            ]
+    assert not [
+        row
+        for layout in fakes.LAYOUTS
+        for row in _rows_of(document, layout).values()
+        if row["status"] == "excluded" and "parameters" in row["evidence"]
+    ]
+
+
+def test_only_the_shipped_default_leaves_a_condition_to_the_base_cases(tmp_path, monkeypatch):
+    # the same document as a replacement: the caller's own recipe states a value to time
+    # for each condition, or the plan names it
+    copy = json.loads(json.dumps(DEFAULT))
+    _, _, _, plan, document = _planned(tmp_path / "replaced", monkeypatch, methodology=copy)
+    assert plan["methodology"]["source"] == "replacement (call)"
+    assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == [
+        *UNSTATED[:2],
+        "methodology: alpha_host_scalar: alpha is 1.0: it must be not 1",
+    ]
+    names = {"padded_leading_dimensions", "padded_batch_strides", "alpha_host_scalar"}
+    assert _planned_rows_hold(document) == {layout: names for layout in fakes.LAYOUTS}
+    # another executable than the bench the default is written for: its defaults are not
+    # known to be the client's
+    # the bench's name among the words of another executable's command does not make it
+    # the bench
+    others = (
+        "otherbench",
+        "otherbench --like hipblaslt-bench",
+        "TOOL=bin/hipblaslt-bench otherbench",
+    )
+    for index, other in enumerate(others):
+        command = TIMING.replace(" hipblaslt-bench ", f" {other} ")
+        assert command != TIMING and methodology.runner_of(command) is None
+        call = {"steps": {"timing": {"command": command}}}
+        _, _, _, plan, document = _planned(
+            tmp_path / f"runner{index}", monkeypatch, methodology_overrides=call
+        )
+        assert plan["methodology"]["source"] == "built-in default with overrides"
+        assert plan["label"] == "diagnostic"
+        named = {reason.split(": ")[1] for reason in plan["diagnostic_reasons"]}
+        assert names <= named, plan["diagnostic_reasons"]
+        assert not [
+            row
+            for layout in fakes.LAYOUTS
+            for row in _rows_of(document, layout).values()
+            if row["status"] == "excluded" and LEFT in row["reason"]
+        ]
+    # such an executable may read an option joined to its value: the padding a call gives
+    # is the one the case requests
+    joined = {
+        "arguments": "--lda={lda} --ldb={ldb} --ldc={ldc} --ldd={ldd}",
+        "parameters": {"padding": 3},
+    }
+    call = {
+        "steps": {"timing": {"command": TIMING.replace(" hipblaslt-bench ", " otherbench ")}},
+        "conditions": {**STATED["conditions"], "padded_leading_dimensions": joined},
+    }
+    _, _, _, plan, document = _planned(tmp_path / "joined", monkeypatch, methodology_overrides=call)
+    assert not [r for r in plan["diagnostic_reasons"] if "padded_leading_dimensions" in r]
+    for layout in fakes.LAYOUTS:
+        assert _rows_of(document, layout)["padded_leading_dimensions"]["cases"] == 1
+    padded = next(
+        entry
+        for entry in document["steps"]["timing"]
+        if entry.get("condition") == "padded_leading_dimensions"
+    )
+    size = evaluation._case_fields(padded)[2]
+    assert padded["options"].endswith(f" --ldc={size['m'] + 3} --ldd={size['m'] + 3}")
+    assert padded["request"]["ldd"] == size["m"] + 3
+    assert methodology.runner_of(TIMING) is methodology.RUNNERS["hipblaslt-bench"]
+    assert methodology.runner_of("env -u X /opt/bin/hipblaslt-bench -m {m}") is not None
+    assert methodology.runner_of("--no-executable") is None
+    # and the bench itself is the bench only without its tuning mode, in which its default
+    # workspace is another: a command that keeps the tuning file is refused
+    kept = TIMING.replace("-u HIPBLASLT_TUNING_FILE ", "")
+    set_ = TIMING.replace(
+        " HIPBLASLT_TENSILE_LIBPATH=", " HIPBLASLT_TUNING_FILE=t HIPBLASLT_TENSILE_LIBPATH="
+    )
+    for index, command in enumerate((kept, set_)):
+        assert command != TIMING
+        _refused(
+            tmp_path / f"tuning{index}",
+            monkeypatch,
+            {"steps": {"timing": {"command": command}}},
+            "the command starts with env -u HIPBLASLT_TUNING_FILE",
+        )
+
+
+def test_a_parameter_the_arguments_do_not_use_is_named(tmp_path, monkeypatch):
+    def entry(name="alpha_host_scalar", **fields):
+        return {"conditions": {name: fields}}
+
+    def other(value, field="alpha", name="alpha", key="alpha_host_scalar"):
+        return [
+            f"methodology: {key}: conditions entry {key} gives parameter {name} {value}, and a "
+            f"case of its arguments requests another {field}"
+        ]
+
+    # a server states the alpha in the arguments, a call gives the parameter another value:
+    # the plan would record 3 and time 2
+    literal, asked = entry(arguments="--alpha 2"), entry(parameters={"alpha": 3})
+    _, plan, document = _layered(tmp_path / "call", monkeypatch, literal, asked)
+    assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == other(3)
+    assert _rows_of(document, "NN")["alpha_host_scalar"]["cases"] == 0
+    assert "alpha_host_scalar" not in _arguments(document)
+    # the other way round: a server gives the parameter, a call states the alpha
+    _, plan, _ = _layered(tmp_path / "server", monkeypatch, asked, literal)
+    assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == other(3)
+    # a call that gives the default's own value beside a server's arguments asks for it:
+    # the plan would record 1 and time 2. Once the server took the value away, and once
+    # it kept it, so that the call changes nothing in the document
+    bare = entry(arguments="--alpha 2", parameters=None)
+    for name, server in (("back", bare), ("again", literal)):
+        _, plan, _ = _layered(tmp_path / name, monkeypatch, server, entry(parameters={"alpha": 1}))
+        assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == other(1), name
+        changes = [c for c in plan["methodology"]["overridden"] if c["by"] == "call"]
+        assert bool(changes) is (name == "back")
+    # the value the server's arguments state, given by the call, is no other value
+    agreed = entry(parameters={"alpha": 2})
+    _, plan, document = _layered(tmp_path / "agreed", monkeypatch, literal, agreed)
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert _arguments(document)["alpha_host_scalar"] == "--alpha 2"
+    # an alpha a call gives is a number, also beside arguments that hold no placeholder:
+    # no text that happens to render the same request
+    for index, text in enumerate(("2", "3 --alpha 2")):
+        _, plan, document = _layered(
+            tmp_path / f"text{index}", monkeypatch, literal, entry(parameters={"alpha": text})
+        )
+        assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == [
+            "methodology: alpha_host_scalar: conditions entry alpha_host_scalar gives no "
+            "numeric parameter alpha"
+        ]
+        for layout in fakes.LAYOUTS:  # no alpha case is issued
+            assert _rows_of(document, layout)["alpha_host_scalar"]["cases"] == 0
+            assert "alpha_host_scalar" not in _arguments(document, layout)
+    # the default's value that no override gave asks for nothing: the alpha is timed at 2
+    _, plan, document = _layered(tmp_path / "kept", monkeypatch, literal, {"conditions": {}})
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert _arguments(document)["alpha_host_scalar"] == "--alpha 2"
+    # a placeholder that is a part of the value, or stands in it twice: the plan would
+    # record 3 and time 30 or 33; so would the default's own 1, timed as 10
+    built = (
+        ({"arguments": "--alpha {alpha}0", "parameters": {"alpha": 3}}, 3),
+        ({"arguments": "--alpha {alpha}{alpha}", "parameters": {"alpha": 3}}, 3),
+        ({"arguments": "--alpha {alpha}0"}, 1),
+    )
+    for index, (fields, value) in enumerate(built):
+        _, _, _, plan, _ = _planned(
+            tmp_path / f"built{index}", monkeypatch, methodology_overrides=entry(**fields)
+        )
+        assert plan["label"] == "diagnostic" and plan["diagnostic_reasons"] == other(value)
+    # a size the arguments state beside another one asked for, and a size built of two
+    split = {(LABEL, "NT"): {"solutions": [{"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4}, {}]}}
+    sized = {"field": "workspace_bytes", "name": "workspace_bytes", "key": "workspace"}
+    twice = "--workspace {workspace_bytes}{workspace_bytes}"
+    built = (
+        ({"arguments": "--workspace 4096", "parameters": {"workspace_bytes": 1 << 20}}, 1 << 20),
+        ({"arguments": twice, "parameters": {"workspace_bytes": 512}}, 512),
+    )
+    for index, (fields, value) in enumerate(built):
+        _, _, _, plan, _ = _planned(
+            tmp_path / f"workspace{index}",
+            monkeypatch,
+            libraries=split,
+            methodology_overrides=entry("workspace", **fields),
+        )
+        assert plan["diagnostic_reasons"] == other(value, **sized)
+    # a size the arguments state beside the default's own: a parameter the condition must
+    # give is the size of its cases, whether a call gives the bench's size again or not
+    stated = entry("workspace", arguments="--workspace 4096")
+    again = entry("workspace", parameters={"workspace_bytes": 128 << 20})
+    for index, call in enumerate((again, {"conditions": {}})):
+        _, plan, _ = _layered(
+            tmp_path / f"sized{index}", monkeypatch, stated, call, libraries=split
+        )
+        assert plan["label"] == "diagnostic"
+        assert plan["diagnostic_reasons"] == other(128 << 20, **sized)
+        assert not [c for c in plan["methodology"]["overridden"] if c["by"] == "call"]
+    # one leading dimension stated apart from the padding the others take
+    partly = {
+        "arguments": f"--lda {{lda}} --ldb {1 << 62} --ldc {{ldc}} --ldd {{ldd}}",
+        "parameters": {"padding": 3},
+    }
+    _, _, _, plan, _ = _planned(
+        tmp_path / "partly",
+        monkeypatch,
+        methodology_overrides=entry("padded_leading_dimensions", **partly),
+    )
+    assert plan["diagnostic_reasons"] == other(
+        3, field="ldb", name="padding", key="padded_leading_dimensions"
+    )
+
+
+def test_a_binding_parameter_is_the_value_a_case_requests():
+    known = {found.name: found for found in conditions.conditions()}
+    alpha, padded = known["alpha_host_scalar"], known["padded_leading_dimensions"]
+    whole = "--lda {lda} --ldb {ldb} --ldc {ldc} --ldd {ldd}"
+    binding = conditions.binding
+    stated = {"arguments": "--alpha 2", "parameters": {"alpha": 1}}
+    read = {"arguments": "--alpha {alpha}0", "parameters": {"alpha": 1}}
+    # over the default: a parameter an override gave, and one the arguments read
+    assert binding(alpha, stated, set()) == [] and binding(alpha, stated, {"alpha"}) == ["alpha"]
+    assert binding(alpha, read, set()) == ["alpha"]
+    assert binding(alpha, {"arguments": "--alpha 2"}, {"alpha"}) == []  # none is recorded
+    assert binding(alpha, {"arguments": "--alpha 2", "parameters": [1]}, {"alpha"}) == []
+    # a parameter the condition must give binds whatever the arguments are
+    literal = {"arguments": "--lda 7 --ldb 7 --ldc 7 --ldd 7", "parameters": {"padding": 3}}
+    assert binding(padded, literal, set()) == binding(padded, literal, {"padding"}) == ["padding"]
+    assert binding(padded, {"arguments": whole, "parameters": {"padding": 3}}, set()) == ["padding"]
+    sized = {"arguments": "--workspace 4096", "parameters": {"workspace_bytes": 128 << 20}}
+    assert binding(known["workspace"], sized, set()) == ["workspace_bytes"]
+    assert binding(known["workspace"], sized) == []  # a replacement's literal, as before
+    assert binding(padded, literal) == []
+    # in a replacement: the alpha its arguments read, and no parameter it had to give
+    assert binding(alpha, stated) == [] and binding(alpha, read) == ["alpha"]
+    assert binding(padded, {"arguments": whole, "parameters": {"padding": 3}}) == []
+    assert binding(known["beta"], {"arguments": "--beta 1", "parameters": {"beta": 1}}, set()) == []
+
+    size, workspace = {"m": 4, "n": 5, "k": 6, "batch": 1}, known["workspace"]
+
+    def other(found, arguments, parameters, given=frozenset(), runner="hipblaslt-bench"):
+        """What ``unrequested`` says of one case, as the plan renders and reads it."""
+        command = f"{runner} {conditions.PLACE}"
+        values = conditions.case_values(found, size, "NN", parameters)
+        request, _ = conditions.request_of(
+            command,
+            size,
+            "NN",
+            fakes.HEADER,
+            arguments.format(**values),
+            conditions.restatable(found),
+        )
+        entry = {"arguments": arguments, "parameters": parameters}
+        reasons = conditions.unrequested(
+            found, entry, given, values, request, command, size, "NN", fakes.HEADER
+        )
+        assert all(reason.startswith(f"conditions entry {found.name} gives ") for reason in reasons)
+        return [reason.partition(" requests another ")[2] or reason for reason in reasons]
+
+    # the option with its placeholder requests the parameter, however the value is written
+    for value in (2, 3, 0, -1.5, 0.1, 2.5e-3, 1e30):
+        assert other(alpha, "--alpha {alpha}", {"alpha": value}) == [], value
+        assert other(alpha, "--alpha {alpha:}", {"alpha": value}) == [], value
+        assert other(alpha, "--alpha {alpha}", {"alpha": value}, None) == [], value
+    assert other(alpha, "--alpha 2.0", {"alpha": 2}, {"alpha"}) == []
+    assert other(alpha, "--alpha 2e0", {"alpha": 2.0}, {"alpha"}) == []
+    # a value built around the placeholder is another one, in a replacement too
+    for arguments in ("--alpha {alpha}0", "--alpha {alpha}{alpha}", "--alpha 1{alpha}"):
+        for value in (2, 3, 7):
+            assert other(alpha, arguments, {"alpha": value}) == ["alpha"], (arguments, value)
+            assert other(alpha, arguments, {"alpha": value}, None) == ["alpha"]
+    assert other(alpha, "--alpha {alpha}0", {"alpha": -1.5}) == []  # -1.50 is -1.5
+    # the placeholder given to another option, and arguments that state another alpha
+    for arguments in ("--alphai {alpha}", "--alpha 2 --alphai {alpha}"):
+        assert other(alpha, arguments, {"alpha": 3}) == ["alpha"], arguments
+    assert other(alpha, "--alpha 2", {"alpha": 3}, {"alpha"}) == ["alpha"]
+    # a binding alpha is a finite number: no text, also none that renders the same request
+    unnumbered = ["conditions entry alpha_host_scalar gives no numeric parameter alpha"]
+    for value in ("x y", "2", "3 --alpha 2", True, None, [2], float("inf")):
+        assert other(alpha, "--alpha 2", {"alpha": value}, {"alpha"}) == unnumbered, value
+        assert other(alpha, "--alpha 2", {"alpha": value}) == []  # the default's is not read
+        assert other(alpha, "--alpha 2", {"alpha": value}, None) == []  # nor a replacement's
+    # values the options cannot state are no request to compare with
+    assert other(workspace, "--workspace 4096", {"workspace_bytes": 1 << 70}) == [
+        "conditions entry workspace gives workspace_bytes 1180591620717411303424: "
+        "--workspace 1180591620717411303424 is not a value of the option"
+    ]
+    # what binds nothing is not compared: the default's own value, a replacement's literal
+    assert other(alpha, "--alpha 2", {"alpha": 1}) == []
+    assert other(alpha, "--alpha 2", {"alpha": 5}, None) == []
+    # every leading dimension is the parameter's: one stated apart is another layout
+    assert other(padded, whole, {"padding": 3}) == []
+    apart = "--lda {lda} --ldb 7 --ldc {ldc} --ldd {ldd}"
+    assert other(padded, apart, {"padding": 3}) == ["ldb"]
+    assert other(padded, "--lda 9 --ldb 9 --ldc 9 --ldd 9", {"padding": 3}) == [
+        "lda, ldc, ldd"  # B is stored with 6 rows: 9 is its 6 + 3
+    ]
+    assert other(padded, "--lda 9 --ldb 9 --ldc 9 --ldd 9", {"padding": 3}, None) == []
+    assert other(padded, apart.replace("7", "{ldb}0"), {"padding": 3}, None) == []  # as before
+    # another executable may join an option and its value; the client reads no such word
+    joined = "--lda={lda} --ldb={ldb} --ldc={ldc} --ldd={ldd}"
+    assert other(padded, joined, {"padding": 3}, runner="otherbench") == []
+    assert other(padded, joined, {"padding": 3}) == ["lda, ldb, ldc, ldd"]
+    strided = known["padded_batch_strides"]
+    strides = " ".join(f"--stride_{o} {{stride_{o}}}" for o in "abcd")
+    assert other(strided, strides, {"padding": 5}) == []
+    assert other(strided, strides.replace("{stride_c}", "{stride_c}1"), {"padding": 5}) == [
+        "stride_c"
+    ]
+    assert other(workspace, "--workspace {workspace_bytes}", {"workspace_bytes": 512}) == []
+    twice = "--workspace {workspace_bytes}{workspace_bytes}"
+    assert other(workspace, twice, {"workspace_bytes": 512}) == ["workspace_bytes"]
+
+
+def test_an_unknown_parameter_is_refused(tmp_path, monkeypatch):
+    refused = (
+        (
+            {"workspace": {"parameters": {"workspace_size": 1 << 20}}},
+            r"condition workspace: unknown parameters \['workspace_size'\]; it takes "
+            "workspace_bytes",
+        ),
+        (
+            {"alpha_host_scalar": {"parameters": {"value": 2}}},
+            r"condition alpha_host_scalar: unknown parameters \['value'\]; it takes alpha",
+        ),
+        (
+            {"padded_batch_strides": {"parameters": {"padding": 5, "pad": 5}}},
+            r"condition padded_batch_strides: unknown parameters \['pad'\]; it takes padding",
+        ),
+        (
+            {"beta": {"parameters": {"padding": 1}}},
+            r"condition beta: unknown parameters \['padding'\]; it takes none",
+        ),
+        # a misspelled removal would leave the default's value in place
+        (
+            {"padded_batch_strides": {"parameters": {"paddding": None}}},
+            r"condition padded_batch_strides: unknown parameters \['paddding'\]; it takes padding",
+        ),
+        # an entry without its arguments is no entry
+        (
+            {"alpha_host_scalar": {"arguments": None}},
+            "condition alpha_host_scalar: no arguments",
+        ),
+    )
+    for index, (entries, words) in enumerate(refused):
+        _refused(tmp_path / str(index), monkeypatch, {"conditions": entries}, words)
+
+
+def test_a_replacement_methodology_is_read_as_before(tmp_path, monkeypatch):
+    # names the conditions do not take were accepted and not read: a plan issued with them
+    # is still the plan its inputs produce
+    document = mechanized.methodology(  # the fixture's own methodology, a replacement
+        conditions__beta__parameters={"beta": 0.5},
+        conditions__padded_leading_dimensions__parameters={"padding": 3, "pad": 5},
+    )
+    _, _, out, plan, stored = _planned(
+        tmp_path / "named", monkeypatch, methodology=document, gates=BAR
+    )
+    assert plan["methodology"]["source"] == "replacement (call)"
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    record = stored["methodology"]["document"]["conditions"]
+    assert record["beta"]["parameters"] == {"beta": 0.5}
+    assert record["padded_leading_dimensions"]["parameters"] == {"padding": 3, "pad": 5}
+    padded = next(
+        e for e in stored["steps"]["timing"] if e.get("condition") == "padded_leading_dimensions"
+    )
+    assert padded["request"]["ldd"] == evaluation._case_fields(padded)[2]["m"] + 3
+    check = evaluation.freeze_module.verify(out)
+    assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
+    # parameters that are no object, beside arguments that read none, were not read either
+    listed = mechanized.methodology(
+        conditions__beta__parameters=[3], conditions__alpha_host_scalar__parameters="none"
+    )
+    _, _, out, plan, stored = _planned(
+        tmp_path / "listed", monkeypatch, methodology=listed, gates=BAR
+    )
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert stored["methodology"]["document"]["conditions"]["beta"]["parameters"] == [3]
+    check = evaluation.freeze_module.verify(out)
+    assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
+
+    def derived(document):
+        """What a plan derives from its conditions entries: every row, and the cases timed."""
+        rows = {
+            (library["layout"], row["condition"]): (row["status"], row.get("cases"))
+            for library in document["conditions"]["libraries"]
+            for row in library["conditions"]
+        }
+        timed = sorted(
+            (entry["layout"], entry["condition"], entry["side"], entry["request"].get("alpha"))
+            for entry in document["steps"]["timing"]
+            if entry.get("condition")
+        )
+        return rows, document["conditions"]["counts"], timed
+
+    # the plan of the fixture's methodology as it is: the same rows and the same cases
+    plain = _planned(tmp_path / "plain", monkeypatch, methodology=mechanized.methodology())[4]
+    assert derived(stored) == derived(plain)
+    assert {"beta", "alpha_host_scalar"} <= {name for _, name, _, _ in derived(plain)[2]}
+    # the alpha placeholder is new: a replacement that uses it gets the value it gives
+    for index, (arguments, timed) in enumerate(
+        (("--alpha {alpha}", 3.0), ("--alpha {alpha}0", None), ("--alpha {alpha}{alpha}", None))
+    ):
+        placed = mechanized.methodology(
+            conditions__alpha_host_scalar__arguments=arguments,
+            conditions__alpha_host_scalar__parameters={"alpha": 3},
+        )
+        _, _, out, plan, stored = _planned(
+            tmp_path / f"placed{index}", monkeypatch, methodology=placed, gates=BAR
+        )
+        check = evaluation.freeze_module.verify(out)
+        assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
+        cases = [
+            entry["request"]
+            for entry in stored["steps"]["timing"]
+            if entry.get("condition") == "alpha_host_scalar"
+        ]
+        if timed:
+            assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+            assert cases and all(request == {"alpha": timed} for request in cases)
+        else:
+            assert plan["label"] == "diagnostic" and not cases
+            assert plan["diagnostic_reasons"] == [
+                "methodology: alpha_host_scalar: conditions entry alpha_host_scalar gives "
+                "parameter alpha 3, and a case of its arguments requests another alpha"
+            ]
+    # over the shipped default the same names are refused: its values would stay in place
+    methodology.check(document)
+    methodology.check_overrides({"conditions": {"beta": {"parameters": {"beta": 0.5}}}})
+    with pytest.raises(methodology.EvaluationError, match="condition beta: unknown parameters"):
+        methodology.check_overrides(
+            {"conditions": {"beta": {"parameters": {"beta": 0.5}}}}, shipped=True
+        )
+
+
+def test_only_a_parameter_at_the_clients_default_leaves_a_condition_to_the_base_cases():
+    known = {found.setting or found.name: found for found in conditions.conditions()}
+    stated = DEFAULT["conditions"]
+
+    def left(name, **changes):
+        return conditions.left_to_base(known[name], {**stated[name], **changes})
+
+    for name, parameters in DASHBOARD.items():
+        reason, evidence = left(name)
+        assert evidence == {"parameters": parameters} and LEFT in reason
+        assert f"conditions.{name}.parameters" in reason
+        # no entry, no parameter or another value: a case to check, or a gap to name
+        assert conditions.left_to_base(known[name], None) is None
+        assert left(name, parameters={}) is None
+        ((key, value),) = parameters.items()
+        for other in (value + 1, value - 1, str(value), None, [value]):
+            assert left(name, parameters={key: other}) is None, (name, other)
+        for other in (None, [value], "none"):  # no object of parameters at all
+            assert left(name, parameters=other) is None, (name, other)
+        assert left(name, parameters={**parameters, "other": value}) is None  # a stray name
+        # arguments that do not compute every value from the parameter state a request of
+        # their own, which is checked as a case
+        words = stated[name]["arguments"].split()
+        assert left(name, arguments=" ".join(words[:-1] + ["7"])) is None
+        assert left(name, arguments=stated[name]["arguments"] + " --c_equal_d") is None
+        assert left(name, arguments=" ".join(reversed(words))) is None
+    for name in DASHBOARD:  # without a base case that is a batch: no case issues the request
+        reason, evidence = conditions.left_to_base(known[name], stated[name], False)
+        assert evidence == {"parameters": DASHBOARD[name]} and LEFT not in reason
+        assert "no base case of the library has a batch above 1: no case issues such a" in reason
+    assert left("alpha_host_scalar", parameters={"alpha": 1.0})  # 1.0 is 1
+    assert left("alpha_host_scalar", parameters={"alpha": True}) is None  # true is not
+    assert left("padded_batch_strides", parameters={"padding": 0.0}) is None  # an integer
+    assert left("padded_batch_strides", parameters={"padding": False}) is None
+    # in any order of its options, and for no condition without a parameter
+    swapped = "--ldd {ldd} --ldc {ldc} --ldb {ldb} --lda {lda}"
+    assert left("padded_leading_dimensions", arguments=swapped)
+    assert conditions.left_to_base(known["beta"], stated["beta"]) is None
+    assert conditions.left_to_base(known["beta"], {**stated["beta"], "parameters": {}}) is None
+    # the value a placeholder of the host alpha is given
+    alpha = known["alpha_host_scalar"]
+    assert conditions.case_values(alpha, {"m": 2, "n": 3, "k": 4}, "NN", {"alpha": 2.5}) == {
+        "alpha": 2.5
+    }
+    assert conditions.case_values(alpha, {"m": 2, "n": 3, "k": 4}, "NN", {}) == {}
+    # what a stored plan holds of a condition is unchanged: its required parameters
+    defined = conditions.definitions()
+    assert defined["alpha_host_scalar"]["parameters"] == []
+    assert defined["workspace"]["parameters"] == ["workspace_bytes"]
+    assert conditions.methodology_gaps(alpha, {"arguments": "--alpha 2"}, TIMING) == []
+    # parameters that are no object are a gap to name, not an error
+    for found, wrong in ((alpha, [3]), (known["padded_batch_strides"], "3"), (alpha, 3)):
+        key = found.setting or found.name
+        entry = {"arguments": stated[key]["arguments"], "parameters": wrong}
+        assert conditions.methodology_gaps(found, entry, TIMING) == [
+            f"conditions entry {key}: parameters must be an object"
+        ]
+        assert conditions.left_to_base(found, entry) is None
+        assert conditions.binding(found, entry, set()) == []
+    # where nothing reads them they are left as they were: no gap, and no value of a case
+    size = {"m": 2, "n": 3, "k": 4}
+    beta = known["beta"]
+    for wrong in ([3], "3", 3, None):
+        entry = {"arguments": "--alpha 2", "parameters": wrong}
+        assert conditions.methodology_gaps(alpha, entry, TIMING) == []
+        assert (
+            conditions.methodology_gaps(beta, dict(stated["beta"], parameters=wrong), TIMING) == []
+        )
+        assert conditions.case_values(alpha, size, "NN", wrong) == {}
+        assert conditions.case_values(beta, size, "NN", wrong) == (
+            conditions.case_values(beta, size, "NN", {})
+        )
+    # a placeholder needs the parameter however it is written
+    for arguments in ("--alpha={alpha}", "--alpha {alpha:}", "--alpha {alpha}"):
+        for parameters in ({}, {"alpha": "2"}, {"alpha": True}):
+            entry = {"arguments": arguments, "parameters": parameters}
+            assert conditions.methodology_gaps(alpha, entry, TIMING) == [
+                "conditions entry alpha_host_scalar gives no numeric parameter alpha"
+            ], entry
+        entry = {"arguments": arguments, "parameters": {"alpha": 2.5}}
+        assert conditions.methodology_gaps(alpha, entry, TIMING) == []
+
+
+def test_parameters_that_are_no_object_are_refused(tmp_path, monkeypatch):
+    for parameters in ([3], "3", 3):
+        call = {"conditions": {"padded_batch_strides": {"parameters": parameters}}}
+        _refused(
+            tmp_path / str(type(parameters).__name__),
+            monkeypatch,
+            call,
+            "condition padded_batch_strides: parameters must be an object",
+        )
+
+
 def test_a_partial_override_changes_one_condition_and_keeps_the_rest(tmp_path, monkeypatch):
     call = {
         "conditions": {"beta": {"arguments": "--beta 0.5 --c_equal_d"}},
@@ -329,7 +1201,7 @@ def test_a_partial_override_changes_one_condition_and_keeps_the_rest(tmp_path, m
         "conditions.beta.arguments",
         "settings.condition_sizes.value",
     ]
-    assert plan["diagnostic_reasons"] == UNSTATED  # nothing else changed
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []  # nothing else
     timing = document["steps"]["timing"]
     beta = [
         entry
@@ -355,13 +1227,51 @@ MISSING = [
         {"conditions": {"bias": None}},
         {"bias_f32_r": "no conditions entry bias", "bias_f16_r": "no conditions entry bias"},
     ),
-    # a parameter that is not a positive integer
+    # the default's entry of the host alpha, removed
     (
-        {"conditions": {"padded_batch_strides": {"parameters": {"padding": 0}}}},
+        {"conditions": {"alpha_host_scalar": None}},
+        {"alpha_host_scalar": "no conditions entry alpha_host_scalar"},
+    ),
+    # a parameter that is not an integer of at least 0, the value of no padding
+    *(
+        (
+            {"conditions": {"padded_batch_strides": {"parameters": {"padding": value}}}},
+            {
+                "padded_batch_strides": "conditions entry padded_batch_strides gives no integer "
+                "parameter padding"
+            },
+        )
+        for value in (-1, True, 1.5, "3")
+    ),
+    # no padding in arguments that do not compute it: nothing to leave to the base cases
+    (
         {
-            "padded_batch_strides": "conditions entry padded_batch_strides gives no integer "
-            "parameter padding"
+            "conditions": {
+                "padded_leading_dimensions": {
+                    "arguments": "--lda 1 --ldb 1 --ldc 1 --ldd 1",
+                    "parameters": {"padding": 0},
+                }
+            }
         },
+        {
+            "padded_leading_dimensions": "conditions entry padded_leading_dimensions gives no "
+            "integer parameter padding"
+        },
+    ),
+    # the host alpha a placeholder needs, absent or not a number
+    *(
+        (
+            {"conditions": {"alpha_host_scalar": {"arguments": "--alpha {alpha}", **parameters}}},
+            {
+                "alpha_host_scalar": "conditions entry alpha_host_scalar gives no numeric "
+                "parameter alpha"
+            },
+        )
+        for parameters in (
+            {"parameters": None},
+            {"parameters": {"alpha": "2"}},
+            {"parameters": {"alpha": True}},
+        )
     ),
     # the settings every condition needs
     (
@@ -519,6 +1429,27 @@ CHANGED = [
         {"conditions": {"beta": {"arguments": "--beta 1e60 --c_equal_d"}}},
         "beta",
         "1e+60 is not finite in the client's float32 scalar",
+    ),
+    (
+        {
+            "conditions": {
+                "alpha_host_scalar": {"arguments": "--alpha {alpha}", "parameters": {"alpha": 1e40}}
+            }
+        },
+        "alpha_host_scalar",
+        "1e+40 is not finite in the client's float32 scalar",
+    ),
+    (
+        {
+            "conditions": {
+                "alpha_host_scalar": {
+                    "arguments": "--alpha {alpha}",
+                    "parameters": {"alpha": 10**400},
+                }
+            }
+        },
+        "alpha_host_scalar",
+        "is not a value of the option",
     ),
     # a number the client reads another value of
     (
