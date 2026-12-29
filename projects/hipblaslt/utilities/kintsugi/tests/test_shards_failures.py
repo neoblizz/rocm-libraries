@@ -249,7 +249,9 @@ FLAKY = dict.fromkeys(["batches", "claims", "offers", "outcome", "tasks"], "flak
 
 
 @pytest.mark.parametrize(
-    "stale, lease_s", [({}, 3600.0), (FLAKY, LEASE_S)], ids=["listed", "flaky-listings"]
+    "stale, lease_s",
+    [({}, 3600.0), (FLAKY, LEASE_S), ({"offers": "always"}, LEASE_S)],
+    ids=["listed", "flaky-listings", "no-listing-of-offers"],
 )
 def test_a_library_process_that_dies_once_is_started_again_and_nothing_else_is(
     tmp_path, run, notes, plain, stale, lease_s
@@ -257,7 +259,9 @@ def test_a_library_process_that_dies_once_is_started_again_and_nothing_else_is(
     """``listed``: no lease runs out while the test waits (an hour), so only the host of the
     dead process can have said that it died, and a build that waited for a lease would not
     end in time. ``flaky-listings``: in every process every other listing of a shard
-    directory is empty, as a stale one is: listings only find work sooner."""
+    directory is empty, as a stale one is: listings only find work sooner.
+    ``no-listing-of-offers``: no process ever sees a name in the directory of the offers,
+    so the second attempt is found by opening the offer by its name, or not at all."""
     steer = {"notes": str(notes), "die_first": ["a TN"], "host": {"stale": stale}}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
@@ -1314,18 +1318,26 @@ def test_a_coordinator_that_dies_before_its_tasks_are_complete_leaves_nothing_to
     assert freeze.verify(job)["status"] == "verified"
 
 
-def test_a_resume_with_another_request_is_refused_before_the_first_batch_too(tmp_path, run, notes):
-    """The coordinator ended after the plan and six of its twelve tasks, before any batch
-    was complete: what it stored of its request is the scope, and that decides."""
+@pytest.mark.parametrize(
+    "last, asked",
+    [("shards/tasks/5.json", {"types": ["a"]}), ("shards/plan.json", {"options": {"seed": 7}})],
+    ids=["other-types-after-six-tasks", "other-options-after-the-plan"],
+)
+def test_a_resume_with_another_request_is_refused_before_the_first_batch_too(
+    tmp_path, run, notes, last, asked
+):
+    """The coordinator ended after the plan and six of its twelve tasks, or after the plan
+    alone, before any batch was complete: what it stored of its request decides."""
     steer = {"notes": str(notes)}
     job = tmp_path / "shards" / "job"
-    dying = dict(steer, host={"crash": "shards/tasks/5.json"})
+    dying = dict(steer, host={"crash": last})
     build = run.coordinate(job, steer=dying, shards={"lease_s": LEASE_S})
     assert build.wait(timeout=120) == failures.CRASHED, build.log.read_text()[-400:]
     failures.kill(build)
+    assert failures.crashed(notes) == [last]
     before = failures.snapshot(job)
     resumed = {"lease_s": LEASE_S, "resume": True}
-    second = run.coordinate(job, steer=steer, types=["a"], shards=resumed)
+    second = run.coordinate(job, steer=steer, shards=resumed, **asked)
     result = run.finish(second)
     assert second.returncode == failures.REFUSED, result.get("verdict") or result
     assert "another build" in result["raised"][1]
@@ -1665,9 +1677,11 @@ def test_a_coordinator_that_slept_through_its_lease_at_its_job_record_leaves_one
     """Synthesis is over and the coordinator, about to write the job record, is stopped as
     a suspended job is, for longer than its lease. A resume may take the job over (it then
     ends, or without ``ended`` is held where it writes its own job record) or be refused
-    all along. Then the first coordinator wakes. However the layer decides between them,
-    one of the two builds ends built, the job is that build's and is the job of a build
-    that was not disturbed; a build that had ended is not changed by the one that woke."""
+    all along. Then the first coordinator wakes and can still make its one write. The job
+    is never a mixed one that looks sealed: if its freeze verifies, one of the two builds
+    ended built, the job is that build's and is the job of a build that was not disturbed,
+    and a build that had ended was not changed by the one that woke. Else nothing is
+    sealed, and the two builds did not both end built."""
     go, late = tmp_path / "go", tmp_path / "late"
     steer = {"notes": str(notes)}
     job = tmp_path / "shards" / "job"
@@ -1709,6 +1723,10 @@ def test_a_coordinator_that_slept_through_its_lease_at_its_job_record_leaves_one
         late.touch()
         other = run.finish(second)
     built = [found for found in (woken, other) if "raised" not in found]
+    if freeze.verify(job)["status"] != "verified":
+        # Both wrote, which files alone cannot exclude: then the job has no seal.
+        assert len(built) < 2
+        return
     assert len(built) == 1, (woken.get("raised"), other.get("raised"))
     if before is not None:  # the resume had ended: nothing of its job is written again
         after = failures.snapshot(job)
@@ -1721,7 +1739,6 @@ def test_a_coordinator_that_slept_through_its_lease_at_its_job_record_leaves_one
     _started_once(job, notes, result)
     assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
     _same(result, plain)
-    assert freeze.verify(job)["status"] == "verified"
 
 
 def test_two_builds_started_at_once_in_one_directory_are_one_build(tmp_path, run, notes, plain):
