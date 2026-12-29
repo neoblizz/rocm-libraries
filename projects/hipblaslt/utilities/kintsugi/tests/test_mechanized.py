@@ -5,6 +5,7 @@
 
 import json
 import os
+import re
 import shutil
 import stat
 import threading
@@ -1728,7 +1729,7 @@ def test_results_for_another_freeze_or_plan_are_refused_without_echoing_them(tmp
     rows[4]["plan_sha256"] = "0" * 64
     with pytest.raises(InvalidArguments, match="not produced under this plan: 2 of"):
         _record(server, job, _write(out, rows, "plan"), receipt)
-    with pytest.raises(InvalidArguments, match="not the receipt this session issued"):
+    with pytest.raises(InvalidArguments, match="not the sha256 of the plan this session issued"):
         _record(server, job, _write(out, _rows(out, receipt), "receipt"), "0" * 64)
     assert not (out / "evaluation/result-sets").exists()  # a refused result set stores nothing
 
@@ -1951,9 +1952,10 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
     assert acceptance["checks"]["results"]["status"] == "fail" and not acceptance["passes"]
     # The session that issued the plan plans nothing again over a receipt that names another
     # plan, or over one it cannot read.
-    refusal = (
-        f"the receipt of the plan this session issued to {job['job_id']} is missing from its "
-        "directory or names another plan; a plan is never replaced"
+    refusal = re.escape(
+        "evaluation/receipt.json, the stored sha256 of the plan this session issued to "
+        f"{job['job_id']}, is missing from its directory or names another plan; a plan is never "
+        "replaced"
     )
     with pytest.raises(InvalidArguments, match=refusal):
         _plan_call(server, job)
@@ -1964,7 +1966,7 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
     path.write_text(original)
     assert server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})["passes"]
     other = {"job_id": job["job_id"], "plan_sha256": "0" * 64}
-    with pytest.raises(InvalidArguments, match="not the receipt this session issued"):
+    with pytest.raises(InvalidArguments, match="not the sha256 of the plan this session issued"):
         server.handlers.call("kintsugi_acceptance_check", other)
     server.issued_plans.clear()  # a later session: the caller's receipt is what is checked
     acceptance = server.handlers.call("kintsugi_acceptance_check", other)
