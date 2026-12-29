@@ -5,6 +5,7 @@
 
 import copy
 import json
+import re
 
 import pytest
 from kintsugi.advisor.zeroshot import driver, freeze, provenance, support
@@ -475,7 +476,70 @@ def test_the_cli_prints_the_table_and_ends_with_the_verdict(tmp_path, monkeypatc
         f"{ARCH}: 4 of 4 libraries built (4 passed the selection check), 0 failed; 8 kernels"
     )
     assert printed[-1 - len(text) : -1] == text
-    assert printed[-1].startswith("COMPLETE: 4 libraries in ")
+    assert printed[-1].startswith(f"COMPLETE: 4 of 4 libraries built for {ARCH} in {out} (")
+    assert printed[-1].endswith(" s); freeze verified")
+
+
+@pytest.mark.parametrize(
+    "row, line",
+    [
+        (
+            library("f16->f16/f32", "NN", 164, heldout_worst_regret=0.1712, residual_holes=201),
+            "f16->f16/f32 NN: built, 164 kernels; selection check not passed "
+            "(worst throughput loss on unseen sizes 17.1%, 201 sizes above the limit)",
+        ),
+        (
+            library("f16->f16/f32", "NN", 1, True, heldout_worst_regret=0.0, residual_holes=1),
+            "f16->f16/f32 NN: built, 1 kernel; selection check passed "
+            "(worst throughput loss on unseen sizes 0.0%, 1 size above the limit)",
+        ),
+        # The names these two numbers are being renamed to, and an MX library by its case.
+        (
+            library("m", "TN", 9, mx=f"m TN {BLOCK} column/swizzled", unseen_worst_loss=0.5),
+            f"m TN {BLOCK} column/swizzled: built, 9 kernels; selection check not passed "
+            "(worst throughput loss on unseen sizes 50.0%)",
+        ),
+        (
+            library("a", "NT", 3, True, sizes_above_limit=0, residual_holes=7),
+            "a NT: built, 3 kernels; selection check passed (0 sizes above the limit)",
+        ),
+        # A library whose search recorded neither number.
+        (
+            library("a", "NT", 3, heldout_worst_regret=None, residual_holes=float("nan")),
+            "a NT: built, 3 kernels; selection check not passed",
+        ),
+        (
+            library("a", "TT", outcome="failed", logic_file=None, error="KeyError: 'x'\nmore"),
+            "a TT: failed: KeyError: 'x'",
+        ),
+        (library("a", "TT", outcome="unchecked"), "a TT: failed: unchecked"),
+        (library("a", "TT", logic_file=None), "a TT: failed: no library file"),
+        (library("a", "TT", outcome="failed", logic_file=None), "a TT: failed: no library file"),
+    ],
+)
+def test_a_finished_library_is_reported_in_one_line(row, line):
+    assert support.library_line(row) == line
+
+
+def test_a_build_says_what_it_builds_and_how_each_library_ended(tmp_path, monkeypatch):
+    failed = {("a", "TN"): {"logic_file": None, "outcome": "failed", "error": "no kernel fits"}}
+    fakes.install(monkeypatch, overrides=failed)
+    said = []
+    driver.build_all(ARCH, tmp_path / "job", progress=said.append)
+    assert re.fullmatch(
+        rf"building 4 libraries for 1 data type on {ARCH} \(0 of them for MX cases\) with "
+        r"[1-9]\d* worker process(es)?: a",
+        said[0],
+    )
+    ended = [line for line in said if line.startswith("[")]
+    assert sorted(line.split("] ")[0] for line in ended) == ["[1/4", "[2/4", "[3/4", "[4/4"]
+    assert sorted(line.split("] ", 1)[1] for line in ended) == [
+        "a NN: built, 2 kernels; selection check passed",
+        "a NT: built, 2 kernels; selection check passed",
+        "a TN: failed: no kernel fits",
+        "a TT: built, 2 kernels; selection check passed",
+    ]
+    assert len(ended) == 4 and not any("zero-shot" in line for line in said)
 
 
 def test_the_command_prints_the_table_of_a_job_on_disk(tmp_path, monkeypatch, capsys):

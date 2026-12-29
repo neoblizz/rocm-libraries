@@ -448,6 +448,15 @@ def _ask(what, questions):
     return 1
 
 
+def _server(info):
+    """``name version`` of the server's ``serverInfo``; anything else as the JSON it is."""
+    if isinstance(info, dict) and all(
+        isinstance(info.get(key), str) for key in ("name", "version")
+    ):
+        return f"{info['name']} {info['version']}"
+    return json.dumps(info)
+
+
 def _support_table(record):
     """The text of the support table a finished build's record carries (``support_matrix``):
     what was built for each data type and transpose. Empty for a record without one."""
@@ -460,7 +469,7 @@ def _support_table(record):
 def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     """Take ``request`` through parsing, the build and the ``then`` calls; the exit status."""
     hello = session.start()
-    print("server:", json.dumps(hello.get("serverInfo")))
+    print("server:", _server(hello.get("serverInfo")))
     offered = session.tools()
     planned = [
         (CAPABILITIES, {}),
@@ -495,7 +504,10 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     _save(out, RECORDS[PARSE], parsed.document)
     document = _object(parsed, PARSE)
     ready, mode, following = (document.get(key) for key in ("ready", "mode", "next_tool"))
-    print("parsed: ready", ready, "mode", mode, "next tool", following)
+    if ready is True:
+        print(f"request: ready to build (mode {mode}, next tool {following})")
+    else:
+        print("request: not ready to build")
     if ready is not True:
         asked = parsed.questions or _listed(document.get("questions"))
         return _ask(PARSE, asked or ["the request is not ready"])
@@ -512,11 +524,15 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
         _save(out, RECORDS[BUILD], job.document)
         return _ask(BUILD, job.questions)
     job_id = _job(job, BUILD)["job_id"]
-    print("job:", job_id, job.document["state"])
+    print(f"job {job_id}: {job.document['state']}")
     while job.document["state"] == "running":
         job = session.tool(JOB, {"job_id": job_id, "wait_seconds": poll})
         latest = _latest(_job(job, JOB, job_id))
-        print(time.strftime("%H:%M:%S"), "job:", job.document["state"], latest)
+        # The time, the job's state and the last progress line the server kept for it.
+        print(
+            f"{time.strftime('%H:%M:%S')} job {job_id}: {job.document['state']}"
+            + (f"; {latest}" if latest else "")
+        )
     _save(out, RECORDS[BUILD], job.document)
     state = job.document["state"]
     for line in _support_table(job.document):
@@ -560,7 +576,7 @@ def main(argv=None):
     except ClientError as error:
         print(f"mcp_client.py: {error}", file=sys.stderr)
         return 1
-    print("server exit:", code)
+    print("server exit status:", code)
     return status or (1 if code else 0)
 
 

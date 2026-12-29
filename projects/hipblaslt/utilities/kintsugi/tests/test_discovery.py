@@ -162,7 +162,8 @@ def test_simultaneous_callers_share_one_computation():
         thread.join(PATIENCE)
     assert errors == [None] * 5 and len(calls) == 1
     assert all(result is memo[ARCH] for result in results)
-    assert all(m.startswith("waiting for the matrix discovery of gfxX") for m in waiting)
+    said = "waiting for another request's support check of gfxX (data types)"
+    assert all(m.startswith(said) for m in waiting)
     assert discovery._FLIGHTS == {}
     assert discovery.once("matrix", memo, ARCH, compute) is memo[ARCH] and len(calls) == 1
 
@@ -579,7 +580,7 @@ def test_a_refusal_is_counted_when_its_process_dies_or_is_stopped(
     monkeypatch.setattr(coverage, "candidates", lambda: table)
 
     def progress(message):
-        if kind == "sleeps" and message.startswith("probed excluded"):
+        if kind == "sleeps" and message.startswith("checked TensileLite support for excluded"):
             until(lambda: len(entries(stubbed)) == 2)  # the sleeper has been refused its read
             raise Cancelled("the server stopped this job")
 
@@ -626,7 +627,7 @@ def test_cancelling_stops_the_probe_processes(stubbed, monkeypatch):
     monkeypatch.setattr(coverage, "candidates", lambda: table)
 
     def progress(message):
-        if message.startswith("probed excluded"):
+        if message.startswith("checked TensileLite support for excluded"):
             until(lambda: len(entries(stubbed)) == 3)  # both sleepers are running
             raise Cancelled("the server stopped this job")
 
@@ -652,7 +653,8 @@ def test_a_cancelled_job_stops_probes_that_have_not_ended(stubbed, monkeypatch):
     monkeypatch.setattr(coverage, "candidates", lambda: table)
 
     def progress(message):
-        if message == f"probing {ARCH}: 0 of 2 types done" and len(entries(stubbed)) == 2:
+        waiting = f"checking TensileLite support on {ARCH}: 0 of 2 data types done"
+        if message == waiting and len(entries(stubbed)) == 2:
             raise Cancelled("the server stopped this job")
 
     with pytest.raises(Cancelled):
@@ -701,7 +703,7 @@ def test_cancelling_stops_what_a_probe_started(stubbed, monkeypatch):
         return {entry["child"] for entry in entries(stubbed) if "child" in entry}
 
     def progress(message):
-        if message.startswith("probed excluded"):
+        if message.startswith("checked TensileLite support for excluded"):
             until(started_by_the_probe)
             raise Cancelled("the server stopped this job")
 

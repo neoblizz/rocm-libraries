@@ -1922,11 +1922,14 @@ def matrix(arch, only=None, progress=None, workers=None):
                     )
                 memo[label] = found
                 if progress:
-                    progress(f"MX cases of {label} on {arch} ({done}/{len(missing)})")
+                    progress(
+                        f"checked TensileLite support for the MX cases of {label} on {arch} "
+                        f"({done} of {len(missing)})"
+                    )
     else:
         for label in missing:
             if progress:
-                progress(f"probing the MX cases of {label} on {arch}")
+                progress(f"checking TensileLite support for the MX cases of {label} on {arch}")
             memo[label] = _compute(arch, label)
     return {label: memo[label] for label in wanted}
 

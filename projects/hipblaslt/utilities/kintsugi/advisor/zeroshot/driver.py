@@ -69,6 +69,12 @@ UNASKED_FLOOR = (
 )
 UNREADABLE_FLOOR = "size domain: the certificate cannot be read ({})"
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
+# What the command line says of each result of the freeze verification (``checked_verdict``).
+FREEZE_CHECKS = {
+    "verified": "freeze verified",
+    "failed": "freeze verification failed",
+    "skipped": "not frozen",
+}
 
 
 def slug(label):
@@ -695,10 +701,12 @@ def build_all(
         tasks += form_tasks
     count = len(tasks) + len(mx_tasks)
     workers = budget.workers(count, workers)
+    counted = support_module.counted
     progress(
-        f"zero-shot: {len(served)} problem types, {count} libraries "
-        f"({len(mx_tasks)} of MX cases) "
-        f"on {workers} worker processes: " + ", ".join(v["type"] for v in served)
+        f"building {counted(count, 'library', 'libraries')} for "
+        f"{counted(len(served), 'data type')} on {arch} ({len(mx_tasks)} of them for MX cases) "
+        f"with {counted(workers, 'worker process', 'worker processes')}: "
+        + ", ".join(v["type"] for v in served)
     )
     stages.lap("synthesis", workers=workers, libraries=count)
     records = []
@@ -741,12 +749,7 @@ def build_all(
                     record.setdefault("mx", {"case": plan["case"]})
                     record["mx_library"] = not plan["base"]
                 records.append(record)
-                row = _summary(record)
-                progress(
-                    f"[{done}/{len(batch)}] {label} {layout}: {row['outcome']}, "
-                    f"{row['kernels']} kernels, held-out worst regret "
-                    f"{row['heldout_worst_regret']}, holes {row['residual_holes']}"
-                )
+                progress(f"[{done}/{len(batch)}] {support_module.library_line(_summary(record))}")
 
     run(tasks + mx_tasks)
     if selection:
@@ -756,7 +759,10 @@ def build_all(
         again, served_by = coverage.plan_forms(probed, selection, in_scope, built)
         late = [task for task in again if task not in tasks]
         if late:
-            progress(f"zero-shot: {len(late)} form libraries no accepted library admits")
+            progress(
+                f"building {counted(len(late), 'more library', 'more libraries')} for "
+                "problem-type variants that no built library covers"
+            )
             tasks += late
             run(late)
     order = {task: index for index, task in enumerate(tasks)}
@@ -1008,13 +1014,14 @@ def main(argv=None):
     status = result["verdict"]["status"]
     built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
-    checked = "verified verdict" if timing["freeze_check"] == "verified" else "verdict"
+    table = support_module.of(result)
     # The table first: the verdict stays the last line a terminal shows.
-    print("\n".join(support_module.of(result)["text"]))
+    print("\n".join(table["text"]))
+    counts = table["libraries"]
     print(
-        f"{status.upper()}: {len(built)} libraries in {result['out_dir']}, "
-        f"{checked} after {timing['to_verdict_s']:.1f} s"
-        + ("" if checked != "verdict" else f" (freeze verification {timing['freeze_check']})")
+        f"{status.upper().replace('_', ' ')}: {counts['built']} of {counts['requested']} "
+        f"libraries built for {result['arch']} in {result['out_dir']} "
+        f"({timing['to_verdict_s']:.0f} s); {FREEZE_CHECKS[timing['freeze_check']]}"
     )
     for reason in result["verdict"]["reasons"]:
         print(f"  {reason}", file=sys.stderr)
@@ -1026,7 +1033,8 @@ def main(argv=None):
             )
             if row["refusal"]:
                 print(
-                    f"    leading refusal ({row['refusal'][1]}x): {row['refusal'][0]}",
+                    f"    most frequent TensileLite rejection ({row['refusal'][1]} starting "
+                    f"kernels): {row['refusal'][0]}",
                     file=sys.stderr,
                 )
     return 0 if status == "complete" else 1

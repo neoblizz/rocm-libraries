@@ -82,6 +82,41 @@ def _library_cell(row, rejected=False):
     return {"state": state, "kernels": row.get("kernels") or 0}
 
 
+def counted(number, noun, plural=None):
+    """``1 kernel``, ``2 kernels``: a count with its noun in the number that fits."""
+    return f"{number} {noun if number == 1 else plural or noun + 's'}"
+
+
+def library_line(row):
+    """What a build says when a library ends, from its row of the job record: its data type
+    and transA/transB (an MX library: its case), whether it was built, and for a built one
+    the kernel count and what its selection check found. The two numbers are read under the
+    names the driver writes now and the ones they are being renamed to."""
+    name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
+    state = _library_state(row, False)
+    if state == "failed":
+        outcome = row.get("outcome")
+        said = outcome in ("built", "accepted", "failed", None)  # what "failed" already says
+        why = str(row.get("error") or ("no library file" if said else outcome)).splitlines()[0]
+        return f"{name}: failed: {why[:300]}"
+    loss = row.get("unseen_worst_loss", row.get("heldout_worst_regret"))
+    above = row.get("sizes_above_limit", row.get("residual_holes"))
+    found = [
+        f"worst throughput loss on unseen sizes {loss:.1%}" if _number(loss) else None,
+        f"{counted(above, 'size')} above the limit" if _number(above) else None,
+    ]
+    check = "passed" if state == "passed" else "not passed"
+    detail = ", ".join(filter(None, found))
+    return (
+        f"{name}: built, {counted(row.get('kernels') or 0, 'kernel')}; selection check {check}"
+        + (f" ({detail})" if detail else "")
+    )
+
+
+def _number(value):
+    return type(value) in (int, float) and value == value  # not NaN
+
+
 def _probed_state(status, requested):
     """The state of a (data type, transpose) without a library, from its problem-type status
     (``served`` or, as it is being renamed, ``supported``); a status without a state of its
@@ -337,7 +372,7 @@ def lines(table):
     out = [
         f"{arch}: {counts['built']} of {counts['requested']} libraries built "
         f"({counts['passed']} passed the selection check), {counts['failed']} failed; "
-        f"{counts['kernels']} kernels"
+        f"{counted(counts['kernels'], 'kernel')}"
     ]
     unsupported = [row["data_type"] for row in rows if "reason" in row and "mx" not in row]
     shown = [row for row in rows if row["cells"] and row["data_type"] not in unsupported]
