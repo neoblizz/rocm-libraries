@@ -136,10 +136,10 @@ class Jobs:
                 state, error = _zero_shot_state(result, job.stages)
             elif isinstance(result, dict) and result.get("outcome") == "failed":
                 state = "failed"
-                validation = result.get("validation") or {}
+                check = result.get("loader_check") or {}
                 error = {
-                    "reason": validation.get("reason") or "failed",
-                    "message": validation.get("detail")
+                    "reason": check.get("reason") or "failed",
+                    "message": check.get("detail")
                     or result.get("detail")
                     or "the job produced no usable file",
                 }
@@ -200,7 +200,8 @@ def _zero_shot(result):
 
 def _zero_shot_state(result, stages=None):
     """A zero-shot job's state from its verdict, recomputed here from the rows, the audits and
-    the freeze on disk: ``succeeded`` only if complete and frozen under the issued digest.
+    the freeze on disk: ``succeeded`` only if every check passed and the freeze verifies under
+    the issued digest; ``checks_failed`` if libraries were written and a check did not pass.
     With the job's ``stages``, this check is timed too and ends the job's ``timing``."""
     from .zeroshot import driver
 

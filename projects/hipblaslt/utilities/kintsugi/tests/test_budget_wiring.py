@@ -698,7 +698,7 @@ def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_oth
         assert found["b"] == found["a"] and found["written"] == []
     else:  # the first worker's report alone: the library beside it is built
         assert "leads no process group: OSError: no space left" in text
-        assert found["b"] == "accepted"
+        assert found["b"] == "built"
         assert "b" in found["written"] and "a" not in found["written"]
 
 
@@ -1699,7 +1699,7 @@ def test_a_pool_without_a_helper_computes_in_its_owner_or_refuses():
 
 def test_the_audit_of_a_pool_that_grew_lists_the_helpers_that_started(tmp_path):
     owner = guard.LibraryFree(allowed_roots=[tmp_path], log_path=tmp_path / "audit" / "a_NN.json")
-    summary = {"file": str(owner.log_path), "violations": 0, "library_free": True}
+    summary = {"file": str(owner.log_path), "violations": 0, "clean": True}
     note = tmp_path / "note.txt"
     note.write_text("abc")
 
@@ -1760,8 +1760,8 @@ def test_a_helper_that_does_not_start_fails_the_pool_which_is_not_clean(monkeypa
     # is audited, and the pool is not clean.
     assert report["expected"] == 2 and [row["exit"] for row in report["helpers"]] == [0]
     assert "helper 2 did not start" in report["failed"] and report["clean"] is False
-    audit = helpers.fold({"violations": 0, "library_free": True}, report)
-    assert audit["library_free"] is False and audit["helpers_expected"] == 2
+    audit = helpers.fold({"violations": 0, "clean": True}, report)
+    assert audit["clean"] is False and audit["helpers_expected"] == 2
     # The handle of a helper that was joined is let go, and closed from Python 3.12 on;
     # the helper keeps its pid, not the handle.
     if sys.version_info >= (3, 12):
@@ -1990,7 +1990,7 @@ def stub_synthesis(monkeypatch, seen):
             shared.use_helpers(options["helpers"])
         found = shared.derive_many([{"x": x} for x in range(1, 30)])
         progress("derived")
-        return {"type": label, "layout": layout, "outcome": "accepted", "digests": view(found)}
+        return {"type": label, "layout": layout, "outcome": "built", "digests": view(found)}
 
     monkeypatch.setattr(synth, "synthesize", synthesize)
 
@@ -2007,24 +2007,24 @@ def test_a_spare_library_runs_the_helpers_it_is_lent_and_has_the_plain_audit_wit
     monkeypatch.setitem(budget_module._WORKER, "lent", lambda: 0)
     alone = driver._worker("stub", "a->a/a", "NT", str(out), [], {"helpers": driver.SPARE})
     assert isinstance(seen[1]["helpers"], helpers.HelperPool)
-    assert alone["outcome"] == "accepted" and alone["digests"] == plain["digests"]
-    assert sorted(alone["library_free_audit"]) == sorted(plain["library_free_audit"])
+    assert alone["outcome"] == "built" and alone["digests"] == plain["digests"]
+    assert sorted(alone["file_read_audit"]) == sorted(plain["file_read_audit"])
     assert sorted(alone["written"]) == sorted(n.replace("NN", "NT") for n in plain["written"])
     names = sorted(path.name for path in (out / "audit").iterdir())
     assert names == ["a_a_a_NN.json", "a_a_a_NT.json"]
     # Lent two: they derive beside the worker and are in its audit.
     monkeypatch.setitem(budget_module._WORKER, "lent", lambda: 2)
     record = driver._worker("stub", "a->a/a", "TN", str(out), [], {"helpers": driver.SPARE})
-    audit = record["library_free_audit"]
-    assert record["outcome"] == "accepted" and record["digests"] == plain["digests"]
+    audit = record["file_read_audit"]
+    assert record["outcome"] == "built" and record["digests"] == plain["digests"]
     assert audit["helpers_expected"] == 2 and audit["helpers_failed"] is None
-    assert [row["exit"] for row in audit["helpers"]] == [0, 0] and audit["library_free"] is True
+    assert [row["exit"] for row in audit["helpers"]] == [0, 0] and audit["clean"] is True
     assert helpers.unaccounted(audit) is None
     assert sum(".helper-" in name for name in record["written"]) == 2
     # Lent more than a library can use: it runs the most a library is lent.
     monkeypatch.setitem(budget_module._WORKER, "lent", lambda: 99)
     record = driver._worker("stub", "a->a/a", "TT", str(out), [], {"helpers": driver.SPARE})
-    assert record["library_free_audit"]["helpers_expected"] == driver.SPARE_MOST
+    assert record["file_read_audit"]["helpers_expected"] == driver.SPARE_MOST
     assert record["digests"] == plain["digests"]
 
 
@@ -2056,7 +2056,7 @@ def without_helpers(found):
     frozen. Returns it with those rows, by record."""
     found, rows = copy.deepcopy(found), {}
     for name, document in found.items():
-        audit = document.get("library_free_audit") if isinstance(document, dict) else None
+        audit = document.get("file_read_audit") if isinstance(document, dict) else None
         if audit and "helpers" in audit:
             rows[name] = [audit.pop(key) for key in ("helpers_expected", "helpers")]
             rows[name].append(audit.pop("helpers_failed"))
@@ -2107,9 +2107,9 @@ def test_a_job_is_the_same_for_any_helper_mode_and_budget(tmp_path, monkeypatch,
         name: job(tmp_path, monkeypatch, name, budget_module.Budget(cpus), mode)
         for name, (mode, cpus) in builds.items()
     }
-    assert results["alone"]["verdict"]["status"] == "incomplete"
+    assert results["alone"]["verdict"]["status"] == "checks_failed"
     rows = {(row["type"], row["layout"]): row for row in results["alone"]["libraries"]}
-    assert len(rows) == 8 and [r["outcome"] for r in rows.values()].count("accepted") == 7
+    assert len(rows) == 8 and [r["outcome"] for r in rows.values()].count("built") == 7
     # The library fails with the generator's error, whoever derived: no helper is named.
     assert rows["b", "NT"]["error"] == "RuntimeError: stub: the derivation failed"
     # Its record is the partial one of a real synthesis: the stages it reached, with what
@@ -2157,8 +2157,8 @@ def test_a_generator_exit_fails_its_library_alike_with_and_without_helpers(
     # The exit is a failed library with the record of one: the job goes on to its verdict.
     rows = {row["layout"]: row for row in results["alone"]["libraries"]}
     assert rows["NT"]["error"] == "RuntimeError: SystemExit: stub: the generator exited"
-    assert results["alone"]["verdict"]["status"] == "incomplete"
-    assert [rows[layout]["outcome"] for layout in ("NN", "TN", "TT")] == ["accepted"] * 3
+    assert results["alone"]["verdict"]["status"] == "checks_failed"
+    assert [rows[layout]["outcome"] for layout in ("NN", "TN", "TT")] == ["built"] * 3
     record = json.loads((Path(results["alone"]["out_dir"]) / "b/record_NT.json").read_text())
     stages = {stage["stage"]: stage for stage in record["timing"]["stages"]}
     assert stages["seeds"]["derivations"] == (1 if where == "first" else 9) and "sizes" in record
@@ -2177,7 +2177,7 @@ def test_spare_slots_become_helpers_and_every_slot_is_used(tmp_path, monkeypatch
     steering = {"meet": [str(meet), 8]}
     result = job(tmp_path, monkeypatch, "few", shared, driver.SPARE, steering, labels=("b",))
     root = Path(result["out_dir"])
-    assert result["verdict"]["status"] == "complete" and len(result["libraries"]) == 4
+    assert result["verdict"]["status"] == "checks_passed" and len(result["libraries"]) == 4
     # Four libraries on eight slots: each was lent one, and the eight processes were alive
     # together, by the time each was under its guard. A library that outlives another is
     # lent the slots that one frees: never more than eight processes for all that.
@@ -2185,7 +2185,7 @@ def test_spare_slots_become_helpers_and_every_slot_is_used(tmp_path, monkeypatch
     assert len(spans(root, helper=False)) == 4 and len(spans(root, helper=True)) >= 4
     assert most_alive(spans(root)) == 8
     records = [json.loads(path.read_text()) for path in sorted(root.glob("*/record_*.json"))]
-    lent = [record["library_free_audit"]["helpers_expected"] for record in records]
+    lent = [record["file_read_audit"]["helpers_expected"] for record in records]
     assert all(1 <= count <= driver.SPARE_MOST for count in lent)
     with shared.slots() as free:  # every slot is back
         assert free == 8
@@ -2196,7 +2196,7 @@ def test_spare_slots_become_helpers_and_every_slot_is_used(tmp_path, monkeypatch
     # More libraries than slots: a library is lent a slot only when none waits for it.
     result = job(tmp_path, monkeypatch, "many", budget_module.Budget(3), driver.SPARE)
     root = Path(result["out_dir"])
-    assert result["verdict"]["status"] == "complete" and len(result["libraries"]) == 8
+    assert result["verdict"]["status"] == "checks_passed" and len(result["libraries"]) == 8
     assert most_alive(spans(root)) <= 3 and len(spans(root, helper=False)) == 8
 
 
@@ -2205,7 +2205,7 @@ def test_an_exact_helper_count_holds_its_slots_as_far_as_the_budget_has_them(
 ):
     result = job(tmp_path, monkeypatch, "pairs", budget_module.Budget(4), 1, labels=("a",))
     root = Path(result["out_dir"])
-    assert result["verdict"]["status"] == "complete"
+    assert result["verdict"]["status"] == "checks_passed"
     # Each library holds two slots, for itself and its helper: two libraries at a time.
     assert len(spans(root, helper=True)) == len(spans(root, helper=False)) == 4
     assert most_alive(spans(root, helper=False)) <= 2 and most_alive(spans(root)) <= 4
@@ -2213,7 +2213,7 @@ def test_an_exact_helper_count_holds_its_slots_as_far_as_the_budget_has_them(
     # It holds every slot there is, so it runs alone, on more processes than slots.
     result = job(tmp_path, monkeypatch, "wide", budget_module.Budget(2), 3, labels=("b",))
     root = Path(result["out_dir"])
-    assert result["verdict"]["status"] == "complete" and len(result["libraries"]) == 4
+    assert result["verdict"]["status"] == "checks_passed" and len(result["libraries"]) == 4
     assert len(spans(root, helper=True)) == 12 and most_alive(spans(root, helper=False)) == 1
     with pytest.raises(ValueError, match="helpers must be"):
         job(tmp_path, monkeypatch, "word", budget_module.Budget(4), "all")
@@ -2236,8 +2236,8 @@ def test_a_worker_that_dies_takes_its_helpers_with_it_before_its_slots_are_free(
         assert pids and gone(pids), name
         rows = {row["layout"]: row for row in result["libraries"]}
         assert rows["NT"]["error"].startswith("worker: "), name
-        assert result["library_free"]["all_library_free"] is False, name
-        assert result["library_free"]["worker_audits"] == 3, name  # the audits that exist
+        assert result["file_read_audit"]["all_clean"] is False, name
+        assert result["file_read_audit"]["worker_audits"] == 3, name  # the audits that exist
         saved = sorted(path.name for path in Path(result["out_dir"]).glob("b/record_*.json"))
         assert saved == ["record_NN.json", "record_TN.json", "record_TT.json"], name
         with shared.slots() as free:
@@ -2260,7 +2260,7 @@ def test_the_pool_decides_the_helpers_of_a_library_whatever_its_options_say(
         with driver.library_pool(shared, helpers=mode) as submit:
             options = {"helpers": 4, "seed": 1}  # a caller's own count is not the pool's
             record = submit(harness.ARCH, "a", "NN", tmp_path / f"job-{mode}", [], options)
-            assert record.result(WAIT)["outcome"] == "accepted"
+            assert record.result(WAIT)["outcome"] == "built"
             submit.lend()
     assert seen == ["none", 2, driver.SPARE]  # without helpers a worker is given no count
     with shared.slots() as free:
@@ -2279,7 +2279,7 @@ def test_a_build_without_a_cap_takes_zero_for_none_and_refuses_a_bad_one(
         progress=lambda _message: None,
         attestation=lambda: GUARDED,
     )
-    assert result["verdict"]["status"] == "complete" and result["workers"] == 4
+    assert result["verdict"]["status"] == "checks_passed" and result["workers"] == 4
     for bad in (-1, 1.5):  # also with a budget of the caller's
         with pytest.raises(ValueError, match="positive integer"):
             driver.build_all(
@@ -2306,17 +2306,17 @@ def test_a_late_helper_that_dies_fails_its_library_as_one_of_an_exact_count_does
         failed = records.pop("record_NT.json")
         assert failed["outcome"] == "failed", name
         assert failed["error"].startswith("HelperError: helper 1"), name
-        audit = failed["library_free_audit"]
+        audit = failed["file_read_audit"]
         # "died while computing", or "is gone" if it died before the next call was sent
         assert "helper 1 (pid" in audit["helpers_failed"], name
-        assert audit["library_free"] is False and audit["helpers"][0]["exit"] == 70, name
+        assert audit["clean"] is False and audit["helpers"][0]["exit"] == 70, name
         # Its own library only: the others ended as they do beside a library that fails.
         for record in records.values():
-            assert record["outcome"] == "accepted", name
-            assert record["library_free_audit"]["library_free"] is True, name
-            assert record["library_free_audit"]["helpers_failed"] is None, name
+            assert record["outcome"] == "built", name
+            assert record["file_read_audit"]["clean"] is True, name
+            assert record["file_read_audit"]["helpers_failed"] is None, name
         # A helper that left no clean audit withdraws the job, as it always has.
-        assert result["library_free"]["all_library_free"] is False, name
+        assert result["file_read_audit"]["all_clean"] is False, name
         assert result["verdict"]["status"] == "failed", name
         outcomes[name] = sorted((row["layout"], row["outcome"]) for row in result["libraries"])
         with shared.slots() as free:
@@ -2334,7 +2334,7 @@ def test_the_cli_and_the_mcp_build_lend_spare_slots_by_default(
 
     def build_all(arch, out_dir, **options):
         seen.append(options)
-        return {"arch": arch, "outcome": "accepted", "always_on": {}}
+        return {"arch": arch, "outcome": "built", "always_on": {}}
 
     def stop(arch, out_dir, **options):
         seen.append(options)

@@ -83,7 +83,7 @@ def verdict(label, layout):
     found = {"type": label, "layout": layout, "key": TABLE[label]["key"]}
     if (label, layout) == (FP4, GAP):
         return dict(found, status="gap", served=False, reason="scoring: no kernel to rank")
-    return dict(found, status="served", served=True, reason="", origami_scoreable=True)
+    return dict(found, status="served", served=True, reason="", ranked_by_origami=True)
 
 
 def passed(result):

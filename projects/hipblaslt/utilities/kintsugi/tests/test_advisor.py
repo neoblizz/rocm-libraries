@@ -82,10 +82,14 @@ def test_reads_a_request_for_every_data_type():
         "The goal is excellent out-of-the-box peak performance on gfx1201 for any M, N and K, "
         "including sizes not known in advance."
     )
-    assert goal.target_efficiency == 0.8 and goal.basis == "pool" and not goal.questions
+    assert (
+        goal.target_efficiency == 0.8
+        and goal.efficiency_reference == "best_kernel"
+        and not goal.questions
+    )
     assert any(
         note.startswith("performance goal: not a selection parameter")
-        and "80% of the pool reference" in note
+        and "80% of the best candidate kernel at each size" in note
         for note in goal.assumptions
     )
     for text in (
@@ -176,7 +180,11 @@ def test_structured_fields_override_the_description():
     stated = {"arch": "gfx942", "a_type": "fp16"}
     for field, value, said in (
         ("mode", "fast", "unknown mode 'fast'; expected one of gpu, analytical, library"),
-        ("basis", "best", "unknown basis 'best'; expected one of pool, roofline"),
+        (
+            "efficiency_reference",
+            "best",
+            "unknown efficiency_reference 'best'; expected one of best_kernel, roofline",
+        ),
         ("target_efficiency", 1.5, "target efficiency must be in (0, 1]"),
         ("activation_type", "tanh", "activation_type must be one of relu, gelu, swish, clamp"),
         ("bias_source", "e", "bias_source must be a, b or d"),
@@ -195,6 +203,49 @@ def test_structured_fields_override_the_description():
         with pytest.raises(ValueError, match=re.escape(said)):
             problems_from(sizes)
     assert type_char(None) is None  # no type named is no type, not an unknown one
+
+
+def test_a_zero_shot_description_may_still_assign_the_former_efficiency_names():
+    """``basis=pool`` is read as the field ``efficiency_reference`` with the value
+    ``best_kernel``; the request never holds the former name."""
+    stated = {"arch": "gfx942", "a_type": "fp16", "mode": "library"}
+
+    def read(words, zero_shot=True, **fields):
+        asked = dict(stated, description=f"a library, {words}", **fields)
+        return from_arguments(asked, zero_shot=zero_shot)
+
+    for words, value in (
+        ("basis=pool", "best_kernel"),
+        ("basis: roofline", "roofline"),
+        ("efficiency_reference=pool", "best_kernel"),
+        ("efficiency_reference=best_kernel", "best_kernel"),
+        ("efficiency_reference: roofline", "roofline"),
+    ):
+        request = read(words)
+        assert request.efficiency_reference == value and not request.questions, words
+        assert "efficiency_reference" in request.stated and "basis" not in request.stated
+        # The value is the field's, not a backend named in a sentence.
+        assert request.backend == "auto" and not hasattr(request, "basis"), words
+    assert read("basis=best").questions == [
+        "Could not read basis=best in the description. Give efficiency_reference as a "
+        "structured field?"
+    ]
+    # The former name is compared with the field, and with itself, under the current name.
+    assert read("basis=pool", efficiency_reference="roofline").questions == [
+        "efficiency_reference conflicts with the description ('roofline' and 'best_kernel'). "
+        "Which value?"
+    ]
+    assert read("basis=pool and efficiency_reference=roofline").questions == [
+        "The description gives efficiency_reference more than once (best_kernel, roofline). "
+        "Which value?"
+    ]
+    # A dashed name is a sentence under either name, and no other request reads a pair.
+    dashed = [read(f"--{name} roofline") for name in ("basis", "efficiency_reference")]
+    for name in ("efficiency_reference", "backend", "stated", "questions"):
+        assert getattr(dashed[0], name) == getattr(dashed[1], name), name
+    plain = read("basis=roofline", zero_shot=False)
+    assert plain.efficiency_reference == "best_kernel"
+    assert "efficiency_reference" not in plain.stated
 
 
 @pytest.mark.parametrize(
@@ -262,7 +313,7 @@ def test_budgets_targets_and_backends():
     assert plain.time_budget_s == 600
     assert parse_text("library fp16 gfx942 within 90s").time_budget_s == 90
     roofline = parse_text("library fp16 gfx942 80% of roofline")
-    assert roofline.basis == "roofline" and roofline.backend == "auto"
+    assert roofline.efficiency_reference == "roofline" and roofline.backend == "auto"
     assert parse_text("library fp16 gfx942 not formocast, use roofline").backend == "roofline"
     origami = parse_text("build an Origami library with the origami model, fp16 gfx942")
     assert origami.backend == "origami-analytical"
@@ -297,7 +348,7 @@ def test_finds_the_exact_problem_type_and_its_pool(root, monkeypatch):
 
 
 def _pools_both_files(family, kernels):
-    """The pool of a family is the union of its files' pools, and holds kernels of each."""
+    """The candidate kernels of a family are the union of its files', with kernels of each."""
     alone = [corpus.pool([item.entry])[0] for item in family]
     assert {kernel.key for kernel in kernels} == {k.key for pool in alone for k in pool}
     assert {kernel.source for kernel in kernels} == {item.entry.path for item in family}
@@ -475,7 +526,7 @@ def test_families_keep_fused_operations_and_handwritten_kernels_out(tmp_path, mo
     ctx = engine.context(request, root)
     assert [item.entry.path for item in ctx.family] == [root / BBS_TN]
     assert all(kernel.source != root / A2A for kernel in ctx.kernels)
-    # Handwritten kernels (CustomKernel with generated: false) never enter a pool.
+    # Handwritten kernels (CustomKernel with generated: false) are never candidate kernels.
     handwritten = corpus.read_logic(root / HANDWRITTEN)
     assert handwritten["Solutions"] and all(
         corpus.unchecked({**(handwritten.get("DefaultSolution") or {}), **solution})
@@ -765,7 +816,7 @@ def test_the_cover_is_greedy_then_refined():
     assert len(late.chosen) == 1 and late.stopped == "time budget"
     matrix.drop({0, 1})
     assert matrix.best == [1.1, 1.1, 1.1, 1.1]
-    # A limit above the pool's size: every kernel that adds something is chosen, then it ends.
+    # A limit above the number of candidate kernels: every kernel that adds something is chosen, then it ends.
     halves = synthetic([[1.0, 9.0], [9.0, 1.0]])
     every = select.cover(halves, 1.0, max_kernels=5)
     assert every.chosen == [0, 1] and every.stopped is None and every.covering == 2
@@ -782,6 +833,26 @@ def test_coverage_counts_unserved_sizes_exactly():
     big = select.cover(many, 0.8).report()
     assert not big["all_sizes_at_target"] and big["fraction_at_target"] < 1.0
     assert matrix.efficiency(0, 0) == 1.0 and matrix.efficiency(0, 1) is None  # never scored
+
+
+def test_an_efficiency_is_measured_against_the_named_reference():
+    matrix = synthetic([[1.0, 4.0], [2.0, 2.0]])
+    assert matrix.efficiency(1, 0) == matrix.efficiency(1, 0, "best_kernel") == 0.5
+    against_roofline = min(1.0, matrix.ideal[0] / 2.0)
+    assert matrix.efficiency(1, 0, "roofline") == against_roofline
+    assert matrix.efficiencies("roofline")[1][0] == against_roofline
+    assert matrix.efficiencies()[1] == {0: 0.5, 1: 1.0}
+    report = select.cover(matrix, 0.8).report()
+    assert report["efficiency_reference"] == "best_kernel"
+    assert report["reference"] == "all candidate kernels"
+    by_roofline = select.cover(matrix, 0.8, efficiency_reference="roofline").report()
+    assert by_roofline["efficiency_reference"] == "roofline"
+    # A former name is not a reference: it is refused, never read as another one.
+    for former in ("pool", "basis"):
+        with pytest.raises(KeyError):
+            matrix.efficiency(1, 0, former)
+        with pytest.raises(KeyError):
+            select.cover(matrix, 0.8, efficiency_reference=former)
 
 
 def test_the_modeled_matrix_is_bounded(monkeypatch):
@@ -850,8 +921,8 @@ def test_analytical_mode_writes_an_equality_file_the_loader_accepts(root, tmp_pa
     sizes = ["4096x4096x1024", "128x8192x2048", "1000x300x5000x4"]
     request = request_for(mode="analytical", problems=sizes)
     result = engine.analytical(request, tmp_path / "out", logic_root=root, progress=quiet)
-    assert result["validation"]["status"] == "accepted"
-    assert result["validation"]["exact_rows"] == 3
+    assert result["loader_check"]["status"] == "accepted"
+    assert result["loader_check"]["exact_rows"] == 3
     path = result["logic_file"]
     data = corpus.read_logic(path)
     assert data["LibraryType"] == "Equality" and data["IndexOrder"] == [2, 3, 0, 1]
@@ -872,7 +943,7 @@ def test_analytical_mode_writes_an_equality_file_the_loader_accepts(root, tmp_pa
     uids = [solution["SolutionUID"] for solution in data["Solutions"]]
     assert len(set(uids)) == len(uids) and not set(uids) & sources
     assert result["evidence"] == "analytical" and result["backend"]["name"] == "roofline"
-    assert result["outcome"] == "accepted"
+    assert result["outcome"] == "built"
     assert open(path, encoding="utf-8").read().startswith("# Generated by hipBLASLt Kintsugi")
     # The install hint keeps the tree's device directory and gives argument lists.
     assert result["install"]["logic_tree_path"] == (
@@ -890,7 +961,7 @@ def test_a_tiny_size_gets_a_kernel_whose_predicates_admit_it(tmp_path, monkeypat
     root = make_root(tmp_path / "logic", WIDE)
     request = request_for(mode="analytical", problems=["1x64x128"])
     result = engine.analytical(request, tmp_path / "out", logic_root=root, progress=quiet)
-    assert result["validation"]["status"] == "accepted"
+    assert result["loader_check"]["status"] == "accepted"
     ctx = engine.context(request, root)
     chosen = next(k for k in ctx.kernels if k.name == result["sizes"][0]["kernel"])
     types = models.Types("H", "H", "H", "S")
@@ -945,11 +1016,11 @@ def test_library_mode_covers_every_size_within_the_budget(root, tmp_path):
     result = engine.build_library(request, tmp_path / "lib", logic_root=root, progress=quiet)
     assert time.monotonic() - started < 60
     assert result["target_met"] and result["budget"]["within_budget"]
-    assert result["outcome"] == "accepted"
+    assert result["outcome"] == "built"
     coverage = result["coverage"]
     assert coverage["all_sizes_at_target"] and coverage["min_efficiency"] >= 0.8
     assert coverage["sizes"] == result["coverage_sizes"]["count"] >= 64
-    assert len(result["kernels"]) == coverage["kernels"] == result["validation"]["solutions"]
+    assert len(result["kernels"]) == coverage["kernels"] == result["loader_check"]["solutions"]
     assert sum(kernel["sizes_won"] for kernel in result["kernels"]) == coverage["sizes"]
     data = corpus.read_logic(result["logic_file"])
     assert data["LibraryType"] == "Prediction" and data["ExactLogic"] is None
@@ -964,18 +1035,18 @@ def test_library_mode_covers_every_size_within_the_budget(root, tmp_path):
         progress=quiet,
     )
     assert strict["coverage"]["kernels"] >= coverage["kernels"]
-    # The roofline basis reports sizes no kernel of the pool can reach.
+    # The roofline reference reports sizes no candidate kernel can bring to the target.
     roofline = engine.build_library(
         request_for(mode="library", target_efficiency=0.99, time_budget_s=60),
         tmp_path / "roofline",
         logic_root=root,
-        basis="roofline",
+        efficiency_reference="roofline",
         progress=quiet,
     )
-    assert roofline["coverage"]["basis"] == "roofline"
+    assert roofline["coverage"]["efficiency_reference"] == "roofline"
     report = roofline["coverage"]
     assert (
-        report["sizes_at_target"] + report["sizes_unreachable_by_pool"]
+        report["sizes_at_target"] + report["sizes_unreachable_by_candidates"]
         >= report["sizes"] - len(report["below_target"]) - 1
     )
 
@@ -994,9 +1065,9 @@ def test_a_kernel_the_loader_refuses_is_replaced(root, tmp_path, monkeypatch):
     monkeypatch.setattr(library, "validate", validate)
     request = request_for(mode="analytical", problems=["4096x4096x1024"])
     result = engine.analytical(request, tmp_path / "out", logic_root=root, progress=quiet)
-    assert len(seen) == 2 and result["validation"]["status"] == "accepted"
-    assert len(result["validation"]["refused_kernels"]) == 1
-    assert result["sizes"][0]["kernel"] != result["validation"]["refused_kernels"][0]
+    assert len(seen) == 2 and result["loader_check"]["status"] == "accepted"
+    assert len(result["loader_check"]["refused_kernels"]) == 1
+    assert result["sizes"][0]["kernel"] != result["loader_check"]["refused_kernels"][0]
     # Refused files are loaded in a scratch directory and never published.
     assert seen[0].parent != tmp_path / "out"
 
@@ -1030,11 +1101,11 @@ def test_type_mismatches_refuse_the_file(tmp_path, monkeypatch):
 def test_a_spent_budget_is_reported_not_hidden(root, tmp_path):
     request = request_for(mode="library", time_budget_s=0.001)
     result = engine.build_library(request, tmp_path / "lib", logic_root=root, progress=quiet)
-    assert not result["target_met"] and result["outcome"] != "accepted"
+    assert not result["target_met"] and result["outcome"] != "built"
     assert result["budget"]["model_complete"] is False
     assert result["unscored"]
-    if result["validation"]["status"] == "not written":
-        assert "time budget" in result["validation"]["detail"]
+    if result["loader_check"]["status"] == "not written":
+        assert "time budget" in result["loader_check"]["detail"]
 
 
 def gpu_records(winner, runner_up):
@@ -1059,7 +1130,7 @@ def test_gpu_mode_times_installed_kernels_and_writes_the_measured_winner(
     result = gpu.optimize(
         request, tmp_path / "gpu", logic_root=root, bench=str(bench), devices="0", progress=quiet
     )
-    assert result["evidence"] == "measured" and result["outcome"] == "accepted"
+    assert result["evidence"] == "measured" and result["outcome"] == "built"
     first = result["sizes"][0]
     assert first["kernels_timed"] == 3 and first["failed_records"] == 1
     assert first["fastest_installed"]["uid"] == "0uNotInThePool"
@@ -1067,7 +1138,7 @@ def test_gpu_mode_times_installed_kernels_and_writes_the_measured_winner(
     assert "not a generator-checked kernel" in first["note"]
     assert first["analytical_choice"]["predicted_us"] > 0
     assert "runtime_edits" not in first  # not an exact row of a shipped file
-    assert result["validation"]["status"] == "accepted"
+    assert result["loader_check"]["status"] == "accepted"
     data = corpus.read_logic(result["logic_file"])
     assert len(data["Solutions"]) == 1 and len(data["ExactLogic"]) == 2
     invocations = calls(sweep)
@@ -1115,7 +1186,7 @@ def test_gpu_mode_trusts_uids_over_names_and_fails_on_a_bad_exit(root, tmp_path,
     fake_gpu(monkeypatch, tmp_path)
     request = request_for(mode="gpu", problems=["640x480x320"])
     kernel = engine.context(request, root).kernels[3]
-    # A record with an unknown nonzero UID is never matched to a pool kernel by name.
+    # A record with an unknown nonzero UID is never matched to a candidate kernel by name.
     conflicting = {"index": 1, "uid": "0uFromAnotherBuild", "name": kernel.name, "us": 9.0}
     bench, _ = fake_bench(tmp_path, [conflicting])
     result = gpu.optimize(
@@ -1416,7 +1487,7 @@ def test_library_mode_builds_every_served_data_type(root, tmp_path):
         "bf8 (fnuz)",
     }
     result = engine.build_libraries(request, tmp_path / "libs", logic_root=root, progress=quiet)
-    assert result["kind"] == "library-set" and result["outcome"] == "accepted"
+    assert result["kind"] == "library-set" and result["outcome"] == "built"
     # The 2-minute budget covers the whole job: the first type gets half of what is left after
     # discovery, and the second whatever the first left unused.
     shares = result["budget"]["per_type_s"]
@@ -1425,18 +1496,21 @@ def test_library_mode_builds_every_served_data_type(root, tmp_path):
     rows = result["data_types"]
     assert [row["type"] for row in rows] == ["fp16", "bf16"]
     for row, built in zip(rows, result["libraries"]):
-        assert row["outcome"] == built["outcome"] == "accepted"
-        assert row["validation"] == "accepted" and row["backend"] == "roofline"
-        assert row["kernels"] == len(built["kernels"]) == built["validation"]["solutions"] > 0
+        assert row["outcome"] == built["outcome"] == "built"
+        assert row["loader_check"] == "accepted" and row["backend"] == "roofline"
+        assert row["kernels"] == len(built["kernels"]) == built["loader_check"]["solutions"] > 0
         assert row["backend_fallback"] is None
         assert row["sizes_at_target"] == row["coverage_sizes"]
         # Every coverage size, the small and irregular ones included, is admitted by a solution
-        # TensileLite derived from the written file; the row names its basis and reference.
+        # TensileLite derived from the written file; the row names its efficiency reference.
         assert row["sizes_unserved_after_derivation"] == 0
         derived = built["coverage"]["after_derivation"]
         assert derived["checked"] and derived["served"] == derived["sizes"] == row["coverage_sizes"]
-        assert row["basis"] == "pool" and row["reference"] == "whole pool"
-        assert row["pool_sources"] and row["mean_roofline_efficiency"] > 0
+        assert (
+            row["efficiency_reference"] == "best_kernel"
+            and row["reference"] == "all candidate kernels"
+        )
+        assert row["candidate_logic_files"] and row["mean_roofline_efficiency"] > 0
         assert [attempt["backend"] for attempt in row["attempts"]] == ["roofline"]
         logic = corpus.read_logic(row["logic_file"])
         assert logic["LibraryType"] == "Prediction"
@@ -1458,21 +1532,21 @@ def test_library_set_retries_with_the_roofline_when_origami_scores_no_kernel(
                 "outcome": "failed",
                 "backend": {"name": "origami-analytical"},
                 "coverage": {"sizes_served": 0},
-                "validation": {"status": "not written", "reason": "no_selection", "detail": "x"},
+                "loader_check": {"status": "not written", "reason": "no_selection", "detail": "x"},
                 "budget": {"model_complete": True, "elapsed_s": 0.1},
             }
         return {
-            "outcome": "accepted",
+            "outcome": "built",
             "backend": {"name": "roofline"},
             "coverage": {"sizes_served": 5, "sizes_at_target": 5, "sizes": 5},
-            "validation": {"status": "accepted"},
+            "loader_check": {"status": "accepted"},
             "kernels": [{}],
             "logic_file": str(directory / "f.yaml"),
         }
 
     monkeypatch.setattr(engine, "build_library", fake_build)
     result = engine.build_libraries(request, tmp_path / "libs", logic_root=root, progress=quiet)
-    assert result["outcome"] == "accepted"
+    assert result["outcome"] == "built"
     assert [(a, backend) for a, backend, _ in calls_made] == [
         ("H", "auto"),
         ("H", "roofline"),
@@ -1495,12 +1569,12 @@ def test_library_set_retries_with_the_roofline_when_origami_scores_no_kernel(
             "outcome": "failed",
             "backend": {"name": "origami-analytical"},
             "coverage": {"sizes_served": 0},
-            "validation": {"status": "not written", "reason": "no_selection"},
+            "loader_check": {"status": "not written", "reason": "no_selection"},
         },
     )
     failed = engine.build_libraries(named, tmp_path / "named", logic_root=root, progress=quiet)
     assert calls_made == ["origami-analytical", "origami-analytical"]
-    assert failed["outcome"] == "failed" and "no data type" in failed["validation"]["detail"]
+    assert failed["outcome"] == "failed" and "no data type" in failed["loader_check"]["detail"]
 
 
 def test_library_coverage_includes_small_and_irregular_sizes():
@@ -1552,14 +1626,14 @@ def test_the_cover_keeps_the_only_kernel_of_a_skinny_size():
 def test_the_loader_checks_every_size_against_the_derived_solutions(root, tmp_path):
     request = request_for(mode="library", time_budget_s=60)
     result = engine.build_library(request, tmp_path / "lib", logic_root=root, progress=quiet)
-    assert result["outcome"] == "accepted"
+    assert result["outcome"] == "built"
     derived = result["coverage"]["after_derivation"]
     assert derived["checked"] and derived["unserved"] == 0
-    # The fixture's FP16 pool reads at least 8 elements of M at once: the skinny sizes are left
-    # out explicitly, with a note, rather than silently missing.
+    # The fixture's FP16 candidate kernels read at least 8 elements of M at once: the skinny
+    # sizes are left out explicitly, with a note, rather than silently missing.
     sizes = result["coverage_sizes"]
-    assert sizes["small_or_irregular_outside_pool_count"] > 0
-    assert all(size["m"] < 8 for size in sizes["small_or_irregular_outside_pool"])
+    assert sizes["small_or_irregular_outside_candidates_count"] > 0
+    assert all(size["m"] < 8 for size in sizes["small_or_irregular_outside_candidates"])
     assert any("small or irregular sizes left out" in note for note in sizes["notes"])
     # The loader refuses a slot counted on a size its derived predicates reject.
     skinny = dict(m=1, n=4099, k=4099, batch=1)
@@ -1585,17 +1659,17 @@ def test_a_cell_the_derived_predicates_reject_is_chosen_again(root, tmp_path, mo
     monkeypatch.setattr(library, "validate", validate)
     request = request_for(mode="library", problems=["4096x4096x1024", "128x8192x2048"])
     result = engine.build_library(request, tmp_path / "out", logic_root=root, progress=quiet)
-    assert len(seen) == 2 and result["validation"]["status"] == "accepted"
+    assert len(seen) == 2 and result["loader_check"]["status"] == "accepted"
     assert all(sizes is not None and len(sizes) == 2 for sizes in seen)
     assert result["coverage"]["after_derivation"]["served"] == 2
 
 
 def _fake_library(backend, *, served=5, complete=True, elapsed=0.1, logic=None):
     result = {
-        "outcome": "accepted" if served else "failed",
+        "outcome": "built" if served else "failed",
         "backend": {"name": backend},
         "coverage": {"sizes_served": served, "sizes_at_target": served, "sizes": 5},
-        "validation": (
+        "loader_check": (
             {"status": "accepted"}
             if served
             else {"status": "not written", "reason": "no_selection", "detail": "x"}
@@ -1691,7 +1765,7 @@ def test_a_library_set_keeps_one_deadline_and_never_retries_a_timeout(root, tmp_
     assert calls_made == [("H", "auto")]
     fp16, bf16 = result["data_types"]
     assert (fp16["outcome"], bf16["outcome"], result["outcome"]) == (
-        "accepted",
+        "built",
         "failed",
         "partial",
     )
@@ -1709,7 +1783,7 @@ def test_a_library_set_with_one_failed_type_is_partial(root, tmp_path, monkeypat
     request = parse_text("library for all data types on gfx942, no GPU, use roofline")
     result = engine.build_libraries(request, tmp_path / "libs", logic_root=root, progress=quiet)
     assert result["outcome"] == "partial"
-    assert [row["outcome"] for row in result["data_types"]] == ["accepted", "failed"]
+    assert [row["outcome"] for row in result["data_types"]] == ["built", "failed"]
     assert "too many pairs" in result["data_types"][1]["detail"]
     assert result["budget"]["per_type_s"] == [600.0, 600.0]
 
@@ -1723,5 +1797,5 @@ def test_an_all_types_request_no_type_can_serve_asks_why(root, tmp_path):
     with pytest.raises(engine.NeedsInput) as error:
         engine.build_libraries(request, tmp_path / "libs", logic_root=root, progress=quiet)
     question = error.value.questions[0]
-    assert question.startswith("No data type has a pool of checked kernels on gfx942")
+    assert question.startswith("No data type has checked candidate kernels on gfx942")
     assert "fp16:" in question and "output or compute type" in question

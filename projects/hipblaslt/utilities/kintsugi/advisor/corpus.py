@@ -4,7 +4,7 @@
 """Index the shipped logic files by problem type, and collect the kernels of one problem type.
 
 Only the header of each file is read to index it: the solutions are read for the files that
-match a request. A kernel enters a pool only if the generator checked it when it was tuned:
+match a request. A kernel is a candidate only if the generator checked it when it was tuned:
 handwritten kernels and ``NoReject`` solutions stay out, as do solutions stored ``Valid: false``.
 """
 
@@ -633,7 +633,8 @@ def kernel_key(solution):
 
 
 def pool(entries, *, limit_files=None):
-    """The checked, valid kernels of these files, without duplicates, in file and slot order.
+    """The candidate kernels of a problem type: the checked, valid kernels of these files,
+    without duplicates, in file and slot order.
 
     A duplicate adds its exact rows to the first copy. Returns the kernels and, per file, how
     many were left out.

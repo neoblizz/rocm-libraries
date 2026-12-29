@@ -96,7 +96,13 @@ NO_FILE = {("a", layout): {"logic_file": None, "outcome": "failed"} for layout i
 @pytest.mark.parametrize(
     "overrides, mismatch, check, checks, line",
     [
-        (None, False, "verified", 1, "COMPLETE: 4 libraries in {}, verified verdict after "),
+        (
+            None,
+            False,
+            "verified",
+            1,
+            "CHECKS PASSED: 4 libraries in {}, freeze verified, verdict after ",
+        ),
         (NO_FILE, False, "skipped", 0, "FAILED: 4 libraries in {}, verdict after "),
         ({("a", "NN"): {"kernel_count": 3}}, False, "skipped", 0, "FAILED: 4 libraries in {}, "),
         (None, True, "failed", 1, "FAILED: 4 libraries in {}, verdict after "),
@@ -127,7 +133,7 @@ def test_the_cli_says_verified_only_when_the_freeze_verified(
     assert driver.main(["--arch", ARCH, "--out", str(out)]) == (0 if check == "verified" else 1)
     printed = capsys.readouterr().out.splitlines()[-1]
     assert printed.startswith(line.format(out)), printed
-    assert ("verified verdict" in printed) == (check == "verified")
+    assert ("freeze verified" in printed) == (check == "verified")
     assert printed.endswith(" s" if check == "verified" else f" s (freeze verification {check})")
     timing = results[0]["timing"]
     assert timing["freeze_check"] == _stages(timing)["verify"]["freeze_check"] == check

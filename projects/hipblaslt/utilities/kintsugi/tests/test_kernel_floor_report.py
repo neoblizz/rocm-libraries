@@ -67,7 +67,7 @@ def _record(layout, breaches=(), drift=None, left_out=LEFT_OUT, **fields):
         "floor_published": None,
         "domain": {} if left_out is None else {shapes.FLOOR: _recorded_floor(left_out)},
     }
-    return dict(type=LABEL, layout=layout, outcome="accepted", certificate=certificate, **fields)
+    return dict(type=LABEL, layout=layout, outcome="built", selection_check=certificate, **fields)
 
 
 # --- the library's row ------------------------------------------------------------------------
@@ -79,22 +79,22 @@ def test_the_row_of_a_floor_that_holds_says_nothing_of_a_failure():
         "type": LABEL,
         "layout": "NN",
         "mx": None,
-        "outcome": "accepted",
+        "outcome": "built",
         "kernels": 0,
-        "mode": None,
-        "genes": {"searched": [], "selected": None},
-        "origami_scoreable": None,
-        "certificate_passes": True,
-        "heldout_worst_regret": None,
-        "heldout_p95_regret": None,
-        "adversarial_worst_regret": None,
-        "residual_holes": None,
+        "kernel_family": None,
+        "search_space": {"searched": [], "selected": None},
+        "ranked_by_origami": None,
+        "selection_check_passed": True,
+        "unseen_worst_loss": None,
+        "unseen_p95_loss": None,
+        "worst_case_loss": None,
+        "sizes_above_limit": None,
         "no_kernel": LEFT_OUT,
         "floor_verified": True,
         "logic_file": None,
-        "validation": None,
-        "library_free": None,
-        "search": {"targets": None},
+        "loader_check": None,
+        "file_read_audit_clean": None,
+        "search": {"limits": None},
         "elapsed_s": None,
         "error": None,
         "refusal": None,
@@ -102,15 +102,15 @@ def test_the_row_of_a_floor_that_holds_says_nothing_of_a_failure():
     }
     # A certificate that fails on something else says nothing against the floor.
     other = _record("NN")
-    other["certificate"].update(passes=False, reasons=["final_test: worst 0.2000 above 0.0500"])
-    assert driver._summary(other) == dict(summary, certificate_passes=False)
+    other["selection_check"].update(passes=False, reasons=["final_test: worst 0.2000 above 0.0500"])
+    assert driver._summary(other) == dict(summary, selection_check_passed=False)
     # Without a floor the row states no verdict on one: every other key as above.
     plain = {name: value for name, value in summary.items() if name != "floor_verified"}
     assert len(plain) == len(summary) - 1
     assert driver._summary(_record("NN", left_out=None)) == dict(plain, no_kernel=None)
     # A library that failed before its certificate has no floor to speak of.
     failed = driver._summary({"type": LABEL, "layout": "NN", "outcome": "failed"})
-    assert failed == dict(plain, outcome="failed", certificate_passes=None, no_kernel=None)
+    assert failed == dict(plain, outcome="failed", selection_check_passed=None, no_kernel=None)
 
 
 @pytest.mark.parametrize("breaches, drift", FAILED.values(), ids=FAILED)
@@ -120,17 +120,17 @@ def test_the_row_of_a_floor_that_does_not_hold_carries_the_certificates_reasons(
     failures = _failures(breaches, drift)
     # Beside what the floor left out, which stays in the row; nothing else differs.
     assert summary == dict(
-        held, certificate_passes=False, floor_verified=False, floor_failures=failures
+        held, selection_check_passed=False, floor_verified=False, floor_failures=failures
     )
     assert summary["no_kernel"] == LEFT_OUT and len(failures) == len(breaches) + bool(drift)
 
 
 def test_every_floor_failure_of_a_certificate_is_carried_once():
     record = _record("NT", [BREACH], DRIFT)
-    record["certificate"]["reasons"].insert(0, "final_test: worst 0.2000 above 0.0500")
+    record["selection_check"]["reasons"].insert(0, "final_test: worst 0.2000 above 0.0500")
     assert driver._summary(record)["floor_failures"] == _failures([BREACH], DRIFT)
     # A breach the certificate lists is a failure with or without a reason of its own.
-    record["certificate"]["reasons"] = []
+    record["selection_check"]["reasons"] = []
     assert driver._summary(record)["floor_failures"] == _failures([BREACH])
     # A floor that leaves nothing out can be undercut too.
     nothing = driver._summary(_record("NT", [SHALLOW], left_out=None))
@@ -147,14 +147,14 @@ def test_a_library_published_as_another_type_than_its_floor_was_asked_of_is_unve
     published = {"asked_of": "Cijk_Bias", "no_kernel": reworded, "differs": [], "drift": None}
     record = _record("NT")
     # Published as the type the floor was asked of: the floor's own words.
-    record["certificate"]["floor_published"] = None
+    record["selection_check"]["floor_published"] = None
     assert driver._summary(record) == driver._summary(_record("NT"))
-    record["certificate"]["floor_published"] = published
+    record["selection_check"]["floor_published"] = published
     summary = driver._summary(record)
     elsewhere = [driver.PUBLISHED_ELSEWHERE]
     assert summary == dict(
         driver._summary(_record("NT")),
-        certificate_passes=False,
+        selection_check_passed=False,
         floor_verified=False,
         floor_failures=elsewhere,
     )
@@ -167,7 +167,9 @@ def test_a_library_published_as_another_type_than_its_floor_was_asked_of_is_unve
     assert "floor_published" in driver.PUBLISHED_ELSEWHERE
     # A drift the object records is the reason, once, beside the certificate's own.
     drifted = _record("NT", drift=DRIFT)
-    drifted["certificate"]["floor_published"] = dict(published, differs=["BufferLoad"], drift=DRIFT)
+    drifted["selection_check"]["floor_published"] = dict(
+        published, differs=["BufferLoad"], drift=DRIFT
+    )
     summary = driver._summary(drifted)
     assert summary["no_kernel"] == LEFT_OUT and summary["floor_failures"] == _failures(drift=DRIFT)
     assert coverage.no_kernel([summary]) == []
@@ -177,7 +179,7 @@ def test_a_library_published_as_another_type_than_its_floor_was_asked_of_is_unve
     # Whatever the object holds, the row lists what the floor itself recorded: what a domain
     # leaves out is never dropped, and never taken from another place.
     for nothing in ({"asked_of": "Cijk_Bias"}, dict(published, no_kernel=None), {"no_kernel": []}):
-        drifted["certificate"]["floor_published"] = nothing
+        drifted["selection_check"]["floor_published"] = nothing
         assert driver._summary(drifted)["no_kernel"] == LEFT_OUT
 
 
@@ -191,10 +193,10 @@ def test_the_job_names_the_sizes_without_a_kernel():
     label = "f8xfp4->f32/f32"
     certificate = {"passes": True, "domain": _domain(found)}
     certificate.update(reasons=[], floor_breaches=[], floor_published=None)  # nothing found
-    record = {"type": label, "layout": "NT", "outcome": "accepted", "certificate": certificate}
+    record = {"type": label, "layout": "NT", "outcome": "built", "selection_check": certificate}
     held = driver._summary(record)
     assert held["no_kernel"] == found["no_kernel"] and "floor_failures" not in held
-    plain = driver._summary(dict(record, layout="NN", certificate={"domain": _domain()}))
+    plain = driver._summary(dict(record, layout="NN", selection_check={"domain": _domain()}))
     assert plain["no_kernel"] is None and "floor_failures" not in plain
     failed = dict(held, layout="TT", outcome="failed")
     libraries = [held, plain, failed, dict(held, mx="case id")]
@@ -212,14 +214,14 @@ def test_the_job_names_the_sizes_without_a_kernel():
     )
     written = dict(held, logic_file="library.yaml")
     judged = driver.verdict({"libraries": [written]})
-    assert judged["status"] == "incomplete"
+    assert judged["status"] == "checks_failed"
     assert judged == driver.verdict({"libraries": [dict(written, no_kernel=None)]})
     # The same floor with a kernel derived below it: the same sizes, apart, with the reason.
     certificate = dict(certificate, passes=False, floor_breaches=[BREACH])
     certificate["reasons"] = _failures([BREACH])
-    undercut = driver._summary(dict(record, certificate=certificate))
+    undercut = driver._summary(dict(record, selection_check=certificate))
     assert undercut == dict(
-        held, certificate_passes=False, floor_verified=False, floor_failures=_failures([BREACH])
+        held, selection_check_passed=False, floor_verified=False, floor_failures=_failures([BREACH])
     )
     libraries += [undercut, dict(undercut, mx="case id"), dict(undercut, outcome="failed")]
     assert coverage.no_kernel(libraries) == listed
@@ -236,7 +238,10 @@ def test_what_a_failed_floor_left_out_is_listed_apart_with_its_reasons():
     libraries = [held, breached, drifted, plain]
     libraries += [dict(held, mx="case id"), dict(drifted, mx="case id")]
     # What is not an accepted library serves nothing: neither list speaks of it.
-    libraries += [dict(held, layout="TT", outcome="failed"), dict(breached, outcome="unchecked")]
+    libraries += [
+        dict(held, layout="TT", outcome="failed"),
+        dict(breached, outcome="written_not_loaded"),
+    ]
     assert coverage.no_kernel(libraries) == [
         {"type": LABEL, "layout": "NN", "sizes": LEFT_OUT},
         {"type": LABEL, "layout": "NN", "mx": "case id", "sizes": LEFT_OUT},
@@ -268,7 +273,7 @@ def test_the_gate_lists_what_a_failed_floor_left_out_as_unverified(tmp_path):
                 _record(
                     layout,
                     logic_file=write_logic(out, ARCH, LABEL, layout),
-                    validation={"status": "accepted"},
+                    loader_check={"status": "accepted"},
                     **floors.get(layout, {"left_out": None}),
                 )
             )
@@ -296,9 +301,11 @@ def test_the_gate_lists_what_a_failed_floor_left_out_as_unverified(tmp_path):
     assert rest(gate) == rest(held)
     # The certificates that failed fail the job, as every certificate that fails does.
     reasons = driver.verdict({"libraries": libraries, "coverage": gate})["reasons"]
-    assert [why for why in reasons if why.startswith(("certificate", "coverage"))] == [
-        f"certificate {LABEL} NT: not passed",
-        f"certificate {LABEL} TN: not passed",
+    assert [
+        why for why in reasons if why.startswith(("selection check", "problem-type coverage"))
+    ] == [
+        f"selection check {LABEL} NT: not passed",
+        f"selection check {LABEL} TN: not passed",
     ]
     # A job gated again from its record says the same.
     recorded = {
@@ -327,7 +334,7 @@ def test_a_row_states_whether_its_floor_is_verified():
         assert failed["floor_verified"] is False and failed["floor_failures"]
     # A certificate without a verdict vouches for nothing.
     bare = _record("NT")
-    del bare["certificate"]["passes"]
+    del bare["selection_check"]["passes"]
     assert driver._summary(bare)["floor_verified"] is False
     # No floor: no verdict on one, unless something is recorded against one.
     assert "floor_verified" not in driver._summary(_record("TT", left_out=None))
@@ -337,12 +344,12 @@ def test_a_row_states_whether_its_floor_is_verified():
     assert undercut["floor_verified"] is False and undercut["no_kernel"] is None
     # A breach on record beside a certificate that says it passes: the row does not.
     passing = _record("NT", [BREACH])
-    passing["certificate"].update(passes=True, reasons=[])
+    passing["selection_check"].update(passes=True, reasons=[])
     summary = driver._summary(passing)
-    assert summary["certificate_passes"] is False and summary["floor_verified"] is False
+    assert summary["selection_check_passed"] is False and summary["floor_verified"] is False
     assert summary["floor_failures"] == _failures([BREACH])
     # With a file the job's verdict reaches the rows.
-    unpassed, file = f"certificate {LABEL} NT: not passed", {"logic_file": "library.yaml"}
+    unpassed, file = f"selection check {LABEL} NT: not passed", {"logic_file": "library.yaml"}
     assert unpassed in driver.verdict({"libraries": [dict(summary, **file)]})["reasons"]
     proved = dict(held, layout="NT", **file)
     assert unpassed not in driver.verdict({"libraries": [proved]})["reasons"]
@@ -360,11 +367,11 @@ def test_only_a_row_that_states_its_floor_verified_is_listed_as_verified():
     assert coverage.no_kernel([held], verified=False) == []
     unjudged = [dict(listed, reasons=[coverage.UNJUDGED_FLOOR])]
     old = {name: value for name, value in held.items() if name != "floor_verified"}
-    assert old["certificate_passes"] is True and old["no_kernel"] == LEFT_OUT
+    assert old["selection_check_passed"] is True and old["no_kernel"] == LEFT_OUT
     rows = {
         "written before rows stated it": old,
-        "its certificate without a verdict": dict(old, certificate_passes=None),
-        "its certificate failed": dict(old, certificate_passes=False),
+        "its certificate without a verdict": dict(old, selection_check_passed=None),
+        "its certificate failed": dict(old, selection_check_passed=False),
         "null": dict(held, floor_verified=None),
         "a 1": dict(held, floor_verified=1),
         "a word": dict(held, floor_verified="true"),
@@ -412,7 +419,7 @@ def test_the_gate_lists_a_row_without_a_verdict_as_unverified(tmp_path):
             _record(
                 layout,
                 logic_file=write_logic(out, ARCH, LABEL, layout),
-                validation={"status": "accepted"},
+                loader_check={"status": "accepted"},
                 **({} if layout in ("NN", "NT") else {"left_out": None}),
             )
         )
@@ -470,21 +477,21 @@ def test_a_synthesis_fails_its_certificate_on_a_floor_that_does_not_hold(
     published = {"asked_of": "Cijk", "differs": ["BufferLoad"], "drift": drift} if drift else None
     monkeypatch.setattr(synth.Synthesis, "floor_breaches", lambda self, written=(): list(breaches))
     monkeypatch.setattr(synth.Synthesis, "floor_published", lambda self, oracle: published)
-    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
-    certificate, failures = record["certificate"], _failures(breaches, drift)
-    assert certificate["stop"] == "certificate passes"  # the rounds found nothing
+    record, _ = _synthesize(monkeypatch, tmp_path, final_loss=0.0)
+    certificate, failures = record["selection_check"], _failures(breaches, drift)
+    assert certificate["stop"] == "round check passed"  # the rounds found nothing
     assert certificate["final_test"]["passes"]
     assert certificate["floor_breaches"] == breaches
     assert certificate["floor_published"] == published
     assert sorted(certificate["reasons"]) == sorted(failures)
     assert certificate["passes"] is (not failures)
     # The library is written and loads either way: its row takes the failure to the job.
-    assert record["outcome"] == "accepted" and record["logic_file"]
+    assert record["outcome"] == "built" and record["logic_file"]
     summary = driver._summary(record)
-    assert summary["certificate_passes"] is (not failures)
+    assert summary["selection_check_passed"] is (not failures)
     assert sorted(summary.get("floor_failures", [])) == sorted(failures)
     assert ("floor_failures" in summary) == bool(failures)
-    unpassed = f"certificate {record['type']} {record['layout']}: not passed"
+    unpassed = f"selection check {record['type']} {record['layout']}: not passed"
     assert (unpassed in driver.verdict({"libraries": [summary]})["reasons"]) == bool(failures)
 
 
@@ -496,14 +503,14 @@ def test_a_floor_without_its_asked_type_is_no_verified_floor(monkeypatch, tmp_pa
     before a floor said which problem type it was asked of: its certificate passes, lists
     no breach and names no published type. Nothing holds that floor to the type the library
     is published with, so the job reads it as failed, everywhere it reads a floor."""
-    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
+    record, _ = _synthesize(monkeypatch, tmp_path, final_loss=0.0)
     found = _floor(asked_of="Cijk_Bias", asked_type=dict(ASKED))
     domain = _domain(found)
-    record["certificate"]["domain"] = domain
+    record["selection_check"]["domain"] = domain
     record["sizes"].update(domain)
     pair = (record["type"], record["layout"])
     listed = {"type": pair[0], "layout": pair[1], "sizes": found["no_kernel"]}
-    unpassed = f"certificate {pair[0]} {pair[1]}: not passed"
+    unpassed = f"selection check {pair[0]} {pair[1]}: not passed"
     directory = tmp_path / driver.slug(pair[0])
     directory.mkdir(exist_ok=True)
 
@@ -515,13 +522,13 @@ def test_a_floor_without_its_asked_type_is_no_verified_floor(monkeypatch, tmp_pa
 
     # Asked of a stated type: a floor that holds, as the certificate says.
     held, failed = read()
-    assert held["certificate_passes"] is True and "floor_failures" not in held
+    assert held["selection_check_passed"] is True and "floor_failures" not in held
     assert coverage.no_kernel([held]) == [listed] and not failed
     assert coverage.no_kernel([held], verified=False) == []
     assert challenge.floor_failures(record) == []
     assert unpassed not in driver.verdict({"libraries": [held]})["reasons"]
     # The same record without the type, or with an empty one.
-    certificate = record["certificate"]
+    certificate = record["selection_check"]
     for legacy in (None, {}):
         evidence = domain[shapes.FLOOR]["evidence"]
         evidence.pop("asked_type")
@@ -533,7 +540,7 @@ def test_a_floor_without_its_asked_type_is_no_verified_floor(monkeypatch, tmp_pa
         summary, failed = read()
         reasons = [driver.UNASKED_FLOOR]
         assert summary == dict(
-            held, certificate_passes=False, floor_verified=False, floor_failures=reasons
+            held, selection_check_passed=False, floor_verified=False, floor_failures=reasons
         )
         assert summary["no_kernel"] == found["no_kernel"]
         assert coverage.no_kernel([summary]) == []
@@ -543,7 +550,7 @@ def test_a_floor_without_its_asked_type_is_no_verified_floor(monkeypatch, tmp_pa
         evidence["asked_type"] = dict(ASKED)
     assert driver.UNASKED_FLOOR.startswith("size domain: ")
     # A library without a floor has none to ask of anything.
-    record["certificate"]["domain"] = _domain()
+    record["selection_check"]["domain"] = _domain()
     record["sizes"].update(_domain())
     del record["sizes"][shapes.FLOOR]
     assert "floor_failures" not in driver._summary(record)
@@ -556,10 +563,10 @@ def _complete(monkeypatch, tmp_path):
     """``(record, floor)``: the complete record of a (faked) synthesis that passed, with one
     floor recorded twice, each copy its own: with the sizes it sampled and in the domain of
     its certificate."""
-    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
+    record, _ = _synthesize(monkeypatch, tmp_path, final_loss=0.0)
     found = _floor(asked_of="Cijk_Bias", asked_type=dict(ASKED))
     domain = _domain(found)
-    record["certificate"]["domain"] = json.loads(json.dumps(domain))
+    record["selection_check"]["domain"] = json.loads(json.dumps(domain))
     record["sizes"].update(json.loads(json.dumps(domain)))
     return record, found
 
@@ -575,7 +582,7 @@ def _readings(record, directory):
     summary = driver._summary(record)
     return {
         "row": summary.get("floor_failures", []),
-        "passes": summary["certificate_passes"],
+        "passes": summary["selection_check_passed"],
         "verified": coverage.no_kernel([summary]),
         "unverified": coverage.no_kernel([summary], verified=False),
         "challenge": challenge.floor_failures(record),
@@ -610,11 +617,11 @@ def test_a_floor_without_a_certificates_verdict_is_no_verified_floor(monkeypatch
         "challenge": [],
         "evaluation": {},
     }
-    certificate = record["certificate"]
+    certificate = record["selection_check"]
     for kept in (None, {"domain": certificate["domain"]}, dict(certificate, passes=None)):
-        bare = {name: value for name, value in record.items() if name != "certificate"}
+        bare = {name: value for name, value in record.items() if name != "selection_check"}
         if kept is not None:
-            bare["certificate"] = kept
+            bare["selection_check"] = kept
         assert driver.floor_failures(bare) == [driver.UNVOUCHED_FLOOR]
         assert _readings(bare, tmp_path) == _unverified(pair, found, [driver.UNVOUCHED_FLOOR])
     assert driver.UNVOUCHED_FLOOR.startswith("size domain: ")
@@ -635,7 +642,7 @@ def test_a_certificate_vouches_only_for_the_floor_the_sizes_were_sampled_with(
     or that does not name the type it was asked of: every reader says so."""
     record, found = _complete(monkeypatch, tmp_path)
     pair = (record["type"], record["layout"])
-    sampled, certified = record["sizes"][shapes.FLOOR], record["certificate"]["domain"]
+    sampled, certified = record["sizes"][shapes.FLOOR], record["selection_check"]["domain"]
     assert sampled == certified[shapes.FLOOR] and sampled is not certified[shapes.FLOOR]
     assert driver.floor_failures(record) == []
     # The asked type gone from the sampled floor alone.
@@ -669,7 +676,7 @@ def test_a_certificate_without_both_floor_checks_gives_no_verdict_on_its_floor(
     in its place, says nothing of the floor, and each reader names what is missing."""
     record, found = _complete(monkeypatch, tmp_path)
     pair = (record["type"], record["layout"])
-    certificate = record["certificate"]
+    certificate = record["selection_check"]
     assert certificate["passes"] is True and certificate["floor_breaches"] == []
     assert "floor_published" in certificate and certificate["floor_published"] is None
     assert driver.floor_failures(record) == []
@@ -698,13 +705,13 @@ def test_a_certificate_without_both_floor_checks_gives_no_verdict_on_its_floor(
         ),
     }
     for name, (kept, reasons) in cases.items():
-        assert driver.floor_failures(dict(record, certificate=kept)) == reasons, name
-        found_ = _readings(dict(record, certificate=kept), tmp_path)
+        assert driver.floor_failures(dict(record, selection_check=kept)) == reasons, name
+        found_ = _readings(dict(record, selection_check=kept), tmp_path)
         assert found_ == _unverified(pair, found, reasons), name
     # An object in the place of the published type is a result, and not a clean one: it
     # names another type than the floor was asked of, with a drift in its words or without.
     answered = {"asked_of": "Cijk_Bias", "differs": [], "drift": None}
-    named = dict(record, certificate=dict(certificate, floor_published=answered))
+    named = dict(record, selection_check=dict(certificate, floor_published=answered))
     assert driver.floor_failures(named) == [driver.PUBLISHED_ELSEWHERE]
     assert _readings(named, tmp_path) == _unverified(pair, found, [driver.PUBLISHED_ELSEWHERE])
     for reason in (driver.UNCHECKED_BREACHES, driver.UNCHECKED_PUBLISHED):
@@ -741,7 +748,7 @@ def _both(edit):
 
     def edit_both(record):
         edit(record["sizes"][shapes.FLOOR])
-        edit(record["certificate"]["domain"][shapes.FLOOR])
+        edit(record["selection_check"]["domain"][shapes.FLOOR])
 
     return edit_both
 
@@ -751,7 +758,7 @@ def _one_for_true(*path):
     return _put(1, *path, shapes.FLOOR, "kernels", 0, "BufferLoad")
 
 
-FLOORS = (("sizes", shapes.FLOOR), ("certificate", "domain", shapes.FLOOR))
+FLOORS = (("sizes", shapes.FLOOR), ("selection_check", "domain", shapes.FLOOR))
 NAMED = {"asked_of": "Cijk_Bias", "published_as": "Cijk", "differs": ["UseBias"], "drift": DRIFT}
 OWN = "size domain: a failure the certificate words itself"
 # name: (the one change to a complete record that every reader takes for verified, the
@@ -759,74 +766,74 @@ OWN = "size domain: a failure the certificate words itself"
 # a key deleted, a value of another type, an empty one, a copy that differs.
 BROKEN = {
     # 1. The certificate is an object and states a verdict.
-    "no certificate": (_drop("certificate"), [driver.UNVOUCHED_FLOOR]),
-    "certificate: null": (_put(None, "certificate"), [driver.UNVOUCHED_FLOOR]),
-    "certificate: a list": (_put(["passes"], "certificate"), [driver.UNVOUCHED_FLOOR]),
-    "certificate: a word": (_put("passes", "certificate"), [driver.UNVOUCHED_FLOOR]),
-    "no passes": (_drop("certificate", "passes"), [driver.UNVOUCHED_FLOOR]),
-    "passes: null": (_put(None, "certificate", "passes"), [driver.UNVOUCHED_FLOOR]),
-    "passes: a 1": (_put(1, "certificate", "passes"), [driver.UNVOUCHED_FLOOR]),
-    "passes: a word": (_put("true", "certificate", "passes"), [driver.UNVOUCHED_FLOOR]),
+    "no certificate": (_drop("selection_check"), [driver.UNVOUCHED_FLOOR]),
+    "certificate: null": (_put(None, "selection_check"), [driver.UNVOUCHED_FLOOR]),
+    "certificate: a list": (_put(["passes"], "selection_check"), [driver.UNVOUCHED_FLOOR]),
+    "certificate: a word": (_put("passes", "selection_check"), [driver.UNVOUCHED_FLOOR]),
+    "no passes": (_drop("selection_check", "passes"), [driver.UNVOUCHED_FLOOR]),
+    "passes: null": (_put(None, "selection_check", "passes"), [driver.UNVOUCHED_FLOOR]),
+    "passes: a 1": (_put(1, "selection_check", "passes"), [driver.UNVOUCHED_FLOOR]),
+    "passes: a word": (_put("true", "selection_check", "passes"), [driver.UNVOUCHED_FLOOR]),
     # 2. It carries its reasons, a list, and none is one of the size domain.
-    "no reasons": (_drop("certificate", "reasons"), [driver.UNLISTED_REASONS]),
-    "reasons: null": (_put(None, "certificate", "reasons"), [driver.UNLISTED_REASONS]),
-    "reasons: a word": (_put(OWN, "certificate", "reasons"), [driver.UNLISTED_REASONS]),
-    "reasons: an object": (_put({}, "certificate", "reasons"), [driver.UNLISTED_REASONS]),
-    "reasons: one of the size domain": (_put([OWN], "certificate", "reasons"), [OWN]),
+    "no reasons": (_drop("selection_check", "reasons"), [driver.UNLISTED_REASONS]),
+    "reasons: null": (_put(None, "selection_check", "reasons"), [driver.UNLISTED_REASONS]),
+    "reasons: a word": (_put(OWN, "selection_check", "reasons"), [driver.UNLISTED_REASONS]),
+    "reasons: an object": (_put({}, "selection_check", "reasons"), [driver.UNLISTED_REASONS]),
+    "reasons: one of the size domain": (_put([OWN], "selection_check", "reasons"), [OWN]),
     "reasons: not words": (
-        _put([None], "certificate", "reasons"),
+        _put([None], "selection_check", "reasons"),
         [driver.UNREADABLE_FLOOR.format("AttributeError")],
     ),
     # 3. It carries the result of each check of the floor, and both are clean.
-    "no floor_breaches": (_drop("certificate", "floor_breaches"), [driver.UNCHECKED_BREACHES]),
+    "no floor_breaches": (_drop("selection_check", "floor_breaches"), [driver.UNCHECKED_BREACHES]),
     "floor_breaches: null": (
-        _put(None, "certificate", "floor_breaches"),
+        _put(None, "selection_check", "floor_breaches"),
         [driver.UNCHECKED_BREACHES],
     ),
     "floor_breaches: a word": (
-        _put("none", "certificate", "floor_breaches"),
+        _put("none", "selection_check", "floor_breaches"),
         [driver.UNCHECKED_BREACHES],
     ),
     "floor_breaches: an object": (
-        _put({}, "certificate", "floor_breaches"),
+        _put({}, "selection_check", "floor_breaches"),
         [driver.UNCHECKED_BREACHES],
     ),
     "floor_breaches: a breach no reason states": (
-        _put([BREACH], "certificate", "floor_breaches"),
+        _put([BREACH], "selection_check", "floor_breaches"),
         _failures([BREACH]),
     ),
     "no floor_published": (
-        _drop("certificate", "floor_published"),
+        _drop("selection_check", "floor_published"),
         [driver.UNCHECKED_PUBLISHED],
     ),
     "floor_published: false": (
-        _put(False, "certificate", "floor_published"),
+        _put(False, "selection_check", "floor_published"),
         [driver.UNCHECKED_PUBLISHED],
     ),
     "floor_published: a list": (
-        _put([], "certificate", "floor_published"),
+        _put([], "selection_check", "floor_published"),
         [driver.UNCHECKED_PUBLISHED],
     ),
     "floor_published: a word": (
-        _put("Cijk", "certificate", "floor_published"),
+        _put("Cijk", "selection_check", "floor_published"),
         [driver.UNCHECKED_PUBLISHED],
     ),
     "floor_published: an empty object": (
-        _put({}, "certificate", "floor_published"),
+        _put({}, "selection_check", "floor_published"),
         [driver.PUBLISHED_ELSEWHERE],
     ),
     "floor_published: a type without a drift": (
-        _put(dict(NAMED, differs=[], drift=None), "certificate", "floor_published"),
+        _put(dict(NAMED, differs=[], drift=None), "selection_check", "floor_published"),
         [driver.PUBLISHED_ELSEWHERE],
     ),
     "floor_published: a drift no reason states": (
-        _put(dict(NAMED), "certificate", "floor_published"),
+        _put(dict(NAMED), "selection_check", "floor_published"),
         _failures(drift=DRIFT),
     ),
     # 4. Its domain holds the floor, and the sampled sizes of the record hold the same one.
-    "no certificate domain": (_drop("certificate", "domain"), [driver.UNLIKE_FLOORS]),
-    "certificate domain: null": (_put(None, "certificate", "domain"), [driver.UNLIKE_FLOORS]),
-    "certificate domain: a list": (_put([], "certificate", "domain"), [driver.UNLIKE_FLOORS]),
+    "no certificate domain": (_drop("selection_check", "domain"), [driver.UNLIKE_FLOORS]),
+    "certificate domain: null": (_put(None, "selection_check", "domain"), [driver.UNLIKE_FLOORS]),
+    "certificate domain: a list": (_put([], "selection_check", "domain"), [driver.UNLIKE_FLOORS]),
     "no certified floor": (_drop(*FLOORS[1]), [driver.UNLIKE_FLOORS]),
     "certified floor: null": (
         _put(None, *FLOORS[1]),
@@ -837,7 +844,7 @@ BROKEN = {
         [driver.UNLIKE_FLOORS, driver.UNASKED_FLOOR],
     ),
     "certified floor: a 1 for true": (
-        _one_for_true("certificate", "domain"),
+        _one_for_true("selection_check", "domain"),
         [driver.UNLIKE_FLOORS],
     ),
     "no sampled floor": (_drop(*FLOORS[0]), [driver.UNLIKE_FLOORS]),
@@ -930,7 +937,7 @@ def test_a_floor_is_verified_only_while_every_condition_of_its_proof_holds(monke
         [],
     )
     library = f"{pair[0]} {pair[1]}"
-    certificate = record["certificate"]
+    certificate = record["selection_check"]
     assert certificate["passes"] is True and certificate["reasons"] == []
     assert certificate["floor_breaches"] == [] and certificate["floor_published"] is None
     for where in FLOORS:
@@ -977,7 +984,7 @@ def test_a_floor_is_verified_only_while_every_condition_of_its_proof_holds(monke
     # What is no condition of the proof. A certificate that fails on something else says
     # nothing against its floor.
     other = copy.deepcopy(record)
-    other["certificate"].update(passes=False, reasons=["final_test: worst 0.2000 above 0.0500"])
+    other["selection_check"].update(passes=False, reasons=["final_test: worst 0.2000 above 0.0500"])
     assert _readings(other, tmp_path) == dict(verified, passes=False)
     # A record without its sampled sizes is judged by its certificate alone: no size was
     # sampled with another floor, and the evaluation has no domain to judge a row by.
