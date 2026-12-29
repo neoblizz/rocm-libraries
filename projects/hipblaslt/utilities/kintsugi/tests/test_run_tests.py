@@ -8,6 +8,20 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
+from .coverage_report import check_totals
+
+
+def test_the_full_check_requires_more_than_95_percent_of_each_metric():
+    counts = dict(num_statements=40, covered_lines=39, num_branches=20, covered_branches=20)
+    check_totals(counts, "full")
+    for metric, hits in (("lines", 38), ("branches", 19)):
+        partial = {**counts, f"covered_{metric}": hits}
+        check_totals(partial, "fast")
+        with pytest.raises(SystemExit, match=f"exceed 95% for {metric}"):
+            check_totals(partial, "full")
+
 
 def test_workloads_are_disjoint_and_keep_pytest_failures(tmp_path):
     utility = tmp_path / "utilities/kintsugi"
@@ -37,7 +51,12 @@ def test_work(name):
 """
     )
     env = dict(os.environ, KINTSUGI_TEST_WORKERS="1", PYTEST_ADDOPTS="", PYTHONPATH="")
-    for name in ("KINTSUGI_TEST_REQUIRE", "KINTSUGI_TEST_NO_SKIP", "FAIL_CASE"):
+    for name in (
+        "KINTSUGI_TEST_REQUIRE",
+        "KINTSUGI_TEST_NO_SKIP",
+        "KINTSUGI_TEST_TIMEOUT",
+        "FAIL_CASE",
+    ):
         env.pop(name, None)
 
     def run(*arguments):

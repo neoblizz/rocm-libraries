@@ -24,7 +24,7 @@ while (( $# )); do
             mode=${1#--} ;;
         --coverage) trace=1 ;;
         --) shift; break ;;
-        *) sed -n '5p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+        *) echo "unknown suite or option: $1 (pass pytest arguments after --)" >&2; exit 2 ;;
     esac
     shift
 done
@@ -40,7 +40,9 @@ args=()
 markers=''
 while (( $# )); do
     case "$1" in
-        -m) shift; markers=${1:?missing marker expression} ;;
+        -m)
+            if (( $# < 2 )); then echo "-m needs an expression" >&2; exit 2; fi
+            shift; markers=$1 ;;
         -m?*) markers=${1#-m} ;;
         *) args+=("$1") ;;
     esac
@@ -79,13 +81,15 @@ if (( trace )); then
 fi
 
 run_group() {
-    local part=$1 selection=$markers remaining=$((deadline - SECONDS)) result summary
+    local part=$1 selection=$markers remaining=$((deadline - SECONDS)) result summary cost
     local options=(-q -rfEs --strict-markers --color=no -p no:cacheprovider)
     case "$part" in
         collect) options+=(--collect-only) ;;
         timing) selection="(timing or resource)${markers:+ and ($markers)}" ;;
         fast | slow)
-            selection="not (timing or resource) and ${part/fast/not slow}${markers:+ and ($markers)}"
+            cost=slow
+            if [[ $part == fast ]]; then cost="not slow"; fi
+            selection="not (timing or resource) and $cost${markers:+ and ($markers)}"
             if (( workers > 1 )); then options+=(-n "$workers" --dist=loadfile); fi
             if (( trace )); then
                 options+=(--cov="$utility" --cov="$generator" --cov-branch --cov-append
@@ -130,6 +134,7 @@ for suite in "${suites[@]}"; do
     fi
 done
 if (( trace )); then
+    if [[ $mode == full && ${#suites[@]} == 1 ]]; then mode=${suites[0]}; fi
     (cd "$kintsugi_hipblaslt" && python3 "$utility/tests/coverage_report.py" "$mode") || status=1
 fi
 exit "$status"

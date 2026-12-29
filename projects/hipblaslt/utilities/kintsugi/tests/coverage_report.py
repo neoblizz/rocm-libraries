@@ -31,7 +31,11 @@ def main(mode):
     result = json.loads(report.read_text())
     if not result["meta"]["branch_coverage"] or len(result["files"]) != len(sources):
         raise SystemExit("Expected branch coverage for every Kintsugi Python source")
-    counts = result["totals"]
+    check_totals(result["totals"], mode)
+
+
+def check_totals(counts, mode):
+    """Only a complete run of both suites has a coverage requirement."""
     failed = []
     for label, key in (("lines", "num_statements"), ("branches", "num_branches")):
         hits, total = counts[f"covered_{label}"], counts[key]

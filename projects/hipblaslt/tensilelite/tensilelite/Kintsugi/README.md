@@ -367,7 +367,9 @@ label, group (`geometry`, `memory`, `scheduling`, `dispatch`), one-sentence desc
 `validParameters`, and must not be runtime-tunable; loading the table fails otherwise. Check on
 a shipped logic file that the plan refuses and accepts what you expect.
 
-Then run the tests from `projects/hipblaslt/tensilelite`:
+## Tests
+
+Run the planner suite from `projects/hipblaslt/tensilelite`.
 
 ```sh
 python3 -m pytest -q tensilelite/Kintsugi/tests
@@ -382,6 +384,43 @@ tests that read a shipped logic file carry `shipped_logic`. The
 [utility's guide](../../../utilities/kintsugi/README.md#tests) describes the markers. Name a
 new test module that imports generator code at module level in `GENERATOR` in
 `tests/conftest.py`; a test checks that the table matches what imports without `rocisa`.
+
+### CPU workloads and coverage
+
+From `projects/hipblaslt`, use the [CPU runner](../../../utilities/kintsugi/scripts/run-tests.sh)
+to run both suites. Pass `tensilelite` or `utility` for one suite. For example, the following
+commands run the fast tests, a focused planner selection and the complete coverage check.
+
+```sh
+utilities/kintsugi/scripts/run-tests.sh --fast
+utilities/kintsugi/scripts/run-tests.sh tensilelite -- -k parity
+utilities/kintsugi/scripts/run-tests.sh --coverage
+```
+
+Without options the runner executes each test once. It runs `timing` and `resource` tests
+first, serially and without tracing. Of the remaining tests, `slow` identifies cases that
+take at least 30 seconds on the reference CPU. The rest form the fast group. Select one
+group with `--timing`, `--slow` or `--fast`. A plain pytest selection after `--` runs once.
+With a group flag, the runner intersects a pytest `-m` expression with that group.
+
+Install the utility's `test` extra for pytest-cov and parallel workers. With pytest-xdist
+the runner assigns whole files to workers and uses up to eight workers within the CPU
+allocation. Set `KINTSUGI_TEST_WORKERS` to override the count or to `1` for serial runs.
+`KINTSUGI_TEST_TIMEOUT` bounds each suite in seconds, 1,800 by default or 7,200 under coverage.
+
+For full coverage provide built rocisa, the shipped logic tree, origami-score and Chromium
+as described in the [utility test setup](../../../utilities/kintsugi/README.md#tests).
+Each run starts with an empty coverage database. It measures Python in both trees, including
+subprocesses and the launcher, and omits the tests themselves. The full check requires
+**more than 95%** of executable lines and **more than 95%** of branch exits, before rounding.
+Request one suite, `--fast --coverage` or `--slow --coverage` for a partial report. Set
+`KINTSUGI_COVERAGE_JSON` to save the report to a file.
+
+`KINTSUGI_TEST_NO_SKIP=1` fails a selected test that skips for a known prerequisite.
+Coverage enables this by default. Use `KINTSUGI_TEST_NO_SKIP=all` to fail on every skip
+when the host provides all prerequisites, including user and mount namespaces.
+`KINTSUGI_TEST_REQUIRE=generator,shipped_logic` requires at least one selected test for
+each named marker.
 
 ## Limits
 

@@ -29,6 +29,9 @@ browser = ["playwright"]
 test = [
     "hipblaslt-kintsugi[zeroshot]",
     "pytest>=7.0.0",
+    "coverage[toml]>=7.10.6",
+    "pytest-cov>=7",
+    "pytest-xdist>=3",
     "tomli>=1; python_version < '3.11'",
 ]
 
@@ -67,3 +70,8 @@ markers = [
     "timing: wall-clock budgets measured serially without tracing",
     "resource: memory and process limits sensitive to tracing",
 ]
+
+[tool.coverage.run]
+branch = true
+omit = ["*/tests/*"]
+patch = ["subprocess", "_exit", "fork"]
