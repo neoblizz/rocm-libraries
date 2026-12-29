@@ -24,14 +24,15 @@ import time
 from pathlib import Path
 
 import pytest
+
 from kintsugi.advisor.zeroshot import coverage, driver, guard, provenance
 
 from . import parallel_harness as harness
 
 # JSON: {"notes": directory, "labels": [label], "hold": [library], "release": file,
-# "refuse": file, "pause": [directory, release], "watch": [directory],
-# "forms": {"names": [form], "epilogue": bool}, "fingerprint": {part: value},
-# "leftover": [library]}
+# "refuse": file, "pause": [directory, release] or [directory, release, "made"],
+# "watch": [directory], "forms": {"names": [form], "epilogue": bool},
+# "fingerprint": {part: value}, "leftover": [library], "package": directory}
 STEER = "SHARE_CASES"
 MODULE = "kintsugi.tests.share_cases"
 ARCH = harness.ARCH
@@ -180,19 +181,23 @@ def watched(directory):
 
 def _inject(patch, steer):
     """Apply what ``steer`` asks of this process. ``pause``: ``[directory, release]``, the
-    process makes the directory of that name only once the file ``release`` exists.
+    process makes the directory of that name only once the file ``release`` exists; with a
+    third item it makes the directory and goes on from there only once that file exists.
     ``refuse``: once its session guard is on, the process opens this file, which the guard
     denies. ``watch``: directories; every file the process opens under one of them, and
     every listing of one of them or of a directory under them, leaves a note."""
     if steer.get("pause"):
-        target, release = steer["pause"]
+        target, release, *made = steer["pause"]
         plain_mkdir = os.mkdir
 
         def mkdir(path, *arguments, **options):
-            if os.path.abspath(os.fspath(path)) == target:
-                _note(steer, f"paused-{os.getpid()}", {"pid": os.getpid(), "directory": target})
-                _waited(release)
-            return plain_mkdir(path, *arguments, **options)
+            if os.path.abspath(os.fspath(path)) != target:
+                return plain_mkdir(path, *arguments, **options)
+            if made:
+                plain_mkdir(path, *arguments, **options)
+            _note(steer, f"paused-{os.getpid()}", {"pid": os.getpid(), "directory": target})
+            _waited(release)
+            return None if made else plain_mkdir(path, *arguments, **options)
 
         patch.setattr(os, "mkdir", mkdir)
     if steer.get("refuse"):
@@ -233,8 +238,16 @@ def _inject(patch, steer):
 
 def _host(patch, steer):
     """What every command of a test is: a session without a server, and a host with the
-    fingerprint of this module, but for the parts ``steer`` changes."""
-    patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
+    fingerprint of this module, but for the parts ``steer`` changes. With ``package`` the
+    process states its session itself, as a command does, and takes that directory for the
+    package whose sources it states: no test puts a file into the real one."""
+    if steer.get("package"):
+        package = Path(steer["package"])
+        patch.setattr(provenance, "PACKAGE", package)
+        for function in (provenance.source_files, provenance.sources, provenance.git_state):
+            patch.setattr(function, "__defaults__", (package, *function.__defaults__[1:]))
+    else:
+        patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
     patch.delenv(coverage.CACHE_ENV, raising=False)
     with contextlib.suppress(ImportError):  # a tree without shares builds on one host
         from kintsugi.advisor.zeroshot import shares as module
@@ -292,8 +305,9 @@ def _called(asked):
     """``driver.build_all`` as a Python caller makes it, with the stub: ``asked`` holds
     ``job``, what to build there (``share``: ``[K, N]``; ``merge``: N; neither: a build on
     one host), ``out`` (the directory given to ``build_all`` if not the job) and the
-    caller's ``deny`` and ``request``. The command's status for the same end: REFUSED for
-    a ShareError."""
+    caller's ``deny``, ``request`` and ``types``. The command's status for the same end:
+    REFUSED for what ``build_all`` refuses before it writes (a ShareError, a ValueError, a
+    directory that exists)."""
     from kintsugi.advisor.zeroshot import shares
 
     job = asked["job"]
@@ -301,7 +315,7 @@ def _called(asked):
         "workers": 2,
         "progress": lambda message: print(message, file=sys.stderr, flush=True),
         "attestation": lambda: {"status": "guarded", "violations": 0},
-        **{name: asked[name] for name in ("deny", "request") if name in asked},
+        **{name: asked[name] for name in ("deny", "request", "types") if name in asked},
     }
     try:
         if "share" in asked:
@@ -313,8 +327,8 @@ def _called(asked):
         part = shares.Merge(job, asked["merge"]) if "merge" in asked else None
         found = driver.build_all(ARCH, asked.get("out", job), shares=part, **given)
         return 0 if found["verdict"]["status"] == "complete" else 1
-    except shares.ShareError as error:
-        print(f"refused: {error}", file=sys.stderr, flush=True)
+    except (shares.ShareError, ValueError, FileExistsError) as error:
+        print(f"refused: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
         return REFUSED
 
 
