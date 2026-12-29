@@ -294,7 +294,7 @@ def test_a_layout_is_required_and_no_defaults_are_echoed(tmp_path, monkeypatch):
     effective = parsed["effective_request"]
     assert effective["constraints"]["trans_a"] is False
     assert effective["constraints"]["trans_b"] is False
-    assert effective["limits"] == driver.search_constants()["targets"]
+    assert effective["limits"] == driver.search_constants()["limits"]
     job = server.handlers.call("kintsugi_build_library", dict(arguments, wait_seconds=60))
     result = job["result"]
     assert result["scope"]["constraints"] == effective["constraints"]
@@ -371,7 +371,7 @@ def test_a_module_without_the_profile_field_reports_unknown():
 # --- 4. provenance ---------------------------------------------------------------------------
 
 
-def test_the_job_records_complete_provenance_with_fixed_targets(tmp_path, monkeypatch):
+def test_the_job_records_complete_provenance_with_fixed_limits(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import coverage
 
     fakes.install(monkeypatch)
@@ -382,9 +382,9 @@ def test_the_job_records_complete_provenance_with_fixed_targets(tmp_path, monkey
     record = job["result"]["provenance"]
     for key in ("git", "sources", "scorer", "toolchain", "search", "always_on", "server"):
         assert key in record, key
-    targets = dict(record["certificate_targets"])
-    assert targets.pop("overridable") is False
-    assert targets == driver.search_constants()["targets"]
+    limits = dict(record["limits"])
+    assert limits.pop("overridable") is False
+    assert limits == driver.search_constants()["limits"]
     assert record["search"]["seed"] == driver.search_constants()["seed"]
     assert record["toolchain"] == {"status": "ok", "sha256": "4" * 64, "fp8_encodings": ["OCP"]}
     assert record["sources"]["status"] == "ok"
@@ -598,13 +598,13 @@ def test_an_incomplete_job_is_frozen_with_its_verdict(tmp_path, monkeypatch):
     assert json.loads((out / "freeze.json").read_text())["verdict"]["status"] == "checks_failed"
 
 
-def test_python_callers_cannot_change_the_targets_and_the_record_holds_what_ran(
+def test_python_callers_cannot_change_the_limits_and_the_record_holds_what_ran(
     tmp_path, monkeypatch
 ):
     from kintsugi.advisor.zeroshot import challenge
 
     fakes.install(monkeypatch)
-    for options in ({"targets": {"worst": 1}}, {"taken_uids": [1]}, {"seed": "x"}):
+    for options in ({"limits": {"worst_loss": 1}}, {"taken_uids": [1]}, {"seed": "x"}):
         with pytest.raises(ValueError, match="cannot be set|must be"):
             driver.build_all(ARCH, tmp_path / "refused", options=options)
     result = driver.build_all(
@@ -616,12 +616,12 @@ def test_python_callers_cannot_change_the_targets_and_the_record_holds_what_ran(
     assert result["verdict"]["status"] == "checks_passed", result["verdict"]
     assert result["provenance"]["search"]["seed"] == 123
     assert all(row["search"]["seed"] == 123 for row in result["libraries"])
-    assert result["provenance"]["certificate_targets"]["worst"] == 0.05
+    assert result["provenance"]["limits"]["worst_loss"] == 0.05
     # The challenge set excludes the sizes the workers recorded, whatever seed drew them.
     drawn = challenge.draw(tmp_path / "seeded", draws=8, per_stratum=1)
     fresh = {challenge.shape_module.key(s) for s in drawn["sizes"] if s["sample"] == "fresh"}
     assert fresh and not fresh & _recorded_sizes(tmp_path / "seeded")
-    # No sample, residual holes included, is a size of the splits or one fed back.
+    # No sample, the known failing sizes included, is a size of the splits or one fed back.
     every = {challenge.shape_module.key(s) for s in drawn["sizes"]}
     assert fresh < every and not every & _split_and_feedback_sizes(tmp_path / "seeded")
     # A worker that ran other settings than the record's makes the job incomplete.
@@ -639,7 +639,7 @@ def test_provenance_needs_its_values_not_only_a_status():
         assert provenance.missing(dict(complete, **{key: {"status": "ok"}})) == [
             f"provenance {key}: recorded without its values"
         ]
-    assert provenance.missing(dict(complete, certificate_targets={"overridable": False}))
+    assert provenance.missing(dict(complete, limits={"overridable": False}))
     assert provenance.missing(dict(complete, search={}))
 
 
@@ -740,7 +740,7 @@ def _split_and_feedback_sizes(out):
     assert records
     for record in records:
         splits = record["sizes"]["splits"]
-        assert set(splits) == {"train", "heldout", "validation", "final_test"}
+        assert set(splits) == {"train", "unseen", "routing", "final_test"}
         found.update(tuple(size) for rows in splits.values() for size in rows)
         found.update(shapes.key(s) for step in record["rounds"] for s in step["feedback_sizes"])
     return found
@@ -769,7 +769,7 @@ def test_challenge_sizes_are_sealed_by_the_freeze(tmp_path, monkeypatch):
     sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
     fresh = [s for s in sizes if s["sample"] == "fresh"]
     assert not _recorded_sizes(out) & {shapes.key(s) for s in fresh}
-    # No sample, residual holes included, is a size of the splits or one fed back.
+    # No sample, the known failing sizes included, is a size of the splits or one fed back.
     assert len(fresh) < len(sizes)
     assert not _split_and_feedback_sizes(out) & {shapes.key(s) for s in sizes}
     assert sum(sum(pair.values()) for pair in manifest["pairs"].values()) == len(sizes)
@@ -795,10 +795,11 @@ def test_the_exclusion_uses_the_recorded_splits_and_feedback(tmp_path, monkeypat
     samples = {}
     for size in sizes:
         samples.setdefault(shapes.key(size), set()).add(size["sample"])
-    # The hole the last round fed back is training data: neither a draw nor a residual hole.
-    assert fed in recorded and fed not in samples and samples[hole] == {"residual-hole"}
+    # The hole the last round fed back is training data: neither a draw nor a known failing
+    # size.
+    assert fed in recorded and fed not in samples and samples[hole] == {"known_failing"}
     assert not recorded & {key for key, found in samples.items() if "fresh" in found}
-    assert manifest["samples"] == {"fresh": len(sizes) - 4, "residual-hole": 4}
+    assert manifest["samples"] == {"fresh": len(sizes) - 4, "known_failing": 4}
     assert all(pair["fresh"] > 0 for pair in manifest["pairs"].values())
 
 
@@ -811,7 +812,7 @@ def test_caps_that_empty_a_library_refuse_the_draw_and_zero_strata_is_kept(tmp_p
     drawn = _challenge(server, job, per_stratum=0)
     assert drawn["manifest"]["parameters"]["per_stratum"] == 0
     sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
-    assert {s["stratum"] for s in sizes} == {"challenge", "hole"}
+    assert {s["stratum"] for s in sizes} == {"challenge", "known_failing"}
 
 
 def test_two_draws_at_once_publish_one_set(tmp_path, monkeypatch):
@@ -1135,7 +1136,7 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     assert all(len(options) == 1 for options in bare.values())
     assert len({next(iter(options)) for options in bare.values()}) == len(bare)
     assert {entry["layout"] for entry in timing} == set(fakes.LAYOUTS)
-    assert {entry["sample"] for entry in timing} == {"fresh", "residual-hole", "condition"}
+    assert {entry["sample"] for entry in timing} == {"fresh", "known_failing", "condition"}
     proof = document["steps"]["library_load_proof"]
     assert proof["command"] == "fakebench load --all"
     assert proof["evidence"] == {
@@ -1461,7 +1462,7 @@ def test_complete_results_record_and_promote(tmp_path, monkeypatch):
     bar = recorded["bar"]
     assert bar["passes"] is True and bar["fresh"]["measured"] == bar["fresh"]["cases"]
     assert bar["criteria"]["min_speedup"]["measured"] == pytest.approx(1.2)
-    assert bar["residual_holes"]["cases"] == 4  # summarized apart from the fresh sample
+    assert bar["known_failing_sizes"]["cases"] == 4  # summarized apart from the fresh sample
     assert fakes.load(out / "evaluation/results.json") == {
         k: v for k, v in recorded.items() if k != "job_id"
     }

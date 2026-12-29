@@ -135,7 +135,7 @@ def test_the_sizes_the_floor_once_cut_off_are_back():
     assert shapes.outside_reason(epilogue, plain) is None
     assert shapes.outside_reason(epilogue, domain) is None
     # Under a cap of 10,000 elements the ceiling of M is the capped domain's own, and a
-    # residual hole of 8,000 elements stays a challenge size.
+    # known failing size of 8,000 elements stays a challenge size.
     plain, capped = _pair("reads, 32 KiB, capped")
     assert plain["box"]["m"][1] == capped["box"]["m"][1] == 4999
     assert capped["box"]["n"][0] == 2 and capped[shapes.FLOOR] == domain[shapes.FLOOR]

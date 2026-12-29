@@ -860,7 +860,7 @@ def served_row(label, instruction, layouts):
         "type": label,
         "key": coverage.candidates()[label]["key"],
         "origami_scoreable": bool(instruction),
-        "seeding": {"matrix_instruction": instruction},
+        "kernel_family": {"matrix_instruction": instruction},
         "layouts": {layout: {"status": "served"} for layout in layouts},
     }
 
