@@ -1742,6 +1742,18 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
 
         return call
 
+    # The seven names, written out here: the loop takes them from the module, which must
+    # name exactly these, so that none of them can be exchanged for another unnoticed.
+    seven = (
+        "audit",
+        "coverage-forms.json",
+        "FROZEN",
+        "freeze.json",
+        "libraries.sha256",
+        "zero-shot-job.json",
+        "scope.json",
+    )
+    assert sorted(identity._FIXED) == sorted(seven)
     assert len(identity._FIXED) == len(set(identity._FIXED)) == 7
     for fixed in identity._FIXED:
         other = tmp_path / f"another form of {fixed}"

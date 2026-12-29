@@ -557,6 +557,7 @@ def test_gfx950_packed_scales_and_handwritten_formats_are_excluded_with_evidence
     assert found["status"] == "excluded" and "MX scales on one tensor only" in found["reason"]
 
 
+@pytest.mark.origami  # its gap is the scorer's own answer; without the scorer the reason differs
 @needs_generator
 def test_gfx950_plain_narrow_inputs_have_verdicts_not_guesses(ready):
     """A plain f8xfp4 kernel assembles; a plain fp4 one needs the subtile path's scaled
@@ -716,6 +717,7 @@ def form_libraries(request, tmp_path_factory):
     assert not unseen, unseen
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 @pytest.mark.parametrize("arch, wanted", FORMS, ids=[f"{a} {mx.case_id(c)}" for a, c in FORMS])
@@ -822,6 +824,7 @@ def test_a_stage_that_was_skipped_is_never_a_pass(monkeypatch):
     assert found["status"] == "error" and "skipped" in found["reason"]
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 @pytest.mark.parametrize("arch", ["gfx950", "gfx1250"])
