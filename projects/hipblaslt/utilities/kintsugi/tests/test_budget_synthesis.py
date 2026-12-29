@@ -64,6 +64,7 @@ def library(directory, layout):
 @needs_scorer
 def test_real_libraries_are_the_same_built_alone_and_side_by_side(tmp_path, monkeypatch):
     fakes.install(monkeypatch, labels=(LABEL,))
+    monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})  # the fake forms are the owners' now
     for layout, verdict in coverage._MATRIX[ARCH][0]["layouts"].items():
         verdict["origami_scoreable"] = True
         if layout not in LAYOUTS:

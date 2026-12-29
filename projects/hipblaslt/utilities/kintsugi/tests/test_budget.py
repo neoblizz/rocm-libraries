@@ -812,8 +812,10 @@ LABELS = ("a", "b", "c")
 
 def install(monkeypatch, pool, labels=LABELS, modelled=()):
     """The job fakes with ``pool`` as the driver's pool; ``modelled`` labels get
-    matrix-instruction libraries."""
+    matrix-instruction libraries. The fake forms stand for whoever owns the axes now: an
+    earlier test's owners must not have them probed again."""
     fakes.install(monkeypatch, labels=labels)
+    monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
     for row in coverage._MATRIX[ARCH]:
         for verdict in row["layouts"].values():
             verdict["origami_scoreable"] = row["type"] in modelled
@@ -887,8 +889,11 @@ def comparable(result, root):
 
 
 def sealed(result, directory, withdrawn=False):
-    """Check that every hash the job reports is the hash of the file its worker wrote, and
-    return how many it reports. The logic files of a ``withdrawn`` job have left their place."""
+    """Check that every hash the job reports, and has in its record, is the hash of the file
+    its worker wrote, and return how many it reports. The logic files of a ``withdrawn`` job
+    have left their place."""
+    saved = json.loads((directory / "job" / "zero-shot-job.json").read_text())
+    assert saved["written"] == result["written"]
     for name, sha256 in result["written"].items():
         path = directory / "job" / name
         if withdrawn and name.endswith(".yaml"):
@@ -1036,13 +1041,13 @@ def stub_worker(arch, label, layout, out_dir, deny, options):
     """A library worker for real worker processes: the fake's record, and a note of the
     thread variables it was started with (None without /proc) and runs with, of when it ran,
     and of the library it wrote, hashed here. The worker of the library ``DIES`` names dies;
-    the others end once ``TOGETHER`` of them have begun (after half of ``WAIT`` at most, so
-    that workers made to take turns still end and are seen not to overlap)."""
+    the others end once ``TOGETHER`` of them have begun (after ``WAIT`` at most, so that
+    workers made to take turns still end and are seen not to overlap)."""
     if os.environ.get(DIES) == f"{label}/{layout}":
         os._exit(70)
     directory, began = Path(out_dir).parent, time.monotonic()
     (directory / f"began-{os.getpid()}").touch()
-    together, deadline = int(os.environ.get(TOGETHER, "1")), began + WAIT / 2
+    together, deadline = int(os.environ.get(TOGETHER, "1")), began + WAIT
     while len(list(directory.glob("began-*"))) < together and time.monotonic() < deadline:
         time.sleep(0.01)
     record = fakes.worker()(arch, label, layout, out_dir, deny, options)
@@ -1103,8 +1108,8 @@ def test_a_job_on_real_worker_processes_is_the_same_for_one_and_three(
         assert sealed(result, tmp_path / name) == 3 * len(notes)
         synthesis = next(s for s in result["timing"]["stages"] if s["stage"] == "synthesis")
         assert synthesis["libraries"] == 8 and synthesis["workers"] == workers
-        if stages_module.launched() is not None:  # None before Python 3.12
-            assert synthesis["processes_started"] == 8
+        counted = stages_module.launched() is not None  # not before Python 3.12
+        assert synthesis["processes_started"] == (8 if counted else None)
         jobs[name] = (comparable(result, tmp_path / name), files(tmp_path / name, processes=True))
     for name in ("three", "one limited", "three limited"):
         assert jobs[name] == jobs["one"], name
@@ -1150,7 +1155,8 @@ def test_a_worker_that_dies_fails_its_own_library_for_any_worker_count(
         documents = files(tmp_path / name, processes=True)
         documents = {found: text for found, text in documents.items() if found.endswith(".json")}
         reported = {f"job/{found}" for found in result["written"] if found.endswith(".json")}
-        assert reported < set(documents) and "job/zero-shot-job.json" in documents
+        assert set(documents) == reported | {"job/scope.json", "job/zero-shot-job.json"}
+        assert documents["job/scope.json"] == result["scope"]
         jobs[name] = (comparable(result, tmp_path / name), documents)
     assert jobs["four"] == jobs["one"]
 
