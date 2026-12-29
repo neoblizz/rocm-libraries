@@ -26,6 +26,11 @@ def _client(monkeypatch, new):
     _patched(monkeypatch, {"bench": lambda text: text.replace(SIZE, new)})
 
 
+# The generator mark: as in test_default_conditions.py, a plan made from the default names
+# its types from TensileLite's table of problem types.
+
+
+@pytest.mark.generator
 def test_a_plan_says_that_it_cannot_read_the_clients_default(tmp_path, monkeypatch):
     """Whether the shipped values are the client's default request is then unknown: nothing
     is taken as left to the base cases, and the plan is diagnostic for that reason."""

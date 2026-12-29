@@ -19,7 +19,7 @@ from kintsugi.advisor.zeroshot import conditions, evaluation, methodology
 from kintsugi.cli import arguments as parsed
 
 from .test_bench_runner import bench, calls, one, plan, replace  # noqa: F401 - two fixtures
-from .test_cache_export import measured
+from .test_cache_export import measured, together, untimed
 from .test_conditions import REAL_TEXT, _patched
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -129,7 +129,8 @@ def test_every_bench_command_follows_the_default_document(monkeypatch):
         assert " --alpha 1 --beta 0 " in timing["command"]
         timing["command"] = timing["command"].replace("--alpha 1 --beta 0", "--alpha 3 --beta 2")
         names = document["settings"]["type_names"]["value"]["storage"]
-        names["S"], names["Q"] = "single_r", "quad_r"
+        assert names["S"] == "f32_r" and "s" in methodology.BENCH.types["storage"]["S"]
+        names["S"], names["F4"] = "s", "f4_r"  # the bench's other spelling; a type it adds
 
     _ship(monkeypatch, edit)
     # the tuning runs
@@ -143,12 +144,14 @@ def test_every_bench_command_follows_the_default_document(monkeypatch):
     assert _value(sweeps[0], "--workspace") == "3145729"
     # the names of the real storage types, in the table and in every command built from it
     names = launch.bench_types()
-    assert names["S"] == "single_r" and names["Q"] == "quad_r" and "C" not in names
-    assert launch.BENCH_TYPES == names
+    assert names["S"] == "s" and launch.BENCH_TYPES == names
+    # which types a tuning run supports is its own: the document only spells them
+    assert tuple(names) == launch.REAL_TYPES and "F4" not in names and "C" not in names
     types = ("--a_type", "--b_type", "--c_type", "--d_type", "--compute_type")
     for command in (common, sweeps[0], graph.bench_arguments(PROBLEM_TYPE, SHAPE)):
-        assert [_value(command, option) for option in types] == ["single_r"] * 5
-    assert launch.problem({**PROBLEM_TYPE, "DataType": "Q"}, SHAPE)["a_type"] == "quad_r"
+        assert [_value(command, option) for option in types] == ["s"] * 5
+    with pytest.raises(ValueError, match="unsupported TensileLite DataTypeA: 'F4'"):
+        launch.problem({**PROBLEM_TYPE, "DataType": "F4"}, SHAPE)
     # the shipped values by name
     assert conditions.BASE == {"padding": 0, "alpha": 3, "workspace_bytes": 3145729}
     # the scalars of a tuning request are the runtime's overlay profile: they stay
@@ -165,15 +168,15 @@ def test_the_evaluation_names_types_by_the_same_table(tmp_path, monkeypatch):
     )
 
     def edit(document):
-        document["settings"]["type_names"]["value"]["storage"]["S"] = "single_r"
+        document["settings"]["type_names"]["value"]["storage"]["S"] = "s"
 
     _ship(monkeypatch, edit)
     names, char = conditions._type_names()
-    assert names == launch.bench_types() and names["S"] == "single_r" and char(0) == "S"
+    assert names == launch.bench_types() and names["S"] == "s" and char(0) == "S"
     header = dict.fromkeys(evaluation.HEADER_TYPES, 0)  # a frozen header holds type codes
     monkeypatch.setattr(evaluation, "_library", lambda path: (header, []))
     published = {("label", "NN"): {"file": "library.yaml"}}
-    assert evaluation._client_types(tmp_path, published) == {("single_r",) * 4: {"label"}}
+    assert evaluation._client_types(tmp_path, published) == {("s",) * 4: {"label"}}
 
 
 def test_a_request_gives_the_workspace_another_value(monkeypatch):
@@ -192,6 +195,7 @@ def test_a_request_gives_the_workspace_another_value(monkeypatch):
 
 def test_the_tuning_commands_are_the_ones_they_were():
     """Reading the type names from the document and sharing one builder changes no command."""
+    assert launch.REAL_TYPES == ("S", "D", "H", "B", "I", "I8", "F8N", "B8N", "F8", "B8")
     assert (
         launch.BENCH_TYPES
         == launch.bench_types()
@@ -311,12 +315,16 @@ def test_a_recorded_workspace_is_one_size_that_every_probe_states():
     assert _measure_arguments(probe("0").split()) == ["--workspace", "0"]  # a value, not none
     # a record that failed before its probe states nothing, and does not disagree
     assert _measure_arguments(probe(earlier).split(), None) == ["--workspace", earlier]
+    assert _measure_arguments(None, probe(earlier).split(), None) == ["--workspace", earlier]
     # the default, two sizes, or no size a launch writes: none is named
     assert _measure_arguments(probe(shipped).split()) == []
     assert _measure_arguments(probe(earlier).split(), probe("4096").split()) == []
     assert _measure_arguments(probe(earlier).split(), probe(shipped).split()) == []
     for unreadable in ("-1", "+1", "1.5", "x", ""):
         assert _measure_arguments(probe(unreadable).split()) == [], unreadable
+        # nor beside a probe that states a size: what the other launches used is unknown
+        assert _measure_arguments(probe(earlier).split(), probe(unreadable).split()) == []
+    assert _measure_arguments(probe(earlier).split(), ["-m", "8"]) == []
     twice = [*probe(earlier).split(), "--workspace", "4096"]
     assert _measure_arguments(twice) == []
     assert _measure_arguments(["-m", "8", "--workspace"]) == []  # the option without a value
@@ -327,6 +335,41 @@ def test_a_recorded_workspace_is_one_size_that_every_probe_states():
     assert graph._workspace_of({}) is None
     assert graph._workspace_of({"commands": {"probe": ["--workspace", 7]}}) is None
     assert graph._workspace_of({"commands": {"probe": ["--workspace", "7"]}}) == 7
+    # commands of another shape are no reason to fail, and none to trust the other records
+    good = {"commands": {"probe": ["--workspace", "7"]}}
+    for commands in ("probe", ["probe"], {"probe": "--workspace 7"}, {"baseline": ["-m", "8"]}):
+        assert graph._recorded_workspace([good, {"commands": commands}]) is None
+    assert graph._recorded_workspace([good, {"commands": {}}, {}]) == 7
+    assert graph._recorded_workspace([]) is None and graph._recorded_workspace([{}]) is None
+
+
+def test_a_graph_of_several_measurements_keeps_a_workspace_they_share():
+    """Through the builder, with a timed and an untimed measurement of two edits."""
+
+    def offered(report):
+        return graph.build_graph(report)["command_template"]["measure"][4:]
+
+    def record_of(report):
+        (record,) = report["measurements"]
+        return record
+
+    def state(report, size):
+        for command in record_of(report)["commands"].values():
+            command[command.index("--workspace") + 1] = size
+
+    timed, skipped = measured(), untimed("skipped")
+    assert offered(together(timed, skipped)) == ["--workspace", "268435456"]
+    # one of them at another size: no size is offered as the report's
+    state(skipped, "4096")
+    assert offered(together(timed, skipped)) == []
+    # an edit that failed before its probe says nothing
+    failed = untimed("error")
+    record_of(failed)["commands"] = {}
+    assert offered(together(timed, failed)) == ["--workspace", "268435456"]
+    # commands of another shape, or a probe without the option: no crash, and no size
+    for commands in (["x"], {"probe": 1}, {"probe": ["-m", "8"]}):
+        record_of(failed)["commands"] = commands
+        assert offered(together(timed, failed)) == [], commands
 
 
 def test_the_earlier_budget_is_a_request_away(bench, plan):  # noqa: F811 - the fixtures

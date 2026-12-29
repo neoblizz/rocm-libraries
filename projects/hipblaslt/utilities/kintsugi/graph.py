@@ -607,8 +607,8 @@ def bench_arguments(problem_type, problem):
 
 
 def _workspace_of(record):
-    """The workspace the probe of a recorded measurement stated: a size it states once, or
-    None for a record without a probe or with another one than a launch writes."""
+    """The workspace the probe of a recorded measurement stated: a decimal size it states
+    once, else None (no probe as a launch writes it, or no such size in it)."""
     commands = record.get("commands")
     probe = commands.get("probe") if isinstance(commands, dict) else None
     if not isinstance(probe, list) or probe.count("--workspace") != 1:
@@ -617,6 +617,17 @@ def _workspace_of(record):
     if not value or not isinstance(value[0], str) or not value[0].isdecimal():
         return None
     return int(value[0])
+
+
+def _recorded_workspace(records):
+    """The one workspace the launches of recorded bench measurements stated, or None.
+
+    A record that failed before its probe holds no commands and says nothing. Every other
+    record must state the same readable size (``_workspace_of``): one that states another,
+    or none that can be read, leaves the workspace of the report unknown.
+    """
+    stated = {_workspace_of(record) for record in records if record.get("commands")}
+    return stated.pop() if len(stated) == 1 else None
 
 
 def _geometry(problem, config, problem_type, split, units):
@@ -1547,12 +1558,11 @@ class _Builder:
             ):
                 if value is not None and value != default:
                     self.measure_arguments += [option, f"{value:g}"]
-            # The workspace its launches stated, when it is one size and not the default. A
-            # record without a probe states none; launches of two sizes name no shared one.
-            stated = {_workspace_of(record) for record in bench} - {None}
+            # The workspace its launches stated, when it is one size and not the default.
+            stated = _recorded_workspace(bench)
             default = methodology.default_parameter("workspace", "workspace_bytes")
-            if len(stated) == 1 and stated != {default}:
-                self.measure_arguments += ["--workspace", str(stated.pop())]
+            if stated is not None and stated != default:
+                self.measure_arguments += ["--workspace", str(stated)]
 
     def _run_commands(self):
         report = self.report

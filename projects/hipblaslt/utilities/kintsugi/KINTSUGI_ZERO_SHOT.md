@@ -2123,9 +2123,10 @@ as much as round 0.
      `workspace` with the client's tuning mode off, both read from the client's option
      table, and no padding, which is the packed layout the client raises a request to. The
      base cases time that request, and the row holds the parameter as its evidence
-     (`conditions.left_to_base`, §7). If the table writes one of the two defaults another
-     way, a plan that has to make this comparison cannot tell: it reports the catalog as
-     unavailable and is `diagnostic`.
+     (`conditions.left_to_base`, §7). If the table writes one of the two defaults in a form
+     the reader does not take (it takes a plain decimal number, and for the size a product
+     of them inside a C++ `int`), a plan that has to make this comparison cannot tell: it
+     reports the catalog as unavailable and is `diagnostic`.
      This turns rows the table calls planned into excluded ones. Without a batched
      challenge size no case issues a strided batch, and the row of the batch strides says that
      instead. A replacement methodology or runner gets no such exclusion.

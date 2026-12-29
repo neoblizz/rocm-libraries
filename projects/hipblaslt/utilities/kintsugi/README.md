@@ -138,7 +138,8 @@ bench's names of the real types and the default workspace, the methodology's
 another incumbent than under a larger one, or fail to bind one that needs more, and an edit
 that needs more is recorded as an error or skipped: the size is counted in whole tiles and
 can pass 128 MiB below the runtime's cap. Raise `--workspace` to measure such an edit. MCP
-mode `gpu` gives its sweep and its edits the default workspace and takes no other.
+mode `gpu` gives its sweep and its edits the default workspace and takes no other; its sweep
+states the same request by choice, the runtime asks it only of an overlay.
 
 One worker per GPU takes the next edit. Without `--devices`, busy GPUs are skipped; an explicit
 list or `all` uses them anyway. Results stay in queue order. To resume, repeat the command with

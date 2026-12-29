@@ -21,12 +21,16 @@ from .advisor.zeroshot import methodology
 from .decision import check_spread_limit
 from .schema import decode, encode, require, sha256
 
+# The types a tuning run supports: the real ones the bench times without further options.
+# Which types these are is this tool's; how the bench spells each is the methodology's.
+REAL_TYPES = ("S", "D", "H", "B", "I", "I8", "F8N", "B8N", "F8", "B8")
+
 
 def bench_types():
-    """The bench's names of the real storage types, read from the default evaluation
-    methodology on each call. A tuning run times a real GEMM: a complex type has no name."""
+    """The bench's name of each type a tuning run supports (``REAL_TYPES``), as the default
+    evaluation methodology spells it, read on each call."""
     names = methodology.default_type_names("storage")
-    return {char: name for char, name in names.items() if name.endswith("_r")}
+    return {char: names[char] for char in REAL_TYPES}
 
 
 def __getattr__(name):
@@ -38,8 +42,9 @@ def __getattr__(name):
 
 # The request the runtime replays a tuning-cache overlay row for: host alpha 1, beta 0, and C
 # and D in the same memory (ValidatedOverlay::matchesProfile of the library's
-# TuningCacheStore.hpp; a test pins both to it). A tuning run measures under that request.
-# These are the runtime's condition, not values of the evaluation methodology.
+# TuningCacheStore.hpp; a test pins both to it). A tuning run measures under that request,
+# and the sweep and the graph state it too, by choice. These are the runtime's condition,
+# not values of the evaluation methodology.
 OVERLAY_SCALARS = {"alpha": 1, "beta": 0}
 OVERLAY_STORAGE = "--c_equal_d"
 OUTPUT = "result.jsonl"
