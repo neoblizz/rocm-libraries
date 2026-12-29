@@ -737,51 +737,6 @@ class Synthesis:
             if name not in free and seen.get(name) != pinned
         ]
 
-    def unreachable(self, shapes):
-        """Of ``shapes``, the sizes no kernel this search holds can serve because each one is
-        stopped by one of three predicates, counted by the widest reason among the kernels:
-
-        - ``offsets``: every kernel fails a 32-bit buffer offset check (``models.offset_limit``);
-        - ``launch``: the others exceed a limit of the host's launch grid (``launch.stops``);
-        - ``reads``: the others have a leading free size below their global read width.
-          ``narrowest_reads`` is the narrowest such width among the kernels, per operand
-          whose leading size is free (empty without ``shapes``).
-
-        The kernels are the legal ones the search derived and scored (``kernels``): nothing
-        is said of a kernel it never held. A size outside the count has a kernel that none
-        of the three stops.
-        """
-        out = {"offsets": 0, "launch": 0, "reads": 0, "narrowest_reads": {}}
-        if not shapes or not self.kernels:
-            return out
-        stored = [self._stored(certificate) for certificate in self.kernels]
-        leading = (not self.logic_type.get("TransposeA"), bool(self.logic_type.get("TransposeB")))
-        # Per kernel, the read width of each operand whose leading size is free (else 0).
-        widths = [
-            [k[name] if lead and type(k.get(name)) is int else 0 for k in stored]
-            for name, lead in zip(READ_WIDTHS, leading)
-        ]
-        for name, lead, found in zip(READ_WIDTHS, leading, widths):
-            if lead and any(found):
-                out["narrowest_reads"][name] = min(width for width in found if width)
-        order = self.launch["uniform_summation_order"]
-        for shape in shapes:
-            kinds = set()
-            for solution, width_a, width_b in zip(stored, *widths):
-                if models.offset_limit(solution, shape, self.logic_type, self.types):
-                    kinds.add("offsets")
-                elif launch_module.stops(solution, shape, order):
-                    kinds.add("launch")
-                elif shape["m"] < width_a or shape["n"] < width_b:
-                    kinds.add("reads")
-                else:
-                    kinds = None
-                    break
-            if kinds:
-                kind = "reads" if "reads" in kinds else "launch" if "launch" in kinds else "offsets"
-                out[kind] += 1
-        return out
-
     def add(self, genomes):
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
         shaping = {k: v for k, v in self.pins.items() if k not in gene_module.shadow(self.pins)}
@@ -1717,8 +1672,6 @@ def _synthesize(
                 "heldout_uncovered_examples": [
                     {k: s[k] for k in (*shape_module.AXES, "regime")} for s in uncovered[:8]
                 ],
-                # of those, the sizes no kernel of the search can serve, by what stops each
-                "heldout_unreachable": synth.unreachable(uncovered),
                 "train_uncovered": train_split["unadmitted_sizes"],
                 "adversarial_uncovered": hunt["uncovered"],
                 "adversarial_searched": hunt["searched"],
@@ -1972,13 +1925,6 @@ def _synthesize(
             "meaning": "sizes no kernel of the frontier admits (the runtime would find no "
             "solution); counted as regret 1 holes, never inside the regret statistics; a "
             "size admitted without a model score is in missing_scores instead",
-            "heldout_unreachable": final["heldout_unreachable"],
-            "unreachable_meaning": "of the uncovered held-out sizes, those at which every "
-            "kernel this search holds (derived and scored) is stopped: by its 32-bit buffer "
-            "load or store offsets (offsets), else by a limit of the host's launch grid "
-            "(launch), else by a leading free size below its global read width (reads; "
-            "narrowest_reads is the narrowest such width held). They stay counted above; at "
-            "any other uncovered size a kernel is stopped by none of the three",
         },
         "regret_reference": (
             "the frontier's best kernel at each size (Origami runtime latency)"

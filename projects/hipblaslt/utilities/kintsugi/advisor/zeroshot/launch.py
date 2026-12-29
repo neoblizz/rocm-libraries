@@ -101,19 +101,6 @@ def reason(solution, problem):
     return "unresolved" if split == -1 else None
 
 
-def stops(solution, problem, order):
-    """Whether the host does not launch a kernel at a size, as ``apply`` decides the pair:
-    under the order it passes over a grid above a limit; without it the launch guard refuses
-    a cluster grid above its limit, and a linear grid above the work-item count. A grid whose
-    fit is the host's to compute (``unresolved``) is not stopped."""
-    if not carries(solution):
-        return False
-    why = reason(solution, problem)
-    if why in (None, "unresolved"):
-        return False
-    return bool(order) or why == "cluster grid" or linear_grid(solution)
-
-
 def linear_grid(solution):
     """Whether the launch folds the grid into x, so its guard counts every work item."""
     version = (solution.get("InternalSupportParams") or {}).get("KernArgsVersion", 0)
