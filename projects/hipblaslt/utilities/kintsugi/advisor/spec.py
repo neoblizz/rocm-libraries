@@ -259,9 +259,9 @@ class Request:
     stated: list = field(default_factory=list)
 
     def as_dict(self):
+        """The request as a reply shows it: the problem type under ``problem_type``."""
         result = asdict(self)
-        result["spec"] = asdict(self.spec)
-        return result
+        return {"problem_type": result.pop("spec"), **result}
 
     def constraints(self):
         """The values marked before finish filled in the defaults."""

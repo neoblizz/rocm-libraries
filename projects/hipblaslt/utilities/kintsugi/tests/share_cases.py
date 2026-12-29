@@ -35,7 +35,7 @@ from . import parallel_harness as harness
 # "closed": directory,
 # "watch": [directory], "forms": {"names": [form], "epilogue": bool},
 # "fingerprint": {part: value}, "leftover": [library], "package": directory,
-# "cache": bool, "large": megabytes, "modelled": [library]}
+# "cache": bool, "large": megabytes, "modelled": [library], "opens": {library: file}}
 STEER = "SHARE_CASES"
 MODULE = "kintsugi.tests.share_cases"
 ARCH = harness.ARCH
@@ -117,7 +117,8 @@ def worker(arch, label, layout, out_dir, deny, options):
     the test releases it (the file ``release``, or that name with ``-label-layout``) or
     its command is gone (``held``, ``unheld``); a library of ``leftover`` leaves, beside
     its files, a logic file its record does not report; with ``large`` every library's
-    record holds that many megabytes of lines, the same for the same library."""
+    record holds that many megabytes of lines, the same for the same library; a library
+    of ``opens`` opens that file while it synthesizes."""
     steer, name = steering(), f"{label} {layout}"
     mine = {"library": name, "pid": os.getpid(), "group": os.getpgid(0), "session": os.getsid(0)}
     mark = f"{label}-{layout}.{os.getpid()}.{os.urandom(3).hex()}"  # of this call alone
@@ -141,6 +142,10 @@ def worker(arch, label, layout, out_dir, deny, options):
     root = Path(options.get("stage") or out_dir)  # where this library's files go
 
     def synthesize(*arguments, **given):
+        if name in steer.get("opens", {}):
+            # Under the guard of this library's worker, which refuses what it denies.
+            with contextlib.suppress(OSError):
+                open(steer["opens"][name]).close()
         made = harness.synthesize(*arguments, **given)
         # As a library of the real generator states them: the settings it was built with.
         made["always_on"] = always_on.parse(given.get("always_on")).as_dict()
@@ -377,7 +382,7 @@ def install_forms(patch, names, epilogue, steer=None):
     """The job fakes of ``test_forms`` for the command in this process: one type with the
     forms ``names``; without ``epilogue`` its base libraries lack the default epilogue, so
     the forms planned for them are built as libraries of their own once those are
-    accepted. The libraries are made in this process."""
+    built. The libraries are made in this process."""
     from . import test_forms as forms
     from . import zeroshot_fakes as fakes
 
@@ -456,7 +461,7 @@ def _called(asked):
             return 0
         part = shares.Merge(job, asked["merge"]) if "merge" in asked else None
         found = driver.build_all(ARCH, asked.get("out", job), shares=part, **given)
-        return 0 if found["verdict"]["status"] == "complete" else 1
+        return 0 if found["verdict"]["status"] == "checks_passed" else 1
     except (shares.ShareError, ValueError, FileExistsError) as error:
         print(f"refused: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
         return REFUSED
@@ -485,7 +490,7 @@ def _served(job):
     if found.get("state") == "failed":
         print(f"refused: {said}", file=sys.stderr, flush=True)
         return REFUSED
-    if found.get("state") not in ("succeeded", "incomplete"):
+    if found.get("state") not in ("succeeded", "checks_failed"):
         raise RuntimeError(f"the call built nothing: {said}")
     return 0 if found["state"] == "succeeded" else 1
 

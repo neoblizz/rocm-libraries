@@ -37,6 +37,8 @@ import sys
 import zlib
 from pathlib import Path
 
+from . import names
+
 SCHEMA = "kintsugi.external-audit/2"
 OUTPUT = Path("evaluation") / "external-audit.json"
 TRACE = Path("evaluation") / "external-audit.trace.gz"  # the reviewed trace, kept for ``load``
@@ -106,7 +108,7 @@ def _audits(root):
     found = {}
     for path in sorted((Path(root) / "audit").glob("*.json")):
         try:
-            document = json.loads(path.read_text())
+            document = names.current("audit", json.loads(path.read_text()))
         except (OSError, ValueError):
             continue
         if isinstance(document, dict):
@@ -234,8 +236,14 @@ def _review(root, data):
     if check["status"] != "verified":
         raise AttestError(f"the job's freeze is {check['status']}: {check.get('detail', '')}")
     try:
-        job = json.loads(frozen[freeze.JOB])
-        workers = {name: json.loads(found) for name, found in frozen.items() if name != freeze.JOB}
+        job = names.current("job", json.loads(frozen[freeze.JOB]))
+        workers = {
+            name: names.current(
+                "audit" if name.startswith("audit/") else "library", json.loads(found)
+            )
+            for name, found in frozen.items()
+            if name != freeze.JOB
+        }
     except (KeyError, ValueError) as error:
         raise AttestError(f"the frozen records cannot be read: {error}") from None
     if not isinstance(job, dict):

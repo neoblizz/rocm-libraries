@@ -440,7 +440,7 @@ def test_a_job_is_merged_only_from_whole_shares_of_its_own_plan(tmp_path, stub, 
     )
     assert any("share 2: 'a-copy-by-hand' is no attempt of a share" in note for note in notes)
     assert "a-copy-by-hand" not in json.dumps(result["shards"])
-    assert "library-free: share 2 states no session audit" in result["verdict"]["reasons"]
+    assert "file-read audit: share 2 states no session audit" in result["verdict"]["reasons"]
     assert not any("share 1" in reason for reason in result["verdict"]["reasons"])
     # A job is made once: neither a merge nor a share is taken for a job that exists.
     sealed = {path: path.read_bytes() for path in job.rglob("*") if path.is_file()}
@@ -578,10 +578,12 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     # What the build reads of a record is read, as the kind it reads it as, before anything
     # is made: a text where it reads an object, an object where it reads a list of them.
     unread = "is not one the build can read"
-    refused(unread, lambda o, r: r.update(genes="none"), along=True)
-    refused(unread, lambda o, r: r.update(certificate="passed"), along=True)
+    refused(unread, lambda o, r: r.update(search_space="none"), along=True)
+    refused(unread, lambda o, r: r.update(selection_check="passed"), along=True)
     refused(unread, lambda o, r: r.update(kernels={"solution_uid": "one"}), along=True)
-    refused(unread, lambda o, r: r.update(genes={"genes": {"a": "searched"}}), along=True)
+    refused(
+        unread, lambda o, r: r.update(search_space={"parameters": {"a": "searched"}}), along=True
+    )
     # What a record says of its audit is what the audit holds, and the audit is the audit
     # of a guard of this share's libraries: of its schema, with those roots.
     mine = "its audit is not the one its record is of"
@@ -608,7 +610,7 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
 
     worker = "names no files and is not the row of a library whose worker died"
     refused(worker, lambda o, r: r.pop("written") and None)
-    refused(worker, lambda o, r: row(o, r, logic_file=str(tmp_path / "a-pipe"), outcome="accepted"))
+    refused(worker, lambda o, r: row(o, r, logic_file=str(tmp_path / "a-pipe"), outcome="built"))
     refused(worker, lambda o, r: row(o, r, library_free_audit={"library_free": True}))
     refused(worker, lambda o, r: row(o, r, error="it says"))
     refused("does not mark exactly the files its records name", row)
@@ -712,7 +714,7 @@ def test_an_audit_is_the_audit_of_the_library_its_record_names(tmp_path, stub):
     assert not job.exists()
     (part.root / shares.OUTCOME).write_bytes(kept)
     reasons = _merge(job, 1)["verdict"]["reasons"]
-    assert "library-free: the session audit of share 1 recorded 1 violations" in reasons
+    assert "file-read audit: the session audit of share 1 recorded 1 violations" in reasons
 
 
 def test_a_share_that_changes_under_the_merge_ends_it(tmp_path, stub, monkeypatch):
@@ -909,8 +911,8 @@ def test_the_session_of_every_share_counts_in_the_verdict(tmp_path, stub):
     _share(job, 3, 3, guarded=False)  # a build under no session guard
     result = _merge(job, 3)
     reasons = result["verdict"]["reasons"]
-    assert "library-free: the session audit of share 2 recorded 2 violations" in reasons
-    assert "library-free: share 3 states no session audit" in reasons
+    assert "file-read audit: the session audit of share 2 recorded 2 violations" in reasons
+    assert "file-read audit: share 3 states no session audit" in reasons
     assert not any("share 1" in reason for reason in reasons)
     assert [
         listed["session"] and listed["session"]["violations"]
@@ -1665,7 +1667,7 @@ def test_the_driver_cli_builds_shares_and_merges_them(tmp_path, monkeypatch, cap
     (tmp_path / "jobs" / "earlier" / "audit").mkdir(parents=True)
     monkeypatch.chdir(tmp_path / "jobs" / "earlier")
     assert driver.main([*common, "--merge-shares", "2"]) == 0
-    assert "\nCOMPLETE: 8 libraries" in capsys.readouterr().out
+    assert "\nCHECKS PASSED: 8 libraries" in capsys.readouterr().out
     assert (
         freeze.verify(out)["status"] == "verified" and (out / "library-free-audit.json").is_file()
     )

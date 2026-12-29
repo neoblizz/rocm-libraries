@@ -100,16 +100,16 @@ FAILED = {"type", "layout", "outcome", "error", "timing", "library_free_audit", 
 # rows, the gate and the freeze (``driver._summary``, ``freeze``).
 OBJECTS = (
     "always_on",
-    "certificate",
     "form",
-    "genes",
+    "kernel_family",
     "library_free_audit",
+    "loader_check",
     "mx",
     "refusals",
     "search",
-    "seeding",
+    "search_space",
+    "selection_check",
     "sizes",
-    "validation",
 )
 
 
@@ -594,11 +594,13 @@ def _audit(data, what):
     guard writes (``guard.LibraryFree.write``): one object of that schema, of one process,
     with the reads it refused (those of the processes that reported to it among them), its
     own word of being clean as that list has it, and the roots it allowed and denied."""
+    from . import names as names_module
+
     try:
         document = json.loads(data, object_pairs_hook=_object)
     except ValueError:
         document = None
-    document = document if type(document) is dict else {}
+    document = names_module.current("audit", document) if type(document) is dict else {}
     violations, children = document.get("violations"), document.get("child_processes", [])
     roots = [document.get("allowed_roots"), document.get("denied_roots")]
     if not (
@@ -822,10 +824,8 @@ def _written(arch, job, record):
         ):
             raise ShareError(f"its record names {logic}, which is no logic file of its library")
         names.add(f"{folder}/{path.name}")
-        validation = record.get("validation")
-        stated[f"{folder}/{path.name}"] = (
-            validation.get("sha256") if type(validation) is dict else None
-        )
+        loader = record.get("loader_check")
+        stated[f"{folder}/{path.name}"] = loader.get("sha256") if type(loader) is dict else None
     if type(written) is not dict or set(written) != names:
         raise ShareError("its record does not name exactly the files of its library")
     if not all(type(v) is str and re.fullmatch(r"[0-9a-f]{64}", v) for v in written.values()):
@@ -1164,7 +1164,7 @@ class Share(_Plan):
             "failed": [
                 f"{record.get('type')} {record.get('layout')}: {record.get('error') or record.get('outcome')}"
                 for _, record in self.records
-                if record.get("outcome") != "accepted"
+                if record.get("outcome") != "built"
             ],
         }
 
@@ -1192,6 +1192,7 @@ class Merge(_Plan):
         record says of it derived from it. What the job will say of the share's session
         is read from the session audit itself. ShareError says what is not."""
         from . import coverage, driver, freeze
+        from . import names as names_module
 
         place, root = self._steps(share, nonce), self.place(share) / nonce
         data = _staged(place, OUTCOME, MOST_OUTCOME, names=2)
@@ -1270,7 +1271,7 @@ class Merge(_Plan):
             plan = spec.get("mx")
             try:
                 text = json.loads(kept.pop(f"{RECORDS}/{number}.json"), object_pairs_hook=_object)
-                record = coverage._decode(text)
+                record = names_module.current("library", coverage._decode(text))
             except (KeyError, ValueError):
                 raise ShareError(f"the record of its library {number} cannot be read") from None
             # The plan says which library it is, and whether it is an MX library.

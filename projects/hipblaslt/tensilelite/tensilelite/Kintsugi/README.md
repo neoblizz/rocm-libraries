@@ -398,16 +398,17 @@ utilities/kintsugi/scripts/run-tests.sh --coverage
 ```
 
 Without options the runner executes each test once. It runs `timing` and `resource` tests
-first, serially and without tracing. Of the remaining tests, `slow` identifies cases that
-take at least 30 seconds on the reference CPU. The rest form the fast group. Select one
+first, serially and without tracing. Use `slow` for cases taking at least 30 seconds on
+the reference CPU. A parametrized test such as the MX library build can carry the mark
+for its whole family. The remaining tests form the fast group. Select one
 group with `--timing`, `--slow` or `--fast`. A plain pytest selection after `--` runs once.
 With a group flag, the runner intersects a pytest `-m` expression with that group.
 
 Install the utility's `test` extra for pytest-cov and parallel workers. With pytest-xdist
-the runner uses up to eight workers within the CPU allocation. It distributes fast utility
-tests individually so library builds run in parallel. Slow utility tests and TensileLite
-tests run by file to share expensive fixtures. Set `KINTSUGI_TEST_WORKERS` to override
-the count or to `1` for serial runs.
+the runner uses up to eight workers within the CPU allocation. It distributes utility
+cases individually so library builds run in parallel. With `--coverage`, it groups tests
+by file so workers can reuse expensive module fixtures. TensileLite tests always run
+by file. Set `KINTSUGI_TEST_WORKERS` to override the count or to `1` for serial runs.
 `KINTSUGI_TEST_TIMEOUT` sets a time limit in seconds per suite, shared across its groups.
 Focused pytest invocations and `--timing` default to 1,800 seconds. Allowing for real
 library builds, the other runs default to 7,200 seconds, or 21,600 under coverage.

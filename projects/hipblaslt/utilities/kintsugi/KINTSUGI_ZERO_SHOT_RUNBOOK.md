@@ -16,8 +16,8 @@ earlier runs.
 | 11 | Record the results, check promotion | CPU, command line |
 
 From step 6 on, the runbook uses the command-line form of each check, not the MCP tool of the same
-name (`kintsugi_freeze_check`, `kintsugi_challenge_sizes`, `kintsugi_evaluation_plan`,
-`kintsugi_record_evaluation`, `kintsugi_promotion_check`). Both call the same functions and write
+name (`kintsugi_freeze_check`, `kintsugi_evaluation_sizes`, `kintsugi_evaluation_plan`,
+`kintsugi_record_evaluation`, `kintsugi_acceptance_check`). Both call the same functions and write
 the same files, but the tools serve only the session that built the job: the trace is complete
 only once the server has exited, a job cannot be looked up after that, and a server never reads a
 dataset under one of its deny paths.
@@ -37,7 +37,7 @@ capability fields and `coverage.covered` below instead.
 - ROCm compiler and assembler for the target (`--offload-arch` must accept it).
 - A rocisa build, a Python 3.11 or later (for `-P`) with NumPy, SciPy 1.9 or later (HiGHS for `milp`)
   and PyYAML (the `zeroshot` extra of `pyproject.toml`), and nanobind for the scorer.
-- A Git checkout of the sources: the job records its commit, and without one the verdict is `incomplete`.
+- A Git checkout of the sources: the job records its commit, and without one the verdict is `checks_failed`.
 - `PYTHONPATH` covering `projects/hipblaslt/utilities`, `projects/hipblaslt/tensilelite` and the rocisa
   build directory, run from `projects/hipblaslt/utilities` with `python3 -P`.
 - Record the compiler version, the Python dependency versions, the source commit, and the sha256 of the
@@ -102,7 +102,7 @@ export KINTSUGI_SCORER=<path>/origami-score
 export KINTSUGI_OPERAND_BUDGET_BYTES=<bytes of device memory the operands may use>
 export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data>
 <hide the device node> strace -f -y -e trace=%file,%process,chdir,fchdir -o TRACE \
-    python3 -P -m kintsugi.mcp --work-dir FRESH_DIR/work --library-free --wait 50
+    python3 -P -m kintsugi.mcp --work-dir FRESH_DIR/work --no-existing-logic --wait 50
 ```
 
 - Hide the device node with a `/dev/null` bind mount in a user and mount namespace: `/dev/dxg` on WSL,
@@ -127,8 +127,8 @@ The exchange is newline-delimited JSON-RPC:
 → {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"client","version":"1"}}}
 → {"jsonrpc":"2.0","method":"notifications/initialized"}
 → {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"kintsugi_capabilities","arguments":{"arch":"ARCH"}}}
-   check: library_free == true, modes.library.available == true,
-          modes.library.zero_shot_native["ARCH"].available == true (its runtime_profile.status
+   check: no_existing_logic == true, modes.library.available == true,
+          modes.library.origami_ranking["ARCH"].available == true (its runtime_profile.status
           is "reported", "nominal" or "unknown"; promotion always needs a passing parity replay,
           and only "reported" passes the runtime-profile gate without one)
 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kintsugi_parse_request","arguments":{"description":"<the request, with ARCH>"}}}
@@ -137,7 +137,7 @@ The exchange is newline-delimited JSON-RPC:
    → {"job_id":"<JOB>","state":"running",...}
 → {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"kintsugi_job","arguments":{"job_id":"<JOB>","wait_seconds":600}}}
    repeat while state is running; save the final reply as build-result.json
-→ {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"kintsugi_type_coverage","arguments":{"job_id":"<JOB>"}}}
+→ {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"kintsugi_problem_type_support","arguments":{"job_id":"<JOB>"}}}
 → {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"kintsugi_freeze_check","arguments":{"job_id":"<JOB>"}}}
    then close stdin: the server stops and closes its audit, which completes TRACE
 ```
@@ -151,24 +151,25 @@ The exchange is newline-delimited JSON-RPC:
   tool error (`result.isError == true`), and a normal answer containing `needs_input` (a question, not
   an error). Send the exact prose; add no structured overrides.
 - The job state follows the verdict ([design §1.4][d-1.4]): `succeeded` only for a complete, frozen job. The first
-  text block of the reply is `COMPLETE`, `INCOMPLETE: reasons` or `FAILED: reasons`; report it verbatim.
+  text block of the reply is `CHECKS PASSED`, `CHECKS FAILED: reasons` or `FAILED: reasons`; report it verbatim.
   A full-architecture claim still needs `scope.all_types=true` and `coverage.scope="architecture"`.
 - `kintsugi/scripts/mcp_client.py` makes these calls (capabilities without `arch`, so for every
   architecture) and keeps the transcript and each answer in DIR, which must hold no earlier session:
 
   ```
   kintsugi/scripts/mcp_client.py --out DIR --request-file REQUEST.txt \
-      --then kintsugi_type_coverage --then kintsugi_freeze_check \
+      --then kintsugi_problem_type_support --then kintsugi_freeze_check \
       -- kintsugi/scripts/mcp-server.sh --trace DIR/trace --hide-device NODE --work-dir DIR/work
   ```
 
   Before it builds, it checks that the server offers each tool, that each planned call fits the schema
   the tool advertises (argument names, required arguments, number bounds), that
   `modes.library.available` is true, and that the parse is `ready` with mode `library`. The other
-  checks above stay manual, on `capabilities.json` and `parsed-request.json`: `library_free`,
-  `zero_shot_native` for the architecture and its `runtime_profile`, `source`, `data_types`,
+  checks above stay manual, on `capabilities.json` and `parsed-request.json`: `no_existing_logic`,
+  `origami_ranking` for the architecture and its `runtime_profile`, `source`, `data_types`,
   `coverage.passes` and `effective_request`. It stops at a question (`needs_input`, or a parse that is
-  not `ready`), prints the verdict line and exits 0 only when the job state is `succeeded` and every
+  not `ready`), prints the job's support table (what was built per data type and transpose) and then
+  the verdict line, and exits 0 only when the job state is `succeeded` and every
   `--then` tool answered. A `--then` tool gets this session's job ID, which its arguments cannot
   replace, and the JSON object after `=` (`@FILE` reads it from a file); a second call of the same
   tool is saved as `<tool>-2.json`.
@@ -224,7 +225,7 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
   or `KINTSUGI_CPU_BUDGET`. Each bounds the libraries and the probes of discovery of a share and of
   the merge.
 - A share prints `SHARE K/N: ... outcome sha256 ...` and exits with 0 when it is complete, every
-  library of it was accepted and its session audit holds no refused read, with 1 when it is
+  library of it was built and its session audit holds no refused read, with 1 when it is
   complete but a library failed or its session refused a read, with 2 when it refused to start or
   to write its outcome (the reason is printed; an attempt whose outcome was refused is dead), and
   leaves no `outcome.json` when it was stopped: then run that share again. Nothing of an attempt
@@ -236,8 +237,8 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
   several complete attempts the merge takes the first by directory name that it can take.
 - The merge names the shares that are missing or cannot be taken, with the reason, and creates
   nothing until every share is whole: build those again and merge again. It refuses an `<out_dir>`
-  that exists. A merge is finished when its command printed the verdict line (`COMPLETE`,
-  `INCOMPLETE` or `FAILED: N libraries in <out_dir> ...`) and exited. If it failed or was stopped
+  that exists. A merge is finished when its command printed the verdict line (`CHECKS PASSED`,
+  `CHECKS FAILED` or `FAILED: N libraries in <out_dir> ...`) and exited. If it failed or was stopped
   before that and left an `<out_dir>`, remove it (make it writable first if it was frozen) and merge
   again, whatever it holds: a frozen job whose command did not end may lack its session audit. A
   merge changes nothing in the shares.
@@ -268,7 +269,7 @@ Four records exist and are different things:
 | File | Written by | Content |
 |---|---|---|
 | `<job dir>/job.json` (under `--work-dir`; also the default `out_dir`) | the server's job manager | job state, error and the driver result |
-| `<out_dir>/zero-shot-job.json` | `driver.build_all` | scope, outcome, coverage, per-library rows, audit counts |
+| `<out_dir>/zero-shot-job.json` | `driver.build_all` | scope, outcome, coverage, per-library rows, audit counts, the support table (`support_matrix`) |
 | `<out_dir>/<type>/record_<layout>.json` | each worker | the synthesis record and certificate of one library |
 | `build-result.json` | the client | the final `kintsugi_job` answer |
 
