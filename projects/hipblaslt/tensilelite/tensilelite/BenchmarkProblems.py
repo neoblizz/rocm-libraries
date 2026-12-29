@@ -50,6 +50,7 @@ from .SolutionStructs.Validators.MatrixInstruction import matrixInstructionToMIP
                                                                  validateMIParameters
 from .SolutionStructs.Naming import RegisterAllocationMerges, getSolutionNameMin, \
     getKernelNameMin
+from .SolutionStructs.Utilities import reject
 
 from .BenchmarkBuild import BuildStage, DeferredExit, EarlyBenchmarkExit, Phase, runBuildStages
 from .BenchmarkStructs import BenchmarkProcess
@@ -71,6 +72,7 @@ from .Common.Architectures import (ARCH_CAP_OVERRIDES, archNamesByIsa, capOverri
                                    isaToGfx, gfxToVariants, xnackQualifierOf)
 from .Common.GlobalParameters import globalParameters, startTime
 from .Common.TimingInstrumentation import timing_context
+from .Common.ValidParameters import makeValidWorkGroups
 
 _CACHE_FIELDS = {
     "ConstantParams": "constantParams",
@@ -345,6 +347,13 @@ def _build_and_validate_solution(solution, assembler, debugConfig, isaInfoMap, s
                 assembler,
                 isaInfoMap,
             )
+            # A 9-item MatrixInstruction replaced the requested WorkGroup above with the one
+            # its wave group gives, so the registry checked the request only. Hold the derived
+            # one to the registry the library logic check holds a stored one to.
+            if solutionObject["Valid"] and solutionObject["WorkGroup"] not in makeValidWorkGroups():
+                reject(solutionObject.getAttributes(), debugConfig.printSolutionRejectionReason,
+                       "WorkGroup %s (%u threads) is not a valid WorkGroup"
+                       % (solutionObject["WorkGroup"], solutionObject["NumThreads"]))
             if solutionObject["Valid"]:
                 return solutionObject
             if outcome is not None:

@@ -7,13 +7,14 @@ A 9-item ``MatrixInstruction`` carries its wave group, and
 wave group gives, keeping the requested LocalSplitU. The registry
 (``validParameters["WorkGroup"]``: 32 to 1024 threads) has then checked the request,
 ``[16, 16, 4]``, and not what the kernel uses: 8 waves of 64 threads split 4 ways are
-``[32, 16, 4]``, 2048 threads. ``Solution`` used to derive that kernel as valid, and the
-library logic check (``tensilelite logic --check-all``), which holds the stored
+``[32, 16, 4]``, 2048 threads. The benchmark step used to derive that kernel as valid, and
+the library logic check (``tensilelite logic --check-all``), which holds the stored
 ``WorkGroup`` against the same registry, rejected the logic file that held it.
 
-The rule is the derivation's last one and runs only for a kernel no other rule refused, so
-a refused kernel is derived in full and a kernel refused before keeps its reason. A stored
-kernel (a solution pool, a logic file) is built from its saved derivation and stays with
+The step now holds the derived ``WorkGroup`` to the registry, where it replaces the
+request, once the kernel is derived and only if no other rule refused it: a refused kernel
+is derived in full and a kernel refused before keeps its reason alone. Kernels built from
+a stored state (a solution pool, a logic file) do not pass through the step and stay with
 the logic check.
 
 Every case is one fork permutation of a benchmark config, derived as a benchmark step
@@ -212,29 +213,11 @@ def test_a_refused_kernel_is_derived_in_full_and_no_reject_keeps_it(capsys):
     assert (refused["MacroTile0"], refused["MacroTile1"]) == (32, 64)
 
 
-def test_a_stored_kernel_is_left_to_the_logic_check(capsys):
-    """A solution pool builds a kernel from its saved derivation: the rule does not run
-    again, the entry is built as before, and the logic check is what refuses it."""
-    import tensilelite.BenchmarkProblems as bp
-    from tensilelite.Common.Utilities import state as serialize
-    from tensilelite.SolutionStructs.Solution import Solution
-
-    arch = "gfx950"
-    derived, _, _ = _derive(arch, dict(_kernel((2, 4), 4), NoReject=True), capsys)
-    stored = {}
-    for key, value in derived.getAttributes().items():
-        if key != "ProblemType":
-            stored[key] = list(value) if key == "ISA" else serialize(value)
-    stored["NoReject"] = False
-    assert stored["AssignedDerivedParameters"] is True and stored["WorkGroup"] == [32, 16, 4]
-    assembler, isaInfoMap = toolchain_for(arch)
-    with config_harness._isolated_globals_with_isa(isaInfoMap):
-        built = bp._create_solution_from_state(
-            stored, derived["ProblemType"], False, False, False, assembler, isaInfoMap, "pool.yaml"
-        )
-    assert isinstance(built, Solution), capsys.readouterr().out
-    assert built["Valid"] is True and built["NoReject"] is False
-    assert built["WorkGroup"] == [32, 16, 4] and built["NumThreads"] == 2048
-    assert [built[key] for key in _LATE] == [derived[key] for key in _LATE]
-    capsys.readouterr()
-    assert _logicCheckAccepts(built["WorkGroup"]) is False
+def test_a_kernel_another_rule_refuses_keeps_its_reason_alone(capsys):
+    """The registry is asked of a derived, valid kernel only: a refusal that came first
+    stays the one reason."""
+    kernel = dict(_kernel((2, 4), 4), ActivationAlt=True)
+    derived, outcome, rejections = _derive("gfx950", kernel, capsys)
+    assert derived is None and outcome["check"] == "Valid"
+    assert outcome["solution"]["WorkGroup"] == [32, 16, 4]
+    assert rejections == ["reject: Currently does not accept ActivationAlt."]
