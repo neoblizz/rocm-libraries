@@ -19,6 +19,7 @@ from kintsugi.advisor.zeroshot import coverage, discovery, guard
 LOG = "DISCOVERY_STUB_LOG"
 OPEN = "DISCOVERY_STUB_OPEN"  # a file each probe opens: a denied one is a guard violation
 OPEN_FOR = "DISCOVERY_STUB_OPEN_FOR"  # only this label, or "label layout", opens it
+WORKERS = "DISCOVERY_STUB_WORKERS"  # a file each probe process adds its pid to as it starts
 # A label's behaviour is its first word; NN probes of earlier labels take longer, so probes
 # finish out of table order.
 NAMES = (
@@ -46,6 +47,23 @@ NN_SECONDS = {"slow-served": 0.6, "served": 0.2, "mixed": 0.1}
 
 def candidates():
     return LABELS
+
+
+def began(*_):
+    """A probe process's setup: note the process in the ``WORKERS`` file, before any probe."""
+    if os.environ.get(WORKERS):
+        with open(os.environ[WORKERS], "a") as handle:
+            handle.write(f"{os.getpid()}\n")
+
+
+_ADOPT = discovery.adopt_preflight  # the real one, whatever a test puts in its place
+
+
+def adopted(arch, scorer):
+    """``discovery.adopt_preflight`` that also notes the process (``began``): a test sets it
+    in its place to see every process the matrix pool starts."""
+    began()
+    _ADOPT(arch, scorer)
 
 
 def layouts(label):
@@ -140,7 +158,7 @@ def variants(arch, rows, workers=1, progress=None):
                 progress(f"probed the variants of {done} of {total} types on {arch}")
 
         calls = [(arch, [row]) for row in rows]
-        chunks = discovery.each(workers, variants, calls, tick=tick)
+        chunks = discovery.each(workers, variants, calls, setup=began, tick=tick)
         return [entry for chunk in chunks for entry in chunk]
     found = []
     for row in rows:
