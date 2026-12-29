@@ -87,6 +87,7 @@ def marks(plugins):
     """The markers pytest's own collection gives the tests of the files the tables name."""
     files = {test.partition("::")[0] for _, test in conftest.UNGATED}
     files |= {"test_space_config.py", "test_graph.py", "test_real_logic.py"}
+    files |= {"test_advisor.py", "test_always_on.py"}
     out = plugins / "marks.json"
     targets = [f"kintsugi/tests/{name}" for name in sorted(files)]
     code, _, text = run_pytest(
@@ -186,14 +187,35 @@ def test_the_generator_case_of_the_usage_errors_runs_or_skips_alone(plugins, mar
         assert (code, counts) == (0, {"passed": len(cases)}), text
 
 
-def test_the_generator_free_corpus_checks_run_without_rocisa(plugins):
-    target = (
-        "kintsugi/tests/test_advisor.py"
-        "::test_the_scan_the_exact_match_and_the_cache_need_no_generator"
-    )
-    code, counts, text = run_pytest(plugins, "-rs", "-p", "no_rocisa", target, cwd=UTILITIES)
+FAMILY = "test_advisor.py::test_finds_the_exact_problem_type_and_its_pool"
+SETTINGS = "test_always_on.py::test_mcp_build_passes_server_and_call_settings_to_the_driver"
+
+
+def test_two_tests_that_were_skipped_run_without_the_generator_and_the_scorer(
+    plugins, marks, tmp_path
+):
+    # Neither is in the table of ungated tests any more: only the live-scorer case of the
+    # second needs anything, and says so itself.
+    assert not any(test in (FAMILY, SETTINGS) for _, test in conftest.UNGATED)
+    assert marks[FAMILY] == ["shipped_logic"]  # its fixture copies shipped files
+    cases = {name: found for name, found in marks.items() if name.startswith(f"{SETTINGS}[")}
+    assert sorted(cases.values()) == [[], ["origami"]] and cases[f"{SETTINGS}[live]"] == ["origami"]
+
+    lacking = {"KINTSUGI_SCORER": str(tmp_path / "missing"), "cwd": UTILITIES}
+    family = ("-p", "no_rocisa", f"kintsugi/tests/{FAMILY}")
+    code, counts, text = run_pytest(plugins, "-rs", *family, **lacking)
     outcome = "passed" if (SHIPPED / HHS).is_file() else "skipped"
     assert (code, counts) == (0, {outcome: 1}), text
+
+    settings = ("-p", "no_rocisa", f"kintsugi/tests/{SETTINGS}")
+    code, counts, text = run_pytest(plugins, "-rs", *settings, **lacking)
+    assert (code, counts) == (0, {"passed": 1, "skipped": 1}), text
+    assert "requires an origami-score" in text
+    strict = {**lacking, prerequisites.NO_SKIP: "1"}
+    code, counts, text = run_pytest(plugins, *settings, **strict)
+    assert code == 1 and counts == {"passed": 1, "error": 1}, text
+    code, counts, text = run_pytest(plugins, "-m", "not origami", *settings, **strict)
+    assert (code, counts) == (0, {"passed": 1, "deselected": 1}), text
 
 
 def test_the_first_configuration_changes_no_environment(plugins):
@@ -234,7 +256,8 @@ def test_without_their_prerequisite_the_ungated_tests_skip(plugins, tmp_path):
     code, counts, text = run_pytest(plugins, "-rs", "-p", "no_rocisa", *targets, **lacking)
     assert (code, counts) == (0, {"skipped": len(targets)}), text
     assert "requires the TensileLite rocisa module" in text
-    assert "set KINTSUGI_SCORER or put origami-score on PATH" in text
+    # the reason of each prerequisite the table names (no entry needs the scorer any more)
+    assert {marker for marker, _ in conftest.UNGATED} == {"generator"}
 
     strict = {**lacking, prerequisites.NO_SKIP: "1"}
     code, counts, text = run_pytest(plugins, "-p", "no_rocisa", *targets, **strict)

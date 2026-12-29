@@ -15,6 +15,7 @@ from kintsugi.mcp import server as server_module
 from kintsugi.mcp.server import Server
 from kintsugi.mcp.tools import InvalidArguments
 
+from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
 from .test_zeroshot import needs_scorer
 
@@ -448,9 +449,14 @@ def test_always_on_needs_a_library_free_server(tmp_path, monkeypatch):
     assert options.always_on.in_process == {"StreamK": 3}
 
 
-def test_mcp_build_passes_server_and_call_settings_to_the_driver(tmp_path, monkeypatch):
-    from kintsugi.advisor.zeroshot import driver
+@pytest.mark.parametrize(
+    "preflight", ["a scorer that answers", pytest.param("live", marks=needs_scorer)]
+)
+def test_mcp_build_passes_server_and_call_settings_to_the_driver(tmp_path, monkeypatch, preflight):
+    from kintsugi.advisor.zeroshot import driver, scoring
 
+    if preflight != "live":  # the build asks the scorer first: answer for it without one
+        monkeypatch.setattr(scoring, "probe_native", fakes.probe(True))
     seen = {}
 
     def build_all(arch, out_dir, **kwargs):

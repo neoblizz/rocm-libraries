@@ -265,25 +265,53 @@ def test_finds_the_exact_problem_type_and_its_pool(root):
     assert corpus.scan(root) == entries
 
 
-def test_the_scan_the_exact_match_and_the_cache_need_no_generator(root):
-    # What the test above checks before it asks the generator for the family: this part runs
-    # in a Python-only run, where that test is skipped.
-    entries = corpus.scan(root)
-    assert len(entries) == 3 and {entry.arch for entry in entries} == {"gfx942"}
+def test_without_the_generator_the_shipped_family_is_found_from_the_stored_fields(
+    root, monkeypatch
+):
+    # The same family, pool and cache as above when the generator cannot be imported: the
+    # Equality header is older than the FreeSize one and states fewer fields.
+    monkeypatch.setitem(sys.modules, "tensilelite.LibraryIO", None)
+    monkeypatch.setitem(sys.modules, "tensilelite.LibraryLogic", None)
+    monkeypatch.setitem(sys.modules, "tensilelite.ExecutionPolicy", None)
     spec = parse_text("fp16 NN gfx942").spec.resolved("gfx942")
     matches = corpus.match(spec, "gfx942", root)
-    assert matches[0].exact and matches[0].entry.path == root / HHS
-    assert list(root.parent.joinpath("cache").rglob("logic-index-*.json"))
-    assert corpus.scan(root) == entries
+    family = corpus.problem_family(matches)
+    assert corpus.dispatch_identity(family[0].entry.problem_type) is None
+    assert {item.entry.library_type for item in family} == {"Equality", "FreeSize"}
+    stored = [item.entry.problem_type for item in family]
+    assert set(stored[0]) != set(stored[1])  # one header states fields the other lacks
+    kernels, _ = corpus.pool([item.entry for item in family])
+    assert len({kernel.key for kernel in kernels}) == len(kernels) > 10
+    assert any(kernel.exact_rows for kernel in kernels)
 
 
-def test_without_the_generator_a_family_is_compared_on_the_stored_fields(monkeypatch):
-    monkeypatch.setitem(sys.modules, "tensilelite.LibraryIO", None)
-    stored = {"OperationType": "GEMM", "DataType": 4, "UseBeta": True}
-    written = repr(sorted((key, repr(value)) for key, value in stored.items()))
-    assert corpus.dispatch_identity(stored) == written
-    assert corpus.dispatch_identity(dict(reversed(stored.items()))) == written
-    assert corpus.dispatch_identity(dict(stored, UseBeta=False)) != written
+def test_without_the_generator_stored_fields_tell_two_problem_types_apart():
+    stored = {"OperationType": "GEMM", "DataType": 4, "UseBeta": True, "Batched": True}
+    assert corpus.stored_alike(stored, dict(reversed(stored.items())))
+    # the operand types are read from DataType where a header does not state them
+    assert corpus.stored_alike(stored, dict(stored, DataTypeA=4, DataTypeB="H"))
+    assert not corpus.stored_alike(stored, dict(stored, DataTypeB=0))
+    # a field one header lacks is not a difference, unless it turns a feature on
+    assert corpus.stored_alike(stored, dict(stored, SupportUserArgs=True, UseE=False))
+    assert not corpus.stored_alike(stored, dict(stored, UseE=True))
+    assert not corpus.stored_alike(stored, dict(stored, Sparse=1))
+    # a field both state must agree
+    assert not corpus.stored_alike(stored, dict(stored, UseBeta=False))
+    assert not corpus.stored_alike(stored, dict(stored, Batched=False))
+
+
+@needs_generator
+def test_the_generator_and_the_stored_fields_agree_on_the_shipped_families(root):
+    spec = parse_text("fp16 NN gfx942").spec.resolved("gfx942")
+    exact = [item for item in corpus.match(spec, "gfx942", root) if item.exact]
+    assert len(exact) >= 2
+    for first in exact:
+        for second in exact:
+            same = corpus.dispatch_identity(first.entry.problem_type) == corpus.dispatch_identity(
+                second.entry.problem_type
+            )
+            alike = corpus.stored_alike(first.entry.problem_type, second.entry.problem_type)
+            assert same == alike, (first.entry.path.name, second.entry.path.name)
 
 
 def test_a_missing_problem_type_names_the_nearest_files(root):

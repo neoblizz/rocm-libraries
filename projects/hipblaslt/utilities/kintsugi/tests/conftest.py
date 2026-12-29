@@ -36,14 +36,12 @@ AUTOMATIC = "1"
 # Tests that use a prerequisite without a skip of their own: its marker and "file::test".
 # They take the marker, and skip without the prerequisite, here.
 UNGATED = (
-    ("generator", "test_advisor.py::test_finds_the_exact_problem_type_and_its_pool"),
     (
         "generator",
         "test_space_evidence.py"
         "::test_influence_edges_cover_the_launch_couplings_of_the_runtime_graph",
     ),
     ("generator", "test_zeroshot.py::test_mac_thread_tiles_must_be_multiples_of_the_vector_width"),
-    ("origami", "test_always_on.py::test_mcp_build_passes_server_and_call_settings_to_the_driver"),
 )
 
 
