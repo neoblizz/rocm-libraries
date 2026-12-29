@@ -1552,9 +1552,9 @@ def _header(path):
 
 
 def _attached(arch, label, layout, attached, requested):
-    """``(fields, why)``: the always-on fields a library record claims, each of a pattern the
-    job requested and with the value the target's shipped evidence gives that pattern for
-    the library's types; ``why`` names the first that is not."""
+    """``(fields, why)``: the fields of required epilogue features a library record claims,
+    each of a feature the job required and with the value the target's shipped evidence gives
+    that feature for the library's types; ``why`` names the first that is not."""
     from . import always_on
     from . import oracle as oracle_module
 
@@ -1570,9 +1570,9 @@ def _attached(arch, label, layout, attached, requested):
     for name, value in attached.items():
         pattern = next((p for p, fields in always_on.PATTERNS.items() if name in fields), None)
         if pattern is None:
-            return {}, f"{name} is not a field an always-on pattern sets"
+            return {}, f"{name} is not a field a required epilogue feature sets"
         if pattern not in requested:
-            return {}, f"{name} attached but not requested by the job's always_on"
+            return {}, f"{name} attached but not requested by the job's required settings"
         if name not in allowed or allowed[name] != value:
             why = planned["refused"].get(pattern) or f"shipped evidence sets {planned['fields']}"
             return {}, f"{name}={value!r} attached against the evidence: {why}"
@@ -1584,8 +1584,8 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
 
     The header must read, to TensileLite, as the problem type of the label and layout in
     every key (``axes.header_problem``); ``label`` may name a form. ``attached``: the
-    ProblemType fields an always-on post-selection pass wrote on the library. Each must be a
-    field of a pattern the job ``requested``, with the value the target's shipped evidence
+    ProblemType fields that attaching the required epilogue features wrote on the library.
+    Each must be a field of a feature the job ``requested``, with the value the shipped evidence
     carries for the library's types (``_attached``); scaling there is then the type's
     epilogue, not a scaled form."""
     if not path:
@@ -2427,6 +2427,7 @@ def report(
     are. ``mx_cases``: the MX restriction of the job's scope (``mx.scope_cases``); the cases
     it excludes are outside the gate, and the architecture is then not complete.
     """
+    always_on = names.current("required_settings", always_on)
     mx_rows = mx_matrix(arch) if mx_rows is None else mx_rows
     rows = matrix(arch) if rows is None else rows
     if types is not None:
@@ -2501,8 +2502,8 @@ def report(
                     pair[1],
                     lib.get("logic_file"),
                     out_dir,
-                    (lib.get("always_on") or {}).get("fields"),
-                    (always_on or {}).get("post_selection") or (),
+                    (lib.get("required_settings") or {}).get("fields"),
+                    (always_on or {}).get("epilogue") or (),
                 )
                 if out_dir is not None and known(pair[0])
                 else (
@@ -2845,7 +2846,7 @@ def main(argv=None):
             notes=notes,
             variant_list=variant_rows(args.arch, workers=args.workers) if probed else None,
             forms=forms,
-            always_on=job.get("always_on") if args.job else None,
+            always_on=job.get("required_settings") if args.job else None,
             mx_cases=mx_cases,
         )
     except (CoverageError, OSError, ValueError) as error:

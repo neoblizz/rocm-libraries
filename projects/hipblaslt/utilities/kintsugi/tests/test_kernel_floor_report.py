@@ -98,7 +98,12 @@ def test_the_row_of_a_floor_that_holds_says_nothing_of_a_failure():
         "elapsed_s": None,
         "error": None,
         "refusal": None,
-        "always_on": {"pins_verified": None, "attached": None, "refused": None, "fields": None},
+        "required_settings": {
+            "kernel_parameters_verified": None,
+            "attached": None,
+            "refused": None,
+            "fields": None,
+        },
     }
     # A certificate that fails on something else says nothing against the floor.
     other = _record("NN")

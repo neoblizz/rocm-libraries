@@ -1401,9 +1401,9 @@ def _restated(attempt, change):
     _edited(attempt, edit)
 
 
-@pytest.mark.parametrize("field", ["always_on", "arch", "search"])
+@pytest.mark.parametrize("field", ["required_settings", "arch", "search"])
 def test_a_record_that_leaves_out_how_its_library_was_built_is_not_merged(tmp_path, run, field):
-    """The record of a built library of the first share no longer states the always-on
+    """The record of a built library of the first share no longer states the required
     settings it was built with (or its architecture, or its search settings); its record
     file and every sha256 that states it follow. What a record does not state cannot be
     held to the plan: the share is refused."""

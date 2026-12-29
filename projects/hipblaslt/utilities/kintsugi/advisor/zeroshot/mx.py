@@ -47,6 +47,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import coverage
+from . import names as names_module
 
 SCHEMA = "kintsugi.mx-coverage/2"
 STAGES = ("api", "generation", "assembly", "scoring", "loader", "publication", "launch")
@@ -2126,8 +2127,8 @@ def _libraries_ahead(arch, libraries, by_case, out_dir, always_on):
                         case, path = parse_id(name), lib.get("logic_file")
                         if not _regular(path):
                             raise _Other(path)
-                        attached = (lib.get("always_on") or {}).get("fields")
-                        requested = (always_on or {}).get("post_selection") or ()
+                        attached = (lib.get("required_settings") or {}).get("fields")
+                        requested = (always_on or {}).get("epilogue") or ()
                         why = coverage.artifact_problem(
                             arch, form_label(case), case.layout, path, out_dir, attached, requested
                         )
@@ -2157,8 +2158,8 @@ def artifact_problem(arch, case, path, out_dir, attached=None, requested=()):
 
     TensileLite must read the header as the case's problem type, key by key
     (``coverage.artifact_problem`` of ``form_label``), and every solution must read a scale
-    layout the case's scale modes can use. ``attached`` and ``requested``: the always-on
-    fields of the library, accepted as on a base library.
+    layout the case's scale modes can use. ``attached`` and ``requested``: the fields of
+    required epilogue features of the library, accepted as on a base library.
     """
     why = coverage.artifact_problem(
         arch, form_label(case), case.layout, path, out_dir, attached, requested
@@ -2178,11 +2179,12 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
 
     With a job's ``libraries`` (rows that name an ``mx`` case) it is the job's MX gate too:
     every served case of ``types`` needs an accepted library that ``artifact_problem``
-    accepts. ``always_on``: the job's always-on settings, for attached scaling. ``cases``: the
+    accepts. ``always_on``: the job's required settings, for attached scaling. ``cases``: the
     restriction a job's scope records (``scope_cases``); the cases it excludes are outside the
     scope, so they neither need a library nor fail the job, and a library of one is refused.
     The counts and ``complete`` are the architecture's whatever the scope.
     """
+    always_on = names_module.current("required_settings", always_on)
     outside = set((cases or {}).get("excluded") or ())
     scoped = {label: v for label, v in found.items() if types is None or label in types}
     rows = [row for label in found for row in found[label][0]]
@@ -2264,8 +2266,8 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
                         parse_id(name),
                         lib.get("logic_file"),
                         out_dir,
-                        (lib.get("always_on") or {}).get("fields"),
-                        (always_on or {}).get("post_selection") or (),
+                        (lib.get("required_settings") or {}).get("fields"),
+                        (always_on or {}).get("epilogue") or (),
                     )
                     if why is None and lib.get("logic_file") in accepted.values():
                         why = f"logic file shared with another library: {lib.get('logic_file')}"
@@ -2290,8 +2292,8 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
                                 parse_id(name),
                                 lib.get("logic_file"),
                                 out_dir,
-                                (lib.get("always_on") or {}).get("fields"),
-                                (always_on or {}).get("post_selection") or (),
+                                (lib.get("required_settings") or {}).get("fields"),
+                                (always_on or {}).get("epilogue") or (),
                             )
                         else:
                             why = _artifact_judged(begun, made)

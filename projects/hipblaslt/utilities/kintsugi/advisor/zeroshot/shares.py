@@ -99,13 +99,13 @@ FAILED = {"type", "layout", "outcome", "error", "timing", "file_read_audit", "lo
 # What the build reads of a record as an object, after the libraries are there: the job's
 # rows, the gate and the freeze (``driver._summary``, ``freeze``).
 OBJECTS = (
-    "always_on",
     "file_read_audit",
     "form",
     "kernel_family",
     "loader_check",
     "mx",
     "refusals",
+    "required_settings",
     "search",
     "search_space",
     "selection_check",
@@ -754,7 +754,7 @@ def _unplanned(record, spec, arch):
 
     missing = object()
     wanted = always_on.parse(spec.get("always_on")).as_dict()
-    settings = record.get("always_on", missing)
+    settings = record.get("required_settings", missing)
     if type(settings) is dict:  # it also holds what the library did with them
         settings = {key: settings.get(key) for key in wanted}
     form, plan = spec.get("form"), spec.get("mx")

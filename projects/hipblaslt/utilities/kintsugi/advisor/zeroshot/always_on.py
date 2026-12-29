@@ -1,17 +1,23 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Always-on settings of a zero-shot build: pinned kernel parameters and attached epilogues.
+"""Required settings of a zero-shot build: what a request requires of every kernel.
 
-``in_process``: solution parameters set on every candidate before TensileLite derives it, so
-legality, MAP-Elites and Origami's ranking all see them (``StreamK``). A pin the generator
-refuses for a type fails that library; it is never dropped.
+``kernel_parameters``: solution parameters set to one value on every candidate before
+TensileLite derives it, so legality, MAP-Elites and Origami's ranking all see them
+(``StreamK``). A value the generator refuses for a type fails that library; it is never
+dropped.
 
-``post_selection``: ProblemType epilogue patterns written onto a library after its kernels
-are chosen, as real tunings add them. Origami does not model them. A pattern is attached only
+``epilogue``: ProblemType epilogue features written onto a library after its kernels are
+chosen, as real tunings add them. Origami does not model them. A feature is attached only
 where shipped logic carries it for the (architecture, data types) (``SHIPPED``, a digest of
 the shipped headers made by ``survey``) and where TensileLite re-derives every selected kernel
 with it without changing its tile; anything else is reported as refused, never forced.
+
+The module, ``AlwaysOn`` and its attributes ``in_process`` (the kernel parameters) and
+``post_selection`` (the epilogue features) keep the earlier name of these settings. Records
+and messages use the names above, and a value written with the earlier keys is read under
+them (``names``).
 """
 
 from __future__ import annotations
@@ -25,11 +31,13 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-SCHEMA = "kintsugi.always-on/1"
+from . import names as names_module
+
+SCHEMA = "kintsugi.shipped-patterns/1"
 # TensileLite's registry values of the pinnable gene parameters (genes.PINNABLE); a boolean
 # parameter is pinned with 0 or 1.
 IN_PROCESS = {"StreamK": (0, 3, 4, 5), "UseDualFMAC": (0, 1)}
-# Pattern name -> the ProblemType fields it sets, in attachment order.
+# Epilogue feature -> the ProblemType fields it sets, in attachment order.
 PATTERNS = {
     "Activation": ("Activation", "ActivationType"),
     "UseBias": ("UseBias",),
@@ -73,7 +81,7 @@ SHIPPED_FILE = Path(__file__).with_name("shipped_patterns.json")
 
 
 class AlwaysOnError(ValueError):
-    """An always-on setting that cannot be honoured: unknown, malformed or refused."""
+    """A required setting that cannot be honoured: unknown, malformed or refused."""
 
 
 @dataclass(frozen=True)
@@ -85,44 +93,55 @@ class AlwaysOn:
         return bool(self.in_process or self.post_selection)
 
     def as_dict(self):
-        return {"in_process": dict(self.in_process), "post_selection": list(self.post_selection)}
+        """The settings as a record and a reply hold them."""
+        return {"kernel_parameters": dict(self.in_process), "epilogue": list(self.post_selection)}
 
 
 def parse(value):
-    """``AlwaysOn`` from None, an ``AlwaysOn`` or ``{"in_process": {...}, "post_selection": ...}``.
+    """``AlwaysOn`` from None, an ``AlwaysOn`` or ``{"kernel_parameters": {...}, "epilogue": ...}``.
 
-    ``post_selection`` is a list of ``PATTERNS`` names or ``"shipped"`` (all of them).
+    ``epilogue`` is a list of ``PATTERNS`` names or ``"shipped"`` (all of them). A value with
+    the keys these two had before (``names``) is read as today's.
     """
     if value is None:
         return AlwaysOn()
     if isinstance(value, AlwaysOn):
         return value
-    if not isinstance(value, dict) or set(value) - {"in_process", "post_selection"}:
-        raise AlwaysOnError("always_on takes {'in_process': {...}, 'post_selection': [...]}")
-    pins = value.get("in_process")
+    if isinstance(value, dict):
+        # Only the keys are read under today's names: the values are checked below as they
+        # were given, whatever they are.
+        today = names_module.current("required_settings", {key: key for key in value})
+        value = {name: value[key] for name, key in today.items()}
+    if not isinstance(value, dict) or set(value) - {"kernel_parameters", "epilogue"}:
+        raise AlwaysOnError(
+            "required_settings takes {'kernel_parameters': {...}, 'epilogue': [...]}"
+        )
+    pins = value.get("kernel_parameters")
     if pins is None:
         pins = {}
     if not isinstance(pins, dict):
-        raise AlwaysOnError(f"in_process is a mapping of pins, not {pins!r}")
+        raise AlwaysOnError(
+            f"kernel_parameters is a mapping of parameter name to value, not {pins!r}"
+        )
     for name, pinned in pins.items():
         if name not in IN_PROCESS:
-            raise AlwaysOnError(f"in_process pins only {sorted(IN_PROCESS)}, not {name!r}")
+            raise AlwaysOnError(f"kernel_parameters takes only {sorted(IN_PROCESS)}, not {name!r}")
         if type(pinned) is not int or pinned not in IN_PROCESS[name]:
             raise AlwaysOnError(f"{name} must be one of {list(IN_PROCESS[name])}, not {pinned!r}")
-    post = value.get("post_selection")
+    post = value.get("epilogue")
     if post is None:
         post = ()
     if post == "shipped":
         post = tuple(PATTERNS)
     # A list or tuple of names only: a mapping would enable its keys, even ones set to false.
     if not isinstance(post, (list, tuple)) or not all(isinstance(name, str) for name in post):
-        raise AlwaysOnError("post_selection is 'shipped' or a list of pattern names")
+        raise AlwaysOnError("epilogue is 'shipped' or a list of epilogue feature names")
     unknown = sorted(set(post) - set(PATTERNS))
     if unknown:
-        raise AlwaysOnError(f"unknown post_selection patterns {unknown}; known: {list(PATTERNS)}")
+        raise AlwaysOnError(f"unknown epilogue features {unknown}; known: {list(PATTERNS)}")
     for name, needed in REQUIRES.items():
         if name in post and needed not in post:
-            raise AlwaysOnError(f"post_selection {name} needs {needed}")
+            raise AlwaysOnError(f"epilogue feature {name} needs {needed}")
     return AlwaysOn(pins, tuple(name for name in PATTERNS if name in post))
 
 
@@ -134,7 +153,7 @@ def merge(*settings):
             if pins.setdefault(name, pinned) != pinned:
                 raise AlwaysOnError(f"{name} is pinned to both {pins[name]} and {pinned}")
         post |= set(item.post_selection)
-    return parse({"in_process": pins, "post_selection": sorted(post)})
+    return parse({"kernel_parameters": pins, "epilogue": sorted(post)})
 
 
 def from_cli(pins=(), attach=()):
@@ -153,10 +172,10 @@ def from_cli(pins=(), attach=()):
                 f"{name.strip()} is pinned to both {parsed[name.strip()]} and {value}"
             )
     post = "shipped" if "shipped" in attach else list(attach)
-    return parse({"in_process": parsed, "post_selection": post})
+    return parse({"kernel_parameters": parsed, "epilogue": post})
 
 
-# --- in-process pins -------------------------------------------------------------------------
+# --- required kernel parameters --------------------------------------------------------------
 
 
 def pin(params, pins):
@@ -170,8 +189,8 @@ def pin(params, pins):
 
 
 def check_pins(states, pins):
-    """Raise ``AlwaysOnError`` unless every selected kernel carries every pin as the runtime
-    and Origami read it (``scoring.runtime_fields``)."""
+    """Raise ``AlwaysOnError`` unless every selected kernel carries every required kernel
+    parameter as the runtime and Origami read it (``scoring.runtime_fields``)."""
     from .scoring import runtime_fields
 
     for state in states:
@@ -180,11 +199,11 @@ def check_pins(states, pins):
             if seen.get(name) != pinned:
                 raise AlwaysOnError(
                     f"selected kernel {state.get('SolutionNameMin')} has {name}={seen.get(name)}, "
-                    f"not the pinned {pinned}"
+                    f"not the required {pinned}"
                 )
 
 
-# --- post-selection patterns -----------------------------------------------------------------
+# --- required epilogue features --------------------------------------------------------------
 
 
 # Shipped headers of mixed 8-bit inputs name the pair in both DataTypeA and DataTypeB.

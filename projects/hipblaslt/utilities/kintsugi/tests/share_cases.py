@@ -148,7 +148,7 @@ def worker(arch, label, layout, out_dir, deny, options):
                 open(steer["opens"][name]).close()
         made = harness.synthesize(*arguments, **given)
         # As a library of the real generator states them: the settings it was built with.
-        made["always_on"] = always_on.parse(given.get("always_on")).as_dict()
+        made["required_settings"] = always_on.parse(given.get("always_on")).as_dict()
         if steer.get("large"):
             made["notes"] = [
                 hashlib.sha256(f"{name}/{line}".encode()).hexdigest()
@@ -416,7 +416,9 @@ def _staged(fake):
             "clean": stated["clean"],
             "pid": stated["pid"],
         }
-        made.update(arch=arch, always_on=always_on.parse(options.get("always_on")).as_dict())
+        made.update(
+            arch=arch, required_settings=always_on.parse(options.get("always_on")).as_dict()
+        )
         if options.get("form"):
             form = options["form"]
             names = (("name", "name"), ("class", "cls"), ("fields", "fields"), ("pins", "pins"))
