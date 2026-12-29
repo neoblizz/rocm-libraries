@@ -1232,15 +1232,18 @@ A link is never looked through, not even to see what it leads to: a link in plac
 directory on the way to one, or anywhere at the top of the job (the transport of a multi-host job apart,
 which is not looked into) is a refusal, and what a name stands for is asked of its directory's descriptor
 without following.
-A job must stand on a file system with case-sensitive name lookups; any other job is refused (exit status
-2), not compared. The reason: the freeze's check finds the names it writes out in a pattern (the form
-rows, the `audit` directory) by a lookup under one Python and among the listed spellings under another,
-so in a directory that answers to a name it does not list that check has no one answer for the tool to
-agree with. The tool asks the job's directory for those two names as they are written, and for the mark
-and the freeze record in two other spellings each (a directory that ignores case lists one of them at
-most); a name that answers without being listed is the refusal, which says
-`its directory answers to names it does not list (case-insensitive lookups)`. Where every name answers
-only as it is listed, a lookup and a match against the listing are one question.
+Case-sensitive lookups are required. The reader refuses detected aliases, including either literal glob
+name. Selective case folding can escape the probe, and the reader can return a digest on such a
+filesystem. In detail: the freeze's check finds the two names it writes out in a pattern (the form rows,
+the `audit` directory) by a lookup under one Python and among the listed spellings under another, so
+where one of them answers without being listed that check has no one answer for the tool to agree with.
+The tool therefore asks the job's directory for those two names as they are written, and for the mark and
+the freeze record in two other spellings each (a directory that ignores case for every name lists one of
+them at most); a name that answers without being listed is a refusal (exit status 2), which says
+`its directory answers to names it does not list (case-insensitive lookups)`. For the two pattern names a
+lookup and a match against the listing are then one question. The probe asks for these six names and no
+others: a directory that folds case only for other names, say for the list's, is not detected, and a job
+in it is compared, not refused. Both checks look those other names up, so they still answer alike there.
 A tree that only a reader by path cannot examine is refused where the tool can see the
 reason: a file it reads, a directory, or a name with a logic suffix, whose path below the job's directory
 would be too long for a path (the freeze's check lists every directory, and asks about every such name,

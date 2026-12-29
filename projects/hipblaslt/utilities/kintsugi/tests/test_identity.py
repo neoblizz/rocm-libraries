@@ -1510,7 +1510,10 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         "freeze edited": edited(FROZEN),
         "mark removed": removed(freeze.MARK),
         "job edited": edited(JOB),
+        "form rows added": lambda copy: (copy / identity.FORMS).write_text("[]\n"),
     }
+    # An unsealed file with the form rows' own name is a record too many, for both readers.
+    worded = {"form rows added": f"{identity.FORMS}: not in the frozen records"}
     for name, change in cases.items():
         copy = (tmp_path / name).resolve()
         shutil.copytree(job, copy, symlinks=True)
@@ -1523,6 +1526,10 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         assert mine["detail"] == theirs["detail"] or name == "list removed", name
         with pytest.raises(ValueError, match="does not verify"):
             identity.view(copy)
+        if name in worded:  # both readers in these words, and the refusal with them
+            assert mine["detail"] == theirs["detail"] == worded[name], name
+            with pytest.raises(ValueError, match="does not verify: " + re.escape(worded[name])):
+                identity.view(copy)
     # The tool has one reader and does not call the freeze's own check: with that check
     # replaced by one that would refuse everything, a sound job is still viewed.
     digest = identity.digest(identity.view(job))
