@@ -43,6 +43,7 @@ def probes(tmp_path, monkeypatch):
         library=denied / "library.yaml",
         in_reach=True,
         cache=tmp_path / "cache",
+        probe=None,  # the stand-in for ``mx.verdict``, for a test that wraps it
     )
 
     def api(arch, wanted):
@@ -59,6 +60,7 @@ def probes(tmp_path, monkeypatch):
                 return verdict(wanted, "gap", "scoring", BLOCKED)
         return state.answers[wanted]
 
+    state.probe = probe
     monkeypatch.setattr(mx, "api", api)
     monkeypatch.setattr(mx, "verdict", probe)
     monkeypatch.setattr(mx, "_MATRIX", {})
@@ -151,6 +153,36 @@ def test_a_verdict_kept_from_a_refused_read_is_cached_by_no_later_listing(
         # The kept stages answered: nothing was read, so nothing new was refused.
         assert read == [served] and len(active.violations) == 1
         assert cached(probes) == []
+
+
+@needs_generator
+def test_rows_probed_under_a_guard_that_ended_meanwhile_are_not_cached(
+    probes, tmp_path, monkeypatch
+):
+    """A server that shuts down ends its guard while a probe of one of its jobs still runs:
+    the probe that was refused a read finishes with no guard active."""
+    served = mx.Case(F8, "TN", PRE, PRE, mx.COLUMN, mx.COLUMN)
+    probes.answers[served] = verdict(served)
+    probes.reads = {served}
+    session = guard.LibraryFree(
+        denied_roots=[str(tmp_path / "denied")], allowed_roots=[str(tmp_path)]
+    )
+    refused = probes.probe
+
+    def probe(arch, wanted):
+        found = refused(arch, wanted)
+        session.__exit__(None, None, None)
+        return found
+
+    monkeypatch.setattr(mx, "verdict", probe)
+    session.__enter__()
+    try:
+        found = mx.matrix(ARCH, only=[F8], workers=1)
+    finally:
+        if guard.active() is session:
+            session.__exit__(None, None, None)
+    assert guard.active() is None and len(session.violations) == 1
+    assert [row["status"] for row in found[F8][0]] == ["gap"] and cached(probes) == []
 
 
 @needs_generator
