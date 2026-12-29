@@ -1453,6 +1453,7 @@ def _prepare(parser, args):
             f"--coverage-cache and --workers, not {', '.join(unused)}"
         )
     budget_module.limit_threads()  # this process and every probe process it starts
+    budget_module.raise_file_limit()  # before the budget is detected
     try:
         workers = budget_module.cpus(args.workers)
     except ValueError as error:
