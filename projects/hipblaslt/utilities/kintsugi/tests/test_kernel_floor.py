@@ -1149,32 +1149,109 @@ def _asked(arch, case_id):
     return search, search.kernel_floor()
 
 
+# What every floor kernel of these libraries carries beside its reads and extents.
+ON = {
+    "BufferLoad": True,
+    "BufferStore": True,
+    "AssertFree0ElementMultiple": 1,
+    "AssertFree1ElementMultiple": 1,
+}
+# TensileLite's words for a kernel without buffer loads or stores, most frequent first.
+FLAT_LOADS = [NO_FLAT_LOADS, "BufferLoad=0 does not support PrefetchGlobalRead>=2"]
+FLAT_STORES = [NO_FLAT_STORES, "Persistent execution requires BufferStore"]
+
+
+def _offsets(kernels):
+    """The one offsets entry of ``no_kernel`` for floor kernels with both buffers on."""
+    return {
+        "sizes": "every floor kernel fails a 32-bit buffer offset check (the load of A or B or "
+        f"the store of D); the floor kernels: {kernels}",
+        "rule": "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck",
+        "why": f"{NO_FLAT_LOADS}; {NO_FLAT_STORES}",
+        "api": "accepted",
+    }
+
+
+def _refusals(found, sizes):
+    """``{size: the predicates every floor kernel refuses it by, or None}``."""
+    return {size: shapes.no_kernel_reason(dict(zip(shapes.AXES, size)), found) for size in sizes}
+
+
 @needs_generator
 @needs_scorer
 def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready):
     ready("gfx950")
     search, found = _asked("gfx950", NT_CASE)
-    kernel, evidence = floor.least(found), found["evidence"]
+    evidence = found["evidence"]
     assert found["problem_type"] == NT
-    # A is 8-bit and read one element at a time; B is 4-bit: one element is refused, two derive.
-    assert kernel[A] == 1 and kernel[B] == 2
-    one = evidence[B]["narrower"][0]
-    assert one["asked"] == 1 and any(why.startswith(HALF_BYTE) for why in one["refused"])
-    assert evidence[B]["narrower"][-1]["derived_with"][B] == 2
-    first = found["no_kernel"][0]
-    assert first["sizes"] == "N < 2" and first["rule"] == "LeadingFree1SizesGreaterOrEqual 2"
-    assert first["why"].startswith(HALF_BYTE) and first["api"] == "accepted"
+    # The complete floor. Two instruction shapes, each with its shallowest loop and its
+    # smallest tile: the 16 x 16 x 128 one sums 128 of K per call and the 32 x 32 x 64 one 64,
+    # and TensileLite reads a 16-wide tile of A and none of the 4-bit B. A is read one
+    # element at a time, B two; both buffers stay on.
+    reads = {A: 1, B: 2}
+    assert found["kernels"] == [
+        {**reads, "DepthU": 128, "MacroTile0": 16, "MacroTile1": 32, **ON},
+        {**reads, "DepthU": 64, "MacroTile0": 32, "MacroTile1": 64, **ON},
+    ]
+    families = evidence["families"]
+    assert [(f["instruction"], f["DepthU"]["derived"]) for f in families] == [
+        ([16, 16, 128, 1], 128),
+        ([32, 32, 64, 1], 64),
+    ]
+    assert not any("unsearched" in family for family in families)
+    assert [[step["products"] for step in f["tiles"]["steps"]] for f in families] == [
+        [[1, 2]],
+        [[1, 2]],
+    ]
+    # Every registry depth below 128 was asked of the first shape's kernels and refused.
+    assert families[0]["DepthU"]["requests"] >= 126 and families[0]["DepthU"]["refused"]
+    # A is 8-bit: its narrow seeds read one element. B is 4-bit: they read two, and one
+    # element was asked on every kernel they are placed on and on the references, and refused.
+    assert evidence[A] == {
+        "default": 8,
+        "requests": 0,
+        "narrower": [],
+        "narrow_seeds": 1,
+        "derived": 1,
+    }
+    assert evidence[B]["default"] == 16
+    assert evidence[B]["narrow_seeds"] == evidence[B]["derived"] == 2
+    (one,) = evidence[B]["narrower"]
+    assert one["asked"] == 1 and "derived_with" not in one
+    placed = {json.dumps(dict(g, grvw=0), sort_keys=True) for g in search.seeds if g["grvw"]}
+    assert len(placed) >= 32
+    assert one["requests"] == evidence[B]["requests"] >= len(placed) + len(evidence["references"])
+    assert next(iter(one["refused"])).startswith(HALF_BYTE)
     # The library is built with the default epilogue: TensileLite refuses flat loads for a
-    # bias, and flat stores for a split.
-    assert kernel["BufferLoad"] is True and kernel["BufferStore"] is True
-    assert "UseBias" in next(iter(evidence["BufferLoad"]["refused"]))
-    # The 16 x 16 x 128 instruction sums 128 K per call: every registry depth below was asked
-    # of its kernels and refused. TensileLite reads a 16-wide tile of A, none of the 4-bit B.
-    first = evidence["families"][0]
-    assert first["instruction"] == [16, 16, 128, 1] and first["DepthU"]["derived"] == 128
-    assert first["DepthU"]["requests"] >= 126 and first["DepthU"]["refused"]
-    assert kernel["MacroTile0"] == 16 and kernel["MacroTile1"] == 32
-    assert all(k["MacroTile1"] >= 32 for k in found["kernels"])
+    # bias and with the prefetch, and flat stores for a split and for a persistent kernel.
+    for name, words in (("BufferLoad", FLAT_LOADS), ("BufferStore", FLAT_STORES)):
+        assert list(evidence[name]["refused"]) == words and evidence[name]["kept_on"] == 0
+        assert evidence[name]["asked_of"] == search.oracle.problem_name
+    first, offsets = found["no_kernel"]
+    assert first["why"].startswith(HALF_BYTE)
+    assert first == {
+        "sizes": "N < 2",
+        "rule": "LeadingFree1SizesGreaterOrEqual 2",
+        "why": first["why"],
+        "api": "accepted",
+    }
+    assert offsets == _offsets(
+        "DepthU 128 with macro tile 16 x 32; DepthU 64 with macro tile 32 x 64"
+    )
+    # One size that fits and the next that does not, per offset limit. The load of A is
+    # M * min(DepthU, K) bytes, of the transposed B (N * min(DepthU, K) + 2) / 2 bytes, the
+    # store of D M * min(MacroTile1, N) * 4 bytes; the 64-deep kernel loads the longest.
+    boundary = {
+        (67108863, 2, 128, 1): None,
+        (67108864, 2, 128, 1): "BufferLoadOffsetLimitCheck A",
+        (1, 134217727, 128, 1): None,
+        (1, 134217728, 128, 1): "BufferLoadOffsetLimitCheck B",
+        (33554399, 40, 1, 1): None,  # the 32-wide tile stores it, the 64-wide one does not
+        (33554400, 40, 1, 1): "BufferStoreOffsetLimitCheck",
+        (5, 1, 9, 153): "LeadingFree1SizesGreaterOrEqual 2",
+        (5, 2, 9, 153): None,
+    }
+    assert _refusals(found, boundary) == boundary
     search.make_sizes()
     assert search.domain["box"]["n"][0] == 2 and search.domain["box"]["m"][0] == 1
     assert search.domain[shapes.FLOOR] == found
@@ -1193,12 +1270,41 @@ def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready
 def test_an_8_bit_operand_is_read_one_element_at_a_time(ready):
     ready("gfx1250")
     search, found = _asked("gfx1250", NN_CASE)
-    # A's leading size is free and one 8-bit element is a read: M = 1 has a kernel. B is not
-    # transposed, so its read bounds no size and the floor says nothing of it.
-    assert all(kernel[A] == 1 and B not in kernel for kernel in found["kernels"])
-    assert [item["rule"] for item in found["no_kernel"]] == [
-        "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck"
+    evidence = found["evidence"]
+    assert found["problem_type"] == {"TransposeA": False, "TransposeB": False}
+    # The complete floor. A's leading size is free and one 8-bit element is a read: M = 1 has
+    # a kernel. B is not transposed, so its read bounds no size and the floor says nothing of
+    # it. One instruction shape, 128 deep, with a 16 x 32 and a 32 x 16 tile and no 16 x 16.
+    assert found["kernels"] == [
+        {A: 1, "DepthU": 128, "MacroTile0": 16, "MacroTile1": 32, **ON},
+        {A: 1, "DepthU": 128, "MacroTile0": 32, "MacroTile1": 16, **ON},
     ]
+    (family,) = evidence["families"]
+    assert family["instruction"] == [16, 16, 128, 1] and "unsearched" not in family
+    assert family["DepthU"]["derived"] == 128 and family["DepthU"]["requests"] >= 126
+    assert [step["products"] for step in family["tiles"]["steps"]] == [[1, 2], [2, 1]]
+    assert family["tiles"]["refused"]  # the 16 x 16 tile, at every depth asked
+    assert evidence[A] == {"default": 1, "requests": 0, "narrower": [], "derived": 1}
+    assert evidence[B]["derived"] == 1
+    for name, words in (("BufferLoad", FLAT_LOADS), ("BufferStore", FLAT_STORES)):
+        assert list(evidence[name]["refused"]) == words and evidence[name]["kept_on"] == 0
+        assert evidence[name]["asked_of"] == search.oracle.problem_name
+    assert found["no_kernel"] == [
+        _offsets("DepthU 128 with macro tile 16 x 32; DepthU 128 with macro tile 32 x 16")
+    ]
+    # One size that fits and the next that does not, per offset limit. The load of A is
+    # M * min(DepthU, K) bytes, of B K * min(MacroTile1, N) bytes, the store of D
+    # M * min(MacroTile1, N) * 4 bytes. With K of 256 the depth is 128 and no other.
+    boundary = {
+        (33554431, 1, 256, 1): None,
+        (33554432, 1, 256, 1): "BufferLoadOffsetLimitCheck A",
+        (1, 32, 268435455, 1): None,  # the 16-wide tile of B loads it, the 32-wide one not
+        (1, 32, 268435456, 1): "BufferLoadOffsetLimitCheck B",
+        (67108799, 32, 1, 1): None,
+        (67108800, 32, 1, 1): "BufferStoreOffsetLimitCheck",
+        (1, 1, 1, 1): None,
+    }
+    assert _refusals(found, boundary) == boundary
     search.make_sizes()
     assert [search.domain["box"][axis][0] for axis in shapes.AXES] == [1, 1, 1, 1]
     assert any(s["m"] == 1 for s in search.heldout)
