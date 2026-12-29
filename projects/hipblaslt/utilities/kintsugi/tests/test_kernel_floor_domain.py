@@ -515,7 +515,11 @@ def test_a_least_size_of_two_leaves_the_primes_their_common_ceiling():
     before, after = {}, {}
     old, new = _primes(plain, before), _primes(domain, after)
     assert "prime" not in after and "prime" not in before
-    assert new == old and len(new) > 16
+    # Size for size the stratum of the domain without the floor: its 32 triples, all
+    # distinct. Count and ends are stated, so a draw cut short in both alike does not pass.
+    assert new == old and len(new) == len(set(new)) == 32
+    assert new[0] == (2, 19, 73, 1) and new[-1] == (5, 3, 19, 1)
+    assert all(m * n * k <= 65536 for m, n, k, _ in new)
     assert all(shapes._is_prime(value) and value <= 228 for size in new for value in size[:3])
     assert all(shapes.outside_reason(dict(zip(shapes.AXES, size)), domain) is None for size in new)
     # Where the stratum of the domain without the floor runs out of proposals, or cannot
