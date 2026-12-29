@@ -44,6 +44,7 @@ import json
 import os
 import re
 import sys
+import threading
 from pathlib import Path
 
 from . import axes, names
@@ -823,6 +824,9 @@ def _isolated(arch, row, forms, unowned_mx, evidence=True, watch=None):
     return list(merged.values())
 
 
+_HEARD = threading.local()  # the progress callback of this thread's ``variant_rows`` call
+
+
 def variants(arch, rows, workers=1, progress=None):
     """The forms of every type the target computes, probed per served layout.
 
@@ -833,9 +837,9 @@ def variants(arch, rows, workers=1, progress=None):
     matrix instruction of the types. ``progress`` hears of each type as its process ends and
     every 30 s until then, which is where a cancelled job stops the processes.
     """
-    import threading
     from concurrent.futures import ThreadPoolExecutor
 
+    progress = progress or getattr(_HEARD, "progress", None)
     unowned = "mx" not in axes.OWNERS
     tasks = [(arch, row, forms, unowned) for row in rows for forms in [_forms_of(row)] if forms]
     if not tasks:
@@ -1389,7 +1393,13 @@ def variant_rows(arch, progress=None, workers=1):
         with discovery.held(workers) as count:
             if count and count > 1:
                 return variants(arch, rows, count, progress)
-            return variants(arch, rows)
+            # One process wide the call keeps its two arguments. The callback, which is where
+            # a cancelled caller is heard, goes beside them (``_HEARD``).
+            _HEARD.progress = progress
+            try:
+                return variants(arch, rows)
+            finally:
+                _HEARD.progress = None
 
     rows = _shared("variants", _VARIANTS, arch, compute, progress, {"owners": owners})
     _VARIANT_OWNERS[arch] = owners
