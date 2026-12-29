@@ -202,6 +202,44 @@ def leave_a_tool(arch, label, layout, out_dir, deny, options):
     os._exit(71)
 
 
+class Cells:
+    """In place of ``budget.cells()``: the first worker's report of its group cannot be
+    written."""
+
+    def write(self, cell, value):
+        if cell == 0:
+            raise OSError("no space left on device")
+
+    def read(self, cell):
+        return 0
+
+
+def unreported(out_dir, results):
+    """In a process of its own, which the test ends if it does not end by itself: a pool of
+    two libraries, the first of which has a worker that cannot report its group. What the
+    pool gave is written to ``results`` (JSON)."""
+    from kintsugi.advisor.zeroshot import driver
+
+    budget_module.cells = Cells
+    driver._worker = worker
+    shared = budget_module.Budget(2)
+    # A call too large for the executor's pipe to hold: a worker reads it before it fails.
+    deny = [os.path.join(out_dir, f"earlier-{index:05d}") for index in range(4000)]
+    with driver.library_pool(shared) as submit:
+        failed = submit(harness.ARCH, "a", "NN", out_dir, deny, {})
+        healthy = submit(harness.ARCH, "b", "NN", out_dir, deny, {})
+        found = {
+            "failed": str(failed.exception(PATIENCE)),
+            "healthy": healthy.result(PATIENCE)["outcome"],
+            "quarantined": shared.quarantined,
+        }
+    with shared.slots() as free:
+        found["free"] = free
+    found["written"] = sorted(os.listdir(out_dir))
+    with open(results, "w") as file:
+        json.dump(found, file)
+
+
 def divide(dividend):
     """A helper function that raises for one argument, in a helper as in its owner."""
     return lambda divisor: dividend // divisor

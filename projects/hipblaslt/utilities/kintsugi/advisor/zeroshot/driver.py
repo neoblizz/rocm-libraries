@@ -544,14 +544,8 @@ class _Library:
                 raise RuntimeError(f"a library worker (pid {process.pid}) did not end")
             if process.pid:  # the group it led, if it got that far: no report is needed
                 groups.add(process.pid)
-            # Its descriptors go with the handle. Before Python 3.12 closing one can fail
-            # another thread that is starting a process: the clean-up of finished children
-            # that every start runs was made safe against it after 3.11.0. There the handle
-            # is only let go, for the collector.
-            if sys.version_info >= (3, 12):
-                with contextlib.suppress(ValueError):
-                    process.close()
-        del self._workers[:]
+            budget_module.let_go(process)
+        del self._workers[:]  # the handles are let go: closed where that is safe
         with contextlib.suppress(OSError, ValueError):
             if self._group is not None and self._group() > 0:
                 groups.add(self._group())
@@ -594,10 +588,12 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
 
     Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
     ``cancelled()``, read twice a second, has turned true; the libraries that have not
-    started by then are cancelled, and so is one submitted after that. Callbacks of a
-    library's future that is cancelled this way run on the thread that withdraws it (the
-    one that leaves the block, or the one that watches ``cancelled``); they must not block
-    on what that thread holds or on another library of the pool. A library's slots are free
+    started by then are cancelled, and so is one submitted after that. The thread that
+    watches ``cancelled`` runs no callback: each such library's future is cancelled on a
+    thread of its own, and whoever waits for it is told before its callbacks run. The
+    libraries still queued when the block is left are cancelled by the thread that leaves
+    it, as always: their callbacks run on that thread and must not block on what it holds
+    or on another library of the pool. A library's slots are free
     once its worker has exited and nothing is left of what it started; until then they stay
     charged to the budget, which does not hold up the block (``_Library``).
     """
@@ -631,7 +627,7 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
         arguments = (arch, label, layout, str(out_dir), list(deny), mine)
         return pool.submit(_worker, *arguments, slots=slots, most=most)
 
-    with budget.gate(executor, limit) as pool, _relay(cancelled, stop, then=pool.withdraw):
+    with budget.gate(executor, limit) as pool, _relay(cancelled, stop, then=pool.abandon):
         submit.lend = pool.lend
         yield submit
 

@@ -13,7 +13,7 @@ import json
 import multiprocessing
 import os
 import threading
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from concurrent.futures import wait as wait_for
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
@@ -56,29 +56,6 @@ def what_a_worker_is_lent_stays_in_its_test(monkeypatch):
 
 
 # --- the budget lends its free slots ---------------------------------------------------------
-
-
-def ended(pids):
-    """Whether none of ``pids`` runs any more: the kernel knows no such process, or /proc, if
-    it is this process's own, shows the process as one that has ended and only waits to be
-    collected. A process that cannot be looked at counts as running."""
-    try:
-        own = os.readlink("/proc/self") == str(os.getpid())
-    except OSError:
-        own = False
-    for pid in pids:
-        try:
-            os.kill(pid, 0)  # asks only whether it is there
-        except ProcessLookupError:
-            continue
-        try:
-            with open(f"/proc/{pid}/stat", "rb") as file:
-                state = file.read().rpartition(b")")[2].split()[0]
-        except (OSError, IndexError):
-            return False
-        if not own or state != b"Z":
-            return False
-    return True
 
 
 def owned(made):
@@ -481,8 +458,7 @@ def test_what_a_dead_worker_left_running_keeps_its_slots_until_it_is_gone(
             assert not gone([tool]) and shared.quarantined == 1
             (tmp_path / "end").touch()  # the tool ends: the slot is free, the library starts
             assert waiting.result(WAIT) == "next"
-        assert ended([tool]) and shared.quarantined == 0
-        until(lambda: gone([tool]))  # what has ended is collected in a moment
+        assert gone([tool]) and shared.quarantined == 0
     finally:
         (tmp_path / "end").touch()
     with shared.slots() as free:
@@ -628,7 +604,20 @@ def test_a_worker_handle_is_let_go_once_the_worker_is_waited_for():
     assert driver._Library(None, None, workers).left() is None
     # Its descriptors go with it: closed where that cannot disturb another thread that
     # starts a process (Python 3.12 on), let go for the collector before that.
-    assert workers == [] and worker.closed is (sys.version_info >= (3, 12))
+    closes = sys.version_info >= (3, 12)
+    assert workers == [] and worker.closed is closes
+    # The helper pool lets its helpers go by the same rule, once their exit is recorded.
+    pool = helpers.HelperPool(1)
+    pool.install("echo", helper_cases.echo, 2)
+    helper = pool._helpers[0]
+    process = helper.process
+    report = pool.close()
+    assert report["clean"] and helper.exit == 0 and helper.process is None
+    if closes:
+        with pytest.raises(ValueError):
+            process.is_alive()  # closed
+    else:
+        assert not process.is_alive()  # ended, and only let go
 
 
 def test_a_worker_that_leads_no_reported_group_runs_nothing_of_its_library(monkeypatch):
@@ -643,7 +632,7 @@ def test_a_worker_that_leads_no_reported_group_runs_nothing_of_its_library(monke
     driver._start_worker(None, ran.append, ("second",), reported.append)
     assert (led, reported, ran) == ([(0, 0)], [os.getpid()], ["first", "second"])
     driver._start_worker(None, ran.append, ("third",))  # not a library pool's: none either
-    assert len(led) == 1 and driver._UNLED is None
+    assert len(led) == 1 and ran == ["first", "second", "third"] and driver._UNLED is None
 
     def refuse(pid, group):
         raise PermissionError("not allowed")
@@ -662,22 +651,66 @@ def test_a_worker_that_leads_no_reported_group_runs_nothing_of_its_library(monke
     assert driver._UNLED is None
 
 
-def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_other(
-    tmp_path, monkeypatch, machine
-):
+def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_other(tmp_path):
     if not hasattr(os, "killpg"):
         pytest.skip("no process groups here")
-    monkeypatch.setattr(budget_module, "cells", lambda: None)  # nowhere to report a group
-    shared = budget_module.Budget(1)
-    # A call too large for the executor's pipe to hold: the worker reads it before it fails.
-    deny = [str(tmp_path / f"earlier-{index:05d}") for index in range(4000)]
-    with driver.library_pool(shared) as submit:
-        failed = submit(ARCH, "a", "NN", tmp_path, deny, {})
-        error = failed.exception(WAIT)
-        assert isinstance(error, RuntimeError) and "leads no process group" in str(error)
-        again = submit(ARCH, "b", "NN", tmp_path, deny, {})
-        assert "leads no process group" in str(again.exception(WAIT))
-    assert shared.quarantined == 0 and not list(tmp_path.iterdir())  # nothing of them ran
+    out, results = tmp_path / "job", tmp_path / "results.json"
+    out.mkdir()
+    # In a process of its own, ended here if it does not end: a worker that died before it
+    # read its call could leave the pool waiting on it for ever.
+    scenario = multiprocessing.get_context("spawn").Process(
+        target=cases.unreported, args=(str(out), str(results))
+    )
+    scenario.start()
+    scenario.join(2 * WAIT)
+    ended = not scenario.is_alive()
+    if not ended:
+        scenario.kill()
+        scenario.join()
+    assert ended and scenario.exitcode == 0
+    found = json.loads(results.read_text())
+    # The worker read its call, large as it is, and failed there; the library beside it is
+    # built, and both slots are free.
+    assert "leads no process group: OSError: no space left" in found["failed"]
+    assert found["healthy"] == "accepted" and found["quarantined"] == 0 and found["free"] == 2
+    assert "b" in found["written"] and "a" not in found["written"]  # nothing of the first ran
+
+
+@pytest.mark.parametrize("caller", ["leaves", "waits"])
+def test_a_cancelled_pool_runs_no_callback_on_its_watcher_and_tells_waiters_first(
+    tmp_path, monkeypatch, machine, caller
+):
+    monkeypatch.setattr(driver, "_worker", cases.leave_a_tool)  # never started: no slot
+    shared, lock, cancel = budget_module.Budget(1), threading.RLock(), threading.Event()
+    seen, made, found = [], [], []
+
+    def then(future):  # takes the lock its caller holds
+        with lock:
+            seen.append((future.cancelled(), threading.current_thread().name))
+
+    def scenario():
+        with lock, shared.slots():  # the caller holds a lock and the budget's one slot
+            pool = driver.library_pool(shared, cancelled=cancel.is_set)
+            with pytest.raises(Cancelled), pool as submit:
+                made.append(submit(ARCH, "a", "NN", tmp_path, (), {}))
+                made.append(submit(ARCH, "b", "NN", tmp_path, (), {}))
+                made[0].add_done_callback(then)
+                cancel.set()
+                if caller == "waits":  # for the futures, as a build does
+                    found.extend(as_completed(made, timeout=WAIT))
+                else:  # leaves once the pool's watcher has withdrawn both
+                    until(lambda: made[1].cancelled())
+            found.append([future.cancelled() for future in made] + [list(seen)])
+
+    thread = threading.Thread(target=scenario, daemon=True)
+    thread.start()
+    thread.join(2 * WAIT)
+    # Neither the watcher nor the caller waited for the callback, which needs the caller's
+    # lock: both libraries are cancelled, whoever waits for them is told, the block is left.
+    assert not thread.is_alive() and found[-1] == [True, True, []]
+    if caller == "waits":
+        assert set(found[:-1]) == set(made) and len(found) == 3
+    until(lambda: seen == [(True, "kintsugi-budget-call")])  # then, on the call's own thread
     with shared.slots() as free:
         assert free == 1
 
@@ -1602,9 +1635,10 @@ def test_a_worker_that_dies_takes_its_helpers_with_it_before_its_slots_are_free(
         result = job(tmp_path, monkeypatch, name, shared, mode, steering, labels=("b",))
         # The worker ended itself while its helpers were computing something that never
         # ends. They are gone by the time the build has the library's outcome.
+        with shared.slots() as free:  # the dead library's slots are free: its group is gone
+            assert free == 8, name
         pids = [int(pid) for pid in os.listdir(lingering)]
-        assert pids and ended(pids), name
-        until(lambda: gone(pids))  # what has ended is collected in a moment
+        assert pids and gone(pids), name
         rows = {row["layout"]: row for row in result["libraries"]}
         assert rows["NT"]["error"].startswith("worker: "), name
         assert result["library_free"]["all_library_free"] is False, name

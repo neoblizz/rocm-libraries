@@ -131,7 +131,7 @@ class _CallFailed(Exception):
 class _Helper:
     def __init__(self, index, process, channel, audit_path):
         self.index, self.process, self.channel = index, process, channel
-        self.pid = process.pid  # kept: the process object is closed once it is joined
+        self.pid = process.pid  # kept: the process object is let go once it is joined
         self.audit_path = audit_path
         self.load = 0  # calls sent and not yet answered
         self.audit = None
@@ -459,8 +459,8 @@ class HelperPool:
             process.join()
         helper.exit = process.exitcode
         channel.close()
-        with contextlib.suppress(ValueError):  # still running, whatever was tried
-            process.close()
+        budget_module.let_go(process)  # its exit is recorded: the handle is not kept
+        helper.process = None
 
     def _name(self, helper):
         return f"helper {helper.index} (pid {helper.pid})"
