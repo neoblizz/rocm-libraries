@@ -171,6 +171,14 @@ def test_the_descriptor_limit_caps_the_budget(monkeypatch):
 def test_the_real_machine_has_at_least_one_cpu():
     assert budget_module.cpus() >= 1
     assert budget_module.cpus(1) == 1
+    # The three probes of the machine, unpatched: the budget is the smallest limit they state,
+    # and ``bound_by`` names the first that states it.
+    found = budget_module.detect(environ={})
+    stated = {name: value for name, value in found["limits"].items() if value is not None}
+    assert "available" in stated and set(stated) <= {"available", "memory", "files"}
+    least = min(stated.values())
+    assert found["cpus"] == max(1, least)
+    assert found["bound_by"] == next(name for name, value in stated.items() if value == least)
 
 
 def test_a_budget_checks_its_settings_at_once_and_detects_at_first_use(monkeypatch, machine):
@@ -270,9 +278,13 @@ class Calls:
 def test_a_gate_never_runs_more_calls_than_the_budget_has_slots(machine):
     calls, shared = Calls(), budget_module.Budget(3)
     names = [f"call{index}" for index in range(10)]
-    calls.release(*names)
     with ThreadPoolExecutor(8) as threads, shared.gate(threads) as pool:
         futures = {pool.submit(calls.run, name): name for name in names}
+        # Eight threads are free and the calls stay until released: three of them run, the
+        # others have no slot yet.
+        assert sorted(calls.wait_started(3)) == names[:3]
+        assert [future.running() for future in futures] == [True] * 3 + [False] * 7
+        calls.release(*names)
         assert {future.result(WAIT) for future in as_completed(futures, WAIT)} == set(names)
         assert all(future.result() == name for future, name in futures.items())
     assert calls.peak <= 3 and sorted(calls.started) == names
@@ -770,12 +782,23 @@ def test_a_worker_that_dies_in_a_build_check_frees_the_slot(machine, tmp_path):
     assert started <= ended <= later[0]
 
 
-def test_a_build_check_runs_at_once_in_a_process_no_budget_started():
+def test_a_build_check_runs_at_once_in_a_process_no_budget_started(monkeypatch, tmp_path):
     assert budget_module._WORKER["build_checks"] is None
     ran = []
     with budget_module.build_check_slot():
         ran.append(True)
     assert ran
+    # The product's own check, with no slot to wait for: it runs once and reports its verdict.
+    commands = []
+
+    def run(command, **_):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, "Keep 2 solutions\nReject 0 solutions\n", "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    found = oracle.logic_check(tmp_path / "x.yaml", ARCH)
+    assert (found["status"], found["keep"], found["reject"]) == ("accepted", 2, 0)
+    assert len(commands) == 1 and str(tmp_path / "x.yaml") in commands[0]
 
 
 def test_the_logic_check_holds_a_build_check_slot_while_it_runs(monkeypatch, tmp_path):

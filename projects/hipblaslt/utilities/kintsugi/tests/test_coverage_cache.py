@@ -190,6 +190,18 @@ def _extra_verdict_field(record):
     record["rows"][0]["layouts"]["NN"]["served"] = True
 
 
+def _not_rows(record):
+    record["rows"] = [1, 2]
+
+
+def _not_a_list(record):
+    record["rows"] = {"rows": record["rows"]}
+
+
+def _unhashable_key(record):
+    record["rows"] = {"__items__": [[[1], 2]]}  # decodes to a mapping keyed by a list
+
+
 @pytest.mark.parametrize(
     "edit",
     [
@@ -200,6 +212,9 @@ def _extra_verdict_field(record):
         _claim_served,
         _other_key,
         _extra_verdict_field,
+        _not_rows,
+        _not_a_list,
+        _unhashable_key,
     ],
 )
 def test_an_incomplete_or_inconsistent_payload_is_recomputed(fake, monkeypatch, edit):
@@ -310,6 +325,7 @@ def _matrix_payload(record):
         _unknown_layout,
         _listed_twice,
         _matrix_payload,
+        _not_a_list,
     ],
 )
 def test_malformed_variant_rows_are_recomputed(fake, monkeypatch, edit):

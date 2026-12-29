@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import axes, coverage, discovery, driver, oracle
+from kintsugi.advisor.zeroshot import axes, coverage, discovery, driver, guard, oracle
 
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
@@ -859,12 +859,26 @@ def test_a_form_that_needs_a_larger_tile_is_found_in_the_grid():
 
 def test_worker_processes_probe_the_same_rows_under_a_guard():
     rows = [served_row(F16, [16, 16, 16, 1], ("NN",)), served_row(BF16, [16, 16, 16, 1], ("NN",))]
-    alone = coverage.variants("gfx1201", rows)
-    assert coverage.variants("gfx1201", rows, workers=2) == alone
+    with guard.LibraryFree() as session:
+        alone = coverage.variants("gfx1201", rows)
+        assert coverage.variants("gfx1201", rows, workers=2) == alone
+        probes = dict(session.children)
+        # A type served in no layout has no form to probe, and starts no process.
+        unserved = dict(rows[0], layouts={"NN": {"status": "excluded"}})
+        assert coverage.variants("gfx1201", [unserved]) == [] and session.children == probes
     assert {entry["type"] for entry in alone} == {F16, BF16}
     # every form of both types, not a sample of them
     assert coverage._valid_variants(alone)
     assert whole(alone, F16, ("NN",)) and whole(alone, BF16, ("NN",))
+    # The session's audit counts the probe processes, none of them this one: each type had
+    # one of its own in both enumerations, and each one's guard checked what it opened.
+    audit = session.report()
+    children = audit["child_processes"]
+    finished = [child for child in children if child["complete"]]
+    assert len(finished) >= 4 and os.getpid() not in {child["pid"] for child in children}
+    assert all(child["events_checked"] > 0 and child["distinct_paths"] > 0 for child in finished)
+    assert audit["library_free"] is True and audit["violations"] == []
+    assert audit["events_checked"] >= sum(child["events_checked"] for child in children)
 
 
 def test_a_form_whose_probe_kills_the_generator_is_unresolved_alone(monkeypatch):
