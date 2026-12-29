@@ -406,8 +406,10 @@ def _minimal(kernels):
     return out
 
 
-def _floor(probe, kernels, problem_type, types, evidence):
+def _floor(probe, kernels, problem_type, types, evidence, discarded):
     evidence.update(requests=probe.requests, asked_of=probe.oracle.problem_name)
+    if discarded:  # the instruction shapes that are no family, in the generator's words
+        evidence["discarded"] = discarded
     floor = {
         "kernels": _minimal(kernels),
         "problem_type": problem_type,
@@ -420,7 +422,7 @@ def _floor(probe, kernels, problem_type, types, evidence):
     return floor
 
 
-def derive(search, references, oracle=None, seeds=None, unsearched=None):
+def derive(search, references, oracle=None, seeds=None, unsearched=None, discarded=None):
     """The floor of ``search`` (a ``Synthesis`` whose mode is chosen), JSON-ready, or None
     when no reference kernel is legal: then nothing is known and nothing is claimed.
 
@@ -437,7 +439,8 @@ def derive(search, references, oracle=None, seeds=None, unsearched=None):
     nothing is then claimed of the reads, the tiles and the depth, and only the buffers are
     asked.
     ``unsearched``: ``{instruction shape: why}`` of the families the search has no kernel of;
-    they count like the others and are named in the evidence.
+    they count like the others and are named in the evidence. ``discarded``:
+    ``{instruction shape: {reason: count}}`` of the shapes that are no family, recorded.
     """
     probe = _Probe(search, oracle)
     vector = probe.space.mode != "mi"
@@ -472,7 +475,7 @@ def derive(search, references, oracle=None, seeds=None, unsearched=None):
             carried = [state.get(name) for _, state in probe.states]
             kernel[name] = not off and False not in carried
         kernel.update(dict.fromkeys(MULTIPLES, 1))
-        return _floor(probe, [kernel], problem_type, types, evidence)
+        return _floor(probe, [kernel], problem_type, types, evidence, discarded)
     wide = [genome for genome in seeds if vector or not genome.get("grvw")]
     narrow = [genome for genome in seeds if not vector and genome.get("grvw")]
     asked = probe.ask_seeds(wide) if wide else []
@@ -577,7 +580,7 @@ def derive(search, references, oracle=None, seeds=None, unsearched=None):
         found["DepthU"]["derived"] = probe.least("DepthU", owner)
         found["reads"] = held(owner)  # what a narrow-read seed of the family asks for
     evidence["references"] = references
-    return _floor(probe, kernels, problem_type, types, evidence)
+    return _floor(probe, kernels, problem_type, types, evidence, discarded)
 
 
 def family_reads(floor, shape=None):

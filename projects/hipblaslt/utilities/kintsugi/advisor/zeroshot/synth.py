@@ -138,6 +138,17 @@ def mi_probe_genome(instruction):
     return dict(wt0=2, wt1=2, wg0=2, wg1=2, du=max(32, instruction[2]), pgr=2, lds1=0, sk=0)
 
 
+def alternatives(instruction):
+    """The kernels of an instruction shape the coverage probe tries before it calls the shape
+    refused (``coverage._search``); the first is ``mi_probe_genome``."""
+    depth = max(32, instruction[2])
+    return [
+        dict(wt0=tile, wt1=tile, wg0=2, wg1=2, du=du, pgr=2, lds1=0, sk=0)
+        for tile in (2, 1, 4)
+        for du in (depth, 2 * depth)
+    ]
+
+
 def mi_probe(instruction):
     """The small kernel of one matrix instruction that decides a type's mode."""
     return mi_params(mi_probe_genome(instruction), instruction)
@@ -593,43 +604,80 @@ class Synthesis:
             shape["ideal_us"] = models.ideal_us(shape, self.types, self.device)
         return shapes
 
+    def shape_kernel(self, shape, verdict):
+        """``(genome, refused)`` for an instruction shape whose probe kernel TensileLite
+        refused or the assembler did not take (``verdict`` of ``_usable``): another kernel of
+        the shape that derives and assembles, among the mode probe's own and those the
+        coverage probe tries (``alternatives``), and ``{reason: count}`` of the kernels
+        refused. No genome: TensileLite has no kernel of the shape among them. A refusal by
+        its instruction tables, or of the instruction itself by the assembler, is final, and
+        no other kernel is asked."""
+        refused = {verdict["reason"]: 1}
+        final = coverage._TABLE_REFUSAL if verdict["status"] == "refused" else coverage._ISA_REFUSAL
+        if final.search(verdict["reason"]):
+            return None, refused
+        asked = mi_probe_genome(shape)
+        genomes = [self.probe_genome(shape), *alternatives(shape)]
+        genomes = [g for i, g in enumerate(genomes) if g != asked and g not in genomes[:i]]
+        found = self.oracle.derive_many(self.params(genomes, shape, search=True))
+        for genome, certificate in zip(genomes, found):
+            if certificate.legal:
+                why = self._assembles(certificate)
+            else:
+                why = str(certificate.reasons[:1])[:160]
+            if why is None:
+                return genome, refused
+            refused[why] = refused.get(why, 0) + 1
+        return None, refused
+
     def floor_families(self):
-        """``(references, unsearched)``: a kernel to start from for each kernel family
-        TensileLite may derive for this library, and ``{shape: why}`` of the families the
-        search has no kernel of.
+        """``(references, unsearched, discarded)``: a kernel to start from for each kernel
+        family TensileLite may derive for this library, ``{shape: why}`` of the families the
+        search has no kernel of, and ``{shape: {reason: count}}`` of the instruction shapes
+        that are no family, with what the generator or the assembler said.
 
         A matrix-instruction library has a family per instruction shape TensileLite derives
         and the assembler takes, whether Origami can rank it or not: a size only an unranked
-        shape serves has a kernel, and stays in the domain. A vector library has the one
-        family of its seeds; where TensileLite derives a matrix-instruction shape for its
-        type that the search could not use, the vector kernels do not bound those kernels,
-        and no floor is claimed (no references).
+        shape serves has a kernel, and stays in the domain. A shape is no family when the
+        generator's instruction tables refuse it, or when every kernel of it the coverage
+        probe tries is refused (``shape_kernel``). A vector library has the one family of
+        its seeds; where TensileLite derives a matrix-instruction shape for its type, the
+        vector kernels do not bound those kernels, and no floor is claimed (no references).
         """
-        if self.mode != "mi":
-            if self.unranked:
-                shapes = ", ".join(str(shape) for shape in self.unranked)
-                # A note, not a certificate reason: a library without a floor failed nothing.
-                self.notes.append(
-                    "no floor of the size domain is claimed: TensileLite derives "
-                    f"matrix-instruction kernels the search cannot use ({shapes}), and the "
-                    "vector kernels do not bound them"
-                )
-                return [], {}
-            return seed_genomes("mac")[:24], {}
+        references, unsearched, discarded = [], {}, {}
         # The verdicts the open space already has; else each shape is tried here.
         census = (self.space.census.get("mi") if self.space is not None else None) or {}
-        shapes = [*self.unranked, *coverage.mi_shapes(coverage.fields(self.label))]
-        references, unsearched = [self.probe_genome(self.instruction)], {}
+        shapes = [*self.unranked, *self.mode_shapes()]
+        shapes += coverage.mi_shapes(coverage.fields(self.label)) if self.mode == "mi" else []
         for index, shape in enumerate(shapes):
             if shape == self.instruction or shape in shapes[:index]:
                 continue
             verdict = census.get(str(shape)) or self._usable(shape)
+            genome, why = mi_probe_genome(shape), verdict.get("reason")
             if verdict["status"] in ("refused", "not assembled"):
-                continue
-            references.append(dict(mi_probe_genome(shape), mi=list(shape)))
+                genome, refused = self.shape_kernel(shape, verdict)
+                if genome is None:
+                    discarded[str(shape)] = refused
+                    continue
+                why = (
+                    f"the probe kernel of the shape is {verdict['status']} ({why}); another "
+                    "kernel of it derives"
+                )
+            references.append(dict(genome, mi=list(shape)))
             if verdict["status"] != "legal":
-                unsearched[tuple(shape)] = verdict["reason"]
-        return references, unsearched
+                unsearched[tuple(shape)] = why
+        if self.mode == "mi":
+            return [self.probe_genome(self.instruction), *references], unsearched, discarded
+        if references:
+            shapes = ", ".join(str(genome["mi"]) for genome in references)
+            # A note, not a certificate reason: a library without a floor failed nothing.
+            self.notes.append(
+                "no floor of the size domain is claimed: TensileLite derives "
+                f"matrix-instruction kernels the search cannot use ({shapes}), and the "
+                "vector kernels do not bound them"
+            )
+            return [], {}, discarded
+        return seed_genomes("mac")[:24], {}, discarded
 
     def published_oracle(self):
         """The oracle of the problem type the library is to be published with: the search's
@@ -660,11 +708,16 @@ class Synthesis:
         if self.mode is None:
             return None
         if self._floor is False:
-            references, unsearched = self.floor_families()
+            references, unsearched, discarded = self.floor_families()
             self._floor = None
             if references:
                 self._floor = floor_module.derive(
-                    self, references, self.published_oracle(), self.seeds or None, unsearched
+                    self,
+                    references,
+                    self.published_oracle(),
+                    self.seeds or None,
+                    unsearched,
+                    discarded,
                 )
         return self._floor
 
@@ -990,19 +1043,22 @@ class Synthesis:
 
     # --- seeding ---------------------------------------------------------------------------
 
+    def mode_shapes(self):
+        """The instruction shapes ``choose_mode`` tries, in its order."""
+        if self.mx and self.mx.get("instruction"):
+            return [list(self.mx["instruction"])]  # the instruction its stages assembled
+        first = [[16, 16, 16, 1], [16, 16, 32, 1], [32, 32, 8, 1], [16, 16, 4, 1]]
+        rest = coverage.mi_shapes(coverage.fields(self.label))
+        return first + [shape for shape in rest if shape not in first]
+
     def choose_mode(self):
         """``mi`` if the generator and Origami accept a matrix instruction, else ``mac``.
 
         The first four shapes are tried first; then every other shape TensileLite's tables list
         for the MAC types (``coverage.mi_shapes``). The first legal shape Origami models wins.
         """
-        first = [[16, 16, 16, 1], [16, 16, 32, 1], [32, 32, 8, 1], [16, 16, 4, 1]]
-        rest = coverage.mi_shapes(coverage.fields(self.label))
         tried, self.unranked = [], []
-        shapes = first + [shape for shape in rest if shape not in first]
-        if self.mx and self.mx.get("instruction"):
-            shapes = [list(self.mx["instruction"])]  # the instruction its stages assembled
-        for instruction in shapes:
+        for instruction in self.mode_shapes():
             certificate = self.oracle.derive(
                 self.params([self.probe_genome(instruction)], instruction)[0]
             )
