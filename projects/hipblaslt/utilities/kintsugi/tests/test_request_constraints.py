@@ -1187,7 +1187,7 @@ def test_the_gate_replayed_from_the_record_follows_its_mx_scope(server, monkeypa
     recorded = result["scope"]["mx_cases"]
     assert recorded == {
         "required": [swizzled["case"]],
-        "excluded": [fp4_scaled["case"], gap["case"]],
+        "excluded": sorted([fp4_scaled["case"], gap["case"]]),
     }
     assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
     # An unrestricted probe still answers for every MX case of the architecture.
