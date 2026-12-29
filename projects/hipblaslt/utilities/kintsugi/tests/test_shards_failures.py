@@ -177,15 +177,24 @@ def test_hosts_that_race_for_every_library_start_each_once(tmp_path, run, notes,
 # --- a library process that dies -------------------------------------------------------------
 
 
+UNLISTED = ["claims", "offers", "outcome", "tasks"]
+
+
+@pytest.mark.parametrize(
+    "stale, lease_s", [([], 3600.0), (UNLISTED, LEASE_S)], ids=["listed", "no-listings"]
+)
 def test_a_library_process_that_dies_once_is_started_again_and_nothing_else_is(
-    tmp_path, run, notes, plain
+    tmp_path, run, notes, plain, stale, lease_s
 ):
-    steer = {"notes": str(notes), "die_first": ["a TN"]}
+    """``listed``: no lease runs out while the test waits (an hour), so only the host of the
+    dead process can have said that it died, and a build that waited for a lease would not
+    end in time. ``no-listings``: no process lists a shard directory (each listing is empty,
+    as a stale one is): listings only find work sooner."""
+    steer = {"notes": str(notes), "die_first": ["a TN"], "host": {"stale": stale}}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
-    # No lease runs out while this test waits: only the host of the dead process can have
-    # said that it died, and a build that waited for a lease would not end in time.
-    result = _built(run.build(job, steer=steer, shards={"lease_s": 3600.0}))
+    build = run.coordinate(job, steer=steer, shards={"lease_s": lease_s})
+    result = _built(run.finish(build, timeout=120.0))
     assert worker.wait(timeout=120) == 0
     started = _started_once(job, notes, result)
     assert failures.ran(notes) == {name: 1 + (name == "a TN") for name in NAMES}
@@ -862,7 +871,11 @@ def test_two_builds_started_at_once_in_one_directory_are_one_build(tmp_path, run
     job = tmp_path / "shards" / "job"
     builds = [run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S}) for _ in range(2)]
     results = [run.finish(build) for build in builds]
-    assert sorted(build.returncode for build in builds) == [failures.BUILT, failures.REFUSED]
+    raised = [result["raised"] for result in results if "raised" in result]
+    assert sorted(build.returncode for build in builds) == [
+        failures.BUILT,
+        failures.REFUSED,
+    ], raised
     result = next(result for result in results if "raised" not in result)
     _started_once(job, notes, result)
     assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
