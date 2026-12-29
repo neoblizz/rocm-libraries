@@ -168,7 +168,7 @@ def built(tmp_path_factory, monkeypatch):
             assert freeze.verify(root)["status"] == "verified"
             outcomes = [row["outcome"] for row in result["libraries"]]
             refused = [label == harness.REFUSE_ALL for label in labels for _ in range(4)]
-            assert outcomes == ["failed" if no else "accepted" for no in refused]
+            assert outcomes == ["failed" if no else "built" for no in refused]
             # The build was as wide as asked, in its record and in fact: every library passed
             # the gate, which opens only when ``workers`` libraries are in flight at once,
             # and never more than ``workers`` were.
