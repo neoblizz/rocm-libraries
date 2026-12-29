@@ -8,6 +8,7 @@ TensileLite's generator and the ROCm assembler. CPU only.
 """
 
 import copy
+import dataclasses
 import importlib
 import itertools
 import json
@@ -368,7 +369,7 @@ def test_a_newly_classified_key_gets_a_form(monkeypatch):
         monkeypatch.setattr(
             module, "_defaultProblemType", {**module._defaultProblemType, "NewMode": "off"}
         )
-        mode = axes._enumerated("NewMode", "amax", "equal", "a new mode", ("f", "t", True))
+        mode = dataclasses.replace(new, key="NewMode", reason="a new mode")
         monkeypatch.setattr(axes, "AXES", {**axes.AXES, "NewMode": mode})
         axes._listed.cache_clear()
         with pytest.raises(axes.Unclassified, match="enumerated key NewMode has no value domain"):
@@ -816,7 +817,8 @@ def test_a_full_architecture_job_plans_complex_types_in_conjugate_layouts(tmp_pa
     assert len(planned) == 4 + 9 * len(complex_labels)
     assert result["scope"] == {"all_types": True, "types": sorted([F16, *complex_labels])}
     # A target that computes none of its candidates has nothing to plan: no scope is written.
-    monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": [row(F16, "excluded")]})
+    excluded = [row(F16, "excluded")]
+    monkeypatch.setattr(coverage, "matrix", lambda arch, progress=None, workers=1: excluded)
     with pytest.raises(ValueError, match="nothing to build on gfx1201: no served type in scope"):
         driver.build_all("gfx1201", tmp_path / "none", progress=lambda _m: None)
     assert not list((tmp_path / "none").glob("*"))
