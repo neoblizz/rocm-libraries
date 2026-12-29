@@ -22,6 +22,7 @@ MACHINE = os.cpu_count() or 2
 # Two budgets the machine's own count cannot be mistaken for: not it, and not a third of it.
 CPUS, WIDER = [count for count in (7, 9, 11, 13) if count not in (MACHINE, MACHINE // 3)][:2]
 STUB_CPUS = 3  # the budget of the builds that probe with the stubs: fewer than their types
+POOL = 6  # the fewest CPUs of a budget whose MX cases are probed in a pool (``mx.POOL_CPUS``)
 GUARDED = {"status": "guarded", "violations": 0}
 MX_LABELS = [f"mx-{index}" for index in range(12)]
 
@@ -79,9 +80,9 @@ def session(monkeypatch):
         ([], CPUS, None, (CPUS, CPUS, CPUS)),
         ([], WIDER, None, (WIDER, WIDER, WIDER)),
         ([], 1, None, (1, 1, 1)),
-        # Below ``mx.POOL_CPUS`` the MX cases are probed in the calling process.
-        ([], mx.POOL_CPUS - 1, None, (mx.POOL_CPUS - 1, mx.POOL_CPUS - 1, 1)),
-        ([], mx.POOL_CPUS, None, (mx.POOL_CPUS,) * 3),
+        # A budget below six CPUs probes the MX cases in the calling process.
+        ([], POOL - 1, None, (POOL - 1, POOL - 1, 1)),
+        ([], POOL, None, (POOL, POOL, POOL)),
         # The MX variable still counts the MX probes of a build that states no count.
         ([], CPUS, "4", (CPUS, CPUS, 4)),
         ([], CPUS, "1", (CPUS, CPUS, 1)),
@@ -104,13 +105,15 @@ def test_the_command_line_probes_with_its_budget_unless_a_count_is_stated(
     assert driver.main(["--arch", ARCH, "--out", str(out), *options]) == 0
     assert "\nCOMPLETE: 4 libraries" in capsys.readouterr().out
     assert counts(handed) == expected
-    # The budget is the one the job records; the machine's count decided nothing.
+    # The budget is the one the job records. The machine's count is the same for every case
+    # here, and the two budgets are neither it nor a third of it: it decided no count.
     job = fakes.load(out / "zero-shot-job.json")
     stated = int(options[1]) if options else None
     assert job["cpu_budget"]["cpus"] == min(cpus, stated or cpus)
     assert job["cpu_budget"]["limits"]["available"] == cpus
     assert job["cpu_budget"]["limits"]["operator"] == stated
-    assert CPUS != WIDER and not {CPUS, WIDER} & {MACHINE, MACHINE // 3}
+    machine = os.cpu_count() or 2
+    assert CPUS != WIDER and {CPUS, WIDER}.isdisjoint({machine, machine // 3})
 
 
 @pytest.mark.parametrize(
@@ -216,15 +219,15 @@ def mx_pools(monkeypatch):
         (CPUS, None, None, [CPUS]),
         (WIDER, None, None, [WIDER]),
         (4 * len(MX_LABELS), None, None, [len(MX_LABELS)]),
-        (mx.POOL_CPUS, None, None, [mx.POOL_CPUS]),
-        # A budget below ``mx.POOL_CPUS`` probes in the calling process.
-        (mx.POOL_CPUS - 1, None, None, []),
+        (POOL, None, None, [POOL]),
+        # A budget below six CPUs probes in the calling process.
+        (POOL - 1, None, None, []),
         (1, None, None, []),
         # The variable, then a stated count, are taken as they are.
         (CPUS, "4", None, [4]),
         (CPUS, "1", None, []),
         (CPUS, "0", None, []),
-        (mx.POOL_CPUS - 1, "3", None, [3]),
+        (POOL - 1, "3", None, [3]),
         (CPUS, "4", 2, [2]),
         (CPUS, None, 1, []),
         (1, None, 3, [3]),
@@ -240,9 +243,21 @@ def test_the_mx_cases_are_probed_with_the_budget_where_no_count_is_stated(
     assert mx_pools == pools
     # The rows are the same wherever they were probed.
     assert found == {label: ([{"case": label}], {}) for label in MX_LABELS}
-    if not variable:
-        assert mx.default_workers() == (cpus if cpus >= mx.POOL_CPUS else 1)
-        assert mx.default_workers(2 * cpus) == (2 * cpus if 2 * cpus >= mx.POOL_CPUS else 1)
+
+
+@pytest.mark.parametrize(
+    "cpus, expected", [(1, 1), (POOL - 1, 1), (POOL, POOL), (CPUS, CPUS), (512, 512)]
+)
+def test_the_default_count_of_the_mx_probes_is_the_budget_from_six_cpus(
+    monkeypatch, budgeted, cpus, expected
+):
+    assert mx.POOL_CPUS == POOL
+    budgeted(cpus)
+    assert mx.default_workers() == expected  # the budget of this process
+    budgeted(3 * WIDER)
+    assert mx.default_workers(cpus) == expected  # a build's budget, before the process's
+    monkeypatch.setenv(mx.WORKERS_ENV, "3")
+    assert mx.default_workers() == mx.default_workers(cpus) == 3  # the variable before both
 
 
 # --- the same job, probed within the budget --------------------------------------------------
@@ -338,7 +353,7 @@ def test_the_command_line_audits_the_probe_processes_it_starts_without_a_count(
     types, forms = probe_processes(log)
     assert types and forms and os.getpid() not in types | forms
     assert len(types) <= STUB_CPUS and len(forms) <= STUB_CPUS
-    assert all(entry["guarded"] and str(out) in entry["allowed"] for entry in calls)
+    assert all(entry["guarded"] and str(out.resolve()) in entry["allowed"] for entry in calls)
     audit = fakes.load(out / "library-free-audit.json")
     children = {child["pid"]: child for child in audit["child_processes"]}
     assert types | forms <= set(children)
