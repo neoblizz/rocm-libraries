@@ -348,7 +348,7 @@ def test_the_facts_of_a_stage_record_are_all_but_what_it_measures():
 
 
 def test_a_library_record_times_each_stage_of_synthesis(monkeypatch, tmp_path):
-    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
+    record, _ = _synthesize(monkeypatch, tmp_path, final_loss=0.0)
     names = [stage["stage"] for stage in record["timing"]["stages"]]
     assert names == [
         "setup",
