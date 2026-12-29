@@ -120,6 +120,24 @@ def _oneSidedMXHead(state):
           % (problemType.get("MXBlockA", 0), problemType.get("MXBlockB", 0)))
 
 
+def _refuseMXWithoutMatrixInstruction(state, printRejectionReason):
+  """Refuse MX scales on a kernel without a matrix instruction; True when it did.
+
+  The scales are operands of the matrix instruction, and the scale tensors take their tiles
+  and read widths from it. A kernel without one cannot apply them, so the solution is
+  invalid even where NoReject silences the rejection.
+  """
+  problemType = state["ProblemType"]
+  if state["EnableMatrixInstruction"] or not (problemType["MXBlockA"] or problemType["MXBlockB"]):
+    return False
+  reject(state, printRejectionReason,
+         "MX scales (MXBlockA=%d, MXBlockB=%d) are implemented only for kernels with a matrix "
+         "instruction: the scales are operands of that instruction, which this kernel does not "
+         "have. Set a MatrixInstruction" % (problemType["MXBlockA"], problemType["MXBlockB"]))
+  state["Valid"] = False
+  return True
+
+
 def _deriveAndValidateMXScaleLayoutAndTransport(state, asmCaps, archCaps, printRejectionReason):
   """Resolve the ``MXLoadInst`` / ``MXScaleFormat`` / ``TDMInst`` triple.
 
@@ -1120,6 +1138,48 @@ def subtileNumSubIterK(state, dualPeriodMXFP8: bool) -> int:
     return max(forTensor('A'), forTensor('B'))
 
 
+def subtileMXScaleGeometryReason(state):
+    """Why the subtile MX scale geometry does not implement this kernel's scales, or None.
+
+    The subtile path reads the scales of a tensor through an MX scale geometry. There is one per
+    data type that has a scaled matrix instruction, laid out for the K of that instruction; a
+    kernel of another data type or another MatrixInstK cannot be generated.
+    """
+    # Lazy import, as in validateSubtileGRKPartition: Components/Subtile pulls in Components.
+    from ..Components.Subtile.Kernel import selectMXScaleGeometry
+    for tc in ("A", "B"):
+        mxBlock = state["ProblemType"][f"MXBlock{tc}"]
+        if not mxBlock:
+            continue
+        dtype = state["ProblemType"][f"DataType{tc}"]
+        try:
+            geometry = selectMXScaleGeometry(state, "MXS" + tc)
+        except NotImplementedError:
+            return ("UseSubtileImpl=1 has no MX scale geometry for data type %s (MXBlock%s=%u)"
+                    % (dtype, tc, mxBlock))
+        if state["MatrixInstK"] != geometry.instK:
+            return ("UseSubtileImpl=1 applies MX scales of data type %s (MXBlock%s=%u) with "
+                    "MatrixInstK %u only, got %u"
+                    % (dtype, tc, mxBlock, geometry.instK, state["MatrixInstK"]))
+    return None
+
+
+def _refuseSubtileMXScalesWithoutGeometry(state, printRejectionReason):
+    """Refuse UseSubtileImpl MX scales the subtile scale geometry does not implement; True when it did.
+
+    No kernel exists for such scales, so the solution is invalid even where NoReject silences
+    the rejection. A kernel without a matrix instruction is not asked.
+    """
+    if not state["UseSubtileImpl"] or "MatrixInstK" not in state:
+        return False
+    reason = subtileMXScaleGeometryReason(state)
+    if reason is None:
+        return False
+    reject(state, printRejectionReason, reason)
+    state["Valid"] = False
+    return True
+
+
 def _defaultVectorWidth(regPerElem):
   """Starting auto VectorWidth: elements per dword, halved to a power of two.
 
@@ -1322,6 +1382,9 @@ class Solution(collections.abc.Mapping):
     else:
       # Pre-derived states skip assignDerivedParameters' own check.
       if not validateHostPreSwizzle128x4(self._state, False, printSolutionRejectionReason):
+        # NoReject silences that refusal too; see the same check after the derivation.
+        if self["Valid"]:
+          _refuseSubtileMXScalesWithoutGeometry(self._state, printSolutionRejectionReason)
         return
       savedCustomKernel = self._state.pop("CustomKernel", None) if "CustomKernel" in self._state else None
       Solution.assignDerivedParameters(
@@ -1332,6 +1395,11 @@ class Solution(collections.abc.Mapping):
         isaInfoMap,
         assembler.rocm_version
       )
+      # The derivation refuses these scales where it derives the scale tensors. It does not get
+      # there for a solution that arrives already derived, or past an earlier refusal that
+      # NoReject silenced: no way out of the derivation leaves such a solution valid.
+      if self["Valid"]:
+        _refuseSubtileMXScalesWithoutGeometry(self._state, printSolutionRejectionReason)
       if savedCustomKernel:
         self._state["CustomKernel"] = savedCustomKernel
       self._name = None
@@ -1754,6 +1822,10 @@ class Solution(collections.abc.Mapping):
         and (state["ProblemType"]["SwizzleTensorA"] or state["ProblemType"]["SwizzleTensorB"]):
         reject(state, printRejectionReason, "SwizzleTensor with UseSubtileImpl is validated on gfx950 only")
 
+    # The subtile derivation below reads the matrix instruction.
+    if state["UseSubtileImpl"] and _refuseMXWithoutMatrixInstruction(state, printRejectionReason):
+      return
+
     if state["UseSubtileImpl"]:
       state["VectorWidthA"] = 1
       state["VectorWidthB"] = 1
@@ -2032,14 +2104,31 @@ class Solution(collections.abc.Mapping):
   #   state[NumLoadsPerpendicularA]
   #   state[LSCA]
   #   state[LSPA]
+  #   state[NumLoadsCoalescedGivenA] (a transposed load only)
   @staticmethod
   def setGlobalLoadTileDimClassic(state, tc, numLoads, totalVectorsCoalesced, totalElementsPerp, depthU, printRejectionReason: bool):
 
     if state["WaveSeparateGlobalRead%s"%tc]:
       totalElementsPerp = roundupRatio(totalElementsPerp, state["NumThreads"] // state["WavefrontSize"])
 
-    if (tc == "A" or tc == "B") and state["enableGLTr%s"%tc]:
+    isTr = (tc == "A" or tc == "B") and state["enableGLTr%s"%tc]
+    if isTr:
       totalVectorsCoalesced, totalElementsPerp = totalElementsPerp, totalVectorsCoalesced
+      # NumLoadsCoalesced is read on the exchanged axes and written back exchanged (below),
+      # so deriving a derived state again from it selects another split or rejects it.
+      # [given, written] is kept, and a state that still holds the written count is derived
+      # from the given one. Derived counts with nothing kept come from older files, whose
+      # logic relies on the exchange when the library is created: they are read as before
+      # and nothing is kept for them.
+      kept = state.get("NumLoadsCoalescedGiven%s"%tc)
+      if kept is not None and not (isinstance(kept, (list, tuple)) and len(kept) == 2 \
+          and all(type(n) is int for n in kept) and (kept[0] == -1 or kept[0] > 0) and kept[1] > 0):
+        reject(state, printRejectionReason, "%s: NumLoadsCoalescedGiven %s is not [given, written]"%(tc, kept))
+        return False
+      keep = kept is not None or "NumLoadsPerpendicular%s"%tc not in state
+      if kept is not None and state["NumLoadsCoalesced%s"%tc] == kept[1]:
+        state["NumLoadsCoalesced%s"%tc] = kept[0]
+      given = state["NumLoadsCoalesced%s"%tc]
 
     # nlc = 1
     if state["NumLoadsCoalesced%s"%tc] == 1:
@@ -2107,7 +2196,7 @@ class Solution(collections.abc.Mapping):
               % (tc, totalElementsPerp, state["NumLoadsPerpendicular%s"%tc]))
         return False
 
-    if (tc == "A" or tc == "B") and state["enableGLTr%s"%tc]:
+    if isTr:
       state["NumLoadsCoalesced%s"%tc], state["NumLoadsPerpendicular%s"%tc] = state["NumLoadsPerpendicular%s"%tc], state["NumLoadsCoalesced%s"%tc]
 
     # Generalized nlc = 1 case
@@ -2135,6 +2224,9 @@ class Solution(collections.abc.Mapping):
       state["LSP%s"%tc] = roundupRatio(state["LSP%s"%tc], state["NumThreads"] // state["WavefrontSize"])
     elif state["WaveSeparateGlobalRead%s"%tc] == 2:
       state["LSP%s"%tc] = state["NumThreads"] // state["WavefrontSize"]
+
+    if isTr and keep:
+      state["NumLoadsCoalescedGiven%s"%tc] = [given, state["NumLoadsCoalesced%s"%tc]]
 
     return True
 
@@ -3891,7 +3983,9 @@ class Solution(collections.abc.Mapping):
       # Sub-dword types (fp8, int8, fp16, bf16) have correctness issues with flat
       # addressing: tail loop reload uses globalread_gpr_record not populated for
       # flat path, and edge/tail global reads produce wrong results.
-      if problemType["DataType"].numBytes() < 4:
+      # The kernel reads A and B as DataTypeA and DataTypeB, which can differ from DataType.
+      if problemType["DataType"].numBytes() < 4 \
+          or problemType["DataTypeA"].numBytes() < 4 or problemType["DataTypeB"].numBytes() < 4:
         reject(state, printRejectionReason, "BufferLoad=0 does not support sub-dword data types (flat addressing not validated)")
         return
       if state["TDMInst"]:
@@ -3906,6 +4000,19 @@ class Solution(collections.abc.Mapping):
       # while the flat step follows the bit: the splits would walk overlapping K ranges.
       if state["GlobalSplitUCoalesced"]:
         reject(state, printRejectionReason, "BufferLoad=0 does not support GlobalSplitUCoalesced (the flat start offset of a split ignores it)")
+        return
+      # Flat loads get a mirrored index wrong: the upper word of its start offset multiplies the
+      # stride by the low product, not the coordinate, and a mirrored summation index steps forward.
+      if problemType["MirrorDimsA"] or problemType["MirrorDimsB"]:
+        reject(state, printRejectionReason, "BufferLoad=0 does not support MirrorDims (the flat start offset of a mirrored index is wrong and the flat step is not negated)")
+        return
+      # A flat epilogue vector load takes a pair of 32-bit offset registers as its address: the
+      # vector's base pointer is never added and a null vector is not suppressed before the load.
+      if problemType["UseScaleAlphaVec"]:
+        reject(state, printRejectionReason, "BufferLoad=0 does not support UseScaleAlphaVec (flat loads have no vector base address and no null suppression)")
+        return
+      if problemType["UseScaleAB"] == "Vector":
+        reject(state, printRejectionReason, "BufferLoad=0 does not support UseScaleAB=Vector (flat loads have no vector base address and no null suppression)")
         return
 
     #These modes only work under certain conditions, apply them here:
@@ -4315,6 +4422,14 @@ class Solution(collections.abc.Mapping):
       # not supported with multiple summations, bug is maybe something with
       # how stagger iteration is wrapped when unroll loop exits
       state["StaggerU"] = 0
+
+    # The scale tensors below take their tiles and read widths from the matrix instruction.
+    if _refuseMXWithoutMatrixInstruction(state, printRejectionReason):
+      return
+
+    # With UseSubtileImpl they are read through the subtile MX scale geometry.
+    if _refuseSubtileMXScalesWithoutGeometry(state, printRejectionReason):
+      return
 
     if state["ProblemType"]["MXBlockA"]:
       state["DirectToVgprMXSA"] = state["DirectToVgprA"]

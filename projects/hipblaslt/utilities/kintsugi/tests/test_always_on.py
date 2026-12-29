@@ -405,7 +405,7 @@ def test_a_streamk_synthesis_carries_the_pin_and_the_shipped_epilogue(tmp_path):
         progress=lambda _m: None,
         generations=1,
         offspring=8,
-        targets={"hole_rounds": 0},
+        limits={"extra_rounds": 0},
         always_on={"in_process": {"StreamK": 3}, "post_selection": "shipped"},
     )
     assert record["outcome"] == "built", record.get("loader_check")
@@ -418,7 +418,7 @@ def test_a_streamk_synthesis_carries_the_pin_and_the_shipped_epilogue(tmp_path):
     # Published IDs point at the re-derived certificates; the searched one is kept beside.
     assert record["epilogue"] is True
     for kernel in record["kernels"]:
-        assert kernel["genome"] and kernel["certificate_sha256"]
+        assert kernel["searched_parameters"] and kernel["certificate_sha256"]
         assert kernel["search_certificate_sha256"] != kernel["certificate_sha256"]
     path = Path(record["logic_file"])
     assert path.name == f"gfx1201_{record['problem_type']}.yaml"
@@ -451,12 +451,14 @@ def test_a_type_that_refuses_the_pin_fails_and_says_so(tmp_path, monkeypatch):
         progress=lambda _m: None,
         generations=1,
         offspring=8,
-        targets={"hole_rounds": 0},
+        limits={"extra_rounds": 0},
         always_on={"in_process": {"StreamK": 3}},
     )
     assert record["outcome"] == "failed"
     assert "always-on pins StreamK=3" in record["reason"]
-    assert record["refusals"] == {"Stream-K refused for this type": record["seed_refused"]}
+    assert record["refusals"] == {
+        "Stream-K refused for this type": record["starting_kernels_refused"]
+    }
     assert not list(tmp_path.glob("*.yaml"))
 
 
@@ -679,7 +681,7 @@ def test_a_job_passes_settings_to_workers_and_reports_unmet_patterns(tmp_path, m
             "type": label,
             "layout": layout,
             "outcome": "built",
-            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+            "file_read_audit": {"file": str(audit), "clean": True, "violations": 0},
         }
         if "always_on" not in options:
             return dict(record, logic_file=write_logic(out_dir, arch, label, layout))
@@ -814,7 +816,7 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys)
             "reason": reason,
             "refusals": {"Stream-K refused for this type": 1680, "other": 2},
             "always_on": options["always_on"],
-            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+            "file_read_audit": {"file": str(audit), "clean": True, "violations": 0},
         }
 
     class Pool:

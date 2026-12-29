@@ -1,28 +1,32 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Choose a library by regret: facility location for the mean, Saturate for the worst case.
+"""Choose a library by throughput loss: facility location for the mean, Saturate for the worst
+case.
 
 ``E[k, x]`` is the efficiency of kernel ``k`` at size ``x``: its utility over the best utility of
-the frontier at that size (0 where its predicates refuse the size or the model rejects it). For
+the shortlist at that size (0 where its predicates refuse the size or the model rejects it). For
 an Origami library the runtime launches the admitted kernel Origami ranks fastest, so a set
-``S`` reaches ``f_x(S) = max_{k in S} E[k, x]`` and its regret at ``x`` is ``1 - f_x(S)``.
+``S`` reaches ``f_x(S) = max_{k in S} E[k, x]`` and its throughput loss at ``x`` is
+``1 - f_x(S)``: the fraction of the best shortlisted kernel's predicted throughput it gives up.
 
-- ``saturate`` finds a set whose every size reaches the floor ``c`` (worst-case regret at most
+- ``saturate`` finds a set whose every size reaches the floor ``c`` (throughput loss at most
   ``1 - c``): greedy on the truncated objective ``sum_x w_x min(f_x(S), c)`` (Krause et al.,
   Saturate). ``minimum_cover`` certifies it with the exact minimum number of kernels any set
   needs for the same floor (a 0/1 program solved by HiGHS, or its LP bound).
 - ``refine`` keeps adding the kernel of largest weighted facility-location gain while some
-  regime's worst or p95 regret is above target, up-weighting the sizes of failing regimes (a
-  DRO step), and stops when every regime meets its targets and the gain flattens. The weights
+  regime's worst or p95 throughput loss is above its limit, up-weighting the sizes of failing
+  regimes (a DRO step), and stops when every regime is within the limits and one more kernel
+  gains less than ``min_gain``. The weights
   change between steps, so the sequence carries no greedy approximation guarantee. There is no
   kernel cap.
 - ``online_bound`` is the data-dependent upper bound on the best ``|S|``-kernel facility
   location value (Minoux / Krause), valid for any set of that size on the fixed matrix: the
   certified optimality gap of the chosen set.
-- ``certificate_verdict`` is the per-round acceptance predicate: train and held-out regret
-  against the worst and p95 targets, unserved sizes per split, adversarial holes above target
-  and served sizes without a model score (``missing_scores``). ``final_verdict`` judges the
+- ``certificate_verdict`` is the per-round acceptance predicate: the throughput loss at the
+  train sizes and at the unseen sizes against the worst and p95 limits, unserved sizes per
+  split, the sizes the worst-case search found above the limit and served sizes without a
+  model score (``missing_scores``). ``final_verdict`` judges the
   untouched final test sample, evaluated once after the rounds stop.
 """
 
@@ -125,8 +129,8 @@ def minimum_cover(E, floor, time_limit=60.0):
 
 
 def stats(f, regimes, weights=None):
-    """Regret statistics overall and per regime for coverage ``f``."""
-    regret = 1.0 - f
+    """Throughput-loss statistics overall and per regime for coverage ``f``."""
+    loss = 1.0 - f
 
     def summary(values):
         if len(values) == 0:
@@ -138,35 +142,41 @@ def stats(f, regimes, weights=None):
             "mean": float(np.mean(values)),
             "p95": float(np.quantile(values, 0.95)),
             "worst": float(np.max(values)),
-            # mean of the worst ceil(5% n) regrets (rounded upper-tail mean, not fractional CVaR)
+            # mean of the worst ceil(5% n) losses (rounded upper-tail mean, not fractional CVaR)
             "tail_mean_5pct": float(np.mean(tail)),
         }
 
-    result = {"all": summary(regret), "regimes": {}}
+    result = {"all": summary(loss), "regimes": {}}
     for name in sorted(set(regimes)):
         mask = np.array([item == name for item in regimes])
-        result["regimes"][name] = summary(regret[mask])
+        result["regimes"][name] = summary(loss[mask])
     return result
 
 
-def meets(summary, worst_target, p95_target):
-    """Names of the regimes of ``summary`` whose worst or p95 regret misses its target."""
+def meets(summary, worst_loss_limit, p95_loss_limit):
+    """Names of the regimes of ``summary`` whose worst or p95 throughput loss is above its limit."""
     failing = []
     for name, item in summary["regimes"].items():
-        if item and (item["worst"] > worst_target + 1e-12 or item["p95"] > p95_target + 1e-12):
+        over = item and (
+            item["worst"] > worst_loss_limit + 1e-12 or item["p95"] > p95_loss_limit + 1e-12
+        )
+        if over:
             failing.append(name)
     return failing
 
 
-def refine(E, weights, regimes, start, *, worst_target, p95_target, flat=1e-3, boost=4.0):
-    """Facility-location greedy from ``start`` until the regret targets hold and gain flattens."""
+def refine(
+    E, weights, regimes, start, *, worst_loss_limit, p95_loss_limit, min_gain=1e-3, boost=4.0
+):
+    """Facility-location greedy from ``start`` until the throughput-loss limits hold and one more
+    kernel gains less than ``min_gain``."""
     chosen = list(start)
     current = coverage(E, chosen)
     trace = []
     regimes = list(regimes)
     while len(chosen) < E.shape[0]:
         summary = stats(current, regimes)
-        failing = meets(summary, worst_target, p95_target)
+        failing = meets(summary, worst_loss_limit, p95_loss_limit)
         w = weights.copy()
         if failing:
             mask = np.array([item in failing for item in regimes])
@@ -179,8 +189,8 @@ def refine(E, weights, regimes, start, *, worst_target, p95_target, flat=1e-3, b
         if gains[best] <= 1e-12:
             trace.append({"stop": "no kernel improves any size", "failing_regimes": failing})
             break
-        if not failing and plain_gain < flat:
-            trace.append({"stop": f"targets met and mean gain {plain_gain:.2e} < {flat:g}"})
+        if not failing and plain_gain < min_gain:
+            trace.append({"stop": f"limits met and mean gain {plain_gain:.2e} < {min_gain:g}"})
             break
         chosen.append(best)
         current = np.maximum(current, E[best])
@@ -225,52 +235,52 @@ def certificate(E, weights, chosen):
     }
 
 
-def split_misses(summary, targets):
-    """Why a split's ``stats`` summary misses the worst or p95 target, overall or in a regime
-    (empty when it meets them); an empty split is a miss."""
-    worst, p95 = targets["worst"], targets["p95"]
+def split_misses(summary, limits):
+    """Why a split's ``stats`` summary is above the worst or p95 throughput-loss limit, overall or
+    in a regime (empty when it is within them); a split with no scored size is a miss."""
+    worst, p95 = limits["worst_loss"], limits["p95_loss"]
     overall = (summary or {}).get("all")
     if not overall:
-        return ["empty split"]
+        return ["no size scored"]
     reasons = []
     if overall["worst"] > worst + 1e-12:
-        reasons.append(f"worst {overall['worst']:.4f} > {worst:g}")
+        reasons.append(f"worst throughput loss {overall['worst']:.4f} > limit {worst:g}")
     if overall["p95"] > p95 + 1e-12:
-        reasons.append(f"p95 {overall['p95']:.4f} > {p95:g}")
+        reasons.append(f"p95 throughput loss {overall['p95']:.4f} > limit {p95:g}")
     failing = meets(summary, worst, p95)
     if failing:
-        reasons.append(f"{len(failing)} regimes miss a target")
+        reasons.append(f"{len(failing)} regimes above a limit")
     return reasons
 
 
-def certificate_verdict(
-    *, train, heldout, targets, uncovered, holes_above_target, missing_scores=0
-):
+def certificate_verdict(*, train, unseen, limits, uncovered, sizes_above_limit, missing_scores=0):
     """The one acceptance predicate of a zero-shot certificate, with every reason it fails.
 
-    ``train`` and ``heldout`` are ``stats`` summaries of the regret of the kernel the runtime
-    dispatches; both must exist and meet the worst and p95 targets overall and in every regime.
-    ``uncovered`` maps split name -> count of sizes no selected kernel serves; every count must be
-    zero, as must the adversarial holes above target and the sizes without a model score.
+    ``train`` and ``unseen`` are ``stats`` summaries of the throughput loss of the kernel the
+    runtime dispatches, at the train sizes and at the unseen sizes; both must exist and be
+    within the worst and p95 limits overall and in every regime. ``uncovered`` maps a sample's
+    name -> count of its sizes without a kernel; every count must be zero, as must the sizes the
+    worst-case search found above the limit and the sizes without a model score.
     """
     reasons = []
-    for name, summary in (("train", train), ("heldout", heldout)):
-        reasons += [f"{name}: {why}" for why in split_misses(summary, targets)]
+    for name, summary in (("train sizes", train), ("unseen sizes", unseen)):
+        reasons += [f"{name}: {why}" for why in split_misses(summary, limits)]
     for name, count in sorted(uncovered.items()):
         if count:
-            reasons.append(f"{name}: {count} sizes not served")
-    if holes_above_target:
-        reasons.append(f"adversarial: {holes_above_target} holes above the worst target")
+            reasons.append(f"{name}: {count} sizes without a kernel")
+    if sizes_above_limit:
+        reasons.append(f"worst-case search: {sizes_above_limit} sizes above the worst_loss limit")
     if missing_scores:
         reasons.append(f"{missing_scores} served sizes without a model score")
     return {"passes": not reasons, "reasons": reasons}
 
 
-def final_verdict(summary, targets, *, sizes, unserved, uncovered, missing_scores):
-    """Verdict on the final test sample: ``summary`` (``stats``) meets the worst and p95 targets
-    overall and in every regime, and no size is unserved, uncovered or without a model score."""
+def final_verdict(summary, limits, *, sizes, unserved, uncovered, missing_scores):
+    """Verdict on the final test sample: ``summary`` (``stats``) is within the worst and p95
+    throughput-loss limits overall and in every regime, and no size is unserved, uncovered or
+    without a model score."""
     overall = (summary or {}).get("all")
-    reasons = split_misses(summary, targets)
+    reasons = split_misses(summary, limits)
     for name, count in (
         ("unserved", unserved),
         ("uncovered", uncovered),
@@ -280,8 +290,8 @@ def final_verdict(summary, targets, *, sizes, unserved, uncovered, missing_score
             reasons.append(f"{count} sizes {name}")
     return {
         "sizes": int(sizes),
-        "worst": overall["worst"] if overall else None,
-        "p95": overall["p95"] if overall else None,
+        "worst_loss": overall["worst"] if overall else None,
+        "p95_loss": overall["p95"] if overall else None,
         "unserved": int(unserved),
         "uncovered": int(uncovered),
         "missing_scores": int(missing_scores),

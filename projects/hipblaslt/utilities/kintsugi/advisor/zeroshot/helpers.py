@@ -35,6 +35,7 @@ from pathlib import Path
 from ..jobs import Cancelled
 from . import budget as budget_module
 from . import guard as guard_module
+from . import names
 
 POLL_SECONDS = 0.5  # how often a waiting owner looks at its cancellation flag
 STOP_SECONDS = 60.0  # a helper finishes the calls it holds, then stops; killed after this long
@@ -145,7 +146,7 @@ def _serve(channel, rules, audit_path, slots=None):
             "file": str(audit_path),
             "violations": len(guard.violations),
             "distinct_paths": len(guard.accessed),
-            "library_free": not guard.violations,
+            "clean": not guard.violations,
             "sha256": guard.log_sha256,  # of the audit file, for the freeze
         }
     with contextlib.suppress(OSError, ValueError):
@@ -514,7 +515,7 @@ class HelperPool:
             or self._audit != active.log_path
         ):
             raise ValueError(
-                "this process runs under a library-free guard: its helpers need the same "
+                "this process runs under a file-read guard: its helpers need the same "
                 "guard (HelperPool(count, guard=...)) so that their file access is audited"
             )
         context = multiprocessing.get_context("spawn")
@@ -644,7 +645,7 @@ class HelperPool:
 def _clean(audit):
     return (
         isinstance(audit, dict)
-        and audit.get("library_free") is True
+        and audit.get("clean") is True
         and not audit.get("violations")
         and Path(str(audit.get("file"))).is_file()
     )
@@ -657,8 +658,8 @@ def audit_path(owner, index):
 
 
 def fold(audit, report):
-    """Add a closed pool's ``report`` to its owner's ``library_free_audit``: the library is
-    library-free only if the owner and every expected helper are. ``helpers_failed`` keeps a
+    """Add a closed pool's ``report`` to its owner's ``file_read_audit``: the library's audit
+    is clean only if the owner's and every expected helper's are. ``helpers_failed`` keeps a
     helper failure apart from the guard's evidence."""
     audit["helpers_expected"] = report["expected"]
     audit["helpers"] = report["helpers"]
@@ -666,12 +667,12 @@ def fold(audit, report):
     audit["violations"] += sum(
         (row["audit"] or {}).get("violations", 0) for row in report["helpers"]
     )
-    audit["library_free"] = bool(audit["library_free"] and report["clean"])
+    audit["clean"] = bool(audit["clean"] and report["clean"])
     return audit
 
 
 def unaccounted(audit, owner=None):
-    """Why the helpers a ``library_free_audit`` lists are not all accounted for on disk now,
+    """Why the helpers a ``file_read_audit`` lists are not all accounted for on disk now,
     or None (also for a library that had no helpers).
 
     Each of the ``helpers_expected`` helpers must be listed once with exit code 0, and its audit
@@ -693,12 +694,12 @@ def unaccounted(audit, owner=None):
         if not recorded or Path(str(recorded)).name != path.name:
             return f"helper {index} recorded no audit {path.name}"
         try:
-            document = json.loads(path.read_text())
+            document = names.current("audit", json.loads(path.read_text()))
         except (OSError, ValueError):
             return f"helper {index} has no readable audit {path.name}"
         if (
             not isinstance(document, dict)
-            or document.get("library_free") is not True
+            or document.get("clean") is not True
             or document.get("violations")
         ):
             return f"the audit of helper {index} is not clean"

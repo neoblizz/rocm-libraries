@@ -588,16 +588,16 @@ def test_a_librarys_helpers_compute_only_on_spare_slots_of_its_budget(tmp_path, 
     cells.write(SPARE, 0)
     record = driver._worker("stub", "a->a/a", "NN", str(out), [], {"helpers": driver.SPARE})
     assert record["outcome"] == "built" and cases.traced(log) == []
-    assert record["library_free_audit"]["helpers_expected"] == 1
-    assert record["library_free_audit"]["library_free"] is True
+    assert record["file_read_audit"]["helpers_expected"] == 1
+    assert record["file_read_audit"]["clean"] is True
     # One slot is spare: its helpers compute, one at a time.
     cells.write(SPARE, 1)
     record = driver._worker("stub", "a->a/a", "NT", str(out), [], {"helpers": driver.SPARE})
     lines = cases.traced(log)
     assert record["outcome"] == "built" and cases.most_at_once(lines) == 1
-    assert 1 <= record["library_free_audit"]["helpers_expected"] <= 2
+    assert 1 <= record["file_read_audit"]["helpers_expected"] <= 2
     assert {line[1] for line in lines} <= {
-        str(row["pid"]) for row in record["library_free_audit"]["helpers"]
+        str(row["pid"]) for row in record["file_read_audit"]["helpers"]
     }
 
 
@@ -790,7 +790,7 @@ def test_the_processes_of_a_job_that_compute_never_outnumber_its_slots(
     root = Path(result["out_dir"])
     assert result["verdict"]["status"] == "checks_passed" and len(result["libraries"]) == 4
     records = [json.loads(path.read_text()) for path in sorted(root.glob("*/record_*.json"))]
-    workers = {str(record["library_free_audit"]["pid"]) for record in records}
+    workers = {str(record["file_read_audit"]["pid"]) for record in records}
     lines = cases.traced(log)
     # The four workers computed and helpers computed beside them, the helpers on the slots
     # no library held: never more than eight processes at once.
