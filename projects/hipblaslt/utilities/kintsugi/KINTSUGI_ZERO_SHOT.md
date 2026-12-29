@@ -92,10 +92,10 @@ MCP request ─► kintsugi_parse_request ─► kintsugi_build_library (server 
         └─ ProcessPoolExecutor (spawn), one task per served (type, layout); each worker under LibraryFree
               synth.synthesize(arch, type, layout):
                 Oracle (TensileLite derive + codegen) → epilogue probe → choose_mode (MI or MAC)
-                → make_sizes (train / unseen / validation / final test) → seeds (starting kernels) → MAP-Elites → shortlist
+                → make_sizes (train / unseen / routing / final test) → seeds (starting kernels) → MAP-Elites → shortlist
                 → choose (MI: Saturate → refine;  MAC: fallback greedy → optional AI bands)
-                → rounds 0..hole_rounds: dispatched throughput loss (unseen, train) → hunt (worst-case search) → verdict
-                                          → stop, or feed the failing sizes back → focused MAP-Elites → choose
+                → rounds 0..extra_rounds: dispatched throughput loss (unseen, train) → worst_case_search → verdict
+                                           → stop, or feed the failing sizes back → focused MAP-Elites → choose
                 → bounds (online bound, MILP minimum cover) → write logic
                 → validate staged copy + `tensilelite logic --check-all` → publish
         ├─ worker file-read audits: any missing or unclean one → every library moved to withdrawn-audit/
@@ -164,7 +164,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `driver.py` | Supported types, the process pool, a read guard per worker, withdrawal on a failed file-read audit, the problem-type coverage check, the job record |
 | `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns, the helper processes lent to running libraries and the spare slots they compute on |
 | `guard.py` | `LibraryFree` PEP 578 audit hook; `audit_trace` for an external strace log |
-| `always_on.py` | Required settings: parsing, in-process pins, attachment after selection, and the survey of shipped epilogue patterns (§6.1) |
+| `always_on.py` | Required settings: parsing, required kernel parameters, attachment of required epilogue features after selection, and the survey of shipped epilogue patterns (§6.1) |
 | `provenance.py` | What built a job: commit, source, scorer and toolchain hashes, the fixed limits and the search settings |
 | `freeze.py` | Reconciles each published file with its worker's record and audit, seals the job (`libraries.sha256`, `freeze.json`, `FROZEN`) and verifies a freeze |
 | `attest.py` | The session record of a job, and the review of an external `strace` log bound to the job's freeze |
@@ -263,7 +263,7 @@ hand.
 - A layout-independent exclusion is copied to every layout.
 - For a type supported in NN, each other layout re-derives and assembles NN's kind of kernel
   (`_same_kernel`). It falls back to a full probe only if that fails.
-- A type's row carries the details of **one layout** (`ranked_by_origami`, `seeding`): those of the first
+- A type's row carries the details of **one layout** (`ranked_by_origami`, `kernel_family`): those of the first
   supported layout Origami scores, else of the first supported layout, else NN's (NN is the first layout), so
   the form probes of every layout start from a matrix instruction whenever a supported layout uses one; the
   expanded grid search of a form still takes that one instruction, whatever the other layouts use. The
@@ -1129,7 +1129,7 @@ to be a searched parameter, a pin with its own reason (`genes.MODEL_PINNED`), a 
 - A spread of at most 8 of the narrowest-read kernels the starting kernels derive is also asked for in every
   Stream-K mode the target takes: the mode set on the kernel as it is, and beside whatever the
   search space's probe, which ran on wide kernels, only took the mode beside
-  (`Synthesis.narrow_forms`, `Space.beside`; `narrow_seeds` in the record): M or N of 1 on a
+  (`Synthesis.narrow_forms`, `Space.beside`; `narrow_read_starting_kernels` in the record): M or N of 1 on a
   launch grid above the host's work-item limit needs a kernel that is both narrow and
   persistent, and the kernels that read the narrowest serve every such size.
 
@@ -1489,11 +1489,11 @@ record in the freeze, or a record without its sizes, has an unknown history. The
 refuses, because no size can be shown independent of that search.
 
 `sizes.json` holds two samples, each case tagged. A `fresh` case is independent: no search of
-the job scored it. A `residual-hole` case is a diagnostic: a size above the limit the library's last round
+the job scored it. A `known_failing` case is a diagnostic: a size above the limit the library's last round
 recorded and did not train on, listed only when it lies inside the caps. A size above the limit is never a
 fresh case, and the evaluation summarizes the two samples apart. The
-`kintsugi.challenge-manifest/3` manifest counts both per pair (`pairs`, `samples`) and reports
-how many sizes above the limit were recorded and kept (`residual_holes`). Its `strata` entry reports, for every
+`kintsugi.challenge-manifest/4` manifest counts both per pair (`pairs`, `samples`) and reports
+how many sizes above the limit were recorded and kept (`known_failing_sizes`). Its `strata` entry reports, for every
 pair and stratum, the fresh draws requested and made, those dropped as duplicates or reserved,
 those kept, and the reason for a stratum the domain or a cap makes infeasible. With the default
 caps `large_m_n`, `large_m_k` and `large_n_k` are infeasible, because one operand alone has more
@@ -1890,7 +1890,7 @@ The library record of a MAC type carries `not_ranked_by_origami` and its job row
 - **Budget:** 40 generations × 48 offspring.
 - **Shortlist:** archive ∪ {argmax_k u(k, x) for each training x with best u > 0}. The per-size champions
   keep a size's best legal kernel even when it is not a niche elite.
-- **Extra rounds** run `max(8, generations // 4)` = 10 focused generations on `hole:<regime>` niches whose
+- **Extra rounds** run `max(8, generations // 4)` = 10 focused generations on `failing:<regime>` niches whose
   masks cover only the new failing sizes. **[changed by `cf0ead3`]** The focused elites are now merged into
   the shortlist.
 
@@ -2019,7 +2019,7 @@ selection, as a bound, over the training columns some shortlisted kernel brings 
 not take part in selection. Only the integer solve has the 60 s time limit.
 
 ```
-A[x, k] = [E[k, x] ≥ c − 1e-12]   over sizes some frontier kernel brings to the floor
+A[x, k] = [E[k, x] ≥ c − 1e-12]   over sizes some shortlisted kernel brings to the floor
 min Σ y_k   s.t.  A·y ≥ 1,  y ∈ {0,1}
 ```
 
@@ -2038,7 +2038,7 @@ had 140, 143 and 143. For fp16 NN the record shows the split: the greedy Saturat
 kernels (10 above the optimum), and refinement added only 2. There, most of the gap came from the
 greedy floor cover, not from refinement.
 
-### 3.9 The worst-case search (`Synthesis.hunt`)
+### 3.9 The worst-case search (`Synthesis.worst_case_search`)
 
 1. Draw 4,096 Sobol sizes (seed + 104729 + |train|), excluding unseen and routing sizes.
 2. Score the selected set by **dispatched** throughput loss against the shortlist's best kernel.
@@ -2088,7 +2088,7 @@ For round r = 0 … `extra_rounds` (default 4, so at most 5 rounds):
    - missing model scores: train, unseen and worst-case sizes a shortlisted kernel admits but no
      admitted kernel has a finite score for (`missing_scores` per round, with `missing_scores_by_split`).
      They are reported apart from the uncovered sizes. Worst-case sizes above the limit are recorded per sample as
-     `holes.dense` and `holes.local`.
+     `sizes_above_limit_by_sample` (`dense`, `local`).
 
    After the rounds, two checks of the size domain's floor (§3.4) fail the selection check with a
    reason that starts `size domain:`. One is a kernel that no floor kernel bounds, among every
@@ -2951,7 +2951,7 @@ Omitted (`None`, `{}`, empty lists), the build is unchanged.
   keys, pins or patterns, a pin that is not an integer in its allowed set, an `epilogue` that is
   neither `"shipped"` nor a list of names, and `BiasDataTypeList` without `UseBias`.
 
-**In-process pins.** `StreamK`, with TensileLite's `ValidParameters` values {0, 3, 4, 5}, and
+**Required kernel parameters.** `StreamK`, with TensileLite's `ValidParameters` values {0, 3, 4, 5}, and
 `UseDualFMAC` with {0, 1} (`genes.PINNABLE`; a test pins both to the registry). `UseDualFMAC = 0` builds
 a library without the dual-issue form: with the same seed it holds the same kernels as the default
 build (§3.3), which is the pair to time against each other.
@@ -2965,7 +2965,7 @@ build (§3.3), which is the pair to time against each other.
 - A type with no legal pinned starting kernel **fails**, with the pin named in the reason; the job lists it in
   `required_settings.unmet`. A pin is never dropped.
 
-**Post-selection attachments.** The patterns are `Activation` (sets `Activation` and
+**Required epilogue features.** The patterns are `Activation` (sets `Activation` and
 `ActivationType`), `UseBias`, `BiasDataTypeList` (needs `UseBias`), `UseScaleAlphaVec`, `UseScaleAB`
 and `UseScaleCD`; `"shipped"` means all of them.
 
@@ -3205,7 +3205,7 @@ tool's inputs and what it does on a server that reads no existing logic.
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file, also for a verified freeze that is not the one the build issued; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
 | `kintsugi_job_identity` | `job_id`, `other_job_id?`, `limit?` (0–10000, default 50) | What the identity command answers (§3.4): `digest` and `time_limited` of one job, or the comparison of two (`identical`, `digests`, `verdicts`, `differences` up to `limit`, `guard_policy`, `time_limited`). Refuses a job the command cannot view, in the command's words (the job is read by the identity reader alone, through its own descriptors: a pipe or a link in the job is refused at once), and a job that was read under another freeze than the one its build issued (`identity.frozen_view` gives the view and the freeze's digest from one read); writes nothing | This session's jobs; a build of another session is compared by its digest, or with the command |
 | `kintsugi_strace_review` | `job_id`, `trace` | What `attest` does (§6): reviews an `strace` log of the server against the job's deny roots and writes `evaluation/external-audit.json` with the kept trace, under the evaluation lock (an acceptance check that starts once the job has its lock file reads both or neither; the lock is not taken through a linked `evaluation` directory, which `attest` refuses); returns the record, whose `status` is `clean`, `violations` or `inconclusive`. Refuses a job whose session was not traced and a trace that does not show the job's server, job record and workers | Available; `trace` is a regular file inside the work dir or an `--evaluation-root`, never a path the session is denied. It is opened once, after the lock is taken, by the path the rule accepted and not by the name, and the path the kernel has for the open file is held to the rule as it is written, without following a link again: the review is of that open file, whatever the name leads to before or afterwards, and a file removed in between is refused; the suffix of the given name says whether it is gzip (`.gz`). In the build's session the trace is the server's own, as far as it is written; the command reviews the whole of it once the server has exited |
-| `kintsugi_evaluation_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
+| `kintsugi_evaluation_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `known_failing` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
 | `kintsugi_evaluation_methodology` | `methodology?`, `methodology_overrides?`, `bench_help?` | The effective methodology (document, sha256, source, overridden values, known steps and settings) without planning; refuses what the plan would refuse | Available |
 | `kintsugi_evaluation_plan` | `job_id`, `methodology?`, `methodology_overrides?`, `bench_help?`, `dataset?`, `acknowledge?`, `acceptance_criteria?` | Publishes `evaluation/plan.json` once and returns `plan_sha256` and the methodology's source and overridden values; refuses an incomplete methodology, an unknown step, setting or field, a template that does not bind its step, invalid setting values, unknown or formatted placeholders, a command the bench would not read as the settings say, flags absent from the capture, unsupported acceptance criteria, missing evaluation sizes, or a job whose build checks failed without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
 | `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/result-sets/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `checks_passed` or `checks_failed` with named reasons, the list of result sets, the replay of the kernel selection, the baseline kernel match and each acceptance criterion | Available; `results_dir` inside the work dir or an `--evaluation-root` |
@@ -3342,7 +3342,7 @@ synchronously, which takes minutes on gfx1201.
 // 4. Refused in library-free mode: a cap
 {"name": "kintsugi_build_library", "arguments": {"description": "fp16 on gfx1201", "max_kernels": 32}}
 // → needs_input includes the reason for refusing max_kernels
-// 5. Zero-shot with always-on settings: Stream-K pinned, shipped epilogue patterns attached
+// 5. Zero-shot with required settings: Stream-K fixed, shipped epilogue patterns attached
 {"name": "kintsugi_build_library",
  "arguments": {"description": "fp8 on gfx1201",
                "required_settings": {"kernel_parameters": {"StreamK": 3}, "epilogue": "shipped"}}}
@@ -3585,7 +3585,7 @@ synchronously, which takes minutes on gfx1201.
   - `helpers.py`: `HelperPool` (`install`, `grow`, `available`, `map`, `close`), `fold`;
   - `score_helpers.py`: `split`, `blocks`, `Trials`, `SPLIT_PAIRS`;
   - `synth.py`: `DEFAULT_LIMITS`, `choose_mode`, `open_space`, `settle`, `make_sizes`, `map_elites`,
-    `choose`, `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;
+    `choose`, `choose_fallback`, `choose_bands`, `worst_case_search`, `synthesize`;
   - `always_on.py`: `parse`, `merge`, `from_cli`, `pin`, `check_pins`, `evidence`, `plan`, `attach`,
     `survey`; data `shipped_patterns.json`;
   - `driver.py`: `build_all(always_on=)`, CLI `main`;
