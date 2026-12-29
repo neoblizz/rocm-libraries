@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from kintsugi.advisor import spec
-from kintsugi.advisor.zeroshot import coverage, freeze, shapes
+from kintsugi.advisor.zeroshot import coverage, freeze, scoring, shapes
 from kintsugi.mcp.server import Server
 from kintsugi.mcp.tools import prompt
 
@@ -38,10 +38,14 @@ NORMAL_MODE_FIELDS = (
 )
 
 
-def _server(tmp_path, monkeypatch, **options):
-    """A library-free server on the fake pool; ``server.starts`` lists the jobs it started."""
+def _server(tmp_path, monkeypatch, operand_bytes=None, **options):
+    """A library-free server on the fake pool; ``server.starts`` lists the jobs it started.
+
+    ``operand_bytes``: the request reads its batch range from ``shapes.domain`` itself, on a
+    device with that much memory, instead of from a declared range."""
     fakes.install(monkeypatch, labels=(FP32, BF16))
     monkeypatch.setattr(coverage, "candidates", lambda: TABLE)
+    monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
     domain = shapes.domain
 
     def sampled(arch, label, **options):
@@ -50,7 +54,13 @@ def _server(tmp_path, monkeypatch, **options):
             return {"box": {"batch": [1, 16]}}
         return domain(arch, label, **options)
 
-    monkeypatch.setattr(shapes, "domain", sampled)
+    if operand_bytes is None:
+        monkeypatch.setattr(shapes, "domain", sampled)
+    else:
+        device = {"N_CU": 80, "totalGlobalMem": operand_bytes}
+        monkeypatch.delenv(shapes.MEMORY_SETTING, raising=False)
+        monkeypatch.setattr(scoring, "native_module", lambda executable=None: (None, "fake"))
+        monkeypatch.setattr(scoring, "profile", lambda module, arch: device)
     server = Server(tmp_path, library_free=True, **options)
     server.starts = []
     start = server.jobs.start
@@ -107,6 +117,52 @@ def test_a_request_without_such_a_constraint_starts_one_job(tmp_path, monkeypatc
     assert len(server.starts) == 1 and job["result"]["source"] == "zero-shot"
     expected = [FP32] if description != EVERY else [BF16, FP32]
     assert job["result"]["effective_request"]["types"] == expected
+
+
+def test_the_batch_range_of_a_label_comes_from_its_storage_types(tmp_path, monkeypatch):
+    """The request's own query: label, then storage types, then the device's memory."""
+    # Packed A, B and D of a 1x1x1 GEMM: 12 bytes per batch in fp32, 6 in bf16.
+    server = _server(tmp_path, monkeypatch, operand_bytes=192)
+    assert shapes.domain(ARCH, FP32)["box"]["batch"] == [1, 16]
+    assert shapes.domain(ARCH, BF16)["box"]["batch"] == [1, 32]
+    outside = {"description": ONE + " with batch count 17"}
+    parsed = _parse(server, **outside)
+    assert not parsed["ready"] and parsed["data_types"]["served"] == []
+    assert any("batch=17" in q and "1 through 16" in q for q in parsed["questions"]), parsed
+    assert _build(server, **outside)["needs_input"] == parsed["questions"]
+    assert server.starts == []
+    for description, batch, expected in (
+        (ONE + " with batch count 16", 16, [FP32]),
+        (EVERY + " with batch count 32", 32, [BF16]),  # fp32 holds 16 at most
+    ):
+        parsed = _parse(server, description=description)
+        assert parsed["ready"] and parsed["data_types"]["served"] == expected, parsed
+        job = _build(server, description=description)
+        result = job["result"]
+        assert result["effective_request"]["types"] == expected
+        assert result["scope"]["constraints"]["batch"] == batch
+        assert result["effective_request"]["constraints"]["batch"] == batch
+    assert len(server.starts) == 2
+    refused = _parse(server, description=EVERY + " with batch count 33")
+    assert not refused["ready"]
+    text = " ".join(refused["questions"])
+    assert "1 through 16" in text and "1 through 32" in text
+
+
+def test_a_batch_count_outside_the_range_of_the_device_is_a_question(tmp_path, monkeypatch):
+    # 84 operand bytes hold seven fp32 GEMMs of 1x1x1: batch count 8 is a question again.
+    server = _server(tmp_path, monkeypatch, operand_bytes=84)
+    assert shapes.domain(ARCH, FP32)["box"]["batch"] == [1, 7]
+    arguments = {"description": ONE + " with batch count 8"}
+    parsed = _parse(server, **arguments)
+    assert not parsed["ready"] and parsed["data_types"]["served"] == []
+    assert any("batch=8" in q and "1 through 7" in q for q in parsed["questions"]), parsed
+    built = _build(server, **arguments)
+    assert built["needs_input"] == parsed["questions"]
+    assert "request" not in built and built["effective_request"]["source"] == "zero-shot"
+    assert server.starts == []
+    job = _build(server, description=ONE + " with batch count 7")
+    assert len(server.starts) == 1 and job["result"]["scope"]["constraints"]["batch"] == 7
 
 
 @pytest.mark.parametrize(
