@@ -13,7 +13,8 @@ A spawned process imports this module by name. A check is told ``how`` to behave
 - ``die``: the check's process ends; ``die-after``: once the marker is noted. Never the
   caller's own process: there the check fails instead;
 - ``raise``, ``after-raise``: the check fails; ``odd``: with an error that cannot be sent to
-  another process; ``unsendable``: it answers with a value that cannot be.
+  another process; ``unsendable``: it reads the file ``marker`` names and answers with a
+  value that cannot be sent.
 
 The freeze's and the gate's checks take theirs from ``STEER`` (JSON, ``{name: how}`` with
 ``marker``, with ``notes`` to list the processes that ran a check, and with ``sign`` to have a
@@ -94,6 +95,7 @@ def answer(position, how=None, marker=None, made=None):
         if how in ("raise", "after-raise"):
             raise ValueError(f"check {position} failed in process {os.getpid()}")
         if how == "unsendable":
+            Path(marker).read_bytes()
             return position, lambda: os.getpid()
         return position, os.getpid()
     finally:
@@ -104,6 +106,11 @@ def answer(position, how=None, marker=None, made=None):
 def read(path):
     """A check that reads a file: its text."""
     return Path(path).read_text()
+
+
+def read_by(path):
+    """A check that reads a file: its text, and the process that read it."""
+    return Path(path).read_text(), os.getpid()
 
 
 def _steered(name):

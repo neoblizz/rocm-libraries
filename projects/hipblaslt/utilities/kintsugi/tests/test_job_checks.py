@@ -20,6 +20,7 @@ import hashlib
 import json
 import multiprocessing
 import os
+import pickle
 import stat
 import tempfile
 import threading
@@ -273,9 +274,10 @@ def _scripted(monkeypatch, script, order=None, closes=True):
     ``die`` (a process died), ``lost`` (its audit cannot be counted), ``no start`` (no
     process could start for it). One answer arrives each time this process waits for one:
     in ``order`` (positions), else as the calls were handed out. Returns the list of how
-    each pool was left: the kind of error, or None. ``closes`` false: a pool left on an
-    error cannot close either."""
-    left, pending = [], {}
+    each pool was left (the kind of error, or None) and, for each call handed out, how many
+    handed out before it had no answer yet. ``closes`` false: a pool left on an error
+    cannot close either."""
+    left, unanswered, pending = [], [], {}
     order = list(range(len(script))) if order is None else list(order)
 
     class Scripted:
@@ -299,6 +301,7 @@ def _scripted(monkeypatch, script, order=None, closes=True):
                 raise OSError("no process can be started")
             future = Future()
             future.how, future.position = how, self.position
+            unanswered.append(len(pending))
             pending[self.position] = future
             self.position += 1
             return future
@@ -307,7 +310,7 @@ def _scripted(monkeypatch, script, order=None, closes=True):
             if future.how == "lost":
                 raise RuntimeError("the audit cannot be counted")
             made = future.how == "answer"
-            return (made, (AHEAD, future.position) if made else None), None, []
+            return (made, pickle.dumps((AHEAD, future.position)) if made else None), None, []
 
     def arrive(futures, timeout=None, return_when=concurrent.futures.ALL_COMPLETED):
         position = next((found for found in order if found in pending), None)
@@ -323,7 +326,13 @@ def _scripted(monkeypatch, script, order=None, closes=True):
 
     monkeypatch.setattr(discovery, "Probes", Scripted)
     monkeypatch.setattr(concurrent.futures, "wait", arrive)
-    return left
+    return left, unanswered
+
+
+def _release(pipe):
+    """Let go whoever still waits to read ``pipe``: it reads nothing."""
+    with contextlib.suppress(OSError):
+        os.close(os.open(pipe, os.O_WRONLY | os.O_NONBLOCK))
 
 
 # --- the checks: answers by position, in processes on a budget's slots ------------------------
@@ -373,10 +382,11 @@ def test_a_check_that_cannot_be_sent_to_a_process_is_made_by_the_caller():
 
 def test_after_the_first_failure_no_more_calls_are_handed_out(tmp_path, monkeypatch):
     made, marker = _notes(tmp_path), _marker(tmp_path)
-    # Two processes, so two calls at a time: the first fails at once, the second ends only
-    # once that answer has arrived here. The six after them are never handed out.
+    # Two processes, so two calls at a time: the first fails once the second is being
+    # made, which ends only once that failure has arrived here. The six after them are
+    # never handed out.
     _note_when_answered(monkeypatch, 0, marker)
-    calls = [(0, "raise", None, str(made)), (1, "after", marker, str(made))]
+    calls = [(0, "after-raise", str(made / "1"), str(made)), (1, "after", marker, str(made))]
     calls += [(index, None, None, str(made)) for index in range(2, 8)]
     with pytest.raises(ValueError, match=f"^check 0 failed in process {os.getpid()}$"):
         _checked(2, cases.answer, calls)
@@ -385,28 +395,68 @@ def test_after_the_first_failure_no_more_calls_are_handed_out(tmp_path, monkeypa
 
 
 def test_no_more_calls_are_handed_out_than_there_are_processes(monkeypatch):
-    handed, unanswered = [], []
-
-    def submit(self, function, *arguments):
-        unanswered.append(sum(not future.done() for future in handed))
-        handed.append(SUBMIT(self, function, *arguments))
-        return handed[-1]
-
-    monkeypatch.setattr(discovery.Probes, "submit", submit)
-    found = _checked(2, cases.answer, [(index,) for index in range(8)])
-    assert [position for position, _ in found] == list(range(8))
-    # Whenever one of the eight calls is handed out to the two processes, at most one
-    # call handed out before it is still without its answer.
-    assert len(unanswered) == 8 and max(unanswered) <= 1
+    left, unanswered = _scripted(monkeypatch, ["answer"] * 8)
+    calls = [(index,) for index in range(8)]
+    with coverage.checking(2):
+        check = coverage.ahead(cases.answer, lambda: calls)
+    assert [check(*call) for call in calls] == [(AHEAD, index) for index in range(8)]
+    # Two processes: each call after the first is handed out while exactly one handed
+    # out before it has no answer yet, whenever the answers arrive.
+    assert unanswered == [0, 1, 1, 1, 1, 1, 1, 1] and left == [None]
 
 
 def test_an_answer_that_cannot_be_sent_back_is_made_by_the_caller(tmp_path):
+    evidence = tmp_path / "evidence.txt"
+    evidence.write_text("read by the check\n")
     with fakes.session(tmp_path) as active:
-        found = _checked(3, cases.answer, [(0,), (1, "unsendable"), (2,)])
+        found = _checked(3, cases.answer, [(0,), (1, "unsendable", str(evidence)), (2,)])
     assert [answer[0] for answer in found] == [0, 1, 2] and found[0][1] != os.getpid()
     assert found[1][1]() == os.getpid()  # this process's own answer
-    # The process that could not send its answer still reported what it had opened.
-    assert active.children and all(child["complete"] for child in active.children.values())
+    # The process that could not send its answer still reported what it had opened: the
+    # file is in the session's audit once for that process and once for this one.
+    opened = [count for path, count in active.accessed.items() if Path(path).name == evidence.name]
+    assert opened == [2]
+    assert all(child["complete"] for child in active.children.values())
+
+
+def test_a_check_process_opens_regular_files_only(tmp_path):
+    plain, pipe, missing = (tmp_path / name for name in ("plain.yaml", "pipe.yaml", "none.yaml"))
+    plain.write_text("plain\n")
+    os.mkfifo(pipe)
+    found = {}
+
+    def writer():  # writes once, to the first process that opens the pipe
+        pipe.write_text("once\n")
+
+    def checks():
+        found["answers"] = _checked(3, cases.read_by, [(str(plain),), (str(pipe),), (str(plain),)])
+
+    def refused():
+        try:
+            _checked(3, cases.read_by, [(str(missing),), (str(pipe),), (str(plain),)])
+        except FileNotFoundError as error:
+            found["error"] = error
+
+    # No check process opens the pipe: what is written to it once reaches this process,
+    # which makes that check itself, as it would without check processes.
+    with _threads(writer, checks) as threads:
+        try:
+            for thread in threads:
+                thread.start()
+            assert _until(lambda: "answers" in found)
+        finally:
+            _release(pipe)
+    texts, pids = zip(*found["answers"])
+    assert texts == ("plain\n", "once\n", "plain\n")
+    assert pids[1] == os.getpid() and pids[0] != os.getpid()
+    # A pipe nobody writes to holds no check process either: the error of the call before
+    # it is raised as one process would raise it, which never reaches the pipe.
+    with _threads(refused) as (thread,):
+        try:
+            thread.start()
+            assert _until(lambda: "error" in found)
+        finally:
+            _release(pipe)
 
 
 def test_a_check_process_that_dies_fails_the_checks_closed(tmp_path, monkeypatch):
@@ -453,7 +503,7 @@ AHEAD, HERE, DEAD = "made ahead", "made here", "not checked"
 def test_a_death_or_a_failed_start_names_the_first_call_it_left_unanswered(
     tmp_path, monkeypatch, processes, script, order, outcome, left
 ):
-    how_left = _scripted(monkeypatch, script, order)
+    how_left, _ = _scripted(monkeypatch, script, order)
     files = [tmp_path / f"{index}.yaml" for index in range(len(script))]
     calls = [(index,) for index in range(len(script))]
     with coverage.checking(processes):
@@ -488,7 +538,7 @@ def test_a_pool_that_cannot_be_made_or_closed_fails_the_checks_closed(tmp_path, 
     # No pool at all, and a pool that could start no thread and cannot close either.
     monkeypatch.setattr(discovery, "Probes", unmade)
     checks = [first()]
-    how_left = _scripted(monkeypatch, ["no start"], closes=False)
+    how_left, _ = _scripted(monkeypatch, ["no start"], closes=False)
     checks.append(first())
     assert len(how_left) == 1 and how_left[0] is not None
     for check in checks:
@@ -500,7 +550,7 @@ def test_a_pool_that_cannot_be_made_or_closed_fails_the_checks_closed(tmp_path, 
 def test_an_audit_that_cannot_be_counted_is_not_passed_over(monkeypatch):
     # The first call raised in its process; the audit of the second, which was being made,
     # cannot be counted: that error is raised, not the answer of a caller that goes on.
-    how_left = _scripted(monkeypatch, ["raise", "lost"])
+    how_left, _ = _scripted(monkeypatch, ["raise", "lost"])
     with coverage.checking(2), pytest.raises(RuntimeError, match="audit cannot be counted"):
         coverage.ahead(cases.answer, lambda: [(0,), (1,)])
     assert how_left == [RuntimeError]
@@ -724,25 +774,26 @@ def test_a_job_cancelled_while_its_checks_run_waits_for_them(
     monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
     made, marker = _notes(tmp_path), _marker(tmp_path)
     # Three processes: the job is cancelled once the first three checks are being made, and
-    # they end only once this process has noted that in the session's audit. Three more
-    # are left.
+    # they end only once its flag has been read as cancelled. Three more are left.
     calls = [(index, "after", marker, str(made)) for index in range(3)]
     calls += [(index, None, None, str(made)) for index in (3, 4, 5)]
     with fakes.session(tmp_path) as active:
-        absorb, noted = active.absorb, []
+        seen = []
 
-        def absorbed(*arguments, **named):
-            absorb(*arguments, **named)
-            noted.append([child["complete"] for child in active.children.values()])
-            Path(marker).touch()
+        def cancelled():
+            if len(_made(made)) < 3:
+                return False
+            if not seen:  # what the session's audit holds of the processes at that moment
+                children = active.children.values()
+                seen.append([(child["complete"], child["events_checked"]) for child in children])
+                Path(marker).touch()
+            return True
 
-        monkeypatch.setattr(active, "absorb", absorbed)
-        flag = coverage.checking(shared.slots, lambda: len(_made(made)) == 3)
-        with flag, pytest.raises(Cancelled):
+        with coverage.checking(shared.slots, cancelled), pytest.raises(Cancelled):
             _checked(None, cases.answer, calls)
-    # Seen cancelled, the three processes were in the session's audit as not fully
-    # reported before any had answered: a session that ended there would say so.
-    assert noted[2] == [False, False, False]
+    # The three processes were in the session's audit from their start, as not fully
+    # reported, before any had answered: a session that ended there would say so.
+    assert seen == [[(False, 0)] * 3]
     assert len(active.children) == 3 and all(c["complete"] for c in active.children.values())
     # The checks being made were waited for, each made once; no other was handed out.
     assert _made(made) == [0, 1, 2] and _made(made, ended=True) == [0, 1, 2]
@@ -753,31 +804,19 @@ def test_a_job_cancelled_while_its_checks_run_waits_for_them(
 
 def test_a_job_cancelled_between_two_answers_hands_out_no_more_calls(tmp_path):
     made = _notes(tmp_path)
-    calls = [(index, None, None, str(made)) for index in range(8)]
+    # The first check goes on once the second is being made.
+    calls = [(0, "after", str(made / "1"), str(made))]
+    calls += [(index, None, None, str(made)) for index in range(1, 8)]
     with fakes.session(tmp_path) as active:
-        # Cancelled as soon as an answer has been read here: no wait ran out.
-        with coverage.checking(2, lambda: bool(active.children)), pytest.raises(Cancelled):
+
+        def answered():  # an answer has been read here: its process's audit is counted
+            return any(child["events_checked"] for child in active.children.values())
+
+        # Cancelled as soon as an answer has been read: no wait ran out.
+        with coverage.checking(2, answered), pytest.raises(Cancelled):
             _checked(None, cases.answer, calls)
     # Two processes had been handed a call each; both were waited for.
     assert _made(made) == [0, 1] and _made(made, ended=True) == [0, 1]
-
-
-def test_a_check_that_never_ends_is_not_waited_for_for_ever(tmp_path, monkeypatch):
-    made, never = _notes(tmp_path), _marker(tmp_path, "never")
-    monkeypatch.setattr(coverage, "DRAIN_S", 1.0)
-    # The first call fails; the second, being made, waits for a marker nobody notes.
-    calls = [(0, "raise", None, str(made)), (1, "after", never, str(made))]
-    with fakes.session(tmp_path) as active:
-        with pytest.raises(ValueError, match=f"^check 0 failed in process {os.getpid()}$"):
-            _checked(2, cases.answer, calls)
-    assert _made(made, ended=True) == [0]
-    # Its process was ended: none of the pool counts as fully reported.
-    assert active.children and not any(c["complete"] for c in active.children.values())
-    # A cancelled job waits no longer either for checks that do not end.
-    calls = [(index, "after", never, str(made)) for index in (2, 3)]
-    with coverage.checking(2, lambda: 2 in _made(made)), pytest.raises(Cancelled):
-        _checked(None, cases.answer, calls)
-    assert _made(made, ended=True) == [0]
 
 
 def test_a_cancelled_job_makes_no_check_in_its_own_process_either(tmp_path):

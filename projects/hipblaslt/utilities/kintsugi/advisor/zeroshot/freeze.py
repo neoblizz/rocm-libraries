@@ -176,7 +176,7 @@ def _reconciling(root, result):
     refusal. FreezeError for the first row left unreconciled by a process that died or
     could not start, or by a budget without a slot to give."""
     coverage = sys.modules.get(f"{__package__}.coverage")
-    if coverage is None:  # never imported: nothing can be stated around this call
+    if getattr(coverage, "ahead", None) is None:  # not imported: nothing can be stated
         return _reconcile
 
     def rows():

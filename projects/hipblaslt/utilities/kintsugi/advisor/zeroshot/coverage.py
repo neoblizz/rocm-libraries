@@ -1566,7 +1566,6 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
 # Bytes of logic files below which a job's per-library checks stay in the caller's process:
 # worker processes take longer to start than that much parsing takes.
 POOLED_BYTES = 8 << 20
-DRAIN_S = 60.0  # the most that calls being made are waited for once no more are wanted
 _CHECKING = threading.local()  # what this thread's checks are told when their caller names none
 
 
@@ -1604,21 +1603,22 @@ def ahead(function, calls, file=None, trusted=None):
     calls the loop is about to make (``calls()``: their argument tuples, in the loop's order,
     not changed until the loop is over) are made ahead in worker processes
     (``discovery.Probes``: spawned, one CPU each, under the rules of the guard active here,
-    their audits counted in it), each call whole in one process and never more of them handed
-    out than there are processes, and ``check(*arguments)`` hands the loop the answer of its
-    next call. The loop stays what it is: ``check`` makes a call itself, in this process,
-    when it was not made ahead with these arguments, when it raised in its process (the
-    error, and its words, are then this process's own), when ``trusted(answer)`` is given and
-    false, and when a process's guard refused it a read that no guard refuses here. Once a
-    call has raised in its process no further call is handed out; the ones being made are
-    waited for, ``DRAIN_S`` seconds at most (a call that does not end by then is left to
-    this process, and its process is ended).
+    their audits counted in it and each process noted there when it starts), each call whole
+    in one process and never more of them handed out than there are processes, and
+    ``check(*arguments)`` hands the loop the answer of its next call. The loop stays what it
+    is: ``check`` makes a call itself, in this process, when it was not made ahead with these
+    arguments, when it raised in its process (the error, and its words, are then this
+    process's own), when ``trusted(answer)`` is given and false, and when a process's guard
+    refused it a read that no guard refuses here. A check process opens regular files only:
+    a call that would read a pipe or a device in a file's place fails there before the open,
+    and is this process's to make. Once this process has seen a call raise in its process no
+    further call is handed out; the ones being made are waited for.
 
     A process that dies, or cannot start, ends the others, and ``check`` raises ``CheckDied``
     for the first call, in order, that this left without an answer; the answers before it
-    are still handed out. A job that is cancelled hands out no further call, waits as long
-    for the ones being made and raises ``jobs.Cancelled``, also from a ``check`` about to
-    make a call itself.
+    are still handed out. A job that is cancelled hands out no further call, waits for the
+    ones being made and raises ``jobs.Cancelled``, also from a ``check`` about to make a call
+    itself.
 
     ``file(call)``: the logic file a call reads. A budget's claim is asked for as many slots
     as there are calls, held only while the processes run, and not asked at all when the
@@ -1709,35 +1709,55 @@ def _same(arguments, call):
 
 
 def _answer(function, call):
-    """In a check process: ``(True, value)`` of one call, or ``(False, None)`` if it raised
-    or its value cannot be sent to the caller: the caller makes that call itself."""
+    """In a check process: ``(True, bytes)``, the pickled value of one call, or
+    ``(False, None)`` if it raised or its value cannot be pickled: the caller makes that
+    call itself. Pickled here, once, so that the process's audit of the call arrives."""
     import pickle
 
     try:
-        value = function(*call)
-        pickle.dumps(value)  # found here, the process's audit of the call still arrives
-        return True, value
+        return True, pickle.dumps(function(*call))
     except (Exception, SystemExit):  # noqa: BLE001 - raised again where the caller makes it
         return False, None
+
+
+def _regular_files_only():
+    """Set-up of a check process: it opens regular files only. A pipe, a socket or a device
+    in a file's place is refused before the open, so a check that would read one fails in
+    its process without having waited for it or taken what it holds, and its caller makes
+    that check, as one process would."""
+    import stat
+
+    def refuse(event, arguments):
+        if event != "open" or not arguments or isinstance(arguments[0], int):
+            return
+        try:
+            mode = os.stat(arguments[0]).st_mode
+        except (OSError, TypeError, ValueError):
+            return  # nothing to wait for: the open itself says what is wrong
+        if stat.S_ISREG(mode) or stat.S_ISDIR(mode) or arguments[0] == os.devnull:
+            return
+        raise PermissionError(f"a check process opens regular files only: {arguments[0]}")
+
+    sys.addaudithook(refuse)
 
 
 def _done(future):
     return future.done()
 
 
-def _unreported(pool):
-    """Note each process ``pool`` has started in the session's audit, as not fully reported
-    until the pool closes: a session that ends first does not take their audits for whole."""
+def _note(pool, noted):
+    """Note each process ``pool`` has started in the session's audit, where it counts as not
+    fully reported until the pool closes: a session that ends while its answer is awaited
+    does not take the audit for whole."""
     if pool.guard is None:
         return
     try:
-        names = os.listdir(pool.journals)
-    except (AttributeError, OSError):
+        started = set(getattr(getattr(pool, "pool", None), "_processes", None) or ())
+    except RuntimeError:  # the executor changed the table meanwhile: the next call notes them
         return
-    for name in names:
-        pid = name.partition(".")[0]
-        if pid.isdigit():
-            pool.guard.absorb(int(pid), 0, [], [])
+    for pid in sorted(started - noted):
+        noted.add(pid)
+        pool.guard.absorb(pid, 0, [], [])
 
 
 def _answers(count, cancelled, function, calls):
@@ -1746,16 +1766,14 @@ def _answers(count, cancelled, function, calls):
     been given; ``dead`` is the first call, in order, that a process which died, or could
     not start, left without an answer (None: no such call).
 
-    No more calls are handed out than there are processes, in order, and none once this
-    process has seen that a call raised in its process, or could not be sent to one, or that
-    ``cancelled()`` is true (read before each call is handed out); the calls being made are
-    waited for, so that no process is ended while it answers, and then ``jobs.Cancelled`` is
-    raised for a cancelled job, whose processes are in the session's audit as not fully
-    reported from the moment it is seen cancelled. After a death or a failed start, and
-    when a call being made has not ended ``DRAIN_S`` seconds after no more were wanted (it
-    reads something that never ends), the pool is left as on an error: what is left of its
-    processes is ended and their audits count as not complete."""
-    import time
+    One call is handed out at a time, in order, never more than there are processes, and
+    none once this process has seen that a call raised in its process, or could not be sent
+    to one, or that ``cancelled()`` is true (read before each); a process is noted in the
+    session's audit as it starts. The calls being made are waited for: no process is ended
+    while it answers, and then ``jobs.Cancelled`` is raised for a cancelled job. After a
+    death or a failed start the pool is left as on an error: what is left of its processes
+    is ended and their audits count as not complete."""
+    import pickle
     from concurrent.futures import FIRST_COMPLETED, wait
     from concurrent.futures.process import BrokenProcessPool
 
@@ -1769,20 +1787,16 @@ def _answers(count, cancelled, function, calls):
         raise Cancelled("the job was cancelled")
     size = min(count, len(calls))
     try:
-        pool = discovery.Probes(size)
+        pool = discovery.Probes(size, _regular_files_only)
     except Exception:  # noqa: BLE001 - the host cannot give what a pool needs
         return {}, 0
     found, dead, enough, given_up, leaving = {}, None, False, False, False
     outstanding, position = {}, 0  # future -> the position of its call; the next call
-    since = None  # when no more calls were wanted
+    noted = set()  # the processes already in the session's audit
     try:
         with pool:
             while True:
-                if not given_up and over():
-                    given_up = True
-                    _unreported(pool)
-                if (enough or given_up) and since is None:
-                    since = time.monotonic()
+                given_up = given_up or over()
                 wanted = not (enough or given_up) and dead is None and position < len(calls)
                 # One call at a time, and none before the answers that have arrived are read.
                 if wanted and len(outstanding) < size and not any(map(_done, outstanding)):
@@ -1791,16 +1805,14 @@ def _answers(count, cancelled, function, calls):
                     except Exception:  # noqa: BLE001 - no process could start, or one died
                         dead = position
                         continue
+                    finally:
+                        _note(pool, noted)
                     outstanding[future] = position
                     position += 1
                     continue
                 if not outstanding:
                     break
-                if since is not None and time.monotonic() - since > DRAIN_S:
-                    leaving = True
-                    raise CheckDied(position)  # leaves the pool as on an error
-                patient = cancelled is None and since is None
-                done = wait(outstanding, None if patient else 0.5, FIRST_COMPLETED).done
+                done = wait(outstanding, 0.5 if cancelled else None, FIRST_COMPLETED).done
                 for future in done:
                     at, error = outstanding.pop(future), future.exception()
                     if isinstance(error, BrokenProcessPool):
@@ -1812,7 +1824,10 @@ def _answers(count, cancelled, function, calls):
                         if error is not None or not answer[0]:
                             enough = True  # it raised: the caller makes it, and words it
                         elif not refused or pool.guard is not None:
-                            found[at] = answer[1]
+                            try:  # bytes this build's own check process made
+                                found[at] = pickle.loads(answer[1])  # nosec B301
+                            except Exception:  # noqa: BLE001 - not a value here: as if raised
+                                enough = True
             if dead is not None:
                 leaving = True
                 raise CheckDied(dead)  # leaves the pool as on an error

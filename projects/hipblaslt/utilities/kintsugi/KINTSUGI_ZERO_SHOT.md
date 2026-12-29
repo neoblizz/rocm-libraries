@@ -2055,9 +2055,10 @@ per-library times from the per-layout records.
     refusal and its words are that process's, as in a build without check processes, and for the
     same job, record and time the freeze files are the same bytes. No more checks are handed out
     than there are processes, and none once the build's process has seen a check raise in its
-    process, or the job cancelled; the checks being made then are waited for, a minute at most (one
-    that has not ended by then is left to the build's process, and its process is ended). Checks
-    handed out before that are made whether or not one process would have reached them. A check
+    process, or the job cancelled; the checks being made then are waited for. Checks handed out
+    before that are made whether or not one process would have reached them. A check process opens
+    regular files only: a check that would read a pipe or a device in a file's place fails there
+    before the open and is made by the build's process, as without check processes. A check
     process that dies, or cannot start, ends the others and refuses the freeze, or fails the gate,
     naming the first library, in order, left unchecked; so does a budget whose slots are lost for
     good, with its reason. Both stages keep `workers` 1, which counts library and probe processes:
