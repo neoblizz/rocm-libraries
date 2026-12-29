@@ -212,12 +212,16 @@ class Probes:
         self.guard = guard.active()
         rules = (self.guard.denied, self.guard.allowed) if self.guard is not None else None
         self.journals = tempfile.mkdtemp(prefix="kintsugi-probes-")
-        self.pool = ProcessPoolExecutor(
-            max_workers=max(1, int(workers)),
-            mp_context=multiprocessing.get_context("spawn"),
-            initializer=_start,
-            initargs=(rules, self.journals, setup, tuple(args)),
-        )
+        try:
+            self.pool = ProcessPoolExecutor(
+                max_workers=max(1, int(workers)),
+                mp_context=multiprocessing.get_context("spawn"),
+                initializer=_start,
+                initargs=(rules, self.journals, setup, tuple(args)),
+            )
+        except BaseException:
+            shutil.rmtree(self.journals, ignore_errors=True)
+            raise
         self.unread = set()  # futures whose audit is not counted yet
         self.counted = {}  # pid -> refusals of the process counted from its results
 
@@ -228,15 +232,21 @@ class Probes:
         from . import coverage
 
         if kind is None:
-            self.pool.shutdown(wait=True)
+            try:
+                self.pool.shutdown(wait=True)
+            except BaseException:
+                self._close(complete=False)  # the journals go however the pool closes
+                raise
             self._close(complete=True)
             return False
-        self._stop()
-        # What the abandoned probes that did finish checked still belongs in the audit.
-        for future in list(self.unread):
-            if future.done() and not future.cancelled() and future.exception() is None:
-                self._count(future)
-        self._close(complete=False)
+        try:
+            self._stop()
+            # What the abandoned probes that did finish checked still belongs in the audit.
+            for future in list(self.unread):
+                if future.done() and not future.cancelled() and future.exception() is None:
+                    self._count(future)
+        finally:
+            self._close(complete=False)
         if issubclass(kind, BrokenProcessPool):
             raise coverage.ProbeDied(
                 f"a discovery probe process died before answering: {error}"[:400]
