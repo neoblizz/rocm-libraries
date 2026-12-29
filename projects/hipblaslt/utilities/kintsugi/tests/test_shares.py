@@ -15,6 +15,7 @@ import json
 import os
 import platform
 import re
+import shutil
 import signal
 from concurrent.futures import ProcessPoolExecutor
 
@@ -1251,33 +1252,64 @@ def test_a_pipe_in_an_attempt_that_was_never_finished_holds_no_command_up(tmp_pa
     assert run.finish(process, timeout=60) in (0, 1, REFUSED), cases.said(process.log)
 
 
-def test_a_place_to_keep_the_probes_beside_the_job_changes_no_verdict(tmp_path, run):
-    """Every command is given a directory beside the job to keep what it probed, which is
-    not there at first. A build on one host makes it. A share takes no such place, is
-    refused and has made nothing; or shares built one after the other, and their merge,
-    find it made by the first, and the merged job is the job of that one host all the
-    same, with its verdict."""
+@pytest.mark.parametrize("there", ["not-there-yet", "filled-by-a-build"])
+def test_a_place_to_keep_the_probes_beside_the_job_changes_no_verdict(tmp_path, run, there):
+    """Every command is given a directory beside the job to keep what it probed. A build
+    on one host makes it and keeps its probes there. A share and a merge do not use
+    theirs, whether it is there (with the probes of such a build) or not: each says so,
+    makes and writes nothing in it, and the merged job is the job of that one host, with
+    its verdict."""
     steer = {"cache": True}
     alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
-
-    def kept(place):
-        return {coverage.CACHE_ENV: str(place.parent / "probed")}
+    filled, probed = alone.parent / "probed", job.parent / "probed"
 
     def answer(found):
         verdict = cases.record(found)["verdict"]
         return verdict["status"], [r for r in verdict["reasons"] if r.startswith("library-free")]
 
-    status = run.built(_build(alone), steer=steer, environment=kept(alone))
-    assert cases.listing(alone.parent / "probed") != {}
-    first = run.start(_share(job, 1, 2), steer=steer, environment=kept(job))
-    if run.finish(first) == REFUSED:
-        assert not job.parent.exists() or list(job.parent.iterdir()) == []
-        return
-    run.built(_share(job, 2, 2), steer=steer, environment=kept(job))
-    merge = run.start(_merge(job, 2), steer=steer, environment=kept(job))
-    assert run.finish(merge) == status, cases.said(merge.log)
+    status = run.built(_build(alone), steer=steer, environment={coverage.CACHE_ENV: str(filled)})
+    assert cases.listing(filled) != {}
+    if there == "filled-by-a-build":
+        shutil.copytree(filled, probed)
+    before = probed.exists(), cases.listing(probed)
+    statuses, told = [], []
+    for arguments in (_share(job, 1, 2), _share(job, 2, 2), _merge(job, 2)):
+        process = run.start(arguments, steer=steer, environment={coverage.CACHE_ENV: str(probed)})
+        statuses.append(run.finish(process))
+        assert statuses[-1] != REFUSED, cases.said(process.log)
+        assert (probed.exists(), cases.listing(probed)) == before, arguments[-2:]
+        said = process.log.read_text(errors="replace").splitlines()
+        told.append(any(str(probed) in line or coverage.CACHE_ENV in line for line in said))
+    assert statuses[-1] == status
     assert answer(job) == answer(alone)
     assert cases.comparable(job) == cases.comparable(alone)
+    # Each of the three said, in a line that names the directory or the variable, that it
+    # does not use that place.
+    assert told == [True, True, True]
+
+
+@pytest.mark.parametrize("command", ["a-share", "the-merge"])
+@pytest.mark.parametrize("where", ["in-the-job", "in-its-shares"])
+def test_a_place_to_keep_the_probes_inside_the_job_or_its_shares_is_refused(
+    tmp_path, run, where, command
+):
+    """The directory to keep the probes in would lie inside the job, or inside the
+    directory of its shares: a share and a merge are refused, and have made nothing."""
+    work = tmp_path / "work"
+    job = work / "job"
+    if command == "the-merge":
+        _shared(run, job, 2)
+    inside = (job if where == "in-the-job" else cases.shares(job)) / "probed"
+
+    def held():
+        return sorted(found.relative_to(work).as_posix() for found in work.rglob("*"))
+
+    before = held(), cases.listing(work)
+    arguments = _share(job, 1, 2) if command == "a-share" else _merge(job, 2)
+    kept = {coverage.CACHE_ENV: str(inside)}
+    process = run.start(arguments, steer={"cache": True}, environment=kept)
+    assert run.finish(process) == REFUSED, cases.said(process.log)
+    assert (held(), cases.listing(work)) == before
 
 
 def test_a_merge_that_is_refused_makes_no_file_anywhere(tmp_path, run):
