@@ -53,13 +53,13 @@ capability fields and `coverage.covered` below instead.
   binding or in Python: the profile follows from Origami and a device record.
 - A device record of the target, kind `properties`, with the fields HIP reports on it ([design §3.5][d-3.5]). Pass it
   with `KINTSUGI_DEVICE_PROPERTIES`, or add it to `shared/origami/edit_delta/devices.json` and rebuild.
-  With a nominal record, or none, there is **no runtime parity**: `runtime_profile.status` reads
+  With a nominal record, or none, the profile **does not claim to be the runtime's**: `runtime_profile.status` reads
   `nominal` or `unknown`, and the acceptance check's `device_profile` check passes only with a
   passing replay of the kernel selection. A job needs that replay in any case (the `kernel_match` check); a
   `reported` profile only passes its own check without it.
 - If the handle's summation-order default changes for the arch, the record's `uniformSummationOrder`
   (a test holds the reference records to the handle's rule).
-- Nothing per arch in the tests: the parity and profile tests walk the architectures the scorer names.
+- Nothing per arch in the tests: the profile and runtime-pick tests (`tests/test_profiles.py`) walk the architectures the scorer names.
 - Arch-specific items to check: wave64; MFMA shapes per type; FNUZ fp8 on gfx942; XCD count and
   `WorkGroupMappingXCC`; LDS rate (`LDS_BYTES_PER_CLOCK`); fp32/fp64 becoming MI and Origami-scoreable;
   chip-ID predicates (gfx950); the logic directory layout.
@@ -129,8 +129,8 @@ The exchange is newline-delimited JSON-RPC:
 → {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"kintsugi_capabilities","arguments":{"arch":"ARCH"}}}
    check: library_free == true, modes.library.available == true,
           modes.library.zero_shot_native["ARCH"].available == true (its runtime_profile.status
-          is "reported", "nominal" or "unknown"; promotion always needs a passing parity replay,
-          and only "reported" passes the runtime-profile gate without one)
+          is "reported", "nominal" or "unknown"; the acceptance check always needs a passing
+          kernel match, and only "reported" passes its device_profile check without one)
 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kintsugi_parse_request","arguments":{"description":"<the request, with ARCH>"}}}
    check: ready == true, source == "zero-shot", data_types, coverage.passes, effective_request
 → {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"kintsugi_build_library","arguments":{"description":"<the same text>","wait_seconds":30},"_meta":{"progressToken":"build"}}}

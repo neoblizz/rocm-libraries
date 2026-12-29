@@ -63,7 +63,7 @@ computes a wrong result is a TensileLite codegen or validation bug, to be fixed 
   the job.**
 
 **Acceptance criteria.** There are now three criteria over the fresh evaluation sizes
-([runbook, step 8][r-step8]). The earlier runbook also proposed 100 % UID parity, no >5 % regression on at least 8
+([runbook, step 8][r-step8]). The earlier runbook also proposed a 100 % kernel match, no >5 % regression on at least 8
 matched cases (otherwise "inconclusive"), clean CPU suites and an independent review; those remain
 policy inputs for the reviewer. That runbook and the original plan also used strict-verify pass
 counts, which are not a criterion: a configuration TensileLite accepts is taken as valid. The
@@ -171,7 +171,7 @@ procedure plans no correctness test ([runbook, step 9][r-step9]).
    no-solution are reported separately.
 6. **Aggregates.** Each (type, layout, M, N, K) case has equal weight; per type and pooled, the geomean
    `exp(mean(log ratio))`. Cross-run comparisons are **only joined** on identical cases (finding M6).
-7. **Dispatch parity:** replay the runtime's pick (`rank_configs`' own order, [design §6][d-6]) on the CPU and compare
+7. **Kernel match:** replay the runtime's pick (`rank_configs`' own order, [design §6][d-6]) on the CPU and compare
    with the launched UIDs ([design §3.5][d-3.5]).
 
 **Hardware.** Run 8 ran on historical gfx1201 nodes. The first-repetition device names across the 36
@@ -411,14 +411,14 @@ baselines.
 
 ## 4. Moves into the MCP or code: status
 
-1. **Job verdicts:** done (`driver.verdict`, `driver.final_verdict`, job state `incomplete`).
+1. **Job verdicts:** done (`driver.verdict`, `driver.final_verdict`, job state `checks_failed`).
    `eligible_for_promotion` is not set by synthesis; `kintsugi_promotion_check` answers it.
 2. **Reject what the build ignores, echo the effective request:** done (N3), including durations, caps
    and batch counts in any wording, and the effective request sealed in the frozen record.
 3. **Scorer check:** done (`zero_shot_native`, `runtime_profile`). The native `runtime_profile_source`
    reports the record, its kind and the Origami factory; only a `properties` record reads `reported`,
    so a nominal profile passes the acceptance check's `runtime_profile` check only with a passing
-   replay of the kernel selection. Every acceptance check needs that replay to pass (the `parity` check).
+   replay of the kernel selection. Every acceptance check needs that replay to pass (the `kernel_match` check).
 4. **Freeze record and check:** done (automatic freeze, `kintsugi_freeze_check`). A job whose build checks failed is
    frozen with its verdict; the evaluation plan then needs its reasons acknowledged.
 5. **Limits as fixed defaults in the record:** done (`provenance.certificate_targets`).
@@ -465,7 +465,7 @@ was also run once end to end on the CPU through the stdio server under `strace`,
 on gfx1201 with result rows built from the replay (no bench, no GPU): the freeze reconciled the real
 libraries, the replay of the kernel selection agreed on 165/165 cases, and `attest` tied the trace to the job and
 found it clean. The plan, record and acceptance steps were repeated on that frozen job with the
-timing-only evaluation. That job is `incomplete` (its selection checks fail), so it cannot
+timing-only evaluation. That job is `checks_failed` (its selection checks fail), so it cannot
 pass the acceptance check.
 
 The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existing.
@@ -479,7 +479,7 @@ The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existi
 | Commit(s) | Content |
 |---|---|
 | `440ae1a` … `7c6e4a5` | Original series |
-| `4cf41d5` | Runtime parity |
+| `4cf41d5` | Replay of the runtime's kernel selection |
 | `cf0ead3` | Verdict, splits, throughput loss of the dispatched kernel, guard |
 | `06aed4a` | C5 |
 | `d3bc923` | Pinned test data |

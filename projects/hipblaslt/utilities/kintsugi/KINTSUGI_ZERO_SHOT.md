@@ -1628,7 +1628,7 @@ Origami names (`architectures`, 14 today) and builds any of them from a record:
 | Record kind | Fields | Origami factory | Claim |
 |---|---|---|---|
 | `properties` | What HIP and a hipBLASLt handle report for the device: `multiProcessorCount` (WGPs on RDNA; the physical count where HIP has it), `sharedMemPerBlock`, `regsPerBlock`, `l2CacheSize`, `clockRate`, `memoryClockRate`, `numXccs`, `pciChipId`, `uniformSummationOrder` | `hardware_t::get_hardware_for_properties`, the runtime's path (`HipHardware.cpp`) | The runtime's own profile (`runtime_profile.status = reported`) |
-| `nominal` | `compute_units`, `lds_capacity`, `rf_capacity`, `l2_capacity`, `compute_clock_khz`, `uniformSummationOrder` | `hardware_t::get_hardware_for_arch` | A model without a device; no runtime parity (`status = nominal`) |
+| `nominal` | `compute_units`, `lds_capacity`, `rf_capacity`, `l2_capacity`, `compute_clock_khz`, `uniformSummationOrder` | `hardware_t::get_hardware_for_arch` | A model without a device; it does not claim to be the runtime's (`status = nominal`) |
 
 The device's variants are the record's: the CU count, the XCC count, and the PCI chip id that selects
 gfx950's memory row; the gfx1250 part follows the WGP count inside Origami. A record that does not give
@@ -1765,7 +1765,7 @@ its problem predicates hold, and under uniform summation order also when its tas
   the runtime names a refusal that is neither replayed nor listed.
 
 The launch is Origami's model of it, not the host library's call: a debug override of the grid or a
-per-call workspace limit is not seen. Dispatch parity on a device (§4) is the check.
+per-call workspace limit is not seen. The kernel match on a device (§4) is the check.
 
 **Runtime pick** (`RuntimeScorer.picks`, the binding's `rank_picks`). For each size the pick is the
 first admitted kernel of `origami::rank_configs` over exactly the library's members, built as the
@@ -1776,7 +1776,7 @@ occupancy-4 copy on 64 CUs and the occupancy-1 copy on 256. `tests/test_profiles
 the first admitted kernel of `rank_order` on every architecture Origami names, over libraries that vary
 occupancy, buffer loads and non-temporal loads.
 
-Parity measured against GPU-launched UIDs:
+Kernel match measured against GPU-launched UIDs:
 
 | Run | Matched |
 |---|---|
@@ -2305,12 +2305,12 @@ as much as round 0.
      entry's own frozen library on the zero-shot side, and no frozen kernel on the baseline side. A
      ratio of two finite times that is not finite is no measurement. A captured request, where
      given, must equal the planned one.
-     - **Parity** replays each zero-shot case under the request its command states. A case the
-       replay cannot decide makes parity `unavailable`, never agreed.
-     - **Baseline parity** (`baseline_parity`) needs a replay of the baseline library's dispatch.
+     - **The kernel match** (`kernel_match`) replays each zero-shot case under the request its command
+       states. A case the replay cannot decide makes it `unavailable`, never agreed.
+     - **The baseline kernel match** (`baseline_kernel_match`) needs a replay of the baseline library's dispatch.
        Kintsugi has none: a baseline's library families (Equality, GridBased, Origami) and their
        precedence are not modelled. Until one is supplied (`evaluation.predict_baseline`) it is
-       `unavailable`, the results are `incomplete` for that reason and no job passes the acceptance check.
+       `unavailable`, the results are `checks_failed` for that reason and no job passes the acceptance check.
      - **The acceptance criteria** stay over the fresh cases. The cases under each condition are summarized apart
        (`bar.conditions`), like the sizes above the limit that remain, and enter no criterion.
    - **Dataset disclosure.** A dataset registered with the plan (CSV, TSV or a JSON list of rows) is
@@ -2874,7 +2874,7 @@ tool's inputs and what it does on a server that reads no existing logic.
 | `kintsugi_challenge_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
 | `kintsugi_evaluation_methodology` | `methodology?`, `methodology_overrides?`, `bench_help?` | The effective methodology (document, sha256, source, overridden values, known steps and settings) without planning; refuses what the plan would refuse | Available |
 | `kintsugi_evaluation_plan` | `job_id`, `methodology?`, `methodology_overrides?`, `bench_help?`, `dataset?`, `acknowledge?`, `gates?` | Publishes `evaluation/plan.json` once and returns `plan_sha256` and the methodology's source and overridden values; refuses an incomplete methodology, an unknown step, setting or field, a template that does not bind its step, invalid setting values, unknown or formatted placeholders, a command the bench would not read as the settings say, flags absent from the capture, unsupported acceptance criteria, missing evaluation sizes, or a job whose build checks failed without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
-| `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/ingests/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `complete` or `incomplete` with named reasons, the list of result sets, the replay of the kernel selection, the baseline kernel match and each acceptance criterion | Available; `results_dir` inside the work dir or an `--evaluation-root` |
+| `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/result-sets/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `checks_passed` or `checks_failed` with named reasons, the list of result sets, the replay of the kernel selection, the baseline kernel match and each acceptance criterion | Available; `results_dir` inside the work dir or an `--evaluation-root` |
 | `kintsugi_promotion_check` | `job_id`, `plan_sha256?` | `passes`, `not_passed` and `checks`: every check (`freeze`, `verdict`, `problem_type_coverage`, `external_audit`, `plan`, `bench_flags`, `results`, `kernel_match`, `baseline_kernel_match`, `acceptance_criteria`, `device_profile`, and `dataset` if one is registered) as pass/fail/unavailable; advisory | Available |
 | `kintsugi_job` | `job_id`, `wait_seconds?` | State, the last 8 progress messages and, when finished, the result | Available |
 
@@ -3057,10 +3057,10 @@ synchronously, which takes minutes on gfx1201.
 - **MAC types** (fp32, fp64 and complex on gfx1201) are roofline-scored with an unvalidated model that has
   no per-tile latency floor. fp32 is 0.64× shipped and 0.75× develop. Fixing this needs an Origami
   vector-FMA cost or a calibrated roofline.
-- **Runtime parity is measured only for gfx1201** (agreement 1,299/1,302, not 100 %), the one
+- **The kernel match is measured only for gfx1201** (agreement 1,299/1,302, not 100 %), the one
   architecture with recorded device properties. Every architecture Origami names has a profile once a
   device record is supplied, and the replay uses its CU count and summation-order default, but a
-  nominal record claims no parity and no other architecture has a GPU comparison.
+  nominal record does not claim to be the runtime's and no other architecture has a GPU comparison.
 - **Under uniform summation order** (the default on gfx950, gfx1250 and gfx90a) the runtime refuses
   kernels by the Stream-K grid, reduction and split it resolves at launch. The replay computes them
   with Origami's launch model, not the host library's call (§3.5): a host override is not seen, and
@@ -3194,10 +3194,10 @@ synchronously, which takes minutes on gfx1201.
     command cannot serve it and strided libraries, so the plan is diagnostic for it.
   - The dispatch replay models the predicates of §3.10. It does not model `TensorBytesLessThan`,
     `BufferAddressingLimitCheck` or `GL2PrefetchSAddrOffsetLimitCheck`, which also read strides. A
-    disagreement shows as a parity mismatch on that case.
+    disagreement shows as a mismatch of that case in the kernel match (`kernel_match.mismatches`).
 - **The baseline's dispatch is not replayed.** Baseline timing rows must carry a UID that is no frozen
   kernel, but whether it is the kernel the baseline library dispatches is not checked: there is no CPU
-  model of a baseline's library families. `baseline_parity` is unavailable, so results stay incomplete
+  model of a baseline's library families. `baseline_kernel_match` is `unavailable`, so the results stay `checks_failed`
   and the acceptance check cannot pass yet.
 - **Selection checks hold inside the request assumptions only** (§3.10): packed storage, beta 0, C equal to
   D when beta is nonzero, a host-scalar alpha and the default workspace. The MCP does not yet refuse a
@@ -3257,7 +3257,7 @@ synchronously, which takes minutes on gfx1201.
   - `driver.py`: `build_all(always_on=)`, CLI `main`;
   - `provenance.py`: `base`, `collect`, `missing`; `freeze.py`: `freeze`, `verify`; `attest.py`:
     `session`, `attest`, `load`; `challenge.py`: `draw`; `evaluation.py`: `plan`, `record`, `review`,
-    `parity`; `acceptance.py`: `check`;
+    `kernel_match`; `acceptance.py`: `check`;
   - `floor.py`: `derive`, `least`, `counted`, `no_kernel`, `breaches`; in `synth.py`
     `kernel_floor`, `floor_families`, `known_kernels`, `derived_kernels`, `final_refusal`,
     `mode_shapes`, `alternatives`,
