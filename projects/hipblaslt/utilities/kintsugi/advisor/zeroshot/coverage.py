@@ -56,6 +56,14 @@ JOB_SCHEMAS = ("kintsugi.zero-shot-job/1", "kintsugi.zero-shot-job/2", "kintsugi
 LAYOUTS = ("NN", "NT", "TN", "TT")
 CONJUGATE_LAYOUTS = ("NC", "CN", "TC", "CT", "CC")  # C: transposed and conjugated
 FAILING = ("gap", "inconclusive", "error")
+# How a printed line says each problem-type status; reports and records keep the values.
+STATUS_WORDS = {
+    "served": "supported",
+    "gap": "not buildable",
+    "inconclusive": "undetermined",
+    "excluded": "not supported",
+    "error": "check error",
+}
 # What hipBLASLt's API can request, from rocblaslt/src/include/tensile_type_map.hpp (checked
 # against that file by the tests; the library-free server may not read it).
 API_UNREACHABLE_STORAGE = {
@@ -2013,25 +2021,58 @@ def report(
     return result
 
 
+def headline(arch, result):
+    """The first line the command prints of a report: what was checked, the data types by
+    status, the libraries (and variants) the scope requires with how many are built, and
+    whether the check passed. Every count of the report is in it."""
+    counts = dict(result["counts"])
+    if result["kind"] == "probe":
+        what = "support check (no job)"
+    else:
+        what = f"problem-type coverage check of the job ({result['scope']})"
+    statuses = ", ".join(f"{counts.pop(status)} {word}" for status, word in STATUS_WORDS.items())
+    parts = [f"{counts.pop('required_libraries')} libraries required"]
+    if "covered" in counts:
+        parts[0] += f", {counts.pop('covered')} built, {counts.pop('uncovered')} missing"
+    if "required_forms" in counts:
+        parts.append(f"{counts.pop('required_forms')} variants required")
+        if "covered_forms" in counts:
+            parts[
+                1
+            ] += f", {counts.pop('covered_forms')} covered, {counts.pop('uncovered_forms')} missing"
+    parts += [f"{name} {count}" for name, count in counts.items()]  # a count without words yet
+    return (
+        f"{arch} {what}: {result['candidates']} data types ({statuses}); "
+        + "; ".join(parts)
+        + f": {'PASS' if result['passes'] else 'FAIL'}"
+    )
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.coverage",
-        description="Enumerate an architecture's GEMM problem types and gate a zero-shot job's "
-        "coverage. Exit 0 when complete, 1 when a type is uncovered, a gap, inconclusive or an "
-        "error, 2 when the enumeration cannot run or the job is malformed.",
+        description="List an architecture's GEMM problem types with what TensileLite supports "
+        "(the support check), and with a job, check that the job built a library for each one "
+        "in its scope (the problem-type coverage check). Exit 0 when the check passes, 1 when "
+        "a problem type has no library, is not buildable, is undetermined or could not be "
+        "checked, 2 when the support check cannot run or the job is malformed.",
     )
     parser.add_argument("--arch", required=True)
-    parser.add_argument("--job", help="zero-shot-job.json or build-result.json of a job to gate")
+    parser.add_argument("--job", help="zero-shot-job.json or build-result.json of a job to check")
     parser.add_argument("--output", help="write the report as JSON here")
     parser.add_argument(
-        "--variants", action="store_true", help="probe the forms of every served type (slow)"
+        "--variants",
+        action="store_true",
+        help="also check the problem-type variants of every supported data type (slow)",
+    )
+    parser.add_argument("--workers", type=int, default=1, help="processes of the support check")
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="print the status of every problem type"
     )
     parser.add_argument(
-        "--workers", type=int, default=1, help="processes probing the types and the forms"
-    )
-    parser.add_argument("-v", "--verbose", action="store_true", help="print every verdict")
-    parser.add_argument(
-        "--coverage-cache", metavar="DIR", help=f"cache the probed matrix here (env {CACHE_ENV})"
+        "--coverage-cache",
+        metavar="DIR",
+        help=f"keep the support check's results here (env {CACHE_ENV})",
     )
     args = parser.parse_args(argv)
     if args.coverage_cache:
@@ -2070,24 +2111,19 @@ def main(argv=None):
     if args.output:
         with open(args.output, "w") as handle:
             handle.write(text + "\n")
-    counts = result["counts"]
-    kind = "probe (no job gated)" if result["kind"] == "probe" else f"gate ({result['scope']})"
-    print(
-        f"{args.arch} {kind}: {result['candidates']} candidates, "
-        + ", ".join(f"{k} {v}" for k, v in counts.items())
-        + f": {'PASS' if result['passes'] else 'FAIL'}"
-    )
+    print(headline(args.arch, result))
     if "mx" in result:
-        print("  MX: " + ", ".join(f"{k} {v}" for k, v in result["mx"]["counts"].items()))
+        print("  MX cases: " + mx_module().counted(result["mx"]["counts"]))
     for note in result["notes"]:
         print(f"  note: {note}")
     if args.verbose:
         for row in matrix(args.arch):
             for layout, v in row["layouts"].items():
-                print(f"  {v['status']:12} {row['type']} {layout}: {v.get('reason', '')}"[:300])
+                said = STATUS_WORDS.get(v["status"], v["status"])
+                print(f"  {said:14} {row['type']} {layout}: {v.get('reason', '')}"[:300])
         for v in (result.get("variants") or {}).get("rows", []):
             for layout, (status, reason) in variant_pairs(v).items():
-                print(f"  form {status:11} {v['type']}+{v['variant']} {layout}: {reason}"[:300])
+                print(f"  variant {status:11} {v['type']}+{v['variant']} {layout}: {reason}"[:300])
     for item in result["incomplete"]:
         print(f"  architecture incomplete: {item}")
     for reason in result["reasons"]:

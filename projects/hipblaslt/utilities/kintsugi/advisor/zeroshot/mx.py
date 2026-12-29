@@ -2117,6 +2117,29 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
     return result
 
 
+# How a printed line says the counts of ``section`` that are no problem-type status.
+COUNT_WORDS = {
+    "api_refused": "refused by the hipBLASLt API",
+    "conditional": "accepted by the API under a condition",
+    "custom_kernel": "left to a hand-written kernel",
+}
+
+
+def _some(number, noun):
+    return f"{number} {noun}{'' if number == 1 else 's'}"
+
+
+def counted(counts):
+    """The counts of ``section`` as a line says them: the cases by status in the words of
+    ``coverage.STATUS_WORDS``, then the other counts in those of ``COUNT_WORDS``."""
+    words = {**coverage.STATUS_WORDS, **COUNT_WORDS}
+    ordered = [*coverage.STATUS_WORDS, *(name for name in counts if name not in words)]
+    ordered += [name for name in COUNT_WORDS if name in counts]
+    return ", ".join(
+        f"{counts[name]} {words.get(name, name)}" for name in ordered if name in counts
+    )
+
+
 def plans(found, types=None, excluded=()):
     """The plans of the served MX cases of ``types`` in ``matrix`` output: the MX libraries a
     job must build. ``excluded``: the case ids its scope leaves out (``scope_cases``)."""
@@ -2170,13 +2193,18 @@ def scope_cases(found, types, cases):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.mx",
-        description="Staged verdicts of an architecture's MX and 4-/6-bit cases. Exit 0 when no "
-        "case is a gap, inconclusive or an error, 1 otherwise, 2 when the probe cannot run or "
-        "an argument names no type or case.",
+        description="The support check of an architecture's MX and 4-/6-bit cases, stage by "
+        "stage. Exit 0 when no case is not buildable, undetermined or a check error, 1 "
+        "otherwise, 2 when the check cannot run or an argument names no data type or case.",
     )
     parser.add_argument("--arch")
-    parser.add_argument("--type", action="append", dest="types", help="label (repeatable)")
-    parser.add_argument("--case", help="print the full verdict of one case id")
+    parser.add_argument(
+        "--type",
+        action="append",
+        dest="types",
+        help="data type, such as f8->f32/f32 (repeatable)",
+    )
+    parser.add_argument("--case", help="print every stage's result for one case id")
     parser.add_argument("--output", help="write the report as JSON here")
     parser.add_argument("--coverage-cache", metavar="DIR")
     parser.add_argument("--workers", type=int)
@@ -2207,14 +2235,18 @@ def main(argv=None):
     if args.output:
         Path(args.output).write_text(json.dumps(result, indent=1, default=str) + "\n")
     print(
-        f"{args.arch} MX: {result['cases']} cases of {result['labels']} types, "
-        + ", ".join(f"{k} {v}" for k, v in result["counts"].items())
+        f"{args.arch} MX support check: {_some(result['cases'], 'case')} of "
+        f"{_some(result['labels'], 'data type')}: {counted(result['counts'])}"
     )
+    words = coverage.STATUS_WORDS
     for group in result["excluded"][:12]:
-        print(f"  excluded x{group['cases']} at {group['stage']}: {group['reason']}"[:240])
-    for name in ("gaps", "inconclusive", "errors"):
+        print(
+            f"  {words['excluded']} ({_some(group['cases'], 'case')}, at {group['stage']}): "
+            f"{group['reason']}"[:240]
+        )
+    for name, status in (("gaps", "gap"), ("inconclusive", "inconclusive"), ("errors", "error")):
         for item in result[name][:20]:
-            print(f"  {name}: {item['case']}: {item['reason']}"[:240])
+            print(f"  {words[status]}: {item['case']}: {item['reason']}"[:240])
     return 0 if result["complete"] else 1
 
 

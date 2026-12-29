@@ -315,17 +315,47 @@ def test_the_cli_prints_the_report_it_writes_and_with_v_every_verdict(
     assert coverage.main([*command, "--output", str(tmp_path / "gate.json")]) == 1
     gate = json.loads((tmp_path / "gate.json").read_text())
     assert not gate["passes"] and gate["kind"] == "gate" and "schema 1 job" in gate["notes"][0]
-    counts = ", ".join(f"{name} {count}" for name, count in gate["counts"].items())
-    head = [f"gfxX gate ({gate['scope']}): {gate['candidates']} candidates, {counts}: FAIL"]
-    head.append("  MX: " + ", ".join(f"{k} {v}" for k, v in gate["mx"]["counts"].items()))
+    # Each count of the report is in the line, under the word a person reads for it.
+    said = {
+        "served": "{} supported, ",
+        "gap": "{} not buildable, ",
+        "inconclusive": "{} undetermined, ",
+        "excluded": "{} not supported, ",
+        "error": "{} check error); ",
+        "required_libraries": "{} libraries required, ",
+        "covered": "{} built, ",
+        "uncovered": "{} missing: FAIL",
+    }
+    assert list(gate["counts"]) == list(said)
+    counts = "".join(said[name].format(count) for name, count in gate["counts"].items())
+    head = [
+        f"gfxX problem-type coverage check of the job ({gate['scope']}): "
+        f"{gate['candidates']} data types ({counts}"
+    ]
+    cases = {
+        "served": "{} supported",
+        "gap": "{} not buildable",
+        "inconclusive": "{} undetermined",
+        "excluded": "{} not supported",
+        "error": "{} check error",
+        "api_refused": "{} refused by the hipBLASLt API",
+        "conditional": "{} accepted by the API under a condition",
+        "custom_kernel": "{} left to a hand-written kernel",
+    }
+    assert set(gate["mx"]["counts"]) == set(cases)
+    head.append(
+        "  MX cases: "
+        + ", ".join(text.format(gate["mx"]["counts"][name]) for name, text in cases.items())
+    )
     head += [f"  note: {note}" for note in gate["notes"]]
     tail = [f"  architecture incomplete: {item}" for item in gate["incomplete"]]
     tail += [f"  {reason}" for reason in gate["reasons"]]
     assert gate["reasons"] and capsys.readouterr().out.splitlines() == head + tail
     # Without --output nothing is written, and -v lists each verdict between the two parts.
     assert coverage.main([*command, "-v"]) == 1
+    words = {"served": "supported", "gap": "not buildable"}
     listing = [
-        f"  {status:12} {label} {layout}: {reason}"
+        f"  {words[status]:14} {label} {layout}: {reason}"
         for label, status, reason in told
         for layout in coverage.LAYOUTS
     ]
@@ -440,11 +470,12 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
     assert probe["kind"] == "probe" and probe["variants"]["rows"] == [form]
     assert code == 1 and not probe["passes"]  # one type is a gap
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0].startswith("gfxX probe (no job gated): 2 candidates, ")
-    at = lines.index(f"  form {'refused':11} {F16}+OutputAmaxD NN: TensileLite refuses it")
-    assert lines[at + 1] == f"  form {'scoped':11} {F16}+OutputAmaxD TN: legal on gfxX"
+    head = "gfxX support check (no job): 2 data types (1 supported, 1 not buildable, "
+    assert lines[0].startswith(head)
+    at = lines.index(f"  variant {'refused':11} {F16}+OutputAmaxD NN: TensileLite refuses it")
+    assert lines[at + 1] == f"  variant {'scoped':11} {F16}+OutputAmaxD TN: legal on gfxX"
     last = coverage.LAYOUTS[-1]
-    assert lines[at - 1] == f"  {'gap':12} {BF16} {last}: Origami does not model it"
+    assert lines[at - 1] == f"  {'not buildable':14} {BF16} {last}: Origami does not model it"
 
 
 # --- MCP -----------------------------------------------------------------------------------

@@ -131,14 +131,18 @@ def test_the_command_prints_the_counts_and_failures_of_the_report_it_writes(
         )
     probes.answers[custom] = verdict(custom, "excluded", "assembly", by_hand, kind="custom")
     cases = len(list(mx.cases(only=(F8,))))
-    groups = [f"  excluded x2 at generation: {no_kernel}", f"  excluded x1 at assembly: {by_hand}"]
+    groups = [
+        f"  not supported (2 cases, at generation): {no_kernel}",
+        f"  not supported (1 case, at assembly): {by_hand}",
+    ]
     # Every case the API accepts is served or ruled out with its evidence: complete. The
     # larger group of excluded cases comes first.
     out = tmp_path / "mx.json"
     assert mx.main(["--arch", ARCH, "--type", F8, "--output", str(out)]) == 0
     assert capsys.readouterr().out.splitlines() == [
-        f"gfxX MX: {cases} cases of 1 types, api_refused {cases - 4}, served 1, gap 0, "
-        "inconclusive 0, error 0, excluded 3, conditional 0, custom_kernel 1",
+        f"gfxX MX support check: {cases} cases of 1 data type: 1 supported, 0 not buildable, "
+        f"0 undetermined, 3 not supported, 0 check error, {cases - 4} refused by the hipBLASLt "
+        "API, 0 accepted by the API under a condition, 1 left to a hand-written kernel",
         *groups,
     ]
     report = json.loads(out.read_text())
@@ -178,13 +182,14 @@ def test_the_command_prints_the_counts_and_failures_of_the_report_it_writes(
     scaled = "BLK32_UE8M0_32_8_EXT+BLK32_UE8M0_32_8_EXT column/column"
     lines = capsys.readouterr().out.splitlines()
     assert lines[:5] == [
-        f"gfxY MX: {cases} cases of 1 types, api_refused {cases - 7}, served 1, gap 1, "
-        "inconclusive 1, error 1, excluded 3, conditional 1, custom_kernel 1",
+        f"gfxY MX support check: {cases} cases of 1 data type: 1 supported, 1 not buildable, "
+        f"1 undetermined, 3 not supported, 1 check error, {cases - 7} refused by the hipBLASLt "
+        "API, 1 accepted by the API under a condition, 1 left to a hand-written kernel",
         *groups,
-        f"  gaps: f8->bf16/f32 NN {scaled}: scoring: the scorer ranks no MX block",
-        f"  inconclusive: f8->bf16/f32 NT {scaled}: generation: no kernel and no refusal",
+        f"  not buildable: f8->bf16/f32 NN {scaled}: scoring: the scorer ranks no MX block",
+        f"  undetermined: f8->bf16/f32 NT {scaled}: generation: no kernel and no refusal",
     ]
-    cut = f"  errors: f8->bf16/f32 TT {scaled}: generation: toolchain: "
+    cut = f"  check error: f8->bf16/f32 TT {scaled}: generation: toolchain: "
     assert lines[5:] == [cut + "x" * (240 - len(cut))] and len(lines[5]) == 240
     assert [path.name for path in tmp_path.iterdir()] == ["mx.json"]  # no --output, no file
 
