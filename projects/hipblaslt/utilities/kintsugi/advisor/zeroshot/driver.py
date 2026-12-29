@@ -790,8 +790,9 @@ def main(argv=None):
     parser.add_argument(
         "--workers",
         type=int,
-        help="processes: for the libraries (default: a third of the CPUs) and, when given, "
-        "for probing the types too",
+        help="processes: for the libraries (default: a third of the CPUs), within that count "
+        "for parsing their logic files beside the gate and the freeze and, when given, for "
+        "probing the types too",
     )
     parser.add_argument(
         "--helpers",

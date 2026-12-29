@@ -1937,7 +1937,7 @@ per-library times from the per-layout records.
 - **Each stage** has `wall_s`, `cpu_s` (the process, all threads), `thread_cpu_s`, `children_cpu_s`
   (descendants that ended and were waited for during the stage), `peak_rss_mb` and
   `children_peak_rss_mb` (largest so far: the kernel keeps no per-stage peak) and `workers` (how many
-  processes the stage may run at once).
+  library or probe processes the stage may run at once).
   - `processes_started` counts processes started with `subprocess` or `multiprocessing`, pool workers
     included, when the launch returns: a launch that fails is not counted, a worker that dies later is.
     It needs `sys.monitoring` (Python 3.12) and is null before that.

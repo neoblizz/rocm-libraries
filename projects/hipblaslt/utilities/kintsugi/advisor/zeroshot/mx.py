@@ -2078,17 +2078,9 @@ def artifact_problem(arch, case, path, out_dir, attached=None, requested=()):
     return why or solutions_problem(path, case)
 
 
-def _artifact_read(arch, case, path, out_dir, attached=None, requested=()):
-    """The reading half of ``artifact_problem``: its answer where the header gives one, and
-    else the file's solutions as read here (``_solutions_read``)."""
-    why = coverage.artifact_problem(
-        arch, form_label(case), case.layout, path, out_dir, attached, requested
-    )
-    return why, (None if why else _solutions_read(path, case))
-
-
 def _artifact_judged(begun, made=()):
-    """The judging half of ``artifact_problem``, for what ``_artifact_read`` returned."""
+    """The judging half of ``artifact_problem``, for its reading half ``(why, read)``: the
+    header's answer and, where it has none, what ``_solutions_read`` read of the file."""
     why, read = begun
     return why or _solutions_judged(read, made)
 
@@ -2192,13 +2184,18 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
         def begin(lib):
             """The reading half of a library's turn (``coverage.in_turn``): None for a row
             that is no accepted MX library; else its name and, read ahead of its turn in a
-            build, the first half of its ``artifact_problem`` with the text to parse."""
+            build, the reading half of its ``artifact_problem`` (the header's answer, else
+            the file's solutions as read here) with the text to parse."""
             name = lib.get("mx")
             if not name or lib.get("outcome") != "accepted":
                 return None
             read = None
             if beside and name in by_case and out_dir is not None:
-                read = _artifact_read(*checked(lib))
+                _, case, path, _, attached, requested = checked(lib)
+                why = coverage.artifact_problem(
+                    arch, form_label(case), case.layout, path, out_dir, attached, requested
+                )
+                read = (why, None if why else _solutions_read(path, case))
             kept = read[1][2] if read and read[1] else None
             return (lib, name, read), (kept.text() if kept else None)
 

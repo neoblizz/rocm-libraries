@@ -1185,8 +1185,11 @@ def test_a_file_that_fails_while_it_is_read_is_judged_as_the_parser_would_meet_i
     handles = {
         "read to its end": lambda: _Handle([good]),
         "a read fails": lambda: _Handle([good], failed),
-        # The parser refuses the first piece before it asks for the one that fails.
-        "no YAML, then a read fails": lambda: _Handle(["a: b: c\n" + "#" * 4000 + "\n"], failed),
+        # The parser has two pieces before it parses: it refuses the first before it asks
+        # for the third, which fails.
+        "no YAML, then a read fails": lambda: _Handle(
+            ["a: b: c\n" + "#" * 4000 + "\n", "#" * 4000 + "\n"], failed
+        ),
         "its close fails": lambda: _Handle([good], closing=OSError(9, "Bad file descriptor")),
         "no YAML and its close fails": lambda: _Handle(["a: b: c\n"], closing=failed),
     }

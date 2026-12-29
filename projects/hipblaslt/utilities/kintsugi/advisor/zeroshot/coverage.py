@@ -1576,7 +1576,8 @@ POOLED_BYTES = 8 << 20
 # that died; on an older one the loops stay plain.
 POOLED_PYTHON = (3, 12)
 # Frames of recursion kept back from a check process: its parse has no more depth than the
-# loop has left where it would parse the same data itself.
+# loop has left where its body would parse the same data itself, a few frames from where
+# the data is handed out and the parse taken.
 RESERVE = 32
 _STATED = threading.local()  # ``beside``, ``checking`` and a running ``in_turn`` of this thread
 _END = object()
@@ -1668,12 +1669,18 @@ def _turns(items, begin, parse):
                     following = None
                     break
                 left -= 1
+                # ``begin`` is called from this frame, one deeper than the loop's own: it is
+                # given that frame of recursion more, the room it has in the plain loop.
+                limit = sys.getrecursionlimit()
+                sys.setrecursionlimit(limit + 1)
                 try:
                     begun = begin(item)
                 except Exception as error:  # noqa: BLE001 - raised at this item's turn
                     window.append((None, None, error))
                     following = None
                     break
+                finally:
+                    sys.setrecursionlimit(limit)
                 if begun is not None:
                     state, data = begun
                     window.append((state, checks.hand(parse, data, left + 1), None))
@@ -1895,7 +1902,8 @@ class _Checks:
         if answer is None:
             return ()
         room, fingerprint, pickled = answer
-        if fingerprint != _fingerprint() or room > sys.getrecursionlimit() - _depth() - RESERVE:
+        # ``RESERVE`` covers the frames between here and where the loop's body would parse.
+        if fingerprint != _fingerprint() or room > sys.getrecursionlimit() - _depth():
             return ()
         try:
             return (pickle.loads(pickled),)  # nosec B301 - made by a process of this loop

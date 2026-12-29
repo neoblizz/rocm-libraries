@@ -21,6 +21,7 @@ set.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import hashlib
 import json
@@ -126,7 +127,7 @@ def _reconcile(root, row, read=None, made=()):
     the bytes on disk, with the sha256 of each. Every file is read once, so the entry describes
     the bytes those hashes are of. FreezeError names the first thing that does not agree.
 
-    ``read``: the row's files as ``_read`` read them ahead of its turn (``_reconciled``);
+    ``read``: the row's files as ``_read`` read them ahead of its turn (``_reading``);
     ``made``: ``(_solutions_in(logic bytes),)`` where a check process parsed those bytes."""
     name, path, record_path, audit_path, logic_bytes, record_bytes, audit_bytes = read or _read(
         root, row
@@ -179,18 +180,18 @@ def _reconcile(root, row, read=None, made=()):
 
 
 def _beside(rows):
-    """Whether rows are reconciled with their parses made beside the loop (``_reconciled``):
+    """Whether rows are reconciled with their parses made beside the loop (``_reading``):
     in a build of the driver's command line (``coverage.stated``), rows that are a list."""
     coverage = sys.modules.get(f"{__package__}.coverage")
     return coverage is not None and coverage.stated() and isinstance(rows, (list, tuple))
 
 
-def _reconciled(root, rows):
-    """``_reconcile`` of every row of ``rows`` that has a logic file, in the rows' order,
-    with the parses made beside the loop (``coverage.in_turn``): the rows are read
-    (``_read``) up to one per check process ahead of the row being reconciled, each file
-    once and in the rows' order, and the logic bytes read are parsed meanwhile. A row is
-    reconciled in its turn, with the bytes read for it; an error of its read is raised
+def _reading(root, rows):
+    """``coverage.in_turn`` for the rows of ``rows`` that have a logic file: within it,
+    ``((row, read), made)`` of each, for ``_reconcile(root, row, read, made)``. The rows are
+    read (``_read``) up to one per check process ahead of the row being reconciled, each
+    file once and in the rows' order, and the logic bytes read are parsed meanwhile. A row
+    is reconciled in its turn, with the bytes read for it; an error of its read is raised
     then, and no row after it is read."""
     coverage = sys.modules[f"{__package__}.coverage"]
 
@@ -200,8 +201,7 @@ def _reconciled(root, rows):
         read = _read(root, row)
         return (row, read), read[4]
 
-    with coverage.in_turn(rows, begin, _solutions_in) as turns:
-        return [_reconcile(root, row, read, made) for (row, read), made in turns]
+    return coverage.in_turn(rows, begin, _solutions_in)
 
 
 def _as_written(written, sealing):
@@ -243,14 +243,18 @@ def freeze(out_dir, result, job_sha256=None):
         raise FreezeError(f"{root} is already frozen")
     if not (root / JOB).is_file():
         raise FreezeError(f"{root} has no {JOB}")
-    libraries, mx_libraries = (
-        (
-            _reconciled(root, rows)
-            if _beside(rows := result.get(name) or [])
-            else [_reconcile(root, row) for row in rows if row.get("logic_file")]
+    with contextlib.ExitStack() as loops:  # ends a loop that reads ahead, whatever happens
+        libraries, mx_libraries = (
+            (
+                [
+                    _reconcile(root, row, read, made)
+                    for (row, read), made in loops.enter_context(_reading(root, rows))
+                ]
+                if _beside(rows := result.get(name) or [])
+                else [_reconcile(root, row) for row in rows if row.get("logic_file")]
+            )
+            for name in ("libraries", "mx_libraries")
         )
-        for name in ("libraries", "mx_libraries")
-    )
     every = libraries + mx_libraries
     published = {item["file"]: root / item["file"] for item in every}
     if len(published) != len(every):
