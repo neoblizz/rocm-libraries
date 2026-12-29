@@ -256,7 +256,10 @@ hand.
   enumerations that still wait for a slot, and any that arrive, before it writes its session audit;
   one that is already probing has the server's ten seconds to end, and a job that such a call claims
   after that ends before it starts anything. Both take their count from `discovery.budgeted`, the
-  one place where this default is decided. What is not on the budget:
+  one place where this default is decided. It is the budget's slots on Python 3.11.5 or later. Before
+  that it is 1, the calling process: a process pool whose processes were killed while calls wait in
+  its pipe never closes there (the executor keeps the reading end open), so only a caller that states
+  a count gets probe processes for the types. What is not on the budget:
   - A `discovery_workers` the caller states is that many processes of the caller's own, as before,
     and holds no slot; the driver CLI states none. With a stated count of 0 or 1 the types are probed
     in the calling process. The forms of a type are always probed in a process of their own (one
@@ -273,13 +276,25 @@ hand.
     server started otherwise does not.
 - Failures leave nothing behind, whatever the count. A probe turns a read the library-free guard
   refuses into a verdict, so an enumeration during which the guard refused a read ends in
-  `CoverageError` and is neither kept nor cached. A probe process journals each refusal as it happens:
-  it reaches the session's audit even if the process dies or is stopped, and the audit lists every
-  process that started with whether its report is complete. An error or a cancelled job kills each
-  live probe process with everything it had started (its process group), and waits up to 10 s for
-  that and for what a probe process that is already dead had started, which is not signalled; the
-  slots of the enumeration are free after that. The wait for a probe reports every 30 s, which is
-  where a cancelled job stops. A probe's answer travels through its future.
+  `CoverageError` and is neither kept nor cached. A probe process journals every path it checks and
+  every refusal as it happens: both reach the session's audit even if the process dies or is stopped.
+  The audit lists every process that started with whether its report is complete; what a process
+  checked without reporting it (it died, was stopped, or was given no probe) is in the totals and the
+  paths, and in its record under `journalled`, apart from what it reported. An error or a cancelled job
+  kills each live probe process with everything it had started (its process group) and waits up to 10 s
+  for each probe process to have ended and for the group it led to be gone, the group by the kernel's
+  word alone (a query that succeeds or is refused confirms nothing); what a probe process that is
+  already dead had started is not signalled. A process or a group that is still there after that keeps
+  one slot charged to every budget that holds slots for a worker count, on top of what the enumeration
+  holds, until it is gone; after 1,000 s the slot is lost, as a library's is (§3.11), and a request
+  that waited for it and cannot fit without it fails then. The other slots of the enumeration are free
+  when it ends. The forms' halving probes again in the place of a process that died, never beside what
+  it left: a pool whose process died and left something running fails with a `CoverageError` that is no
+  `ProbeDied`, and the enumeration ends. Where ended processes are not collected (a container whose
+  first process does not reap), what the pool itself killed keeps its group, and that slot is lost too.
+  A probe process killed while it sends its result does not keep the pool from closing: the pool gives
+  up its end of the result pipe before it waits for its executor. The wait for a probe reports every 30
+  s, which is where a cancelled job stops. A probe's answer travels through its future.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. Each type's forms still run in a process of their own, and one that dies is
   still isolated down to the form that killed it; that process is now a probe process like the
