@@ -1,7 +1,7 @@
 {
  "schema": "kintsugi.eval-methodology/2",
  "name": "hipblaslt-bench out-of-box timing",
- "version": 4,
+ "version": 5,
  "description": "How the product team times GEMMs with hipblaslt-bench, as far as it is documented: one process per case with the out-of-box heuristic, trig_float data, rotating buffers and a warm-up as long as the timed batch. Paths are relative to projects/hipblaslt. A status of inferred marks what no document states. The conditions are the run-time conditions whose bench arguments the bench's option table or a bench input for timing states. Three inputs are parameters: the host alpha, the padding of leading dimensions and batch strides, and the workspace size. Each holds the value of the product dashboard's GEMM runs (alpha 1 and no padding in its stored run records; the bench's default workspace, as the records examined hold none). That value is the request a library's base cases time, so a plan made from this default excludes the condition and says so (where those base cases issue the library's base request; otherwise it names the condition); an override of the parameter gives a value to time. A condition that is absent, or whose entry lacks a parameter its arguments need, is named by a plan (the guides hold option examples only).",
  "steps": {
   "timing": {
@@ -211,7 +211,7 @@
    "value": 1,
    "source": "No product document times a run-time condition, so none says on how many sizes. One is the least that shows, for each condition a library admits, which kernel serves it and how fast.",
    "status": "inferred",
-   "note": "A maximum: each condition is timed on at most that many of the library's fresh challenge sizes that fit it, in draw order, on both sides, and on fewer when fewer fit; the plan's condition catalog holds the count of each (cases). These cases enter no promotion criterion: they are summarized apart."
+   "note": "A maximum: each condition is timed on at most that many of the library's fresh evaluation sizes that fit it, in draw order, on both sides, and on fewer when fewer fit; the plan's condition catalog holds the count of each (cases). These cases enter no acceptance criterion: they are summarized apart."
   },
   "aggregation": {
    "value": "geomean",

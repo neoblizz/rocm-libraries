@@ -240,7 +240,7 @@ def test_promotion_always_needs_the_replay_whatever_profile_the_job_recorded(
     monkeypatch.setattr(evaluation, "predict", replay(agree=True))
     receipt = plan["plan_sha256"]
     rows = _write(out, _rows(out, receipt), files=3)
-    assert _record(server, job, rows, receipt)["status"] == "complete"
+    assert _record(server, job, rows, receipt)["status"] == "checks_passed"
 
     def check():
         return server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})

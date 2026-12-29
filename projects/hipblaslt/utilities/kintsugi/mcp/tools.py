@@ -1610,7 +1610,7 @@ class Handlers:
                 help_text=arguments.get("bench_help"),
                 dataset=self._evaluation_input("dataset", dataset) if dataset else None,
                 acknowledge=arguments.get("acknowledge"),
-                gates=arguments.get("gates"),
+                acceptance_criteria=arguments.get("gates"),
                 freeze_digest=issued,
             )
         except evaluation.EvaluationError as error:
@@ -1640,7 +1640,7 @@ class Handlers:
             "flags_detail": document["flags_detail"],
             "counts": {"timing": len(document["steps"]["timing"])},
             "dataset": document["dataset"],
-            "gates": document["gates"] and document["gates"]["sha256"],
+            "gates": document["acceptance_criteria"] and document["acceptance_criteria"]["sha256"],
             "diagnostic_reasons": document["diagnostic_reasons"],
             "conditions": document["conditions"].get("counts")
             or {"status": document["conditions"].get("status")},
@@ -1663,12 +1663,12 @@ class Handlers:
                     result["out_dir"],
                     results_dir,
                     plan_sha256=receipt,
-                    ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
+                    result_set_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
                     freeze_digest=issued,
                 )
             except evaluation.EvaluationError as error:
                 raise InvalidArguments(str(error)) from None
-            self.server.recorded_ingests[arguments["job_id"]] = document["ingest_sha256"]
+            self.server.recorded_ingests[arguments["job_id"]] = document["result_set_sha256"]
         return dict(document, job_id=arguments["job_id"])
 
     def promotion_check(self, arguments, listener=None):
@@ -1684,7 +1684,7 @@ class Handlers:
                 # A job that was never frozen issued no digest: no freeze in its directory is
                 # its own.
                 freeze_digest=(result.get("freeze") or {}).get("digest") or "",
-                ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
+                result_set_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
             )
         return dict(found, job_id=arguments["job_id"])
 

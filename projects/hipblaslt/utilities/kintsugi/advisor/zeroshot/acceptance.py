@@ -6,17 +6,18 @@
 Every check is ``pass``, ``fail`` or ``unavailable``, and ``unavailable`` is not a pass. Nothing
 recorded earlier is taken on trust: the freeze is verified, the verdict recomputed, the
 external audit validated, the plan re-derived from its own inputs (``evaluation.check_plan``)
-and the results re-derived from the plan and every stored ingest (``evaluation.review``), with
-each of the acceptance criteria, which were registered with the plan before any measurement,
-evaluated on the measurements. A job passes only if the kernel selection of each side was
-replayed and agrees with what ran (``kernel_match``, ``baseline_kernel_match``). Criteria that
-cannot be evaluated, bench flags that were not validated and a registered dataset whose
-isolation is unproven all keep a job from passing. So does a plan that leaves a run-time
-condition of a library without timing cases. The check changes nothing and installs nothing.
+and the results re-derived from the plan and every stored result set (``evaluation.review``),
+with each of the acceptance criteria, which were registered with the plan before any
+measurement, evaluated on the measurements. A job passes only if the kernel selection of each
+side was replayed and agrees with what ran (``kernel_match``, ``baseline_kernel_match``).
+Criteria that cannot be evaluated, bench flags that were not validated and a registered
+dataset not shown to have been withheld from the build all keep a job from passing. So does a
+plan that leaves a run-time condition of a library without timing cases. The check changes
+nothing and installs nothing.
 
 A caller that kept what was issued passes it in: the freeze digest of the build, the plan's
 sha256 and the sha256 a record call returned. A directory that holds another freeze, another
-plan or a changed history of ingests then fails, however consistent it is in itself.
+plan or a changed history of result sets then fails, however consistent it is in itself.
 """
 
 from __future__ import annotations
@@ -75,7 +76,7 @@ def _uncovered(plan):
 
 
 def _summary(path):
-    """``(document, problem)`` of the stored summary, read as strictly as the ingests: None and
+    """``(document, problem)`` of the stored summary, read as strictly as the result sets: None and
     no problem if there is none, None and why if it repeats a JSON field or is not JSON."""
     try:
         return decode(path.read_bytes()), None
@@ -95,17 +96,17 @@ def _plan_checks(root, frozen, plan_sha256):
             "plan": _entry(status, error),
             "bench_flags": _entry("unavailable", "no plan"),
         }
-    if plan.get("label") != "promotion":
+    if plan.get("label") != evaluation_module.ACCEPTANCE:
         why = "; ".join(plan.get("diagnostic_reasons") or [])
         found = _entry(
             "fail", "a diagnostic plan cannot count for acceptance" + (": " + why) * bool(why)
         )
     elif _uncovered(plan):
         found = _entry("fail", "; ".join(_uncovered(plan)))
-    elif not plan.get("gates"):
+    elif not plan.get("acceptance_criteria"):
         found = _entry("fail", "no acceptance criteria were registered with the plan")
     else:
-        found = _entry("pass", f"acceptance criteria {plan['gates']['sha256'][:12]}")
+        found = _entry("pass", f"acceptance criteria {plan['acceptance_criteria']['sha256'][:12]}")
     # A changed methodology does not fail the check; the detail says which one the plan was
     # made with.
     found["detail"] += f"; methodology: {plan['methodology']['source']}"
@@ -116,13 +117,13 @@ def _plan_checks(root, frozen, plan_sha256):
     return plan, {"plan": found, "bench_flags": flags}
 
 
-def _result_checks(root, plan_sha256, ingest_sha256):
+def _result_checks(root, plan_sha256, result_set_sha256):
     """The results, kernel-match and acceptance-criteria checks, from a fresh
     ``evaluation.review``."""
     every = ("results", "kernel_match", "baseline_kernel_match", "acceptance_criteria")
     try:
         results = evaluation_module.review(
-            root, plan_sha256=plan_sha256, ingest_sha256=ingest_sha256
+            root, plan_sha256=plan_sha256, result_set_sha256=result_set_sha256
         )
     except evaluation_module.EvaluationError as error:
         missing = str(error).startswith(("no recorded results", "no evaluation plan"))
@@ -131,25 +132,26 @@ def _result_checks(root, plan_sha256, ingest_sha256):
     stored, problem = _summary(root / evaluation_module.DIRECTORY / "results.json")
     if problem:
         checks["results"] = _entry("fail", f"results.json is unreadable: {problem}")
-    elif stored != results:
+    elif not evaluation_module.same_summary(root, stored, results):
         checks["results"] = _entry(
-            "fail", "results.json is not what the plan and the stored ingests produce"
+            "fail", "results.json is not what the plan and the stored result sets produce"
         )
     else:
         checks["results"] = _entry(
-            "pass" if results["status"] == "complete" else "fail", "; ".join(results["reasons"])
+            "pass" if results["status"] == evaluation_module.PASSED else "fail",
+            "; ".join(results["reasons"]),
         )
-    parity = results["parity"]
+    parity = results["kernel_match"]
     checks["kernel_match"] = _entry(
         {"ok": "pass", "mismatch": "fail"}.get(parity.get("status"), "unavailable"),
         parity.get("reason") or f"{parity.get('agree')}/{parity.get('cases')} agree",
     )
-    baseline = results["baseline_parity"]
+    baseline = results["baseline_kernel_match"]
     checks["baseline_kernel_match"] = _entry(
         {"ok": "pass", "mismatch": "fail"}.get(baseline.get("status"), "unavailable"),
         baseline.get("reason") or f"{baseline.get('agree')}/{baseline.get('cases')} agree",
     )
-    criteria = results["bar"]["criteria"]
+    criteria = results["speedup"]["criteria"]
     if criteria is None:
         checks["acceptance_criteria"] = _entry("unavailable", "no acceptance criteria to evaluate")
     else:
@@ -184,10 +186,10 @@ def profile_check(profile, kernel_match_passed):
     )
 
 
-def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
+def check(job_dir, plan_sha256=None, *, freeze_digest=None, result_set_sha256=None):
     """The advisory check of a frozen job. What the caller kept is held against the directory:
     ``freeze_digest`` (the digest the build issued), ``plan_sha256`` (the plan's sha256) and
-    ``ingest_sha256`` (what a record call returned). A freeze, a plan or a history of ingests
+    ``result_set_sha256`` (what a record call returned). A freeze, a plan or a history of result sets
     that is not the one issued under them fails."""
     root = Path(job_dir).resolve()
     checks = {}
@@ -220,11 +222,11 @@ def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
             states.get(audit.get("status"), "unavailable"),
             audit.get("reason") or audit.get("status", ""),
         )
-        # One view of the plan, the ingests and their summary: a call that writes them waits.
+        # One view of the plan, the result sets and their summary: a call that writes them waits.
         with records.locked(root, shared=True):
             plan, found = _plan_checks(root, frozen, plan_sha256)
             checks.update(found)
-            checks.update(_result_checks(root, plan_sha256, ingest_sha256))
+            checks.update(_result_checks(root, plan_sha256, result_set_sha256))
         profile = (((job.get("provenance") or {}).get("scorer") or {}).get("probe") or {}).get(
             "runtime_profile"
         ) or {}
@@ -235,8 +237,9 @@ def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
         if dataset:
             # Registering a dataset claims the build never read it: the claim has to be proven.
             checks["dataset"] = _entry(
-                "pass" if dataset.get("isolation") == "proven" else "fail",
-                f"{dataset.get('isolation')}: {dataset.get('detail')}; {dataset.get('use')}",
+                "pass" if dataset.get("withheld_from_build") == "proven" else "fail",
+                f"{dataset.get('withheld_from_build')}: {dataset.get('detail')}; "
+                f"{dataset.get('use')}",
             )
     not_passed = [name for name, entry in checks.items() if entry["status"] != "pass"]
     return {
@@ -255,9 +258,9 @@ def main(argv=None):
     )
     parser.add_argument("dir")
     parser.add_argument("--plan-sha256", help="the sha256 the plan command printed")
-    parser.add_argument("--ingest-sha256", help="the digest a record command printed")
+    parser.add_argument("--result-set-sha256", help="the digest a record command printed")
     args = parser.parse_args(argv)
-    result = check(args.dir, args.plan_sha256, ingest_sha256=args.ingest_sha256)
+    result = check(args.dir, args.plan_sha256, result_set_sha256=args.result_set_sha256)
     print(json.dumps(result, indent=1))
     return 0 if result["passes"] else 1
 
