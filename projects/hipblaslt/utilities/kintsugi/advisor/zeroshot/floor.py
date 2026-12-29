@@ -468,7 +468,13 @@ def _family(probe, kernels, assembles, final):
 
 
 def _floor(probe, kernels, problem_type, types, evidence, discarded):
-    evidence.update(requests=probe.requests, asked_of=probe.oracle.problem_name)
+    # The type every request was asked of, by name and by its resolved fields: a floor says
+    # which one, so the published type can be told from it (``Synthesis.floor_published``).
+    evidence.update(
+        requests=probe.requests,
+        asked_of=probe.oracle.problem_name,
+        asked_type=probe.search.resolved_type(probe.oracle),
+    )
     if discarded:  # the instruction shapes that are no family, in the generator's words
         evidence["discarded"] = discarded
     floor = {

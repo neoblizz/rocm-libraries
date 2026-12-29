@@ -687,8 +687,6 @@ class Synthesis:
                 final=final,
                 notes=self.notes,
             )
-            if self._floor is not None:  # what the published type is compared with
-                self._floor["evidence"]["asked_type"] = self.resolved_type(oracle)
         return self._floor
 
     def derives_without(self, name):
@@ -726,10 +724,12 @@ class Synthesis:
             return None
         asked, published = floor["evidence"].get("asked_type") or {}, self.resolved_type(oracle)
         canonical = lambda fields: json.dumps(fields, sort_keys=True, default=str)  # noqa: E731
+        # A field only one of the two carries differs, whatever its value: none is no value.
         differs = sorted(
             name
             for name in {*asked, *published}
-            if canonical(asked.get(name)) != canonical(published.get(name))
+            if (name in asked) != (name in published)
+            or canonical(asked[name]) != canonical(published[name])
         )
         if not differs:
             return None

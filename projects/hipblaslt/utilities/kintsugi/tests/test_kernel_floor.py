@@ -490,6 +490,8 @@ def _search(generator, layout=NT, types=None, pins=None):
         types=types or _types(),
         params=lambda genomes, instruction: [dict(genome, **pins) for genome in genomes],
         requests=requests,
+        # The resolved fields of an oracle's problem type: here its name stands for them.
+        resolved_type=lambda oracle: {"Named": oracle.problem_name},
     )
 
 
@@ -515,9 +517,10 @@ def _derive(search, references, oracle=None, seeds=(), unsearched=None, **more):
 
 
 def _strict(value):
-    """``value`` as JSON: a buffer flag that is 1 is not one that is true. The runtime
-    predicates read a flag with ``is True``, so a floor kernel that carries 1 checks nothing."""
-    return json.dumps(value, sort_keys=True)
+    """``value`` and its JSON, to compare both: a buffer flag that is 1 is not one that is
+    true (the runtime predicates read a flag with ``is True``, so a floor kernel that carries
+    1 checks nothing), and a tuple of kernels is not the list a floor holds."""
+    return value, json.dumps(value, sort_keys=True)
 
 
 def _extents(found):
@@ -943,6 +946,7 @@ def test_the_whole_floor_is_asked_of_the_type_the_library_is_published_with():
     (kernel,) = found["kernels"]
     assert kernel["BufferLoad"] is True and kernel["BufferStore"] is True
     assert found["evidence"]["asked_of"] == "Cijk_fake_Bias"
+    assert found["evidence"]["asked_type"] == {"Named": "Cijk_fake_Bias"}
     assert found["evidence"]["BufferLoad"]["asked_of"] == "Cijk_fake_Bias"
     assert found["evidence"]["seeds"]["asked"] == 2
     asked = [request for request in published.asked if request.get("grvw")]
@@ -952,6 +956,7 @@ def test_the_whole_floor_is_asked_of_the_type_the_library_is_published_with():
     own = _derive(_search(Generator(loads=None, stores=None, tile1=16)), [PROBE])
     assert _extents(own) == [[128, 16, 16]] and own["kernels"][0]["BufferLoad"] is False
     assert own["evidence"]["asked_of"] == "Cijk_fake"
+    assert own["evidence"]["asked_type"] == {"Named": "Cijk_fake"}
 
 
 @needs_generator
@@ -964,6 +969,9 @@ def test_without_the_seeds_of_a_search_nothing_is_claimed_of_reads_tiles_and_dep
     least = dict.fromkeys((A, B, *floor.EXTENT), 1)
     assert _strict(found["kernels"]) == _strict([dict(KERNEL, **least)])
     assert found["evidence"]["unclaimed"] == floor.UNCLAIMED
+    # Every floor says which type it was asked of, this one too.
+    assert found["evidence"]["asked_of"] == "Cijk_fake"
+    assert found["evidence"]["asked_type"] == {"Named": "Cijk_fake"}
     # The reference, then each buffer off beside what the generator ties to it.
     assert len(generator.asked) == found["evidence"]["requests"] == 1 + 3 + 3
     assert found["evidence"]["BufferLoad"]["refused"] == {NO_FLAT_LOADS: 3}
@@ -986,7 +994,6 @@ def test_without_the_seeds_of_a_search_nothing_is_claimed_of_reads_tiles_and_dep
     search.notes = []
     search.floor_families = lambda: _families([PROBE])
     search.published_oracle = lambda: "the published oracle"
-    search.resolved_type = lambda oracle: {"asked": oracle}
     assert search.kernel_floor() is None
     search._floor, search.seeds = False, [PROBE, dict(PROBE, du=512)]
     search.kernel_floor()
@@ -1498,9 +1505,21 @@ def test_a_library_published_as_another_type_fails_the_certificate():
     }
     # A pattern TensileLite refused leaves fewer fields, a field of another type another one.
     fewer = {"UseScaleAlphaVec": 1, "Activation": 1}
-    other = search.floor_published(SimpleNamespace(problem_name="Cijk_SAV", fields=fewer))
-    assert other["differs"] == ["Activation", "UseBias"] and other["published_as"] == "Cijk_SAV"
-    assert "differs from it in Activation, UseBias" in other["drift"]
+    other = SimpleNamespace(problem_name="Cijk_SAV", fields=fewer)
+    assert search.floor_published(other) == {
+        "asked_of": "Cijk_Bias_SAV",
+        "published_as": "Cijk_SAV",
+        "differs": ["Activation", "UseBias"],
+        "drift": "the size domain's floor was asked of Cijk_Bias_SAV; the library is "
+        "published as Cijk_SAV, which differs from it in Activation, UseBias and of which "
+        "nothing was asked: the sizes left out are not established for the published type",
+    }
+    # A field only one of the two types carries tells them apart, also where it holds none.
+    unset = SimpleNamespace(problem_name="Cijk_Bias_SAV", fields=dict(planned, Extra=None))
+    assert search.floor_published(unset)["differs"] == ["Extra"]
+    found["evidence"]["asked_type"] = dict(planned, Extra=None)
+    assert search.floor_published(same)["differs"] == ["Extra"]
+    assert search.floor_published(unset) is None
     # A floor that never recorded the type it was asked of is no floor of any published type.
     del found["evidence"]["asked_type"]
     assert search.floor_published(same)["differs"] == sorted(planned)
