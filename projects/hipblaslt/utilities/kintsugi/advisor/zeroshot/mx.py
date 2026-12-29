@@ -1855,12 +1855,13 @@ def _compute(arch, label):
 
     A probe turns a refused read into a verdict like any failure of its own, and a verdict
     this process keeps (``_LIBRARY``) answers a later probe without a new refusal: the rows
-    of a session whose audit is not clean are not TensileLite's answer."""
+    of a session whose audit is not clean are not TensileLite's answer. Nor are rows that
+    were probed while the guard ended or another began."""
     from . import guard
 
-    found = _label_rows(arch, label)
     active = guard.active()
-    if active is None or not active.violations:
+    found = _label_rows(arch, label)
+    if guard.active() is active and (active is None or not active.violations):
         _store(arch, label, *found)
     return found
 
