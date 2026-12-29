@@ -19,6 +19,9 @@ planned call fits the schema the tool advertises (argument names, required argum
 bounds; types are left to the server), that library mode is available, and that the parsed
 request is ready and is a library request. Every other check of an answer is the caller's.
 
+When the job ends, the client prints the support table of its record (``support_matrix``: what
+was built for each data type and transA/transB) and then the line that says how the job ended.
+
 DIR receives ``mcp-transcript.jsonl`` (every message in both directions with its time),
 ``capabilities.json``, ``parsed-request.json``, ``build-result.json`` (the last answer about the
 job) and one ``<tool>.json`` per ``--then`` tool (``<tool>-2.json`` for a second call of it). One
@@ -56,6 +59,15 @@ RECORDS = {
     PARSE: "parsed-request.json",
     BUILD: "build-result.json",
 }
+# Tools and arguments the server renamed (former name -> name). A ``--then`` call uses the
+# names the server advertises, so a command line written for either works with a server of
+# either age.
+RENAMED = {
+    "kintsugi_type_coverage": "kintsugi_problem_type_support",
+    "kintsugi_challenge_sizes": "kintsugi_evaluation_sizes",
+    "kintsugi_promotion_check": "kintsugi_acceptance_check",
+}
+RENAMED_ARGUMENTS = {"gates": "acceptance_criteria", "always_on": "required_settings"}
 BUILD_WAIT = 30  # seconds the build call waits, so that the job's ID is known early
 WIDTH = 116  # columns of a printed capability line; a longer one continues indented
 EXIT_WAIT = 120  # seconds the server gets to stop once its input is closed
@@ -540,6 +552,26 @@ def _described(capabilities):
     return [part for line in lines for part in wrap.wrap(line)]
 
 
+def _other_name(name, renamed):
+    """The other name of something that was renamed (former or current), else None."""
+    return renamed.get(name) or next((old for old, new in renamed.items() if new == name), None)
+
+
+def _as_offered(later, offered):
+    """A ``--then`` call under the names the server advertises: a renamed tool, or a renamed
+    argument, takes its other name where the server offers that one and not the one given.
+    Anything else is left as it is, for the checks that follow."""
+    tool = later.tool
+    if tool not in offered and _other_name(tool, RENAMED) in offered:
+        tool = _other_name(tool, RENAMED)
+    properties = _properties(offered[tool])[1] if tool in offered else {}
+    arguments = {}
+    for name, value in later.arguments.items():
+        other = _other_name(name, RENAMED_ARGUMENTS)
+        arguments[other if name not in properties and other in properties else name] = value
+    return later._replace(tool=tool, arguments=arguments)
+
+
 def _ask(what, questions):
     print(f"{what}: the server asks:")
     for question in questions:
@@ -547,11 +579,23 @@ def _ask(what, questions):
     return 1
 
 
+def _support_table(record):
+    """The text of the support table a finished build's record carries (``support_matrix``):
+    what was built for each data type and transpose. Empty for a record without one."""
+    result = record.get("result")
+    table = result.get("support_matrix") if isinstance(result, dict) else None
+    text = table.get("text") if isinstance(table, dict) else None
+    return text if isinstance(text, list) and all(isinstance(line, str) for line in text) else []
+
+
 def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     """Take ``request`` through parsing, the build and the ``then`` calls; the exit status."""
     hello = session.start()
     print("server:", json.dumps(hello.get("serverInfo")))
     offered = session.tools()
+    # What was renamed is called by the names this server advertises; a record keeps the
+    # file name of the tool as it was given.
+    then = [_as_offered(later, offered) for later in then]
     planned = [
         (CAPABILITIES, {}),
         (PARSE, {"description": request}),
@@ -605,6 +649,8 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
         print(time.strftime("%H:%M:%S"), "job:", job.document["state"], latest)
     _save(out, RECORDS[BUILD], job.document)
     state = job.document["state"]
+    for line in _support_table(job.document):
+        print(line)
     print("result:", job.verdict or state)
 
     for later in then:

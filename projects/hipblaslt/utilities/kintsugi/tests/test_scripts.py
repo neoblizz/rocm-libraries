@@ -29,7 +29,7 @@ HIPBLASLT = UTILITIES.parent
 LAUNCHER = PACKAGE / "scripts" / "mcp-server.sh"
 CLIENT = PACKAGE / "scripts" / "mcp_client.py"
 MASKS = ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES")
-SERVER = ["-m", "kintsugi.mcp", "--library-free"]
+SERVER = ["-m", "kintsugi.mcp", "--no-existing-logic"]
 TRACE = ["-f", "-y", "-e", "trace=%file,%process,chdir,fchdir", "-o"]
 
 
@@ -575,6 +575,45 @@ def test_a_job_that_ends_within_the_build_call_is_not_polled(tmp_path):
     run = Run(tmp_path, kintsugi_build_library=[COMPLETE])
     assert run.status == 0 and run.calls() == START
     assert run.saved("build-result.json") == COMPLETE["document"]
+
+
+TABLE = [
+    "gfxX: 1 of 2 libraries built (0 passed the selection check), 1 failed; 4 kernels",
+    "data type     NN       NT",
+    "f16->f16/f32  built 4  failed",
+]
+
+
+def test_client_prints_the_support_table_then_how_the_job_ended(tmp_path):
+    """The table is the server's: the text lines of the job record, as the record has them."""
+    result = {"support_matrix": {"text": TABLE, "rows": []}}
+    document = {**JOB, "state": "incomplete", "result": result}
+    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "INCOMPLETE: one failed"}])
+    lines = run.stdout.splitlines()
+    end = lines.index("result: INCOMPLETE: one failed")
+    assert lines[end - len(TABLE) : end] == TABLE
+    assert "job: incomplete" in lines[end - len(TABLE) - 1]  # nothing between the poll and it
+    assert run.status == 1 and run.saved("build-result.json") == document
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        None,
+        "text",
+        {},
+        {"support_matrix": None},
+        {"support_matrix": {"rows": []}},
+        {"support_matrix": {"text": "one string"}},
+        {"support_matrix": {"text": ["a line", 1]}},
+    ],
+)
+def test_client_prints_no_table_for_a_record_without_its_text(tmp_path, result):
+    document = {**JOB, "state": "succeeded", **({} if result is None else {"result": result})}
+    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "COMPLETE"}])
+    lines = run.stdout.splitlines()
+    assert run.status == 0, run.stderr
+    assert "job: succeeded" in lines[lines.index("result: COMPLETE") - 1]
 
 
 @pytest.mark.parametrize(
@@ -1326,7 +1365,7 @@ def library_mode(tmp_path):
     What it reports must be what this run has of them (``conftest.absent``), so a server that
     loses library mode with both present fails here."""
     capabilities = json.loads((tmp_path / "out" / "capabilities.json").read_text())
-    assert capabilities["library_free"] is True
+    assert capabilities["no_existing_logic"] is True
     assert capabilities["modes"]["analytical"]["available"] is False
     library = capabilities["modes"]["library"]
     assert library["available"] is (not conftest.absent()), (conftest.absent(), library)
@@ -1422,3 +1461,48 @@ def test_client_ends_when_the_real_server_refuses_a_request_it_cannot_read(unrea
     _, process = unreadable
     assert "request too large" in process.stderr
     assert "server exit: 0" not in process.stdout  # the session ended on the error
+
+
+@pytest.mark.parametrize(
+    "offered, asked",
+    [
+        ("kintsugi_evaluation_sizes", "kintsugi_challenge_sizes"),  # a command line of before
+        ("kintsugi_challenge_sizes", "kintsugi_evaluation_sizes"),  # a server of before
+    ],
+    ids=["former-name-given", "former-name-offered"],
+)
+def test_client_calls_a_renamed_tool_by_the_name_the_server_offers(tmp_path, offered, asked):
+    tools = {name: rule for name, rule in TOOLS.items() if name != "kintsugi_challenge_sizes"}
+    tools[offered] = schema("job_id", job_id=TEXT, draws={"type": "integer"})
+    answers = {offered: [{"document": {**JOB, "cases": 4}}]}
+    run = Run(tmp_path, "--then", f'{asked}={{"draws": 4}}', tools=tools, **answers)
+    assert run.status == 0, run.stderr
+    assert run.calls()[-1] == (offered, {"job_id": "library-1", "draws": 4})
+    assert run.saved(f"{asked}.json") == {**JOB, "cases": 4}  # the record keeps the name given
+    # A tool the server offers under neither name is still refused before the build.
+    gone = {name: rule for name, rule in tools.items() if name != offered}
+    (tmp_path / "refused").mkdir()
+    refused = Run(tmp_path / "refused", "--then", asked, tools=gone)
+    assert refused.status == 1 and f"the server offers no tool named {asked}" in refused.stderr
+    assert refused.calls() == []
+
+
+def test_client_gives_a_renamed_argument_the_name_the_tool_advertises(tmp_path):
+    criteria = {"criteria": {"min_speedup": 1.0}}
+    plan = schema("job_id", job_id=TEXT, acceptance_criteria={})
+    tools = {**TOOLS, "kintsugi_evaluation_plan": plan}
+    given = json.dumps({"gates": criteria})
+    run = Run(tmp_path, "--then", f"kintsugi_evaluation_plan={given}", tools=tools)
+    assert run.status == 0, run.stderr
+    called = ("kintsugi_evaluation_plan", {"job_id": "library-1", "acceptance_criteria": criteria})
+    assert run.calls()[-1] == called
+    # A server of before, which advertises the former name, is called by that one.
+    older = {**TOOLS, "kintsugi_evaluation_plan": schema("job_id", job_id=TEXT, gates={})}
+    given = json.dumps({"acceptance_criteria": criteria})
+    (tmp_path / "older").mkdir()
+    run = Run(tmp_path / "older", "--then", f"kintsugi_evaluation_plan={given}", tools=older)
+    assert run.status == 0, run.stderr
+    assert run.calls()[-1] == (
+        "kintsugi_evaluation_plan",
+        {"job_id": "library-1", "gates": criteria},
+    )
