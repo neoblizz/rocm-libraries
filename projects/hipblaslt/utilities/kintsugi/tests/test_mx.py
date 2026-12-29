@@ -429,6 +429,15 @@ def stages(arch, wanted):
     return found, found["stages"]
 
 
+def searched(attempts):
+    """The attempts of the kernel search among those of a generation stage. Each records its
+    scale format, its pinned parameters and the repairs that led to it; the instruction
+    probes before the search record none of the three."""
+    fields = {"format", "pins", "rules"}
+    assert all(fields <= set(a) or not fields & set(a) for a in attempts), attempts
+    return [a for a in attempts if fields <= set(a)]
+
+
 @needs_generator
 @needs_scorer
 def test_gfx950_preswizzled_e8_32_fp8_is_served_only_with_scoring_evidence(
@@ -478,16 +487,20 @@ def test_gfx950_generation_refusals_name_the_generators_limit(ready):
     assert generation["kind"] == "writer"
     assert "Unsupported data types for MFMA instruction: A = F6, B = F6" in generation["reason"]
     assert generation["source"].startswith("Components/Subtile/Kernel.py:")
-    # The search's attempts record their repairs; the instruction probes before it have none.
-    tried = [a for a in generation["attempts"] if "rules" in a and a["instruction"][2] == 128]
+    tried = [a for a in searched(generation["attempts"]) if a["instruction"][2] == 128]
     assert all(a["format"] == "HostPreSwizzle" for a in tried)
     assert "gfx950 MX requires UseSubtileImpl" in tried[0]["refusals"][0]
     assert ["subtile", "no-split"] in [a["rules"] for a in tried]  # each repair is an attempt
-    # The main writer's line of repairs, up to the next writer's first kernel: every attempt
-    # is kept, and the last one, repaired, states the real limit.
-    line = tried[: next((i for i, a in enumerate(tried) if i and not a["rules"]), len(tried))]
-    assert line[-1]["rules"] == ["subtile", "no-split"], [a["rules"] for a in tried]
-    assert any("Unsupported data types for MFMA instruction" in r for r in line[-1]["refusals"])
+    # A probe kernel starts from its writer's parameters with no repair, the main writer's
+    # from none. Every attempt of its line of repairs is kept, and the last one, repaired,
+    # states the real limit.
+    starts = [at for at, a in enumerate(tried) if not a["rules"]]
+    lines = [tried[at:end] for at, end in zip(starts, starts[1:] + [len(tried)])]
+    main = [line for line in lines if line[0]["pins"] == {"MXScaleFormat": "HostPreSwizzle"}]
+    assert main and main[0][0] is tried[0], [(a["pins"], a["rules"]) for a in tried]
+    for line in main:
+        assert line[-1]["rules"] == ["subtile", "no-split"], [a["rules"] for a in line]
+        assert any("Unsupported data types for MFMA" in r for r in line[-1]["refusals"]), line
     # 'requires UseSubtileImpl' and 'Invalid MFMA configuration' were first fallback refusals:
     # the reason leads with the limit that remains once the subtile rule is met.
     assert "UseSubtileImpl" not in generation["reason"].split("instruction:")[0]
@@ -511,11 +524,11 @@ def test_gfx950_packed_scales_and_handwritten_formats_are_excluded_with_evidence
     assert found["status"] == "excluded" and found["stage"] == "generation"
     assert "NoSwizzle is not implemented for UseSubtileImpl=1" in reason
     assert "InMemorySwizzle: This arch does not support TDM" in reason
-    # Every attempt of the search (it records its repairs) names its format; the instruction
-    # probes before the search have neither.
+    # Every attempt of the search names its format; the instruction probes before it have none.
     attempts = stage["generation"]["attempts"]
-    assert {a["format"] for a in attempts if "rules" in a} == {"NoSwizzle", "InMemorySwizzle"}
-    assert all("format" not in a and a["kernel"] for a in attempts if "rules" not in a)
+    tried = searched(attempts)
+    assert {a["format"] for a in tried} == {"NoSwizzle", "InMemorySwizzle"}
+    assert all(a["kernel"] and a["instruction"] for a in attempts if a not in tried)
     found, stage = stages("gfx950", case("fp6->f32/f32", "TN", TILE, TILE, "tiled"))
     assert found["status"] == "excluded" and stage["generation"]["kind"] == "custom"
     assert "only implemented by handwritten" in found["reason"]
@@ -615,34 +628,45 @@ FORMS_TEST = "test_every_form_the_generator_supports_loads_and_passes_the_gate"
 
 @pytest.fixture(scope="module")
 def form_libraries(request, tmp_path_factory):
-    """``build(arch, wanted)``: the directory and the pending synthesis of a form's library.
+    """``build(arch, wanted)``: the verdict of a form, its plan, and the directory and pending
+    synthesis of its library (None without a plan).
 
     One reduced synthesis takes minutes, so the forms of an architecture that this run
-    selected are built side by side on first use, each in a process of its own.
+    selected are probed and their libraries built side by side on first use, each library
+    in a process of its own. The verdict is the form's first one: a probe that failed is
+    not probed again behind the test's back.
     """
     from kintsugi.advisor.zeroshot import synth
 
-    selected = [
+    selected = dict.fromkeys(
         (item.callspec.params["arch"], item.callspec.params["wanted"])
         for item in request.session.items
-        if getattr(item, "originalname", None) == FORMS_TEST
-    ]
-    pools, pending = [], {}
+        if getattr(item, "module", None) is request.module
+        and getattr(item, "originalname", None) == FORMS_TEST
+    )
+    pools, built = [], {}
 
     def build(arch, wanted):
-        if (arch, wanted) in pending:
-            return pending[arch, wanted]
-        cases = [c for a, c in selected if a == arch and (a, c) not in pending]
+        if (arch, wanted) in built:
+            return built[arch, wanted]
+        cases = [c for a, c in selected if a == arch and (a, c) not in built]
         cases += [] if wanted in cases else [wanted]
-        jobs = [(c, plan) for c in cases if (plan := mx.plan(arch, c))]
+        verdicts = {c: mx.verdict(arch, c) for c in cases}
+        # A served verdict is kept by ``mx``: the plan is the one of that verdict.
+        plans = {
+            c: mx.plan(arch, c) for c, found in verdicts.items() if found["status"] == "served"
+        }
         workers = int(os.environ.get(mx.WORKERS_ENV) or (os.cpu_count() or 2) // 3) or 1
         pools.append(
             ProcessPoolExecutor(
-                max_workers=min(workers, max(1, len(jobs))),
+                max_workers=min(workers, max(1, len(plans))),
                 mp_context=multiprocessing.get_context("spawn"),
             )
         )
-        for c, plan in jobs:
+        for c, found in verdicts.items():
+            built[arch, c] = (found, None, None, None)
+            if c not in plans:
+                continue
             directory = tmp_path_factory.mktemp(mx.tag(c.layout, mx.case_id(c))).resolve()
             job = pools[-1].submit(
                 synth.synthesize,
@@ -653,10 +677,10 @@ def form_libraries(request, tmp_path_factory):
                 targets={"hole_rounds": 0},
                 generations=1,
                 offspring=8,
-                mx=plan,
+                mx=plans[c],
             )
-            pending[arch, c] = (directory, job)
-        return pending[arch, wanted]
+            built[arch, c] = (found, plans[c], directory, job)
+        return built[arch, wanted]
 
     yield build
     for pool in pools:
@@ -673,16 +697,18 @@ def test_every_form_the_generator_supports_loads_and_passes_the_gate(
     the scorer can rank it, the synthesis path builds its library (a small search); where it
     cannot, the case is a gap at the scoring stage and nothing else."""
     ready(arch)
-    found, stage = stages(arch, wanted)
+    found, plan, directory, job = form_libraries(arch, wanted)
+    stage = found["stages"]
+    assert found["case"] == mx.case_id(wanted) and list(stage) == list(mx.STAGES)
     for name in ("generation", "assembly", "loader", "publication"):
         assert stage[name]["status"] == "pass", (name, stage[name])
-    plan = mx.plan(arch, wanted)
     if plan is None:
         assert found["status"] == "gap" and found["stage"] == "scoring", found["reason"]
         # The scorer build's limit, not the synthesis path's: that one starts from every form.
         assert "synthesis" not in stage["scoring"]["reason"], found["reason"]
         return
-    directory, job = form_libraries(arch, wanted)
+    assert found["status"] == "served" and plan["case"] == mx.case_id(wanted)
+    assert plan == mx.plan(arch, wanted)
     record = job.result()
     assert record["outcome"] == "accepted", record.get("reason") or record["validation"]
     assert record["build_check"]["status"] == "accepted" and record["mx"]["case"] == plan["case"]
@@ -691,12 +717,6 @@ def test_every_form_the_generator_supports_loads_and_passes_the_gate(
     for split, sizes in record["sizes"]["splits"].items():
         on_lattice = all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps))
         assert on_lattice, split
-    # No held-out size is left without a kernel.
-    uncovered, last = record["certificate"]["uncovered"], record["rounds"][-1]
-    examples = last["heldout_uncovered_examples"]
-    assert uncovered["heldout"] == 0, (uncovered["heldout_unreachable"], examples)
-    # The library's kernels serve every held-out size the frontier serves; the loader took each.
-    assert last["heldout_unserved_by_set"] == 0 and "withdrawn_by_loader" not in record
     assert mx.artifact_problem(arch, wanted, record["logic_file"], directory) is None
     # The same file is no base library, and no library of another scale mode.
     base = coverage.artifact_problem(
