@@ -1395,7 +1395,8 @@ def test_a_link_led_elsewhere_or_a_file_exchanged_during_a_view_is_never_waited_
         patched.setattr(Path, "resolve", resolve)
     assert found == digest
     assert walked[0] == ("open", named) and len(walked) == 2, walked
-    assert walked[1][0] == "readlink" and walked[1][1].startswith("/proc/self/fd/"), walked
+    assert walked[1][0] == "readlink", walked
+    assert re.fullmatch(r"/proc/thread-self/fd/\d+", walked[1][1]), walked  # this thread's table
 
     # A link at the top of a job is refused from its directory entry alone: nothing is asked
     # about what it leads to, be that nothing, or a pipe that would never answer.
@@ -1491,6 +1492,46 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         patched.setattr(freeze, "verify", lambda root: pytest.fail("the tool called freeze.verify"))
         patched.setattr(freeze, "verified", lambda root: pytest.fail("the tool called it"))
         assert identity.digest(identity.view(job)) == digest
+
+    # A name the freeze's check writes out (the form rows, the audit directory) is looked up,
+    # not matched against a listing: what answers to it is the kernel's to say. Where names
+    # are found whatever their case, an unsealed "Coverage-forms.json" answers to the form
+    # rows' name, for the freeze and for the tool; elsewhere it is a file of no concern.
+    cased = tmp_path / "cased"
+    shutil.copytree(job, cased, symlinks=True)
+    cased.chmod(0o755)
+    (cased / "Coverage-forms.json").write_text("[]\n")
+    assert freeze.verify(cased)["status"] == _checked(cased)[0]["status"] == "verified"
+    assert identity.digest(identity.view(cased)) == identity.digest(identity.view(job))
+    stat_, open_ = os.stat, os.open
+
+    def whatever_its_case(real):
+        """``real`` with a lookup below a directory's descriptor that ignores case, as a
+        directory with case-insensitive names answers it."""
+
+        def call(path, *given, **named):
+            try:
+                return real(path, *given, **named)
+            except FileNotFoundError:
+                if isinstance(path, str) and "dir_fd" in named:
+                    for spelled in os.listdir(named["dir_fd"]):
+                        if spelled.lower() == path.lower():
+                            return real(spelled, *given, **named)
+                raise
+
+        return call
+
+    with monkeypatch.context() as patched:
+        patched.setattr(os, "stat", whatever_its_case(stat_))
+        patched.setattr(os, "open", whatever_its_case(open_))
+        mine = _checked(cased)[0]
+        with pytest.raises(ValueError, match="coverage-forms.json: not in the frozen records"):
+            identity.view(cased)
+    # The oracle with the same answer from its file system: the name does answer there.
+    os.link(cased / "Coverage-forms.json", cased / identity.FORMS)
+    theirs = freeze.verify(cased)
+    assert (mine["status"], mine["detail"]) == (theirs["status"], theirs["detail"])
+    assert theirs["detail"] == "coverage-forms.json: not in the frozen records"
 
     # The mark is read as the freeze reads it, in the encoding its Python reads text in. Two
     # bytes after the digest are a space in one encoding, no text in another and a letter in
@@ -1611,7 +1652,7 @@ def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path
     wide.chmod(0o755)
     for index in range(40):  # directories that hold nothing sealed
         (wide / f"empty {index}" / "below").mkdir(parents=True)
-    read, held, open_ = identity._read, [], []
+    read, held, open_, while_listing = identity._read, [], [], {}
     read_bytes, scan = os.read, os.scandir
 
     def counting(tree, name):
@@ -1626,6 +1667,7 @@ def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path
         listing = scan(*target)
         if target and isinstance(target[0], int):
             open_.append(len(os.listdir("/proc/self/fd")))
+            while_listing[os.readlink(f"/proc/self/fd/{target[0]}")] = open_[-1]
         return listing
 
     monkeypatch.setattr(identity, "_read", counting)
@@ -1635,7 +1677,9 @@ def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path
     assert identity.digest(identity.view(wide)) == identity.digest(identity.view(job))
     assert len(os.listdir("/proc/self/fd")) == before  # nothing is left open
     # The job, and the directories that hold its records, its audits and its logic files.
-    sealed = {name.split("/")[0] for name in json.loads((job / JOB).read_text())["written"]}
+    written = json.loads((job / JOB).read_text())["written"]
+    sealed = {name.split("/")[0] for name in written}
+    sealed_logic = [name for name in written if name.endswith((".yaml", ".yml"))]
     assert max(held) <= 1 + len(sealed) < 10
     # Sampled while each directory is listed and each file is open: the job, its top
     # directories of sealed files (those of its logic files among them), the directory on
@@ -1658,6 +1702,67 @@ def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path
     monkeypatch.setattr(os, "read", read_bytes)
     monkeypatch.setattr(os, "scandir", scan)
     assert open_ and max(open_) - before <= 1 + len(sealed) + 2 + 1
+    assert len(os.listdir("/proc/self/fd")) == before
+    # A top directory without a record is not kept for what stands below it: while the last
+    # directory of "az/only/leaf" is listed, the job, the directory of its logic files, that
+    # directory and the listing are open, and no more. And names are examined in sorted
+    # order, a directory when its name is met: "order/a/x.yaml" before "order/b.yaml".
+    deep = tmp_path / "deep"
+    shutil.copytree(job, deep, symlinks=True)
+    deep.chmod(0o755)
+    (deep / "az" / "only" / "leaf").mkdir(parents=True)
+    (deep / "order" / "a" / "x.yaml").mkdir(parents=True)  # directories: no logic files
+    (deep / "order" / "b.yaml").mkdir()
+    kind, examined = identity._Tree.kind, []
+
+    def examining(tree, parts, name):
+        examined.append("/".join((*parts, name)))
+        return kind(tree, parts, name)
+
+    open_.clear()
+    while_listing.clear()
+    monkeypatch.setattr(identity._Tree, "kind", examining)
+    monkeypatch.setattr(os, "read", reading)
+    monkeypatch.setattr(os, "scandir", scanning)
+    try:
+        assert identity.digest(identity.view(deep)) == identity.digest(identity.view(job))
+    finally:
+        monkeypatch.setattr(identity._Tree, "kind", kind)
+        monkeypatch.setattr(os, "read", read_bytes)
+        monkeypatch.setattr(os, "scandir", scan)
+    logic_directories = {name.split("/")[0] for name in sealed_logic}
+    assert (
+        while_listing[str(deep / "az" / "only" / "leaf")] - before == 1 + len(logic_directories) + 2
+    )
+    assert [name for name in examined if name.startswith("order/")] == [
+        "order/a/x.yaml",
+        "order/b.yaml",
+    ]
+    assert len(os.listdir("/proc/self/fd")) == before
+    # A directory opened on the way to another is closed again; if that close fails, the
+    # directory that was just opened is closed too, since nobody else would close it.
+    tree = identity._Tree(deep)
+    open_directory, close, opened = os.open, os.close, []
+
+    def opening(path, flags, **named):
+        opened.append(open_directory(path, flags, **named))
+        return opened[-1]
+
+    def closing(fd):
+        close(fd)
+        if opened and fd == opened[0]:
+            raise OSError(5, "Input/output error")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(os, "open", opening)
+        patched.setattr(os, "close", closing)
+        with pytest.raises(OSError, match="Input/output error"):
+            tree.directory(("az", "only", "leaf"))
+    assert len(opened) == 2 and set(tree.fds) == {()}  # "az" and "only"; nothing was kept
+    for fd in opened:
+        with pytest.raises(OSError):
+            os.fstat(fd)
+    tree.close()
     assert len(os.listdir("/proc/self/fd")) == before
     # A chain of 1,100 directories in a directory the freeze leaves out: the job is viewed,
     # without recursion and without a descriptor for every level of the chain.

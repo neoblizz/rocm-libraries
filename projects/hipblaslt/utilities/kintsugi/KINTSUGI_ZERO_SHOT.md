@@ -1219,7 +1219,8 @@ It compares what two verified freezes seal and attests neither job: a job that s
 user id edited and sealed again verifies, and the tool then compares the edited job. Both freezes must
 verify. The tool has one reader and makes the checks of the freeze itself, on bytes it reads once each.
 It opens the job's directory once, by the name it is given, and pins it as a descriptor; no other path is
-walked, before or after, and how the kernel spells the opened directory is taken from the descriptor. It
+walked, before or after, and how the kernel spells the opened directory is read from the descriptor
+(`/proc/thread-self/fd`; the tool needs that file system, and refuses a job where it cannot read it). It
 looks up every name and reads every byte through descriptors below that root: a directory is opened from
 a descriptor above it without following a link, a file likewise and without waiting for the writer of a
 pipe, and what was opened must be a regular file.
@@ -1230,7 +1231,10 @@ the tool does not call it.
 A link is never looked through, not even to see what it leads to: a link in place of a sealed file, of a
 directory on the way to one, or anywhere at the top of the job (the transport of a multi-host job apart,
 which is not looked into) is a refusal, and what a name stands for is asked of its directory's descriptor
-without following. A tree that only a reader by path cannot examine is refused where the tool can see the
+without following. A name the freeze's check writes out (the form rows, the `audit` directory) is looked
+up from the pinned directory, so that the kernel decides what answers to it, as it does for that check;
+a pattern is matched against the names a directory lists.
+A tree that only a reader by path cannot examine is refused where the tool can see the
 reason: a file it reads, a directory, or a name with a logic suffix, whose path below the job's directory
 would be too long for a path (the freeze's check lists every directory, and asks about every such name,
 by its path), and such a name that cannot be examined. Any other such tree is outside what the tool
@@ -1240,9 +1244,9 @@ it pinned, and those are the bytes it verified. It establishes no more. A direct
 first opened, so a job that someone changes while the tool reads it can yield a verified collection of
 bytes that never stood there together: the tool compares jobs at rest. At its peak the reader holds one
 descriptor for the job; one for each directory that holds a listed logic file, until the job is listed;
-one for each top directory that holds a file with a record's or an audit's name; one for each directory
-on the way down that has another directory left to list; and two more, for the directory it lists and
-for the listing or the file it reads. A directory without a record is released as soon as it is listed.
+one for each top directory that holds a record or an audit; one for each directory on the way down in
+which something is left to examine; and two more, for the directory it lists and for the listing or the
+file it reads. A directory is released before the last thing in it that needs it is entered.
 A job with more of these than the process may hold descriptors is refused (exit status 2), like every
 other job the tool cannot read. The tool never waits for the writer of a pipe; it asks the kernel for
 every name, so a file system that does not answer makes it wait like any other program.

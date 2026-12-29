@@ -626,10 +626,13 @@ class _Tree:
     read can give a verified collection of bytes that never stood there together: a view
     is of a job at rest. At its peak the reader holds one descriptor for the job; one for
     each directory that holds a listed logic file, until the job is listed; one for each
-    top directory that holds a file with a record's or an audit's name; one for each
-    directory on the way down that has another directory left to list; and two more, for
-    the directory it lists and for the listing or the file it reads. A job with more of
-    these than the process may hold descriptors is refused.
+    top directory that holds a record or an audit; one for each directory on the way down
+    in which something is left to examine; and two more, for the directory it lists and
+    for the listing or the file it reads. A job with more of these than the process may
+    hold descriptors is refused.
+
+    The reader needs a procfs with ``/proc/thread-self``: how the kernel spells the pinned
+    directory is read there, and a job is refused where it cannot be read.
 
     The reader never waits for the writer of a pipe. It asks the kernel for every name, so
     a file system that does not answer makes it wait like any other program."""
@@ -643,7 +646,8 @@ class _Tree:
             # How the kernel spells the directory that was opened: no path is walked for it.
             # The freeze check opens each file by its path below this one: a path it cannot
             # spell is a file it cannot verify, and this reader does not accept more than it.
-            self.root = os.readlink(f"/proc/self/fd/{self.fds[()]}")
+            # (This thread's table: a thread may have one of its own.)
+            self.root = os.readlink(f"/proc/thread-self/fd/{self.fds[()]}")
             self.prefix = len(os.fsencode(self.root)) + 1
             try:
                 limit = os.fpathconf(self.fds[()], "PC_PATH_MAX")
@@ -697,16 +701,29 @@ class _Tree:
             try:
                 below = os.open(parts[depth], os.O_RDONLY | _DIRECTORY, dir_fd=fd)
             except OSError as error:
+                if mine:
+                    self._drop(fd)
                 if error.errno in (errno.ELOOP, errno.ENOTDIR):  # a link, or no directory
                     name = "/".join(parts[: depth + 1])
                     raise ValueError(f"{name} is not a directory of the job") from None
                 raise
-            finally:
-                if mine:
+            if mine:
+                try:
                     os.close(fd)
+                except OSError:
+                    self._drop(below)  # not kept yet: nobody else would close it
+                    raise
             fd, mine = below, True
         self.fds[parts] = fd
         return fd
+
+    @staticmethod
+    def _drop(fd):
+        """Close a descriptor on the way out of a failure, whatever the close says."""
+        try:
+            os.close(fd)
+        except OSError:
+            pass
 
     def entries(self, parts=()):
         """``{name: "file" | "directory" | "link" | "other"}`` of a directory, no link followed.
@@ -769,18 +786,26 @@ def _names(tree, skipped, transport):
     """``(logic files, records)`` of a pinned job by name, as the freeze finds them: every
     file with a logic suffix outside the top directories ``skipped`` and ``.staging-*``, a
     link with such a name included; and ``<directory>/record_*.json``, ``audit/*.json`` and
-    the form rows outside the top directories ``transport``. Each directory is listed once
-    and its descriptor is released at once, unless it is a top directory that holds a
-    record: the records are read from it afterwards.
+    the form rows outside the top directories ``transport``.
 
-    The freeze's check lists every directory of the job by its path, those it leaves out
-    afterwards too, and asks about every name with a logic suffix by its path. ValueError,
-    with the name: for a directory or such a name whose path that check could not spell;
-    for such a name that cannot be examined; for a link at the top of the job; and for a
-    record's name that is a link or anything else than a regular file. A link is never
-    looked through, not even to see what it leads to: what a name stands for is asked of
-    its directory's descriptor, without following."""
-    logic, records = [], set()
+    The freeze's check finds a name in one of two ways, and so does this search. A pattern
+    is matched against the names a directory lists, as they are spelled there. A name the
+    check writes out (the ``audit`` directory, the form rows) is looked up, and the kernel
+    decides what answers to it; here it is looked up from the pinned directory's
+    descriptor, without following a link.
+
+    That check lists every directory of the job by its path, those it leaves out afterwards
+    too, and asks about every name with a logic suffix by its path. ValueError, with the
+    name: for a directory or such a name whose path that check could not spell; for such a
+    name that cannot be examined; for a link at the top of the job; and for a record's name
+    that is a link or anything else than a regular file. A link is never looked through,
+    not even to see what it leads to: what a name stands for is asked of its directory's
+    descriptor, without following.
+
+    The names are examined in sorted order, a directory when its name is met, without
+    recursion. A directory is closed before the last thing in it that needs it is entered,
+    unless it is a top directory that holds a record: the records are read from it later."""
+    logic, records, kept = [], set(), set()
 
     def candidate(parts, name):
         relative = "/".join((*parts, name))
@@ -792,33 +817,63 @@ def _names(tree, skipped, transport):
         if kind in ("file", "link"):
             logic.append(relative)
 
-    def below(parts, searched):
-        """The directory ``parts`` and everything below it, without recursion. A directory
-        is closed as soon as nothing below it is left to list: before the last directory
-        in it is entered, so a chain of single directories holds no descriptors."""
-        pending = [[tuple(parts), None]]  # directories on the way down, each with what is left
-        while pending:
-            here, left = pending[-1]
-            if left is None:
-                tree.spelled("/".join(here))
-                left = []
-                for name, kind in sorted(tree.entries(here).items()):
-                    if searched and Path(name).suffix in freeze.LOGIC:
-                        candidate(here, name)
-                    if kind == "directory":
-                        left.append(name)
-                left.reverse()
-                pending[-1][1] = left
-            if not left:
-                tree.release(here)
-                pending.pop()
+    def record(directory, name):
+        """A record's or an audit's name: refused at once unless it is a regular file, so
+        that its directory is not kept for it."""
+        try:
+            kind = tree.kind((directory,), name)
+        except OSError as error:
+            raise ValueError(
+                f"{directory}/{name}: it cannot be examined ({error.strerror})"
+            ) from None
+        if kind == "link":
+            raise ValueError(f"{directory}/{name}: a symbolic link, not a file a worker wrote")
+        if kind != "file":
+            raise ValueError(f"{directory}/{name} is not a regular file")
+        records.add(f"{directory}/{name}")
+        kept.add((directory,))
+
+    def shaped(parts, name):
+        return len(parts) == 1 and name.startswith("record_") and name.endswith(".json")
+
+    def search(top, searched, sealed):
+        """The top directory ``top`` and everything below it. ``searched``: logic files are
+        looked for; ``sealed``: its records are (not in the transport of a job)."""
+
+        def listed(parts):
+            entries = sorted(tree.entries(parts).items())
+            needs = [
+                index
+                for index, (name, kind) in enumerate(entries)
+                if kind == "directory"
+                or (searched and Path(name).suffix in freeze.LOGIC)
+                or (sealed and shaped(parts, name))
+            ]
+            return [parts, entries, 0, needs[-1] if needs else -1]
+
+        tree.spelled(top)
+        frames = [listed((top,))]
+        while frames:
+            parts, entries, index, last = frames[-1]
+            if index == len(entries):
+                if parts not in kept:
+                    tree.release(parts)
+                frames.pop()
                 continue
-            inner = (*here, left.pop())
-            tree.directory(inner)  # opened from this directory while it is open
-            if not left:
-                tree.release(here)
-                pending.pop()
-            pending.append([inner, None])
+            name, kind = entries[index]
+            frames[-1][2] = index + 1
+            if sealed and shaped(parts, name):
+                record(parts[0], name)
+            if searched and Path(name).suffix in freeze.LOGIC:
+                candidate(parts, name)
+            if kind == "directory":
+                inner = (*parts, name)
+                tree.spelled("/".join(inner))  # before it is opened
+                tree.directory(inner)  # from this directory, while it is open
+                if index >= last and parts not in kept:
+                    tree.release(parts)  # nothing in it is asked about any more
+                    frames.pop()
+                frames.append(listed(inner))
 
     for name, kind in sorted(tree.entries().items()):
         searched = not (name in skipped or name.startswith(".staging-"))
@@ -826,34 +881,34 @@ def _names(tree, skipped, transport):
             candidate((), name)
         if name in transport:
             if kind == "directory":  # listed by the freeze's check as well, then left out
-                below((name,), False)
+                search(name, False, False)
             continue
         if kind == "link":
             what = "file a worker wrote" if name == FORMS else "file or directory of the job"
             raise ValueError(f"{name}: a symbolic link, not a {what}")
-        if name == FORMS:
-            records.add(FORMS)
-        if kind != "directory":
-            continue
-        tree.spelled(name)
-        held = False
-        for entry, sort in sorted(tree.entries((name,)).items()):
-            record = entry.startswith("record_") and entry.endswith(".json")
-            if record or (name == "audit" and entry.endswith(".json")):
-                # Refused at once, so that its directory is not kept for it.
-                actual = tree.kind((name,), entry)
-                if actual == "link":
-                    raise ValueError(f"{name}/{entry}: a symbolic link, not a file a worker wrote")
-                if actual != "file":
-                    raise ValueError(f"{name}/{entry} is not a regular file")
-                records.add(f"{name}/{entry}")
-                held = True
-            if searched and Path(entry).suffix in freeze.LOGIC:
-                candidate((name,), entry)
-            if sort == "directory":
-                below((name, entry), searched)
-        if not held:
-            tree.release((name,))  # nothing more is read from it
+        if kind == "directory":
+            search(name, searched, True)
+
+    def looked_up(name):
+        """What the name ``name`` at the top of the job stands for, None if nothing answers."""
+        try:
+            return tree.kind((), name)
+        except FileNotFoundError:
+            return None
+
+    # The names the freeze's check writes out: the audit directory, with every JSON file in
+    # it, and the form rows.
+    if "audit" not in transport and looked_up("audit") == "directory":
+        for name in sorted(tree.entries(("audit",))):
+            if name.endswith(".json"):
+                record("audit", name)
+        if ("audit",) not in kept:
+            tree.release(("audit",))
+    forms = looked_up(FORMS)
+    if forms == "link":
+        raise ValueError(f"{FORMS}: a symbolic link, not a file a worker wrote")
+    if forms is not None:
+        records.add(FORMS)
     return sorted(logic), sorted(records)
 
 
@@ -983,7 +1038,11 @@ def _viewed(job_dir):
         # for another, changes nothing of what is read.
         tree, failed = _Tree(job_dir), True
         try:
-            if tree.entries().get(JOB) != "file":
+            try:
+                present = tree.kind((), JOB) == "file"
+            except FileNotFoundError:
+                present = False
+            if not present:
                 raise ValueError(f"{given} has no {JOB}")
             found = _view(given, tree)
             failed = False
