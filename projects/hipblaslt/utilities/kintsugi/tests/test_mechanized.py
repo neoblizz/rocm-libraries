@@ -627,7 +627,9 @@ def test_python_callers_cannot_change_the_targets_and_the_record_holds_what_ran(
     # A worker that ran other settings than the record's makes the job incomplete.
     fakes.install(monkeypatch, overrides={("a", "NN"): {"search": {"seed": 1}}})
     job = build(fakes.server(tmp_path))
-    assert "search a NN" in "; ".join(job["result"]["verdict"]["reasons"])
+    assert (
+        "search settings a NN: not the ones the job records" in job["result"]["verdict"]["reasons"]
+    )
 
 
 def test_provenance_needs_its_values_not_only_a_status():
