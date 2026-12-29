@@ -247,13 +247,14 @@ class Probes:
         """Drop the queued probes, kill each process with everything it started, and wait."""
         groups = []
         for process in list((getattr(self.pool, "_processes", None) or {}).values()):
-            if not process.is_alive():
-                continue
             try:
-                os.killpg(process.pid, signal.SIGKILL)  # it leads its own group (``_start``)
+                # It leads its own group (``_start``), which outlives it: a pool that broke
+                # has ended its other processes, and what they had started is still running.
+                os.killpg(process.pid, signal.SIGKILL)
                 groups.append(process.pid)
-            except (AttributeError, OSError):  # no process groups, or not a leader yet
-                process.terminate()
+            except (AttributeError, OSError):  # no process groups, not a leader yet, or gone
+                if process.is_alive():
+                    process.terminate()
         # Its processes gone, the pool is broken: it fails what is queued and joins them.
         self.pool.shutdown(wait=True, cancel_futures=True)
         deadline = time.monotonic() + STOP_WAIT_S
@@ -324,31 +325,20 @@ def each(workers, function, calls, setup=None, args=(), tick=None):
     """``[function(*call) for call in calls]``, each call one probe in a worker process.
 
     ``tick(done, total)`` is called as each call ends and every ``WAIT_NOTICE_S`` while none
-    does; an error it raises (a cancelled job) stops the processes. If a process dies, the
-    ``coverage.ProbeDied`` holds what the calls that had ended returned (``answered``)."""
-    from . import coverage
-
+    does; an error it raises (a cancelled job) stops the processes."""
     calls = list(calls)
     if not calls:
         return []
-    futures, values = [], {}
-    try:
-        with Probes(min(workers, len(calls)), setup, args) as pool:
-            for call in calls:
-                futures.append(pool.submit(function, *call))
-            pending = set(futures)
-            while pending:
-                for future in wait(pending, WAIT_NOTICE_S, return_when=FIRST_COMPLETED).done:
-                    pending.discard(future)
-                    values[future] = pool.result(future)
-                if tick is not None:
-                    tick(len(futures) - len(pending), len(futures))
-            return [values[future] for future in futures]
-    except coverage.ProbeDied as died:
-        died.answered = {
-            at: values[future] for at, future in enumerate(futures) if future in values
-        }
-        raise
+    with Probes(min(workers, len(calls)), setup, args) as pool:
+        futures = [pool.submit(function, *call) for call in calls]
+        values, pending = {}, set(futures)
+        while pending:
+            for future in wait(pending, WAIT_NOTICE_S, return_when=FIRST_COMPLETED).done:
+                pending.discard(future)
+                values[future] = pool.result(future)
+            if tick is not None:
+                tick(len(futures) - len(pending), len(futures))
+        return [values[future] for future in futures]
 
 
 def matrix_rows(arch, workers, scorer, progress=None):
