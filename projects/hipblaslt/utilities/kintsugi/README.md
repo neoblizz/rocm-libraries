@@ -979,8 +979,10 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_CACHE_DIR` | Where the advisor caches its logic-file index (default: `XDG_CACHE_HOME`, else `~/.cache`) |
 | `KINTSUGI_CHROMIUM` | A Chromium executable that enables the optional browser tests |
 | `KINTSUGI_ROCISA` | For `scripts/test-env.sh`: a directory that holds a built `rocisa` package, when it is not installed |
-| `KINTSUGI_TEST_TIMEOUT` | For `scripts/run-tests.sh`: seconds allowed per suite (default 1800) |
-| `KINTSUGI_TEST_NO_SKIP` | `1` fails a test that skips for a missing [test prerequisite](#tests) |
+| `KINTSUGI_TEST_TIMEOUT` | Time limit in seconds per suite, shared by its groups. Defaults to 1,800 for focused pytest runs or the timing group alone, 7,200 for other ordinary runs and 21,600 for coverage. |
+| `KINTSUGI_TEST_WORKERS` | Number of workers. The default uses up to eight with pytest-xdist. Set to `1` for a serial run. |
+| `KINTSUGI_TEST_NO_SKIP` | `1` fails a skip for a known [test prerequisite](#tests). On a fully equipped machine, `all` fails any skip. |
+| `KINTSUGI_COVERAGE_JSON` | Path for the optional JSON report from a coverage run. |
 | `KINTSUGI_TEST_REQUIRE` | Markers, comma-separated, of which a test run must select at least one test each |
 | `KINTSUGI_TEST_STUB` | Set by `tests/parallel_harness.py` for the stub processes it spawns (helper count, injected failures); nothing else reads it |
 | `HIPBLASLT_TUNING_MODE`, `HIPBLASLT_TUNING_CACHE_PATH`, `HIPBLASLT_TUNING_OVERLAY` | Read by hipBLASLt to [apply an overlay](#enable-the-overlay) |
@@ -1037,6 +1039,13 @@ this directory, so the node ID of a test, as pytest's deselect option takes it, 
 `kintsugi/scripts/test-env.sh` (both trees on `PYTHONPATH`, no GPU shown to the runtimes) and
 prints, per suite, the result, each failure and why tests were skipped.
 
+With no options, the script runs timing and resource checks serially, then slow tests and
+then fast tests. Each test runs once. You can run one group or measure coverage across
+both suites. The full check requires more than 95% of lines and more than 95% of branch
+exits. Timing and resource checks keep their limits and run outside the profiler. See
+[CPU workloads and coverage](../../tensilelite/tensilelite/Kintsugi/README.md#cpu-workloads-and-coverage)
+for dependencies, selections and examples.
+
 The generator tests need TensileLite's Python requirements, a built `rocisa` and the ROCm
 compiler; the zero-shot tests also NumPy and SciPy. A test that needs more than Python skips
 without it and carries a marker, in both suites:
@@ -1053,11 +1062,14 @@ without it and carries a marker, in both suites:
 what needs only Python and a checkout. With `KINTSUGI_TEST_NO_SKIP=1` a selected test that
 skips for one of these fails instead, and `KINTSUGI_TEST_REQUIRE=generator,shipped_logic` stops
 a run whose selection holds no test of a named marker. A run that deselects what it lacks then
-cannot pass by skipping or by losing a group of tests. The
-[Component CI lane](../../../../.github/workflows/component-ci-kintsugi.yml) runs the suite
-that way, once with only Python and once with the generator.
+cannot pass by skipping or by losing a group of tests.
 
-No test lists its markers.
+The [Component CI lane](../../../../.github/workflows/component-ci-kintsugi.yml) runs the
+Python-only selection and equips the generator jobs with `origami-score` and a headless
+browser. Ordinary runs split the work across fast and slow jobs. The fast job checks
+timing and memory limits first. A manual Component CI run checks coverage for both suites.
+
+Tests declare `slow`, `timing` and `resource` directly. They can also declare their prerequisites.
 [`prerequisites.py`](../../tensilelite/tensilelite/Kintsugi/tests/prerequisites.py) gives a
 test the marker of every skip it can reach: on its `skip` and `skipif` marks, at the top of its
 module, or in the source of the test, its fixtures and the functions of the test directory they
