@@ -43,8 +43,8 @@ FLOOR = "floor"
 # How ``outside_reason`` starts the reason of a size every floor kernel refuses.
 NO_KERNEL = "no kernel: "
 FAR = "far"
-# The far strata: the Halton stream of the first (the next takes the next), and how many of
-# their draws go by before one sits at the limit itself.
+# The far strata: the Halton streams of the first (each takes two: past its limit, at it),
+# and the share of a stratum that sits at the limit itself, one size in ``FAR_EDGE``.
 FAR_OFFSET, FAR_EDGE = 200, 5
 # The operand whose global read bounds each output size, when its leading size is free.
 READS = {"m": "GlobalReadVectorWidthA", "n": "GlobalReadVectorWidthB"}
@@ -490,7 +490,7 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None, far=False):
     # One stratum per far size of a library with flat-load kernels: that size above its limit
     # and up to what the domain holds, an operand it leads past the offset, the other sizes
     # small and the free leading sizes at the tiny values, where a kernel must be both flat
-    # and narrow. One draw in ``FAR_EDGE`` sits at the limit: the last request the smallest
+    # and narrow. One size in ``FAR_EDGE`` sits at the limit: the last request the smallest
     # buffer-load kernel serves, so the selection keeps the kernel the limits are taken from.
     far = (domain.get(FAR) or {}) if far else {}
     for index, (axis, limit) in enumerate((far.get("above") or {}).items()):
@@ -501,23 +501,44 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None, far=False):
         low = {**dict.fromkeys(AXES, 1), axis: limit + 1, **single}
         reach = {name: max(small[name], least) for name, least in others}
         high = {**small, **reach, axis: box[axis][1]}
-        leads, turn = [name for name in far["leading"] if name != axis], itertools.count()
+        leads = [name for name in far["leading"] if name != axis]
 
-        def place(shape, axis=axis, limit=limit, leads=leads, turn=turn, others=others):
-            at = next(turn)
-            shape.update(dict.fromkeys(leads, tiny[at % len(tiny)]))
-            other, least = others[at % len(others)]
-            shape[other] = max(shape[other], least)
-            if at % FAR_EDGE == FAR_EDGE - 1:
-                shape[axis] = limit
+        def placing(leads=leads, others=others):
+            turn = itertools.count()
 
-        out += draw(
-            f"{FAR}_{axis}",
-            FAR_OFFSET + index,
-            [low[name] for name in AXES],
-            [high[name] for name in AXES],
-            place,
+            def place(shape):
+                at = next(turn)
+                shape.update(dict.fromkeys(leads, tiny[at % len(tiny)]))
+                other, least = others[at % len(others)]
+                shape[other] = max(shape[other], least)
+
+            return place
+
+        # The sizes at the limit are drawn apart from those past it, each with its own
+        # count: a tight budget refuses far more of the proposals past the limit.
+        name, edge = f"{FAR}_{axis}", per_stratum // FAR_EDGE
+        beyond = draw(
+            name,
+            FAR_OFFSET + 2 * index,
+            [low[size] for size in AXES],
+            [high[size] for size in AXES],
+            placing(),
+            count=per_stratum - edge,
         )
+        if beyond and edge:
+            low[axis] = high[axis] = limit
+            at_limit = draw(
+                name,
+                FAR_OFFSET + 2 * index + 1,
+                [low[size] for size in AXES],
+                [high[size] for size in AXES],
+                placing(),
+                count=edge,
+            )
+            if not at_limit and excluded is not None and name in excluded:
+                excluded[f"{name} = {limit}"] = excluded.pop(name)
+            beyond += at_limit
+        out += beyond
     return dedupe(out)
 
 

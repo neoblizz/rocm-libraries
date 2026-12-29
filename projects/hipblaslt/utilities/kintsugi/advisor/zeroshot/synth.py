@@ -75,6 +75,11 @@ MODE_PROBE = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
 SIZE_INDEX = {"m": 0, "n": 1, "batch": 2, "k": 3}
 FREE_SIZES = ("m", "n")
 NO_FAR_SIZE = "no operand of this layout is led by the summation size"
+# What a flat-load kernel never has. TensileLite's flat loads read the split from a register
+# a persistent kernel lacks, and a Stream-K start offset is a 32-bit product; a split the
+# caller sets multiplies the 32-bit step of the reads.
+NO_FLAT_LOOP = "flat loads: not in a persistent loop (its reads step by a register it lacks)"
+NO_FLAT_SPLIT = "flat loads: the kernel would take a caller's split, which multiplies its step"
 # The extents of a kernel that its buffer-load offsets grow with (models.offset_limit): its
 # depth and tile, and the read widths that can shift a pointer.
 TILE_EXTENTS = ("DepthU", "MacroTile0", "MacroTile1")
@@ -1233,16 +1238,21 @@ class Synthesis:
         A flat-load kernel is for requests past the offsets of the library's smallest
         buffer-load kernel: it asserts the size it is for above ``far_gates``
         (AssertSizeGreaterThan, joined with a vector kernel's own gate), and its other
-        operand's leading size below ``far_steps`` (AssertSizeLessThan). A request for a
-        size without a limit is not derived; it is counted as refused.
+        operand's leading size below ``far_steps`` (AssertSizeLessThan). It takes no split
+        from the caller (SupportUserGSU, the generator's own switch), which would multiply
+        the step ``far_steps`` bounds. A request for a size without a limit, or for a
+        Stream-K mode (``NO_FLAT_LOOP``), is not derived; it is counted as refused.
         """
         if not any(genome.get("far") for genome in genomes):
             return genomes, params
         gates, kept = self.far_gates(), []
         for genome, item in zip(genomes, params):
-            size = genome.get("far")
+            size, why = genome.get("far"), None
             if size and size not in gates:
                 why = f"flat loads: no buffer-load offset to be past on {size}"
+            elif size and gene_module.stream_k(genome):
+                why = NO_FLAT_LOOP
+            if why:
                 self.refused += 1
                 self.refusals[why] = self.refusals.get(why, 0) + 1
                 continue
@@ -1254,21 +1264,28 @@ class Synthesis:
                 steps = self.far_steps(item["DepthU"])
                 if steps:
                     item["AssertSizeLessThan"] = steps
+                item["InternalSupportParams"] = {"SupportUserGSU": False}
             kept.append((genome, item))
         return [genome for genome, _ in kept], [item for _, item in kept]
 
     def loose_steps(self, genome, state):
-        """Why a derived flat-load kernel could wrap the step of an operand a free size
-        leads, or None.
+        """Why a derived flat-load kernel could start or step its reads past 32 bits, or
+        None.
 
-        ``far_steps`` set the bound for the depth and the widest read the request could get;
-        the kernel's own depth and reads must ask for no less. The step is also multiplied
-        by the split the runtime chooses, at most the device's compute units over the work
-        groups of the request (AutoGSU.hpp): with more than one split the leading size is
-        at most that many tiles, so a tile times the compute units must fit as well.
+        It is in no persistent loop and takes no split from the caller (``confined`` asked
+        for neither; the derived kernel says what it got). ``far_steps`` set the bound for
+        the depth and the widest read the request could get; the kernel's own depth and
+        reads must ask for no less. The step is also multiplied by the split the runtime
+        chooses, at most the device's compute units over the work groups of the request
+        (AutoGSU.hpp): with more than one split the leading size is at most that many
+        tiles, so a tile times the compute units must fit as well.
         """
         if not genome.get("far"):
             return None
+        if not launch_module.carries(state):  # TensileLite's own test of a persistent kernel
+            return NO_FLAT_LOOP
+        if (state.get("InternalSupportParams") or {}).get("SupportUserGSU") is not False:
+            return NO_FLAT_SPLIT
         names = (*LOAD_EXTENTS, *LOAD_MULTIPLES)
         kernel = {name: state.get(name, 1) for name in names}
         limits = far_sizes(kernel, self.logic_type, self.types, FREE_SIZES)["above"]
@@ -1311,7 +1328,12 @@ class Synthesis:
         """
         if self.mode != "mi" or self.space is None or "sk" in self.space.inactive:
             return []
-        narrow = [c.genome_compact for c in self.kernels if c.genome_compact.get("grvw")]
+        # A flat-load kernel takes no Stream-K mode (``confined``), so none is asked of it.
+        narrow = [
+            c.genome_compact
+            for c in self.kernels
+            if c.genome_compact.get("grvw") and not c.genome_compact.get("far")
+        ]
         least = min((genome["grvw"] for genome in narrow), default=None)
         narrow = [genome for genome in narrow if genome["grvw"] == least]
         picks = narrow[:: max(1, len(narrow) // NARROW_FORMS)][:NARROW_FORMS]

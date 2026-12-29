@@ -902,7 +902,8 @@ target takes and the pin audit (below).
 - `far` = k asks for a flat-load kernel: it sets `BufferLoad` off. `Synthesis.add` then adds
   `AssertSizeGreaterThan` on K (index 3) at the limit the library records in `sizes.far`, beside
   a vector kernel's own gate, and `AssertSizeLessThan` on the leading size of an operand a free
-  size leads (see "Why flat-load kernels carry a predicate" and "Why only K").
+  size leads, and turns `SupportUserGSU` off; a request for a Stream-K mode beside it is not
+  derived (see "Why flat-load kernels carry a predicate" and "Why only K").
 - **`GlobalSplitU` is pinned to −1.** The runtime sizes the split to each request's grid and the
   device's compute units; a stored split is one value for every size a kernel serves. Origami's runtime
   ranking does not read a stored split. The vector roofline does, and prefers a fixed split above 32 at
@@ -1079,7 +1080,28 @@ step wrap, and read the wrong columns from its second loop iteration on. So:
   a split the leading size is within that many tiles, and a kernel whose tile times the compute
   units times its depth would not fit is refused as well. Inside a library's domain the bound
   takes no size away: with K past the offset, an operand that large exceeds the memory budget.
-- This was read from TensileLite's source and not run: Kintsugi tests no kernel.
+- A split the caller sets (`GemmTuning`) multiplies that step too, and the host takes it
+  wherever the kernel's `SupportUserGSU` is true. A flat-load kernel is asked with the switch
+  off, the generator's own for a kernel that takes no split from the caller; the host then
+  answers such a call "This solution does not support custom gsu."
+- A flat-load kernel is in no persistent loop. TensileLite's flat loads take their step from
+  the split's register, which a persistent kernel does not have (`KernelWriter.py` defines
+  `GSU` only for a kernel with a split, and `Solution.py` sets a persistent kernel's split to
+  0), and a Stream-K kernel starts each worker at a 32-bit product (`Components/StreamK.py`
+  `graAddressesCommon`). A request for both is not derived, a kernel derived as both is
+  refused (`synth.NO_FLAT_LOOP`), and `narrow_forms` asks no Stream-K form of a flat-load
+  kernel.
+- **Not bounded.** A flat-load kernel masks the reads of its tail loop by
+  `size[batch] × stride[batch]` (`KernelWriterAssembly.py`, "flat addressing - max read
+  address"). The batch stride is a 32-bit kernel argument, and the host lets it exceed 32 bits
+  for one batch (`problemFitsKernelArgs`). A request with an operand of 2³² elements or more
+  (fp64 32 GiB, fp32 16 GiB) whose K is no multiple of the kernel's depth would lose its last
+  columns. TensileLite's predicate for it is `AssertTensorBytesLessThan`; Kintsugi does not
+  set it. The hazard is open.
+- All of this was read from TensileLite's source and not run: Kintsugi tests no kernel. The
+  generator's own refusal for 2-byte types reads "flat addressing not validated", and reading
+  cannot show the list of such computations complete.
+
 `BufferStore` stays pinned: the generator refuses a kernel without buffer stores ("GlobalSplitU
 requires BufferStore (flat store workspace addressing not supported)", with the automatic split and
 with a split of 1), so `BufferStoreOffsetLimitCheck` bounds every kernel, flat loads or not.
@@ -1097,10 +1119,11 @@ with a split of 1), so `BufferStoreOffsetLimitCheck` bounds every kernel, flat l
 
 Alone, on a matrix-instruction seed (which reads two ahead), the generator answers "BufferLoad=0 does
 not support PrefetchGlobalRead>=2" in every one of these libraries; the census keeps it as `alone`.
-A library that does not take the gene, or whose gene is withdrawn, is searched as before the gene
-existed: the same seeds, kernels, selection, bands and certificate (compared on six reduced
-libraries, a vector library with bands among them; only the generator's derivation count grows, by
-the 8 to 194 requests of the probe).
+A library that is offered no flat-load kernel, does not take the gene, or has it withdrawn, is
+searched as before the gene existed: the same seeds, kernels, selection, bands and certificate
+(compared on eight reduced libraries, a vector library with bands among them). Where no operand is
+led by K nothing is asked and nothing differs; elsewhere only the generator's derivation count
+grows, by the 16 to 194 requests of the probe.
 
 **Why flat-load kernels carry a predicate.** A flat-load kernel is for the requests no buffer-load
 kernel addresses. Origami reads `BufferLoad` only as its last tie-break and a flat-load kernel reads
@@ -1372,8 +1395,10 @@ training set then has one more stratum per far size, `far_k`, of up to 32 draws:
   128 and batch one;
 - every other output size a global read bounds at the tiny values (1, 2, 3, ... 33) in turn: a
   request past an offset with a leading size of 1 needs a kernel that is both flat and narrow;
-- one draw in five at the limit itself, the last request the buffer-load kernel serves, so the
-  selection has to keep a buffer-load kernel that reaches the limit.
+- a fifth of the stratum (6 of 32) at the limit itself, the last request the buffer-load kernel
+  serves, so the selection has to keep a buffer-load kernel that reaches the limit. These are
+  drawn apart from the sizes past the limit, which keep their own count however many of their
+  proposals the memory budget refuses.
 
 They exist because a kernel enters the frontier as the champion of a training size. The far
 region is a sliver of the log-uniform domain (the operand alone is 4 GiB there), so the Sobol

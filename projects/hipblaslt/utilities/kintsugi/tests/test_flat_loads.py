@@ -187,7 +187,7 @@ def test_the_limit_is_the_offset_predicate_of_the_buffer_load_kernel():
 
 
 def test_flat_requests_carry_the_predicates_of_their_size():
-    from kintsugi.advisor.zeroshot.synth import Synthesis
+    from kintsugi.advisor.zeroshot.synth import NO_FLAT_LOOP, Synthesis
 
     fake = SimpleNamespace(far_gates=lambda: {"k": 2000}, refused=0, refusals={})
     fake.far_steps = lambda depth: {0: 64000 // depth}
@@ -205,33 +205,46 @@ def test_flat_requests_carry_the_predicates_of_their_size():
         {"far": "k", "gate": 1},  # a vector kernel's own gate is kept beside it
         {"far": "k", "grvw": 1},  # and so is a narrow read's predicate
         {"far": "m"},  # a size without a limit: nothing to be past
+        {"far": "k", "sk": 3},  # a Stream-K mode: TensileLite's flat loads are not for one
+        {"far": "k", "sk": 1},  # (the mode's older value)
+        {"far": 0, "sk": 3},  # a buffer-load kernel takes the mode as before
     ]
     params = [{"DepthU": 8}, {"DepthU": 64}, dict(gate), dict(narrow), {"DepthU": 8}]
+    params += [{"DepthU": 8, "StreamK": 3} for _ in range(3)]
     kept, requests = Synthesis.confined(fake, genomes, params)
-    assert kept == genomes[:4]
+    assert kept == [*genomes[:4], genomes[7]]
+    # no split from the caller: it would multiply the step the bound on M is taken for
+    own = {"InternalSupportParams": {"SupportUserGSU": False}}
     assert requests == [
         {"DepthU": 8},
         # K above the limit; M below the bound of the request's own depth
-        {"DepthU": 64, "AssertSizeGreaterThan": {3: 2000}, "AssertSizeLessThan": {0: 1000}},
+        dict(
+            {"DepthU": 64, "AssertSizeGreaterThan": {3: 2000}, "AssertSizeLessThan": {0: 1000}},
+            **own,
+        ),
         {
             "DepthU": 32,
             "AssertSizeGreaterThan": {0: 255, 1: 255, 3: 2000},
             "AssertSizeLessThan": {0: 2000},
+            **own,
         },
         {
             "DepthU": 16,
             "AssertAnySizeLessThan": {0: 4},
             "AssertSizeGreaterThan": {3: 2000},
             "AssertSizeLessThan": {0: 4000},
+            **own,
         },
+        {"DepthU": 8, "StreamK": 3},
     ]
-    assert fake.refused == 1 and fake.refusals == {
-        "flat loads: no buffer-load offset to be past on m": 1
+    assert fake.refused == 3 and fake.refusals == {
+        "flat loads: no buffer-load offset to be past on m": 1,
+        NO_FLAT_LOOP: 2,
     }
     # a layout whose other operand is led by K too has no step to bound
     fake.far_steps = lambda depth: {}
     _, requests = Synthesis.confined(fake, [{"far": "k"}], [{"DepthU": 64}])
-    assert requests == [{"DepthU": 64, "AssertSizeGreaterThan": {3: 2000}}]
+    assert requests == [dict({"DepthU": 64, "AssertSizeGreaterThan": {3: 2000}}, **own)]
 
 
 @needs_generator  # the gene catalog
@@ -260,8 +273,9 @@ def test_the_step_of_the_other_operand_is_bounded_as_for_a_buffer_load_kernel():
                 assert (bound - 1) * depth * element < LIMIT
 
 
-def test_a_flat_load_kernel_exists_only_as_asked():
-    from kintsugi.advisor.zeroshot.synth import Synthesis
+def test_a_flat_load_kernel_exists_only_as_asked(monkeypatch):
+    from kintsugi.advisor.zeroshot import launch
+    from kintsugi.advisor.zeroshot.synth import NO_FLAT_LOOP, NO_FLAT_SPLIT, Synthesis
 
     stray = Synthesis.stray_loads
     assert stray({"du": 16}, {"BufferLoad": True}) is None
@@ -280,7 +294,17 @@ def test_a_flat_load_kernel_exists_only_as_asked():
     fake = SimpleNamespace(logic_type=_layout("NN"), types=double, domain={"compute_units": 304})
     bound = LIMIT // 8 // 16  # the least M a buffer-load kernel of depth 16 does not address
     state = dict(_floor(), BufferLoad=False, AssertSizeLessThan={0: bound})
+    state["InternalSupportParams"] = {"SupportUserGSU": False}
+    # TensileLite's own test of a persistent kernel, on a stand-in for a derived state
+    monkeypatch.setattr(launch, "carries", lambda found: not found.get("persistent"))
     assert Synthesis.loose_steps(fake, {"far": "k"}, state) is None
+    # a persistent loop, or a split the caller may set: neither is a flat-load kernel's
+    looping = dict(state, persistent=True)
+    assert Synthesis.loose_steps(fake, {"far": "k"}, looping) == NO_FLAT_LOOP
+    assert Synthesis.loose_steps(fake, {"far": 0}, looping) is None
+    for support in ({"SupportUserGSU": True}, {}, None):
+        split = dict(state, InternalSupportParams=support)
+        assert Synthesis.loose_steps(fake, {"far": "k"}, split) == NO_FLAT_SPLIT
     assert Synthesis.loose_steps(fake, {"far": "k"}, dict(state, DepthU=32)) == (
         "flat loads: the generator derives a loop whose step the predicate does not bound"
     )
@@ -461,14 +485,15 @@ def test_far_strata_are_training_sizes_of_a_domain_with_far_limits(monkeypatch):
     limit, tiny = (1 << 25) - 1, {1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33}
     assert {s["stratum"] for s in splits["train"]} - {s["stratum"] for s in near} == {"far_k"}
     drawn = [size for size in splits["train"] if size["stratum"] == "far_k"]
-    assert 28 <= len(drawn) <= 32 and len({shapes.key(size) for size in drawn}) == len(drawn)
+    assert len(drawn) == 32 and len({shapes.key(size) for size in drawn}) == 32
     for size in drawn:
         # inside the domain, B's other size at least a whole tile, one batch
         assert shapes.outside_reason(size, domain) is None, size
         assert size["k"] >= limit and size["n"] >= 16 and size["batch"] == 1
-    # most are above the limit; some sit at it, the last size the buffer-load kernel serves
+    # a fifth sits at the limit, the last size the buffer-load kernel serves; the sizes past
+    # it are drawn apart, so the proposals the budget refuses there cost them nothing
     edge = sum(size["k"] == limit for size in drawn)
-    assert 2 <= edge <= len(drawn) // 2
+    assert edge == 32 // shapes.FAR_EDGE == 6
     assert max(size["k"] for size in drawn) > 2 * limit  # up to what the domain holds
     # beside a far K the free leading size goes through the tiny values, 1 included
     leading = {size["m"] for size in drawn}
@@ -496,6 +521,9 @@ def test_a_size_that_leads_both_operands_is_far_where_either_is_past_its_offset(
     left = {}
     drawn = [s for s in split_sizes(11, domain, left)["train"] if s["stratum"] == "far_k"]
     assert "far_k" not in left and 24 <= len(drawn) <= 32
+    # this budget refuses most proposals past the limit, and fewer of those at it: the
+    # sizes past the limit still have their whole count
+    assert sum(size["k"] > limit for size in drawn) == 32 - 32 // shapes.FAR_EDGE
     for size in drawn:
         assert shapes.outside_reason(size, domain) is None, size
         assert size["k"] >= limit and (size["m"] >= 16 or size["n"] >= 16), size
@@ -790,31 +818,62 @@ def test_the_family_holds_the_far_kernel_and_its_narrow_form_for_each_size():
     assert fake.asked == []
 
 
-def test_a_seed_kernel_reaches_the_limits_only_with_the_depth_and_tile_they_are_taken_from():
+def test_a_seed_kernel_reaches_the_limit_only_with_a_tile_no_wider_than_its_kernel():
     from kintsugi.advisor.zeroshot.synth import Synthesis, far_sizes
 
-    single, layout = models.Types("S", "S", "S", "S"), _layout("NN")
-    gates = far_sizes(_floor(DepthU=8, MacroTile1=16), layout, single)["above"]
-    kernel = lambda **fields: SimpleNamespace(
+    single = models.Types("S", "S", "S", "S")
+    kernel = lambda **fields: SimpleNamespace(  # noqa: E731
         state=dict(_floor(**fields), BufferLoad=True)
-    )  # noqa: E731
-    fake = SimpleNamespace(far_gates=lambda: gates, logic_type=layout, types=single, kernels=[])
+    )
+
+    def search(layout, **fields):
+        gates = far_sizes(_floor(**fields), _layout(layout), single)["above"]
+        assert gates == {"k": (1 << 26) - 1}
+        return SimpleNamespace(
+            far_gates=lambda: gates, logic_type=_layout(layout), types=single, kernels=[]
+        )
+
+    fake = search("NN", DepthU=8)
     assert Synthesis.reached(fake) is False  # nothing derived yet
-    # NN: M by the depth, K by MacroTile1. A deeper loop or a wider tile ends before a limit
-    fake.kernels = [kernel(DepthU=16, MacroTile1=16), kernel(DepthU=4, MacroTile1=32)]
+    # NN: K leads B, which a kernel reads MacroTile1 columns at a time. A wider tile ends
+    # before the limit, whatever its depth
+    fake.kernels = [kernel(DepthU=4, MacroTile1=32), kernel(DepthU=8, MacroTile1=64)]
     assert Synthesis.reached(fake) is False
     # a flat-load kernel addresses nothing through an offset: it does not count
-    flat = kernel(DepthU=8, MacroTile1=16)
+    flat = kernel(DepthU=8)
     flat.state["BufferLoad"] = False
     fake.kernels.append(flat)
     assert Synthesis.reached(fake) is False
-    # a wide read shifts the pointer: the same depth and tile end before the limit
-    fake.kernels.append(kernel(DepthU=8, MacroTile1=16, GlobalReadVectorWidthA=16))
+    # the tile of the limit reaches it at any depth, tile of A and read of A: none of them
+    # is in the offset of the operand K leads
+    fake.kernels.append(kernel(DepthU=64, MacroTile0=64, GlobalReadVectorWidthA=16))
+    assert Synthesis.reached(fake) is True
+    fake.kernels = [kernel(MacroTile1=4)]  # one that reaches further
+    assert Synthesis.reached(fake) is True
+    # TN: K leads both operands, so both tiles count
+    fake = search("TN")
+    fake.kernels = [kernel(MacroTile0=64), kernel(MacroTile1=32)]
     assert Synthesis.reached(fake) is False
-    fake.kernels.append(kernel(DepthU=8, MacroTile0=64, MacroTile1=16))
+    fake.kernels.append(kernel(DepthU=64, MacroTile0=8))
     assert Synthesis.reached(fake) is True
-    fake.kernels = [kernel(DepthU=2, MacroTile1=4)]  # one that reaches further on both
-    assert Synthesis.reached(fake) is True
+
+
+@needs_generator  # the gene catalog
+def test_a_flat_load_kernel_is_asked_for_no_stream_k_mode():
+    from kintsugi.advisor.zeroshot import genes, synth
+
+    search = object.__new__(synth.Synthesis)
+    search.mode = "mi"
+    one = dict(wt0=1, wt1=1, wg0=1, wg1=1, du=128, pgr=2, lds1=0, sk=0, grvw=1)
+    flat = dict(one, wt1=2, pgr=1, far="k")
+    search.kernels = [SimpleNamespace(genome_compact=genome) for genome in (one, flat)]
+    space = genes.Space("mi", None, shapes=[[16, 16, 128, 1], [32, 32, 64, 1]], wavefront=64)
+    space.domains["sk"] = (0, 3)
+    search.space = space
+    # the narrow kernels are seeded in every launch form; the flat-load one takes none
+    assert search.narrow_forms() == [dict(one, sk=3)]
+    search.kernels.reverse()
+    assert search.narrow_forms() == [dict(one, sk=3)]
 
 
 @needs_generator
@@ -1020,7 +1079,7 @@ def _library(record):
 def test_gfx950_fp64_kernels_take_flat_loads_for_the_sizes_past_their_offsets():
     if not _has_profile("gfx950"):
         pytest.skip("the scorer has no gfx950 profile")
-    from kintsugi.advisor.zeroshot import shapes, synth
+    from kintsugi.advisor.zeroshot import launch, shapes, synth
 
     search, record = _opened("gfx950", "f64->f64/f64", "NN")
     assert search.epilogue is False  # the kernel writer refuses the epilogue of fp64: no bias
@@ -1064,6 +1123,13 @@ def test_gfx950_fp64_kernels_take_flat_loads_for_the_sizes_past_their_offsets():
         ((index, bound),) = models._sizes(state["AssertSizeLessThan"]).items()
         assert index == 0 and (bound - 1) * state["DepthU"] * 8 < LIMIT
         bounds.append(bound)
+        # no persistent loop, and no split from the caller, which would multiply that step
+        assert launch.carries(state)
+        assert state["InternalSupportParams"]["SupportUserGSU"] is False
+    # a Stream-K mode on a flat-load kernel is not asked of the generator
+    asked = search.oracle.derived
+    assert search.add([dict(flat[0].genome_compact, sk=3)]) == []
+    assert search.oracle.derived == asked and search.refusals[synth.NO_FLAT_LOOP] == 1
     # and no size of the domain is lost to that bound: with K past the offset, an M at the
     # least bound is an operand the budget does not hold
     at_bound = dict(m=min(bounds), n=1, k=limits["k"] + 1, batch=1)
@@ -1185,7 +1251,10 @@ def test_a_written_vector_library_holds_banded_and_far_kernels(tmp_path):
     assert far["BufferLoad"] is False
     assert set(models._sizes(far["AssertSizeGreaterThan"])) >= {3}
     assert set(models._sizes(far["AssertSizeLessThan"])) == {0}
+    assert far["InternalSupportParams"]["SupportUserGSU"] is False
     assert first.get("BufferLoad", True) is True and second.get("BufferLoad", True) is True
+    for usual_kernel in (first, second):  # a buffer-load kernel takes a caller's split as before
+        assert (usual_kernel.get("InternalSupportParams") or {}).get("SupportUserGSU", True)
     # TensileLite's loader takes the file with both kinds of kernel in it
     staged = tmp_path / target.name
     staged.write_bytes(data)
