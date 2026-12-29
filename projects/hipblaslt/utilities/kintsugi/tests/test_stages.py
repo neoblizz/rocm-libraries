@@ -13,7 +13,6 @@ from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 
 import pytest
-
 from kintsugi.advisor.zeroshot import stages
 
 from .parallel_harness import stage_facts
