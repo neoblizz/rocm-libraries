@@ -2059,7 +2059,10 @@ text, number, boolean or null does not go: the attempt ends with the value named
   that is reported as existing is read back and compared: the answer of the first try can be lost on
   NFS, and each such file holds something only its writer knows (the nonce of a claim). A host tries
   for an attempt once in its life. Directory listings only find work sooner; every decision opens the
-  file it is about or creates one. `tests/test_shards.py` races eight processes for forty files.
+  file it is about or creates one. Before a host looks for a file that another host writes (the plan,
+  the next batch, `closed`, a claim) it creates and removes a file of its own in that directory: the
+  client of a network filesystem otherwise answers for up to a minute from what it remembers.
+  `tests/test_shards.py` races eight processes for forty files.
 - **Stage.** A host passes `options["stage"]` to `driver._worker`. The worker writes its record, logic
   file, audit and helper audits there, while the record, the record file and `written` name the job's
   paths. Its guard keeps the job's rules and also denies `<job>/shards` outside its own stage: the

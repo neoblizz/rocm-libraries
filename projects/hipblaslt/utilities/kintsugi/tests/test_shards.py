@@ -281,6 +281,9 @@ def test_the_libraries_of_a_host_that_dies_are_built_by_another(
     # The dead host is listed as lost, with its last heartbeat: no matter of the verdict.
     dead = next(h for h in result["shards"]["hosts"] if h["host"] == cases.tokens(job)[doomed.pid])
     assert (dead["state"], dead["audit"]) == ("lost", None) and type(dead["beat"]) is int
+    # The status command says so too: the coordinator gave it up at its last heartbeat.
+    states = {host["host"]: host["state"] for host in shards.status(job)["hosts"]}
+    assert states.pop(dead["host"]).startswith("lost (") and set(states.values()) == {"ended"}
     assert freeze.verify(job)["status"] == "verified"
 
 
@@ -394,7 +397,7 @@ def test_an_outcome_must_be_of_the_claim_that_took_the_attempt(tmp_path, monkeyp
     assert claim["plan"] == hashlib.sha256(shards._data(plan)).hexdigest()
     assert key not in first._open() and key not in second._open()
     # Not twice, by anyone: not even by itself when the claim is gone from the directory.
-    assert second._claim(*key) is False
+    assert second._claim(*key) is False and key not in second._nonces  # it looked, wrote nothing
     (job / "shards" / "claims" / f"{key[0]}.{key[1]}").unlink()
     assert first._claim(*key) is False and key not in first._open()
     # An attempt is open only with its offer, and never once it has an outcome.

@@ -243,13 +243,24 @@ def _place(source, target):
         os.rename(source, target)
 
 
-def _names(directory, mark):
-    """The names in ``directory``: a hint, never a decision. The directory is touched first,
-    which makes an NFS client read it again instead of answering from its cache."""
+def _poke(directory, mark):
+    """Change ``directory`` and change it back. The client of a network filesystem then asks
+    its server again instead of answering from memory that a name is not there. The time of
+    the change by the filesystem's clock, or None."""
     probe = Path(directory) / f".{mark}"
     with contextlib.suppress(OSError):
-        os.close(os.open(probe, os.O_WRONLY | os.O_CREAT, 0o600))
-        os.unlink(probe)
+        descriptor = os.open(probe, os.O_WRONLY | os.O_CREAT, 0o600)
+        try:
+            return os.fstat(descriptor).st_mtime
+        finally:
+            os.close(descriptor)
+            os.unlink(probe)
+    return None
+
+
+def _names(directory, mark):
+    """The names in ``directory``, asked for anew (``_poke``): a hint, never a decision."""
+    _poke(directory, mark)
     try:
         return set(os.listdir(directory))
     except OSError:
@@ -474,7 +485,7 @@ class Host:
         the job closed before it had one (``why`` says which)."""
         deadline = time.monotonic() + wait_s
         while True:
-            _names(self.files.root, self.token)  # else an NFS client may not see it for a minute
+            _poke(self.files.root, self.token)  # else the plan may go unseen for a minute
             try:
                 data = _read(self.files.plan)
                 self._digest = _sha256(data)
@@ -606,7 +617,7 @@ class Host:
     def _over(self):
         if self._quit.is_set() or self._closing.is_set():
             return True
-        _names(self.files.root, self.token)
+        _poke(self.files.root, self.token)
         return self.files.closed.exists()
 
     def _slots(self):
@@ -745,6 +756,7 @@ class Host:
         """The attempts this host may try to claim: of the tasks of complete batches, the
         ones no host has claimed by what the directories list, the longest task first (tasks
         are numbered in that order). A batch file is opened by its number."""
+        _poke(self.files.batches, self.token)
         while True:
             try:
                 batch = _document(self.files.batch(self._batches + 1), MAX_RECORD)
@@ -770,9 +782,13 @@ class Host:
 
     def _claim(self, task, attempt):
         """Whether this host took the attempt: tried once in its life, with a nonce of that
-        claim, and only for an attempt that is open (its offer exists, it has no outcome)."""
+        claim, and only for an attempt that is open (its offer exists, it has no claim that
+        this host can see and no outcome)."""
         key = (task, attempt)
-        if key in self._nonces or self.files.outcome(task, attempt).exists():
+        if key in self._nonces:
+            return False
+        # One look instead of a claim written in vain, where every host wants the same task.
+        if self.files.claim(task, attempt).exists() or self.files.outcome(task, attempt).exists():
             return False
         if attempt > 1:
             try:
@@ -1561,6 +1577,8 @@ class Coordinator:
         if not tasks:
             return
         outcomes = _names(self.files.outcomes, "coordinator")
+        if leases:
+            _poke(self.files.claims, "coordinator")  # the claims are opened by their names
         beats = {}
         for task in tasks:
             name = f"{task.number}.{task.attempt}"
@@ -1625,6 +1643,8 @@ class Coordinator:
                 "coordinator": self.token,
                 "state": "dead",
                 "reason": why,
+                # The heartbeat count its host stopped at: ``status`` calls the host lost.
+                **({"quiet": last[0]} if quiet and type(last[0]) is int else {}),
             },
         )
         self._settle(task)  # the dead outcome, or the record its host published meanwhile
@@ -1885,6 +1905,7 @@ def status(job):
             offered[key[0]] = max(key[1], offered.get(key[0], 1))
     recorded = unclaimed = spent = 0
     running, ended = [], []
+    given_up = {}  # host -> the heartbeat count at which the coordinator gave it up
     for task in tasks:
         for attempt in range(1, offered.get(task, 1) + 1):
             last = attempt == offered.get(task, 1)
@@ -1898,6 +1919,8 @@ def status(job):
             except (OSError, ShardError):
                 running.append({"task": task, "attempt": attempt, "host": host})
                 continue
+            if outcome.get("by") == "coordinator" and type(outcome.get("quiet")) is int:
+                given_up[host] = max(outcome["quiet"], given_up.get(host, 0))
             if not last:  # the coordinator offered the task again after it
                 state = "refused" if outcome.get("state") == "record" else "dead"
                 ended.append({"task": task, "attempt": attempt, "host": host, "state": state})
@@ -1907,16 +1930,23 @@ def status(job):
                 spent += 1
                 ended.append({"task": task, "attempt": attempt, "host": host, "state": "dead"})
     hosts = []
-    for name in sorted(_names(files.hosts, "status")):
+    listed = sorted(_names(files.hosts, "status"))
+    # The filesystem's clock where a file can be made here: two machines' clocks can differ.
+    now = _poke(files.hosts, "status") or time.time()
+    for name in listed:
         if name.endswith(".json") and not name.endswith(".audit.json"):
             with contextlib.suppress(OSError, ShardError):
                 found = _document(files.hosts / name)
                 keys = ("host", "node", "cpus", "state", "live", "beat", "detail")
                 host = {key: found.get(key) for key in keys}
-                # By this machine's clock, so only a guess: twice the lease without a renewal.
-                age = time.time() - os.stat(files.hosts / name).st_mtime
-                if host["state"] == "working" and age > 2 * float(plan.get("lease_s") or LEASE_S):
-                    host["state"] = f"lost (no heartbeat for {age:.0f} s)"
+                if host["state"] == "working":
+                    # Its last heartbeat says so. It is lost if that is the one at which the
+                    # coordinator gave its attempts up, or is older than twice the lease.
+                    age = now - os.stat(files.hosts / name).st_mtime
+                    if type(host["beat"]) is int and host["beat"] <= given_up.get(host["host"], 0):
+                        host["state"] = "lost (no heartbeat since the coordinator gave it up)"
+                    elif age > 2 * float(plan.get("lease_s") or LEASE_S):
+                        host["state"] = f"lost (no heartbeat for {age:.0f} s)"
                 hosts.append(host)
     closed = coordinator = None
     with contextlib.suppress(OSError, ShardError):
