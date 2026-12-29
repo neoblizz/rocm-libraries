@@ -253,7 +253,7 @@ class Probes:
                 os.killpg(process.pid, signal.SIGKILL)  # it leads its own group (``_start``)
                 groups.append(process.pid)
             except (AttributeError, OSError):  # no process groups, or not a leader yet
-                process.terminate()
+                process.kill()  # not a request to end: one that ignored it would live on
         # A process killed while it sends a result leaves the executor's thread reading the
         # rest of a message that never comes, for as long as a process holds the writing
         # end of that pipe, and this one does. Given up here, the read ends with the last
