@@ -867,7 +867,7 @@ class Handlers:
             return discovery.stated(None)
         stopping = getattr(self.server, "stopping", None)
         cancelled = stopping.is_set if stopping is not None else None
-        return discovery.stated(lambda: budget.slots(None, cancelled))
+        return discovery.stated(discovery.budgeted(lambda: budget.slots(None, cancelled)))
 
     def _zero_shot_types(self, selection):
         """The verdicts for the fields the caller actually supplied."""

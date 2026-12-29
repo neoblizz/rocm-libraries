@@ -111,6 +111,13 @@ def named(workers):
     return getattr(_STATED, "workers", None) if workers is None else workers
 
 
+def budgeted(claim):
+    """The worker count of the enumerations of a caller that states none and has a CPU
+    budget: ``claim`` (the budget's ``slots``, for ``held``) where a pool of probe processes
+    can be stopped whatever state it is in, else 1, which probes in the caller's process."""
+    return claim
+
+
 @contextlib.contextmanager
 def held(workers):
     """The worker count of one enumeration: ``workers`` itself or, if it is callable, what the

@@ -27,7 +27,7 @@ from ..models import request_assumptions
 from . import always_on as always_on_module
 from . import attest as attest_module
 from . import budget as budget_module
-from . import coverage
+from . import coverage, discovery
 from . import freeze as freeze_module
 from . import guard as guard_module
 from . import helpers as helpers_module
@@ -752,7 +752,7 @@ def build_all(
     # Probes run on the budget's slots, within the build's own cap, claimed only if they
     # run. A count the caller states is the caller's: that many processes.
     slots = functools.partial(budget.slots, limit, cancelled)
-    probes = slots if discovery_workers is None else discovery_workers
+    probes = discovery.budgeted(slots) if discovery_workers is None else discovery_workers
     served, not_served = served_types(arch, progress, probes)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
