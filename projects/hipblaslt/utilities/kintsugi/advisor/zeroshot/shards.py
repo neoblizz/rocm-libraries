@@ -273,6 +273,22 @@ def _poke(directory, mark):
     return None
 
 
+def _there(path, mark):
+    """The status of ``path`` itself as its filesystem has it now, or None if it is not
+    there: its directory is asked anew first (``_fresh``), so that neither answer is a
+    remembered one. OSError if that cannot be done."""
+    try:
+        _fresh(Path(path).parent, mark)
+        return os.lstat(path)
+    except FileNotFoundError:
+        return None
+
+
+def _holds(path, found, sha256):
+    """Whether ``path``, whose status is ``found``, is a regular file with these bytes."""
+    return found is not None and stat.S_ISREG(found.st_mode) and _hash(path) == sha256
+
+
 def _names(directory, mark):
     """The names in ``directory``, asked for anew (``_poke``): a hint, never a decision."""
     _poke(directory, mark)
@@ -1221,6 +1237,9 @@ class _Task:
         self.claim = self.seen = self.unlisted = None
         self.trouble = {}
         self.offer = None  # the offer of the current attempt while it is not published
+        # The files, with their sha256, of the publication this process began for the
+        # current attempt: what it may have put into the job.
+        self.journal = None
         self.planned = bool(plan)  # whether its library has an MX plan
 
     def row(self):
@@ -1960,7 +1979,7 @@ class Coordinator:
         name = f"task {task.number} ({task.label} {task.layout}) attempt {attempt}"
         if not last and len(task.attempts) < self.plan["attempts"]:
             task.attempt = attempt + 1
-            task.claim = task.seen = task.unlisted = None
+            task.claim = task.seen = task.unlisted = task.journal = None
             task.trouble = {}
             task.offer = {
                 "schema": SCHEMA,
@@ -2049,14 +2068,6 @@ class Coordinator:
             "host": claim["host"],
             "nonce": claim["nonce"],
         }
-        journal, noted = self.files.journal(task.number, attempt), None
-        _poke(self.files.published, self.token)  # a journal there, not one remembered absent
-        with contextlib.suppress(FileNotFoundError):
-            # An earlier try began to publish the attempt, and an error held it up.
-            noted = _document(journal, MAX_RECORD)
-        if noted is not None:
-            if any(noted.get(name) != value for name, value in bound.items()):
-                raise _Refused("another publication of the attempt is recorded")
         if self._host is None or bound["host"] != self._host.token:
             # This process's session is the job's, and its audit the job's session audit.
             # Every other host states what the guard it ran under had recorded: it must
@@ -2110,7 +2121,9 @@ class Coordinator:
         text = (json.dumps(stated, indent=1, default=str) + "\n").encode()
         if _sha256(text) != written[f"{task.slug}/record_{task.tag}.json"]:
             raise _Refused("its record is not the record file it wrote")
-        if noted is not None and noted.get("files") != written:
+        # An earlier try of this process began to publish the attempt, and an error held it
+        # up: known from here, not from a look for its journal.
+        if task.journal is not None and task.journal != written:
             raise _Refused("another publication of the attempt is recorded")
         if task.attempts and record.get("outcome") != "accepted":
             # The record of an accepted library lists every size its search scored, and a
@@ -2121,58 +2134,57 @@ class Coordinator:
                 f"before it (it ended as {str(record.get('outcome'))[:60]!r})"
             )
         tree, targets = stage / "tree", {name: self.files.job / name for name in written}
-        # Asked anew: a name looked up before it existed, or after it went, may be remembered.
-        for place in {stage, *(target.parent for target in targets.values())}:
-            _poke(place, self.token)
-        try:
-            os.lstat(tree)  # an error that is not its absence is tried again
-            staged = True
-        except FileNotFoundError:
-            staged = False
-        if noted is not None and not staged:
+        # Asked anew, each once: a name looked up before it existed, or after it went, may
+        # be remembered, and what is decided here is decided on one look.
+        _fresh(self.files.job, self.token)
+        staged = _there(tree, self.token) is not None
+        there = {name: _there(target, self.token) for name, target in targets.items()}
+        if task.journal is not None and not staged:
             # Published whole: the tree goes last. What the job holds of it must be those
             # bytes.
             for name, target in targets.items():
-                if not os.path.lexists(target):
+                if there[name] is None:
                     gone = str(target)
                     raise FileNotFoundError(errno.ENOENT, "a published file is gone", gone)
-                if target.is_symlink() or _hash(target) != written[name]:
+                if not _holds(target, there[name], written[name]):
                     raise _Refused(f"{name} is not the file that was published")
             return record
         for name, target in targets.items():
-            if os.path.lexists(target):
-                # Only what this attempt's own publication left, in a job that has its journal.
-                if noted is None or target.is_symlink() or _hash(target) != written[name]:
-                    raise _Refused(f"{name} is published already, by another library")
+            # A name that is taken holds what an earlier try of this publication put there,
+            # with these bytes, or it is another library's.
+            if there[name] is not None and (
+                task.journal is None or not _holds(target, there[name], written[name])
+            ):
+                raise _Refused(f"{name} is published already, by another library")
         # A copy lies beside its place: a link within one directory works on every
-        # filesystem. It has this coordinator's name: none touches another's.
+        # filesystem.
         beside = {
             name: target.with_name(f".{target.name}.{self.token}.part")
             for name, target in targets.items()
         }
+        for place in {(tree / name).parent for name in written}:
+            _poke(place, self.token)  # a staged file is opened by its name
         parts = []
         try:
             for name, target in targets.items():
-                if os.path.lexists(target):
-                    continue
+                if there[name] is not None:
+                    continue  # of an earlier try, and held to its bytes above
                 target.parent.mkdir(parents=True, exist_ok=True)
                 _copy(tree, name, written[name], beside[name])
-                parts.append((beside[name], target))
-            if noted is None:
-                note = {
-                    "schema": SCHEMA,
-                    **bound,
-                    "coordinator": self.token,
-                    "files": written,
-                }
-                if not _publish(journal, note):
-                    raise _Refused("another publication of the attempt is recorded")
-            for part, target in parts:
+                parts.append((name, beside[name], target))
+            task.journal = dict(written)  # from here on the job may hold a file of it
+            note = {"schema": SCHEMA, **bound, "coordinator": self.token, "files": written}
+            if not _publish(self.files.journal(task.number, attempt), note):
+                raise _Refused("another publication of the attempt is recorded")
+            for name, part, target in parts:
                 try:
                     os.link(part, target)  # never in place of a file
                 except FileExistsError:
-                    if not os.path.samefile(part, target):  # else a first try's answer was lost
-                        name = target.relative_to(self.files.job).as_posix()
+                    # It appeared since it was looked for: this link's own first try, whose
+                    # answer was lost, or a file that is held to the bytes like any other.
+                    if not os.path.samefile(part, target) and not _holds(
+                        target, os.lstat(target), written[name]
+                    ):
                         raise _Refused(f"{name} is published already, by another library") from None
         finally:
             for part in beside.values():
@@ -2183,22 +2195,17 @@ class Coordinator:
         return record
 
     def _retract(self, task, attempt):
-        """Remove from the job what the publication of a refused attempt left there: the
-        files its journal names that hold the bytes it names. Its task is offered again
-        only then."""
-        _poke(self.files.published, self.token)
-        try:
-            noted = _document(self.files.journal(task.number, attempt), MAX_RECORD)
-        except (FileNotFoundError, ShardError):
-            return  # nothing of it was linked: the journal comes first
-        files = noted.get("files") if isinstance(noted.get("files"), dict) else {}
-        for name, sha256 in files.items():
-            if Path(str(name)).is_absolute() or ".." in Path(str(name)).parts:
-                continue
-            target = self.files.job / str(name)
-            _poke(target.parent, self.token)  # what is there, not what is remembered
-            if target.is_file() and not target.is_symlink() and _hash(target) == sha256:
-                target.unlink()
+        """Remove from the job what the publication of a refused attempt put there: the
+        files this process began to publish for it that hold the bytes it copied. Its task
+        is offered again only once each is seen to be gone, by a look that asked the
+        filesystem anew. OSError if that cannot be established now."""
+        for name, sha256 in (task.journal or {}).items():
+            target = self.files.job / name
+            if not _holds(target, _there(target, self.token), sha256):
+                continue  # not there, or not what this attempt put there
+            target.unlink()
+            if _there(target, self.token) is not None:
+                raise OSError(errno.EEXIST, "a retracted file is still there", str(target))
 
     def _expected(self, task, record):
         """The names, relative to the job, of the files the library of ``record`` writes:
@@ -2250,7 +2257,10 @@ def _copy(tree, name, sha256, part):
             path = path / step
         source = os.open(path, _READ)
     except FileNotFoundError:
-        raise _Refused(f"{name} is not a file its worker wrote") from None
+        # Not to be seen now is no refusal: the next try looks again, for the lease.
+        raise FileNotFoundError(
+            errno.ENOENT, "a staged file is not to be seen", str(path)
+        ) from None
     except OSError:
         if os.path.islink(path):
             raise _Refused(f"{name} is not a file its worker wrote") from None

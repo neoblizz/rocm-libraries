@@ -978,6 +978,64 @@ def test_a_library_whose_outcome_is_never_written_is_given_up_and_built_again(
     assert all(_outcomes(entries) == ["published"] for entries in rows.values())
 
 
+def test_a_staged_file_that_is_not_to_be_seen_for_a_moment_costs_no_attempt(
+    tmp_path, monkeypatch, plain
+):
+    """A file of an attempt's stage that cannot be opened by its name now may be there at
+    the next look: the attempt is refused for it only once that has lasted the lease."""
+    cases.install(monkeypatch, LABELS)
+    opened, missed = os.open, []
+
+    def unseen(path, flags, *more, **options):
+        if flags == shards._READ and "/tree/" in str(path) and not missed:
+            missed.append(str(path))
+            raise FileNotFoundError(errno.ENOENT, "not to be seen", str(path))
+        return opened(path, flags, *more, **options)
+
+    monkeypatch.setattr(os, "open", unseen)
+    result = cases.build(tmp_path / "shards" / "job")
+    assert missed and cases.comparable(result) == plain
+    assert all(_outcomes(entries) == ["published"] for entries in _attempts(result).values())
+
+
+def test_a_retraction_is_over_only_when_its_files_are_seen_to_be_gone(tmp_path, monkeypatch):
+    """What a refused publication put into the job is removed before its task is offered
+    again: each file this process began to publish, if it holds the bytes it copied, and
+    only a look that asked the filesystem anew counts as having seen it gone."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    queue = shards.Coordinator(harness.ARCH, job)
+    queue._submit(harness.ARCH, "a", "NN", job, [], {})
+    (task,) = queue._tasks
+    (job / "a").mkdir()
+    mine, other = job / "a" / "record_NN.json", job / "a" / "kept.yaml"
+    mine.write_text("what the refused attempt published")
+    other.write_text("another library's")
+    task.journal = {
+        "a/record_NN.json": hashlib.sha256(mine.read_bytes()).hexdigest(),
+        "a/kept.yaml": "0" * 64,  # the name is taken by other bytes: not this attempt's
+        "audit/a_NN.json": "1" * 64,  # never got there
+    }
+    fresh, unlink = shards._fresh, type(mine).unlink
+
+    def unanswered(directory, mark):
+        raise OSError(errno.EIO, "the server does not answer", str(directory))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(shards, "_fresh", unanswered)
+        with pytest.raises(OSError, match="does not answer"):
+            queue._retract(task, 1)  # no look, no knowledge: nothing counts as gone
+    with monkeypatch.context() as patch:
+        patch.setattr(type(mine), "unlink", lambda self: None)  # a removal that did not take
+        with pytest.raises(OSError, match="still there"):
+            queue._retract(task, 1)
+    assert mine.exists() and (fresh, unlink) == (shards._fresh, type(mine).unlink)
+    queue._retract(task, 1)
+    assert not mine.exists() and other.read_text() == "another library's"
+    queue._retract(task, 1)  # again: nothing is left of it
+    queue.close("stopped")
+
+
 def test_a_published_file_is_a_copy_that_its_stage_cannot_change(tmp_path):
     tree = tmp_path / "stage" / "tree"
     (tree / "a").mkdir(parents=True)

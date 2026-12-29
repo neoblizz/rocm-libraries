@@ -2147,7 +2147,13 @@ text, number, boolean or null does not go: the attempt ends with the value named
   file the journal names with its sha256, and one with a tree is taken up where it was. A record
   that fails a check, or that the merge could not read
   (`driver._summary`), is `refused`; what its publication had put into the job is removed before its
-  task is offered again, and a build that cannot remove it within the lease ends with an error.
+  task is offered again: each file the coordinator began to publish for it, if it holds the bytes
+  that were copied, and it counts as gone only when a look that asked the filesystem anew does not
+  find it. A build that cannot establish that within the lease ends with an error. Before a
+  publication is judged, each name it would take is looked for once, anew, and a name that is taken
+  must hold the bytes of this very publication (an earlier try of it), also when it appears between
+  that look and the link. A staged file that cannot be opened now is looked for again, for the
+  lease, before its attempt is refused for it.
   Reasons and error texts are cut to 2000 characters, so that an offer stays readable. At the merge,
   a file two libraries report is sealed for neither.
 - **Death and retry.** A library process that dies is published `dead` by its host at once, with the
