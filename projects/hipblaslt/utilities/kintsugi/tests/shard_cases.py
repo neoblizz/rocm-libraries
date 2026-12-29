@@ -27,7 +27,8 @@ from kintsugi.advisor.zeroshot import driver, shards
 
 from . import parallel_harness as harness
 
-# JSON: {"hang": ["label layout"], "die_once": [...], "runs": directory, "manifest": {part: value}}
+# JSON, see ``worker`` and ``main``: {"runs": directory, "hang": [...], "slow": {...},
+# "die_once": [...], "cheat_once": {...}, "violate": true, "manifest": {part: value}}
 STEER = "SHARD_CASES"
 LEASE_S = 10.0  # long enough that a busy node expires no healthy host
 MANIFEST = {
@@ -54,12 +55,41 @@ def manifest(arch):
     return json.loads(json.dumps(dict(MANIFEST, **steering().get("manifest", {}))))
 
 
+def _first(steer, mark):
+    """Whether this is the first call with ``mark`` over every host of the test."""
+    try:
+        os.close(os.open(Path(steer["runs"], mark), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+    except FileExistsError:
+        return False
+    return True
+
+
+def _cheated(record, how, label, options):
+    """``record`` as a worker that must not be believed returns it."""
+    if how == "another library":
+        return dict(record, layout="NN" if record["layout"] != "NN" else "TT")
+    if how == "outside its library":
+        return dict(record, written=dict(record["written"], **{"../../escaped": "0" * 64}))
+    if how == "another library's file":
+        return dict(record, written=dict(record["written"], **{"zz/record_NN.json": "0" * 64}))
+    if how == "a file it did not write":
+        name = f"{driver.slug(label)}/record_unwritten.json"
+        return dict(record, written=dict(record["written"], **{name: "0" * 64}))
+    if how == "other bytes":
+        logic = Path(options["stage"], driver.slug(label), Path(record["logic_file"]).name)
+        logic.write_text(logic.read_text() + "# changed after the worker hashed it\n")
+        return record
+    raise ValueError(how)
+
+
 def worker(arch, label, layout, out_dir, deny, options):
     """``harness.worker`` in a library process, steered by the ``STEER`` of its host.
 
-    ``runs``: a directory that gets a file per library process started. ``hang``: libraries
-    that wait until their pool stops them, or their host is gone. ``die_once``: libraries
+    ``runs``: a directory that gets a file per library process started, and the marks of
+    what happens once. ``hang``: libraries that wait until their pool stops them, or their
+    host is gone. ``slow``: seconds a library waits before it starts. ``die_once``: libraries
     whose process ends after writing every file, the first time one runs (over all hosts).
+    ``cheat_once``: ``{library: how}``, a record that must be refused (``_cheated``), once.
     """
     steer, name = steering(), f"{label} {layout}"
     if steer.get("runs"):
@@ -69,13 +99,24 @@ def worker(arch, label, layout, out_dir, deny, options):
         while not driver._stopped() and os.getppid() == parent:
             time.sleep(0.02)
         return {"type": label, "layout": layout, "outcome": "failed", "error": "cancelled"}
+    time.sleep(steer.get("slow", {}).get(name, 0))
     record = harness.worker(arch, label, layout, out_dir, deny, options)
-    if name in steer.get("die_once", ()):
-        with contextlib.suppress(FileExistsError):
-            mark = Path(steer["runs"], f"died-{label}-{layout}")
-            os.close(os.open(mark, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-            os._exit(70)
+    how = steer.get("cheat_once", {}).get(name)
+    if how and _first(steer, f"cheated-{label}-{layout}"):
+        record = _cheated(record, how, label, options)
+    if name in steer.get("die_once", ()) and _first(steer, f"died-{label}-{layout}"):
+        os._exit(70)
     return record
+
+
+def ran(runs):
+    """``{"label-layout": library processes started}`` from the ``runs`` directory."""
+    found = {}
+    for path in Path(runs).iterdir():
+        if not path.name.startswith(("died-", "cheated-")):
+            name = path.name.rsplit(".", 1)[0]
+            found[name] = found.get(name, 0) + 1
+    return found
 
 
 def install(monkeypatch, labels):
@@ -198,11 +239,29 @@ def race(directory, names, writers):
 
 
 def main(argv=None):
-    """The worker command with the stub in place of the generator."""
+    """The worker command with the stub in place of the generator.
+
+    ``relay ...`` before the arguments is dropped with everything up to ``work``: a launch
+    prefix of a test ends in it, and the coordinator appends its worker command. With
+    ``violate`` in ``STEER`` the host's own guard records a violation when its first library
+    has ended.
+    """
     from kintsugi.tests import shard_cases as cases  # by its name: the libraries import it
 
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "relay":
+        argv = argv[argv.index("work") :]
     with pytest.MonkeyPatch.context() as patch:
         cases.install(patch, ())
+        if cases.steering().get("violate"):
+            plain = shards.Host._report
+
+            def report(self, key, future):
+                with contextlib.suppress(PermissionError):  # a built library's name: denied
+                    open(Path(self.files.job) / "TensileLibrary_stub.co").close()
+                return plain(self, key, future)
+
+            patch.setattr(shards.Host, "_report", report)
         return shards.main(argv)
 
 

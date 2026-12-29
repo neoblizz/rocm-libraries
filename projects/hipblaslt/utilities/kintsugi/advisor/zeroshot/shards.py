@@ -533,6 +533,7 @@ class Host:
                 self.budget, self.limit, None, self._plan.get("helpers") or 0
             ) as submit:
                 self._serve(submit)
+                closing = not self._stop.is_set()  # the job closed under running libraries
                 with self._lock:
                     # What ended before the stop is a result; the rest this host stopped.
                     kept = {key for key, future in self._live.items() if future.done()}
@@ -546,8 +547,10 @@ class Host:
         for key, future in live.items():
             if key in kept:
                 self._report(key, future)
+            elif closing:
+                self._dead(key, "stopped by its host: the job closed", closed=True)
             else:
-                self._dead(key, f"stopped by its host: {self._why or 'the job closed'}")
+                self._dead(key, f"stopped by its host: {self._why}")
         if self._stop.is_set() and not self._quit.is_set() and not self._over():
             if self.local:
                 self._why = None  # the coordinator's own host goes on
@@ -557,6 +560,14 @@ class Host:
     def _serve(self, submit):
         capacity = self._capacity()
         poll_s = _poll_s(self._plan["lease_s"])
+        lending = [False]
+
+        def lend(on):
+            # The pool lends free slots to running libraries only while its owner allows it.
+            if on != lending[0] and hasattr(submit, "lend"):
+                submit.lend(on)
+                lending[0] = on
+
         while True:
             with self._lock:
                 finished = [(key, future) for key, future in self._live.items() if future.done()]
@@ -583,6 +594,7 @@ class Host:
                     _private(stage)
                     arguments = self._arguments(task)
                     options = dict(arguments[5], stage=str(stage / "tree"))
+                    lend(False)
                     future = submit(*arguments[:5], options)
                 except Exception as error:  # noqa: BLE001 - this attempt only
                     self._dead(key, f"{type(error).__name__}: {error}")
@@ -594,6 +606,8 @@ class Host:
                 free -= 1
                 if free <= 0:
                     break
+            if free > 0:
+                lend(True)  # nothing more to start now: the free slots may help what runs
             with self._lock:
                 running = list(self._live.values())
             if running:
@@ -675,10 +689,9 @@ class Host:
             return self._dead(key, f"{type(error).__name__}: {error}")
         return self._outcome(key, state="record", record_sha256=hashlib.sha256(data).hexdigest())
 
-    def _dead(self, key, reason, error=None):
-        return self._outcome(
-            key, state="dead", reason=reason, **({"error": error} if error else {})
-        )
+    def _dead(self, key, reason, error=None, closed=False):
+        extra = {**({"error": error} if error else {}), **({"closed": True} if closed else {})}
+        return self._outcome(key, state="dead", reason=reason, **extra)
 
     def _outcome(self, key, **fields):
         task, attempt = key
@@ -1205,9 +1218,12 @@ class Coordinator:
                 return
         else:
             entry.update(outcome="dead", reason=str(outcome.get("reason")))
+            if outcome.get("closed") and self._resume:
+                # Stopped when the build it is resumed from closed: no death of the library.
+                entry["uncounted"] = True
         task.attempts.append(entry)
         name = f"task {task.number} ({task.label} {task.layout}) attempt {attempt}"
-        if attempt < self.plan["attempts"]:
+        if sum(not found.get("uncounted") for found in task.attempts) < self.plan["attempts"]:
             task.attempt, task.seen, task.host = attempt + 1, None, None
             _publish(
                 self.files.offer(task.number, task.attempt),
