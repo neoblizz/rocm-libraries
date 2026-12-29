@@ -464,7 +464,8 @@ def _withdraw_unreported(out_dir, quarantine, records, sharded=False):
     for top in sorted(out_dir.iterdir()):
         if top.name in skipped:
             continue  # not entered
-        for path in sorted([top, *top.rglob("*")] if top.is_dir() else [top]):
+        entered = top.is_dir() and not top.is_symlink()  # as a recursive listing enters
+        for path in sorted([top, *top.rglob("*")] if entered else [top]):
             if path.suffix not in freeze_module.LOGIC:
                 continue
             if path.is_file() and path.resolve() not in reported:

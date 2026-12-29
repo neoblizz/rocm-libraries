@@ -842,6 +842,61 @@ def test_two_resumes_that_begin_at_once_in_one_directory_are_one(tmp_path, monke
     third.close("stopped")
 
 
+def test_a_resume_takes_a_job_only_from_the_heartbeat_it_watched(tmp_path, monkeypatch):
+    """Discovery and planning lie between the watch of a resume and its takeover. A
+    coordinator that was only held up and has gone on since keeps its job, and the resume
+    changes no file."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    with pytest.raises(Cancelled):
+        cases.build(job, cancelled=lambda: True)
+    resume = shards.Coordinator(harness.ARCH, job, **dict(SAME, resume=True))
+    heartbeat = job / "shards" / "coordinator.json"
+    was = shards._document(heartbeat)
+    heartbeat.write_text(json.dumps(dict(was, beat=was["beat"] + 1)))  # it wakes and goes on
+    before = {path: path.read_bytes() for path in job.rglob("*") if path.is_file()}
+    with pytest.raises(shards.ShardError, match="has a coordinator at work"):
+        resume._own_it()
+    assert {path: path.read_bytes() for path in job.rglob("*") if path.is_file()} == before
+    assert not (job / "shards" / "owner.1").exists()
+    resume.close("stopped")
+
+
+def test_a_heartbeat_written_after_the_job_passed_on_gives_no_leave(tmp_path, monkeypatch):
+    """A resume makes its owner file and then reads the heartbeat; a coordinator writes its
+    heartbeat and then asks for an owner file. Whichever comes second sees the other."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    first = shards.Coordinator(harness.ARCH, job, lease_s=600.0)  # no heartbeat of its own soon
+    at, beat = first._state["beat_at"], first._state["beat"]
+    taken = {"schema": shards.SCHEMA, "coordinator": "coordinator-0123456789abcdef"}
+    assert shards._publish(job / "shards" / "owner.1", taken)
+    assert not shards._pulse(first.files, first.token, 0, first._state)
+    assert first._state["superseded"] and first._state["beat_at"] == at
+    assert shards._document(job / "shards" / "coordinator.json")["beat"] == beat + 1
+    with pytest.raises(shards.ShardError, match="another coordinator took"):
+        first._fence()
+    first.close("stopped")
+    assert not (job / "shards" / "closed").exists()  # the job is not its own to close
+
+
+def test_a_link_to_a_directory_in_a_job_is_not_entered(tmp_path):
+    """Neither the freeze nor the withdrawal of unreported files enters one, as neither did
+    before a sharded job's transport was left out of them."""
+    job, other = tmp_path / "job", tmp_path / "other"
+    (job / "a").mkdir(parents=True)
+    other.mkdir()
+    (job / "a" / "x.yaml").write_text("x")
+    (other / "y.yaml").write_text("y")
+    (job / "link").symlink_to(other, target_is_directory=True)
+    assert freeze._logic_files(job) == ["a/x.yaml"]
+    assert freeze._logic_under(job, freeze.unfrozen(True)) == ["a/x.yaml"]
+    quarantine = job / "withdrawn-audit"
+    quarantine.mkdir()
+    driver._withdraw_unreported(job, quarantine, [{"logic_file": str(job / "a" / "x.yaml")}])
+    assert (other / "y.yaml").read_text() == "y" and list(quarantine.iterdir()) == []
+
+
 def test_a_host_whose_coordinator_went_quiet_finishes_and_leaves(tmp_path, monkeypatch, hosts):
     cases.install(monkeypatch, LABELS)
     job = tmp_path / "shards" / "job"

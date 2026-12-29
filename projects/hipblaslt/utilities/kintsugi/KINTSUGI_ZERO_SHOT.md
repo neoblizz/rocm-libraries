@@ -2200,9 +2200,12 @@ text, number, boolean or null does not go: the attempt ends with the value named
   writer. A coordinator that finds the job passed on stops its host and writes nothing more: no
   `closed`, no shard section, no job record. Every change of the job (the links of a publication, a
   retraction, the claim to the record, the record) is made behind a fence: the coordinator's newest
-  heartbeat set out less than a quarter of the lease ago, or it asks the owner files and writes a
-  heartbeat first. A resume takes a job over only after it watched the heartbeat stand still for half
-  the lease, so a fenced change is over before a resume can begin, unless the coordinator's process
+  heartbeat set out less than a quarter of the lease ago, or it asks the owner files, writes a
+  heartbeat and asks the owner files again first. A resume takes a job over only after it watched
+  the heartbeat stand still for half the lease, and only if the heartbeat is still that one when it
+  takes the job (discovery and planning lie between; it reads the heartbeat before it makes its
+  owner file and again after), so a coordinator that was held up and went on keeps its job, and a
+  fenced change is over before a resume can begin, unless the coordinator's process
   is stopped in the middle of it for that long (the limit stated below: the freeze then fails); a
   `closed` file spares a resume that watch only if it is of the coordinator that the newest owner
   file and the heartbeat name. A coordinator that was stalled

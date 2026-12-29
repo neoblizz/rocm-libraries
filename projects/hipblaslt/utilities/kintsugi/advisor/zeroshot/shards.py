@@ -1121,16 +1121,24 @@ def _abandon(closed, plan, state):
             _publish(closed, {"schema": SCHEMA, "plan": plan, **mine})
 
 
-def _pulse(path, state):
-    """Write a coordinator's next heartbeat and note when it set out to: for a while after
-    that the job is its own (``Coordinator._fence``)."""
+def _pulse(files, token, number, state):
+    """Write the next heartbeat of the coordinator ``number`` and note when it set out to:
+    for a while after that the job is its own (``Coordinator._fence``). False, and nothing
+    noted, if the job has passed to another coordinator: asked after the heartbeat is
+    written, as a resume makes its owner file before it reads the heartbeat
+    (``Coordinator._own_it``), so that one of the two sees the other."""
     from ...schema import atomic_write
 
     with state["lock"]:
         began = time.monotonic()
         state["beat"] += 1
-        atomic_write(path, _data(dict(state["document"], beat=state["beat"])), overwrite=True)
+        document = dict(state["document"], beat=state["beat"])
+        atomic_write(files.coordinator, _data(document), overwrite=True)
+        if _taken(files, token, number):
+            state["superseded"] = True
+            return False
         state["beat_at"] = began
+        return True
 
 
 def _taken(files, token, number):
@@ -1157,10 +1165,9 @@ def _heartbeat(files, token, number, period, state):
     passed to another coordinator: ``state["superseded"]`` then says so."""
     while not state["stop"].wait(period):
         with contextlib.suppress(OSError):  # no answer, no heartbeat: asked again
-            if _taken(files, token, number):
+            if _taken(files, token, number) or not _pulse(files, token, number, state):
                 state["superseded"] = True
                 return
-            _pulse(files.coordinator, state)
 
 
 class _Task:
@@ -1299,6 +1306,7 @@ class Coordinator:
         self.digest = _sha256(_data(self.plan))
         self.token = _token("coordinator")
         self._resumes = 0  # the build that began the job; a resume counts on (``_take_over``)
+        self._watched = None  # of a resume: the heartbeat it found still (token, count)
         # Hosts that are a coordinator's own process, under its session's guard: this one's
         # and, of a resumed build, the one's whose libraries the stopped coordinator took.
         self._own = set()
@@ -1377,22 +1385,23 @@ class Coordinator:
 
     def _own_it(self):
         """Make the job this coordinator's and start its heartbeat. ShardError if another
-        resume of the job did so first, the job got its record meanwhile, or the heartbeat
-        cannot be written."""
+        resume of the job did so first, the coordinator it is resumed from has gone on, the
+        job got its record meanwhile, or the heartbeat cannot be written."""
         try:
             if self._resume:
                 startable(self.files.job, True)  # before anything is written
+                self._still()
                 mine = {"schema": SCHEMA, "coordinator": self.token}
                 if not _publish(self.files.takeover(self._resumes), mine):
                     raise ShardError(f"{self.files.job} has a coordinator at work")
-            # Before anything else is done as its coordinator: the file names this one.
-            _pulse(self.files.coordinator, self._state)
+                self._still()  # after the file that stops the other: one of the two sees it
+            # Before anything else is done as its coordinator: the file names this one. A
+            # resume may have taken the job while this one was held up.
+            if not _pulse(self.files, self.token, self._resumes, self._state):
+                raise ShardError(f"{self.files.job} has a coordinator at work")
             if self._resume:
-                # A coordinator taken for stopped may have written the job record since, or
-                # another resume have taken the job while this one was held up.
+                # A coordinator taken for stopped may have written the job record since.
                 startable(self.files.job, True)
-                if _taken(self.files, self.token, self._resumes):
-                    raise ShardError(f"{self.files.job} has a coordinator at work")
             self._state["mine"] = True
         except OSError as error:
             raise ShardError(f"{self.files.job} cannot be made this build's: {error}") from None
@@ -1405,6 +1414,18 @@ class Coordinator:
         heart.start()
         self._state["heart"] = heart  # only one that runs is waited for
 
+    def _still(self):
+        """ShardError unless the heartbeat of the coordinator this build is resumed from is
+        the one that was watched (``_take_over``). Discovery and planning lie between that
+        watch and the takeover: a coordinator that was only held up has gone on since."""
+        _poke(self.files.root, self.token)  # what the file holds now, not what is remembered
+        try:
+            now = _document(self.files.coordinator)
+        except FileNotFoundError:
+            now = {}
+        if (now.get("token"), now.get("beat")) != self._watched:
+            raise ShardError(f"{self.files.job} has a coordinator at work")
+
     # --- one coordinator at a time -----------------------------------------------------------
 
     def _take_over(self, lease_s):
@@ -1416,10 +1437,12 @@ class Coordinator:
         self._resumes = 1
         while os.path.lexists(self.files.takeover(self._resumes)):
             self._resumes += 1
+        self._watched = (None, None)
         try:
             was = _document(self.files.coordinator)
         except FileNotFoundError:
             return set()
+        self._watched = (was.get("token"), was.get("beat"))
         own = {was["host"]} if isinstance(was.get("host"), str) else set()
         with contextlib.suppress(OSError, ShardError):
             closed = _document(self.files.closed)
@@ -1430,8 +1453,9 @@ class Coordinator:
             # It stopped, and said so: the coordinator that has the job by the newest owner
             # file and that the heartbeat names, no earlier one. After "built" it may be
             # merging.
-            said = closed.get("reason") != "built" and closed.get("coordinator") == was.get("token")
-            if said and was.get("token") in (holder.get("coordinator"), holder.get("sealed")):
+            name, holders = was.get("token"), (holder.get("coordinator"), holder.get("sealed"))
+            said = closed.get("reason") != "built" and closed.get("coordinator") == name
+            if said and type(name) is str and name in holders:
                 return own
         deadline, read = time.monotonic() + lease_s / 2, False
         while time.monotonic() < deadline or not read:
@@ -1463,14 +1487,16 @@ class Coordinator:
 
     def _fence(self):
         """_Superseded unless the job is this coordinator's now and for the moment a change
-        of it takes. A resume takes a job over only after it watched the heartbeat stand
-        still for half the lease, so a coordinator whose newest heartbeat set out less than
-        a quarter of the lease ago has the job for another quarter. One whose heartbeat is
-        older (it was stalled) asks the files and writes a heartbeat first."""
+        of it takes. A resume takes a job over only from a heartbeat it watched stand still
+        for half the lease and finds unchanged when it takes the job, so a coordinator whose
+        newest heartbeat set out less than a quarter of the lease ago has the job for
+        another quarter. One whose heartbeat is older (it was stalled) asks the files,
+        writes a heartbeat and asks again (``_pulse``)."""
         self._mine()
         if time.monotonic() - self._state["beat_at"] >= self.plan["lease_s"] / 4:
             self._mine(True)
-            _pulse(self.files.coordinator, self._state)
+            _pulse(self.files, self.token, self._resumes, self._state)
+            self._mine()
 
     # --- the build's side --------------------------------------------------------------------
 
