@@ -513,6 +513,8 @@ def build_all(
     out_dir = Path(out_dir).resolve()
     if shares is None:
         out_dir.mkdir(parents=True, exist_ok=True)  # else the merge makes it, and it alone
+    elif shares.job != out_dir:
+        raise ValueError(f"shares is of {shares.job}, not of {out_dir}")
     search = search_configuration(options)
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
@@ -660,6 +662,11 @@ def build_all(
                 [label, layout, given_to(label, layout, given, options)[1]]
                 for label, layout, *given in first
             ],
+            {
+                "options": options,
+                "deny": sorted(os.path.abspath(str(root)) for root in deny),
+                "request": None if request is None else dict(request, types=scope["types"]),
+            },
         )
         if share is not None:
             mine = share.mine(first)
@@ -674,6 +681,8 @@ def build_all(
                 "libraries": [_summary(record) for _, record in share.records],
             }
         merge.check()  # every share whole and of this plan, before anything is created
+        for note in merge.notes:
+            progress(note)
         merge.make()
         (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
         records += merge.take()
@@ -942,6 +951,7 @@ def main(argv=None):
             parser.error(f"--out {out} exists: a job is made once, by the merge of its shares")
     elif out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")
+    existed = os.path.lexists(out)
     if args.helpers < 0:
         parser.error("--helpers must not be negative")
     try:
@@ -954,14 +964,20 @@ def main(argv=None):
         parser.error(str(error))
     out = out.resolve()
     deny = [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
+    part = None
+    try:  # refused before anything is scanned: what a job built as shares may not be
+        if args.share:
+            part = shares_module.Share(out, *args.share)
+        elif args.merge_shares is not None:
+            part = shares_module.Merge(out, args.merge_shares, mixed_cpus=args.mixed_cpus)
+    except shares_module.ShareError as error:
+        parser.error(str(error))
     # before any guard starts
     session = provenance_module.base(library_free=True, deny_roots=deny)
-    part = None
     try:
         if args.share:
             # A share writes into a directory of its own and nowhere else: its session
             # audit goes there too, and its guard denies the job and every other share.
-            part = shares_module.Share(out, *args.share)
             audit = part.reserve() / shares_module.AUDIT
             guard = _guard(out, deny, audit, stage=part.root)
         elif args.merge_shares is not None:
@@ -969,14 +985,18 @@ def main(argv=None):
             # session audit is written into it only then.
             audit = out / "library-free-audit.json"
             guard = _guard(out, deny, None, also=[shares_module.home(out)])
-            part = shares_module.Merge(
-                out,
-                args.merge_shares,
-                mixed_cpus=args.mixed_cpus,
-                owned=lambda: setattr(guard, "log_path", audit),
-            )
+            part.owned = lambda: setattr(guard, "log_path", audit)
         else:
-            out.mkdir(parents=True, exist_ok=True)
+            if existed:
+                out.mkdir(parents=True, exist_ok=True)
+            else:
+                # A directory that was not there is this command's to make, and its alone:
+                # one that appeared since is another build's (a merge of shares, a build).
+                out.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    os.mkdir(out)
+                except FileExistsError:
+                    parser.error(f"--out {out} was made by another build meanwhile")
             # The parent runs under the workers' rules, as an MCP session does under its guard.
             audit = out / "library-free-audit.json"
             guard = _guard(out, deny, audit)
