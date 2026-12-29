@@ -38,6 +38,7 @@ then the job is merged. Nothing waits for anything, so there is no lease, heartb
 from __future__ import annotations
 
 import collections
+import errno
 import hashlib
 import json
 import os
@@ -72,6 +73,7 @@ GENERATOR_ENV = (
     "HSA_MODEL_MEMFILE",
 )
 RESOURCES = (".yaml", ".yml", ".json", ".txt", ".toml", ".cfg", ".csv")  # beside its sources
+GUARD_AUDIT = "kintsugi.library-free-audit/1"  # what a session's guard writes
 
 
 class ShareError(RuntimeError):
@@ -330,14 +332,33 @@ def _object(pairs):
     return found
 
 
+def _opened(inside, name, path, flags):
+    """A descriptor of the entry ``name`` of the open directory ``inside``. It is opened by
+    its full ``path``, so that a guard of this process sees what is opened, never through a
+    link, and must be that very entry: what someone puts on the way meanwhile is not
+    taken for it. OSError otherwise."""
+    listed = os.stat(name, dir_fd=inside, follow_symlinks=False)
+    descriptor = os.open(path, flags)
+    try:
+        status = os.fstat(descriptor)
+        if (status.st_dev, status.st_ino) != (listed.st_dev, listed.st_ino):
+            raise OSError(errno.ESTALE, "it was replaced while it was opened", str(path))
+    except BaseException:
+        os.close(descriptor)
+        raise
+    return descriptor
+
+
 def _into(anchor, steps):
-    """An open descriptor of the directory ``steps`` below the directory ``anchor``. Each
-    step is opened in the directory before it as a directory that is no link: nothing on
-    the way is followed, whatever is put there meanwhile. OSError if one is not that."""
-    inside = os.open(anchor, _INTO)
+    """An open descriptor of the directory ``steps`` below the directory ``anchor``: each
+    step a directory that is no link, and the entry of the directory before it
+    (``_opened``). OSError if one is not that."""
+    path = Path(anchor)
+    inside = os.open(path, _INTO)
     try:
         for step in steps:
-            deeper = os.open(step, _INTO, dir_fd=inside)
+            path = path / step
+            deeper = _opened(inside, step, path, _INTO)
             os.close(inside)
             inside = deeper
     except BaseException:
@@ -358,7 +379,7 @@ def _staged(place, name, most=MOST, names=1):
     try:
         inside = _into(place[0], [*place[1], *steps[:-1]])
         try:
-            descriptor = os.open(steps[-1], _READ, dir_fd=inside)
+            descriptor = _opened(inside, steps[-1], Path(place[0], *place[1], *steps), _READ)
         finally:
             os.close(inside)
         try:
@@ -401,10 +422,10 @@ def _held(place):
     return found
 
 
-def _audit(data, what):
+def _audit(data, what, schema=None):
     """``(pid, violations)`` of a guard's audit, from its bytes: the process it is of and
-    how many reads its guard refused. ShareError unless it is such an audit and its own
-    word of being clean agrees with its list."""
+    how many reads its guard refused. ShareError unless it is such an audit (of ``schema``,
+    if one is asked for) and its own word of being clean agrees with its list."""
     try:
         document = json.loads(data)
     except ValueError:
@@ -414,6 +435,7 @@ def _audit(data, what):
         type(violations) is not list
         or type(document.get("pid")) is not int
         or document.get("library_free") is not (not violations)
+        or (schema is not None and document.get("schema") != schema)
     ):
         raise ShareError(f"{what} is no audit of a guard")
     return document["pid"], len(violations)
@@ -630,14 +652,15 @@ class Share(_Plan):
         anchor, steps = self._steps(self.share)
         try:
             os.makedirs(anchor, exist_ok=True)
-            inside = os.open(anchor, _INTO)
+            inside, path = os.open(anchor, _INTO), Path(anchor)
             try:
                 for step in steps:
                     try:
                         os.mkdir(step, dir_fd=inside)
                     except FileExistsError:
                         pass
-                    deeper = os.open(step, _INTO, dir_fd=inside)
+                    path = path / step
+                    deeper = _opened(inside, step, path, _INTO)
                     os.close(inside)
                     inside = deeper
                 for _ in range(8):
@@ -943,7 +966,7 @@ class Merge(_Plan):
         # held to it.
         session = None
         if AUDIT in kept:
-            _, violations = _audit(kept[AUDIT], AUDIT)
+            _, violations = _audit(kept[AUDIT], AUDIT, GUARD_AUDIT)
             session = {
                 "sha256": files[AUDIT]["sha256"],
                 "violations": violations,
@@ -979,11 +1002,18 @@ class Merge(_Plan):
                 inside = _into(*self._steps(share))
             except OSError:
                 inside = None  # no directory of this share's attempts, or a link in its place
+            links = set()
             if inside is not None:
                 try:
                     for name in sorted(os.listdir(inside)):
                         try:
-                            os.stat(f"{name}/{OUTCOME}", dir_fd=inside, follow_symlinks=False)
+                            entry = os.stat(name, dir_fd=inside, follow_symlinks=False)
+                            if stat.S_ISLNK(entry.st_mode):
+                                links.add(name)  # never followed: it is no attempt's directory
+                            elif stat.S_ISDIR(entry.st_mode):
+                                os.stat(f"{name}/{OUTCOME}", dir_fd=inside, follow_symlinks=False)
+                            else:
+                                continue
                             complete.append(name)
                         except OSError:
                             continue  # no outcome: nothing of it is read
@@ -991,6 +1021,8 @@ class Merge(_Plan):
                     os.close(inside)
             for name in complete:
                 try:
+                    if name in links:
+                        raise ShareError("it is no directory of its own (a link, or a file)")
                     taken[share] = self._attempt(share, name)
                     break
                 except (
@@ -1012,7 +1044,8 @@ class Merge(_Plan):
                 again.append(f"{share} ({why or 'no complete attempt'})")
                 continue
             taken[share].update(
-                complete=len(complete), passed_over=[{"nonce": p["nonce"]} for p in passed]
+                complete=len(set(complete) - links),
+                passed_over=[{"nonce": p["nonce"]} for p in passed],
             )
         if again:
             raise ShareError(
