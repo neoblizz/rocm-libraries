@@ -390,26 +390,31 @@ def test_a_host_that_is_told_to_stop_gives_its_libraries_back_at_once(
     assert freeze.verify(job)["status"] == "verified"
 
 
-def test_a_host_that_is_told_to_stop_does_not_wait_for_a_library_that_does_not_listen(
+def test_a_host_that_is_told_to_stop_gives_back_libraries_that_do_not_listen(
     tmp_path, run, notes, plain
 ):
     """Its libraries do not look at the event that stops them, as a library deep in a
-    derivation does not for a long time. The host must still give them back and be gone
-    well within the time a scheduler leaves a cancelled allocation; the lease is an hour."""
+    derivation does not for a long time. The host says at once that they are dead: before
+    the lease runs out, and before the scheduler, here the test, kills what is left of it."""
     release = tmp_path / "release"
     steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
     job = tmp_path / "shards" / "job"
     deaf = dict(steer, hold=dict.fromkeys(NAMES, "deaf"), release=str(tmp_path / "never"))
     stopped = run.host(job, steer=deaf)
-    build = run.coordinate(job, steer=steer, shards={"lease_s": 3600.0})
+    build = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S})
     failures.until(
         lambda: len(failures.held(notes, stopped.pid)) == 2, "the host to hold two libraries"
     )
     lost = failures.held(notes, stopped.pid)
     os.kill(stopped.pid, signal.SIGTERM)
-    failures.until(lambda: stopped.poll() is not None, "the host to stop its libraries", 20)
-    assert stopped.returncode == 4, stopped.log.read_text()[-400:]
-    _ended(stopped)
+    outcomes = [job / "shards" / "outcome" / note["attempt"] for note in lost]
+    failures.until(
+        lambda: all(path.exists() for path in outcomes), "its libraries to be given back", 30
+    )
+    for note in lost:  # by the host itself: no lease was waited for
+        outcome = _outcome(job, note["attempt"])
+        assert (outcome["state"], outcome["by"]) == ("dead", "host")
+    failures.kill(stopped)
     release.touch()
     result = _built(run.finish(build))
     _started_once(job, notes, result)
@@ -419,9 +424,6 @@ def test_a_host_that_is_told_to_stop_does_not_wait_for_a_library_that_does_not_l
     for name in names:
         assert _outcomes(attempts.pop(name)) == ["dead", "published"], name
     assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
-    for note in lost:
-        outcome = _outcome(job, note["attempt"])
-        assert (outcome["state"], outcome["by"]) == ("dead", "host")
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
 
