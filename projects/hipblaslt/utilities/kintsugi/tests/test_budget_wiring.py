@@ -1005,7 +1005,7 @@ def test_the_pool_decides_the_helpers_of_a_library_whatever_its_options_say(
     seen, real = [], fakes.Pool.worker
 
     def spy(arch, label, layout, out_dir, deny, options):
-        seen.append(options["helpers"])
+        seen.append(options.get("helpers", "none"))
         return real(arch, label, layout, out_dir, deny, options)
 
     monkeypatch.setattr(fakes.Pool, "worker", spy)
@@ -1016,7 +1016,7 @@ def test_the_pool_decides_the_helpers_of_a_library_whatever_its_options_say(
             record = submit(harness.ARCH, "a", "NN", tmp_path / f"job-{mode}", [], options)
             assert record.result(WAIT)["outcome"] == "accepted"
             submit.lend()
-    assert seen == [0, 2, driver.SPARE]
+    assert seen == ["none", 2, driver.SPARE]  # without helpers a worker is given no count
     with shared.slots() as free:
         assert free == 4
 

@@ -501,7 +501,8 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
     Yields ``submit(arch, label, layout, out_dir, deny, options)``, which returns a future of
     the library's record (``_worker``). A library starts when its slots are free; ``limit`` is
     the most slots the block holds, helpers included (None or 0: the budget's). ``helpers``
-    is the helper processes of each library, whatever ``options`` say: a count or ``SPARE``.
+    is the helper processes of each library, whatever ``options`` say: a count or ``SPARE``
+    (a worker without helpers is given no such option).
 
     A count starts that many with the library, which asks for a slot for each and its own
     (``helper_slots``). The request is cut to what the budget and ``limit`` can ever grant,
@@ -531,7 +532,10 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
 
     def submit(arch, label, layout, out_dir, deny, options):
         # What a worker is given; the job's recorded options hold the search settings only.
-        mine = dict(options, helpers=helpers)
+        # The helpers are the pool's to decide: a count among the options is not passed on.
+        mine = {name: value for name, value in options.items() if name != "helpers"}
+        if helpers:
+            mine["helpers"] = helpers
         arguments = (arch, label, layout, str(out_dir), list(deny), mine)
         return pool.submit(_worker, *arguments, slots=slots, most=most)
 
