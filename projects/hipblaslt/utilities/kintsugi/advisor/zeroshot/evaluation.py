@@ -824,10 +824,11 @@ def _disclosure(dataset, root, published, timing):
     A row whose library records no domain is counted under that and the library is named in
     ``gaps``. A row outside for want of a kernel, by a floor its library's certificate found
     not to hold, is counted under that reason marked ``unverified``, and ``unverified`` names
-    the libraries with their certificates' reasons: the row may have a kernel. So is a row
-    a floor leaves out that also matches a library whose record states no domain: it may
-    have a kernel there. ``unverified`` names that library, and the row is counted among
-    those of an unknown domain too.
+    the libraries with their certificates' reasons: the row may have a kernel. A least size
+    of M or N above 1 is a floor's doing too: a row outside such a library only by it is
+    marked the same. So is a row a floor leaves out that also matches a library whose record
+    states no domain: it may have a kernel there. ``unverified`` names that library, and the
+    row is counted among those of an unknown domain too.
     """
     from . import shapes
 
@@ -850,6 +851,19 @@ def _disclosure(dataset, root, published, timing):
     failed, doubted, unverified = getattr(domains, "failed", None), {}, 0
     if failed is None:
         failed = {pair: [UNREAD] for pair, domain in domains.items() if shapes.FLOOR in domain}
+
+    def without_floor(domain):
+        """``domain`` without what a floor does to one: no floor, and the least sizes of M
+        and N at 1."""
+        box = domain["box"]
+        least = {axis: 1 if axis in shapes.READS else box[axis][0] for axis in shapes.AXES}
+        plain = {name: value for name, value in domain.items() if name != shapes.FLOOR}
+        return {**plain, "box": {axis: [least[axis], box[axis][1]] for axis in shapes.AXES}}
+
+    # Of each library whose floor is not verified. A row that fits it is left out by the
+    # floor alone, whatever names the reason: a predicate of its kernels, or a least size
+    # that stayed in the box of sizes whose floor is gone.
+    bare = {pair: without_floor(domains[pair]) for pair in failed if pair in domains}
     labels = {label for label, _ in pairs}
     columns = set().union(*(row.keys() for row in rows)) if rows else set()
 
@@ -907,6 +921,7 @@ def _disclosure(dataset, root, published, timing):
                 (pair, text)
                 for pair, text in zip(scope, found)
                 if text.startswith(shapes.NO_KERNEL)
+                or (pair in bare and shapes.outside_reason(case, bare[pair]) is None)
             ]
             weak = [(pair, text) for pair, text in floors if pair in failed]
             unread = [pair for pair in served if pair not in domains] if floors else []

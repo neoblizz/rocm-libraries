@@ -883,7 +883,7 @@ BROKEN = {
 # a row by, and says nothing of the floor.
 NO_DOMAIN = ("sizes: null", "sizes: a list")
 # With sizes that hold no floor, the domain it reads leaves nothing out for want of a kernel:
-# what is left of the floor there is the least size of its box.
+# what is left of the floor there is the least size it raised in the box.
 NO_SAMPLED_FLOOR = ("no sampled floor", "sampled floor: null")
 # What the floor of ``_complete`` (N of 2 or more) says of a row with N = 1.
 RULE = "no kernel: LeadingFree1SizesGreaterOrEqual 2"
@@ -951,26 +951,27 @@ def test_a_floor_is_verified_only_while_every_condition_of_its_proof_holds(monke
         assert _readings(broken, tmp_path) == expected, name
         assert driver._summary(broken)["floor_verified"] is False, name
         assert reasons and all(why.startswith("size domain: ") for why in reasons), name
-        # The disclosure itself never states that row as a fact of a floor.
+        # The disclosure itself never states that row as a fact.
         gaps = []
         if name in NO_DOMAIN:
             # No domain to judge a row by: both rows are of an unknown domain, and it says so.
             unknown = {"rows": 2, "libraries": [library]}
             disclosed = {"rows": 0, "reasons": {}, "domain_unknown": unknown}
             gaps = [f"dataset: no sampling domain recorded for {library}"]
-        elif name in NO_SAMPLED_FLOOR:
-            # No floor in the domain it reads: the row is outside that domain's box.
-            least = f"n outside [2, {broken['sizes']['box']['n'][1]}]"
-            disclosed = {"rows": 1, "reasons": {least: 1}, "domain_unknown": known}
         else:
+            # Outside by the floor's predicate or, where the sizes it reads hold no floor,
+            # by the least size the floor left in their box: marked, with the reasons.
+            left = RULE
+            if name in NO_SAMPLED_FLOOR:
+                left = f"n outside [2, {broken['sizes']['box']['n'][1]}]"
             floors = [{"type": pair[0], "layout": pair[1], "reasons": reasons}]
             disclosed = {
                 "rows": 1,
-                "reasons": {f"unverified: {RULE}": 1},
+                "reasons": {f"unverified: {left}": 1},
                 "domain_unknown": known,
                 "unverified": {"rows": 1, "floors": floors},
             }
-        assert not any(why.startswith(shapes.NO_KERNEL) for why in disclosed["reasons"]), name
+        assert all(why.startswith(shapes.UNVERIFIED) for why in disclosed["reasons"]), name
         assert _disclosed(broken, tmp_path) == (disclosed, gaps), name
     assert record == whole and _readings(record, tmp_path) == verified
     # What is no condition of the proof. A certificate that fails on something else says

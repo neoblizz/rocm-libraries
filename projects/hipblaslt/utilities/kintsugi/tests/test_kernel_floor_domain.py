@@ -1016,3 +1016,46 @@ def test_a_floors_exclusion_is_no_fact_beside_a_matching_library_that_was_not_re
             {"type": LABEL, "layout": "TT", "reasons": [reason]},
         ],
     }
+
+
+# --- a least size left in sizes that lost their floor ------------------------------------------
+
+# Rows that name their layout: N = 1 for each of the three libraries, and one past the API.
+LEAST = (
+    "type\ttranspose\tm\tn\tk\tbatch\n"
+    "f8->b8/f32\tNT\t64\t1\t64\t1\n"
+    "f8->b8/f32\tTN\t64\t1\t64\t1\n"
+    "f8->b8/f32\tNN\t64\t1\t64\t1\n"  # a library without a floor takes it
+    "f8->b8/f32\tNT\t5000000000\t8\t8\t1\n"  # M above the index limit
+)
+
+
+@pytest.mark.parametrize("gone", ["no floor", "null"])
+def test_a_least_size_left_in_sizes_without_their_floor_is_disclosed_as_unverified(tmp_path, gone):
+    """NT's sizes lost their floor and kept, in their box, the least N of 2 it raised; the
+    certificate still holds the floor. Every other reader calls that floor unverified, and
+    the disclosure, which reads those sizes, says the same of a row with N = 1: outside by
+    a least size only a floor raises, so marked, with the library's reasons. What the
+    limits of the API exclude, and what TN's proved floor leaves out, stay facts."""
+
+    def lost(layout, record):
+        if layout == "NT" and gone == "null":
+            record["sizes"][shapes.FLOOR] = None
+        elif layout == "NT":
+            del record["sizes"][shapes.FLOOR]
+
+    found = _disclosed(tmp_path, [], edit=lost, rows=LEAST)
+    half = models.Types("H", "H", "H", "S")
+    ceiling = shapes.domain("test", half, profile=fakes.DEVICE)["box"]["n"][1]
+    rule = "no kernel: LeadingFree1SizesGreaterOrEqual 2"
+    assert found["reasons"] == {
+        f"unverified: n outside [2, {ceiling}]": 1,
+        rule: 1,
+        f"m outside [1, {shapes.INDEX_MAX}]": 1,
+    }
+    reasons = [driver.UNLIKE_FLOORS] + ([driver.UNASKED_FLOOR] if gone == "null" else [])
+    assert found["unverified"] == {
+        "rows": 1,
+        "floors": [{"type": LABEL, "layout": "NT", "reasons": reasons}],
+    }
+    assert found["rows"] == 3 and found["domain_unknown"] == {"rows": 0, "libraries": []}
