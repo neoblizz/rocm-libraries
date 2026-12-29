@@ -45,7 +45,7 @@ def row(label, status, reason="r", layouts=coverage.LAYOUTS):
     }
 
 
-def library(label, layout, logic=None, outcome="accepted"):
+def library(label, layout, logic=None, outcome="built"):
     return {"type": label, "layout": layout, "outcome": outcome, "logic_file": logic}
 
 
@@ -508,7 +508,7 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
         return {
             "type": label,
             "layout": layout,
-            "outcome": "accepted",
+            "outcome": "built",
             "logic_file": write_logic(out_dir, arch, label, layout),
             "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
         }
