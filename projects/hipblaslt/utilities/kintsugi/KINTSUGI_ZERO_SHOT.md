@@ -244,9 +244,10 @@ hand.
   guard with the session's rules; what its guard checked is counted in the session's audit
   (`child_processes`), and a refused read or a dead process fails the enumeration. Rows are placed by
   table and layout position, so the matrix, the variants and their cache records are the same for any
-  count. The default is 1: every probe in the calling process. The count may be a function that returns
-  a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it is
-  called only when probes have to run, so a memoized or cached matrix claims nothing.
+  count. The default of `matrix` is 1: every probe in the calling process; what a build probes with is
+  in §3.11 (Probes). The count may be a function that returns a context manager yielding it
+  (`discovery.held`), which is how a CPU budget lends its slots: it is called only when probes have to
+  run, so a memoized or cached matrix claims nothing.
 - Failures leave nothing behind, whatever the count. A probe turns a read the library-free guard
   refuses into a verdict, so an enumeration during which the guard refused a read ends in
   `CoverageError` and is neither kept nor cached. A probe process journals each refusal as it happens:
@@ -475,9 +476,10 @@ python3 -m kintsugi.advisor.zeroshot.mx --api-tables HIPBLASLT_DIR
 
 `--case` prints one case's full verdict, attempts included. `--api-tables` prints the content of
 `mx_api.json` from a hipBLASLt source tree. The matrix is cached per label under the coverage cache; more
-than two unprobed labels are probed in spawned processes (`KINTSUGI_MX_WORKERS`, else a third of the
-CPUs). Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
-argument names no type or case.
+than two unprobed labels are probed in spawned processes: `--workers` of them, else
+`KINTSUGI_MX_WORKERS`, else the CPUs of the process's budget; a budget of fewer than six CPUs probes
+in the calling process (`mx.default_workers`). Exit codes: 0 no failing case, 1 a gap, inconclusive or
+error, 2 the probe cannot run or an argument names no type or case.
 
 *Results* (CPU; counts are cases). "Before": a scorer build without `scoring.capability`, 4- and
 6-bit operand types or a gfx1250 profile. "After": the scorer of this tree.
@@ -2276,6 +2278,13 @@ outnumber the slots and a worker that dies fails its own library only.
 - **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
   a time per 24 CPUs of the budget. A check waits for its turn as long as it takes and none is skipped;
   the slot of a worker that died is free at once (a byte-range lock the kernel releases).
+- **Probes.** The types, the forms and the MX cases are probed before any library starts, and their
+  processes hold no slot. A stated count (`--workers N` on the driver CLI, `build_all(workers=N)`, or
+  `discovery_workers` for the types and the forms) is the number of those processes, as it is. Without
+  one the probes take the CPUs of the budget, not of the machine: the forms always; the types when the
+  driver CLI runs the build (`build_all`'s own default probes them in the calling process); the MX
+  cases after `KINTSUGI_MX_WORKERS`, and in the calling process when the budget has fewer than six CPUs
+  (`mx.default_workers`). The job is the same for any count.
 - **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
   changes a library: the same request gives the same records for any number of slots.
 
