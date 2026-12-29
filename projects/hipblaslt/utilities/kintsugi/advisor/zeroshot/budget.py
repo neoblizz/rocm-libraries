@@ -26,6 +26,29 @@ So what a caller passes is checked and converted where the call enters, and a re
 out of a line, which holds the function and the arguments its caller submitted, is let go of
 after the lock is released. And no thread of the budget keeps a caller's function or
 arguments across a wait: the thread that starts requests lets go of each as it has started it.
+
+Caller contract. The callers of this module are Kintsugi's own modules: the driver's library
+pool, and through it the builds of the CLI and of the server. They pass module-level
+functions, picklable arguments and plain ``int`` and ``bool`` counts, limits and flags, and
+what comes back from them are ordinary exceptions. For them the rule above holds. Outside the
+contract is an object whose finalizer, conversion or comparison method, or an audit, profile
+or trace hook, that calls into the budget, waits for another call of the budget, or raises.
+A build can stop making progress if such an object is submitted. What a caller would have to
+supply for that:
+
+- an argument whose finalizer asks the budget for slots: it can run on the thread that
+  starts requests, as that thread lets go of a request it has started, and then waits for
+  that very thread;
+- an argument of a withdrawn request whose finalizer waits for another call: it runs on the
+  thread that withdraws, the caller's, after the requests behind it were let start;
+- an argument whose finalizer waits for the call that lost the slots its request needed: it
+  runs on that call's thread, before that call's outcome is published;
+- a function or an argument whose release another call waits for, in a call that fails as it
+  is started: the error holds them until the failed call is settled;
+- an audit, profile or trace hook that asks the budget: the budget opens its files, detects
+  the machine and starts its threads while it holds its lock;
+- an executor factory whose release something waits for (a call's thread keeps its gate), or
+  an executor whose futures run a callback that blocks before the budget's own.
 """
 
 from __future__ import annotations
@@ -33,6 +56,7 @@ from __future__ import annotations
 import collections
 import contextlib
 import functools
+import logging
 import os
 import struct
 import sys
@@ -605,24 +629,27 @@ class Budget:
 
     def _watch(self, kept, gone):
         """Free the quarantined slots ``kept`` once ``gone()``, asked every
-        ``QUARANTINE_POLL_S``, says that nothing of the call runs any more. If it fails, or
-        after ``QUARANTINE_S``, nothing has confirmed it: the slots are lost."""
-        deadline = time.monotonic() + QUARANTINE_S
-        try:
-            while time.monotonic() < deadline:
-                if gone():
-                    slots, cell = kept
-                    with self._lock:
-                        self._quarantined -= slots
-                        self._used -= slots
-                        if cell is not None:
-                            self._cells.append(cell)
-                    self._look()
-                    return
+        ``QUARANTINE_POLL_S``, says that nothing of the call runs any more. If it raises,
+        whatever it raises, or after ``QUARANTINE_S``, nothing has confirmed it: the slots
+        are lost, once."""
+        deadline, confirmed = time.monotonic() + QUARANTINE_S, False
+        while not confirmed and time.monotonic() < deadline:
+            try:
+                confirmed = bool(gone())
+            except BaseException:  # it cannot be asked: as if it never said yes
+                break
+            if not confirmed:
                 time.sleep(QUARANTINE_POLL_S)
-        except Exception:  # it cannot be asked: as if it never said yes
-            pass
-        self._lose(kept[0])
+        if not confirmed:
+            self._lose(kept[0])
+            return
+        slots, cell = kept
+        with self._lock:
+            self._quarantined -= slots
+            self._used -= slots
+            if cell is not None:
+                self._cells.append(cell)
+        self._look()
 
     def _lose(self, slots):
         """Count ``slots`` quarantined slots as never coming back, and fail the waiting
@@ -677,9 +704,9 @@ class Budget:
             claim.waiting.clear()
             if claim in self._claims:
                 self._claims.remove(claim)
+        self._look()  # first: what waited behind them may start before they are let go of
         dropped = [(future, grant) for _, _, future, grant in requests if future is not None]
         del requests
-        self._look()
         return dropped
 
     def _lending(self, claim, on):
@@ -1011,7 +1038,7 @@ class Gate:
                     left = getattr(pool, "left", None)
                     gone = left() if left is not None else None
             except BaseException as failure:  # nothing confirms that it has ended
-                closing, gone = closing or failure, None
+                closing, gone = (failure if closing is None else closing), None
                 kept = budget._quarantine(grant)
             else:
                 if gone is not None:
@@ -1020,17 +1047,16 @@ class Gate:
             if kept is not None and kept[0]:
                 # Before anything is published: a callback may wait for these very slots.
                 budget._watched(kept, gone)
-            if error is None and inner is not None and closing is not None:
-                # The call's own error is the one read; the close that failed comes second.
-                error = _error(inner)
-                if error is None:
-                    error = closing
-                elif error.__context__ is None:
-                    error.__context__ = closing
-            if error is not None:
-                _refuse(future, error)
-            elif inner is not None:
-                _publish(future, inner)
+            try:
+                if error is None and inner is not None and closing is not None:
+                    # The call's own error is the one read; the close that failed comes second.
+                    error = _error(inner)
+                    error = closing if error is None else _chained(error, closing)
+            finally:  # the slots are settled: nothing above keeps the outcome back
+                if error is not None:
+                    _refuse(future, error)
+                elif inner is not None:
+                    _publish(future, inner)
 
         def start():
             pool = inner = None
@@ -1061,6 +1087,20 @@ class Gate:
             tell(None, None, None)
             raise
         return future
+
+
+def _chained(error, closing):
+    """``error``, a call's own, with ``closing``, its executor's failure to close, as its
+    context where it has none and takes one. An exception that takes no attribute keeps its
+    own: the close failure is logged instead, and the outcome does not depend on it."""
+    try:
+        if error.__context__ is None:
+            error.__context__ = closing
+    except Exception:
+        logging.getLogger(__name__).error(
+            "the executor of a call that failed with %r did not close: %r", error, closing
+        )
+    return error
 
 
 def _error(done):

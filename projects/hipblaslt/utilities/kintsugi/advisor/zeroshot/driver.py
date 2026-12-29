@@ -640,19 +640,26 @@ def _completed(futures, stopped, period=0.5):
     slots which may not come back keep in the line.
 
     The futures come from ``as_completed``, which is told of a future's end before the
-    future's callbacks run, asked again after each ``period``: in the order they complete
-    while it waits, and in no particular order for those that completed between two of its
-    waits, as for those that had completed before a single ``as_completed`` began."""
+    future's callbacks run, asked again after each ``period``. The order is the order they
+    complete in while it waits, and no particular order for those that completed between two
+    of its waits: the weaker order is accepted, as it always held for those that had
+    completed before a single ``as_completed`` began. A future its caller cancelled while it
+    waited for a slot is given after the next wait: it is done, though whoever waits for it
+    is told only when its turn for a slot comes."""
     pending = set(futures)
     while pending and not stopped():
         try:
-            for future in as_completed(pending, timeout=period):
-                pending.discard(future)
-                yield future
-                if stopped():
-                    break
+            with contextlib.closing(as_completed(pending, timeout=period)) as completed:
+                for future in completed:
+                    pending.discard(future)
+                    yield future
+                    if stopped():
+                        break
         except FutureTimeout:  # none completed in time: look again
             pass
+        for future in [found for found in pending if found.cancelled()]:
+            pending.discard(future)
+            yield future
     yield from [future for future in pending if future.done()]
 
 

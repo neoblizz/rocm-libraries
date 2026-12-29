@@ -825,9 +825,11 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   started is skipped, a running one stops at its next progress message or derivation batch, stops its
   helpers and waits for them, and `build_all` raises. Reading the flag sets an event, and the build's
   own loop over its libraries looks at that event at least twice a second as well; then it leaves its
-  pool, which cancels the libraries it has not started and waits for the running ones. So the loop
-  ends within about a second of the flag (two half-second polls, after the outcome it is handling),
-  and the build after the running libraries have reacted. A worker closes its pool however it ends. The
+  pool, which cancels the libraries it has not started and waits for the running ones. So the two
+  polls add about a second to the flag; on top come the submission of the batch if it is still
+  going on, the handling of the outcomes that are already there, the shutdown of the running
+  libraries' executors once they have reacted, and the waits for their process groups. A worker
+  closes its pool however it ends. The
   helpers of a worker that died end within half a second of it unless they are stopped or held in
   native code, and a tool it had started ends when it is done: nothing bounds it any more, since the
   900 s limit of a build check was its worker's. The library's slots stay charged until all of
@@ -1978,11 +1980,20 @@ thread that leaves the block, as it always did: what a caller attached to such a
 with `add_done_callback` runs on that thread, and must not block on what it holds or on another
 library of the pool. Cancellation is what it was: the thread that watches the caller's flag sets the
 workers' event and does nothing else. The build's own loop over its libraries waits for the next one
-for at most half a second at a time and leaves the pool's block once the event is set (about a
-second after the flag at most: the flag is read every half second too); the
+for at most half a second at a time and leaves the pool's block once the event is set (the flag is
+read every half second too: about a second of polling, plus the handling of the outcomes that are
+already there); the
 libraries still in the line are cancelled then, by the build's thread, and the block waits for the
 running libraries, which see the event, not for quarantined slots. Something else that uses the pool
 and waits for its futures another way keeps its queued libraries queued until it leaves the block.
+
+The budget has a caller contract, stated in its module. Its callers are Kintsugi's own modules,
+which pass module-level functions, picklable arguments and plain integer and boolean counts, limits
+and flags, and get ordinary exceptions back. For them nothing a caller owns is let go of, called,
+compared, hashed or converted while the budget's lock is held. Outside the contract is an object
+whose finalizer, conversion or comparison method, or an audit, profile or trace hook, that calls
+into the budget, waits for another call of the budget, or raises. A build can stop making progress
+if such an object is submitted; the module lists what a caller would have to supply for that.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
