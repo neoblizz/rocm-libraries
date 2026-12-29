@@ -418,10 +418,12 @@ class Selection:
 
         Fills ``self._mx``, per type: ``required``, the served cases whose library holds the
         stated fields an MX case sets (the job builds them); ``excluded``, the cases that do
-        not hold them (the job's scope leaves them out). ``self._offending``, per type: what
-        the job would build for it that contradicts a stated field: a built MX case that does
-        not hold every stated field and, for a type an MX case selects, a base library that
-        does not hold the stated fields an MX case does not set.
+        not hold them (the job's scope leaves them out); nothing when the request states no
+        such field, and the job then builds every served case. ``self._offending``, per type:
+        what the job would build for it that contradicts a stated field: a built MX case that
+        does not hold a stated field its type's base libraries all hold and, for a type an MX
+        case selects, a base library that does not hold the stated fields an MX case does not
+        set.
         Returns ``(types, unserved)``: the types with a served case that holds every stated
         field, built beside the type's base libraries as a form is, and the cases that would
         hold them all but are not served.
@@ -430,7 +432,7 @@ class Selection:
         names = [name for name in self.problem if set(_keys(name)) & set(mx.PROBLEM_KEYS)]
         others = [name for name in self.problem if name not in names]
         self._mx, self._offending = {}, {}
-        if not names:
+        if not self.problem:
             return set(), []
         found = coverage.mx_matrix(self.request.arch)
         chosen, unserved = set(), []
@@ -446,6 +448,23 @@ class Selection:
                 for verdict, fields in every
                 if verdict["status"] == "served" and meets(fields, names)
             ]
+            # A built case is judged as the base libraries beside it are: by the stated fields
+            # they all hold (a form's own fields are the form's to hold), and by the MX ones.
+            shared = [
+                name
+                for name in self.problem
+                if name in names or all(meets(fields, [name]) for fields in base[label].values())
+            ]
+            offending = [
+                f"MX {verdict['case']}"
+                for verdict, fields in built
+                if typed(fields) and not meets(fields, shared)
+            ]
+            if not names:
+                # No restriction, and no type an MX case selects: only the check applies.
+                if offending:
+                    self._offending[label] = offending
+                continue
             gated = {verdict["case"] for verdict, fields in every if meets(fields, names)}
             self._mx[label] = {
                 "required": [verdict["case"] for verdict, _ in built],
@@ -456,11 +475,6 @@ class Selection:
                 ],
             }
             hits = [verdict["case"] for verdict, fields in built if meets(fields)]
-            offending = [
-                f"MX {verdict['case']}"
-                for verdict, fields in built
-                if typed(fields) and not meets(fields)
-            ]
             if hits:
                 chosen.add(label)
                 # The base libraries are built beside the cases: they hold every stated field
