@@ -1153,12 +1153,15 @@ def ready():
 
 
 def _asked(arch, case_id):
-    """The synthesis of an MX case with its mode chosen and its floor asked."""
+    """The synthesis of an MX case with its floor asked as a build asks it: the mode chosen,
+    the gene space open and the seeds placed."""
     wanted = mx.parse_id(case_id)
     plan = mx.plan(arch, wanted)
     assert plan, mx.verdict(arch, wanted)["reason"]
     search = synth.Synthesis(arch, wanted.label, wanted.layout, mx=plan, progress=lambda _m: None)
     assert search.choose_mode()["mode"] == "mi"
+    search.open_space()
+    search.seeds = search.starting_seeds()
     return search, search.kernel_floor()
 
 
@@ -1245,7 +1248,19 @@ def test_a_library_serves_every_size_of_its_floored_domain(ready, tmp_path):
     assert certificate["uncovered"]["heldout"] == 0
     assert certificate["uncovered"]["train"] == certificate["uncovered"]["adversarial"] == 0
     assert certificate["final_test"]["uncovered"] == 0
+    # Nor does the selected set leave a sampled size without a kernel the host can launch,
+    # admit one without a score, or lose a kernel to the loader: a frontier that covers a
+    # size is no library that serves it.
+    final = record["rounds"][-1]
+    assert final["heldout_unserved_by_set"] == final["adversarial_unserved_by_set"] == 0
+    assert certificate["final_test"]["unserved"] == 0
+    assert certificate["missing_scores"] == certificate["final_test"]["missing_scores"] == 0
+    assert "withdrawn_by_loader" not in record
+    assert set(sizes["splits"]) == {"train", "heldout", "validation", "final_test"}
+    assert final["adversarial_searched"] > 0
+    assert all(step["adversarial_sizes"] for step in record["rounds"])
     assert not [why for why in certificate["reasons"] if why.startswith("size domain")]
+    assert certificate["floor_published"] is None
     found = certificate["domain"][shapes.FLOOR]
     assert sizes[shapes.FLOOR] == found and sizes["box"] == certificate["domain"]["box"]
     assert floor.least(found)[B] == 2 and sizes["box"]["n"][0] == 2

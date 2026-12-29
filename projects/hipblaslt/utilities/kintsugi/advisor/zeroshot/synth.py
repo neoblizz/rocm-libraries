@@ -863,6 +863,14 @@ class Synthesis:
             out.append(genome)
         return out
 
+    def starting_seeds(self):
+        """The genomes a search starts from: the seed grid of its mode with the preferred
+        feature values the open space found, the narrow-read ones placed."""
+        seeds = seed_genomes(self.mode)
+        if self.space is not None:
+            seeds = self.space.seeded(seeds)
+        return self.placed(seeds)
+
     def narrow_forms(self):
         """Every Stream-K mode the target takes on a spread of at most ``NARROW_FORMS`` of
         the narrowest-read kernels derived so far, beside whatever the target only takes
@@ -1714,10 +1722,7 @@ def _synthesize(
     if helpers is not None:
         synth.oracle.use_helpers(helpers)
         synth.helpers = helpers
-    seeds = seed_genomes(synth.mode)
-    if synth.space is not None:
-        seeds = synth.space.seeded(seeds)
-    synth.seeds = seeds = synth.placed(seeds)
+    synth.seeds = seeds = synth.starting_seeds()
     synth.make_sizes()
     record["sizes"] = {
         **synth.domain,
