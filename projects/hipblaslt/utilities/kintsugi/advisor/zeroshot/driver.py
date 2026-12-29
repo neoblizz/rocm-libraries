@@ -1280,14 +1280,19 @@ def main(argv=None):
     )
     parser.add_argument("--arch", required=True)
     parser.add_argument("--out", required=True, help="a new directory for the job")
-    parser.add_argument("--type", action="append", dest="types", help="label (repeatable)")
+    parser.add_argument(
+        "--type",
+        action="append",
+        dest="types",
+        help="data type, such as f16->f16/f32 (repeatable)",
+    )
     parser.add_argument(
         "--variant",
         action="append",
         dest="variants",
-        metavar="CLASS|FORM|all",
-        help="also build these forms (repeatable): a class such as scale or amax, a form "
-        "such as UseScaleAB=Scalar, or all",
+        metavar="CLASS|VARIANT|all",
+        help="also build libraries for these problem-type variants (repeatable): a class "
+        "such as scale or amax, one variant such as UseScaleAB=Scalar, or all",
     )
     parser.add_argument(
         "--workers",
@@ -1295,7 +1300,7 @@ def main(argv=None):
         help="the most CPU slots the build holds at once, for its libraries and their helpers "
         "together (default, and 0: every CPU the process may use, within KINTSUGI_CPU_BUDGET, "
         "its Slurm allocation, its memory and its open-file limit) and, when given, the "
-        "processes for probing the types too",
+        "processes of the support check too",
     )
     parser.add_argument(
         "--helpers",
