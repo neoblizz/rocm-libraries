@@ -521,12 +521,15 @@ argument names no type or case.
   of that run admitted no size with a leading free size below the wide read (M below 16; 258 and 494
   of 1,024 held-out sizes on gfx950), because no narrow-read seed was legal for them: the seeds sat
   at depths below the K of the 16×16×128 instruction, asked for one 4-bit element (half a byte), and
-  on NT the pinned read width of B replaced the narrow one. All three are fixed (see "MI seeds"). The
-  held-out sizes still uncovered are those every derived kernel is refused at by a 32-bit limit (its
-  buffer offsets or its launch grid), which the certificate counts apart
-  (`uncovered.heldout_beyond_limits`), and N = 1 of a 4-bit B whose leading size is free (NT): one
-  element is no whole byte, and TensileLite refuses that read ("invalid local write block width").
-  No MX library has been built at the default settings.
+  on NT the pinned read width of B replaced the narrow one. All three are fixed (see "MI seeds"):
+  the same reduced search now leaves 0 to 3 held-out sizes per library, each one beyond a 32-bit
+  limit of every derived kernel (its buffer offsets or its launch grid). The exception is fp8×fp4 NT
+  on gfx950: 56, of which 55 have N = 1. B is 4-bit there and its leading size is free; one element
+  is no whole byte, and TensileLite refuses that read ("invalid local write block width"), so it has
+  no kernel for N = 1. The certificate counts such sizes by what stops every derived kernel
+  (`uncovered.heldout_unreachable`: offsets, launch, reads, and the narrowest read derived); any
+  other uncovered size is one a kernel could serve. No MX library has been built at the default
+  settings.
 - **Routing.** On gfx950, 4,719 accepted cases are `conditional`: by default hipBLASLt answers an E8/32
   request from rocRoller (`useRocRoller`), except fp4×fp4 and fp8×fp8 (E4M3) with pre-swizzled scales on
   both operands. Of the 207 served cases 84 are conditional, 60 of them among the 80 pure 8-bit ones:
