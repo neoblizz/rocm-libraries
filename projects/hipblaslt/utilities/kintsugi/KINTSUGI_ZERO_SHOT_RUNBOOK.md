@@ -175,6 +175,55 @@ The exchange is newline-delimited JSON-RPC:
 
 ---
 
+## Steps 4 and 5 on several hosts
+
+Steps 4 and 5 build on one host. The driver's command line builds the same job on any number of
+hosts ([design §3.12][d-3.12]): each host builds one share of the libraries, sharing nothing with
+the others while it builds, and one command merges the shares into the job.
+
+Every host needs the same checkout and Python environment at the same path, the same ROCm compiler,
+the CPU-only variables of step 4, and the same value of every `KINTSUGI_*` variable except
+`KINTSUGI_CPU_BUDGET`, `KINTSUGI_WORKER_MEMORY_MB`, `KINTSUGI_COVERAGE_CACHE`, `KINTSUGI_MX_WORKERS`
+and `KINTSUGI_CACHE_DIR`. `<out_dir>` must not exist, and every host must reach its parent directory
+at the same path, with no symbolic link that hosts resolve differently.
+
+```sh
+# Share K of N, on any host, in any order. Each writes <out_dir>.shares/K-of-N/<a new directory>.
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --share K/N
+
+# As a Slurm array of N tasks: sbatch -a 1-N share.sh, where share.sh runs
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> \
+    --share "$SLURM_ARRAY_TASK_ID/$SLURM_ARRAY_TASK_COUNT"
+
+# Or as a plain loop over machines reached with ssh (set the same environment there):
+#   for K in 1 2 3; do ssh "host$K" "cd <checkout> && <the share command with $K/3>" & done; wait
+
+# Then, once, on any host that can read <out_dir>.shares:
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-shares N
+```
+
+- Give every share and the merge the same request options (the type, variant, pin and attach
+  options): a share built from another plan is not merged. The worker and helper counts are each
+  host's own.
+- A share prints `SHARE K/N: ... outcome sha256 ...` and exits with 0 when it is complete and every
+  library of it was accepted, with 1 when it is complete but a library failed, and leaves no
+  `outcome.json` when it was stopped: then run that share again. Nothing of the stopped attempt is
+  read, and its directory can be removed.
+- The merge names the shares that are missing or cannot be taken, with the reason, and creates
+  nothing until every share is whole: build those again and merge again. It refuses an `<out_dir>`
+  that exists. If it is stopped while it copies, remove `<out_dir>` and merge again.
+- Each share runs discovery. Point `KINTSUGI_COVERAGE_CACHE` at a directory every host can write,
+  outside `<out_dir>` and `<out_dir>.shares`, to pay for the probes once.
+- `--mixed-cpus` on the merge takes shares built on another CPU model. The job records it; compare
+  such a job with one built on a single CPU model before relying on it.
+- The job is checked with steps 6 and 7 like any other, except for the trace review: `attest`
+  refuses a job made from shares, since one trace cannot cover the processes that built them.
+  External attestation, and so promotion through it (step 11), is not available for such a job
+  yet. Each share's own session audit is in its directory, and the job's `shards` section holds
+  its sha256.
+
+---
+
 ## Step 6. Check the files
 
 Four records exist and are different things:
@@ -360,5 +409,6 @@ space CLI (`python -m tensilelite.Kintsugi.space …`) and `KINTSUGI_UPDATE_GOLD
 [d-1.1]: KINTSUGI_ZERO_SHOT.md#11-goal
 [d-1.4]: KINTSUGI_ZERO_SHOT.md#14-what-accepted-does-and-does-not-mean
 [d-3.11]: KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze
+[d-3.12]: KINTSUGI_ZERO_SHOT.md#312-a-job-built-as-shares-sharespy
 [d-3.5]: KINTSUGI_ZERO_SHOT.md#35-scoring-origami-roofline-and-runtime-dispatch
 [d-7]: KINTSUGI_ZERO_SHOT.md#7-the-default-evaluation-methodology
