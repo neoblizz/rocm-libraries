@@ -299,7 +299,13 @@ def test_the_default_conditions_pass_the_in_tree_help_capture():
 
 # --- a plan made from the default alone ------------------------------------------------------
 
+# The generator mark: a plan made from the default sizes each case and names its types from
+# TensileLite's table of problem types (methodology._problem_type), and the condition catalog
+# of any plan, like a request read under a library's header, takes the data types from the
+# generator (conditions._type_names). A test that needs such a plan or request carries the mark.
 
+
+@pytest.mark.generator
 def test_a_plan_from_the_default_alone_times_the_documented_conditions(tmp_path, monkeypatch):
     server, job, out, plan, document = _planned(tmp_path, monkeypatch, gates=BAR)
     assert plan["methodology"]["source"] == "built-in default"
@@ -357,6 +363,7 @@ def test_a_plan_from_the_default_alone_times_the_documented_conditions(tmp_path,
     assert gate["gates"]["plan"]["status"] == "pass", gate["gates"]["plan"]
 
 
+@pytest.mark.generator
 def test_a_default_without_its_parameters_names_what_it_cannot_state(tmp_path, monkeypatch):
     server, job, out, plan, document = _planned(
         tmp_path, monkeypatch, gates=BAR, methodology_overrides=REMOVED
@@ -383,6 +390,7 @@ def _default_plan(tmp_path, monkeypatch):
     return _planned(tmp_path, monkeypatch)[4]
 
 
+@pytest.mark.generator
 def test_the_default_leaves_a_split_kernel_the_benchs_own_workspace(tmp_path, monkeypatch):
     split = [{"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4}, {}]
     libraries = {(LABEL, "NT"): {"solutions": split}}
@@ -417,6 +425,7 @@ def test_the_default_leaves_a_split_kernel_the_benchs_own_workspace(tmp_path, mo
     assert _rows_of(document, "NT")["workspace"]["unstated"]
 
 
+@pytest.mark.generator
 def test_the_default_states_the_modes_a_library_may_enable(tmp_path, monkeypatch):
     libraries = {
         (LABEL, "NT"): {"header": dict(fakes.HEADER, UseScaleAB="Scalar")},
@@ -451,6 +460,7 @@ def test_the_default_states_the_modes_a_library_may_enable(tmp_path, monkeypatch
 # --- overrides -------------------------------------------------------------------------------
 
 
+@pytest.mark.generator
 def test_an_override_states_what_the_default_leaves_out(tmp_path, monkeypatch):
     server, job, out, plan, document = _planned(
         tmp_path, monkeypatch, gates=BAR, methodology_overrides=STATED
@@ -495,6 +505,7 @@ def test_an_override_states_what_the_default_leaves_out(tmp_path, monkeypatch):
     )
 
 
+@pytest.mark.generator
 def test_an_override_of_a_parameter_times_its_condition(tmp_path, monkeypatch):
     split = {(LABEL, "NT"): {"solutions": [{"GlobalSplitU": -1, "_WorkspaceSizePerElemC": 4}, {}]}}
     call = {
@@ -552,6 +563,7 @@ def test_an_override_of_a_parameter_times_its_condition(tmp_path, monkeypatch):
     assert _rows_of(document, "NN")["alpha_host_scalar"]["status"] == "excluded"
 
 
+@pytest.mark.generator
 def test_an_override_inserts_what_another_removed(tmp_path, monkeypatch):
     # a server without the default's values: the call's override adds whole entries
     _, plan, document = _layered(tmp_path, monkeypatch, REMOVED, STATED, gates=BAR)
@@ -575,6 +587,7 @@ def test_an_override_inserts_what_another_removed(tmp_path, monkeypatch):
     assert all(rows[name]["cases"] == 1 for name in STATED["conditions"])
 
 
+@pytest.mark.generator
 def test_a_call_that_states_no_padding_leaves_the_condition_to_the_base_cases(
     tmp_path, monkeypatch
 ):
@@ -604,6 +617,7 @@ def test_a_call_that_states_no_padding_leaves_the_condition_to_the_base_cases(
     assert not gate["eligible"]  # no result is recorded
 
 
+@pytest.mark.generator
 def test_without_a_batched_size_the_default_asks_for_no_strided_case(tmp_path, monkeypatch):
     drawn = evaluation.challenge_module.draw
     hole = evaluation.challenge_module.HOLE
@@ -667,6 +681,7 @@ def test_without_a_batched_size_the_default_asks_for_no_strided_case(tmp_path, m
             assert strided["unstated"]
 
 
+@pytest.mark.generator
 def test_a_base_request_the_plan_rejects_times_nothing_for_the_default(tmp_path, monkeypatch):
     # base cases that issue another alpha: no condition is left to them
     command = TIMING.replace(" --alpha 1 ", " --alpha 2 ")
@@ -691,6 +706,7 @@ def test_a_base_request_the_plan_rejects_times_nothing_for_the_default(tmp_path,
     ]
 
 
+@pytest.mark.generator
 def test_only_the_shipped_default_leaves_a_condition_to_the_base_cases(tmp_path, monkeypatch):
     # the same document as a replacement: the caller's own recipe states a value to time
     # for each condition, or the plan names it
@@ -770,6 +786,7 @@ def test_only_the_shipped_default_leaves_a_condition_to_the_base_cases(tmp_path,
         )
 
 
+@pytest.mark.generator
 def test_a_parameter_the_arguments_do_not_use_is_named(tmp_path, monkeypatch):
     def entry(name="alpha_host_scalar", **fields):
         return {"conditions": {name: fields}}
@@ -875,6 +892,7 @@ def test_a_parameter_the_arguments_do_not_use_is_named(tmp_path, monkeypatch):
     )
 
 
+@pytest.mark.generator
 def test_a_binding_parameter_is_the_value_a_case_requests():
     known = {found.name: found for found in conditions.conditions()}
     alpha, padded = known["alpha_host_scalar"], known["padded_leading_dimensions"]
@@ -1010,6 +1028,7 @@ def test_an_unknown_parameter_is_refused(tmp_path, monkeypatch):
         _refused(tmp_path / str(index), monkeypatch, {"conditions": entries}, words)
 
 
+@pytest.mark.generator
 def test_a_replacement_methodology_is_read_as_before(tmp_path, monkeypatch):
     # names the conditions do not take were accepted and not read: a plan issued with them
     # is still the plan its inputs produce
@@ -1191,6 +1210,7 @@ def test_parameters_that_are_no_object_are_refused(tmp_path, monkeypatch):
         )
 
 
+@pytest.mark.generator
 def test_a_partial_override_changes_one_condition_and_keeps_the_rest(tmp_path, monkeypatch):
     call = {
         "conditions": {"beta": {"arguments": "--beta 0.5 --c_equal_d"}},
@@ -1288,6 +1308,7 @@ MISSING = [
 ]
 
 
+@pytest.mark.generator
 @pytest.mark.parametrize("call, named", MISSING)
 def test_a_missing_condition_setting_is_named_by_the_plan(tmp_path, monkeypatch, call, named):
     overrides = {
@@ -1482,6 +1503,7 @@ CHANGED = [
 ]
 
 
+@pytest.mark.generator
 @pytest.mark.parametrize("call, name, words", CHANGED)
 def test_a_command_the_client_would_read_otherwise_is_named(
     tmp_path, monkeypatch, call, name, words
@@ -1499,6 +1521,7 @@ def test_a_command_the_client_would_read_otherwise_is_named(
     assert not [e for e in document["steps"]["timing"] if e.get("condition") == name]
 
 
+@pytest.mark.generator
 def test_an_exponent_and_a_sign_are_numbers_to_the_plan_too(tmp_path, monkeypatch):
     call = {**STATED["conditions"], "beta": {"arguments": "--beta -1E+2 --c_equal_d"}}
     _, _, _, plan, document = _planned(
@@ -1509,6 +1532,7 @@ def test_an_exponent_and_a_sign_are_numbers_to_the_plan_too(tmp_path, monkeypatc
     assert beta["request"] == {"beta": -100.0, "c_equals_d": True}
 
 
+@pytest.mark.generator
 def test_both_sides_of_a_case_must_state_one_request(tmp_path, monkeypatch):
     call = {
         "settings": {"library_dirs": {"value": {"zero-shot": "1", "baseline": "0"}}},
@@ -1531,6 +1555,7 @@ APART = "the two sides differ in more than the library they load"
 SIDE_DIRS = {"library_dirs": {"value": {"zero-shot": "1", "baseline": "0"}}}
 
 
+@pytest.mark.generator
 def test_the_sides_of_a_case_run_one_command_but_for_the_library(tmp_path, monkeypatch):
     # a value the dispatch does not read differs between the sides: no request field shows it
     arguments = "--activation_type {activation} --activation_arg1 {library_dir}"
@@ -1584,6 +1609,7 @@ def test_the_sides_of_a_case_run_one_command_but_for_the_library(tmp_path, monke
     assert one(sides) == "the two sides' commands differ in more than the library they load"
 
 
+@pytest.mark.generator
 def test_the_earlier_spelling_of_the_batch_count_is_read(tmp_path, monkeypatch):
     readme = DOCUMENTS["clients/bench/README.md"]
     if readme is None:
@@ -1602,6 +1628,7 @@ def test_the_earlier_spelling_of_the_batch_count_is_read(tmp_path, monkeypatch):
     assert fakes.rewrites(CLIENT, "--batch", "--batch_count")
 
 
+@pytest.mark.generator
 def test_a_condition_the_command_cancels_in_part_is_named(tmp_path, monkeypatch):
     rich = dict(fakes.HEADER, UseScaleAB="Vector", UseScaleCD=True)
     call = {**STATED, "steps": {"timing": {"command": TIMING + " --scaleA 0 --scaleD 0"}}}
@@ -1621,6 +1648,7 @@ def test_a_condition_the_command_cancels_in_part_is_named(tmp_path, monkeypatch)
     assert "scale_cd" not in _arguments(document, "TN")
 
 
+@pytest.mark.generator
 @pytest.mark.parametrize("source", "AB")
 def test_a_bias_that_follows_a_or_b_is_named_not_planned(tmp_path, monkeypatch, source):
     header = dict(fakes.HEADER, Gradient=True, Activation=False, BiasSrc=source)
@@ -1659,6 +1687,7 @@ def test_a_bias_that_follows_a_or_b_is_named_not_planned(tmp_path, monkeypatch, 
     )
 
 
+@pytest.mark.generator
 def test_condition_sizes_is_a_maximum(tmp_path, monkeypatch):
     call = {**STATED, "settings": {"condition_sizes": {"value": 999}}}
     _, _, _, plan, document = _planned(tmp_path, monkeypatch, methodology_overrides=call)
@@ -1677,6 +1706,7 @@ def test_condition_sizes_is_a_maximum(tmp_path, monkeypatch):
     assert "at most" in DEFAULT["settings"]["condition_sizes"]["note"]
 
 
+@pytest.mark.generator
 def test_the_capture_holds_the_flags_of_the_cases_a_plan_renders(tmp_path, monkeypatch):
     from kintsugi.mcp.tools import InvalidArguments
 
