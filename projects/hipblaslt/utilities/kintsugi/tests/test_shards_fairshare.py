@@ -214,6 +214,7 @@ def test_the_command_switches_the_shares_off(tmp_path, run, notes):
     alone = run.build(tmp_path / "alone" / "job", steer=steer, cli=command)
     assert alone == {"exit": 2} and not (tmp_path / "alone" / "job" / "shards").exists()
     job = tmp_path / "shards" / "job"
-    assert run.build(job, steer=steer, cli=["--shards", *command]) == {"exit": 0}
+    # Built: 1 is the command's status for a job whose verdict is not complete, the stub's.
+    assert run.build(job, steer=steer, cli=["--shards", *command]) == {"exit": 1}
     assert json.loads((job / "shards" / "plan.json").read_text())["share"] is False
     assert freeze.verify(job)["status"] == "verified"
