@@ -817,8 +817,9 @@ def test_the_entry_points_limit_their_own_threads(tmp_path, call, threads):
     """The driver CLI and a library-free server set the limits once, at start, for themselves
     and every worker and tool they start."""
     environ = {k: v for k, v in os.environ.items() if k not in budget_module.THREAD_VARIABLES}
-    # The child starts in an empty directory: it imports what this process imports from.
-    environ["PYTHONPATH"] = os.pathsep.join(path for path in sys.path if path)
+    # The child starts in an empty directory: without a path of its own it imports what this
+    # process imports from.
+    environ.setdefault("PYTHONPATH", os.pathsep.join(path for path in sys.path if path))
     done = subprocess.run(
         [sys.executable, "-c", ENTRY.format(call=call)],
         cwd=tmp_path,
@@ -872,10 +873,17 @@ def _most_at_once(intervals):
 @pytest.mark.parametrize(
     "cpus_per_check, most, memfd",
     [
-        pytest.param(budget_module.BUILD_CHECK_CPUS, 1, True, id="24-1"),
+        pytest.param(
+            budget_module.BUILD_CHECK_CPUS, 1, True, id=f"{budget_module.BUILD_CHECK_CPUS}-1"
+        ),
         pytest.param(1, 4, True, id="1-4"),
         # Without memfd_create the slots are bytes of an unnamed temporary file.
-        pytest.param(budget_module.BUILD_CHECK_CPUS, 1, False, id="24-1-temporary-file"),
+        pytest.param(
+            budget_module.BUILD_CHECK_CPUS,
+            1,
+            False,
+            id=f"{budget_module.BUILD_CHECK_CPUS}-1-temporary-file",
+        ),
     ],
 )
 def test_build_checks_wait_their_turn_and_all_run(

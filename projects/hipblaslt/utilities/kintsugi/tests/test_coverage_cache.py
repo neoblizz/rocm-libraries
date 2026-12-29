@@ -57,8 +57,12 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(coverage, "scorer_digest", lambda arch: caps.get("scorer", "s"))
     monkeypatch.setattr(coverage, "generator_digest", lambda: caps.get("generator", "g"))
     monkeypatch.setattr(coverage, "source_digest", lambda: caps.get("source", "k"))
-    # The real one asks the scorer probe, which loads the native module if there is one.
-    monkeypatch.setattr(coverage, "profile_digest", lambda arch: caps.get("profile", "p"))
+    real = coverage.profile_digest
+
+    def profile(arch):  # a test may state another profile; otherwise the real digest, as before
+        return caps["profile"] if "profile" in caps else real(arch)
+
+    monkeypatch.setattr(coverage, "profile_digest", profile)
     monkeypatch.setattr(coverage, "_MATRIX", {})
     monkeypatch.setattr(coverage, "_VARIANTS", {})
     monkeypatch.setattr(coverage, "CACHE_DIR", None)
