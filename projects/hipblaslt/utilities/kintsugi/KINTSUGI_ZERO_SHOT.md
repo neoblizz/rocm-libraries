@@ -2069,8 +2069,8 @@ as much as round 0.
    (`support.py`) is the summary of all of it for a person: one row per data type
    (`input->output/compute`), also for the supported ones a narrower request left out, and one
    cell per transpose. A cell says `passed` (a library was built, TensileLite's loader accepts
-   it and the certificate, the library's selection check, passed), `built` (the same without
-   that check), `failed`, `not_requested`, `not_supported`, `not_buildable`, `undetermined` or
+   it and the certificate, the library's selection check, passed), `built` (the same, and no
+   passed check is recorded), `failed`, `not_requested`, `not_supported`, `not_buildable`, `undetermined` or
    `check_error`, with the kernel count of a built library. MX cells count the libraries of a
    transpose's MX cases, and `text` holds the same table as lines. It holds no path and no
    time. `python -m kintsugi.advisor.zeroshot.support JOB` prints it, also for a record written

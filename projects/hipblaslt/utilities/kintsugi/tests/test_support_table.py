@@ -309,7 +309,7 @@ def test_mx_cells_count_the_libraries_of_a_transposes_mx_cases():
     assert text[at + 1] == (
         "m          built 2/3 (42)  failed 0/1, 1 not buildable, 1 undetermined, 1 check error"
     )
-    assert text[at - 1].endswith("with their kernel count:")
+    assert text[at - 1].endswith("with their kernel count (-: no such case):")
     # Each word the MX cells use is explained, after the grid.
     for state in ("built", "failed", "not_buildable", "undetermined", "check_error"):
         meaning = support._wrapped(f"{state.replace('_', ' ')}: {support.STATES[state]}")
@@ -336,11 +336,25 @@ def test_an_mx_cell_reads_as_libraries_over_supported_cases(cell, text):
 
 
 def test_mx_cases_of_a_record_without_a_required_list_follow_the_scope():
+    """A partial check, or an older record: a case of a type in scope is wanted unless the
+    scope excludes it, in either place a record states that."""
     record = mx_job()
     del record["coverage"]["mx"]["required"]
-    assert support.matrix(record)["rows"][0]["mx"]["TN"]["failed"] == 1  # in scope: wanted
+
+    def cell(layout):
+        return support.matrix(record)["rows"][0]["mx"][layout]
+
+    assert cell("TN")["failed"] == 1 and cell("TT")["failed"] == 1  # in scope: wanted
+    left_out = f"m TN {BLOCK} swizzled/column"
+    record["scope"]["mx_cases"] = {"required": [], "excluded": [left_out]}
+    assert (cell("TN")["failed"], cell("TN")["not_requested"]) == (0, 1)
+    assert support.matrix(record)["libraries"]["requested"] == 6
+    del record["scope"]["mx_cases"]
+    record["coverage"]["mx"]["excluded_by_scope"] = ["m TT none+none swizzled/column"]
+    assert (cell("TT")["failed"], cell("TT")["not_requested"]) == (0, 1)
+    assert cell("TN")["failed"] == 1
     record["scope"] = {"all_types": False, "types": ["other"]}
-    assert support.matrix(record)["rows"][0]["mx"]["TN"]["not_requested"] == 1
+    assert cell("TN")["not_requested"] == 1 and cell("TT")["not_requested"] == 1
 
 
 def test_the_text_is_a_grid_then_the_unsupported_types_then_the_words_used():
@@ -384,7 +398,7 @@ def test_the_text_is_a_grid_then_the_unsupported_types_then_the_words_used():
 
 
 def test_the_words_explained_are_the_ones_the_table_uses():
-    """No library: nothing says "selection check"; only the states that occur are explained."""
+    """Only the states that occur are explained, and the check only where a library names it."""
     record = job([probed("a", {"NN": "served"})], types=["other"])
     assert support.matrix(record)["text"] == [
         "gfx1201: 0 of 0 libraries built (0 passed the selection check), 0 failed; 0 kernels",
@@ -396,14 +410,19 @@ def test_the_words_explained_are_the_ones_the_table_uses():
 
 
 def test_the_table_holds_no_path_and_no_time():
-    """Two builds of one request have the same table, wherever and however long they ran."""
+    """Two builds of one request have the same table, wherever and however long they ran. A
+    check error's reason is a tool's text, which can name a path of the host: no cell holds it."""
     first = mx_job()
+    first["served_types"].append(probed("e", {"NN": "served", "NT": "error"}, "cannot open /job/x"))
+    first["scope"] = {"all_types": False, "types": ["m"]}
     second = copy.deepcopy(first)
     second["out_dir"] = "/elsewhere"
     for row in second["libraries"] + second["mx_libraries"]:
         row["logic_file"] = row["logic_file"].replace("/job", "/elsewhere")
         row["elapsed_s"] = 99.0
+    second["served_types"][-1]["layouts"]["NT"]["reason"] = "cannot open /elsewhere/x NT"
     table = support.matrix(first)
+    assert cells(table, "e") == {"NN": {"state": "not_requested"}, "NT": {"state": "check_error"}}
     assert table == support.matrix(second)
     assert "/job" not in json.dumps(table) and "elapsed" not in json.dumps(table)
 
@@ -431,7 +450,7 @@ def test_a_record_written_before_the_table_gets_one():
     ]
 
 
-def test_a_build_records_its_table_and_the_freeze_seals_it(tmp_path, monkeypatch):
+def test_a_build_records_its_table_and_the_freeze_seals_it(tmp_path, monkeypatch, capsys):
     """The build knows every data type of the architecture: its table also has the supported
     ones the request left out, which the record's own lists do not hold."""
     no_file = {("b", "TN"): {"logic_file": None, "outcome": "failed"}}
@@ -460,6 +479,11 @@ def test_a_build_records_its_table_and_the_freeze_seals_it(tmp_path, monkeypatch
     saved = fakes.load(out / "zero-shot-job.json")
     assert saved[support.KEY] == table  # in the bytes the freeze seals
     assert result["freeze"]["status"] == "frozen" and freeze.verify(out)["status"] == "verified"
+    # The command prints the table the build stored, with the data types the request left out.
+    assert support.main([str(out)]) == 0
+    assert capsys.readouterr().out == "\n".join(table["text"]) + "\n"
+    assert support.main([str(out), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == table
 
 
 def test_the_cli_prints_the_table_and_ends_with_the_verdict(tmp_path, monkeypatch, capsys):
@@ -500,7 +524,9 @@ def test_the_command_prints_the_table_of_a_job_on_disk(tmp_path, monkeypatch, ca
     assert capsys.readouterr().out == text
     (tmp_path / "other.json").write_text("{}")
     (tmp_path / "broken.json").write_text(json.dumps({**old, "libraries": [None]}))
-    for name in ("other.json", "broken.json", "absent.json"):
+    textless = {**old, support.KEY: {"rows": [], "text": "one string"}}
+    (tmp_path / "textless.json").write_text(json.dumps(textless))
+    for name in ("other.json", "broken.json", "textless.json", "absent.json"):
         path = tmp_path / name
         assert support.main([str(path)]) == 2
         captured = capsys.readouterr()

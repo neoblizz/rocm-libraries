@@ -1009,7 +1009,7 @@ def main(argv=None):
     built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
     checked = "verified verdict" if timing["freeze_check"] == "verified" else "verdict"
-    # The table first: the verdict stays the last line a terminal shows.
+    # The table first: the verdict stays the last line of the output.
     print("\n".join(support_module.of(result)["text"]))
     print(
         f"{status.upper()}: {len(built)} libraries in {result['out_dir']}, "
