@@ -1770,18 +1770,12 @@ def _told(*_):
 
 
 def _regular(path, flags):
-    """``os.open`` for a check process: without waiting and without following a link, and
-    only a regular file or a directory, as the descriptor itself says. ``_Left`` for
-    anything else."""
+    """``os.open`` for a check process: without waiting, and only a regular file or a
+    directory, as the descriptor itself says (a link is followed, as the caller follows it:
+    what it leads to decides). ``_Left`` for anything else."""
     import stat
 
-    wanted = flags | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0)
-    try:
-        descriptor = os.open(path, wanted)
-    except OSError as error:
-        if os.path.islink(path):
-            raise _Left(f"a check process follows no link: {path}") from error
-        raise
+    descriptor = os.open(path, flags | getattr(os, "O_NONBLOCK", 0))
     mode = os.fstat(descriptor).st_mode
     if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
         os.close(descriptor)
@@ -1795,8 +1789,7 @@ def _check_process(noted=None):
     reads precedes that. It stops the check it is making when its caller says so (``_told``).
     And it leaves to its caller, before the open, every file the guard's rules deny (the
     read is then attempted, and counted, once, where one process would attempt it) and
-    everything that is not a regular file, opened without waiting and without following a
-    link (``_regular``)."""
+    everything that is not a regular file, opened without waiting (``_regular``)."""
     import builtins
     import io
     import signal

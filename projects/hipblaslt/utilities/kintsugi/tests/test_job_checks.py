@@ -433,6 +433,12 @@ def test_a_check_process_opens_regular_files_only(tmp_path, monkeypatch):
     plain.write_text("plain\n")
     os.mkfifo(pipe)
     found, marker = {}, _marker(tmp_path)
+    # A link to a regular file is no reason to leave a check: check processes read it.
+    link = tmp_path / "link.yaml"
+    link.symlink_to(plain)
+    linked = _checked(2, cases.read_by, [(str(link),), (str(link),)])
+    assert [text for text, _ in linked] == ["plain\n"] * 2
+    assert os.getpid() not in {pid for _, pid in linked}
 
     def writer():  # writes once, to the first process that opens the pipe
         pipe.write_text("once\n")
@@ -471,36 +477,40 @@ def test_a_check_process_opens_regular_files_only(tmp_path, monkeypatch):
 
 
 def test_what_a_check_process_opens_is_a_regular_file_by_its_descriptor(tmp_path):
-    plain, pipe, link = (tmp_path / name for name in ("plain", "pipe", "link"))
+    plain, pipe = tmp_path / "plain", tmp_path / "pipe"
     plain.write_text("plain\n")
     os.mkfifo(pipe)
-    link.symlink_to(plain)
-    descriptor = coverage._regular(plain, os.O_RDONLY)
-    try:
-        assert os.read(descriptor, 16) == b"plain\n"
-    finally:
-        os.close(descriptor)
+    links = {name: tmp_path / f"to-{name}" for name in ("plain", "pipe")}
+    links["plain"].symlink_to(plain)
+    links["pipe"].symlink_to(pipe)
+    # A regular file, also behind a link, is opened as the caller would open it.
+    for path in (plain, links["plain"]):
+        descriptor = coverage._regular(path, os.O_RDONLY)
+        try:
+            assert os.read(descriptor, 16) == b"plain\n"
+        finally:
+            os.close(descriptor)
     with pytest.raises(FileNotFoundError):
         coverage._regular(tmp_path / "none", os.O_RDONLY)
     found = {}
 
     def opened():
-        for name, other in (("pipe", pipe), ("link", link)):
+        for name, other in (("pipe", pipe), ("link", links["pipe"])):
             try:
                 os.close(coverage._regular(other, os.O_RDONLY))
             except coverage._Left as left:
                 found[name] = str(left)
 
-    # A pipe nobody writes to is opened without waiting for a writer and found to be no
-    # regular file by its own descriptor: not by its name, which can be given to something
-    # else between a look at it and the open. A link is not followed. Both are left.
+    # A pipe nobody writes to, also behind a link, is opened without waiting for a writer
+    # and found to be no regular file by its own descriptor: not by its name, which can be
+    # given to something else between a look at it and the open. It is left to the caller.
     with _threads(opened) as (thread,):
         try:
             thread.start()
             assert _until(lambda: len(found) == 2)
         finally:
             _release(pipe)
-    assert "regular files only" in found["pipe"] and "follows no link" in found["link"]
+    assert all("regular files only" in text for text in found.values())
 
 
 def test_a_check_process_that_dies_fails_the_checks_closed(tmp_path, monkeypatch):

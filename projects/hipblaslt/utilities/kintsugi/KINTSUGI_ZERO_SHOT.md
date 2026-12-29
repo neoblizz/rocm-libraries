@@ -2058,10 +2058,10 @@ per-library times from the per-layout records.
       check that raised in its process and raises nothing when made again is refused as it was
       read there, and the freeze seals no file that is not, hashed again at the seal, the bytes
       its check process hashed.
-    - What a check process does not do: it opens files without waiting and without following a
-      link, and only regular files; a read the guard's rules deny, and anything else it does not
-      open, is left to the build's process, which makes that check in the libraries' order (a
-      denied read is attempted, and counted, once, as without check processes).
+    - What a check process does not do: it opens files without waiting, and only what its
+      descriptor shows to be a regular file; a read the guard's rules deny, and anything else it
+      does not open, is left to the build's process, which makes that check in the libraries'
+      order (a denied read is attempted, and counted, once, as without check processes).
     - No more checks are handed out than there are processes, and none once the build's process
       has seen a check raise in its process, or the job cancelled; checks handed out before that
       are made whether or not one process would have reached them. A cancelled job tells its
