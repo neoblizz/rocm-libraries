@@ -801,9 +801,11 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 - `attest` binds helpers to the external trace: each one a published library's record lists must be
   created by that library's worker, be seen writing its audit and exit within the trace.
 - Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
-  job's). Once it is set, a library not yet started is skipped, a running one stops at its next progress
-  message or derivation batch, stops its helpers and waits for them, and `build_all` raises. A worker
-  closes its pool however it ends, and a helper whose library process disappears exits by itself.
+  job's). Once it is set, a build that waits for a slot to probe on stops waiting, a library not yet
+  started is skipped, a running one stops at its next progress message or derivation batch, stops its
+  helpers and waits for them, and `build_all` raises. A worker closes its pool however it ends. The
+  helpers of a worker that died are killed with its process group before the library's slots are free;
+  elsewhere a helper whose owner disappears exits by itself.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC

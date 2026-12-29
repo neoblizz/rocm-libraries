@@ -111,7 +111,8 @@ def _start_worker(cancelled, initializer=None, initargs=()):
     job's cancellation event, then run ``initializer``, if any."""
     global _CANCELLED
     if multiprocessing.parent_process() is not None and hasattr(os, "setpgid"):
-        os.setpgid(0, 0)
+        with contextlib.suppress(OSError):  # not allowed here: nothing is ended for it then
+            os.setpgid(0, 0)
     _CANCELLED = cancelled
     if initializer is not None:
         initializer(*initargs)
