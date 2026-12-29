@@ -381,6 +381,13 @@ TOOLS = [
                     "maximum": 10,
                     "description": "Runtime edits to measure per exact row (gpu mode, default 3)",
                 },
+                "workspace_bytes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2**63 - 1,
+                    "description": "Workspace of every bench launch in bytes (gpu mode; "
+                    "default: workspace_bytes of the evaluation methodology)",
+                },
                 "time_budget_s": BUDGET,
                 **WAIT,
             }
@@ -1289,6 +1296,7 @@ class Handlers:
                     edits=arguments.get("edits", 3),
                     hardware_override=hardware,
                     progress=job.progress,
+                    workspace=arguments.get("workspace_bytes"),
                 )
             return engine.analytical(
                 request,

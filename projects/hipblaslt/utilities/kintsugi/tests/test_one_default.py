@@ -1,9 +1,10 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""One default GPU evaluation methodology: an input the default document holds has no second
-value in code, the client's default request is read from the client, and the guides restate
-the document."""
+"""One default GPU evaluation methodology, as far as this change takes it: the workspace of
+a tuning launch and the bench's type names are read from the default document, the client's
+default request is read from the client, and the guides' tables restate the document. The
+tuning tools' own timing options and overlay request are not the document's and stay."""
 
 import argparse
 import csv
@@ -119,7 +120,8 @@ def test_the_default_document_is_the_one_home_of_each_parameter():
 
 
 def test_every_bench_command_follows_the_default_document(monkeypatch):
-    """With another document shipped, every default follows it: none is written in code."""
+    """With another document shipped, the workspace default of the tuning runs and of the
+    sweep and the shipped values by name follow it. The overlay scalars do not."""
     sweeps = _sweeps(monkeypatch)
 
     def edit(document):
@@ -182,31 +184,74 @@ def test_the_type_names_of_every_command_are_read_from_the_document(monkeypatch,
             launch.BENCH_TYPES
 
 
-def test_the_evaluation_names_types_by_the_same_tables(tmp_path, monkeypatch):
+def test_the_evaluation_names_types_by_the_documents_tables(tmp_path, monkeypatch):
     """The bias type of a condition and the types a dataset row is matched by are named by
-    the tables the tuning runs read, on each call."""
+    the document's two tables, on each call, as the document spells them. The tuning tools'
+    check of a spelling is not theirs: a type the document spells another way is named that
+    way, and the other types are named as before."""
     pytest.importorskip(
         "tensilelite.Common.DataType", reason="TensileLite's data types are not importable"
     )
     names, char = conditions._type_names()
-    assert names == launch.bench_types() and char(0) == "S"
-    header = dict.fromkeys(evaluation.HEADER_TYPES, 0)  # a frozen header holds type codes
+    assert names == launch.bench_types() and (char(0), char(1)) == ("S", "D")
     assert evaluation.HEADER_TYPES[-1] == "ComputeDataType"
-    monkeypatch.setattr(evaluation, "_library", lambda path: (header, []))
-    published = {("label", "NN"): {"file": "library.yaml"}}
-    assert evaluation._client_types(tmp_path, published) == {("f32_r",) * 4: {"label"}}
-    # with a spelling the bench does not write back in either table, no row is identified
-    for kind in ("storage", "compute"):
+    headers = {"single.yaml": dict.fromkeys(evaluation.HEADER_TYPES, 0)}  # type codes
+    headers["double.yaml"] = dict.fromkeys(evaluation.HEADER_TYPES, 1)
+    monkeypatch.setattr(evaluation, "_library", lambda path: (headers[path.name], []))
+    published = {(label, "NN"): {"file": f"{label}.yaml"} for label in ("single", "double")}
+    double = {("f64_r",) * 4: {"double"}}
+    assert evaluation._client_types(tmp_path, published) == {("f32_r",) * 4: {"single"}, **double}
+    for kind, expected in (
+        ("storage", ("s", "s", "s", "f32_r")),  # A, B and D by the storage table
+        ("compute", ("f32_r", "f32_r", "f32_r", "s")),  # the compute type by its own
+    ):
 
         def edit(document, kind=kind):
             document["settings"]["type_names"]["value"][kind]["S"] = "s"
 
         _ship(monkeypatch, edit)
-        assert evaluation._client_types(tmp_path, published) == {}, kind
-    # and the storage table names no bias type
-    _ship(monkeypatch, lambda document: edit(document, "storage"))
-    with pytest.raises(ValueError, match="spells the storage type S as s"):
-        conditions._type_names()
+        assert evaluation._client_types(tmp_path, published) == {expected: {"single"}, **double}
+        assert conditions._type_names()[0]["S"] == expected[0]
+        assert conditions._type_names()[0]["D"] == "f64_r"
+
+
+def test_each_type_argument_is_named_by_its_own_table(tmp_path, monkeypatch):
+    """With names that tell the two tables apart given at the readers: the four storage
+    arguments of a tuning, sweep and graph command take the storage name and the compute
+    argument the compute name, and so do the four types of a dataset row and a bias type."""
+    sweeps = _sweeps(monkeypatch)
+    storage = {**launch.bench_types(), "S": "bf16_r", "D": "f16_r"}
+    compute = {"S": "i32_r", "D": "f64_r"}
+    monkeypatch.setattr(launch, "bench_types", lambda: dict(storage))
+    monkeypatch.setattr(launch, "compute_types", lambda: dict(compute))
+    types = ("--a_type", "--b_type", "--c_type", "--d_type", "--compute_type")
+    gpu.sweep("bench", PROBLEM_TYPE, None, SHAPE, arch="gfx942")
+    common = launch.common_args(launch.problem(PROBLEM_TYPE, SHAPE), 7)
+    for command in (common, sweeps[0], graph.bench_arguments(PROBLEM_TYPE, SHAPE)):
+        assert [_value(command, option) for option in types] == ["bf16_r"] * 4 + ["i32_r"]
+    # a supported type the compute table does not name keeps its storage name there
+    mixed = {**PROBLEM_TYPE, "DataTypeA": "D", "ComputeDataType": "H"}
+    described = launch.problem(mixed, SHAPE)
+    assert [described[name] for name in ("a_type", "b_type", "d_type", "compute_type")] == [
+        "f16_r",
+        "bf16_r",
+        "bf16_r",
+        storage["H"],
+    ]
+    # the evaluation's readers, given the document's names at ``launch.type_names``
+    pytest.importorskip(
+        "tensilelite.Common.DataType", reason="TensileLite's data types are not importable"
+    )
+    tables = {"storage": storage, "compute": compute}
+    monkeypatch.setattr(launch, "type_names", lambda kind: dict(tables[kind]))
+    header = dict(zip(evaluation.HEADER_TYPES, (0, 1, 0, 0)))  # A, B, D, compute
+    monkeypatch.setattr(evaluation, "_library", lambda path: (header, []))
+    found = evaluation._client_types(tmp_path, {("label", "NN"): {"file": "library.yaml"}})
+    assert found == {("bf16_r", "f16_r", "bf16_r", "i32_r"): {"label"}}
+    # the bias types of a header: S by the storage table's name, which the client lists
+    biased = {"UseBias": 1, "BiasDataTypeList": [0], "DestDataType": 1}
+    assert "bf16_r" in conditions._listed("bias_type")
+    assert conditions.library_bias_types(biased) == [("bf16_r", "bf16_r")]
 
 
 def test_a_request_gives_the_workspace_another_value(monkeypatch):
@@ -334,8 +379,9 @@ def test_a_regenerated_graph_keeps_the_workspace_a_report_was_measured_with():
 
 
 def _measure_arguments(*probes):
-    """What ``graph._arguments`` rebuilds for a report whose bench records hold ``probes``
-    (None: a record that failed before its probe)."""
+    """``(what graph._arguments rebuilds after --bench and --receipts, its note)`` for a
+    report whose bench records hold ``probes`` (None: a record that failed before its
+    probe, with the empty commands ``bench_runner`` gives it)."""
     records = [
         {"verifier": "bench", "commands": {} if probe is None else {"probe": probe}}
         for probe in probes
@@ -343,46 +389,56 @@ def _measure_arguments(*probes):
     report = {"source": {"logic_file": "logic.yaml"}, "compute_units": None}
     builder = SimpleNamespace(report=dict(report, measurements=records))
     graph._Builder._arguments(builder)
-    return builder.measure_arguments[4:]  # after --bench and --receipts
+    return builder.measure_arguments[4:], builder.measure_note
 
 
 def test_a_recorded_workspace_is_one_size_that_every_probe_states():
     probe = "-m 8 --workspace {} --output_json result.jsonl".format
     earlier, shipped = "268435456", str(SHIPPED["workspace"]["workspace_bytes"])
-    assert _measure_arguments(probe(earlier).split()) == ["--workspace", earlier]
-    assert _measure_arguments(probe(earlier).split(), probe(earlier).split()) == [
-        "--workspace",
-        earlier,
-    ]
-    assert _measure_arguments(probe("0").split()) == ["--workspace", "0"]  # a value, not none
+    unknown = f" ({graph.UNKNOWN_WORKSPACE})"
+    assert _measure_arguments(probe(earlier).split()) == (["--workspace", earlier], "")
+    both = (probe(earlier).split(), probe(earlier).split())
+    assert _measure_arguments(*both) == (["--workspace", earlier], "")
+    # zero is a value, and so is every size the client's size_t holds
+    for size in ("0", "1" * 20, str(2**64 - 1)):
+        assert _measure_arguments(probe(size).split()) == (["--workspace", size], ""), size
     # a record that failed before its probe states nothing, and does not disagree
-    assert _measure_arguments(probe(earlier).split(), None) == ["--workspace", earlier]
-    assert _measure_arguments(None, probe(earlier).split(), None) == ["--workspace", earlier]
-    # the default, two sizes, or no size a launch writes: none is named
-    assert _measure_arguments(probe(shipped).split()) == []
-    assert _measure_arguments(probe(earlier).split(), probe("4096").split()) == []
-    assert _measure_arguments(probe(earlier).split(), probe(shipped).split()) == []
-    for unreadable in ("-1", "+1", "1.5", "x", "", "1" * 20, "9" * 5000):
-        assert _measure_arguments(probe(unreadable).split()) == [], unreadable[:9]
+    assert _measure_arguments(probe(earlier).split(), None) == (["--workspace", earlier], "")
+    assert _measure_arguments(None, probe(earlier).split(), None)[0] == ["--workspace", earlier]
+    # the default: nothing to state, and nothing wrong
+    assert _measure_arguments(probe(shipped).split()) == ([], "")
+    assert _measure_arguments(None) == ([], "") and _measure_arguments() == ([], "")
+    # two sizes, or no size a launch writes: none is named, and the commands say so
+    assert _measure_arguments(probe(earlier).split(), probe("4096").split()) == ([], unknown)
+    assert _measure_arguments(probe(earlier).split(), probe(shipped).split()) == ([], unknown)
+    for unreadable in ("-1", "+1", "1.5", "x", "", str(2**64), "9" * 5000):
+        assert _measure_arguments(probe(unreadable).split()) == ([], unknown), unreadable[:9]
         # nor beside a probe that states a size: what the other launches used is unknown
-        assert _measure_arguments(probe(earlier).split(), probe(unreadable).split()) == []
-    assert _measure_arguments(probe(earlier).split(), ["-m", "8"]) == []
+        beside = _measure_arguments(probe(earlier).split(), probe(unreadable).split())
+        assert beside == ([], unknown), unreadable[:9]
+    assert _measure_arguments(probe(earlier).split(), ["-m", "8"]) == ([], unknown)
     twice = [*probe(earlier).split(), "--workspace", "4096"]
-    assert _measure_arguments(twice) == []
-    assert _measure_arguments(["-m", "8", "--workspace"]) == []  # the option without a value
-    assert _measure_arguments(["-m", "8"]) == [] and _measure_arguments(None) == []
-    # containers of another shape than a launch writes
+    assert _measure_arguments(twice) == ([], unknown)
+    assert _measure_arguments(["-m", "8", "--workspace"]) == ([], unknown)  # without a value
+    assert _measure_arguments(["-m", "8"]) == ([], unknown)
+    # a probe is a list of words: another shape, or a word that is none, is not read
     for commands in ("probe", ["probe"], {"probe": "--workspace 7"}, {"probe": {"a": 1}}, None):
         assert graph._workspace_of({"commands": commands}) is None
     assert graph._workspace_of({}) is None
     assert graph._workspace_of({"commands": {"probe": ["--workspace", 7]}}) is None
+    assert graph._workspace_of({"commands": {"probe": ["--workspace", "7", 8]}}) is None
     assert graph._workspace_of({"commands": {"probe": ["--workspace", "7"]}}) == 7
-    # commands of another shape are no reason to fail, and none to trust the other records
+    # only the empty object of a record that failed before its probe says nothing: any
+    # other shape, an empty one too, is no reason to fail and none to trust the others
     good = {"commands": {"probe": ["--workspace", "7"]}}
-    for commands in ("probe", ["probe"], {"probe": "--workspace 7"}, {"baseline": ["-m", "8"]}):
-        assert graph._recorded_workspace([good, {"commands": commands}]) is None
-    assert graph._recorded_workspace([good, {"commands": {}}, {}]) == 7
-    assert graph._recorded_workspace([]) is None and graph._recorded_workspace([{}]) is None
+    assert graph._recorded_workspace([good, {"commands": {}}]) == (7, None)
+    shapes = ("probe", ["probe"], {"probe": "--workspace 7"}, {"baseline": ["-m", "8"]})
+    for commands in (*shapes, [], "", False, 0, None):
+        found = graph._recorded_workspace([good, {"commands": commands}])
+        assert found == (None, graph.UNKNOWN_WORKSPACE), commands
+    assert graph._recorded_workspace([good, {}]) == (None, graph.UNKNOWN_WORKSPACE)
+    assert graph._recorded_workspace([]) == (None, None)
+    assert graph._recorded_workspace([{"commands": {}}]) == (None, None)
 
 
 def test_a_graph_of_several_measurements_keeps_a_workspace_they_share():
@@ -399,11 +455,20 @@ def test_a_graph_of_several_measurements_keeps_a_workspace_they_share():
         for command in record_of(report)["commands"].values():
             command[command.index("--workspace") + 1] = size
 
+    def titles(report):
+        commands = graph.build_graph(report)["runnable_commands"]
+        return [command["title"] for command in commands if command["requires_gpu"]]
+
     timed, skipped = measured(), untimed("skipped")
     assert offered(together(timed, skipped)) == ["--workspace", "268435456"]
-    # one of them at another size: no size is offered as the report's
+    assert titles(together(timed, skipped))
+    assert not [title for title in titles(together(timed, skipped)) if "workspace" in title]
+    # one of them at another size: no size is offered as the report's, and every command
+    # that measures says that it uses the default
     state(skipped, "4096")
     assert offered(together(timed, skipped)) == []
+    said = titles(together(timed, skipped))
+    assert said and all(title.endswith(f"({graph.UNKNOWN_WORKSPACE})") for title in said)
     # an edit that failed before its probe says nothing
     failed = untimed("error")
     record_of(failed)["commands"] = {}
@@ -493,17 +558,25 @@ def test_the_clients_default_request_is_read_from_its_option_table(monkeypatch):
     assert conditions.client_defaults() == {**VALUES, "workspace_bytes": 1 << 32}
     _client(monkeypatch, ": 128 * 1024 * 1024)", ": 2047 * 1024 * 1024)")  # inside an int
     assert conditions.client_defaults() == {**VALUES, "workspace_bytes": 2047 << 20}
+    # The alpha is the value the client holds, a double. An integer literal is read as
+    # written (the option table keeps it), and the default is what a double makes of it:
+    # the same integer up to 2**53 and where a double holds it, else the nearest one.
     largest = 2**63 - 1  # the last integer literal C++ reads as written
     for written, value in (
         ("2.5", 2.5),
         ("2", 2),
         ("-1.0", -1),
         ("0.0", 0),
-        (str(largest), largest),
+        (str(2**53), 2**53),
+        (str(2**53 + 1), 2**53),
+        (str(2**63 - 1024), 2**63 - 1024),
+        (str(largest), 2**63),
     ):
         _client(monkeypatch, ALPHA, ALPHA.replace("1.0", written))
-        assert conditions.client_defaults() == {**VALUES, "alpha": value}
+        assert conditions.client_defaults() == {**VALUES, "alpha": value}, written
         assert type(conditions.client_defaults()["alpha"]) is type(value)
+        if "." not in written:
+            assert conditions.bench_options()["alpha"]["default"] == int(written)
     # the shipped values do not: they are the document's, with or without the client
     assert conditions.BASE == VALUES
 
@@ -534,16 +607,44 @@ def test_the_clients_default_request_is_read_from_its_option_table(monkeypatch):
             "of --workspace changed",
         ),
         ("value<double>(&arg.alpha)", "value<float>(&arg.alpha)", "--alpha has no plain numeric"),
-        # a default stated twice: the later one counts, and the reader takes neither
+        # a default stated twice, however the second call is written, or under a value the
+        # client is given outright: the later one counts, and the reader takes neither
         (
             f"default_value({WORKSPACE})",
             "default_value(4096)->default_value(8192)",
             "of --workspace",
         ),
         (
+            f"default_value({WORKSPACE})",
+            "default_value(134217728)->default_value (4096)",
+            "of --workspace",
+        ),
+        (
+            f"default_value({WORKSPACE})",
+            "default_value(134217728)\n            ->default_value\n            (4096)",
+            "of --workspace",
+        ),
+        (
+            f"default_value({WORKSPACE})",
+            "default_value(134217728)->default_value /* later */ (4096)",
+            "of --workspace",
+        ),
+        (
+            f"default_value({WORKSPACE})",
+            "default_value(134217728)->actual_value(4096)",
+            "of --workspace",
+        ),
+        (
             "(&arg.alpha)->default_value(1.0)",
             "(&arg.alpha)->default_value(1.0)->default_value(2.0)",
             "--alpha has",
+        ),
+        # the option declared a second time: which declaration the client takes is not read
+        (
+            '("workspace",',
+            '("workspace", value<size_t>(&other)->default_value(4096), "again")\n\n'
+            '        ("workspace",',
+            "of --workspace",
         ),
         # the int product leaves its range before a later factor brings it back
         (": 128 * 1024 * 1024)", ": 2048 * 1024 * 1024 * 0)", "of --workspace changed"),
@@ -575,6 +676,10 @@ def test_a_client_default_written_another_way_is_refused(monkeypatch, old, new, 
     _client(monkeypatch, old, new)
     with pytest.raises(conditions.CatalogError, match=re.escape(problem)):
         conditions.client_defaults()
+    if "default_value(134217728)" in new or "again" in new:
+        # no first value is handed out as the default of an option stated more than once
+        row = conditions.bench_options()["workspace"]
+        assert (row["default"], row["written"]) == (None, None)
     # the plan's question has no answer then: it is not read as left to the base cases
     known = _known()
     for name in SHIPPED:
@@ -604,6 +709,17 @@ def test_only_the_clients_default_leaves_a_condition_to_the_base_cases(monkeypat
     moved = {**stated["alpha_host_scalar"], "parameters": {"alpha": 2}}
     assert conditions.left_to_base(known["alpha_host_scalar"], moved)
     assert conditions.left_to_base(known["workspace"], stated["workspace"])  # and back
+    # An alpha is compared as the double the client holds: past 2**53 two integers can be
+    # one request, and an integer no double holds is none.
+    _client(monkeypatch, ALPHA, ALPHA.replace("1.0", str(2**53 + 1)))
+    known = _known()
+
+    def left(alpha):
+        entry = {**stated["alpha_host_scalar"], "parameters": {"alpha": alpha}}
+        return conditions.left_to_base(known["alpha_host_scalar"], entry)
+
+    assert left(2**53) and left(2**53 + 1) and left(float(2**53))
+    assert left(2**53 + 2) is None and left(2**53 - 1) is None and left(10**400) is None
 
 
 # --- the guides restate the default: each value checked here is the document's ---------------

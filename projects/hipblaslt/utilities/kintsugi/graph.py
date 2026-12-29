@@ -611,23 +611,34 @@ def _workspace_of(record):
     once, else None (no probe as a launch writes it, or no such size in it)."""
     commands = record.get("commands")
     probe = commands.get("probe") if isinstance(commands, dict) else None
-    if not isinstance(probe, list) or probe.count("--workspace") != 1:
+    words = isinstance(probe, list) and all(isinstance(word, str) for word in probe)
+    if not words or probe.count("--workspace") != 1:
         return None
     value = probe[probe.index("--workspace") + 1 :][:1]
-    if not value or not isinstance(value[0], str) or not re.fullmatch(r"[0-9]{1,19}", value[0]):
+    if not value or not re.fullmatch(r"[0-9]{1,20}", value[0]):
         return None
-    return int(value[0])
+    size = int(value[0])
+    return size if size < 2**64 else None  # what the client's size_t holds
+
+
+UNKNOWN_WORKSPACE = "the recorded launches state no one workspace: the default is used"
 
 
 def _recorded_workspace(records):
-    """The one workspace the launches of recorded bench measurements stated, or None.
+    """``(size, doubt)``: the one workspace the launches of recorded bench measurements
+    stated, or None with what is wrong.
 
-    A record that failed before its probe holds no commands and says nothing. Every other
-    record must state the same readable size (``_workspace_of``): one that states another,
-    or none that can be read, leaves the workspace of the report unknown.
+    A record that failed before its probe holds an empty object of commands and says
+    nothing. Every other record must state the same readable size (``_workspace_of``): one
+    that states another, or none that can be read, leaves the workspace of the report
+    unknown (``UNKNOWN_WORKSPACE``), and the commands offered then use the current default.
     """
-    stated = {_workspace_of(record) for record in records if record.get("commands")}
-    return stated.pop() if len(stated) == 1 else None
+    stated = {_workspace_of(record) for record in records if record.get("commands") != {}}
+    if not stated:
+        return None, None
+    if len(stated) > 1 or None in stated:
+        return None, UNKNOWN_WORKSPACE
+    return stated.pop(), None
 
 
 def _geometry(problem, config, problem_type, split, units):
@@ -1322,7 +1333,7 @@ class _Builder:
         )
         measure = _command(
             f"measure:{name}",
-            f"Measure {change} against the unchanged kernel",
+            f"Measure {change} against the unchanged kernel{self.measure_note}",
             [
                 *arguments,
                 *self.measure_arguments,
@@ -1548,6 +1559,7 @@ class _Builder:
         if report["compute_units"] is not None:
             self.plan_arguments += ["--compute-units", report["compute_units"]]
         self.measure_arguments = ["--bench", "hipblaslt-bench", "--receipts", "receipts"]
+        self.measure_note = ""
         bench = [record for record in report["measurements"] if record["verifier"] == "bench"]
         if bench:
             first = bench[0]
@@ -1559,10 +1571,12 @@ class _Builder:
                 if value is not None and value != default:
                     self.measure_arguments += [option, f"{value:g}"]
             # The workspace its launches stated, when it is one size and not the default.
-            stated = _recorded_workspace(bench)
+            # When they state no one size, the titles of the commands that measure say so.
+            stated, doubt = _recorded_workspace(bench)
             default = methodology.default_parameter("workspace", "workspace_bytes")
             if stated is not None and stated != default:
                 self.measure_arguments += ["--workspace", str(stated)]
+            self.measure_note = f" ({doubt})" if doubt else ""
 
     def _run_commands(self):
         report = self.report
@@ -1613,7 +1627,7 @@ class _Builder:
             ),
             _command(
                 "measure",
-                "Measure this queue against the unchanged kernels",
+                f"Measure this queue against the unchanged kernels{self.measure_note}",
                 [
                     "run",
                     *queue,

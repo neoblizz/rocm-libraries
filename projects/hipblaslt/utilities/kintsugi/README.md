@@ -129,23 +129,24 @@ not planned is an error. Without a selection, the queue takes legal removals fir
 5. **Export.** The decision is replayed, the key and kernel identity are copied from hipBLASLt's
    row and the winning override is added.
 
-Unless `--bench-args` changes it, every launch states the request the runtime replays an
-overlay row for: host alpha 1, beta 0, and C in the memory of D. This timing is a tuning
-measurement with its own recipe, not the
+Unless `--bench-args` changes it, every launch states the plain request the runtime replays
+an overlay row for: host scalars alpha 1 and beta 0, and C in the memory of D. This timing is
+a tuning measurement with its own recipe, not the
 [evaluation methodology](#evaluation-methodology) of a zero-shot library. The two share the
 bench's names of the real types and the default workspace, the methodology's
 `workspace_bytes` (128 MiB, the bench's own default). With that budget the probe can select
 another incumbent than under a larger one, or fail to bind one that needs more, and an edit
 that needs more is recorded as an error or skipped: the size is counted in whole tiles and
 can pass 128 MiB below the runtime's cap. Raise `--workspace` to measure such an edit. MCP
-mode `gpu` gives its sweep and its edits the default workspace and takes no other; its sweep
-states the same request by choice, the runtime asks it only of an overlay.
+mode `gpu` gives its sweep and its edits the default workspace, or the request's
+`workspace_bytes`. Its sweep states the same plain request by choice (the runtime asks it
+only of an overlay), with what the problem type adds, such as an alpha vector.
 
 One worker per GPU takes the next edit. Without `--devices`, busy GPUs are skipped; an explicit
 list or `all` uses them anyway. Results stay in queue order. To resume, repeat the command with
 the same `--receipts` directory; a retried edit restarts at the probe without mixing samples
-across attempts. Receipts made before the default workspace became 128 MiB are resumed with
-`--workspace 268435456`, the default they were measured under. Run one Kintsugi job per GPU on a quiet machine. In the summary, `relaunches`
+across attempts. Receipts made without `--workspace` before the default became 128 MiB are
+resumed with `--workspace 268435456`, the default they were measured under. Run one Kintsugi job per GPU on a quiet machine. In the summary, `relaunches`
 counts processes restarted after a signal, and `unstable` counts unresolved edits that failed the
 stability check.
 

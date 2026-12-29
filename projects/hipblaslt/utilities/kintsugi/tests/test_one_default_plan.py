@@ -31,10 +31,17 @@ def _client(monkeypatch, new):
 
 
 @pytest.mark.generator
-def test_a_plan_says_that_it_cannot_read_the_clients_default(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "written",
+    [
+        ": defaultWorkspace)",  # no number
+        ": 128 * 1024 * 1024)->default_value (4096)",  # a later default the reader skips
+    ],
+)
+def test_a_plan_says_that_it_cannot_read_the_clients_default(tmp_path, monkeypatch, written):
     """Whether the shipped values are the client's default request is then unknown: nothing
     is taken as left to the base cases, and the plan is diagnostic for that reason."""
-    _client(monkeypatch, ": defaultWorkspace)")
+    _client(monkeypatch, written)
     _, _, _, plan, document = _planned(tmp_path, monkeypatch)
     reason = "clients/bench/src/client.cpp: the default of --workspace changed"
     assert plan["label"] == "diagnostic"

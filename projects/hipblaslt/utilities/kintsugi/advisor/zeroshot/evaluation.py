@@ -763,9 +763,9 @@ def _client_types(root, published):
     try:
         from tensilelite.Common.DataType import DataType
 
-        from ...launch import bench_types, compute_types
+        from ...launch import type_names
 
-        found, known, compute = {}, bench_types(), compute_types()
+        found, known, compute = {}, type_names("storage"), type_names("compute")
         for pair, item in published.items():
             header = _library(root / item["file"])[0]
             *storage, computed = (DataType(header[key]).toChar() for key in HEADER_TYPES)

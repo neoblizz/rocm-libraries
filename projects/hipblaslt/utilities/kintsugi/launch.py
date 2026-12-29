@@ -27,13 +27,18 @@ from .schema import decode, encode, require, sha256
 REAL_TYPES = ("S", "D", "H", "B", "I", "I8", "F8N", "B8N", "F8", "B8")
 
 
+def type_names(kind):
+    """The default methodology's names of the supported types in its ``kind`` table (storage
+    or compute), read on each call, as the document spells them."""
+    names = methodology.default_type_names(kind)
+    return {char: names[char] for char in REAL_TYPES if char in names}
+
+
 def _named(kind):
-    """The default methodology's names of the supported types in its ``kind`` table, read on
-    each call. Each must be the name the bench itself writes for the type, its first
-    spelling: a tuning run compares the bench's echo and its cache row with the name it
-    asked for, so another spelling is refused here and not passed on."""
-    names, written = methodology.default_type_names(kind), methodology.BENCH.types[kind]
-    found = {char: names[char] for char in REAL_TYPES if char in names}
+    """``type_names`` for a tuning command. Each name must be the one the bench itself writes
+    for the type, its first spelling: a tuning run compares the bench's echo and its cache
+    row with the name it asked for, so another spelling is refused here and not passed on."""
+    found, written = type_names(kind), methodology.BENCH.types[kind]
     odd = [f"{char} as {name}" for char, name in found.items() if name != written[char][0]]
     require(
         not odd,

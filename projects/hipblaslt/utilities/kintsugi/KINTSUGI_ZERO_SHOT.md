@@ -2139,9 +2139,10 @@ as much as round 0.
      base cases time that request, and the row holds the parameter as its evidence
      (`conditions.left_to_base`, §7). This turns rows the table calls planned into excluded
      ones. If the table writes one of the two defaults as an expression the reader does not
-     take (it takes a plain decimal number, and for the size a product of them inside a C++
-     `int`), a plan that has to make this comparison cannot tell: it excludes nothing on
-     that ground, reports the catalog as unavailable and is `diagnostic`. Without a batched
+     take (it takes a plain decimal number; for the size one integer literal, or a product
+     of them that stays inside a C++ `int`), a plan that has to make this comparison cannot
+     tell: it excludes nothing on that ground, reports the catalog as unavailable and is
+     `diagnostic`. Without a batched
      challenge size no case issues a strided batch, and the row of the batch strides says that
      instead. A replacement methodology or runner gets no such exclusion.
 
@@ -2719,7 +2720,7 @@ tool's inputs and what it does on a library-free server.
 | `kintsugi_parse_request` | `mode?` (gpu/analytical/library, can be inferred), `target_efficiency?`, `time_budget_s?`, `max_kernels?`, `basis?`, `always_on?`, `variants?` and the other zero-shot fields | Structured request, assumptions, questions, `ready`, `next_tool`, `stated` | No target, basis, budget, cap, backend or CU-count field at top level (stated ones are under `stated_values`). In library mode: `source: zero-shot`; `data_types {served, origami_unscoreable, not_served[status, reason]}`; a `coverage` probe block; the `effective_request` and assumptions the build returns; `ready=false` if a constraint cannot be enforced, with the same questions the build asks |
 | `kintsugi_find_logic` | `limit?` (default 10, 1–100) | Exact count, matching shipped logic files and pool family | **Refused** |
 | `kintsugi_rank_kernels` | `top?` (default 5, 1–50) | Per-size analytical forecasts for generator-checked kernels | **Refused** |
-| `kintsugi_optimize_gemm` | `mode` (gpu/analytical), `devices` (one 1–3 digit string), `edits` (0–10, default 3), `time_budget_s`, `wait_seconds`, `output_dir` | GPU timing or CPU logic YAML (job) | **Refused** |
+| `kintsugi_optimize_gemm` | `mode` (gpu/analytical), `devices` (one 1–3 digit string), `edits` (0–10, default 3), `workspace_bytes` (gpu mode: the workspace of every bench launch; default the evaluation methodology's), `time_budget_s`, `wait_seconds`, `output_dir` | GPU timing or CPU logic YAML (job) | **Refused** |
 | `kintsugi_build_library` | `target_efficiency?` (0, 1], `time_budget_s?` (1–604800), `max_kernels?` (1–10000), `basis` (pool/roofline), `always_on?` (§6.1), `variants?`, `wait_seconds`, `output_dir` | Normal: build from shipped kernels to a target. Backend `gpu` is refused | **Zero-shot**; see the field effects below. The result carries `scope`, `out_dir`, `coverage`, `outcome`, `verdict`, `provenance`, `library_free.session`, `freeze`, `effective_request`, `zero_shot_native`, the job's `always_on` (with `unmet`) and, on failure, `detail` |
 | `kintsugi_type_coverage` | `arch?`, `job_id?` (one at least), `variants?` | `arch`: the probe report. `job_id`: the **gate** for a finished zero-shot job (refuses a running job, an arch mismatch, or a missing scope; accepts an incomplete one). `passes`, `counts`, `gaps`, `inconclusive`, `errors`, `architecture_complete`, `reasons`; `variants` on request | Available |
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file, also for a verified freeze that is not the one the build issued; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |

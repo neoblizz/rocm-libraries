@@ -409,10 +409,11 @@ def bench_options():
     option group of the benchmark client. ``flag``: it takes no value. ``list``: it holds
     every value it is given. ``type``: the C++ type of its value, if it has one. ``short``:
     its one-letter spelling, if any. ``default``: its literal default, if any.
-    ``written``: the text of its default in the source with whitespace collapsed, if it
-    states one, once. The table and its rows are read-only."""
+    ``written``: the text of its default in the source with whitespace collapsed. Both are
+    None unless the option is declared once and states one default. The table and its rows
+    are read-only."""
     text, code = _text("bench"), _code("bench")
-    out = {}
+    out, repeated = {}, set()
     for group in re.finditer(r"\badd_options\(\)", code):
         position = group.end()
         while True:
@@ -426,14 +427,17 @@ def bench_options():
                 raise CatalogError(
                     f"{SOURCES['bench']}:{_line(text, position)}: an option without a name"
                 )
-            default, written = re.search(r"default_value\(", bare), None
+            stated = list(re.finditer(r"\bdefault_value\s*\(", bare))
+            default, written = (stated[0] if stated else None), None
             if default:
                 close = _closing(bare, default.end() - 1, "bench", "()")
                 raw = entry[default.end() : close]
                 default, written = _literal(raw), " ".join(raw.split())
-                # Stated again, a later default_value counts: the first is not the default.
-                if len(re.findall(r"default_value\(", bare)) > 1:
-                    written = None
+                # Stated again, or under an actual_value, another value is the client's: the
+                # first default_value is then no default to read.
+                if len(stated) > 1 or re.search(r"\bactual_value\s*\(", bare):
+                    default = written = None
+            repeated.update({name.group(1)} & out.keys())
             out[name.group(1)] = {
                 "line": _line(text, position),
                 # The client's parser sets a value<bool> without reading a word, and
@@ -448,6 +452,8 @@ def bench_options():
                 "help": "".join(re.findall(r'"((?:\\.|[^"\\])*)"', entry)[1:]),
             }
             position = end + 1
+    for name in repeated:  # declared twice: which default the client takes is not read here
+        out[name]["default"] = out[name]["written"] = None
     # Cached and shared: a caller cannot change what the next one reads.
     return MappingProxyType(
         {name: MappingProxyType(row) for name, row in _need(out, "options", "bench").items()}
@@ -487,7 +493,7 @@ def client_defaults():
     if workspace.get("type") != "size_t" or total is None:
         raise CatalogError(f"{SOURCES['bench']}: the default of --workspace changed")
     client_layout()  # CatalogError unless the client raises a request to the packed layout
-    value = float(written)
+    value = float(written)  # as the client holds it: a double
     return {
         "padding": 0,
         "alpha": int(value) if value.is_integer() else value,
@@ -650,10 +656,10 @@ def _type_names():
     try:
         from tensilelite.Common.DataType import DataType
 
-        from ...launch import bench_types
+        from ...launch import type_names
     except Exception as error:  # noqa: BLE001 - no generator: the types are unknown
         raise CatalogError(f"the generator's data types: {error}") from None
-    return bench_types(), lambda code: DataType(code).toChar()
+    return type_names("storage"), lambda code: DataType(code).toChar()
 
 
 def library_activations(header):
@@ -1594,8 +1600,14 @@ def _parameters(condition):
 def _default(condition, name, value):
     """Whether a parameter holds its value in the client's default request
     (``client_defaults``): an integer; the alpha may be written as a real number."""
-    kinds = (int, float) if name in condition.optional else (int,)
-    return type(value) in kinds and value == client_defaults().get(name)
+    default = client_defaults().get(name)
+    if name in condition.optional:
+        # The alpha: the client holds its default in a double, and so is a request compared.
+        try:
+            return type(value) in (int, float) and float(value) == float(default)
+        except OverflowError:  # an integer no double holds
+            return False
+    return type(value) is int and value == default
 
 
 def binding(condition, entry, given=None):
