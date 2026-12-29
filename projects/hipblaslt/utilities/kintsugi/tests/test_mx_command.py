@@ -17,10 +17,11 @@ from types import SimpleNamespace
 import pytest
 from kintsugi.advisor.zeroshot import coverage, mx
 
-from .advisor_cases import needs_generator
-from .test_mx import F8, FP4, HIPBLASLT, PRE, case
+from .advisor_cases import HIPBLASLT, needs_generator
 
 ARCH = "gfxX"
+F8, FP4 = "f8->bf16/f32", "fp4->f32/f32"
+PRE = "BLK32_UE8M0_32_8_EXT"  # the scale mode of both operands of a scaled F8 case
 REFUSED = "refused by the stand-in for the API"
 # The status of the stage that stops a case of each status.
 STOPPED = {
@@ -75,6 +76,7 @@ def probes(monkeypatch):
     monkeypatch.setattr(mx, "api", api)
     monkeypatch.setattr(mx, "verdict", probe)
     monkeypatch.setattr(mx, "_MATRIX", {})
+    monkeypatch.setenv(mx.WORKERS_ENV, "1")  # matrix reads it, whatever the caller's value
     # set_cache_dir has no undo: both of its settings are put back after the test.
     monkeypatch.setattr(coverage, "CACHE_DIR", None)
     monkeypatch.setattr(coverage, "_CACHE_DIR_SET", False)
@@ -112,11 +114,14 @@ def test_the_module_prints_the_api_tables_and_says_what_stops_a_listing(monkeypa
 
 @needs_generator
 def test_the_command_prints_the_counts_and_failures_of_the_report_it_writes(
-    probes, tmp_path, capsys
+    probes, tmp_path, monkeypatch, capsys
 ):
-    served, gap, unexplained, failed = (case(F8, op, PRE, PRE) for op in ("TN", "NN", "NT", "TT"))
-    ruled = [case(F8, op, PRE, PRE, "swizzled") for op in ("TN", "TT")]
-    custom = case(F8, "TN", PRE, PRE, "column", "swizzled")  # listed before the two above
+    monkeypatch.chdir(tmp_path)  # a file the command wrote unasked would land here
+    served, gap, unexplained, failed = (
+        mx.Case(F8, op, PRE, PRE, mx.COLUMN, mx.COLUMN) for op in ("TN", "NN", "NT", "TT")
+    )
+    ruled = [mx.Case(F8, op, PRE, PRE, "swizzled", mx.COLUMN) for op in ("TN", "TT")]
+    custom = mx.Case(F8, "TN", PRE, PRE, mx.COLUMN, "swizzled")  # listed before the two above
     no_kernel = "the generator has no kernel for a swizzled A"
     by_hand = "only a hand-written kernel reads this layout"
     probes.answers[served] = verdict(served)
@@ -212,7 +217,8 @@ def test_the_command_prints_one_verdict_and_refuses_a_text_that_names_no_case(mo
 def test_verdicts_are_probed_once_and_read_back_equal_from_the_cache(
     probes, tmp_path, monkeypatch, capsys
 ):
-    served, gap, plain = case(F8, "TN", PRE, PRE), case(F8, "NN", PRE, PRE), case(FP4, "NN")
+    served, gap = (mx.Case(F8, op, PRE, PRE, mx.COLUMN, mx.COLUMN) for op in ("TN", "NN"))
+    plain = mx.plain_case(FP4, "NN")
     probes.answers[served] = verdict(served)
     probes.answers[gap] = verdict(gap, "gap", "scoring", "the scorer ranks no MX block")
     probes.answers[plain] = verdict(plain)
@@ -267,7 +273,7 @@ def test_verdicts_are_probed_once_and_read_back_equal_from_the_cache(
 def test_a_record_that_is_not_this_listing_s_is_probed_again_and_replaced(
     probes, tmp_path, monkeypatch, spoiled
 ):
-    served = case(F8, "TN", PRE, PRE)
+    served = mx.Case(F8, "TN", PRE, PRE, mx.COLUMN, mx.COLUMN)
     probes.answers[served] = verdict(served)
     coverage.set_cache_dir(tmp_path)
     first = mx.matrix(ARCH, only=[F8])
@@ -284,7 +290,7 @@ def test_a_record_that_is_not_this_listing_s_is_probed_again_and_replaced(
 def test_a_tool_failure_is_not_cached_and_an_unusable_cache_costs_only_the_probes(
     probes, tmp_path, monkeypatch
 ):
-    served, failed = case(F8, "TN", PRE, PRE), case(F8, "NN", PRE, PRE)
+    served, failed = (mx.Case(F8, op, PRE, PRE, mx.COLUMN, mx.COLUMN) for op in ("TN", "NN"))
     probes.answers[served] = verdict(served)
     probes.answers[failed] = verdict(failed, "error", "generation", "the assembler could not run")
     cache = tmp_path / "cache"
