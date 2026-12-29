@@ -149,6 +149,7 @@ def _dataset_plan(tmp_path, monkeypatch):
     return server, job, out, plan
 
 
+@pytest.mark.generator
 def test_a_plan_is_held_to_its_retained_receipt(tmp_path, monkeypatch):
     server, job, out, plan = _dataset_plan(tmp_path, monkeypatch)
     path = out / "evaluation/plan.json"
@@ -218,6 +219,7 @@ def test_a_results_file_that_repeats_a_field_is_refused(tmp_path, monkeypatch):
     assert not (out / "evaluation/ingests").exists()
 
 
+@pytest.mark.generator
 def test_an_out_of_range_number_is_a_malformed_row_and_blocks_no_later_ingest(
     tmp_path, monkeypatch
 ):
@@ -240,6 +242,7 @@ def test_an_out_of_range_number_is_a_malformed_row_and_blocks_no_later_ingest(
     assert _promotion(server, job)["eligible"]
 
 
+@pytest.mark.generator
 @pytest.mark.parametrize(
     "field, words", [("plan_sha256", "another plan"), ("freeze_digest", "another freeze")]
 )
@@ -297,6 +300,7 @@ def test_a_stored_ingest_with_a_repeated_field_is_refused(tmp_path, monkeypatch)
 # --- the ingest digest -----------------------------------------------------------------------
 
 
+@pytest.mark.generator
 def test_an_ingest_changed_after_it_was_recorded_is_not_the_one_recorded(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -344,6 +348,7 @@ def test_an_ingest_changed_after_it_was_recorded_is_not_the_one_recorded(tmp_pat
     assert not promotion.check(out, receipt)["eligible"]
 
 
+@pytest.mark.generator
 def test_the_cli_prints_and_takes_the_ingest_digest(tmp_path, monkeypatch, capsys):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -357,6 +362,7 @@ def test_the_cli_prints_and_takes_the_ingest_digest(tmp_path, monkeypatch, capsy
     assert promotion.main([*arguments, "0" * 64]) == 1
 
 
+@pytest.mark.generator
 def test_the_session_holds_a_job_to_the_ingests_it_recorded(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -401,6 +407,7 @@ def _held_after_storing(monkeypatch, name):
     return stored, overtaken
 
 
+@pytest.mark.generator
 def test_a_record_call_reports_its_own_ingest(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch)
     receipt = plan["plan_sha256"]
@@ -425,6 +432,7 @@ def test_a_record_call_reports_its_own_ingest(tmp_path, monkeypatch):
     assert summary == {k: v for k, v in found["second"].items() if k != "job_id"}
 
 
+@pytest.mark.generator
 def test_a_promotion_check_never_reads_a_summary_that_is_being_replaced(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -474,6 +482,7 @@ def test_the_lock_serves_one_writer_or_many_readers_and_a_reader_creates_nothing
     assert waited == ["read"]
 
 
+@pytest.mark.generator
 def test_a_record_call_waits_for_another_process_that_holds_the_jobs_lock(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch)
     receipt = plan["plan_sha256"]
@@ -503,6 +512,7 @@ def test_a_record_call_waits_for_another_process_that_holds_the_jobs_lock(tmp_pa
 # --- the history of ingests ------------------------------------------------------------------
 
 
+@pytest.mark.generator
 def test_the_history_counts_malformed_rows_and_parity_mismatches(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch)
     receipt = plan["plan_sha256"]
@@ -535,6 +545,7 @@ def test_the_history_counts_malformed_rows_and_parity_mismatches(tmp_path, monke
     assert "results.json is not what" in found["gates"]["results"]["detail"]
 
 
+@pytest.mark.generator
 def test_replay_is_run_once_for_all_ingests(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch)
     receipt = plan["plan_sha256"]
@@ -555,6 +566,7 @@ def test_replay_is_run_once_for_all_ingests(tmp_path, monkeypatch):
 # --- what a caller's digests admit -----------------------------------------------------------
 
 
+@pytest.mark.generator
 def test_an_ingest_recorded_by_another_call_is_not_promoted_under_the_sessions_digest(
     tmp_path, monkeypatch
 ):
@@ -576,6 +588,7 @@ def test_an_ingest_recorded_by_another_call_is_not_promoted_under_the_sessions_d
     assert third["ingest"] == 3 and _promotion(server, job)["eligible"]
 
 
+@pytest.mark.generator
 def test_the_session_keeps_the_digest_of_the_call_that_recorded_last(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -637,6 +650,7 @@ def test_an_ingest_replaced_before_its_review_is_not_reported(tmp_path, monkeypa
     assert not _promotion(server, job)["eligible"]
 
 
+@pytest.mark.generator
 def test_a_stored_summary_that_repeats_a_field_fails_the_promotion_check(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -696,6 +710,7 @@ def test_a_stored_plan_never_opens_a_dataset(tmp_path, monkeypatch):
     assert found["status"] == "fail" and "holds no disclosure" in found["detail"]
 
 
+@pytest.mark.generator
 def test_text_that_is_not_unicode_is_a_malformed_row_and_blocks_no_later_ingest(
     tmp_path, monkeypatch
 ):
