@@ -452,19 +452,26 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None, far=False):
         excluded[EPILOGUE_ONLY] = "the recorded domain has no K = 0"
 
     # One stratum per far size of a library with flat-load kernels: that size above its limit
-    # and up to what the domain holds, the operand it leads past the offset, the other sizes
+    # and up to what the domain holds, an operand it leads past the offset, the other sizes
     # small and the free leading sizes at the tiny values, where a kernel must be both flat
     # and narrow. One draw in ``FAR_EDGE`` sits at the limit: the last request the smallest
     # buffer-load kernel serves, so the selection keeps the kernel the limits are taken from.
     far = (domain.get(FAR) or {}) if far else {}
     for index, (axis, limit) in enumerate((far.get("above") or {}).items()):
-        low = {**dict.fromkeys(AXES, 1), axis: limit + 1, **far["beside"][axis]}
-        high = {**{name: max(small[name], low[name]) for name in AXES}, axis: box[axis][1]}
+        # A size that leads both operands is far where either is past its offset: one
+        # operand's other size starts at its least value, in turn, never both at once.
+        others = list(far["beside"][axis].items())
+        single = dict(others) if len(others) == 1 else {}
+        low = {**dict.fromkeys(AXES, 1), axis: limit + 1, **single}
+        reach = {name: max(small[name], least) for name, least in others}
+        high = {**small, **reach, axis: box[axis][1]}
         leads, turn = [name for name in far["leading"] if name != axis], itertools.count()
 
-        def place(shape, axis=axis, limit=limit, leads=leads, turn=turn):
+        def place(shape, axis=axis, limit=limit, leads=leads, turn=turn, others=others):
             at = next(turn)
             shape.update(dict.fromkeys(leads, tiny[at % len(tiny)]))
+            other, least = others[at % len(others)]
+            shape[other] = max(shape[other], least)
             if at % FAR_EDGE == FAR_EDGE - 1:
                 shape[axis] = limit
 

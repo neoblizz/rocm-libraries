@@ -1268,10 +1268,11 @@ def test_probe_keeps_what_the_generator_and_the_assembler_take(genes):
         record["genes"]["dual"]["seeded_at"] is True and record["genes"]["wg"]["domain"] == "open"
     )
     assert record["genes"]["du"]["domain"] == {"values": 1023, "low": 2, "high": 1024}
-    # 33 parameters are genes' (TransposeLDS and LDSTrInst joined the first 30, then BufferLoad)
+    # 34 parameters are genes' (TransposeLDS and LDSTrInst joined the first 30, then
+    # BufferLoad and AssertSizeLessThan, the gene far's)
     roles = genes.classify()
-    assert sum(role["role"] == "gene" for role in roles.values()) == 33
-    assert record["pinned"] + record["excluded"] + 33 == len(genes.parameters()) == len(roles)
+    assert sum(role["role"] == "gene" for role in roles.values()) == 34
+    assert record["pinned"] + record["excluded"] + 34 == len(genes.parameters()) == len(roles)
 
 
 def test_the_blind_rule_counts_departures_from_the_preferred_values(genes):
@@ -1363,7 +1364,7 @@ def test_no_pinned_model_input_has_a_value_the_model_ranks_higher(genes, referen
     flat = record["genes"]["far"]
     assert "BufferLoad" not in report and roles["BufferLoad"]["role"] == "gene"
     assert flat["searched"] is False and flat["domain"] == [0]
-    assert set(flat["probe"]) == {"m", "k"}  # NN: M leads A and K leads B
+    assert set(flat["probe"]) == {"k"}  # NN: K leads B
     for entry in flat["probe"].values():
         assert entry["status"] == "refused" and "PrefetchGlobalRead" in entry["alone"]
         assert entry["beside"] == {"pgr": 1} and "UseBias" in entry["reason"]
@@ -1381,7 +1382,7 @@ def test_the_vector_roofline_prefers_only_the_pins_that_say_so(genes, references
     # roofline is given none to rank, and the generator keeps the buffer stores
     flat = record["genes"]["far"]
     assert flat["searched"] is False and flat["domain"] == [0]
-    assert set(flat["probe"]) == {"m", "k"}  # NN: M leads A and K leads B
+    assert set(flat["probe"]) == {"k"}  # NN: K leads B
     assert all("UseBias" in entry["reason"] for entry in flat["probe"].values())
     assert report["BufferStore"]["False"]["verdict"] == "refused"
     # the generator refuses the matrix-instruction schedules on a vector kernel: the pin's reason

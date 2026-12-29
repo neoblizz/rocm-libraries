@@ -96,13 +96,21 @@ SELECT = {
     "generator derives, the assembler accepts and Origami's hardware profile knows",
     "tiles": "macro tiles per side below which the kernel is not admitted (a size predicate "
     "Kintsugi writes; the catalog's domain is open)",
-    "sizes": "0 keeps the registry's default. A size (m, n or k) takes its other value for the "
-    "requests whose size is above the 32-bit load offsets of every buffer-load kernel of the "
-    "library (a size predicate Kintsugi writes); a layout offers the sizes that lead the "
-    "stored shape of A or B",
+    "sizes": "0 keeps the registry's default. The summation size (k) takes its other value for "
+    "the requests whose K is above the 32-bit load offsets of the library's smallest "
+    "buffer-load kernel (size predicates Kintsugi writes); a layout offers it where K leads "
+    "the stored shape of A or B",
 }
-# The sizes that can lead the stored shape of an operand, and so its buffer-load offset.
-FAR_SIZES = ("m", "n", "k")
+# The size a flat-load kernel can be for: the summation size, where it leads the stored shape
+# of an operand. A free size (m, n) leads operands too, and TensileLite derives a flat-load
+# kernel for them, but its kernel writer steps an operand without buffer loads by
+# stride * DepthU * bytes per loop iteration in 32 bits (KernelWriterAssembly.graIncrements
+# and Components/GSU.py graIncrements: SMulI32 with the upper half stored as 0, "TODO - this
+# should be mul-H??"). That stride is 1 where K leads the operand and the leading dimension
+# where a free size does, so the step wraps on exactly the requests a kernel for M or N
+# would serve. Kintsugi offers no such kernel because of that defect: those sizes stay
+# without one.
+FAR_SIZES = ("k",)
 # How mutation moves a gene. ``tile``, ``group`` and ``scale`` are the catalog's own probe
 # policies (wave_tile, wave_group, scale of structural_parameters.json).
 STEPS = ("any", "adjacent", "scale", "tile", "group")
@@ -259,7 +267,7 @@ GENES = (
     Gene(
         "far",
         MODES,
-        ("BufferLoad", "AssertSizeGreaterThan"),
+        ("BufferLoad", "AssertSizeGreaterThan", "AssertSizeLessThan"),
         "sizes",
         "any",
         0,
@@ -267,11 +275,13 @@ GENES = (
         feature=True,
         why="a buffer load addresses an operand through a 32-bit offset "
         "(BufferLoadOffsetLimitCheck), so no buffer-load kernel is admitted to a request past "
-        "it. A flat-load kernel (BufferLoad off) has no such limit and carries "
-        "AssertSizeGreaterThan on the size it is for, at the largest value the library's "
-        "smallest buffer-load kernel still addresses: it serves only requests no buffer-load "
-        "kernel can. The generator refuses flat loads beside a read-ahead of 2 or more, so the "
-        "value is requested beside a read-ahead of 1",
+        "it. A flat-load kernel (BufferLoad off) has no such predicate and carries "
+        "AssertSizeGreaterThan on K, at the largest value the library's smallest buffer-load "
+        "kernel still addresses: it serves only requests past that kernel's offsets. It steps "
+        "its other operand in 32 bits all the same, so AssertSizeLessThan keeps that operand's "
+        "leading size where a buffer-load kernel of its depth addresses it. The generator "
+        "refuses flat loads beside a read-ahead of 2 or more, so the value is requested beside "
+        "a read-ahead of 1",
         beside=(("pgr", 1),),
         confined=True,
     ),
@@ -367,7 +377,6 @@ _PINNED_FAMILIES = {
         "AssertFree0ElementMultiple",
         "AssertFree1ElementMultiple",
         "AssertSizeEqual",
-        "AssertSizeLessThan",
         "AssertStrideAEqual",
         "AssertStrideBEqual",
         "AssertStrideCEqual",
