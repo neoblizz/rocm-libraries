@@ -3,10 +3,10 @@
   "base": {
    "isolated": true,
    "slot": 0,
-   "witness": "a23cabf478e22e4878bc5d3f49919409"
+   "witness": "d341e85900fc49c2142e9bf68ddfcbde"
   },
   "catalog": "2e8efe112e338405f098cef886945309",
-  "context": "e3318d0a7726bf7d798b68a7142abcb6",
+  "context": "2da18d5b464ccc5770d5c29a218de366",
   "counts": {
    "accepted": 0,
    "indeterminate": 0,
@@ -30,11 +30,11 @@
    "released": "toggle"
   },
   "field": "solution/1LDSBuffer",
-  "id": "2ef6f2da236da9867c9c0abff5d20c04",
+  "id": "90c239612b9be0f7c100090c09f317d0",
   "kind": "moves",
   "moves": [
    {
-    "base": "a23cabf478e22e4878bc5d3f49919409",
+    "base": "d341e85900fc49c2142e9bf68ddfcbde",
     "changes": {
      "solution/1LDSBuffer": [
       1,
@@ -234,7 +234,7 @@
       "requested": 256
      }
     },
-    "id": "e2c65b602cbec561da9c54db86b4becf",
+    "id": "7a16a2df291bc63ff6bef8636fc75aad",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -254,12 +254,12 @@
      "LdsNumBytes": 57856,
      "LoopIters": 2
     },
-    "query": "2ef6f2da236da9867c9c0abff5d20c04",
+    "query": "90c239612b9be0f7c100090c09f317d0",
     "removed": [],
     "request": {
      "solution/1LDSBuffer": 0
     },
-    "result": "5cdabe4d84495c07e1e64c7a39cc77f4",
+    "result": "16fe70f1cbd86d647e4721c2857633a2",
     "scope": "isolated",
     "stored": []
    }
@@ -321,7 +321,7 @@
     "request": {
      "solution/1LDSBuffer": -1
     },
-    "result": "204dfa13f52b17aea4137c3d0e17ccf8",
+    "result": "bcd033a64b15bd69a151a8bb0d5f012c",
     "rules": [],
     "state": "normalized",
     "type_mismatches": []
@@ -334,7 +334,7 @@
      "used": 99328
     },
     "move": {
-     "base": "a23cabf478e22e4878bc5d3f49919409",
+     "base": "d341e85900fc49c2142e9bf68ddfcbde",
      "changes": {
       "solution/1LDSBuffer": [
        1,
@@ -534,7 +534,7 @@
        "requested": 256
       }
      },
-     "id": "e2c65b602cbec561da9c54db86b4becf",
+     "id": "7a16a2df291bc63ff6bef8636fc75aad",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -554,12 +554,12 @@
       "LdsNumBytes": 57856,
       "LoopIters": 2
      },
-     "query": "2ef6f2da236da9867c9c0abff5d20c04",
+     "query": "90c239612b9be0f7c100090c09f317d0",
      "removed": [],
      "request": {
       "solution/1LDSBuffer": 0
      },
-     "result": "5cdabe4d84495c07e1e64c7a39cc77f4",
+     "result": "16fe70f1cbd86d647e4721c2857633a2",
      "scope": "isolated",
      "stored": []
     },
@@ -575,7 +575,7 @@
       ]
      },
      "reasons": [],
-     "result": "5cdabe4d84495c07e1e64c7a39cc77f4",
+     "result": "16fe70f1cbd86d647e4721c2857633a2",
      "state": "accepted"
     },
     "request": {
@@ -606,10 +606,10 @@
   "base": {
    "isolated": true,
    "slot": 0,
-   "witness": "a23cabf478e22e4878bc5d3f49919409"
+   "witness": "d341e85900fc49c2142e9bf68ddfcbde"
   },
   "catalog": "2e8efe112e338405f098cef886945309",
-  "context": "e3318d0a7726bf7d798b68a7142abcb6",
+  "context": "2da18d5b464ccc5770d5c29a218de366",
   "counts": {
    "accepted": 1,
    "indeterminate": 1,
@@ -633,11 +633,11 @@
    "released": "toggle"
   },
   "field": "solution/NumLoadsCoalescedA",
-  "id": "70a36025104fad273969227b82eb1c82",
+  "id": "7e3c322001ac4bd6a84cd757c6ac1156",
   "kind": "moves",
   "moves": [
    {
-    "base": "a23cabf478e22e4878bc5d3f49919409",
+    "base": "d341e85900fc49c2142e9bf68ddfcbde",
     "changes": {
      "solution/NumLoadsCoalescedA": [
       1,
@@ -678,7 +678,7 @@
       "requested": 2
      }
     },
-    "id": "9556bc95defec622ff44f540382bcdc0",
+    "id": "3b5da30e2a979ba34d14c403717866c0",
     "kernel_changed": true,
     "mode": "fixed",
     "patch": [
@@ -689,12 +689,12 @@
      }
     ],
     "quantities": {},
-    "query": "70a36025104fad273969227b82eb1c82",
+    "query": "7e3c322001ac4bd6a84cd757c6ac1156",
     "removed": [],
     "request": {
      "solution/NumLoadsCoalescedA": 2
     },
-    "result": "c73ac6c3ed9ffee56049d383b60690be",
+    "result": "db24664edf77ad9042d078f13a1d1584",
     "scope": "isolated",
     "stored": []
    }
@@ -755,7 +755,7 @@
      "used": 49664
     },
     "move": {
-     "base": "a23cabf478e22e4878bc5d3f49919409",
+     "base": "d341e85900fc49c2142e9bf68ddfcbde",
      "changes": {
       "solution/NumLoadsCoalescedA": [
        1,
@@ -796,7 +796,7 @@
        "requested": 2
       }
      },
-     "id": "9556bc95defec622ff44f540382bcdc0",
+     "id": "3b5da30e2a979ba34d14c403717866c0",
      "kernel_changed": true,
      "mode": "fixed",
      "patch": [
@@ -807,12 +807,12 @@
       }
      ],
      "quantities": {},
-     "query": "70a36025104fad273969227b82eb1c82",
+     "query": "7e3c322001ac4bd6a84cd757c6ac1156",
      "removed": [],
      "request": {
       "solution/NumLoadsCoalescedA": 2
      },
-     "result": "c73ac6c3ed9ffee56049d383b60690be",
+     "result": "db24664edf77ad9042d078f13a1d1584",
      "scope": "isolated",
      "stored": []
     },
@@ -822,7 +822,7 @@
     "request": {
      "solution/NumLoadsCoalescedA": 2
     },
-    "result": "c73ac6c3ed9ffee56049d383b60690be",
+    "result": "db24664edf77ad9042d078f13a1d1584",
     "rules": [],
     "state": "accepted",
     "type_mismatches": []
@@ -874,7 +874,7 @@
     "request": {
      "solution/NumLoadsCoalescedA": -1
     },
-    "result": "2bcac0fc944212f9fedd780c6189eff0",
+    "result": "5ef04a7c19b408d161920b64883068b8",
     "rules": [],
     "state": "normalized",
     "type_mismatches": []
@@ -917,10 +917,10 @@
   "base": {
    "isolated": true,
    "slot": 0,
-   "witness": "a23cabf478e22e4878bc5d3f49919409"
+   "witness": "d341e85900fc49c2142e9bf68ddfcbde"
   },
   "catalog": "2e8efe112e338405f098cef886945309",
-  "context": "e3318d0a7726bf7d798b68a7142abcb6",
+  "context": "2da18d5b464ccc5770d5c29a218de366",
   "counts": {
    "accepted": 0,
    "indeterminate": 0,
@@ -944,11 +944,11 @@
    "released": "toggle"
   },
   "field": "mi/MIWaveTile",
-  "id": "2d39cd893e0efba025613b7389a591d1",
+  "id": "568f662d27f9b45ae64330f8ff9a408c",
   "kind": "moves",
   "moves": [
    {
-    "base": "a23cabf478e22e4878bc5d3f49919409",
+    "base": "d341e85900fc49c2142e9bf68ddfcbde",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -1143,7 +1143,7 @@
       "requested": 2
      }
     },
-    "id": "eadb135f142b1bf72a74f4d3483d67de",
+    "id": "6b1546b09b617769a8cddcc1f8db860a",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -1170,7 +1170,7 @@
      "LdsNumBytes": 33792,
      "MacroTile0": 128
     },
-    "query": "2d39cd893e0efba025613b7389a591d1",
+    "query": "568f662d27f9b45ae64330f8ff9a408c",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -1178,12 +1178,12 @@
       8
      ]
     },
-    "result": "c76054156982c413e771aed4572ac82b",
+    "result": "703ce74c451d5c57fcbbf1af26c9d5c0",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "a23cabf478e22e4878bc5d3f49919409",
+    "base": "d341e85900fc49c2142e9bf68ddfcbde",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -1388,7 +1388,7 @@
       "requested": 1
      }
     },
-    "id": "45b66a0a6383ac46793df60e2d61a7d3",
+    "id": "f0ab2e9c4662d7b1e08649211dfbed71",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -1415,7 +1415,7 @@
      "LdsNumBytes": 41728,
      "MacroTile0": 192
     },
-    "query": "2d39cd893e0efba025613b7389a591d1",
+    "query": "568f662d27f9b45ae64330f8ff9a408c",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -1423,12 +1423,12 @@
       8
      ]
     },
-    "result": "64a54ebdbee67b0fcd6baeb1cf9447a9",
+    "result": "6a3cc530986edbefb40d8317673d85a6",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "a23cabf478e22e4878bc5d3f49919409",
+    "base": "d341e85900fc49c2142e9bf68ddfcbde",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -1633,7 +1633,7 @@
       "requested": 1
      }
     },
-    "id": "f873257817caf55b02720e493fb3796e",
+    "id": "83e136a86ed57068a82ffb31c2a0e8ca",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -1660,7 +1660,7 @@
      "LdsNumBytes": 58112,
      "MacroTile0": 320
     },
-    "query": "2d39cd893e0efba025613b7389a591d1",
+    "query": "568f662d27f9b45ae64330f8ff9a408c",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -1668,12 +1668,12 @@
       8
      ]
     },
-    "result": "bcab69693c303142529d9e7df66f834a",
+    "result": "2404ecd0105522cefb903d15e3cc8f3e",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "a23cabf478e22e4878bc5d3f49919409",
+    "base": "d341e85900fc49c2142e9bf68ddfcbde",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -1926,7 +1926,7 @@
       "requested": 8
      }
     },
-    "id": "860724cf95de2effd438a1b518282266",
+    "id": "3e045549420e7b7dafe5a6b1f356e2f6",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -1960,7 +1960,7 @@
      "LoopIters": 2,
      "MacroTile0": 512
     },
-    "query": "2d39cd893e0efba025613b7389a591d1",
+    "query": "568f662d27f9b45ae64330f8ff9a408c",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -1968,12 +1968,12 @@
       8
      ]
     },
-    "result": "8fec5d89d29cfa5010d1fc8a2bed910d",
+    "result": "ea710bc00f17278d5510e3291ae87449",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "a23cabf478e22e4878bc5d3f49919409",
+    "base": "d341e85900fc49c2142e9bf68ddfcbde",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -2120,7 +2120,7 @@
       "requested": 4
      }
     },
-    "id": "5f1450d97efdb11e9f58b7f77baa7779",
+    "id": "df10aed3d664f137c682c888d4dd3e64",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -2142,7 +2142,7 @@
      "LdsNumBytes": 41472,
      "MacroTile1": 64
     },
-    "query": "2d39cd893e0efba025613b7389a591d1",
+    "query": "568f662d27f9b45ae64330f8ff9a408c",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -2150,12 +2150,12 @@
       4
      ]
     },
-    "result": "22b6bd5c58f9b07731a230a7094a6b56",
+    "result": "b5fe3e1cbb3440695561a662d279682e",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "a23cabf478e22e4878bc5d3f49919409",
+    "base": "d341e85900fc49c2142e9bf68ddfcbde",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -2325,7 +2325,7 @@
       "requested": 1
      }
     },
-    "id": "9031cce7c8ba8e198528d895606266aa",
+    "id": "1127f5ef7063d35e5d38285296a26f07",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -2352,7 +2352,7 @@
      "LdsNumBytes": 50688,
      "MacroTile1": 112
     },
-    "query": "2d39cd893e0efba025613b7389a591d1",
+    "query": "568f662d27f9b45ae64330f8ff9a408c",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -2360,12 +2360,12 @@
       7
      ]
     },
-    "result": "8b2a4741a48eac97d282e3197502b368",
+    "result": "60dbe627f8742f24fe0142c2fdf698c7",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "a23cabf478e22e4878bc5d3f49919409",
+    "base": "d341e85900fc49c2142e9bf68ddfcbde",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -2535,7 +2535,7 @@
       "requested": 1
      }
     },
-    "id": "7ca4903fbd003b99cab8687af55a8c29",
+    "id": "40bcba75b938357a303166ff8845b3f5",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -2562,7 +2562,7 @@
      "LdsNumBytes": 55808,
      "MacroTile1": 144
     },
-    "query": "2d39cd893e0efba025613b7389a591d1",
+    "query": "568f662d27f9b45ae64330f8ff9a408c",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -2570,12 +2570,12 @@
       9
      ]
     },
-    "result": "e6fbb5848d29f036920103a3627710fd",
+    "result": "39349e7f1ccac3ba7e1d66d0ed286d95",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "a23cabf478e22e4878bc5d3f49919409",
+    "base": "d341e85900fc49c2142e9bf68ddfcbde",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -2807,7 +2807,7 @@
       "requested": 256
      }
     },
-    "id": "d8fdfcfa486175383c4b672c78bd1be9",
+    "id": "398c2802d5a4cf46c7f83fb756340112",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -2831,7 +2831,7 @@
      "LoopIters": 2,
      "MacroTile1": 256
     },
-    "query": "2d39cd893e0efba025613b7389a591d1",
+    "query": "568f662d27f9b45ae64330f8ff9a408c",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -2839,7 +2839,7 @@
       16
      ]
     },
-    "result": "d98e17a5595d9ea438367e071ca42b72",
+    "result": "fb44c41316364fd33168dba8b1d43ae3",
     "scope": "isolated",
     "stored": []
    }
@@ -2854,7 +2854,7 @@
     "effective": {},
     "lds": null,
     "move": {
-     "base": "a23cabf478e22e4878bc5d3f49919409",
+     "base": "d341e85900fc49c2142e9bf68ddfcbde",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -3049,7 +3049,7 @@
        "requested": 2
       }
      },
-     "id": "eadb135f142b1bf72a74f4d3483d67de",
+     "id": "6b1546b09b617769a8cddcc1f8db860a",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -3076,7 +3076,7 @@
       "LdsNumBytes": 33792,
       "MacroTile0": 128
      },
-     "query": "2d39cd893e0efba025613b7389a591d1",
+     "query": "568f662d27f9b45ae64330f8ff9a408c",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -3084,7 +3084,7 @@
        8
       ]
      },
-     "result": "c76054156982c413e771aed4572ac82b",
+     "result": "703ce74c451d5c57fcbbf1af26c9d5c0",
      "scope": "isolated",
      "stored": []
     },
@@ -3104,7 +3104,7 @@
       ]
      },
      "reasons": [],
-     "result": "c76054156982c413e771aed4572ac82b",
+     "result": "703ce74c451d5c57fcbbf1af26c9d5c0",
      "state": "accepted"
     },
     "request": {
@@ -3130,7 +3130,7 @@
     "effective": {},
     "lds": null,
     "move": {
-     "base": "a23cabf478e22e4878bc5d3f49919409",
+     "base": "d341e85900fc49c2142e9bf68ddfcbde",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -3335,7 +3335,7 @@
        "requested": 1
       }
      },
-     "id": "45b66a0a6383ac46793df60e2d61a7d3",
+     "id": "f0ab2e9c4662d7b1e08649211dfbed71",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -3362,7 +3362,7 @@
       "LdsNumBytes": 41728,
       "MacroTile0": 192
      },
-     "query": "2d39cd893e0efba025613b7389a591d1",
+     "query": "568f662d27f9b45ae64330f8ff9a408c",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -3370,7 +3370,7 @@
        8
       ]
      },
-     "result": "64a54ebdbee67b0fcd6baeb1cf9447a9",
+     "result": "6a3cc530986edbefb40d8317673d85a6",
      "scope": "isolated",
      "stored": []
     },
@@ -3390,7 +3390,7 @@
       ]
      },
      "reasons": [],
-     "result": "64a54ebdbee67b0fcd6baeb1cf9447a9",
+     "result": "6a3cc530986edbefb40d8317673d85a6",
      "state": "accepted"
     },
     "request": {
@@ -3416,7 +3416,7 @@
     "effective": {},
     "lds": null,
     "move": {
-     "base": "a23cabf478e22e4878bc5d3f49919409",
+     "base": "d341e85900fc49c2142e9bf68ddfcbde",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -3621,7 +3621,7 @@
        "requested": 1
       }
      },
-     "id": "f873257817caf55b02720e493fb3796e",
+     "id": "83e136a86ed57068a82ffb31c2a0e8ca",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -3648,7 +3648,7 @@
       "LdsNumBytes": 58112,
       "MacroTile0": 320
      },
-     "query": "2d39cd893e0efba025613b7389a591d1",
+     "query": "568f662d27f9b45ae64330f8ff9a408c",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -3656,7 +3656,7 @@
        8
       ]
      },
-     "result": "bcab69693c303142529d9e7df66f834a",
+     "result": "2404ecd0105522cefb903d15e3cc8f3e",
      "scope": "isolated",
      "stored": []
     },
@@ -3676,7 +3676,7 @@
       ]
      },
      "reasons": [],
-     "result": "bcab69693c303142529d9e7df66f834a",
+     "result": "2404ecd0105522cefb903d15e3cc8f3e",
      "state": "accepted"
     },
     "request": {
@@ -3705,7 +3705,7 @@
      "used": 82432
     },
     "move": {
-     "base": "a23cabf478e22e4878bc5d3f49919409",
+     "base": "d341e85900fc49c2142e9bf68ddfcbde",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -3958,7 +3958,7 @@
        "requested": 8
       }
      },
-     "id": "860724cf95de2effd438a1b518282266",
+     "id": "3e045549420e7b7dafe5a6b1f356e2f6",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -3992,7 +3992,7 @@
       "LoopIters": 2,
       "MacroTile0": 512
      },
-     "query": "2d39cd893e0efba025613b7389a591d1",
+     "query": "568f662d27f9b45ae64330f8ff9a408c",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -4000,7 +4000,7 @@
        8
       ]
      },
-     "result": "8fec5d89d29cfa5010d1fc8a2bed910d",
+     "result": "ea710bc00f17278d5510e3291ae87449",
      "scope": "isolated",
      "stored": []
     },
@@ -4024,7 +4024,7 @@
       ]
      },
      "reasons": [],
-     "result": "8fec5d89d29cfa5010d1fc8a2bed910d",
+     "result": "ea710bc00f17278d5510e3291ae87449",
      "state": "accepted"
     },
     "request": {
@@ -4050,7 +4050,7 @@
     "effective": {},
     "lds": null,
     "move": {
-     "base": "a23cabf478e22e4878bc5d3f49919409",
+     "base": "d341e85900fc49c2142e9bf68ddfcbde",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -4197,7 +4197,7 @@
        "requested": 4
       }
      },
-     "id": "5f1450d97efdb11e9f58b7f77baa7779",
+     "id": "df10aed3d664f137c682c888d4dd3e64",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -4219,7 +4219,7 @@
       "LdsNumBytes": 41472,
       "MacroTile1": 64
      },
-     "query": "2d39cd893e0efba025613b7389a591d1",
+     "query": "568f662d27f9b45ae64330f8ff9a408c",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -4227,7 +4227,7 @@
        4
       ]
      },
-     "result": "22b6bd5c58f9b07731a230a7094a6b56",
+     "result": "b5fe3e1cbb3440695561a662d279682e",
      "scope": "isolated",
      "stored": []
     },
@@ -4243,7 +4243,7 @@
       ]
      },
      "reasons": [],
-     "result": "22b6bd5c58f9b07731a230a7094a6b56",
+     "result": "b5fe3e1cbb3440695561a662d279682e",
      "state": "accepted"
     },
     "request": {
@@ -4269,7 +4269,7 @@
     "effective": {},
     "lds": null,
     "move": {
-     "base": "a23cabf478e22e4878bc5d3f49919409",
+     "base": "d341e85900fc49c2142e9bf68ddfcbde",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -4439,7 +4439,7 @@
        "requested": 1
       }
      },
-     "id": "9031cce7c8ba8e198528d895606266aa",
+     "id": "1127f5ef7063d35e5d38285296a26f07",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -4466,7 +4466,7 @@
       "LdsNumBytes": 50688,
       "MacroTile1": 112
      },
-     "query": "2d39cd893e0efba025613b7389a591d1",
+     "query": "568f662d27f9b45ae64330f8ff9a408c",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -4474,7 +4474,7 @@
        7
       ]
      },
-     "result": "8b2a4741a48eac97d282e3197502b368",
+     "result": "60dbe627f8742f24fe0142c2fdf698c7",
      "scope": "isolated",
      "stored": []
     },
@@ -4494,7 +4494,7 @@
       ]
      },
      "reasons": [],
-     "result": "8b2a4741a48eac97d282e3197502b368",
+     "result": "60dbe627f8742f24fe0142c2fdf698c7",
      "state": "accepted"
     },
     "request": {
@@ -4520,7 +4520,7 @@
     "effective": {},
     "lds": null,
     "move": {
-     "base": "a23cabf478e22e4878bc5d3f49919409",
+     "base": "d341e85900fc49c2142e9bf68ddfcbde",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -4690,7 +4690,7 @@
        "requested": 1
       }
      },
-     "id": "7ca4903fbd003b99cab8687af55a8c29",
+     "id": "40bcba75b938357a303166ff8845b3f5",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -4717,7 +4717,7 @@
       "LdsNumBytes": 55808,
       "MacroTile1": 144
      },
-     "query": "2d39cd893e0efba025613b7389a591d1",
+     "query": "568f662d27f9b45ae64330f8ff9a408c",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -4725,7 +4725,7 @@
        9
       ]
      },
-     "result": "e6fbb5848d29f036920103a3627710fd",
+     "result": "39349e7f1ccac3ba7e1d66d0ed286d95",
      "scope": "isolated",
      "stored": []
     },
@@ -4745,7 +4745,7 @@
       ]
      },
      "reasons": [],
-     "result": "e6fbb5848d29f036920103a3627710fd",
+     "result": "39349e7f1ccac3ba7e1d66d0ed286d95",
      "state": "accepted"
     },
     "request": {
@@ -4774,7 +4774,7 @@
      "used": 66560
     },
     "move": {
-     "base": "a23cabf478e22e4878bc5d3f49919409",
+     "base": "d341e85900fc49c2142e9bf68ddfcbde",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -5006,7 +5006,7 @@
        "requested": 256
       }
      },
-     "id": "d8fdfcfa486175383c4b672c78bd1be9",
+     "id": "398c2802d5a4cf46c7f83fb756340112",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -5030,7 +5030,7 @@
       "LoopIters": 2,
       "MacroTile1": 256
      },
-     "query": "2d39cd893e0efba025613b7389a591d1",
+     "query": "568f662d27f9b45ae64330f8ff9a408c",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -5038,7 +5038,7 @@
        16
       ]
      },
-     "result": "d98e17a5595d9ea438367e071ca42b72",
+     "result": "fb44c41316364fd33168dba8b1d43ae3",
      "scope": "isolated",
      "stored": []
     },
@@ -5054,7 +5054,7 @@
       ]
      },
      "reasons": [],
-     "result": "d98e17a5595d9ea438367e071ca42b72",
+     "result": "fb44c41316364fd33168dba8b1d43ae3",
      "state": "accepted"
     },
     "request": {
@@ -5088,17 +5088,17 @@
   "base": {
    "isolated": true,
    "slot": 0,
-   "witness": "a23cabf478e22e4878bc5d3f49919409"
+   "witness": "d341e85900fc49c2142e9bf68ddfcbde"
   },
   "catalog": "2e8efe112e338405f098cef886945309",
   "cause": null,
-  "context": "e3318d0a7726bf7d798b68a7142abcb6",
+  "context": "2da18d5b464ccc5770d5c29a218de366",
   "domain": {
    "outside": [],
    "retyped": []
   },
   "effective": {},
-  "id": "d8f7d87e808780e7d05f28baa641fadf",
+  "id": "1b74a3858651e1b5b81ea84e6f17c324",
   "kind": "why",
   "lds": {
    "limit": 65536,
@@ -5127,7 +5127,7 @@
       "function": "depthUIteration",
       "id": "e6fcd999a6e6573220d17edff4022ce8",
       "kind": "reject",
-      "line": 8832,
+      "line": 8834,
       "message": "Kernel Uses %u > %u bytes of LDS%s MaxLDS",
       "module": "SolutionStructs/Solution.py"
      }
@@ -5152,21 +5152,21 @@
   "base": {
    "isolated": true,
    "slot": 0,
-   "witness": "a23cabf478e22e4878bc5d3f49919409"
+   "witness": "d341e85900fc49c2142e9bf68ddfcbde"
   },
   "catalog": "2e8efe112e338405f098cef886945309",
   "cause": null,
-  "context": "e3318d0a7726bf7d798b68a7142abcb6",
+  "context": "2da18d5b464ccc5770d5c29a218de366",
   "domain": {
    "outside": [],
    "retyped": []
   },
   "effective": {},
-  "id": "f37f0790a97d369cdc12697bd3900f2c",
+  "id": "4547a1d3a0592ffa94ba60d3a4aa3aff",
   "kind": "why",
   "lds": null,
   "move": {
-   "base": "a23cabf478e22e4878bc5d3f49919409",
+   "base": "d341e85900fc49c2142e9bf68ddfcbde",
    "changes": {
     "mi/MIWaveTile": [
      [
@@ -5360,7 +5360,7 @@
      "requested": 2
     }
    },
-   "id": "eadb135f142b1bf72a74f4d3483d67de",
+   "id": "6b1546b09b617769a8cddcc1f8db860a",
    "kernel_changed": true,
    "mode": "released",
    "patch": [
@@ -5387,7 +5387,7 @@
     "LdsNumBytes": 33792,
     "MacroTile0": 128
    },
-   "query": "f37f0790a97d369cdc12697bd3900f2c",
+   "query": "4547a1d3a0592ffa94ba60d3a4aa3aff",
    "removed": [],
    "request": {
     "mi/MIWaveTile": [
@@ -5395,7 +5395,7 @@
      8
     ]
    },
-   "result": "c76054156982c413e771aed4572ac82b",
+   "result": "703ce74c451d5c57fcbbf1af26c9d5c0",
    "scope": "isolated",
    "stored": []
   },
@@ -5417,7 +5417,7 @@
     ]
    },
    "reasons": [],
-   "result": "c76054156982c413e771aed4572ac82b",
+   "result": "703ce74c451d5c57fcbbf1af26c9d5c0",
    "state": "accepted"
   },
   "request": {
@@ -5439,7 +5439,7 @@
       "function": "assignDerivedParameters",
       "id": "a417459a5bbf8bb2b473a7abb0388b5a",
       "kind": "reject",
-      "line": 4331,
+      "line": 4333,
       "message": "MIWaveTile0(%u) should be multiple of VectorWidthA(%u) VectorWidthA MIWaveTile",
       "module": "SolutionStructs/Solution.py"
      }
@@ -5464,11 +5464,11 @@
   "base": {
    "isolated": true,
    "slot": 0,
-   "witness": "a23cabf478e22e4878bc5d3f49919409"
+   "witness": "d341e85900fc49c2142e9bf68ddfcbde"
   },
   "catalog": "2e8efe112e338405f098cef886945309",
   "cause": null,
-  "context": "e3318d0a7726bf7d798b68a7142abcb6",
+  "context": "2da18d5b464ccc5770d5c29a218de366",
   "delta": {
    "derived/LdsOffsetA_Blk": {
     "effective": 65536,
@@ -5513,7 +5513,7 @@
   "effective": {
    "solution/1LDSBuffer": 1
   },
-  "id": "378acc639b7581c0401c4ecd0b5b39bd",
+  "id": "acaf160c5e57e42f5c17809349ee1ba6",
   "kind": "why",
   "lds": null,
   "move": null,
@@ -5527,7 +5527,7 @@
   "request": {
    "solution/1LDSBuffer": -1
   },
-  "result": "204dfa13f52b17aea4137c3d0e17ccf8",
+  "result": "bcd033a64b15bd69a151a8bb0d5f012c",
   "rules": [],
   "schema": "kintsugi.space/1",
   "scope": "isolated",
