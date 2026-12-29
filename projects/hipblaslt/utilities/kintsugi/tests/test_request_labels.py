@@ -368,6 +368,44 @@ def test_a_word_before_a_label_that_no_sign_joins_to_it_is_left_alone(server):
         assert parsed["ready"] and served(parsed) == [OCP], (before, parsed.get("questions"))
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "f8, b8 -> f8/f32",  # the first equals the label's output: it was counted as that
+        "f8 and b8->f8/f32",
+        "f8 or b8->f8/f32",
+        "f8 ,b8->f8/f32",
+        "fp8, f8->bf16/f32",  # a sentence's word, the label's own input
+        "f32 and f8->bf16/f32",  # the label's accumulator
+        "b8, f8 -> f16/f32",  # a word of the labels
+        "f16, b8 x f8 -> f16/f32",  # before a pair
+    ],
+)
+def test_a_type_listed_before_the_input_of_a_label_is_asked_about(server, text):
+    request = read(description=sentence(text))
+    asked = [q for q in request.questions if "Kintsugi cannot read" in q]
+    assert len(asked) == 1 and request.label is None, (text, request.questions)
+    assert types_of(request) == (None, None, None, None)
+    parsed = parse(server, description=sentence(text))
+    assert not parsed["ready"] and served(parsed) == [] and parsed["next_tool"] is None
+
+
+def test_a_word_listed_before_a_label_that_is_no_type_or_has_a_role_is_left_alone(server):
+    for before in (
+        "",  # the comma after the architecture
+        "types: fp8 inputs,",  # the type has its role, and the word before the comma is none
+        "with output bf16,",  # a role before the type
+        "--a_type f8,",
+        "here and",
+        "matrices A and B,",  # a single letter is no type word of a text
+    ):
+        parsed = parse(server, description=f"library for {ARCH}, {before} {OCP}")
+        assert parsed["ready"] and served(parsed) == [OCP], (before, parsed.get("questions"))
+    # A type with a role that the label gives another type is still that role's question.
+    parsed = parse(server, description=f"library for {ARCH} with output f16, {OCP}")
+    assert "The description gives two values for d_type. Which type?" in parsed["questions"]
+
+
 # --- a label behind an arrow that is left to the sentence ------------------------------------
 
 
