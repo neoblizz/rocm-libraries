@@ -525,8 +525,8 @@ def test_a_loader_is_told_by_all_it_holds_in_its_order():
     for other in (cases.parse, functools.wraps(own)(lambda *given: own(*given)), object()):
         with pytest.raises(coverage._Unverifiable):
             told(other)
-    assert coverage._fingerprint() is not None
-    assert coverage._fingerprint() == coverage._fingerprint()
+    # PyYAML as it is installed can be told, and is told the same every time.
+    assert coverage._parser() == coverage._fingerprint() == coverage._fingerprint()
 
 
 @pooled

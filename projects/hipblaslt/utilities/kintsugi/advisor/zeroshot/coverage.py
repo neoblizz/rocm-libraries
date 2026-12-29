@@ -1753,33 +1753,42 @@ def _coded(code):
     return f"{code.co_code.hex()} {names} {consts}"
 
 
+def _parser():
+    """What a parse depends on besides its data: the interpreter, its limit on the digits
+    of an integer and its text mode, PyYAML and libyaml, ``yaml.load`` and
+    ``yaml.safe_load``, and the safe loaders, each as every class it is made of holds it:
+    the code of each function and each table with its entries, in their order.
+    ``_Unverifiable`` for a loader that holds anything but PyYAML's own plain functions and
+    plain data, with the name of what it is."""
+    import yaml
+
+    parts = [_described(yaml.load), _described(yaml.safe_load)]
+    for loader in (yaml.SafeLoader, getattr(yaml, "CSafeLoader", None)):
+        for owner in loader.__mro__[:-1] if loader is not None else ():
+            parts.append(_described(owner))
+            for name, value in vars(owner).items():
+                try:
+                    parts.append(f"{name} {_described(value)}")
+                except _Unverifiable as error:
+                    raise _Unverifiable(f"{owner.__qualname__}.{name}: {error}") from None
+        parts.append("-")
+    native = getattr(sys.modules.get("yaml._yaml"), "get_version_string", None)
+    digits = getattr(sys, "get_int_max_str_digits", None)
+    return (
+        sys.version,
+        sys.flags.utf8_mode,
+        digits() if digits else None,
+        yaml.__version__,
+        native() if native else None,
+        hashlib.sha256("\n".join(parts).encode()).hexdigest(),
+    )
+
+
 def _fingerprint():
-    """What a parse depends on besides its data, or None where that cannot be told: the
-    interpreter, its limit on the digits of an integer and its text mode, PyYAML and
-    libyaml, ``yaml.load`` and ``yaml.safe_load``, and the safe loaders, each as every
-    class it is made of holds it: the code of each function and each table with its
-    entries, in their order. A loader that holds anything but PyYAML's own plain functions
-    and plain data cannot be told (``_Unverifiable``). A parse made under another
+    """``_parser()``, or None where the parser cannot be told. A parse made under another
     fingerprint, or under none, is not used."""
     try:
-        import yaml
-
-        parts = [_described(yaml.load), _described(yaml.safe_load)]
-        for loader in (yaml.SafeLoader, getattr(yaml, "CSafeLoader", None)):
-            for owner in loader.__mro__[:-1] if loader is not None else ():
-                parts.append(_described(owner))
-                parts += [f"{name} {_described(value)}" for name, value in vars(owner).items()]
-            parts.append("-")
-        native = getattr(sys.modules.get("yaml._yaml"), "get_version_string", None)
-        digits = getattr(sys, "get_int_max_str_digits", None)
-        return (
-            sys.version,
-            sys.flags.utf8_mode,
-            digits() if digits else None,
-            yaml.__version__,
-            native() if native else None,
-            hashlib.sha256("\n".join(parts).encode()).hexdigest(),
-        )
+        return _parser()
     except Exception:  # noqa: BLE001 - what cannot be inspected cannot be compared
         return None
 
