@@ -275,12 +275,13 @@ def test_what_kintsugi_knows_of_the_bench_is_what_its_sources_say():
 
     def bound(host):  # the library reads the variable and loads from the directory it names
         return re.search(
-            r"const char\* (\w+) = \w+\(\"%s\", \w+\); if\(\1\) \{ "
+            r"const char\* (\w+) = \w*getenv\w*\(\"%s\", \w+\); if\(\1\) \{ "
             r"(?:if\([^{}]*\) \{[^{}]*\} )?path = \1; \}" % bench.library,
             " ".join(host.split()),
         )
 
     assert bound(HOST) and not bound(HOST.replace("path = env;", ""))
+    assert not bound(HOST.replace("rocblaslt_secure_getenv_impl(", "strchr("))  # no lookup
     options, _ = _options(CLIENT)
     long = {f"-{letter}": name for name, letter in re.findall(r'\("(\w+),(\w)"', CLIENT)}
     for option, placeholder in bench.options.items():
