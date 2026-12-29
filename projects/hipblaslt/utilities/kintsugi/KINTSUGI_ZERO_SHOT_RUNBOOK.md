@@ -217,6 +217,13 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --shards
   such a job with one built on a single CPU model before relying on it.
 - Resume a coordinator only after its process is gone, and start its workers again once it runs: the
   workers of the stopped build left when its heartbeat went quiet or it closed the job.
+- Stop a worker with SIGTERM (what `scancel` sends first): it publishes its libraries dead at once and
+  the others take them. A worker that is killed outright is noticed after the lease, and `status`
+  then shows it as lost.
+- Over a slow link to the job directory the transport sets the pace: a host takes a library every few
+  seconds, since every claim is a file written whole and flushed, and the coordinator reads each file
+  of a library again for its sha256 before it enters the job. Keep the job directory on a filesystem
+  close to the hosts.
 - The job is checked with steps 6 and 7 like any other, except for the trace review: `attest` refuses a
   job built by several hosts, since one trace cannot cover them. External attestation, and so
   promotion through it (step 11), is not available for such a job yet. Each worker's own audit is in

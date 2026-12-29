@@ -2092,8 +2092,10 @@ text, number, boolean or null does not go: the attempt ends with the value named
   compared between hosts. Death is declared only by winning the outcome's link: a record the host
   published first stands. A host that renewed nothing for half the lease stops its libraries through
   the pool's stop event and exits; an attempt declared dead while its host lives is left to finish, its
-  outcome loses, and what it wrote stays in its stage. A report that cannot be written, and a file that
-  cannot be read, are tried again for the lease at most before they count against an attempt.
+  outcome loses, and what it wrote stays in its stage. A host that is stopped (SIGTERM, as a scheduler
+  sends before it kills) publishes its attempts dead first and stops its libraries after, so they are
+  offered again at once. A report that cannot be written, and a file that cannot be read, are tried
+  again for the lease at most before they count against an attempt.
 - **One coordinator.** The coordinator that begins a build writes `owner`; a second one in the same
   directory is refused. A resume is refused while the coordinator it would continue still renews its
   heartbeat (it watches for half the lease unless that coordinator said it stopped), and a coordinator
@@ -2120,15 +2122,22 @@ text, number, boolean or null does not go: the attempt ends with the value named
   without counting as a death.
 - **Cancellation.** A cancelled build writes `closed`; every host stops its libraries as a build on one
   host does, and `jobs.Cancelled` is raised. The coordinator stops its own host in process.
-- **The job record** of such a build has one more section, `shards`: each host that took an attempt
-  (its random name, CPUs, how it ended, what its own guard recorded, the sha256 of its audit) and, per
-  task, its attempts with host, outcome (`published`, `dead`, `refused`) and reason. The freeze seals
-  it with the record. A worker whose library is in the job and that left no clean audit of its own is
-  a reason in the verdict. A coordinator's own host (`local`) runs under the session's guard, which the
-  job records for the coordinator that finished the build; the own host of a coordinator that was
-  stopped left none, and the libraries that coordinator published stand on their own sealed audits
-  and on tasks the resuming coordinator computed again and found equal. For a job with this section
-  the freeze leaves `shards` out, as it leaves `evaluation` out; a job built on one host keeps its rule.
+- **The job record** of such a build has one more section, `shards`, which the freeze seals with the
+  record: per task its attempts with host, outcome (`published`, `dead`, `refused`) and reason, a
+  published one with what its host's guard had recorded when it published; and each host that took an
+  attempt (its random name, CPUs, how it ended, its last heartbeat, what its own guard recorded by its
+  end and the sha256 of the audit it wrote). For a job with this section the freeze leaves `shards` out,
+  as it leaves `evaluation` out; a job built on one host keeps its rule.
+- **The evidence of a host** is what each of its accepted outcomes states of its guard: a worker's
+  record is refused unless it comes with a guard that had recorded no violation by then. A host only
+  schedules: each library ran in a process of its own, under a guard whose audit is sealed with it, so
+  a violation of the host after a library was published cannot have reached that library, and one
+  before it is in the count the outcome carries. What the guard recorded by the host's end is listed
+  when the host lived to say it, and a violation there is a reason in the verdict if a library of that
+  host is in the job. A host that ended without saying so (a killed node, the own host of a coordinator
+  that was stopped) is listed as `lost`, and is no reason: its libraries stand on their own audits. A
+  coordinator's own host (`local`) runs under the session's guard, which the job records for the
+  coordinator that finished the build.
 - **Reading the state.** `python3 -m kintsugi.advisor.zeroshot.shards status --job DIR` prints the
   tasks, the running attempts with their hosts, the unclaimed ones, the ended attempts and the hosts'
   last heartbeats.
