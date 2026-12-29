@@ -308,7 +308,7 @@ def test_mx_cells_count_the_libraries_of_a_transposes_mx_cases():
     text = table["text"]
     at = text.index("data type  MX TN           MX TT")
     assert text[at + 1] == (
-        "m          built 2/3 (42)  failed 0/1, 1 not buildable, 1 undetermined, 1 check error"
+        "m          built 2/3 (42)  1 failed, 1 not buildable, 1 undetermined, 1 check error"
     )
     assert text[at - 1].endswith("with their kernel count (-: no such case):")
     # Each word the MX cells use is explained, after the grid.
@@ -324,9 +324,9 @@ def test_mx_cells_count_the_libraries_of_a_transposes_mx_cases():
         (dict(cases=2, passed=2, built=2, kernels=9), "passed 2/2 (9)"),
         (dict(cases=3, passed=2, built=2, failed=1, kernels=9), "passed 2/3 (9)"),
         (dict(cases=2, passed=1, built=2, kernels=9), "built 2/2 (9)"),
-        (dict(cases=2, failed=2), "failed 0/2"),
-        (dict(cases=2, not_requested=2), "not requested 0/2"),
-        (dict(cases=2, failed=1, not_requested=1), "failed 0/2"),
+        (dict(cases=2, failed=2), "2 failed"),
+        (dict(cases=2, not_requested=2), "2 not requested"),
+        (dict(cases=3, failed=1, not_requested=2), "1 failed, 2 not requested"),
         (dict(undetermined=3), "3 undetermined"),
         (dict(not_buildable=1, check_error=2), "1 not buildable, 2 check error"),
         (None, "-"),
@@ -545,6 +545,19 @@ def test_the_cli_prints_the_table_and_ends_with_the_verdict(tmp_path, monkeypatc
             "a TT: failed: KeyError: 'x'",
         ),
         (library("a", "TT", outcome="unchecked"), "a TT: failed: unchecked"),
+        # No error on the row: what TensileLite's loader said of the file, under either key.
+        (
+            library("a", "TT", outcome="failed", logic_file=None, validation="rejected"),
+            "a TT: failed: TensileLite's loader rejected the logic file",
+        ),
+        (
+            library("a", "TT", outcome="failed", logic_file=None, loader_check="refused"),
+            "a TT: failed: TensileLite's loader refused the logic file",
+        ),
+        (
+            library("a", "TT", outcome="failed", logic_file=None, validation="unchecked"),
+            "a TT: failed: no library file",
+        ),
         (library("a", "TT", logic_file=None), "a TT: failed: no library file"),
         (library("a", "TT", outcome="failed", logic_file=None), "a TT: failed: no library file"),
     ],

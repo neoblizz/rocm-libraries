@@ -98,10 +98,7 @@ def library_line(row):
     name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
     state = _library_state(row, False)
     if state == "failed":
-        outcome = row.get("outcome")
-        said = outcome in ("built", "accepted", "failed", None)  # what "failed" already says
-        why = str(row.get("error") or ("no library file" if said else outcome)).splitlines()[0]
-        return f"{name}: failed: {why[:300]}"
+        return f"{name}: failed: {_failure(row)[:300]}"
     loss = row.get("unseen_worst_loss", row.get("heldout_worst_regret"))
     above = row.get("sizes_above_limit", row.get("residual_holes"))
     found = [
@@ -115,6 +112,20 @@ def library_line(row):
         f"{name}: built, {counted(row.get('kernels') or 0, 'kernel')}; selection check {check}"
         + (f" ({detail})" if detail else "")
     )
+
+
+def _failure(row):
+    """Why a library row has no built library, in one line: its error, else what TensileLite's
+    loader said of the file, else an outcome that says more than "failed"."""
+    if row.get("error"):
+        return str(row["error"]).splitlines()[0]
+    loader = row.get("loader_check", row.get("validation"))  # the key is being renamed
+    if loader in ("refused", "rejected"):
+        return f"TensileLite's loader {loader} the logic file"
+    outcome = row.get("outcome")
+    if outcome in ("built", "accepted", "failed", None):  # what "failed" already says
+        return "no library file"
+    return str(outcome)
 
 
 def _number(value):
@@ -342,27 +353,29 @@ def _cell_text(cell):
     return f"{words} {cell['kernels']}" if "kernels" in cell else words
 
 
-def _mx_state(cell):
-    """The one state an MX cell is shown with: ``passed`` when every library built for its
-    cases passed its selection check, else ``built`` when one was built, else what its cases
-    without a library are; None for a cell that only has cases the support check left open."""
+def _mx_words(cell):
+    """The states an MX cell's text names: ``passed`` when every library built for its cases
+    passed its selection check, else ``built`` when one was built, else what its cases
+    without a library are; then the kinds of cases the support check left open."""
     if cell["built"]:
-        return "passed" if cell["passed"] == cell["built"] else "built"
-    return next((name for name in ("failed", "not_requested") if cell[name]), None)
+        words = ["passed" if cell["passed"] == cell["built"] else "built"]
+    else:
+        words = [name for name in ("failed", "not_requested") if cell[name]]
+    return words + [name for name in MX_UNBUILT.values() if cell[name]]
 
 
 def _mx_text(cell):
     """``built 5/7 (350)``: 5 of the 7 cases TensileLite supports have a library, of 350
-    kernels in all. The cases the support check left open follow, each kind with its count."""
+    kernels in all. Without a library: how many cases failed and how many were not requested.
+    The cases the support check left open follow, each kind with its count."""
     if cell is None:
         return "-"
-    state, parts = _mx_state(cell), []
-    if state is not None:
-        text = f"{state.replace('_', ' ')} {cell['built']}/{cell['cases']}"
-        parts.append(text + (f" ({cell['kernels']})" if cell["built"] else ""))
-    parts += [
-        f"{cell[name]} {name.replace('_', ' ')}" for name in MX_UNBUILT.values() if cell[name]
-    ]
+    parts = []
+    for name in _mx_words(cell):
+        if name in BUILT:
+            parts.append(f"{name} {cell['built']}/{cell['cases']} ({cell['kernels']})")
+        else:
+            parts.append(f"{cell[name]} {name.replace('_', ' ')}")
     return ", ".join(parts)
 
 
@@ -429,7 +442,7 @@ def lines(table):
         )
     used = {cell["state"] for row in shown for cell in row["cells"].values()}
     for cell in (cell for row in scaled for cell in row["mx"].values()):
-        used |= {_mx_state(cell), *(name for name in MX_UNBUILT.values() if cell[name])}
+        used |= set(_mx_words(cell))
     if unsupported:
         used.add("not_supported")
     for state, meaning in table["states"].items():
