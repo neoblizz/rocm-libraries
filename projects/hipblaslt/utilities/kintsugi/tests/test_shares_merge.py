@@ -1097,6 +1097,26 @@ def test_what_no_share_and_no_merge_is_built_with(tmp_path, monkeypatch):
 
 
 @needs_generator
+@needs_scorer
+def test_the_profile_a_record_is_held_to_is_the_one_a_worker_builds(monkeypatch):
+    """With the scorer: the sha256 a merge expects for the plan's profile is that of the
+    profile a library's worker builds from the same snapshot."""
+    from .test_budget_synthesis import ARCH
+
+    monkeypatch.setattr(shares, "_PROFILES", {})
+    report = scoring.probe_native(arch=ARCH)["runtime_profile"]
+    if not report.get("device"):
+        pytest.skip("this scorer reports no device record: no worker is given a profile")
+    snapshot = {
+        "device": report["device"],
+        "policy": {field: report["policy"][field] for field in scoring.POLICY_FIELDS},
+    }
+    worker = scoring.RuntimeScorer(ARCH, None, snapshot=snapshot)
+    assert shares._profile(ARCH, snapshot) == worker.profile.digest()
+    assert len(shares._PROFILES) == 1  # built once for all the records of a merge
+
+
+@needs_generator
 def test_a_host_reads_its_package_its_generator_and_rocisa_whole():
     """The directories no job lies in, with nothing replaced."""
     from tensilelite.Kintsugi.space import catalog
@@ -1129,6 +1149,8 @@ def test_a_record_states_the_scorer_profile_the_plan_gives(tmp_path, monkeypatch
     another, was not built as this plan builds."""
     fakes.install(monkeypatch, labels=("a",))
     _host(monkeypatch)
+    monkeypatch.setattr(shares, "_PROFILES", {})
+    monkeypatch.setattr(scoring, "native_module", lambda executable=None: 1 / 0)  # no scorer here
     profile = {"device": {"name": "a device"}, "policy": dict.fromkeys(scoring.POLICY_FIELDS, 1)}
 
     def collect(arch, search=None, **_):

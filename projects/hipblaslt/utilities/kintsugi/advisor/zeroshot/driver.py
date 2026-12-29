@@ -720,9 +720,11 @@ def build_all(
                 "arch": arch,
                 "libraries": [_summary(record) for _, record in share.records],
             }
-        merge.check()  # every share whole and of this plan, before anything is created
-        for note in merge.notes:
-            progress(note)
+        try:
+            merge.check()  # every share whole and of this plan, before anything is created
+        finally:
+            for note in merge.notes:  # what was passed over or not read, also when refused
+                progress(note)
         merge.make()
         (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
         records += merge.take()

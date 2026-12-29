@@ -647,6 +647,27 @@ def _accounted(said, own, helpers):
     return None
 
 
+_PROFILES = {}  # the sha256 of the profile a worker builds from a snapshot, by snapshot
+
+
+def _profile(arch, snapshot):
+    """The sha256 a record states of the scorer profile the plan gives its worker
+    (``snapshot``, a ``scoring.Profile.snapshot``): of the profile the scorer builds from
+    it, as the worker builds it (``scoring.RuntimeScorer``). Where no scorer builds one,
+    of the snapshot itself."""
+    from . import scoring
+
+    text = json.dumps(snapshot, sort_keys=True)
+    if (arch, text) not in _PROFILES:
+        try:
+            native = scoring.native_module()[0]
+            built = scoring.profile(native, arch, snapshot.get("device"), snapshot.get("policy"))
+            _PROFILES[arch, text] = built.digest()
+        except Exception:  # noqa: BLE001 - no scorer here that builds it
+            _PROFILES[arch, text] = _sha256(text.encode())
+    return _PROFILES[arch, text]
+
+
 def _placed(record, plan):
     """Whether ``record`` says of being an MX library exactly what the plan does (``plan``:
     the MX plan of its task, or None): the plan decides which libraries are MX libraries."""
@@ -709,8 +730,8 @@ def _unplanned(record, spec, arch):
         ("its pins and attachments", "other pins or attachments", settings, wanted),
     ]
     if "profile" in spec:
-        digest = _sha256(json.dumps(spec["profile"], sort_keys=True).encode())
         stated = record.get("scorer_profile_sha256", missing)
+        digest = _profile(arch, spec["profile"])
         checks.append(("its scorer profile", "another scorer profile", stated, digest))
     if form:
         names = (("name", "name"), ("class", "cls"), ("fields", "fields"), ("pins", "pins"))

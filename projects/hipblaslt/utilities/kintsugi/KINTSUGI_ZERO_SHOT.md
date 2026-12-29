@@ -2031,10 +2031,10 @@ freeze's refusal of a logic file that is no published library.
 **The merge** refuses a JOB that exists before it reads anything: a job is made once, by one
 merge. It runs discovery and plans the job itself, and it trusts no summary a share states of
 itself. An attempt of a share is a real directory in `K-of-N/` that has the name a share gives one
-and holds an outcome; anything else there (another name, a link, a file, a directory without an
-outcome) is not read and not counted, and the merge says so while it runs. For every share it takes
-the first attempt, in the order of their names, that passes all of this, read and hashed before
-anything is created:
+and holds an outcome. Anything else there is not read and not counted: a directory without an
+outcome, and another name, a link or a file, of which the merge says so in its progress output,
+whether it then makes the job or is refused. For every share it takes the first attempt, in the
+order of their names, that passes all of this, read and hashed before anything is created:
 
 - its directory is reached from the job's parent directory step by step, each step a real
   directory that is the entry of the one before it and the directory it was when the merge first
@@ -2057,8 +2057,10 @@ anything is created:
   library whose worker died (no files), the record a worker returns for a library that raised
   (exactly its keys, no logic file), or the record of a synthesized library, which must state
   every setting the plan gave its worker, equal by type and by value: the architecture, the search
-  settings, the pins and attachments, the scorer profile if the plan gives one, and the form and
-  the MX plan exactly when the plan gives one. A record that leaves a setting out is refused;
+  settings, the pins and attachments, the scorer profile if the plan gives one (the sha256 of the
+  profile the scorer builds from the plan's device record and launch policy, as a worker builds
+  it), and the form and the MX plan exactly when the plan gives one. A record that leaves a
+  setting out is refused;
 - every audit, parsed from the bytes that were hashed (no key twice), is the document a guard
   writes, of a guard that allowed the share's tree and denied the job and every root the plan
   denies; and what a record says of its audit and of its helpers' audits (the process, the paths
