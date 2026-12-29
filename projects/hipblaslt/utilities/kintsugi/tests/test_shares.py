@@ -757,6 +757,51 @@ def test_a_logic_file_a_failed_library_left_is_treated_as_on_one_host(tmp_path, 
     assert _seen(job) == _seen(alone)
 
 
+def _call(**asked):
+    """The arguments that make a command's process call ``driver.build_all`` itself."""
+    return [
+        cases.CALL,
+        json.dumps(
+            {name: str(value) if name in ("job", "out") else value for name, value in asked.items()}
+        ),
+    ]
+
+
+DIFFERENT = {
+    "another-request": ({"request": {"asked_by": "one"}}, {"request": {"asked_by": "another"}}),
+    "another-deny-list": ({"deny": []}, {"deny": ["/a/root/the/merge/denies"]}),
+}
+
+
+@pytest.mark.parametrize("what", list(DIFFERENT))
+def test_a_merge_refuses_shares_a_caller_built_for_another_request_or_deny_list(
+    tmp_path, run, what
+):
+    """A Python caller builds both shares, then merges with a request that differs outside
+    its constraints, or with another list of roots its libraries must not read. The job
+    would seal the merge's request and rules over libraries built under the shares'."""
+    shares, merge = DIFFERENT[what]
+    job = tmp_path / "job"
+    for share in (2, 1):
+        run.built(_call(job=job, share=[share, 2], **shares))
+    merging = run.start(_call(job=job, merge=2, **merge))
+    assert run.finish(merging) == REFUSED, cases.said(merging.log)
+    assert not job.exists()
+
+
+def test_a_merge_of_one_job_into_the_directory_of_another_is_refused(tmp_path, run):
+    """``build_all`` is given one directory and the merge of another job's shares: nothing
+    is made in either."""
+    job, other = tmp_path / "job", tmp_path / "other"
+    for share in (2, 1):
+        run.built(_share(job, share, 2))
+    before = cases.listing(cases.shares(job))
+    merging = run.start(_call(job=job, out=other, merge=2))
+    assert run.finish(merging) == REFUSED, cases.said(merging.log)
+    assert not job.exists() and not other.exists()
+    assert cases.listing(cases.shares(job)) == before
+
+
 def test_a_build_that_began_before_a_merge_made_the_job_writes_nothing_into_it(
     tmp_path, run, notes, single
 ):

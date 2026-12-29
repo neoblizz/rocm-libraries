@@ -285,9 +285,43 @@ def _staged(fake):
     return staged
 
 
+CALL = "--call"  # in place of the command's arguments: a build as a Python caller makes it
+
+
+def _called(asked):
+    """``driver.build_all`` as a Python caller makes it, with the stub: ``asked`` holds
+    ``job``, what to build there (``share``: ``[K, N]``; ``merge``: N; neither: a build on
+    one host), ``out`` (the directory given to ``build_all`` if not the job) and the
+    caller's ``deny`` and ``request``. The command's status for the same end: REFUSED for
+    a ShareError."""
+    from kintsugi.advisor.zeroshot import shares
+
+    job = asked["job"]
+    given = {
+        "workers": 2,
+        "progress": lambda message: print(message, file=sys.stderr, flush=True),
+        "attestation": lambda: {"status": "guarded", "violations": 0},
+        **{name: asked[name] for name in ("deny", "request") if name in asked},
+    }
+    try:
+        if "share" in asked:
+            part = shares.Share(job, *asked["share"])
+            part.reserve()
+            driver.build_all(ARCH, asked.get("out", job), shares=part, **given)
+            part.finish()
+            return 0
+        part = shares.Merge(job, asked["merge"]) if "merge" in asked else None
+        found = driver.build_all(ARCH, asked.get("out", job), shares=part, **given)
+        return 0 if found["verdict"]["status"] == "complete" else 1
+    except shares.ShareError as error:
+        print(f"refused: {error}", file=sys.stderr, flush=True)
+        return REFUSED
+
+
 def main(argv=None):
-    """``RESULT ARGUMENT...``: the driver's command with those arguments and the stub;
-    ``{"exit": status}`` goes to the file RESULT. Steered by ``STEER``."""
+    """``RESULT ARGUMENT...``: the driver's command with those arguments and the stub, or
+    with ``CALL JSON`` a call of ``driver.build_all`` (``_called``); ``{"exit": status}``
+    goes to the file RESULT. Steered by ``STEER``."""
     from kintsugi.tests import share_cases as mine  # by its name: the libraries import it
 
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -300,7 +334,10 @@ def main(argv=None):
             mine.install(patch, steer.get("labels", LABELS), steer)
         mine._inject(patch, steer)
         try:
-            status = driver.main(arguments)
+            if arguments[:1] == [CALL]:
+                status = mine._called(json.loads(arguments[1]))
+            else:
+                status = driver.main(arguments)
         except SystemExit as stop:
             status = stop.code
         Path(result).write_text(json.dumps({"exit": status}))
