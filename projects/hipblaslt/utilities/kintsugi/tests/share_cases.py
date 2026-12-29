@@ -386,22 +386,12 @@ def install_forms(patch, names, epilogue, steer=None):
     _host(patch, steer or {})
 
 
-def _spare():
-    """The number of a process that was this one's child and has ended: the fake libraries
-    are made in the command's own process, and a library's audit is another process's."""
-    child = os.fork()
-    if child == 0:
-        os._exit(0)
-    os.waitpid(child, 0)
-    return child
-
-
 def _staged(fake):
     """The fake worker ``fake`` as a library's worker of the driver is. Its record states
-    the architecture, the always-on settings and the form it was given; its audit is the
-    document a worker's guard writes, of a process of its own; and given a stage it
-    writes every file under the stage, while its record, and the record file it stores,
-    name the paths of the job."""
+    the architecture, the always-on settings and the form it was given; its audit is
+    written by the guard such a worker runs under; and given a stage it writes every file
+    under the stage, while its record, and the record file it stores, name the paths of
+    the job."""
 
     def staged(arch, label, layout, out_dir, deny, options):
         stage = options.get("stage")
@@ -411,16 +401,15 @@ def _staged(fake):
         written = made.pop("written")
         tag = driver._tag(layout, options.get("mx"))
         audit = place / "audit" / f"{driver.slug(label)}_{tag}.json"
-        report = dict(driver._guard(out_dir, deny, None, stage).report(), pid=_spare(), paths=[])
-        data = (json.dumps(report, indent=1, sort_keys=True) + "\n").encode()
-        audit.write_bytes(data)
-        written[f"audit/{audit.name}"] = hashlib.sha256(data).hexdigest()
+        audit.unlink()  # the fake's own: the guard's writer makes the file
+        written[f"audit/{audit.name}"] = driver._guard(out_dir, deny, None, stage).write(audit)
+        stated = json.loads(audit.read_text())
         made["library_free_audit"] = {
             "file": str(audit),
-            "violations": 0,
-            "distinct_paths": 0,
-            "library_free": True,
-            "pid": report["pid"],
+            "violations": len(stated["violations"]),
+            "distinct_paths": stated["distinct_paths"],
+            "library_free": stated["library_free"],
+            "pid": stated["pid"],
         }
         made.update(arch=arch, always_on=always_on.parse(options.get("always_on")).as_dict())
         if options.get("form"):
