@@ -167,7 +167,7 @@ def _places(result):
 # --- the same build ----------------------------------------------------------------------------
 
 
-def test_builds_with_other_worker_and_helper_counts_are_identical(built):
+def test_builds_with_other_worker_and_helper_counts_are_identical(built, tmp_path):
     reference = built(1)
     digest = identity.digest(identity.view(reference))
     for other in (built(3), built(3, stub_helpers=2), built(3, pool=2)):
@@ -184,6 +184,15 @@ def test_builds_with_other_worker_and_helper_counts_are_identical(built):
     assert (helped / "audit" / "b_NN.helper-2.json").is_file()
     seen = identity.view(helped)[FIRST]["library_free_audit"]
     assert not set(seen) & set(HELPER_KEYS) and seen["library_free"] is True
+
+    def reran(root, job):  # which helper a failing call went to before the library ran it itself
+        failed = "helper 2 (pid 77) failed: RuntimeError: stub"
+        _rewrite(
+            root / FIRST, lambda record: record["library_free_audit"].update(helpers_failed=failed)
+        )
+
+    again = _edited(helped, tmp_path / "reran", reran)
+    assert identity.compare(reference, again)["identical"] is True
 
 
 def test_a_moved_copied_or_linked_job_is_the_same_build(built, tmp_path):

@@ -138,7 +138,8 @@ RUN_DEPENDENT = (
         (LIBRARY,),
         ("library_free_audit",),
         UNHELPED,
-        "how many helpers ran is not part of the result; each listed one is checked clean first",
+        "how many helpers ran, and which one a failing call went to, is not part of the "
+        "result; each listed one is checked clean first",
     ),
     # SolutionUIDs, and the hashes of files that hold them.
     Rule((LOGIC,), ("Solutions", ANY, "SolutionUID"), ORDINAL, "the time and random bits"),
@@ -172,7 +173,7 @@ _BAR = re.compile(
 _STAGING = re.compile(r"\.staging-[a-z0-9_]{8}(?![\w-])")  # tempfile's name in a library directory
 _HELPER = re.compile(r"\bhelper \d+ \(pid \d+\)")
 _PLAIN = re.compile(r"[A-Za-z_][\w-]*\Z")
-_HELPER_KEYS = ("helpers", "helpers_expected")
+_HELPER_ROWS = ("helpers", "helpers_expected")  # with them: "helpers_failed", which names one
 
 
 def _indexed():
@@ -365,7 +366,7 @@ class _Job:
         sealed audit: the rule of ``helpers.unaccounted``, on the bytes the freeze hashed."""
         if not isinstance(audit, dict):
             return audit
-        if set(audit) & set(_HELPER_KEYS):
+        if set(audit) & set(_HELPER_ROWS):
             rows, expected = audit.get("helpers"), audit.get("helpers_expected")
             if type(expected) is not int or not isinstance(rows, list) or len(rows) != expected:
                 raise ValueError(f"{self.name}: the helpers listed are not the helpers expected")
@@ -376,10 +377,8 @@ class _Job:
                 if why or name in self.audits:
                     raise ValueError(f"{self.name}: helper {index} {why or 'shares an audit'}")
                 self.audits.add(name)
-        kept = {key: value for key, value in audit.items() if key not in _HELPER_KEYS}
-        if kept.get("helpers_failed") is None:  # set only when a helper failed
-            kept.pop("helpers_failed", None)
-        return kept
+        gone = (*_HELPER_ROWS, "helpers_failed")
+        return {key: value for key, value in audit.items() if key not in gone}
 
     def _helper(self, row, index, name):
         """Why a helper row is not accounted for by the sealed audit ``name``, or None."""
