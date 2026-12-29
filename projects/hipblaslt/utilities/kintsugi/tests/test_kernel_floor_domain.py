@@ -274,9 +274,10 @@ ROWS = (
 )
 
 
-def _disclosed(directory, failed):
+def _disclosed(directory, failed, edit=None):
     """The disclosure of ``ROWS`` over three frozen libraries: NT and TN with a floor, NN
-    without; ``failed``: the reasons of NT's certificate."""
+    without; ``failed``: the reasons of NT's certificate; ``edit(layout, record)`` changes a
+    record before it is written."""
     half = models.Types("H", "H", "H", "S")
     plain = shapes.domain("test", half, profile=fakes.DEVICE)
     floored = shapes.floored(plain, _floor(types=half, asked_type=dict(ASKED)))
@@ -289,6 +290,9 @@ def _disclosed(directory, failed):
     library.mkdir(parents=True)
     for layout, certificate in certificates.items():
         record = {"sizes": certificate["domain"], "certificate": certificate}
+        if edit:
+            record = json.loads(json.dumps(record))  # each floor its own copy, as on disk
+            edit(layout, record)
         (library / f"record_{layout}.json").write_text(json.dumps(record))
     dataset = directory / "rows.tsv"
     dataset.write_text(ROWS)
@@ -735,3 +739,26 @@ def test_a_stratum_only_the_floor_keeps_out_has_the_floors_reason(tmp_path, monk
     assert _infeasible(failed, "a TT")["skinny_m"] == "exceeds the max_mnk cap"
     assert "long_k" not in _infeasible(failed, "a NN")
     assert failed["unverified_floors"] == {"a TT": [drift]}
+
+
+def test_a_floor_whose_certificate_gives_no_verdict_is_disclosed_as_unverified(tmp_path):
+    """The typed floor stays in the sizes and the certificate is gone, or holds only its
+    domain: no list of failures is read, and none is no verdict."""
+    marked = "unverified: no kernel: BufferStoreOffsetLimitCheck"
+
+    def gone(layout, record):
+        if layout == "NT":
+            del record["certificate"]
+
+    def bare(layout, record):
+        if layout == "NT":
+            record["certificate"] = {"domain": record["certificate"]["domain"]}
+
+    for name, edit in (("gone", gone), ("bare", bare)):
+        found = _disclosed(tmp_path / name, [], edit=edit)
+        assert found["reasons"][marked] == 1, name
+        assert found["reasons"]["no kernel: BufferStoreOffsetLimitCheck"] == 1  # TN holds
+        assert found["unverified"] == {
+            "rows": 1,
+            "floors": [{"type": LABEL, "layout": "NT", "reasons": [driver.UNVOUCHED_FLOOR]}],
+        }

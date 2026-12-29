@@ -371,3 +371,76 @@ def test_a_floor_without_its_asked_type_is_no_verified_floor(monkeypatch, tmp_pa
     # A library without a floor has none to ask of anything.
     record["certificate"]["domain"] = _domain()
     assert "floor_failures" not in driver._summary(record)
+
+
+# --- one verdict for every reader of a recorded floor -----------------------------------------
+
+
+def _complete(monkeypatch, tmp_path):
+    """``(record, floor)``: the complete record of a (faked) synthesis that passed, with one
+    floor recorded twice, each copy its own: with the sizes it sampled and in the domain of
+    its certificate."""
+    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
+    found = _floor(asked_of="Cijk_Bias", asked_type=dict(ASKED))
+    domain = _domain(found)
+    record["certificate"]["domain"] = json.loads(json.dumps(domain))
+    record["sizes"].update(json.loads(json.dumps(domain)))
+    return record, found
+
+
+def _readings(record, directory):
+    """What each reader of a recorded floor makes of ``record``: the job's row, the two
+    lists of the gate, the challenge, and the evaluation, which reads the record from the
+    job's directory."""
+    pair = (record["type"], record["layout"])
+    path = directory / driver.slug(pair[0]) / f"record_{pair[1]}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record, default=str))
+    summary = driver._summary(record)
+    return {
+        "row": summary.get("floor_failures", []),
+        "passes": summary["certificate_passes"],
+        "verified": coverage.no_kernel([summary]),
+        "unverified": coverage.no_kernel([summary], verified=False),
+        "challenge": challenge.floor_failures(record),
+        "evaluation": dict(evaluation._domains(directory, [pair]).failed),
+    }
+
+
+def _unverified(pair, found, reasons):
+    """The readings of a floor that is not verified, for ``reasons``."""
+    listed = {"type": pair[0], "layout": pair[1], "sizes": found["no_kernel"], "reasons": reasons}
+    return {
+        "row": reasons,
+        "passes": False,
+        "verified": [],
+        "unverified": [listed],
+        "challenge": reasons,
+        "evaluation": {pair: reasons},
+    }
+
+
+def test_a_floor_without_a_certificates_verdict_is_no_verified_floor(monkeypatch, tmp_path):
+    """An empty list of floor failures is a verdict only of a certificate that gave one. A
+    record whose sizes have a floor and whose certificate is gone, holds only its domain or
+    states no verdict, verifies nothing: every reader says so."""
+    record, found = _complete(monkeypatch, tmp_path)
+    pair = (record["type"], record["layout"])
+    assert _readings(record, tmp_path) == {
+        "row": [],
+        "passes": True,
+        "verified": [{"type": pair[0], "layout": pair[1], "sizes": found["no_kernel"]}],
+        "unverified": [],
+        "challenge": [],
+        "evaluation": {},
+    }
+    certificate = record["certificate"]
+    for kept in (None, {"domain": certificate["domain"]}, dict(certificate, passes=None)):
+        bare = {name: value for name, value in record.items() if name != "certificate"}
+        if kept is not None:
+            bare["certificate"] = kept
+        assert driver.floor_failures(bare) == [driver.UNVOUCHED_FLOOR]
+        assert _readings(bare, tmp_path) == _unverified(pair, found, [driver.UNVOUCHED_FLOOR])
+    assert driver.UNVOUCHED_FLOOR.startswith("size domain: ")
+    # Without a floor there is nothing to vouch for, with a certificate or without one.
+    assert driver.floor_failures({"type": pair[0], "layout": pair[1], "outcome": "failed"}) == []

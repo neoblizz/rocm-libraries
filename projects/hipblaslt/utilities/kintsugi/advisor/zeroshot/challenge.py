@@ -112,13 +112,13 @@ def _residual_holes(record, domain):
 
 
 def floor_failures(record):
-    """Why a library's certificate found the floor of its size domain not to hold, by the
-    test and in the words of the job's row (``driver._summary``); empty when it holds. A
-    certificate that cannot be read verifies nothing, and that is the reason then."""
-    from .driver import _summary
+    """Why a library's recorded floor is not verified, by the one verdict every reader of a
+    floor takes (``driver.floor_failures``); empty when it is. A record that cannot be read
+    for it verifies nothing, and that is the reason then."""
+    from . import driver
 
     try:
-        return list(_summary(record).get("floor_failures") or [])
+        return list(driver.floor_failures(record))
     except Exception as error:  # noqa: BLE001 - whatever is wrong with it, it verifies nothing
         return [f"size domain: the certificate cannot be read ({type(error).__name__})"]
 

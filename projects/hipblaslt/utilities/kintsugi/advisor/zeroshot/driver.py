@@ -34,11 +34,17 @@ from . import stages as stages_module
 # 2: problem-type labels, a recorded scope and out_dir; 3: verdict
 SCHEMA = "kintsugi.zero-shot-job/3"
 VERDICT_STATES = {"complete": "succeeded", "incomplete": "incomplete", "failed": "failed"}
-# The floor failure of a record whose floor does not say which problem type it was asked of.
+# Why a recorded floor is not verified although its certificate lists no failure of it: it
+# does not say which problem type it was asked of; no certificate verdict is recorded with it.
 UNASKED_FLOOR = (
     "size domain: the floor does not record the problem type it was asked of "
     "(evidence.asked_type): what it leaves out is not verified for the published type"
 )
+UNVOUCHED_FLOOR = (
+    "size domain: no certificate with a verdict is recorded with the floor: nothing vouches "
+    "for the sizes it leaves out"
+)
+UNVOUCHED = (UNASKED_FLOOR, UNVOUCHED_FLOOR)
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
 
 
@@ -233,29 +239,57 @@ def _tag(layout, plan):
     return mx_module.tag(layout, None if not plan or plan.get("base") else plan["case"])
 
 
+def _recorded_floors(record):
+    """``(sampled, certified)``: the floor recorded with the sizes a search sampled and the
+    one of its certificate's domain; ``{}`` for one that is not there."""
+    sizes, certificate = record.get("sizes") or {}, record.get("certificate") or {}
+    return sizes.get("floor") or {}, (certificate.get("domain") or {}).get("floor") or {}
+
+
+def floor_failures(record):
+    """Why the floor of a record's size domain is not verified, as reasons that start with
+    ``size domain:``; empty when it is, and for a record with neither a floor nor a failure.
+
+    The one verdict of every reader of a recorded floor: the job's row (``_summary``) and
+    through it the gate and ``coverage.no_kernel``, the challenge, and the evaluation's
+    disclosure. A floor is verified only when its certificate is there with its verdict and
+    lists no failure of the floor (a kernel derived below it, a published type that answers
+    otherwise), and the floor names the problem type it was asked of
+    (``evidence.asked_type``). Anything else is a reason here: an empty list of failures
+    is no verdict without a certificate that gave one.
+    """
+    certificate = record.get("certificate") or {}
+    reasons = certificate.get("reasons") or []
+    failures = [why for why in reasons if why.startswith("size domain:")]
+    for breach in certificate.get("floor_breaches") or []:
+        if f"size domain: {breach}" not in failures:
+            failures.append(f"size domain: {breach}")
+    sampled, certified = _recorded_floors(record)
+    if not (sampled or certified):
+        return failures
+    if type(certificate.get("passes")) is not bool:
+        failures.append(UNVOUCHED_FLOOR)
+    # A floor is held to the problem type the library is published with by the type it was
+    # asked of: one that does not record that type cannot be.
+    if certified and not (certified.get("evidence") or {}).get("asked_type"):
+        failures.append(UNASKED_FLOOR)
+    return failures
+
+
 def _summary(record):
     certificate = record.get("certificate") or {}
     settings = record.get("always_on") or {}
     post = settings.get("post") or {}
     refusals = record.get("refusals") or {}  # set only when every seed was refused
     genes = record.get("genes") or {}
-    floor = (certificate.get("domain") or {}).get("floor") or {}
+    sampled, floor = _recorded_floors(record)
     # A library published as another problem type than its floor was asked of has what the
     # floor leaves out worded for that type.
     published = certificate.get("floor_published") or {}
-    # Why the certificate found the floor of the size domain not to hold: its reasons of the
-    # size domain, and a breach it lists without one.
-    reasons = certificate.get("reasons") or []
-    floor_failures = [why for why in reasons if why.startswith("size domain:")]
-    for breach in certificate.get("floor_breaches") or []:
-        if f"size domain: {breach}" not in floor_failures:
-            floor_failures.append(f"size domain: {breach}")
-    # A floor is held to the problem type the library is published with by the type it was
-    # asked of. One that does not record that type cannot be: whatever its certificate
-    # says, it is no verified floor, and the certificate does not pass here.
-    unasked = bool(floor) and not (floor.get("evidence") or {}).get("asked_type")
-    if unasked:
-        floor_failures.append(UNASKED_FLOOR)
+    failed = floor_failures(record)
+    # A floor its record does not vouch for is no verified floor, whatever the certificate
+    # says: the certificate does not pass here.
+    unvouched = any(why in UNVOUCHED for why in failed)
     return {
         "type": record.get("type"),
         "layout": record.get("layout"),
@@ -272,15 +306,17 @@ def _summary(record):
         "origami_scoreable": (
             (record.get("seeding") or {}).get("mode") == "mi" if record.get("seeding") else None
         ),
-        "certificate_passes": False if unasked else certificate.get("passes"),
+        "certificate_passes": False if unvouched else certificate.get("passes"),
         "heldout_worst_regret": certificate.get("heldout_worst"),
         "heldout_p95_regret": certificate.get("heldout_p95"),
         "adversarial_worst_regret": certificate.get("adversarial_worst"),
         "residual_holes": certificate.get("residual_holes"),
         # the sizes the hipBLASLt API accepts and no kernel of the library serves, by rule
-        "no_kernel": published.get("no_kernel") or floor.get("no_kernel"),
-        # Only with a floor that does not hold: the sizes above may then have a kernel.
-        **({"floor_failures": floor_failures} if floor_failures else {}),
+        "no_kernel": (
+            published.get("no_kernel") or floor.get("no_kernel") or sampled.get("no_kernel")
+        ),
+        # Only with a floor that is not verified: the sizes above may then have a kernel.
+        **({"floor_failures": failed} if failed else {}),
         "logic_file": record.get("logic_file"),
         "validation": (record.get("validation") or {}).get("status"),
         "library_free": (record.get("library_free_audit") or {}).get("library_free"),
