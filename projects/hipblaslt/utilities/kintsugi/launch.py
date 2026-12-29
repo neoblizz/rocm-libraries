@@ -14,6 +14,7 @@ import subprocess
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from types import MappingProxyType
 
 from tensilelite.Kintsugi.parameters import tunable_parameters
 
@@ -26,11 +27,35 @@ from .schema import decode, encode, require, sha256
 REAL_TYPES = ("S", "D", "H", "B", "I", "I8", "F8N", "B8N", "F8", "B8")
 
 
+def _named(kind):
+    """The default methodology's names of the supported types in its ``kind`` table, read on
+    each call. Each must be the name the bench itself writes for the type, its first
+    spelling: a tuning run compares the bench's echo and its cache row with the name it
+    asked for, so another spelling is refused here and not passed on."""
+    names, written = methodology.default_type_names(kind), methodology.BENCH.types[kind]
+    found = {char: names[char] for char in REAL_TYPES if char in names}
+    odd = [f"{char} as {name}" for char, name in found.items() if name != written[char][0]]
+    require(
+        not odd,
+        f"the default methodology spells the {kind} type {', '.join(odd)}: a tuning run needs "
+        "the name the bench writes",
+    )
+    return found
+
+
 def bench_types():
-    """The bench's name of each type a tuning run supports (``REAL_TYPES``), as the default
-    evaluation methodology spells it, read on each call."""
-    names = methodology.default_type_names("storage")
-    return {char: names[char] for char in REAL_TYPES}
+    """The bench's storage name of each type a tuning run supports (``REAL_TYPES``), from the
+    default evaluation methodology (``_named``)."""
+    names = _named("storage")
+    missing = [char for char in REAL_TYPES if char not in names]
+    require(not missing, f"the default methodology names no storage type {', '.join(missing)}")
+    return names
+
+
+def compute_types():
+    """The bench's compute name of each supported type the default methodology has one for
+    (``_named``)."""
+    return _named("compute")
 
 
 def __getattr__(name):
@@ -40,12 +65,12 @@ def __getattr__(name):
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-# The request the runtime replays a tuning-cache overlay row for: host alpha 1, beta 0, and C
-# and D in the same memory (ValidatedOverlay::matchesProfile of the library's
-# TuningCacheStore.hpp; a test pins both to it). A tuning run measures under that request,
-# and the sweep and the graph state it too, by choice. These are the runtime's condition,
-# not values of the evaluation methodology.
-OVERLAY_SCALARS = {"alpha": 1, "beta": 0}
+# The request the runtime replays a tuning-cache overlay row for: host scalars alpha 1 and
+# beta 0, and C and D in the same memory (ValidatedOverlay::matchesProfile of the library's
+# TuningCacheStore.hpp; a test pins both to it). A measurement whose edit is to become an
+# overlay row makes that request; the sweep and the graph state it too, by choice. These
+# are the runtime's condition, not values of the evaluation methodology.
+OVERLAY_SCALARS = MappingProxyType({"alpha": 1, "beta": 0})
 OVERLAY_STORAGE = "--c_equal_d"
 OUTPUT = "result.jsonl"
 PROBE_OPTIONS = "--api_method c --algo_method heuristic --requested_solution 1 -j 0 -i 1".split()
@@ -96,12 +121,21 @@ def _check_extra(extra):
 def problem(problem_type, shape):
     """Only describe the plain GEMM; hipBLASLt resolves the full cache key."""
 
-    names = bench_types()
+    names, compute = bench_types(), compute_types()
 
-    def data_type(name):
+    def code_of(name):
         code = problem_type.get(name, problem_type.get("DataType"))
         require(code in names, f"unsupported TensileLite {name}: {code!r}")
-        return names[code]
+        return code
+
+    def data_type(name):
+        return names[code_of(name)]
+
+    def compute_type():
+        # The document's compute name where it has one. Another supported type keeps its
+        # storage name, as before: the bench has no compute name of its own for it.
+        code = code_of("ComputeDataType")
+        return compute.get(code, names[code])
 
     return {
         "m": shape["m"],
@@ -114,7 +148,7 @@ def problem(problem_type, shape):
         "b_type": data_type("DataTypeB"),
         "c_type": data_type("DestDataType"),
         "d_type": data_type("DestDataType"),
-        "compute_type": data_type("ComputeDataType"),
+        "compute_type": compute_type(),
         **OVERLAY_SCALARS,
     }
 

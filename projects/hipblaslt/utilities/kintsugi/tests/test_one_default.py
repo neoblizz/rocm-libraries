@@ -128,9 +128,7 @@ def test_every_bench_command_follows_the_default_document(monkeypatch):
         timing = document["steps"]["timing"]
         assert " --alpha 1 --beta 0 " in timing["command"]
         timing["command"] = timing["command"].replace("--alpha 1 --beta 0", "--alpha 3 --beta 2")
-        names = document["settings"]["type_names"]["value"]["storage"]
-        assert names["S"] == "f32_r" and "s" in methodology.BENCH.types["storage"]["S"]
-        names["S"], names["F4"] = "s", "f4_r"  # the bench's other spelling; a type it adds
+        document["settings"]["type_names"]["value"]["storage"]["F4"] = "f4_r"  # a type it adds
 
     _ship(monkeypatch, edit)
     # the tuning runs
@@ -142,41 +140,73 @@ def test_every_bench_command_follows_the_default_document(monkeypatch):
     # the sweep, with the arguments it builds for a real problem
     gpu.sweep("bench", PROBLEM_TYPE, None, SHAPE, arch="gfx942")
     assert _value(sweeps[0], "--workspace") == "3145729"
-    # the names of the real storage types, in the table and in every command built from it
+    # which types a tuning run supports is its own: a type the document adds is not one
     names = launch.bench_types()
-    assert names["S"] == "s" and launch.BENCH_TYPES == names
-    # which types a tuning run supports is its own: the document only spells them
-    assert tuple(names) == launch.REAL_TYPES and "F4" not in names and "C" not in names
-    types = ("--a_type", "--b_type", "--c_type", "--d_type", "--compute_type")
-    for command in (common, sweeps[0], graph.bench_arguments(PROBLEM_TYPE, SHAPE)):
-        assert [_value(command, option) for option in types] == ["s"] * 5
+    assert tuple(names) == launch.REAL_TYPES and launch.BENCH_TYPES == names
     with pytest.raises(ValueError, match="unsupported TensileLite DataTypeA: 'F4'"):
         launch.problem({**PROBLEM_TYPE, "DataType": "F4"}, SHAPE)
     # the shipped values by name
     assert conditions.BASE == {"padding": 0, "alpha": 3, "workspace_bytes": 3145729}
     # the scalars of a tuning request are the runtime's overlay profile: they stay
-    for command in (common, sweeps[0]):
+    for command in (common, sweeps[0], graph.bench_arguments(PROBLEM_TYPE, SHAPE)):
         assert (_value(command, "--alpha"), _value(command, "--beta")) == ("1", "0")
         assert command.count("--c_equal_d") == 1
 
 
-def test_the_evaluation_names_types_by_the_same_table(tmp_path, monkeypatch):
-    """The bias type of a condition and the types a dataset is matched by are named by the
-    table the tuning runs read: with another document shipped both follow it."""
+@pytest.mark.parametrize("kind, other", [("storage", "compute"), ("compute", "storage")])
+def test_the_type_names_of_every_command_are_read_from_the_document(monkeypatch, kind, other):
+    """The tuning runs, the sweep and the graph name types from the default document, each of
+    its two tables for its own arguments. Shown with the bench's second spelling of S in one
+    table: every builder reads it, which a table written in code would not, and refuses it,
+    because the bench writes the first spelling back and a tuning run compares that echo."""
+    sweeps = _sweeps(monkeypatch)
+    assert methodology.BENCH.types[kind]["S"][:2] == ("f32_r", "s")
+
+    def edit(document):
+        document["settings"]["type_names"]["value"][kind]["S"] = "s"
+
+    _ship(monkeypatch, edit)
+    read = {"storage": launch.bench_types, "compute": launch.compute_types}
+    problem = f"the default methodology spells the {kind} type S as s"
+    with pytest.raises(ValueError, match=problem):
+        read[kind]()
+    assert read[other]()["S"] == "f32_r"  # the other table is read for itself
+    with pytest.raises(ValueError, match=problem):
+        launch.problem(PROBLEM_TYPE, SHAPE)
+    assert graph.bench_arguments(PROBLEM_TYPE, SHAPE) is None
+    with pytest.raises(ValueError, match="hipblaslt-bench cannot describe this problem type"):
+        gpu.sweep("bench", PROBLEM_TYPE, None, SHAPE, arch="gfx942")
+    assert sweeps == []
+    if kind == "storage":
+        with pytest.raises(ValueError, match=problem):
+            launch.BENCH_TYPES
+
+
+def test_the_evaluation_names_types_by_the_same_tables(tmp_path, monkeypatch):
+    """The bias type of a condition and the types a dataset row is matched by are named by
+    the tables the tuning runs read, on each call."""
     pytest.importorskip(
         "tensilelite.Common.DataType", reason="TensileLite's data types are not importable"
     )
-
-    def edit(document):
-        document["settings"]["type_names"]["value"]["storage"]["S"] = "s"
-
-    _ship(monkeypatch, edit)
     names, char = conditions._type_names()
-    assert names == launch.bench_types() and names["S"] == "s" and char(0) == "S"
+    assert names == launch.bench_types() and char(0) == "S"
     header = dict.fromkeys(evaluation.HEADER_TYPES, 0)  # a frozen header holds type codes
+    assert evaluation.HEADER_TYPES[-1] == "ComputeDataType"
     monkeypatch.setattr(evaluation, "_library", lambda path: (header, []))
     published = {("label", "NN"): {"file": "library.yaml"}}
-    assert evaluation._client_types(tmp_path, published) == {("s",) * 4: {"label"}}
+    assert evaluation._client_types(tmp_path, published) == {("f32_r",) * 4: {"label"}}
+    # with a spelling the bench does not write back in either table, no row is identified
+    for kind in ("storage", "compute"):
+
+        def edit(document, kind=kind):
+            document["settings"]["type_names"]["value"][kind]["S"] = "s"
+
+        _ship(monkeypatch, edit)
+        assert evaluation._client_types(tmp_path, published) == {}, kind
+    # and the storage table names no bias type
+    _ship(monkeypatch, lambda document: edit(document, "storage"))
+    with pytest.raises(ValueError, match="spells the storage type S as s"):
+        conditions._type_names()
 
 
 def test_a_request_gives_the_workspace_another_value(monkeypatch):
@@ -246,6 +276,14 @@ def test_the_tuning_commands_are_the_ones_they_were():
     with pytest.raises(ValueError, match="unsupported TensileLite DataTypeA: 'C'"):
         launch.problem({**PROBLEM_TYPE, "DataType": "C"}, SHAPE)
     assert graph.bench_arguments({**PROBLEM_TYPE, "DataType": "C"}, SHAPE) is None
+    # the compute argument: the document's compute name where it has one, and for another
+    # supported type the storage name it always was; TF32 is refused as before
+    assert launch.compute_types() == {"S": "f32_r", "D": "f64_r", "I": "i32_r"}
+    for code, name in launch.bench_types().items():
+        described = launch.problem({**PROBLEM_TYPE, "ComputeDataType": code}, SHAPE)
+        assert described["compute_type"] == name, code
+    with pytest.raises(ValueError, match="unsupported TensileLite ComputeDataType: 'X'"):
+        launch.problem({**PROBLEM_TYPE, "ComputeDataType": "X"}, SHAPE)
 
 
 def test_the_scalars_of_a_tuning_request_are_the_runtimes_overlay_profile():
@@ -254,6 +292,10 @@ def test_the_scalars_of_a_tuning_request_are_the_runtimes_overlay_profile():
     assert launch.OVERLAY_SCALARS == {"alpha": 1, "beta": 0}
     assert all(type(value) is int for value in launch.OVERLAY_SCALARS.values())
     assert launch.OVERLAY_STORAGE == "--c_equal_d"
+    with pytest.raises(TypeError):  # no caller changes the request of every later command
+        launch.OVERLAY_SCALARS["alpha"] = 2
+    described = launch.problem(PROBLEM_TYPE, SHAPE)
+    assert (described["alpha"], described["beta"]) == (1, 0)
     if not STORE.is_file():
         pytest.skip("the library sources are not checked out")
     profile = re.search(
@@ -320,8 +362,8 @@ def test_a_recorded_workspace_is_one_size_that_every_probe_states():
     assert _measure_arguments(probe(shipped).split()) == []
     assert _measure_arguments(probe(earlier).split(), probe("4096").split()) == []
     assert _measure_arguments(probe(earlier).split(), probe(shipped).split()) == []
-    for unreadable in ("-1", "+1", "1.5", "x", ""):
-        assert _measure_arguments(probe(unreadable).split()) == [], unreadable
+    for unreadable in ("-1", "+1", "1.5", "x", "", "1" * 20, "9" * 5000):
+        assert _measure_arguments(probe(unreadable).split()) == [], unreadable[:9]
         # nor beside a probe that states a size: what the other launches used is unknown
         assert _measure_arguments(probe(earlier).split(), probe(unreadable).split()) == []
     assert _measure_arguments(probe(earlier).split(), ["-m", "8"]) == []
@@ -451,7 +493,14 @@ def test_the_clients_default_request_is_read_from_its_option_table(monkeypatch):
     assert conditions.client_defaults() == {**VALUES, "workspace_bytes": 1 << 32}
     _client(monkeypatch, ": 128 * 1024 * 1024)", ": 2047 * 1024 * 1024)")  # inside an int
     assert conditions.client_defaults() == {**VALUES, "workspace_bytes": 2047 << 20}
-    for written, value in (("2.5", 2.5), ("2", 2), ("-1.0", -1), ("0.0", 0)):
+    largest = 2**63 - 1  # the last integer literal C++ reads as written
+    for written, value in (
+        ("2.5", 2.5),
+        ("2", 2),
+        ("-1.0", -1),
+        ("0.0", 0),
+        (str(largest), largest),
+    ):
         _client(monkeypatch, ALPHA, ALPHA.replace("1.0", written))
         assert conditions.client_defaults() == {**VALUES, "alpha": value}
         assert type(conditions.client_defaults()["alpha"]) is type(value)
@@ -485,6 +534,31 @@ def test_the_clients_default_request_is_read_from_its_option_table(monkeypatch):
             "of --workspace changed",
         ),
         ("value<double>(&arg.alpha)", "value<float>(&arg.alpha)", "--alpha has no plain numeric"),
+        # a default stated twice: the later one counts, and the reader takes neither
+        (
+            f"default_value({WORKSPACE})",
+            "default_value(4096)->default_value(8192)",
+            "of --workspace",
+        ),
+        (
+            "(&arg.alpha)->default_value(1.0)",
+            "(&arg.alpha)->default_value(1.0)->default_value(2.0)",
+            "--alpha has",
+        ),
+        # the int product leaves its range before a later factor brings it back
+        (": 128 * 1024 * 1024)", ": 2048 * 1024 * 1024 * 0)", "of --workspace changed"),
+        (f"default_value({WORKSPACE})", f"default_value({'9' * 5000})", "of --workspace changed"),
+        # an integer literal no C++ integer type holds, as the alpha
+        (
+            "(&arg.alpha)->default_value(1.0)",
+            "(&arg.alpha)->default_value(18446744073709551616)",
+            "--alpha has",
+        ),
+        (
+            "(&arg.alpha)->default_value(1.0)",
+            f"(&arg.alpha)->default_value({'9' * 5000})",
+            "--alpha has",
+        ),
         (
             "(&arg.alpha)->default_value(1.0)",
             f"(&arg.alpha)->default_value(1{'0' * 400}.0)",
@@ -597,8 +671,10 @@ def test_the_design_guide_gives_the_values_of_the_default_document():
     assert settings["warmup_iterations"]["value"] == {"iterations_divided_by": 1}
     assert rows["Warm-up"] == "`--cold_iters` = `--iters`"
     rule = settings["iterations"]["value"]
-    assert f"{rule['target_ms']} ms" in rows["Timed iterations"]
-    assert f"+ {rule['overhead_us']} µs" in rows["Timed iterations"]
+    timed = re.search(
+        r"⌈(\d+) ms / \(max\(T_compute, T_memory\) \+ (\d+) µs\)⌉", rows["Timed iterations"]
+    )
+    assert (int(timed[1]), int(timed[2])) == (rule["target_ms"], rule["overhead_us"])
     # the selection and the scalars are words of the shipped timing command
     words = command.split()
     stated = {option: _value(words, option) for option in ("--algo_method", "--requested_solution")}

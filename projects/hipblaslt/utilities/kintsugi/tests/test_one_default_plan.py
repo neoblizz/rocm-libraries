@@ -60,6 +60,8 @@ def test_a_shipped_value_that_is_not_the_clients_default_is_not_left_to_the_base
     # it gets no case: the shipped size is no workspace below the runtime's cap, and the
     # plan names that
     assert row["cases"] == 0 and row["unstated"]
+    below = "workspace_bytes is 134217728: it must be below the cap"
+    assert all(below in reason for reason in row["unstated"]), row["unstated"]
     assert plan["label"] == "diagnostic"
     for reason in row["unstated"]:
         assert f"methodology: workspace: {reason}" in plan["diagnostic_reasons"]

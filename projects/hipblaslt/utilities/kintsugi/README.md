@@ -144,7 +144,8 @@ states the same request by choice, the runtime asks it only of an overlay.
 One worker per GPU takes the next edit. Without `--devices`, busy GPUs are skipped; an explicit
 list or `all` uses them anyway. Results stay in queue order. To resume, repeat the command with
 the same `--receipts` directory; a retried edit restarts at the probe without mixing samples
-across attempts. Run one Kintsugi job per GPU on a quiet machine. In the summary, `relaunches`
+across attempts. Receipts made before the default workspace became 128 MiB are resumed with
+`--workspace 268435456`, the default they were measured under. Run one Kintsugi job per GPU on a quiet machine. In the summary, `relaunches`
 counts processes restarted after a signal, and `unstable` counts unresolved edits that failed the
 stability check.
 
@@ -818,7 +819,7 @@ Repeating `--report` keeps each report and graph apart in one JSON array.
 | `--devices LIST`, `--max-workers N` | `benchmark`, `run` | GPU indices (`0,2` or `all`; default: every idle GPU) and the worker cap |
 | `--repeats N` | `benchmark`, `run` | Timing pairs per edit (default 5, minimum 2) |
 | `--noise-floor-pct PCT`, `--max-spread-pct PCT` | `benchmark`, `run` | Minimum median change (default 1) and maximum spread of either series (default 5) |
-| `--workspace BYTES`, `--timeout SECONDS` | `benchmark`, `run` | Workspace (default 134217728, 128 MiB: the `workspace_bytes` of the [evaluation methodology](#evaluation-methodology), one default for every bench launch) and limit per bench process (default 60) |
+| `--workspace BYTES`, `--timeout SECONDS` | `benchmark`, `run` | Workspace (default 134217728, 128 MiB: the `workspace_bytes` parameter of the [evaluation methodology](#evaluation-methodology), which is the bench's own default) and limit per bench process (default 60) |
 | `--launch-retries N` | `benchmark`, `run` | Relaunches per process killed by a signal (default 2) |
 | `--receipts DIR`, `--retry-interrupted`, `--retry-errors` | `benchmark`, `run` | Save and reuse each edit's result; restart interrupted or failed edits from the probe |
 | `--overlay NEW.csv` | `export`, `run` | Write measured wins to a new cache CSV |

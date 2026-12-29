@@ -210,12 +210,13 @@ MODEL_FIELDS = (
     + ("workspace_bytes",)
 )
 # A default the client writes as a plain decimal number, which C++ and Python read alike: no
-# leading zero (octal in C++), suffix or exponent. An integer has no sign: a size.
-_INTEGER = r"(?:0|[1-9]\d*)"
+# leading zero (octal in C++), suffix or exponent, and no more digits than a literal of 64
+# bits has. An integer has no sign: a size.
+_INTEGER = r"(?:0|[1-9]\d{0,18})"
 # What a C++ int and a C++ integer literal hold: a product of int literals is defined only
 # inside the first, and a plain literal is read as written only inside the second.
 INT_MAX, LITERAL_MAX = 2**31 - 1, 2**63 - 1
-ALPHA_DEFAULT = re.compile(rf"-?{_INTEGER}(?:\.\d+)?")
+ALPHA_DEFAULT = re.compile(rf"-?{_INTEGER}(?:\.\d{{1,30}})?")
 # The default of --workspace as the client's option table writes it: a product of such
 # integers, alone or as what the option takes when the client's tuning mode is off. A timing
 # command clears that mode.
@@ -404,12 +405,12 @@ def _literal(raw):
 
 @functools.lru_cache(maxsize=None)
 def bench_options():
-    """``{option: {line, flag, list, type, short, default, help}}``: every entry of every
+    """``{option: {line, flag, list, type, short, default, written, help}}``: every entry of every
     option group of the benchmark client. ``flag``: it takes no value. ``list``: it holds
     every value it is given. ``type``: the C++ type of its value, if it has one. ``short``:
     its one-letter spelling, if any. ``default``: its literal default, if any.
-    ``written``: its default as the source writes it, on one line, if it has one. The table
-    and its rows are read-only."""
+    ``written``: the text of its default in the source with whitespace collapsed, if it
+    states one, once. The table and its rows are read-only."""
     text, code = _text("bench"), _code("bench")
     out = {}
     for group in re.finditer(r"\badd_options\(\)", code):
@@ -430,6 +431,9 @@ def bench_options():
                 close = _closing(bare, default.end() - 1, "bench", "()")
                 raw = entry[default.end() : close]
                 default, written = _literal(raw), " ".join(raw.split())
+                # Stated again, a later default_value counts: the first is not the default.
+                if len(re.findall(r"default_value\(", bare)) > 1:
+                    written = None
             out[name.group(1)] = {
                 "line": _line(text, position),
                 # The client's parser sets a value<bool> without reading a word, and
@@ -475,22 +479,33 @@ def client_defaults():
     alpha, workspace = options.get("alpha", {}), options.get("workspace", {})
     written = alpha.get("written") or ""
     plain = alpha.get("type") == "double" and ALPHA_DEFAULT.fullmatch(written)
-    if not plain or not math.isfinite(float(written)):
+    # An integer literal is one C++ reads as written only inside LITERAL_MAX.
+    if not plain or ("." not in written and abs(int(written)) > LITERAL_MAX):
         raise CatalogError(f"{SOURCES['bench']}: --alpha has no plain numeric default")
     size = WORKSPACE_DEFAULT.fullmatch(workspace.get("written") or "")
-    factors = [int(factor) for factor in size[1].split("*")] if size else []
-    # One literal is read as written; a product is int arithmetic, defined inside INT_MAX.
-    limit = LITERAL_MAX if len(factors) == 1 else INT_MAX
-    held = factors and max(factors) <= limit and math.prod(factors) <= limit
-    if workspace.get("type") != "size_t" or not held:
+    total = _product([int(factor) for factor in size[1].split("*")]) if size else None
+    if workspace.get("type") != "size_t" or total is None:
         raise CatalogError(f"{SOURCES['bench']}: the default of --workspace changed")
     client_layout()  # CatalogError unless the client raises a request to the packed layout
     value = float(written)
     return {
         "padding": 0,
         "alpha": int(value) if value.is_integer() else value,
-        "workspace_bytes": math.prod(factors),
+        "workspace_bytes": total,
     }
+
+
+def _product(factors):
+    """The product of integer literals as C++ evaluates it, left to right, or None where
+    that is not plainly the number: one literal past ``LITERAL_MAX``, or a factor or a
+    product so far past ``INT_MAX`` (int arithmetic, whatever follows)."""
+    limit = LITERAL_MAX if len(factors) == 1 else INT_MAX
+    total = 1
+    for factor in factors:
+        total *= factor
+        if factor > limit or total > limit:
+            return None
+    return total
 
 
 def __getattr__(name):

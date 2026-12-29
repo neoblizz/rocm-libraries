@@ -614,7 +614,7 @@ def _workspace_of(record):
     if not isinstance(probe, list) or probe.count("--workspace") != 1:
         return None
     value = probe[probe.index("--workspace") + 1 :][:1]
-    if not value or not isinstance(value[0], str) or not value[0].isdecimal():
+    if not value or not isinstance(value[0], str) or not re.fullmatch(r"[0-9]{1,19}", value[0]):
         return None
     return int(value[0])
 
