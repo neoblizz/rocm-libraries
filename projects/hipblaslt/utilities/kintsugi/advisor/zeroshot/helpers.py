@@ -345,7 +345,6 @@ class HelperPool:
         results = [_NONE] * len(arguments)
         todo = collections.deque(range(len(arguments)))
         flying = {}  # ticket -> (helper, position)
-        workers = may + (local is not None)
         ahead = True
         self._refused = False
         try:
@@ -353,7 +352,9 @@ class HelperPool:
                 if self._cancelled is not None and self._cancelled():
                     raise Cancelled("the job was cancelled")
                 # Two calls ahead while there is plenty, so a helper never waits for the owner
-                # to finish its own; one at the end, so the last calls spread over everyone.
+                # to finish its own; one at the end, so the last calls spread over everyone
+                # that is up.
+                workers = sum(helper.ready for helper in self._helpers) + (local is not None)
                 depth = 2 if ahead and len(todo) >= 2 * workers else 1
                 for helper in () if self._refused else self._helpers:
                     while helper.ready and len(todo) > (local is not None) and helper.load < depth:
