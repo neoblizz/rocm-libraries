@@ -1625,18 +1625,6 @@ def ahead(function, calls, file=None, trusted=None):
     return _ahead(workers, cancelled, function, calls, files, trusted)
 
 
-def checked(workers, function, calls, files=()):
-    """``[function(*call) for call in calls]``, the calls made ahead as ``ahead`` makes them:
-    in ``workers`` processes, or where ``checking`` states for None."""
-    calls, stated = list(calls), (workers, None)
-    if workers is None:
-        stated = getattr(_CHECKING, "stated", (None, None))
-    check = function
-    if stated[0] is not None:
-        check = _ahead(*stated, function, calls, list(files))
-    return [check(*call) for call in calls]
-
-
 def _ahead(workers, cancelled, function, calls, files, trusted=None):
     from ..jobs import Cancelled
 
