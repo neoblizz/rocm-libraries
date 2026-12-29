@@ -37,11 +37,11 @@ ask the person which one applies when the request does not say:
    bias, gradient, ...), Kintsugi chooses how many kernels an Origami library needs and writes
    the library as logic YAML. On a server that reads the logic tree the kernels are those of
    the shipped logic: every size of a coverage set must reach a target fraction of the best
-   candidate kernel at that size (or of the roofline bound, with basis roofline) within a
-   time budget, and all data types means every input type the shipped logic has. On a server
-   that reads no existing logic (below) the build is zero-shot: it takes no target, time
-   budget or kernel cap, and all data types means every data type of TensileLite's typed-GEMM
-   table that the architecture supports.
+   candidate kernel at that size (or of the roofline bound, with efficiency_reference
+   roofline) within a time budget, and all data types means every input type the shipped
+   logic has. On a server that reads no existing logic (below) the build is zero-shot: it
+   takes no target, time budget or kernel cap, and all data types means every data type of
+   TensileLite's typed-GEMM table that the architecture supports.
 
 Servers that read no existing logic (started with --no-existing-logic): no tool reads a logic
 file or a built library that already exists, and a file-read audit refuses and records any
@@ -91,7 +91,7 @@ and HIPBLASLT_ names: each is applied or gets a question.
 
 Steps of a zero-shot build (servers that read no existing logic). Each step is done or
 checked by the server; a step whose precondition fails is refused, never skipped:
-1. kintsugi_build_library. A stated target, duration, efficiency basis, backend, CU count,
+1. kintsugi_build_library. A stated target, duration, efficiency reference, backend, CU count,
    hardware, size list or kernel cap gets a question. The server asks about any constraint it
    cannot enforce. The result records the constraints in effective_request and scope, and the
    freeze includes the effective_request. The build runs its build checks (every library is
@@ -168,8 +168,14 @@ FORMER_TOOLS = {
     "kintsugi_challenge_sizes": "kintsugi_evaluation_sizes",
     "kintsugi_promotion_check": "kintsugi_acceptance_check",
 }
-FORMER_ARGUMENTS = {"always_on": "required_settings", "gates": "acceptance_criteria"}
+FORMER_ARGUMENTS = {
+    "always_on": "required_settings",
+    "gates": "acceptance_criteria",
+    "basis": "efficiency_reference",
+}
 FORMER_SETTINGS = {"in_process": "kernel_parameters", "post_selection": "epilogue"}
+# Former values of an argument, by its current name.
+FORMER_VALUES = {"efficiency_reference": {"pool": "best_kernel"}}
 
 
 def current_tool(name):
@@ -178,12 +184,16 @@ def current_tool(name):
 
 
 def current_arguments(arguments):
-    """``arguments`` with former argument and setting names replaced by the current ones. A call
-    that gives a value under both names keeps both, and the tool's schema refuses the former."""
+    """``arguments`` with former argument, value and setting names replaced by the current
+    ones. A call that gives a value under both names of an argument keeps both, and the tool's
+    schema refuses the former."""
     found = dict(arguments)
     for former, name in FORMER_ARGUMENTS.items():
         if former in found and name not in found:
             found[name] = found.pop(former)
+    for name, values in FORMER_VALUES.items():
+        if isinstance(found.get(name), str):
+            found[name] = values.get(found[name], found[name])
     settings = found.get("required_settings")
     if isinstance(settings, dict):
         found["required_settings"] = reported_settings(settings)
@@ -429,11 +439,11 @@ LIBRARY_PROPERTIES = {
     "target_efficiency": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
     "time_budget_s": BUDGET,
     "max_kernels": {"type": "integer", "minimum": 1, "maximum": 10000},
-    "basis": {
+    "efficiency_reference": {
         "type": "string",
-        "enum": ["pool", "roofline"],
+        "enum": ["best_kernel", "roofline"],
         "description": "What the target efficiency is measured against: the best candidate "
-        "kernel at the size (pool, the default) or the size's roofline bound",
+        "kernel at the size (best_kernel, the default) or the size's roofline bound (roofline)",
     },
     "required_settings": _required_settings_schema(),
     **ZERO_SHOT_PROPERTIES,
@@ -1060,7 +1070,8 @@ class Handlers:
             raise InvalidArguments(str(error)) from None
 
     def _zero_shot_notes(self, result, settings=None, variants=None):
-        """Replace the notes that describe a pool, a target or a budget, which zero-shot has not.
+        """Replace the notes that describe candidate kernels, a target or a budget, which
+        zero-shot has not.
 
         ``settings``: the required settings the build carries (default: the server's).
         ``variants``: the problem-type variants the build adds, if any."""
@@ -1068,7 +1079,7 @@ class Handlers:
         drop = (
             "data types:",
             "time budget:",
-            "efficiency basis:",
+            "efficiency reference:",
             "performance goal:",
             "output type ",
             "compute type ",
@@ -1421,7 +1432,7 @@ class Handlers:
             "requested": spec.__dict__,
             "exact": sum(1 for item in matches if item.exact),
             "matches": [item.describe(root) for item in matches[:limit]],
-            "pool_family": [
+            "candidate_logic_files": [
                 item.describe(root)["logic_file"] for item in corpus.problem_family(matches)
             ],
         }
@@ -1524,7 +1535,7 @@ class Handlers:
             )
         request = self._request(arguments, mode="library")
         if self._library_free():
-            # Before the normal-mode answers: those echo a pool, a target and a budget.
+            # Before the normal-mode answers: those echo a target, a reference and a budget.
             return self._zero_shot_build(request, arguments, listener)
         if request.backend == "gpu":
             return {
@@ -1555,7 +1566,7 @@ class Handlers:
                 request,
                 directory,
                 logic_root=root,
-                basis=request.basis,
+                efficiency_reference=request.efficiency_reference,
                 hardware_override=hardware,
                 progress=job.progress,
             )
@@ -1915,7 +1926,7 @@ _NORMAL_MODE_FIELDS = (
     "max_kernels",
     "target_efficiency",
     "time_budget_s",
-    "basis",
+    "efficiency_reference",
     "backend",
     "compute_units",
     "hardware",
@@ -1923,7 +1934,8 @@ _NORMAL_MODE_FIELDS = (
 
 
 def _drop_normal_mode_fields(result, request, arguments):
-    """Take the pool, target, budget, basis, backend and cap fields out of a parsed request.
+    """Take the target, budget, efficiency reference, backend and cap fields out of a parsed
+    request.
 
     A server that reads no existing logic has none of them, so their defaults are never
     echoed; the ones the person stated move to ``stated_but_unused`` (a zero-shot build asks
@@ -1966,7 +1978,7 @@ def _unranked(row):
 
 
 def _effective_request(selection, served):
-    """What a zero-shot build will use, without pool, target or time budget defaults."""
+    """What a zero-shot build will use, without target, reference or time budget defaults."""
     from ..advisor.zeroshot import driver
 
     constants = driver.search_constants()

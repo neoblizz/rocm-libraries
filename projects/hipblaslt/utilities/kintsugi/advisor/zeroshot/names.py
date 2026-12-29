@@ -106,6 +106,15 @@ VERDICTS = {
     ),
 }
 
+# Where a build from the logic tree states its candidate kernels, its coverage and its
+# coverage sizes: the result of one library and each library of a set. A row of a set
+# (``data_types[]``) repeats some of them; a reply that asks holds the ``request``.
+_CONTEXT = ("context", "libraries[].context")
+_COVERAGE = ("coverage", "libraries[].coverage")
+_DERIVED = ("coverage.after_derivation", "libraries[].coverage.after_derivation")
+_COVERAGE_SIZES = ("coverage_sizes", "libraries[].coverage_sizes")
+_REFERENCE = (*_COVERAGE, "data_types[]", "request")
+
 # What the MCP server reports of itself and of a request.
 # In the records: how Origami ranks (its device profile, and whether it models the kernels
 # of a problem type), the request a job seals, and the file-read audit of a build that reads
@@ -160,6 +169,31 @@ SERVER = {
     "audit": (
         ("", "library_free", "clean"),
         ("", "schema", {"kintsugi.library-free-audit/1": "kintsugi.file-read-audit/1"}),
+    ),
+    # The candidate kernels of a build from the logic tree (earlier: its pool) and what its
+    # efficiencies are measured against (earlier: its basis), wherever a result states them.
+    "build": (
+        ("", "pool_family", "candidate_logic_files"),  # the reply of kintsugi_find_logic
+        ((*_CONTEXT, "data_types[]"), "pool_sources", "candidate_logic_files"),
+        ((*_CONTEXT, "data_types[]"), "pool_kernels", "candidate_kernels"),
+        (_CONTEXT, "pool_stream_k_kernels", "candidate_stream_k_kernels"),
+        (_CONTEXT, "pool_notes", "candidate_notes"),
+        ("ranking[].candidates[]", "pool_efficiency", "efficiency_vs_best_kernel"),
+        (_REFERENCE, "basis", "efficiency_reference"),
+        (_REFERENCE, "efficiency_reference", {"pool": "best_kernel"}),
+        ((*_COVERAGE, "data_types[]"), "reference", {"whole pool": "all candidate kernels"}),
+        (_COVERAGE, "sizes_unreachable_by_pool", "sizes_unreachable_by_candidates"),
+        (_DERIVED, "unserved_by_pool", "unserved_by_candidates"),
+        (
+            _COVERAGE_SIZES,
+            "small_or_irregular_outside_pool",
+            "small_or_irregular_outside_candidates",
+        ),
+        (
+            _COVERAGE_SIZES,
+            "small_or_irregular_outside_pool_count",
+            "small_or_irregular_outside_candidates_count",
+        ),
     ),
 }
 

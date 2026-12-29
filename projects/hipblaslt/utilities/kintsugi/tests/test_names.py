@@ -920,3 +920,236 @@ def test_an_earlier_merged_job_reads_what_each_share_said_of_its_session():
     }
     assert found["shards"]["shares"] == 2 and written == kept
     assert names.current("job", found) == found
+
+
+# --- the candidate kernels and the efficiency reference of a build from the logic tree --------
+# Whole results as they were returned when the candidate kernels were "the pool" and the
+# efficiency reference "the basis", read with every rule of the kind (``names.current``): the
+# earlier outcome words stand beside them. Free text (notes, reasons) keeps its words.
+
+_SIZE = {"m": 1, "n": 2, "k": 53, "batch": 1}
+_LEFT_OUT = "1 small or irregular sizes left out: no kernel of the pool admits them"
+_UNSCORED = "no kernel of the pool has a score for this size"
+_HOW_MANY = "4 kernels, chosen greedily by the sizes each brings to 80% of the pool reference"
+
+
+def _earlier_library():
+    return {
+        "schema": "kintsugi.advisor/1",
+        "kind": "library",
+        "outcome": "accepted",
+        "context": {
+            "arch": "gfx942",
+            "primary_logic": {"logic_file": "one.yaml"},
+            "pool_sources": ["one.yaml", "two.yaml"],
+            "pool_kernels": 12,
+            "pool_stream_k_kernels": 2,
+            "pool_notes": ["two.yaml: 1 handwritten or unchecked kernels left out"],
+            "unrequested_features": [],
+        },
+        "coverage_sizes": {
+            "count": 760,
+            "notes": [_LEFT_OUT],
+            "small_or_irregular_outside_pool": [dict(_SIZE)],
+            "small_or_irregular_outside_pool_count": 1,
+        },
+        "coverage": {
+            "kernels": 4,
+            "target_efficiency": 0.8,
+            "basis": "pool",
+            "reference": "whole pool",
+            "sizes": 760,
+            "sizes_unreachable_by_pool": 0,
+            "unserved": [{"problem": dict(_SIZE), "reason": _UNSCORED}],
+            "after_derivation": {"checked": True, "unserved": 1, "unserved_by_pool": 1},
+        },
+        "how_many_kernels": _HOW_MANY,
+        "logic_file": "library.yaml",
+        "validation": {"status": "accepted"},
+    }
+
+
+def _todays_library():
+    return {
+        "schema": "kintsugi.advisor/1",
+        "kind": "library",
+        "outcome": "built",
+        "context": {
+            "arch": "gfx942",
+            "primary_logic": {"logic_file": "one.yaml"},
+            "candidate_logic_files": ["one.yaml", "two.yaml"],
+            "candidate_kernels": 12,
+            "candidate_stream_k_kernels": 2,
+            "candidate_notes": ["two.yaml: 1 handwritten or unchecked kernels left out"],
+            "unrequested_features": [],
+        },
+        "coverage_sizes": {
+            "count": 760,
+            "notes": [_LEFT_OUT],
+            "small_or_irregular_outside_candidates": [dict(_SIZE)],
+            "small_or_irregular_outside_candidates_count": 1,
+        },
+        "coverage": {
+            "kernels": 4,
+            "target_efficiency": 0.8,
+            "efficiency_reference": "best_kernel",
+            "reference": "all candidate kernels",
+            "sizes": 760,
+            "sizes_unreachable_by_candidates": 0,
+            "unserved": [{"problem": dict(_SIZE), "reason": _UNSCORED}],
+            "after_derivation": {"checked": True, "unserved": 1, "unserved_by_candidates": 1},
+        },
+        "how_many_kernels": _HOW_MANY,
+        "logic_file": "library.yaml",
+        "loader_check": {"status": "accepted"},
+    }
+
+
+def test_an_earlier_library_from_the_logic_tree_names_its_candidates_as_today():
+    earlier, today = _earlier_library(), _todays_library()
+    kept = copy.deepcopy(earlier)
+    found = names.current("build", earlier)
+    assert found == today
+    assert earlier == kept  # the earlier document is not modified
+    assert names.current("build", today) == today == _todays_library()
+    # A renamed key keeps its place among the others.
+    for section in ("context", "coverage_sizes", "coverage"):
+        assert list(found[section]) == list(today[section]), section
+    # The roofline as the reference had no other name; only the key is renamed.
+    earlier["coverage"].update(basis="roofline", reference="scored shortlist")
+    today["coverage"].update(efficiency_reference="roofline", reference="scored shortlist")
+    assert names.current("build", earlier) == today
+
+
+def test_an_earlier_set_from_the_logic_tree_names_its_candidates_as_today():
+    note = "Each row's efficiency is a forecast relative to its basis: 'pool' is the best kernel"
+    failed = {"schema": "kintsugi.advisor/1", "kind": "library", "outcome": "failed", "error": "x"}
+    row = {
+        "type": "fp16",
+        "outcome": "accepted",
+        "kernels": 4,
+        "pool_kernels": 12,
+        "pool_sources": ["one.yaml", "two.yaml"],
+        "basis": "pool",
+        "reference": "whole pool",
+        "target_efficiency": 0.8,
+        "validation": "accepted",
+        "attempts": [{"backend": "roofline", "outcome": "accepted", "validation": "accepted"}],
+    }
+    earlier = {
+        "schema": "kintsugi.advisor/1",
+        "kind": "library-set",
+        "outcome": "partial",
+        "data_types": [
+            copy.deepcopy(row),
+            dict(copy.deepcopy(row), type="bf16", basis="roofline", reference="scored shortlist"),
+        ],
+        "libraries": [_earlier_library(), dict(failed)],
+        "efficiency_note": note,
+    }
+    todays_row = {
+        "type": "fp16",
+        "outcome": "built",
+        "kernels": 4,
+        "candidate_kernels": 12,
+        "candidate_logic_files": ["one.yaml", "two.yaml"],
+        "efficiency_reference": "best_kernel",
+        "reference": "all candidate kernels",
+        "target_efficiency": 0.8,
+        "loader_check": "accepted",
+        "attempts": [{"backend": "roofline", "outcome": "built", "loader_check": "accepted"}],
+    }
+    today = {
+        "schema": "kintsugi.advisor/1",
+        "kind": "library-set",
+        "outcome": "partial",
+        "data_types": [
+            copy.deepcopy(todays_row),
+            dict(
+                copy.deepcopy(todays_row),
+                type="bf16",
+                efficiency_reference="roofline",
+                reference="scored shortlist",
+            ),
+        ],
+        "libraries": [_todays_library(), dict(failed)],
+        "efficiency_note": note,
+    }
+    kept = copy.deepcopy(earlier)
+    found = names.current("build", earlier)
+    assert found == today
+    assert earlier == kept  # the earlier document is not modified
+    assert names.current("build", today) == today
+    assert names.current("build", found) == found
+    assert list(found["data_types"][0]) == list(todays_row)
+
+
+def test_an_earlier_ranking_and_the_replies_that_name_the_pool_read_as_today():
+    problem = {"m": 64, "n": 64, "k": 64, "batch": 1}
+    ranked = {
+        "schema": "kintsugi.advisor/1",
+        "kind": "rank",
+        "context": {
+            "arch": "gfx942",
+            "pool_sources": ["one.yaml"],
+            "pool_kernels": 2,
+            "pool_stream_k_kernels": 0,
+            "pool_notes": [],
+        },
+        "ranking": [
+            {
+                "problem": dict(problem),
+                "candidates": [
+                    {"kernel": "k0", "pool_efficiency": 1.0, "roofline_efficiency": 0.5},
+                    {"kernel": "k1", "pool_efficiency": 0.5, "roofline_efficiency": 0.25},
+                ],
+            }
+        ],
+    }
+    today = {
+        "schema": "kintsugi.advisor/1",
+        "kind": "rank",
+        "context": {
+            "arch": "gfx942",
+            "candidate_logic_files": ["one.yaml"],
+            "candidate_kernels": 2,
+            "candidate_stream_k_kernels": 0,
+            "candidate_notes": [],
+        },
+        "ranking": [
+            {
+                "problem": dict(problem),
+                "candidates": [
+                    {"kernel": "k0", "efficiency_vs_best_kernel": 1.0, "roofline_efficiency": 0.5},
+                    {"kernel": "k1", "efficiency_vs_best_kernel": 0.5, "roofline_efficiency": 0.25},
+                ],
+            }
+        ],
+    }
+    kept = copy.deepcopy(ranked)
+    assert names.current("build", ranked) == today and ranked == kept
+    assert names.current("build", today) == today
+    # The reply of kintsugi_find_logic, and a build that asked instead: it holds the request.
+    logic = {"arch": "gfx942", "exact": 1, "matches": [], "pool_family": ["one.yaml"]}
+    assert names.current("build", logic) == {
+        "arch": "gfx942",
+        "exact": 1,
+        "matches": [],
+        "candidate_logic_files": ["one.yaml"],
+    }
+    for earlier, reference in (("pool", "best_kernel"), ("roofline", "roofline")):
+        asked = {
+            "needs_input": ["Which input data type?"],
+            "request": {"arch": "gfx942", "target_efficiency": 0.8, "basis": earlier},
+        }
+        kept = copy.deepcopy(asked)
+        expected = {
+            "needs_input": ["Which input data type?"],
+            "request": {
+                "arch": "gfx942",
+                "target_efficiency": 0.8,
+                "efficiency_reference": reference,
+            },
+        }
+        assert names.current("build", asked) == expected and asked == kept
+        assert names.current("build", expected) == expected

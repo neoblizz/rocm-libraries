@@ -254,6 +254,7 @@ def test_type_coverage_accepts_an_incomplete_job(tmp_path, monkeypatch):
         {"description": f"every data type for {ARCH} with relu"},
         {"backend": "roofline"},
         {"basis": "pool"},
+        {"efficiency_reference": "best_kernel"},
         {"hardware": {"compute_units": 32}},
         {"compute_units": 32},
         {"bias": True},
@@ -274,10 +275,12 @@ def test_a_stated_field_the_build_ignores_is_a_question(tmp_path, monkeypatch, a
     result = server.handlers.call("kintsugi_build_library", dict(ALL, **arguments))
     assert result["needs_input"] and not calls
     assert "request" not in result and result["effective_request"]["source"] == "zero-shot"
-    from kintsugi.mcp.tools import TOOL_SCHEMAS
+    from kintsugi.mcp.tools import TOOL_SCHEMAS, current_arguments
 
-    # Every row is a field the parse tool takes too: the parse below is checked for each.
-    assert set(arguments) <= set(TOOL_SCHEMAS["kintsugi_parse_request"]["properties"])
+    # Every row is a field the parse tool takes too (a former name as the current one it is
+    # served under): the parse below is checked for each.
+    taken = set(current_arguments(arguments))
+    assert taken <= set(TOOL_SCHEMAS["kintsugi_parse_request"]["properties"])
     parsed = server.handlers.call("kintsugi_parse_request", dict(ALL, mode="library", **arguments))
     assert not parsed["ready"]
 
@@ -300,7 +303,14 @@ def test_a_layout_is_required_and_no_defaults_are_echoed(tmp_path, monkeypatch):
     assert result["scope"]["constraints"] == effective["constraints"]
     assert {(r["type"], r["layout"]) for r in result["libraries"]} == {("a", "NN")}
     assert result["effective_request"]["types"] == ["a"]
-    for key in ("request", "target_efficiency", "basis", "time_budget_s", "pool"):
+    for key in (
+        "request",
+        "target_efficiency",
+        "efficiency_reference",
+        "basis",
+        "time_budget_s",
+        "pool",
+    ):
         assert key not in result and key not in result["effective_request"]
     assert not any("600 seconds" in note for note in result["assumptions"])
 
