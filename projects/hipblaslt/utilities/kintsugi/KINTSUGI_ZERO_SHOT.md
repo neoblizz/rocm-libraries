@@ -152,7 +152,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `axes.py` | Classifies every ProblemType key with evidence; value domains, API reach, request forms and their labels; the header check of the coverage check |
 | `oracle.py` | TensileLite as the legality oracle: parameter set → derived `Solution` → in-process codegen (and assembly in coverage probes). Also problem types, logic writing, `DeviceNames`, and `logic_check` (the build's own check) |
 | `genes.py` | The role of every catalog parameter (searched parameter, pinned, excluded), the search space of a target (domains, moves, starting kernels, probe, record), the blind rule and the pin audit; a CLI |
-| `helpers.py` | Optional helper processes of one library (`HelperPool`): they derive candidates and score beside the library's process, each under the library's guard rules with an audit of its own |
+| `helpers.py` | Optional helper processes of one library (`HelperPool`): they derive and assemble candidates and score beside the library's process, each under the library's guard rules with an audit of its own |
 | `score_helpers.py` | Scoring on those helpers: `Synthesis._utility` in blocks of whole kernels for large requests, and the trial sets of a MAC fallback selection step side by side |
 | `synth.py` | One (arch, type, layout) synthesis: epilogue probe, mode, search space, sizes, starting kernels, MAP-Elites, shortlist, selection, round loop, write |
 | `scoring.py` | Origami latency (`RuntimeScorer`), the selection filter (`admits`), the runtime's pick (`picks`), `loader_record`, `probe_native` |
@@ -892,6 +892,41 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   digest and `generator_derivations` stay with the library's process. `tests/test_helpers.py` compares
   the records and logic files of a stub generator and of one MI and one MAC library with and without
   helpers; the job record's `options` hold the search settings only, not the helper count.
+- The feature probe of the search space (`Space.probe`, §3.3) and `Synthesis.add` have the helpers
+  assemble too, under one rule. With helpers, the loops of the probe and of `add` run exactly as
+  without helpers: same order, same points, same counters, caches and exceptions, produced by the
+  same code. The only difference is at an assembly point: where a helper has a verdict for that
+  kernel (it assembles, or it does not), the loop takes it instead of running the assembler; where
+  there is none, the loop makes the library's own attempt there, as without helpers. A batch sent to
+  helpers ahead of a loop only fills those verdicts (`Oracle.assemble_many`): it raises nothing,
+  changes no counter and no cache, and a helper's failure of any kind is no verdict. It waits for no
+  helper either: a kernel a helper hands back for want of a CPU slot has no verdict. A verdict is
+  taken once, by one request that carries the kernel. A helper assembles with the function it
+  derives with: it derives the parameter set again for its `Solution`, which no counter counts.
+- The probe is also derived ahead. Before each of its three loops, the requests the loop is certain
+  to make are derived as one `derive_many`, on the helpers that may run then (a pool that is lent
+  none derives in the library's process). The third loop is derived in rounds, the next companion
+  of every value still not taken, while the value's requests so far have their verdicts and none
+  took it, so nothing is derived that the loop does not ask for: the census, the domains and the
+  counters are the same. Derived ahead, the certificates are cached in another order than one
+  request at a time, so `Oracle.in_order` then puts them in the order of the requests the loops
+  made: the floor of the size domain reads the kernels an oracle derived in the order of its cache.
+  A probe that fails has derived more than a probe asked one request at a time derives before the
+  same failure: it is asked again that way by the library's process alone, from the oracle and the
+  space as they were, and is given at each assembly point what that point gave before, so it
+  assembles nothing a second time and fails with the error, and after the derivations, of a library
+  without helpers.
+- Three limits follow. The helpers are alive during the probe, so where a process limit leaves no
+  room for the assembler beside them the probe fails, where a library without helpers might have
+  had room. A tool that fails in the library's own attempt fails the library, with helpers as
+  without. And a derivation that fails once in the library's own process and would not fail when
+  derived again fails the library with the same error as without helpers; the failed library's
+  partial record then carries the counters, cache and census of a whole probe, where a library
+  without helpers stops at that request. `HelperPool.map`'s replay of a batch does the same for
+  every other batch of derivations. `tests/test_probe_batches.py` compares the probe derived ahead
+  with the one-at-a-time probe on a stub generator that takes it through every outcome and fails
+  it, on pools of a fixed size and pools that start their helpers for work, with and without CPU
+  slots for them, and the search space and a library with and without helpers on TensileLite's.
 - The helpers also score (`score_helpers.py`). `Synthesis._utility` cuts a request of at least 4,000
   (kernel, size) pairs and 32 sizes into blocks of whole kernels. The helpers and the library's process
   score the blocks with `Synthesis._score`, and the rows (latency, admitted, utility and the launchable
@@ -3626,7 +3661,8 @@ synchronously, which takes minutes on gfx1201.
     `forms`, `conversions`, `split`, `fields`, `state`, `header_problem`, `admits`, `epilogue`,
     `classes`, `register_owner`; `coverage.py` also has `form_selection`, `plan_forms`, `buildable`,
     `capabilities`;
-  - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
+  - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `assemble_many`, `instruction`, `logic`,
+    `logic_check`, `EPILOGUE`;
   - `genes.py`: `classify`, `model_coverage`, `Space` (`probe`, `mutate`, `seeds`, `feature_seeds`,
     `record`), `audit_pins`, `BLIND_RULE`, CLI `main`;
   - `helpers.py`: `HelperPool` (`install`, `grow`, `available`, `map`, `close`), `fold`;
