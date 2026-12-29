@@ -6,21 +6,27 @@ one process per type for any worker count and any cut, also when a probe process
 more processes than ``workers`` run at once.
 
 The kernel search of one form is answered from names and the probe processes run in this one,
-except in the last test, which uses the real generator. CPU only."""
+except in the last two tests: real probe processes that a cancel stops, and the real
+generator. CPU only."""
 
 import concurrent.futures
+import contextlib
 import copy
 import json
 import os
 import threading
 import zlib
 from concurrent.futures.process import BrokenProcessPool
+from multiprocessing import connection
 
 import pytest
 from kintsugi.advisor.jobs import Cancelled
 from kintsugi.advisor.zeroshot import axes, coverage, discovery
 
+from . import form_piece_cases as cases
 from .advisor_cases import needs_generator
+from .test_discovery import gone
+from .test_discovery import threads as on_threads
 
 ARCH = "gfxX"
 REAL_ARCH = "gfx1201"
@@ -70,7 +76,7 @@ def matrix_row(name, key, layouts, served=None, instruction=(16, 16, 4, 1)):
         "type": name,
         "key": list(key),
         "origami_scoreable": instruction is not None,
-        "seeding": {"matrix_instruction": list(instruction) if instruction else None},
+        "kernel_family": {"matrix_instruction": list(instruction) if instruction else None},
         "layouts": {
             layout: {"status": "served" if served is None or layout in served else "gap"}
             for layout in layouts
@@ -553,6 +559,65 @@ def test_a_cancelled_job_and_an_error_of_the_caller_stop_the_enumeration(faked):
     assert len(faked.asked) == PIECES["real"] and whole_calls()["real"] not in faked.asked
 
 
+def test_a_cancel_heard_of_one_piece_stops_another_that_is_sending_its_rows(tmp_path, monkeypatch):
+    """One type in two pieces, two workers, real probe processes: the first piece ends, the
+    caller cancels on hearing of it, and the process of the other piece is stopped while it
+    is sending its rows. The enumeration ends, and no probe process is left."""
+    sending, senders, slowed, started, said = tmp_path / "sending", [], [], [], []
+
+    class Slow(discovery.Probes):
+        """A pool whose executor reads the long answer only once the process that sends it
+        is gone: until then the pipe holds what fits of it and the process writes the rest."""
+
+        def submit(self, function, *args):
+            if args[2]["TT"]:
+                slowed.append(self)
+                reader, processes = self.pool._result_queue._reader, self.pool._processes
+                recv = reader.recv
+
+                def late():
+                    senders[:] = processes.values()
+                    sending.touch()
+                    connection.wait([process.sentinel for process in senders])
+                    return recv()
+
+                reader.recv = late
+            future = super().submit(function, *args)
+            started.extend(self.pool._processes.values())
+            return future
+
+    def progress(message):
+        said.append(message)
+        if message.startswith("probed"):
+            raise Cancelled("the server stopped this job")
+
+    monkeypatch.setattr(discovery, "Probes", Slow)
+    monkeypatch.setattr(discovery, "WAIT_NOTICE_S", 0.05)
+    monkeypatch.setattr(coverage, "WHOLE_PROBES", 0)  # the type's two probes are two pieces
+    monkeypatch.setattr(coverage, "_forms_of", lambda row: {"NN": ["one"], "TT": ["two"]})
+    monkeypatch.setattr(coverage, "_variants_of", cases.piece)
+    row = {"type": "a type", "sending": str(sending)}
+    running, _, errors = on_threads(1, lambda _: coverage.variants(ARCH, [row], 2, progress))
+    try:
+        running[0].join(cases.PATIENCE)
+        assert not running[0].is_alive(), "the cancelled enumeration did not end"
+        assert isinstance(errors[0], Cancelled), errors[0]
+        # The caller heard of the end of the first piece, once; the other never ended.
+        assert [message for message in said if message.startswith("probed")] == [
+            f"probed the forms of a type on {ARCH} (piece 1 of 2)"
+        ]
+        assert len(senders) == 1 and len(started) == 2
+        assert gone({process.pid for process in started})
+    finally:
+        if running[0].is_alive():  # an enumeration that hangs is let go, so that the test ends
+            for process in started:
+                process.kill()
+            for pool in slowed:
+                with contextlib.suppress(AttributeError, OSError):
+                    pool.pool._result_queue._writer.close()
+            running[0].join(cases.PATIENCE)
+
+
 @pytest.mark.slow
 @needs_generator
 def test_the_real_generator_gives_the_rows_of_one_process_per_type(monkeypatch):
@@ -563,7 +628,7 @@ def test_the_real_generator_gives_the_rows_of_one_process_per_type(monkeypatch):
         "type": label,
         "key": coverage.candidates()[label]["key"],
         "origami_scoreable": True,
-        "seeding": {"matrix_instruction": [16, 16, 16, 1]},
+        "kernel_family": {"matrix_instruction": [16, 16, 16, 1]},
         "layouts": {layout: {"status": "served"} for layout in ("NN", "TN")},
     }
     every = coverage._forms_of
