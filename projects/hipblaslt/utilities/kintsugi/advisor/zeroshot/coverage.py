@@ -2165,8 +2165,8 @@ def main(argv=None):
     if args.verbose:
         for row in matrix(args.arch):
             for layout, v in row["layouts"].items():
-                said = STATUS_WORDS.get(v["status"], v["status"])
-                print(f"  {said:14} {row['type']} {layout}: {v.get('reason', '')}"[:300])
+                word = STATUS_WORDS.get(v["status"], v["status"])
+                print(f"  {word:14} {row['type']} {layout}: {v.get('reason', '')}"[:300])
         for v in (result.get("variants") or {}).get("rows", []):
             for layout, (status, reason) in variant_pairs(v).items():
                 print(f"  variant {status:11} {v['type']}+{v['variant']} {layout}: {reason}"[:300])
