@@ -1,7 +1,12 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""``audit_trace`` resolves relative paths per process and fails closed when it cannot."""
+"""``audit_trace`` resolves relative paths per process and fails closed when it cannot; at
+the end, what the guard itself refuses and logs inside a process."""
+
+import glob
+import os
+import shutil
 
 import pytest
 from kintsugi.advisor.zeroshot import guard
@@ -141,6 +146,10 @@ def test_failed_chdir_keeps_cwd():
     )
     assert result["violations"] == []
     assert result["status"] == "clean"
+    # nor does a failed fchdir lose it, as one to an unknown descriptor that succeeded would
+    refused = ["fchdir(42) = -1 EBADF (Bad file descriptor)\n", 'open("x", O_RDONLY) = 3\n']
+    result = _audit(refused, initial_cwd="/work")
+    assert result["status"] == "clean" and result["unresolved"] == []
 
 
 def test_absolute_paths_checked_without_initial_cwd():
@@ -190,6 +199,10 @@ def test_a_call_without_a_result_is_unparsed():
     cut = _audit(['open("/work/a", O_RDONL\n'], initial_cwd="/work")
     assert cut["status"] == "inconclusive" and cut["events"] == 0
     assert "without a result" in cut["unparsed"][0]["why"]
+    # A path whose quote never closes hides where the call ends, whatever follows it.
+    open_quote = _audit(['open("/work/a, O_RDONLY) = 3\n'], initial_cwd="/work")
+    assert open_quote["status"] == "inconclusive" and open_quote["events"] == 0
+    assert [entry["why"] for entry in open_quote["unparsed"]] == [cut["unparsed"][0]["why"]]
 
 
 def test_a_path_call_that_never_resumed_is_unparsed_and_still_checked():
@@ -208,6 +221,19 @@ def test_a_path_call_that_never_resumed_is_unparsed_and_still_checked():
     # A wait or a read left unfinished at the end of a trace is ordinary.
     waiting = _audit(['5 open("/work/a", O_RDONLY) = 3\n', "5 wait4(-1,  <unfinished ...>\n"])
     assert waiting["status"] == "clean" and waiting["unparsed"] == []
+    # A call the process left unfinished before its next one never resumed either.
+    superseded = _audit(
+        [
+            '5 openat(AT_FDCWD, "/data/earlier/a.yaml", O_RDONLY <unfinished ...>\n',
+            '5 stat("/work/b", <unfinished ...>\n',
+            "5 <... stat resumed>{st_mode=S_IFREG}) = 0\n",
+        ]
+    )
+    assert [v["path"] for v in superseded["violations"]] == ["/data/earlier/a.yaml"]
+    assert [entry["why"] for entry in superseded["unparsed"]] == [
+        "openat never resumed: its result is unknown"
+    ]
+    assert superseded["events"] == 1
 
 
 @pytest.mark.parametrize(
@@ -325,6 +351,10 @@ def test_processes_record_parents_and_exits():
         103: {"parent": None, "exited": True},
     }
     assert result["status"] == "clean"
+    # An exit call the trace ends in, never resumed, is the process's exit all the same.
+    cut = _audit(['9 open("/work/a", O_RDONLY) = 3\n', "9 exit_group(0 <unfinished ...>\n"])
+    assert cut["processes"] == {9: {"parent": None, "exited": True}}
+    assert cut["status"] == "clean" and cut["unparsed"] == []
 
 
 def test_an_unprefixed_process_is_listed_under_its_later_pid():
@@ -418,10 +448,15 @@ def _real_trace(tmp_path, name, *options):
     out, script, trace = tmp_path / name, tmp_path / "job.py", tmp_path / f"{name}.strace"
     out.mkdir()
     script.write_text(JOB_SCRIPT)
-    command = ["strace", "-f", *options, "-o", str(trace), sys.executable, str(script), str(out)]
-    run = subprocess.run(command, capture_output=True, timeout=300, check=False)
-    if run.returncode != 0 or not (out / "job.json").exists():
+    strace = ["strace", "-f", *options, "-o"]
+    # Whether strace may trace here is asked of an empty program: past that, a job that does
+    # not end well is a failure of this test, not a missing tracer.
+    probe = [*strace, os.devnull, sys.executable, "-c", ""]
+    if subprocess.run(probe, capture_output=True, timeout=300, check=False).returncode != 0:
         pytest.skip("strace cannot trace a process here")
+    command = [*strace, str(trace), sys.executable, str(script), str(out)]
+    run = subprocess.run(command, capture_output=True, timeout=300, check=False)
+    assert run.returncode == 0 and (out / "job.json").exists(), run.stderr[-2000:]
     recorded = json.loads((out / "job.json").read_text())
     records = [str(out / f"record_{index}.json") for index in range(2)]
     review = guard.audit_trace(
@@ -454,3 +489,68 @@ def test_a_real_trace_ties_each_worker_to_the_server_and_a_file_only_trace_does_
     out, recorded, _, review = _real_trace(tmp_path, "files", "-qq", "-e", "trace=%file")
     for pid in recorded["workers"]:
         assert ancestors(review, pid) == [pid] and not review["processes"][pid]["exited"]
+
+
+# --- the guard inside a process --------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "event, access, refused",
+    [
+        ("os.scandir", lambda earlier, mine: os.scandir(earlier), "earlier"),
+        ("os.walk", lambda earlier, mine: next(os.walk(earlier)), "earlier"),
+        ("glob.glob", lambda earlier, mine: glob.glob(f"{earlier}/*.yaml"), "earlier/*.yaml"),
+        (
+            "shutil.copyfile",
+            lambda earlier, mine: shutil.copyfile(earlier / "lib.yaml", mine / "copy.yaml"),
+            "earlier/lib.yaml",
+        ),
+        (
+            "shutil.copytree",
+            lambda earlier, mine: shutil.copytree(earlier, mine / "copy"),
+            "earlier",
+        ),
+        (
+            "os.rename",  # the job's own file, moved into the denied root: the target counts
+            lambda earlier, mine: os.rename(mine / "mine.yaml", earlier / "moved.yaml"),
+            "earlier/moved.yaml",
+        ),
+    ],
+)
+def test_the_guard_refuses_to_list_copy_or_move_a_denied_path(
+    tmp_path, monkeypatch, event, access, refused
+):
+    monkeypatch.delenv("KINTSUGI_DENY_PATHS", raising=False)
+    earlier, mine = tmp_path / "earlier", tmp_path / "out"
+    for directory in (earlier, mine):
+        directory.mkdir()
+    (earlier / "lib.yaml").write_text("x: 1\n")
+    (mine / "mine.yaml").write_text("x: 1\n")
+    with guard.LibraryFree(denied_roots=[earlier], allowed_roots=[mine]) as active:
+        with pytest.raises(PermissionError, match="may not read"):
+            access(earlier, mine)
+    path = str(tmp_path / refused)
+    reason = f"inside the denied library root {earlier}"
+    assert active.violations == [{"event": event, "path": path, "reason": reason}]
+    assert active.accessed[path] == 1 and active.report()["library_free"] is False
+    assert sorted(p.name for p in earlier.iterdir()) == ["lib.yaml"]
+    assert sorted(p.name for p in mine.iterdir()) == ["mine.yaml"]
+
+
+def test_the_access_log_counts_each_path_and_no_descriptor(tmp_path, monkeypatch):
+    monkeypatch.delenv("KINTSUGI_DENY_PATHS", raising=False)
+    plain, logic = tmp_path / "plain.txt", tmp_path / "mine.yaml"
+    plain.write_text("ok")
+    logic.write_text("x: 1\n")
+    with guard.LibraryFree(allowed_roots=[tmp_path]) as active:
+        descriptor = os.open(plain, os.O_RDONLY)
+        with open(descriptor) as handle:  # no path: it was checked when it was opened
+            assert handle.read() == "ok"
+        with open(os.fsencode(plain)) as handle:  # a byte path is the same file
+            assert handle.read() == "ok"
+        assert logic.read_text() == "x: 1\n"
+    assert active.accessed[str(plain)] == 2 and active.accessed[str(logic)] == 1
+    report = active.report()
+    assert report["yaml_files_opened"] == [str(logic)] and report["library_free"] is True
+    assert report["events_checked"] == sum(active.accessed.values())
+    assert report["distinct_paths"] == len(active.accessed)
