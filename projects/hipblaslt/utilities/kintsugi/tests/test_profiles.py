@@ -746,7 +746,8 @@ def test_predict_admits_a_stated_workspace_by_the_scorers_own_filter(tmp_path, m
     fixed here, so that the workspace is known."""
     import dataclasses
 
-    from kintsugi.advisor.zeroshot import conditions, synth
+    import yaml
+    from kintsugi.advisor.zeroshot import conditions, oracle, synth
 
     arch = next(a for a in ARCHS if recorded(a) is not None and recorded(a)["kind"] == "properties")
     synthesis = synth.Synthesis(arch, "f16->f16/f32", "NN", progress=lambda _m: None)
@@ -765,6 +766,15 @@ def test_predict_admits_a_stated_workspace_by_the_scorers_own_filter(tmp_path, m
     target, data, _, uids = synthesis.write([], tmp_path, certificates=written)
     target.write_bytes(data)
     split, plain = uids
+    # The file leaves the argument version to the generator; read back, the kernel has
+    # TensileLite's and is to the loader the kernel that was derived.
+    library = yaml.load(data, Loader=yaml.CSafeLoader)
+    assert "KernArgsVersion" not in library["Solutions"][0]["InternalSupportParams"]
+    read_back = oracle.stored_solution(library, 0)
+    derived = synthesis._stored(written[0])
+    assert read_back["InternalSupportParams"] == derived["InternalSupportParams"]
+    assert scoring.loader_record(read_back) == scoring.loader_record(derived)
+    assert launch.linear_grid(read_back) and launch.linear_grid(derived)
     size = {"m": 128, "n": 128, "k": 4096, "batch": 1}
     request, _ = conditions.request_of("bench", size, "NN")
     stated = {**size, **conditions.replay_fields(request)}
