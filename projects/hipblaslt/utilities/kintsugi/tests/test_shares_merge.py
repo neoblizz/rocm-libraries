@@ -1205,9 +1205,9 @@ def test_a_share_and_a_merge_probe_within_the_cpu_budget(tmp_path, monkeypatch):
     def counted(name):
         real = getattr(coverage, name)
 
-        def probe(arch, progress=None, workers=None):
-            asked.append((name, workers))
-            return real(arch, progress, workers)
+        def probe(arch, progress=None, *workers):  # the count a caller gives, if it gives one
+            asked.extend((name, count) for count in workers)
+            return real(arch, progress, *workers)
 
         monkeypatch.setattr(coverage, name, probe)
 
