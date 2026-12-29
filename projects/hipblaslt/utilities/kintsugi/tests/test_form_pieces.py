@@ -26,7 +26,6 @@ from kintsugi.advisor.zeroshot import axes, coverage, discovery
 from . import form_piece_cases as cases
 from .advisor_cases import needs_generator
 from .test_discovery import gone
-from .test_discovery import threads as on_threads
 
 ARCH = "gfxX"
 REAL_ARCH = "gfx1201"
@@ -563,33 +562,55 @@ def test_a_cancel_heard_of_one_piece_stops_another_that_is_sending_its_rows(tmp_
     """One type in two pieces, two workers, real probe processes: the first piece ends, the
     caller cancels on hearing of it, and the process of the other piece is stopped while it
     is sending its rows. The enumeration ends, and no probe process is left."""
-    sending, senders, slowed, started, said = tmp_path / "sending", [], [], [], []
+    sending, over = tmp_path / "sending", threading.Event()
+    made, senders, said, ended = [], [], [], []
+
+    def let_go():
+        """End whatever of the enumeration still waits, at any point it has reached."""
+        over.set()
+        sending.touch()
+        for probes, processes in made:
+            for process in list(processes.values()):
+                process.kill()
+            with contextlib.suppress(AttributeError, OSError):
+                probes.pool._result_queue._writer.close()
 
     class Slow(discovery.Probes):
         """A pool whose executor reads the long answer only once the process that sends it
         is gone: until then the pipe holds what fits of it and the process writes the rest."""
 
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            made.append((self, self.pool._processes))
+
         def submit(self, function, *args):
-            if args[2]["TT"]:
-                slowed.append(self)
+            if args[2]["TT"]:  # the piece that answers at length
                 reader, processes = self.pool._result_queue._reader, self.pool._processes
                 recv = reader.recv
 
                 def late():
                     senders[:] = processes.values()
+                    sentinels = [process.sentinel for process in senders]
                     sending.touch()
-                    connection.wait([process.sentinel for process in senders])
+                    while not over.is_set() and not connection.wait(sentinels, 0.05):
+                        pass
+                    if over.is_set():
+                        let_go()
                     return recv()
 
                 reader.recv = late
-            future = super().submit(function, *args)
-            started.extend(self.pool._processes.values())
-            return future
+            return super().submit(function, *args)
 
     def progress(message):
         said.append(message)
-        if message.startswith("probed"):
+        if message.startswith("probed") or over.is_set():
             raise Cancelled("the server stopped this job")
+
+    def enumeration():
+        try:
+            coverage.variants(ARCH, [row], 2, progress)
+        except BaseException as error:  # noqa: BLE001 - the test inspects it
+            ended.append(error)
 
     monkeypatch.setattr(discovery, "Probes", Slow)
     monkeypatch.setattr(discovery, "WAIT_NOTICE_S", 0.05)
@@ -597,25 +618,22 @@ def test_a_cancel_heard_of_one_piece_stops_another_that_is_sending_its_rows(tmp_
     monkeypatch.setattr(coverage, "_forms_of", lambda row: {"NN": ["one"], "TT": ["two"]})
     monkeypatch.setattr(coverage, "_variants_of", cases.piece)
     row = {"type": "a type", "sending": str(sending)}
-    running, _, errors = on_threads(1, lambda _: coverage.variants(ARCH, [row], 2, progress))
+    thread = threading.Thread(target=enumeration, daemon=True)
+    thread.start()
     try:
-        running[0].join(cases.PATIENCE)
-        assert not running[0].is_alive(), "the cancelled enumeration did not end"
-        assert isinstance(errors[0], Cancelled), errors[0]
+        thread.join(cases.PATIENCE)
+        assert not thread.is_alive(), "the cancelled enumeration did not end"
+        assert len(ended) == 1 and isinstance(ended[0], Cancelled), ended
         # The caller heard of the end of the first piece, once; the other never ended.
         assert [message for message in said if message.startswith("probed")] == [
             f"probed the forms of a type on {ARCH} (piece 1 of 2)"
         ]
+        started = [process for _, processes in made for process in processes.values()]
         assert len(senders) == 1 and len(started) == 2
         assert gone({process.pid for process in started})
     finally:
-        if running[0].is_alive():  # an enumeration that hangs is let go, so that the test ends
-            for process in started:
-                process.kill()
-            for pool in slowed:
-                with contextlib.suppress(AttributeError, OSError):
-                    pool.pool._result_queue._writer.close()
-            running[0].join(cases.PATIENCE)
+        let_go()  # an enumeration that hangs is let go, so that a failing test ends
+        thread.join(cases.PATIENCE)
 
 
 @pytest.mark.slow

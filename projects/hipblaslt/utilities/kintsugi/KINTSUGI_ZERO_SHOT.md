@@ -259,11 +259,11 @@ hand.
   every 30 s, which is where a cancelled job stops.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. A type's forms run in probe processes of their own, one per layout (a
-  layout of more than 150 probes in several, a type of at most 16 probes in one), each a probe
-  process like the matrix's (the session guard's rules, journalled refusals, stopped with what it
-  started). If one of a type's processes dies, the type's forms run again in one process, which is
-  still isolated down to the form that killed it. A cancelled job stops the forms at the next
-  report.
+  layout of more than 150 probes in several; a type of at most 16 probes, and any type where one
+  process runs at a time, in one), each a probe process like the matrix's (the session guard's
+  rules, journalled refusals, stopped with what it started). If one of a type's processes dies,
+  the type's forms run again in one process, which is still isolated down to the form that killed
+  it. A cancelled job stops the forms at the next report.
 
 **Every other ProblemType key** (`axes.py`). The typed-GEMM table fixes only the types. Each of the 68
 keys of TensileLite's `Problem._defaultProblemType`, and each of the 5 further config keys `ProblemType`
