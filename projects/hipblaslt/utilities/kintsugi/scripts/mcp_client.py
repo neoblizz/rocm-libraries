@@ -509,8 +509,10 @@ def _offered(kind, entries):
     for name, entry in sorted(entries.items(), key=lambda item: _availability(item[1]) is not True):
         name, available = _text(name) or "(unnamed)", _availability(entry)
         stated = entry if isinstance(entry, dict) else {}
-        # An entry that is a rule, not a backend: ``auto`` says which backend it picks, and when.
-        rule, choice = _text(stated.get("detail")), _text(stated.get("resolves_to"))
+        # An entry that is a rule, not a backend: ``auto`` says which backend it picks, and when
+        # (``resolves_to`` is the former name of ``uses``).
+        rule = _text(stated.get("detail"))
+        choice = _text(stated.get("uses")) or _text(stated.get("resolves_to"))
         if available is True:
             archs = _names(stated.get("archs"))
             lines.append(f"{kind}: {name} is available" + (f" for {archs}" if archs else ""))
@@ -519,7 +521,7 @@ def _offered(kind, entries):
         elif rule:
             lines.append(f"{kind}: {name} is {rule}")
         elif choice:
-            lines.append(f"{kind}: {name} resolves to {choice}")
+            lines.append(f"{kind}: {name} uses {choice}")
         else:
             lines.append(f"{kind}: {name} is listed without an availability")
     return lines
@@ -535,12 +537,14 @@ def _described(capabilities):
     capabilities = capabilities if isinstance(capabilities, dict) else {}
     tree = capabilities.get("logic_tree")
     detail = _text(tree.get("detail")) if isinstance(tree, dict) else None
-    if capabilities.get("library_free") is True:
-        lines = ["capabilities: library-free" + (f": {detail}" if detail else "")]
-    elif capabilities.get("library_free") is False:
-        lines = ["capabilities: not library-free"]
+    # ``library_free``: the field's former name, which an older server still reports.
+    unread = capabilities.get("no_existing_logic", capabilities.get("library_free"))
+    if unread is True:
+        lines = [f"capabilities: {detail or 'this server reads no existing logic'}"]
+    elif unread is False:
+        lines = ["capabilities: this server reads existing logic"]
     else:
-        lines = ["capabilities: the server does not say it is library-free"]
+        lines = ["capabilities: the server does not say whether it reads existing logic"]
     lines += _offered("mode", capabilities.get("modes"))
     lines += _offered("backend", capabilities.get("backends"))
     note = _text(capabilities.get("note"))
