@@ -4,9 +4,8 @@
 """Share one discovery result between simultaneous callers, and probe in worker processes.
 
 ``once`` gives callers that ask for the same result at the same time one computation: the first
-computes, the others wait. ``held`` settles the worker count once probes have to run
-(``stated`` gives it to the enumerations whose caller names none), and ``unrefused`` discards
-an enumeration during which the guard refused a read.
+computes, the others wait. ``held`` settles the worker count once probes have to run, and
+``unrefused`` discards an enumeration during which the guard refused a read.
 ``Probes`` runs ``coverage``'s probes in spawned processes, each probe whole in one process,
 under a library-free guard with the caller's rules. ``matrix_rows`` and ``each`` place results
 by position, never by completion order, so the rows are those of a serial enumeration for any
@@ -90,34 +89,11 @@ def once(kind, memo, key, compute, progress=None, shared=()):
             raise type(flight.error)(*flight.error.args)
 
 
-_STATED = threading.local()  # the worker count of this thread's enumerations that name none
-
-
-@contextlib.contextmanager
-def stated(workers):
-    """Within the block, on this thread: the worker count of every enumeration whose caller
-    names none (``held(None)``). A server states its budget's ``slots`` around a tool call, so
-    that whatever the call has to enumerate draws on the budget."""
-    before = getattr(_STATED, "workers", None)
-    _STATED.workers = workers
-    try:
-        yield
-    finally:
-        _STATED.workers = before
-
-
-def named(workers):
-    """``workers``, or for None the count ``stated`` around the call, if any."""
-    return getattr(_STATED, "workers", None) if workers is None else workers
-
-
 @contextlib.contextmanager
 def held(workers):
     """The worker count of one enumeration: ``workers`` itself or, if it is callable, what the
     context manager it returns yields. A budget passes its slot claim this way, so that CPU
-    slots are held only while probes run: a memoized or cached result takes none. None is the
-    count ``stated`` around the call, if any."""
-    workers = named(workers)
+    slots are held only while probes run: a memoized or cached result takes none."""
     if callable(workers):
         with workers() as count:
             yield count
@@ -145,11 +121,6 @@ def unrefused(compute, what):
 
 
 _REPORTED = {"events": 0, "paths": 0, "violations": 0}  # what this process's parent has counted
-_RESULTS = None  # in a probe process: the file it writes its answers to, opened at its start
-
-
-class _Written(collections.namedtuple("_Written", "pid offset length")):
-    """Where a probe process wrote an answer: its pid, and the bytes of its results file."""
 
 
 class _Refusals(list):
@@ -169,20 +140,15 @@ class _Refusals(list):
 def _start(rules, journals, setup, args):
     """A probe process's first call: CPU only, the leader of its own process group, guarded
     until it exits with its refusals journalled under ``journals``, then ``setup``."""
-    from . import budget
-
-    budget.limit_threads()  # a probe is one CPU: before any math library is loaded
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
     if hasattr(os, "setpgid"):
         os.setpgid(0, 0)  # whatever a probe starts joins the group, and is stopped with it
     from . import guard
 
-    global _RESULTS
     # Opened before the guard starts, and written through the handle: no audited open later.
     journal = open(os.path.join(journals, f"{os.getpid()}.jsonl"), "a", encoding="utf-8")
     journal.write(json.dumps({"started": os.getpid()}) + "\n")
     journal.flush()
-    _RESULTS = open(os.path.join(journals, f"{os.getpid()}.results"), "ab")
     active = guard.LibraryFree.recorded(*rules) if rules else guard.LibraryFree()
     active.violations = _Refusals(journal)
     active.__enter__()
@@ -213,22 +179,7 @@ def _probe(function, args):
         "violations": active.violations[_REPORTED["violations"] :],
     }
     _REPORTED.update(events=active.events, paths=len(paths), violations=len(active.violations))
-    return _written((value, error, audit))
-
-
-def _written(answer):
-    """In a probe process: ``answer`` written whole to the process's results file, and where
-    it is. What then goes through the executor is a few bytes, sent in one piece: a process
-    that is killed while it answers leaves no half message for the executor to wait on, and
-    an answer that was not written whole is never read. Without a results file (a probe run
-    in this process) the answer itself."""
-    if _RESULTS is None:
-        return answer
-    data = pickle.dumps(answer, pickle.HIGHEST_PROTOCOL)
-    offset = _RESULTS.seek(0, os.SEEK_END)
-    _RESULTS.write(data)
-    _RESULTS.flush()
-    return _Written(os.getpid(), offset, len(data))
+    return value, error, audit
 
 
 def adopt_preflight(arch, scorer):
@@ -261,16 +212,12 @@ class Probes:
         self.guard = guard.active()
         rules = (self.guard.denied, self.guard.allowed) if self.guard is not None else None
         self.journals = tempfile.mkdtemp(prefix="kintsugi-probes-")
-        try:
-            self.pool = ProcessPoolExecutor(
-                max_workers=max(1, int(workers)),
-                mp_context=multiprocessing.get_context("spawn"),
-                initializer=_start,
-                initargs=(rules, self.journals, setup, tuple(args)),
-            )
-        except BaseException:
-            shutil.rmtree(self.journals, ignore_errors=True)
-            raise
+        self.pool = ProcessPoolExecutor(
+            max_workers=max(1, int(workers)),
+            mp_context=multiprocessing.get_context("spawn"),
+            initializer=_start,
+            initargs=(rules, self.journals, setup, tuple(args)),
+        )
         self.unread = set()  # futures whose audit is not counted yet
         self.counted = {}  # pid -> refusals of the process counted from its results
 
@@ -281,21 +228,15 @@ class Probes:
         from . import coverage
 
         if kind is None:
-            try:
-                self.pool.shutdown(wait=True)
-            except BaseException:
-                self._close(complete=False)  # the journals go however the pool closes
-                raise
+            self.pool.shutdown(wait=True)
             self._close(complete=True)
             return False
-        try:
-            self._stop()
-            # What the abandoned probes that did finish checked still belongs in the audit.
-            for future in list(self.unread):
-                if future.done() and not future.cancelled() and future.exception() is None:
-                    self._count(future)
-        finally:
-            self._close(complete=False)
+        self._stop()
+        # What the abandoned probes that did finish checked still belongs in the audit.
+        for future in list(self.unread):
+            if future.done() and not future.cancelled() and future.exception() is None:
+                self._count(future)
+        self._close(complete=False)
         if issubclass(kind, BrokenProcessPool):
             raise coverage.ProbeDied(
                 f"a discovery probe process died before answering: {error}"[:400]
@@ -303,13 +244,10 @@ class Probes:
         return False
 
     def _stop(self):
-        """Drop the queued probes, kill each process with everything it started, and wait:
-        also for what a process that is already dead had started, which is not signalled."""
+        """Drop the queued probes, kill each process with everything it started, and wait."""
         groups = []
         for process in list((getattr(self.pool, "_processes", None) or {}).values()):
             if not process.is_alive():
-                if process.pid:
-                    groups.append(process.pid)  # its group's number may be another's: asked only
                 continue
             try:
                 os.killpg(process.pid, signal.SIGKILL)  # it leads its own group (``_start``)
@@ -334,8 +272,6 @@ class Probes:
         unreadable = {"event": "journal", "path": None, "reason": "an unreadable journal entry"}
         try:
             for name in sorted(os.listdir(self.journals)):
-                if not name.endswith(".jsonl"):  # a process's answers
-                    continue
                 pid, refusals = int(name.partition(".")[0]), []
                 with open(os.path.join(self.journals, name), encoding="utf-8") as journal:
                     for line in journal.read().splitlines()[1:]:
@@ -360,14 +296,7 @@ class Probes:
 
     def _count(self, future):
         """``(value, error, violations)`` of a finished probe, its audit counted here."""
-        answer = future.result()
-        if isinstance(answer, _Written):  # in its process's results file, written whole
-            path = os.path.join(self.journals, f"{answer.pid}.results")
-            with open(path, "rb") as results:
-                results.seek(answer.offset)
-                data = results.read(answer.length)
-            answer = pickle.loads(data)  # nosec B301 - written by this pool's own process
-        value, error, audit = answer
+        value, error, audit = future.result()
         self.unread.discard(future)
         pid, refused = audit["pid"], audit["violations"]
         self.counted[pid] = self.counted.get(pid, 0) + len(refused)

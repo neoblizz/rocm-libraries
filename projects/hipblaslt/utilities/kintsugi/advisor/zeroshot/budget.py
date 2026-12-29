@@ -892,6 +892,13 @@ class Gate:
     watched on another thread, started before the outcome is published; if none can start
     they are lost.
 
+    Withdrawing the calls that have not started (``withdraw``, leaving the block) is the
+    standard library's ``Executor.shutdown(cancel_futures=True)``: what was attached to a
+    call's future with ``add_done_callback`` runs while that future is cancelled. Such a
+    callback may ask the budget for slots; it must not wait for another future of the same
+    gate, which is cancelled beside it and is not done for ``wait`` before its own callbacks
+    have returned.
+
     A call submitted with ``most`` may be lent free slots while it runs, once ``lend`` has
     said so; they are freed with its own, after its executor has closed.
 

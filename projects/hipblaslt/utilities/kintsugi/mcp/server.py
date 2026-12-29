@@ -109,8 +109,6 @@ class Server:
         self.output = None
         self.write_lock = threading.Lock()
         self.state_lock = threading.Lock()
-        # Set at the end of input: no enumeration waits for a CPU slot from then on.
-        self.stopping = threading.Event()
         # Where, besides the work directory, the evaluation tools may read results and datasets.
         self.evaluation_roots = [Path(root) for root in evaluation_roots]
         # The server's own evaluation methodology, or its changes to the default; a call
@@ -167,9 +165,6 @@ class Server:
                         self.send(reply_or_call)
         finally:
             wait(futures, timeout=DRAIN_SECONDS)
-            # A call that still waits for a slot to enumerate on is refused now, and one that
-            # arrives is refused at once: none starts after the session's audit is written.
-            self.stopping.set()
             self.jobs.cancel_all(wait=DRAIN_SECONDS)
             wait(futures, timeout=DRAIN_SECONDS)
             pool.shutdown(wait=False, cancel_futures=True)
@@ -466,11 +461,9 @@ def arguments(argv):
         "--cpu-budget",
         type=int,
         metavar="N",
-        help="the most CPUs the zero-shot work of this server uses together, one per process: "
-        "a discovery probe, a library being synthesized or a helper lent to one until its "
-        "library ends; a tool such a process waits for holds none (default: "
-        "KINTSUGI_CPU_BUDGET, else every CPU the process may use, within its Slurm allocation, "
-        "its memory and its open-file limit); tool calls cannot change it",
+        help="the most CPUs the zero-shot builds of this server use together, one per library "
+        "being synthesized (default: KINTSUGI_CPU_BUDGET, else every CPU the process may use, "
+        "within its Slurm allocation and its memory); tool calls cannot change it",
     )
     parser.add_argument(
         "--require-masks",
@@ -554,10 +547,8 @@ def main(argv=None):
     if options.library_free:
         from ..advisor.zeroshot import budget
 
-        # A synthesis server: its workers and the tools it starts inherit one thread each,
-        # and its descriptor limit must not cap the CPU budget below the CPUs.
+        # A synthesis server: its workers and the tools it starts inherit one thread each.
         budget.limit_threads()
-        budget.raise_file_limit()
     # The protocol owns file descriptor 1. Point it, and Python's stdout, at stderr so that a
     # diagnostic printed by the generator or a native module cannot corrupt a message.
     protocol = os.fdopen(os.dup(sys.stdout.fileno()), "wb", buffering=0)
