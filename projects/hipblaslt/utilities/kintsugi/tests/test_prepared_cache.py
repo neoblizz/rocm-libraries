@@ -599,6 +599,10 @@ def job_of(directory):
     lists what the process opened, the cache's entries or the probes' files."""
     found = harness.comparable(json.loads((directory / "zero-shot-job.json").read_text()))
     del found["library-free-audit.json"]
+    # The harness builds no MX library: it masks the hashes of the published base libraries,
+    # which follow the job's path, and these are the same hashes of the MX ones.
+    for item in found["freeze.json"]["mx_published"]:
+        item.update(dict.fromkeys(("sha256", "record_sha256", "audit_sha256"), "<volatile>"))
     return found
 
 
