@@ -5,6 +5,8 @@
 to, which is not the path as written when ``..`` follows a name that does not exist.
 CPU fakes only."""
 
+import os
+
 import pytest
 from kintsugi.advisor.zeroshot import driver, provenance
 
@@ -78,3 +80,18 @@ def test_out_that_leads_to_no_earlier_job_is_built_there(jobs, name, capsys):
     assert "\nCHECKS PASSED: 4 libraries" in capsys.readouterr().out
     assert (jobs / name / "zero-shot-job.json").is_file()
     assert not (jobs / "missing").exists() and entries(jobs / "old") == before
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="the superuser may search any directory")
+def test_out_the_system_cannot_walk_is_an_error_as_before(jobs):
+    """As written, the path goes through a directory that may not be searched. Nothing can say
+    where it leads, so no job is built where its ".." would lead."""
+    locked = jobs / "locked"
+    locked.mkdir()
+    locked.chmod(0)
+    try:
+        with pytest.raises(PermissionError):
+            run("jobs/locked/missing/../../fresh")
+    finally:
+        locked.chmod(0o700)
+    assert not (jobs / "fresh").exists()
