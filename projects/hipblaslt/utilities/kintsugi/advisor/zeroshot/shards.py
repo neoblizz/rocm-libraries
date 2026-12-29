@@ -57,6 +57,7 @@ import subprocess
 import sys
 import threading
 import time
+import weakref
 from concurrent.futures import FIRST_COMPLETED, Future, wait
 from pathlib import Path, PurePosixPath
 
@@ -425,7 +426,11 @@ class Host:
                 return _document(self.files.plan)
             except FileNotFoundError:
                 pass
+            if self.files.closed.exists():
+                self._why = "the job closed before it had a plan"
+                return None
             if time.monotonic() >= deadline or self._quit.wait(1.0):
+                self._why = self._why or f"no plan appeared in {self.files.root}"
                 return None
 
     def refusal(self, plan):
@@ -463,13 +468,13 @@ class Host:
     def run(self, plan=None, wait_s=PLAN_WAIT_S):
         """Work on the job until it closes.
 
-        Returns 0 when the job closed, 2 if no plan appeared, 3 if this host must not work on
-        it (``refusal``), 4 if it lost its lease or was stopped: its libraries were stopped
-        and published dead.
+        Returns 0 when the job closed, 2 if no plan appeared (in ``wait_s`` seconds, or
+        before the job closed), 3 if this host must not work on it (``refusal``), 4 if it
+        lost its lease or was stopped: its libraries were stopped and published dead.
         """
         plan = plan or self.plan(wait_s)
         if plan is None:
-            self.say(f"no plan appeared in {self.files.root}")
+            self.say(self._why)
             return 2
         if self._digest is None:
             self._digest = hashlib.sha256(_read(self.files.plan)).hexdigest()
@@ -804,6 +809,13 @@ def startable(job, resume=False):
         raise ShardError(f"{files.job} holds no sharded build to resume")
 
 
+def _abandon(closed, plan, state):
+    """Close a job whose coordinator is gone without closing it: its hosts stop waiting."""
+    if not state["closed"]:
+        with contextlib.suppress(OSError, ShardError):
+            _publish(closed, {"schema": SCHEMA, "plan": plan, "reason": "abandoned"})
+
+
 class _Task:
     def __init__(self, number, label, layout, plan, future):
         from . import driver
@@ -845,7 +857,9 @@ class Coordinator:
     ``local``: whether this process works on tasks too.
 
     ShardError, before anything is written: a job that has a job record, a plan without
-    ``resume`` or none with it, another build's plan, or a manifest with a missing part.
+    ``resume`` or none with it, another build's plan, a manifest with a missing part, or a
+    ``shards`` directory that is not this user's alone. The directory is made here, before
+    the build's discovery can cache into it.
     """
 
     def __init__(
@@ -913,6 +927,11 @@ class Coordinator:
                     f"{self.files.job} holds the plan of another build: "
                     f"{', '.join(differs)} differ"
                 )
+        # Before discovery, whose cache may be inside: the directory is this build's alone.
+        _private(self.files.root)
+        # A build that ends before it could close (discovery failed) still tells the hosts.
+        self._state = {"closed": False}
+        weakref.finalize(self, _abandon, self.files.closed, self.digest, self._state)
         self._lock = threading.Lock()
         self._tasks = []
         self._offered = {}  # task -> its latest offered attempt, of a resumed build
@@ -1049,6 +1068,7 @@ class Coordinator:
                 return
             self._closed = True
             tasks = list(self._tasks)
+        self._state["closed"] = True
         self._done.set()
         if self._thread is not None and self._thread is not threading.current_thread():
             self._thread.join()
@@ -1404,8 +1424,7 @@ def _work(args):
     signal.signal(signal.SIGTERM, lambda *_: host.stop("terminated"))
     plan = host.plan()
     if plan is None:
-        print(f"shards: no plan appeared in {host.files.root}", file=sys.stderr)
-        return 2
+        return host.run()  # says why, and returns 2
     deny = [str(root) for root in plan.get("deny") or []]
     # The rules of the driver's own process: the job's, and this host's logic root if set.
     deny += [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root and root not in deny]

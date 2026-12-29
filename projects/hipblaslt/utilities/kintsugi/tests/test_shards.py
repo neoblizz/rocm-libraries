@@ -8,6 +8,7 @@ libraries are the stub's (``parallel_harness``): no generator, scorer or GPU.
 """
 
 import contextlib
+import gc
 import json
 import os
 import platform
@@ -641,6 +642,58 @@ def test_the_driver_cli_coordinates_a_sharded_build(tmp_path, monkeypatch, capsy
     # A refused command leaves the finished job as it was.
     assert (out / "library-free-audit.json").read_bytes() == audit
     assert not (tmp_path / "new").exists() and freeze.verify(out)["status"] == "verified"
+
+
+def test_the_shard_directory_is_private_before_discovery_caches_into_it(
+    tmp_path, monkeypatch, capsys
+):
+    """The driver keeps its discovery cache in the shard directory: the first file there is
+    the cache's, written long before the plan, under the caller's umask."""
+    from . import zeroshot_fakes as fakes
+
+    fakes.install(monkeypatch)
+    monkeypatch.setattr(shards, "manifest", cases.manifest)
+    monkeypatch.setattr(
+        provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])}
+    )
+    monkeypatch.setattr(coverage, "CACHE_DIR", None)
+    monkeypatch.setattr(coverage, "_CACHE_DIR_SET", False)
+    monkeypatch.delenv(coverage.CACHE_ENV, raising=False)
+    plain = driver.served_types
+
+    def served_types(arch, progress=None, workers=1):
+        cache = coverage._cache_dir()  # as the cache does when it stores what was probed
+        cache.mkdir(parents=True, exist_ok=True)
+        (cache / "matrix-stub.json").write_text("{}")
+        return plain(arch, progress, workers)
+
+    monkeypatch.setattr(driver, "served_types", served_types)
+    out = tmp_path / "job"
+    previous = os.umask(0o022)
+    try:
+        assert driver.main(["--arch", harness.ARCH, "--out", str(out), "--shards"]) == 0
+    finally:
+        os.umask(previous)
+    assert "\nCOMPLETE: 4 libraries" in capsys.readouterr().out
+    assert (out / "shards").stat().st_mode & 0o777 == 0o700
+    assert (out / "shards" / "cache" / "matrix-stub.json").is_file()
+    assert (out / "shards" / "plan.json").is_file() and freeze.verify(out)["status"] == "verified"
+
+
+def test_a_build_that_ends_before_its_plan_closes_the_job_for_waiting_hosts(
+    tmp_path, monkeypatch, hosts
+):
+    cases.install(monkeypatch, ())  # discovery finds no type to build
+    job = tmp_path / "shards" / "job"
+    waiting = hosts(job)
+    with pytest.raises(ValueError, match="no served type in scope"):
+        driver.build_all(harness.ARCH, job, progress=lambda _: None, shards={})
+    gc.collect()  # the failed build is gone: its coordinator closes what it had opened
+    assert json.loads((job / "shards" / "closed").read_text())["reason"] == "abandoned"
+    assert not (job / "shards" / "plan.json").exists()
+    assert waiting.wait(timeout=120) == 2
+    assert "the job closed before it had a plan" in (tmp_path / "host-0.log").read_text()
+    assert hosts(job).wait(timeout=120) == 2  # and one that starts later
 
 
 def test_an_operators_coverage_cache_is_kept(tmp_path, monkeypatch):
