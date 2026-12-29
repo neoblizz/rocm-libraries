@@ -376,28 +376,32 @@ def test_the_mx_enumeration_is_no_wider_on_a_budget_than_without_one(
         monkeypatch.delenv(mx.WORKERS_ENV, raising=False)
     else:
         monkeypatch.setenv(mx.WORKERS_ENV, setting)
-    with shared.slots(8 - free):  # another build holds the rest
+    # Another build holds the rest (asking for no slot would be asking for every one).
+    with shared.slots(8 - free) if free < 8 else contextlib.nullcontext():
         rows = mx.matrix(ARCH, workers=stated or shared.slots)
     assert rows == dict.fromkeys("wxyz", found)
     assert (made, len(probed)) == (pools, serial)
 
 
 def test_a_form_enumeration_one_slot_wide_still_hears_its_progress(monkeypatch):
-    seen, said = [], []
+    said = []
 
-    def forms(arch, rows, workers=1, progress=None):
-        seen.append((rows, workers, progress))
-        return ["a form"]
+    def probe(arch, row, forms, unowned, isolated, watch):
+        watch(row, True)  # as a probe process that has ended is reported
+        return [f"the forms of {row}"]
 
-    monkeypatch.setattr(coverage, "matrix", lambda arch, progress=None, workers=None: ["a row"])
-    monkeypatch.setattr(coverage, "variants", forms)
+    monkeypatch.setattr(coverage, "matrix", lambda arch, progress=None, workers=None: ["a type"])
+    monkeypatch.setattr(coverage, "_forms_of", lambda row: ["a form"])
+    monkeypatch.setattr(coverage, "_isolated", probe)
     monkeypatch.setattr(coverage, "_cached", lambda kind, arch, clean, extra: clean())
     monkeypatch.setattr(coverage, "_VARIANTS", {})
     monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
-    progress = said.append
-    assert coverage.variant_rows(ARCH, progress, 1) == ["a form"]
+    assert coverage.variant_rows(ARCH, said.append, 1) == ["the forms of a type"]
     # The callback is where a cancelled caller is heard: one process wide gets it too.
-    assert seen == [(["a row"], 1, progress)]
+    assert said[-1] == f"probed the forms of a type on {ARCH}"
+    # A call that states no callback after it hears nothing of this one.
+    monkeypatch.setattr(coverage, "_VARIANTS", {})
+    assert coverage.variant_rows(ARCH, None, 1) == ["the forms of a type"] and len(said) == 2
 
 
 def test_a_job_claimed_as_the_server_stops_starts_nothing(tmp_path, monkeypatch, machine):
