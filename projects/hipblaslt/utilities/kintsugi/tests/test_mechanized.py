@@ -838,10 +838,12 @@ def test_challenge_refuses_a_tampered_job_or_an_edited_set(tmp_path, monkeypatch
     with pytest.raises(InvalidArguments, match="not the set this freeze draws"):
         _challenge(server, job)
     # A manifest that no longer states its draw parameters gives a plan nothing to draw again.
+    resigned = manifest.read_text()
     manifest.write_text("{}")
     with pytest.raises(InvalidArguments, match="the challenge manifest is unreadable"):
         _plan_call(server, job)
     assert not (out / "evaluation/plan.json").exists()
+    manifest.write_text(resigned)  # as it was
     name = (out / "libraries.sha256").read_text().split("  ")[1].split("\n")[0]
     _writable(out / name)
     (out / name).write_text("x: 1\n")
