@@ -115,7 +115,8 @@ PEAK_CLASSES = ("f64", "xf32", "i8", "f32", "f16", "f8", "f6", "f4")
 
 def type_class(a, b, compute):
     """The ``peak_tflops`` key for these input and compute type characters."""
-    if compute == "D" or a == "D":
+    # Complex double is double precision; by its 16 bytes alone it would read as fp32.
+    if compute in ("D", "Z") or a in ("D", "Z"):
         return "f64"
     if a == "X" or compute == "X":
         return "xf32"
@@ -514,7 +515,8 @@ def request_assumptions():
     """The assumptions as a JSON-ready record for a job, a plan or another tool."""
     return {
         "schema": ASSUMPTIONS_SCHEMA,
-        "scope": "a certificate, and every regret statistic, holds for requests inside these",
+        "scope": "a library's selection check, and every throughput-loss statistic, holds for "
+        "requests inside these",
         "assumptions": [dict(item) for item in REQUEST_ASSUMPTIONS],
     }
 
@@ -736,9 +738,10 @@ class Roofline:
     def latency(self, geometry, problem, types, vector_rate=None):
         """``(microseconds, None)``, or ``(None, reason)`` when no split fits the loop count.
 
-        ``vector_rate``: the fraction of the peak a kernel without a matrix instruction reaches
-        (default 1/8, a flat guess); a caller that models the kernel's register blocking passes
-        its own.
+        An unsplit launch fits any K: at K = 0 it has no loop iteration and runs the epilogue
+        alone. ``vector_rate``: the fraction of the peak a kernel without a matrix instruction
+        reaches (default 1/8, a flat guess); a caller that models the kernel's register
+        blocking passes its own.
         """
         device = self.device
         m, n, k, batch = problem["m"], problem["n"], problem["k"], problem["batch"]
@@ -775,7 +778,8 @@ class Roofline:
             splits = [geometry.split] if geometry.split > 0 else SPLITS
             compute = math.inf
             for split in splits:
-                if split > loops:
+                # At K = 0 the loop count is 0 and the host still launches unsplit.
+                if split > max(loops, 1):
                     continue
                 units = tiles * split
                 rounds = math.ceil(units / slots) * resident

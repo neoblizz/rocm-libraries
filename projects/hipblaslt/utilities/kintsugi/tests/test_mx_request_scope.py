@@ -189,12 +189,14 @@ def build(server, failing="", **arguments):
     """Parse a request and build it: the parse answer and the finished job, whose state and
     verdict follow its gate (``failing``: the cases that fail it)."""
     parsed, job = base.submit(server, **arguments)
-    state, status = ("incomplete", "incomplete") if failing else ("succeeded", "complete")
+    state, status = (
+        ("checks_failed", "checks_failed") if failing else ("succeeded", "checks_passed")
+    )
     assert parsed["ready"] and job["state"] == state, (parsed, job)
     verdict = job["result"]["verdict"]
     # A job whose gate fails is partial: that and the gate's reasons, and nothing else.
-    expected = [f"coverage: {why}" for why in reasons(failing)]
-    expected += ["outcome: partial"] if failing else []
+    expected = [f"problem-type coverage: {why}" for why in reasons(failing)]
+    expected += ["job outcome: partial"] if failing else []
     assert sorted(verdict["reasons"]) == sorted(expected) and verdict["status"] == status
     return parsed, job
 
@@ -261,7 +263,7 @@ def gates(server, job, tmp_path, variants=False):
     replayed = fakes.load(output)
     assert code == (0 if replayed["passes"] else 1)
     asked = {"job_id": job["job_id"], **({"variants": True} if variants else {})}
-    tool = server.handlers.call("kintsugi_type_coverage", asked)
+    tool = server.handlers.call("kintsugi_problem_type_support", asked)
     return {"build": result["coverage"], "cli": replayed, "tool": tool}
 
 
@@ -608,7 +610,7 @@ def test_selection_driver_record_and_gate_agree_on_the_mx_cases_of_a_request(
     agree(server, tmp_path, ROWS, arguments, types, stated, required, excluded, failing)
 
 
-NO_LIBRARY = "no library the driver builds has"
+NO_LIBRARY = "no library the build generates has"
 
 
 def operand(name, arguments, stated, required, excluded):
@@ -759,7 +761,7 @@ def _refusals():
         (
             "mx",
             {"description": "fp6 library without swizzle", "mx": True},
-            f"no MX case with mx=True, swizzle=False is served. {stage}",
+            f"no MX case with mx=True, swizzle=False is supported. {stage}",
         ),
         # The scaled cases are TN; the base libraries built beside them are not all op(A) = T.
         (
@@ -789,7 +791,7 @@ def test_the_gate_refuses_a_library_of_a_case_the_recorded_scope_excludes(world,
     record = fakes.load(Path(result["out_dir"]) / "zero-shot-job.json")
     logic = str(Path(result["out_dir"]) / "extra.yaml")
     record["mx_libraries"].append(
-        dict(type=MIXED, layout="TN", mx=left_out, outcome="accepted", logic_file=logic)
+        dict(type=MIXED, layout="TN", mx=left_out, outcome="built", logic_file=logic)
     )
     tampered, output = tmp_path / "tampered.json", tmp_path / "gate.json"
     tampered.write_text(json.dumps(record))
@@ -825,7 +827,7 @@ def test_a_restricted_job_without_a_library_it_requires_fails_the_replayed_gate(
     argv = ["--arch", ARCH, "--job", str(replayed), "--output", str(output)]
     assert coverage.main(argv) == 1
     monkeypatch.setattr(server.jobs.get(job["job_id"]), "result", record)
-    tool = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    tool = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     for gate in (fakes.load(output), tool):
         assert not gate["passes"] and gate["reasons"] == [f"uncovered: MX {name}"]
         assert gate["mx"]["required"] == [name] and gate["mx"]["covered"] == []
@@ -881,7 +883,7 @@ def test_the_driver_builds_and_records_a_restriction_of_its_own_cases(world, tmp
     assert len(result["libraries"]) == len(coverage.LAYOUTS)
     gate = result["coverage"]
     assert gate["passes"] and gate["mx"]["excluded_by_scope"] == left_out, gate["reasons"]
-    assert result["verdict"] == {"status": "complete", "reasons": []}
+    assert result["verdict"] == {"status": "checks_passed", "reasons": []}
 
 
 @pytest.mark.parametrize(
@@ -922,7 +924,7 @@ def test_a_record_with_a_malformed_mx_restriction_is_not_gated(
     assert shape in capsys.readouterr().err
     monkeypatch.setattr(server.jobs.get(job["job_id"]), "result", record)
     with pytest.raises(InvalidArguments) as refusal:
-        server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+        server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     assert shape in str(refusal.value)
 
 
@@ -1128,7 +1130,7 @@ def test_a_replayed_record_whose_mx_scope_is_not_its_cases_fails_the_gate(
     assert code == 1, "the replay gates the record and fails it: it neither passes nor stops"
     # The MCP tool gates the job of its session: here one that carries the edited record.
     monkeypatch.setattr(server.jobs.get(job["job_id"]), "result", record)
-    tool = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    tool = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     for gate in (fakes.load(output), tool):
         assert not gate["passes"]
         cited = [why for why in gate["reasons"] if why.startswith("MX scope: ")]
@@ -1174,7 +1176,7 @@ def test_a_record_whose_scope_and_request_disagree_on_the_mx_cases_is_not_gated(
     assert "effective request" in capsys.readouterr().err
     monkeypatch.setattr(server.jobs.get(job["job_id"]), "result", record)
     with pytest.raises(InvalidArguments, match="mx_cases"):
-        server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+        server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
 
 
 @needs_generator

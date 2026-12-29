@@ -7260,32 +7260,9 @@ class KernelWriterAssembly(KernelWriter):
 
     assert(self.states.unrollIdx == kernel["ProblemType"]["NumIndicesSummation"]-1)
     if loopIdx==self.states.unrollIdx:
-      if self.states.globalReadIncsUseVgpr:
-        with self.allocTmpSgpr(3, tag="graIncrements_tmpSgprInfo") as tmpSgprInfo:
-          tmpSgpr = tmpSgprInfo.idx
-          gsuSgpr = tmpSgpr + 2
-          du = kernel["_DepthU%s"%tc]
-          duBpe = int(du * tP["bpeGR"])
-          module.add(SAndB32(dst=sgpr(tmpSgpr), src0=sgpr("GSU"), src1=self.gsuMaskHex(kernel), comment="Restore GSU"))
-          module.add(SMulI32(dst=sgpr(gsuSgpr), src0=sgpr(tmpSgpr), src1=duBpe, comment="GSU*_DepthUTc*Bpe"))
-          module.add(SAndB32(dst=sgpr(tmpSgpr), src0=sgpr("GSU"), src1=hex(0x8000), comment="SCC = (GSUC == 1) ?"))
-          module.add(SCMovB32(dst=sgpr(gsuSgpr), src=duBpe, comment="DepthU*Bpe if GSUC = 1"))
-          module.add(SMulI32(dst=sgpr(tmpSgpr+0), src0=sgpr(gsuSgpr), src1=stride, \
-              comment="incr%s%s = %s*DepthU*bpeGR (unrollIdx)"%(tc, loopChar, stride) ))
-          # TODO - this should be mul-H??
-          module.add(SMovB32(
-              dst=sgpr(tmpSgpr+1), \
-              src=0, \
-              comment="(carry)"))
-          module.add(VMovB32(
-              dst=vgpr("GlobalReadIncs%s+%u+0"%(tc, 2*loopIdx)), \
-              src=sgpr(tmpSgpr+0)))
-          module.add(VMovB32(
-              dst=vgpr("GlobalReadIncs%s+%u+1"%(tc, 2*loopIdx)), \
-              src=sgpr(tmpSgpr+1)))
-      else: # not globalReadIncsUseVgpr, ie use SGPR
-        gsuComponent = Component.GSU.find(self)
-        module.add(gsuComponent.graIncrements(self, kernel, loopIdx, tP))
+      # The GSU component emits the unroll step in both forms: 64-bit VGPR pair (flat loads) or SGPR.
+      gsuComponent = Component.GSU.find(self)
+      module.add(gsuComponent.graIncrements(self, kernel, loopIdx, tP))
     else:
       # other summation
       if self.states.globalReadIncsUseVgpr:
@@ -15507,6 +15484,54 @@ class KernelWriterAssembly(KernelWriter):
     return imod
 
   ##############################################################################
+  # Global Read: end of the matrix this work group reads, for flat addressing
+  # sgpr[endSgpr:endSgpr+1] (an aligned pair) = address of the first byte past
+  # the matrix of tensor tP that this work group reads:
+  #   Address + bpeGR * (sum over the group indices of WorkGroup*stride
+  #                      + 1 + sum over the matrix indices of (size-1)*stride)
+  # A group index is one graFinalOffsetsSingleLoop passes as sgprWorkGroup, so
+  # the end follows the read addresses for any batch stride. With a leading
+  # dimension of at least the rows, a load that starts below this end ends
+  # below it. One batch is work group 0: its batch stride, which the host does
+  # not check, is never used.
+  ##############################################################################
+  def flatReadEnd(self, kernel, tP, endSgpr):
+    module = Module("flatReadEnd")
+    tc = tP["tensorChar"]
+    problemType = kernel["ProblemType"]
+    module.addComment0("flat addressing - max read address = end of the matrix this work group reads")
+    with self.allocTmpSgpr(2, tag="flatReadEnd_tmpSgprInfo") as tmpSgprInfo:
+      stmp = tmpSgprInfo.idx
+      module.add(SMovB64(dst=sgpr(endSgpr, 2), src=0x1, comment="Init matrix%s end"%tc))
+      for idx in tP["ia"]:
+        stride = self.strideRef(tc, idx)
+        # s_mul_u64_u32 writes stmp+1 first: it must not be a source
+        if idx < problemType["NumIndicesC"] and idx != tP["tileIdx"] and not isPackedIndex(kernel, idx):
+          # a group index: the matrix starts WorkGroup strides past the address
+          module.addModuleAsFlatItems(self.s_mul_u64_u32(sgpr(stmp), sgpr(stmp+1), stride, \
+                      sgpr("WorkGroup%u"%idx), comment="stride x WorkGroup"))
+        else:
+          module.add(SSubU32(dst=sgpr(stmp), src0=self.sizeRef(idx), src1=0x1, comment="(size-1)"))
+          module.addModuleAsFlatItems(self.s_mul_u64_u32(sgpr(stmp), sgpr(stmp+1), stride, \
+                      sgpr(stmp), comment="stride x (size-1)"))
+        module.add(SAddU32(dst=sgpr(endSgpr+0), src0=sgpr(endSgpr+0), src1=sgpr(stmp+0), comment="sum matrix%s end"%tc))
+        module.add(SAddCU32(dst=sgpr(endSgpr+1), src0=sgpr(endSgpr+1), src1=sgpr(stmp+1), comment="sum matrix%s end"%tc))
+      module.add(scalarMultiply64Bpe(endSgpr, endSgpr, tP["bpeGR"], stmp, comment="<- matrix%s end in bytes"%tc))
+
+    addressSgpr = self.sgprs["AddressA"] if tP["isA"] else self.sgprs["AddressB"]
+    module.add(SAddU32(
+        dst=sgpr(endSgpr+0), \
+        src0=sgpr(addressSgpr+0), \
+        src1=sgpr(endSgpr+0), \
+        comment="prepend address lower"))
+    module.add(SAddCU32(
+        dst=sgpr(endSgpr+1), \
+        src0=sgpr(addressSgpr+1), \
+        src1=sgpr(endSgpr+1), \
+        comment="prepend address upper"))
+    return module
+
+  ##############################################################################
   # Global Read:
   # globalReadTrueGuardK is called for loads in the tail loop
   # Must ensure each load is in bounds - either using buffer bounds
@@ -15547,29 +15572,7 @@ class KernelWriterAssembly(KernelWriter):
       with self.allocTmpSgpr(2, tag="globalReadGuardK_tmpSgprInfo3") as tmpSgprInfo:
         tmpSgpr = tmpSgprInfo.idx
         maxAddrSgpr = tmpSgpr
-        module.addComment0("flat addressing - max read address = size[n] * stride[n-1]")
-        dim = len(tP["ia"])-1 # dim
-        sizeIdx = tP["ia"][dim]
-        sizeIdxIsSum = sizeIdx in kernel["ProblemType"]["IndicesSummation"]
-        if sizeIdxIsSum:
-          sizeIdx -= kernel["ProblemType"]["NumIndicesC"]
-        # TODO-multiply by largest stride
-        module.addModuleAsFlatItems(self.s_mul_u64_u32(sgpr(maxAddrSgpr+0), sgpr(maxAddrSgpr+1),  \
-                    sgpr("Sizes%s+%u"%("Sum" if sizeIdxIsSum else "Free", sizeIdx)),  \
-                    sgpr("Stride%s%s"%(tc, self.states.indexChars[tP['ia'][-1]])), \
-                    comment="64b tensor%s size in elements"%tc))
-        module.add(scalarMultiply64Bpe(maxAddrSgpr, maxAddrSgpr, tP["bpeGR"], tmpSgpr, comment="<- tensor%s size in bytes"%tc))
-
-        module.add(SAddU32(
-            dst=sgpr(maxAddrSgpr+0), \
-            src0=sgpr(self.sgprs["AddressA"] if tP["isA"] else self.sgprs["AddressB"]), \
-            src1=sgpr(maxAddrSgpr+0), \
-            comment="prepend address lower"))
-        module.add(SAddCU32(
-            dst=sgpr(maxAddrSgpr+1), \
-            src0=sgpr((self.sgprs["AddressA"] if tP["isA"] else self.sgprs["AddressB"])+1), \
-            src1=sgpr(maxAddrSgpr+1), \
-            comment="prepend address upper"))
+        module.add(self.flatReadEnd(kernel, tP, maxAddrSgpr))
         # sgpr->vgpr
         maxAddrVgpr = self.vgprPool.checkOutAligned(2, 2, "maxAddrVgpr")
         module.add(VMovB32(dst=vgpr(maxAddrVgpr+0), src=sgpr(maxAddrSgpr+0), comment="sgpr->vgpr"))
