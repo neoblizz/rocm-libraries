@@ -9,6 +9,7 @@ import contextlib
 import json
 import multiprocessing
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -179,6 +180,13 @@ def test_a_helper_function_that_raises_fails_the_batch_and_is_reported():
         with pytest.raises(ValueError, match="no helper function"):
             helpers.HelperPool(1).map("missing", [1])
     assert "set-up failed" in pool.report()["failed"] and pool.report()["clean"]
+    # A result that leaves the helper and cannot be loaded here fails the batch as well.
+    with helpers.HelperPool(1) as pool:
+        pool.install("unloadable", cases.unloadable)
+        unread = r"helper 1 \(pid \d+\) sent a result that cannot be read: this result does not"
+        with pytest.raises(helpers.HelperError, match=unread):
+            pool.map("unloadable", [1])
+    assert "cannot be read" in pool.report()["failed"] and pool.report()["clean"]
 
 
 def test_helpers_run_under_the_owner_rules_and_leave_audits(tmp_path):
@@ -269,6 +277,23 @@ def test_cancellation_stops_the_helpers_and_waits_for_them():
     report = pool.close()
     assert [row["exit"] for row in report["helpers"]] == [0, 0, 0] and report["failed"] is None
     assert not any(_alive(row["pid"]) for row in report["helpers"])
+
+
+def test_a_helper_that_does_not_stop_is_killed_once_its_time_is_up(tmp_path, monkeypatch):
+    """A helper that stays in a call and ignores the termination request. Closing the pool
+    waits ``STOP_SECONDS`` for it (shortened here), terminates it, waits the five seconds a
+    terminated helper gets, and kills it: the test takes about six seconds."""
+    marker = tmp_path / "in-the-call"
+    pool = helpers.HelperPool(1, cancelled=marker.exists)  # cancelled once the call has begun
+    pool.install("stay", cases.staying, str(marker))
+    with pytest.raises(jobs.Cancelled):
+        pool.map("stay", [1])
+    with monkeypatch.context() as patch:
+        patch.setattr(helpers, "STOP_SECONDS", 0.5)
+        report = pool.close()  # about 6 s: the shortened wait, then the 5 s after terminate()
+    (row,) = report["helpers"]
+    assert row["pid"] == int(marker.read_text()) and row["exit"] == -signal.SIGKILL
+    assert not report["clean"] and report["failed"] is None and not _alive(row["pid"])
 
 
 OWNER = """
@@ -618,11 +643,25 @@ def _tamper(kind):
             path.write_text(json.dumps(dict(json.loads(path.read_text()), pid=row["pid"] + 1)))
         elif kind == "unreadable":
             path.write_text("{")
+        elif kind == "listed under another number":
+            row["helper"] = 9
+        elif kind == "naming another audit":
+            row["audit"] = dict(row["audit"], file=str(path.with_name("elsewhere.json")))
 
     return after
 
 
-@pytest.mark.parametrize("kind", ["deleted", "not clean", "another process", "unreadable"])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "deleted",
+        "not clean",
+        "another process",
+        "unreadable",
+        "listed under another number",
+        "naming another audit",
+    ],
+)
 def test_a_helper_audit_changed_after_its_worker_returned_withdraws_the_job(
     tmp_path, monkeypatch, kind
 ):
@@ -712,6 +751,21 @@ def test_a_cancelled_job_stops_before_any_library_finishes(tmp_path, monkeypatch
     assert not list(job.directory.glob("out/a/record_N[T].json"))  # queued libraries never ran
 
 
+def test_a_job_stopped_between_two_steps_ends_its_library_at_the_next_report(tmp_path, monkeypatch):
+    """Without helpers nothing but the worker's own progress report sees the stop. The job is
+    cancelled as soon as the first step of its first library is done; the driver reads that
+    flag twice a second, so the library ends a few steps later and the others never start."""
+    pytest.importorskip("numpy")
+    steps_done = _job(monkeypatch, steps=400)  # some 60 s of work per library, if never stopped
+    out = tmp_path / "job"
+    with pytest.raises(jobs.Cancelled, match="the job was cancelled"):
+        driver.build_all(ARCH, out, cancelled=lambda: bool(steps_done), **GUARDED)
+    assert {layout for layout, _ in steps_done} == {"NN"} and 0 < len(steps_done) < 400
+    record = json.loads((out / "a" / "record_NN.json").read_text())
+    assert (record["outcome"], record["error"]) == ("failed", "Cancelled: the job was cancelled")
+    assert sorted(path.name for path in (out / "a").glob("record_*.json")) == ["record_NN.json"]
+
+
 # --- the external trace ----------------------------------------------------------------------
 
 
@@ -782,6 +836,17 @@ def test_the_cli_takes_a_helper_count(tmp_path, capsys):
     with pytest.raises(SystemExit):
         driver.main(["--arch", ARCH, "--out", str(tmp_path / "job"), "--helpers", "-1"])
     assert "--helpers must not be negative" in capsys.readouterr().err
+    # The command itself refuses it the same way, before it makes the job directory.
+    done = subprocess.run(  # nosec B603: this interpreter, the module under test
+        [sys.executable, "-m", "kintsugi.advisor.zeroshot.driver", "--arch", ARCH]
+        + ["--out", str(tmp_path / "job"), "--helpers", "-1"],
+        capture_output=True,
+        text=True,
+        timeout=300,
+        env=dict(os.environ, PYTHONPATH=os.pathsep.join(path for path in sys.path if path)),
+    )
+    assert done.returncode == 2 and "--helpers must not be negative" in done.stderr, done
+    assert not (tmp_path / "job").exists()
 
 
 # --- TensileLite's generator -----------------------------------------------------------------
