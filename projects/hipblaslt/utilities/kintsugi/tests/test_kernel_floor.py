@@ -695,15 +695,69 @@ def test_no_seed_kernel_is_below_the_floor(seed):
     assert all(json.dumps(request, sort_keys=True) in told for request in requests)
     states = [c.state for c in generator.derive_many(requests) if c.legal]
     assert len(states) > 100 and floor.breaches(found, states) == []
-    assert found["evidence"]["seeds"] == {"asked": len(seeds), "derived": len(states)}
+    # The narrow seeds were also asked as a search without a floor asks them.
+    narrow = [genome for genome in seeds if genome["grvw"]]
+    unfloored = Generator(coin, **rules).derive_many(search.requests(narrow, {})[1])
+    assert found["evidence"]["seeds"] == {
+        "asked": len(seeds),
+        "derived": len(states),
+        "narrow_without_a_floor": {
+            "asked": len(narrow),
+            "derived": sum(1 for certificate in unfloored if certificate.legal),
+        },
+    }
     # Nor is any other kernel the floor's own requests derived.
     assert floor.breaches(found, _derived(generator, coin, **rules)) == []
     # Without the seeds the same generator leaves seed kernels below the floor.
     lone = Generator(coin, **rules)
     alone = floor.derive(_search(lone), [PROBE])
-    assert alone["evidence"]["seeds"] == {"asked": 0, "derived": 0}
+    assert alone["evidence"]["seeds"]["asked"] == alone["evidence"]["seeds"]["derived"] == 0
     assert _extents(found) != _extents(alone) or floor.breaches(alone, states) == []
     assert floor.breaches(alone, _derived(lone, coin, **rules)) == []
+
+
+@needs_generator
+def test_a_read_only_some_seed_kernels_take_is_found(monkeypatch):
+    """The search asks its narrow-read seeds for the floor's width and no narrower one, so
+    the floor of a read rests on every kernel those seeds are placed on, not on a few
+    references: a width one of them takes is found."""
+    from kintsugi.advisor.zeroshot import genes
+
+    # One element of A is read on a 32-wide tile only, and beside the default read of B.
+    def narrow(request, tile):
+        if request.get(A) == 1 and (tile[0] != 32 or B in request):
+            return "GRVWA 1 needs a 32-wide tile"
+
+    rules = dict(depth=1, tile1=16, reads={A: (2, ()), B: (8, ())})
+    seeds = genes.Space("mi", None, wavefront=64).seeds()
+    placed = {(g["wt0"] * g["wg0"], g["wt1"] * g["wg1"]) for g in seeds if g["grvw"]}
+    assert {(2, 1), (1, 1), (4, 4)} <= placed
+    # The references are 16 and 64 wide: alone they miss it, and M = 1 would leave the domain.
+    alone = floor.derive(_search(Generator(narrow, **rules)), [PROBE])
+    assert alone["kernels"][0][A] == 2 and alone["no_kernel"][0]["sizes"] == "M < 2"
+    assert alone["no_kernel"][0]["why"] == "GRVWA 1 needs a 32-wide tile"
+    generator = Generator(narrow, **rules)
+    found = floor.derive(_search(generator), [PROBE], seeds=seeds)
+    evidence = found["evidence"][A]
+    assert evidence["default"] == 2 and evidence["narrower"][0]["derived_with"] == {A: 1}
+    assert found["kernels"][0][A] == 1 and evidence["derived"] == 1
+    assert shapes.least_sizes(found) == {"m": 1, "n": 1}
+    # The seeds themselves ask both operands narrow, which this generator refuses: the width
+    # was found by asking A alone on the kernels the seeds are placed on.
+    assert found["evidence"]["seeds"]["narrow_without_a_floor"]["derived"] > 0
+    ones = [r for r in generator.asked if r.get(A) == 1 and r.get("grvw") == 1]
+    assert ones and not any(c.legal for c in Generator(narrow, **rules).derive_many(ones))
+    assert floor.breaches(found, _derived(generator, narrow, **rules)) == []
+
+    # An operand whose narrower widths could not all be asked claims nothing: one element.
+    monkeypatch.setattr(floor, "READ_REQUESTS", 8)
+    short = floor.derive(_search(Generator()), [PROBE])
+    assert short["evidence"][B]["cut_short_at"] == 1 and short["evidence"][B]["derived"] == 16
+    assert short["evidence"][B]["requests"] == 8
+    assert short["kernels"][0][B] == 1 and short["kernels"][0][A] == 1
+    assert [item["rule"] for item in short["no_kernel"]] == [
+        "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck"
+    ]
 
 
 @needs_generator

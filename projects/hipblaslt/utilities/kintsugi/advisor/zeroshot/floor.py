@@ -37,9 +37,9 @@ BUFFERS = ("BufferLoad", "BufferStore")
 MULTIPLES = ("AssertFree0ElementMultiple", "AssertFree1ElementMultiple")
 # The gene that makes a macro tile side with the group side: wave tile or thread tile.
 TILE_GENE = {"mi": "wt", "mac": "tt"}
-REFERENCES = 3  # legal kernels the reads and the buffers are requested on
 TILE_SIDE = 4  # the tile and group products of a side are asked at least up to here
 TILE_REQUESTS = 8192  # requests spent on the tiles of a family before it claims nothing
+READ_REQUESTS = 2048  # requests spent on the reads of an operand before it claims nothing
 DEPTH_BATCH = 16  # registry depths asked at once, while all of them are refused
 LATTICE_BATCH = 8  # kernels of the tile lattice asked at once for a power-of-two depth
 # What the generator ties to the buffers: the prefetching read path to loads, the split and
@@ -249,24 +249,40 @@ def _stairs(probe, genome, variants):
     return steps, entry
 
 
-def _reads(probe, references, name, other):
-    """The narrower reads of one operand: each registry width below the references' own,
-    ascending, as asked; beside the other operand as it is, then at each of its registry
-    widths. The evidence: the least width any derived kernel carries is then the floor."""
+def _reads(probe, references, placed, name, other, default):
+    """The narrower reads of one operand: each registry width below the least derived so
+    far, ascending, as asked. On the reference kernels and on ``placed`` (every kernel the
+    narrow-read seeds of the search are placed on) beside the other operand as it is, then
+    on the references beside each registry width of the other operand.
+
+    The least width any derived kernel carries is then the floor: the search asks its narrow
+    seeds for that width and no narrower one, so the evidence covers every kernel they
+    would have tried. Should the requests run out first (``cut_short_at``), the operand
+    claims nothing. ``default``: its least read before any narrow one was asked.
+    """
     widths = [
         value
         for value in gene_module.registry(name, probe.search.arch)
         if type(value) is int and value > 0
     ]
     own = probe.least(name)
-    entry = {"default": own, "narrower": []}
+    entry = {"default": default, "requests": 0, "narrower": []}
+    if own != default:
+        entry["narrow_seeds"] = own
+    everywhere = _once([*references, *placed])
     for width in (value for value in widths if own is None or value < own):
         step, refused = {"asked": width, "requests": 0}, {}
         entry["narrower"].append(step)
         for beside in (None, *widths):
+            genomes = everywhere if beside is None else references
             request = {name: width} if beside is None else {name: width, other: beside}
-            found = probe.ask(references, request)
+            if entry["requests"] + len(genomes) > READ_REQUESTS:
+                entry["cut_short_at"] = width
+                step["refused"] = _top(refused)
+                return entry
+            found = probe.ask(genomes, request)
             step["requests"] += len(found)
+            entry["requests"] += len(found)
             if any(c.legal and c.state.get(name) == width for c in found):
                 step["derived_with"] = request
                 return entry
@@ -400,20 +416,25 @@ def derive(search, references, oracle=None, seeds=()):
         if models.runtime_predicates({name: 2}, unit, problem_type, models.Types(**types))
     ]
     wide = [genome for genome in seeds if vector or not genome.get("grvw")]
+    narrow = [genome for genome in seeds if not vector and genome.get("grvw")]
     asked = probe.ask_seeds(wide) if wide else []
 
-    # The smallest tiles as the generator reads them by default: the references of the reads.
+    # The smallest tile of each family as the generator reads it by default and the family's
+    # own reference: the kernels the reads and the buffers are asked on.
     small = []
     for family in families:
         steps, _ = _stairs(probe, family["reference"], ())
         small += [step["genome"] for step in (steps or [])[:1]]
-    bases = [family["reference"] for family in families]
-    references = _once(small + bases)[:REFERENCES]
+    references = _once(small + [family["reference"] for family in families])
+    default = {name: probe.least(name) for name in READS}
+    # The narrow-read seeds as a search without a floor asks them, then each narrower width
+    # on every kernel they are placed on: a floor the search follows must rest on all of them.
+    unfloored = probe.ask_seeds(narrow, {}) if narrow else []
+    placed = _once([{key: genome[key] for key in genome if key != "grvw"} for genome in narrow])
     evidence = {}
     for name, other in zip(READS, reversed(READS)):
-        evidence[name] = _reads(probe, references, name, other)
-    narrowest = {name: probe.least(name) for name in READS}
-    variants = [{name: narrowest[name]} for name in READS if type(narrowest[name]) is int]
+        evidence[name] = _reads(probe, references, placed, name, other, default[name])
+    variants = [{name: probe.least(name)} for name in READS if type(probe.least(name)) is int]
     if len(variants) == 2:
         variants.append({**variants[0], **variants[1]})
 
@@ -436,20 +457,29 @@ def derive(search, references, oracle=None, seeds=()):
         off[name], evidence[name] = _buffer(probe, references, name, oracle or search.oracle)
 
     def narrowest():
-        found = {name: probe.least(name) for name in bounding}
-        return {name: width for name, width in found.items() if type(width) is int}
+        """The reads the floor holds: the least derived, and one element where the narrower
+        widths of an operand were not all asked."""
+        found = {}
+        for name in bounding:
+            width = 1 if "cut_short_at" in evidence[name] else probe.least(name)
+            if type(width) is int:
+                found[name] = width
+        return found
 
     # The narrow-read seeds ask for the floor's reads, as the search asks once the floor is
     # known: again, should a kernel they derive read less than they were told.
-    narrow = [genome for genome in seeds if not vector and genome.get("grvw")]
-    reads = narrowest()
+    reads, floored = narrowest(), []
     while narrow:
-        last = probe.ask_seeds(narrow, reads)
+        floored = probe.ask_seeds(narrow, reads)
         if narrowest() == reads:
-            asked += last
             break
         reads = narrowest()
-    evidence["seeds"] = {"asked": len(asked), "derived": sum(1 for c in asked if c.legal)}
+    legal = lambda found: sum(1 for certificate in found if certificate.legal)  # noqa: E731
+    evidence["seeds"] = {
+        "asked": len(seeds),
+        "derived": legal(asked) + legal(floored),
+        "narrow_without_a_floor": {"asked": len(narrow), "derived": legal(unfloored)},
+    }
 
     # The floor is the least of everything derived above, whoever asked for it: no kernel
     # among them is below it.
