@@ -1903,9 +1903,11 @@ as much as round 0.
      A frozen library outside the coverage gate's covered set is in the catalog too, with every
      condition excluded for that reason. So is, in a plan made from the shipped default for
      `hipblaslt-bench`, a condition whose parameters that default keeps at the client's default
-     request (alpha 1, padding 0, the default workspace; `conditions.BASE`): the base cases time
-     that request, and the row holds the parameter as its evidence (`conditions.left_to_base`,
-     §7). This turns rows the table calls planned into excluded ones. Without a batched
+     request (alpha 1, padding 0, the default workspace; `conditions.BASE`, read from the
+     client's option table and not copied): the base cases time that request, and the row
+     holds the parameter as its evidence (`conditions.left_to_base`, §7). If the table gives
+     one of those defaults another way, the catalog is unavailable and the plan says so.
+     This turns rows the table calls planned into excluded ones. Without a batched
      challenge size no case issues a strided batch, and the row of the batch strides says that
      instead. A replacement methodology or runner gets no such exclusion.
 
