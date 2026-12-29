@@ -1924,10 +1924,18 @@ as much as round 0.
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
 outnumber the slots and a worker that dies fails its own library only. A slot is one live process of
 any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot) or a
-discovery probe (§3.1). A worker leads a process group of its own, and a helper watches its worker:
-it ends within half a second of it, whatever it is computing. When a worker has exited, its slots are
-free once that group is empty, or after ten seconds; nothing is signalled by number. A library's slots
-are free before its outcome is handed to the build.
+discovery probe (§3.1). A worker leads a process group of its own, which it reports as it starts, and
+a helper watches its worker: it ends within half a second of it, unless it is stopped or held in
+native code. When a worker has exited, its slots are free once that group is empty. If something is
+still in it after ten seconds (a tool the worker had started, a helper that could not end itself), the
+library's outcome is handed to the build and its slots stay charged to the budget, quarantined, until
+the group is seen empty: no other library, helper or probe is started on them, and the build does
+not wait for them. Nothing is signalled by number. A worker that could not report a group (none on
+the platform, not allowed) cannot be watched: its executor's confirmation that the worker has exited
+frees its slots. If an executor fails to close, nothing confirms the worker's exit: the library fails
+with that error, and its slots are not given out again in this process; a request they leave no room
+for fails instead of waiting. Otherwise a library's slots are free, or quarantined, before its
+outcome is handed to the build.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
