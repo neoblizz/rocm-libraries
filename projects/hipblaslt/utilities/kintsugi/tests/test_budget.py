@@ -1150,7 +1150,7 @@ def test_the_server_option_is_the_operators(monkeypatch, capsys, machine):
     assert budget_module.WORKER_MEMORY_VARIABLE in capsys.readouterr().err
 
 
-def test_a_bad_setting_stops_a_build_before_discovery(tmp_path, monkeypatch, machine):
+def test_a_bad_setting_stops_a_build_before_anything_is_written(tmp_path, monkeypatch, machine):
     install(monkeypatch, threads())
     monkeypatch.setattr(coverage, "matrix", lambda *_: pytest.fail("discovery ran"))
     for bad in ({"workers": -1}, {"environ": "0"}):
@@ -1158,7 +1158,7 @@ def test_a_bad_setting_stops_a_build_before_discovery(tmp_path, monkeypatch, mac
             monkeypatch.setenv(budget_module.LIMIT_VARIABLE, bad.pop("environ"))
         with pytest.raises(ValueError, match="positive integer"):
             driver.build_all(ARCH, tmp_path / "job", **bad)
-    assert not list((tmp_path / "job").iterdir())
+    assert not (tmp_path / "job").exists()
 
 
 def test_every_build_of_a_server_draws_on_its_budget(tmp_path, monkeypatch, machine):
