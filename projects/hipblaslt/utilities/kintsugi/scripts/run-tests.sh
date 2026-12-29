@@ -6,7 +6,8 @@
 #
 # With no selection, run each suite in three disjoint groups. A focused pytest invocation
 # after -- runs once, as given. Keep time and memory budgets out of xdist and coverage.
-# KINTSUGI_TEST_TIMEOUT bounds each suite in seconds. KINTSUGI_TEST_WORKERS=1 runs serially.
+# KINTSUGI_TEST_TIMEOUT bounds each suite (1800 s, 7200 s under coverage).
+# KINTSUGI_TEST_WORKERS=1 runs serially.
 
 set -u
 source "$(dirname "${BASH_SOURCE[0]}")/test-env.sh" || exit 2
@@ -50,14 +51,15 @@ workers=${KINTSUGI_TEST_WORKERS:-}
 if [[ -z $workers ]]; then
     workers=1
     if python3 -c 'import xdist' 2>/dev/null; then
-        cpus=$(nproc)
+        # nproc honors the thread limits set for libraries in each worker.
+        cpus=$(env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc)
         if [[ ${SLURM_CPUS_PER_TASK:-} =~ ^[1-9][0-9]*$ ]] && (( SLURM_CPUS_PER_TASK < cpus )); then
             cpus=$SLURM_CPUS_PER_TASK
         fi
         workers=$(( cpus > 16 ? 8 : cpus > 1 ? cpus / 2 : 1 ))
     fi
 fi
-limit=${KINTSUGI_TEST_TIMEOUT:-1800}
+limit=${KINTSUGI_TEST_TIMEOUT:-$((trace ? 7200 : 1800))}
 if [[ ! $workers =~ ^[1-9][0-9]*$ || ! $limit =~ ^[1-9][0-9]*$ ]]; then
     echo "KINTSUGI_TEST_WORKERS and KINTSUGI_TEST_TIMEOUT must be positive integers" >&2
     exit 2
@@ -70,6 +72,10 @@ generator=$kintsugi_hipblaslt/tensilelite/tensilelite/Kintsugi
 if (( trace )); then
     export COVERAGE_FILE=$scratch/.coverage
     export KINTSUGI_TEST_NO_SKIP=${KINTSUGI_TEST_NO_SKIP:-1}
+    case "${KINTSUGI_COVERAGE_JSON:-}" in
+        "" | /*) ;;
+        *) export KINTSUGI_COVERAGE_JSON="$PWD/$KINTSUGI_COVERAGE_JSON" ;;
+    esac
 fi
 
 run_group() {
