@@ -11,6 +11,7 @@ No test depends on timing: a build proves how many libraries it ran at one time 
 each of them until that many have started (``gated``).
 """
 
+import contextlib
 import fcntl
 import hashlib
 import io
@@ -1634,6 +1635,118 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         for path in (renamed, cased):
             with pytest.raises(ValueError, match=refusal):
                 identity.view(path)
+
+    # A refusal says which name answered and what is required: lookups that agree exactly
+    # with the listed spellings. How the directory comes to answer is not known to the tool.
+    # The case the requirement guards against follows as an example, in the words the
+    # refusal had before every fixed name was asked. Each refusal is required whole, from
+    # the view and from the command line.
+    def refused(path, name):
+        """The view of ``path`` and the command line refuse it because ``name`` answers."""
+        whole = (
+            f"{path}: {name!r} answers without being listed, so the job is refused: lookups "
+            "must agree exactly with the listed spellings. How this directory comes to answer "
+            "otherwise is not known to the tool; case folding and compatibility normalization "
+            "are two ways. The requirement guards against this case: a job spells 'audit' or "
+            "'coverage-forms.json', which the freeze's check writes out in a pattern and finds "
+            "by a lookup under one interpreter and only in the listing under another, another "
+            "way; its directory answers to names it does not list (case-insensitive lookups); "
+            "the freeze's own check differs between interpreters there, so this job is not "
+            "compared"
+        )
+        assert re.search(refusal, whole)  # the words the first refusal had are in it
+        with pytest.raises(ValueError) as error:
+            identity.view(path)
+        assert str(error.value) == whole
+        written = io.StringIO()
+        with contextlib.redirect_stderr(written):
+            assert identity.main([str(path)]) == 2
+        assert written.getvalue() == f"identity: {whole}\n"
+
+    @contextlib.contextmanager
+    def folding(*only):
+        """Lookups below a directory's descriptor that ignore case: for the names ``only``,
+        or for every name."""
+        with monkeypatch.context() as patched:
+            patched.setattr(os, "stat", whatever_its_case(stat_, only or None))
+            patched.setattr(os, "open", whatever_its_case(open_, only or None))
+            yield
+
+    # Every fixed name of a job's directory is asked as it is written. Where only the list,
+    # only the job record or only the scope is found whatever its case, a job that spells
+    # that name another way is refused and the sound job is viewed. In the case-sensitive
+    # directory of the tests such a job has lost that file: without its list or its job
+    # record the freeze verifies for neither check; the scope is not sealed, so both checks
+    # verify and the view alone misses it.
+    lost = ((freeze.LIST, "mismatch"), (JOB, "mismatch"), (identity.SCOPE, "verified"))
+    for fixed, status in lost:
+        aliased = tmp_path / f"aliased {fixed}"
+        shutil.copytree(job, aliased, symlinks=True)
+        aliased.chmod(0o755)
+        (aliased / fixed).rename(aliased / fixed.capitalize())
+        assert freeze.verify(aliased)["status"] == _checked(aliased)[0]["status"] == status, fixed
+        assert identity.main([str(aliased)]) == 2, fixed
+        with folding(fixed):
+            assert identity.digest(identity.view(job)) == digest, fixed
+            refused(aliased, fixed)
+    # The mark and the freeze record, each alone: where only that name is found whatever its
+    # case, another spelling of it answers without being listed, the first that is asked and
+    # not listed, and the job is refused: each of the four other spellings in one case.
+    with folding(freeze.MARK.lower()):
+        refused(job, "frozen")
+        refused(respelled, "Frozen")
+    with folding(FROZEN.lower()):
+        refused(job, "FREEZE.JSON")
+        refused(respelled, "Freeze.json")
+    # A pattern name alone, as it is written; and every name found whatever its case.
+    with folding("audit"):
+        refused(renamed, "audit")
+    with folding(identity.FORMS):
+        refused(cased, identity.FORMS)
+    with folding():
+        refused(job, "frozen")
+        refused(respelled, "Frozen")
+        refused(renamed, "audit")
+        refused(cased, identity.FORMS)
+
+    # An alias need not be one of case: a directory can find a name by a compatibility form
+    # of it, full-width letters for the plain ones. Simulated with plain names on disk: two
+    # names are one name here if they are the same once "wide-" is taken off the front. A
+    # job is refused for each of its fixed names that is listed in the other form and so
+    # answers as it is written without being listed. The sound job is viewed.
+    def plain(name):
+        return name[len("wide-") :] if name.startswith("wide-") else name
+
+    def whatever_its_form(real):
+        """``real`` with a lookup below a directory's descriptor that finds a name by its
+        plain form."""
+
+        def call(path, *given, **named):
+            try:
+                return real(path, *given, **named)
+            except FileNotFoundError:
+                if isinstance(path, str) and "dir_fd" in named:
+                    for listed in os.listdir(named["dir_fd"]):
+                        if plain(listed) == plain(path):
+                            return real(listed, *given, **named)
+                raise
+
+        return call
+
+    assert len(identity._FIXED) == len(set(identity._FIXED)) == 7
+    for fixed in identity._FIXED:
+        other = tmp_path / f"another form of {fixed}"
+        shutil.copytree(job, other, symlinks=True)
+        other.chmod(0o755)
+        if fixed == identity.FORMS:  # the job has no form rows: an unsealed file of that name
+            (other / f"wide-{fixed}").write_text("[]\n")
+        else:
+            (other / fixed).rename(other / f"wide-{fixed}")
+        with monkeypatch.context() as patched:
+            patched.setattr(os, "stat", whatever_its_form(stat_))
+            patched.setattr(os, "open", whatever_its_form(open_))
+            assert identity.digest(identity.view(job)) == digest, fixed
+            refused(other, fixed)
 
     # The mark is read as the freeze reads it, in the encoding its Python reads text in. Two
     # bytes after the digest are a space in one encoding, no text in another and a letter in
