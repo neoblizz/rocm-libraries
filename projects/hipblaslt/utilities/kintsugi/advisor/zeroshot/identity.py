@@ -49,8 +49,9 @@ RUN, ABSENT, HERE = "<run-dependent>", "<absent>", "<job>"
 MASKED, DROPPED, ORDINAL = "masked", "dropped", "order of first appearance"
 TIMELESS, TAIL = "time prefix removed", "progress bars removed, the last three other lines kept"
 UNHELPED, LISTED = "helper rows removed", "masked where the roots are listed"
-UNBESIDE, BESIDE = "neighbours removed, the rest from the job, sorted", "from the job, sorted"
-ROOTED, STAGED, UNNAMED = "job path replaced", "staging name removed", "helper identity removed"
+UNBESIDE = "neighbours removed, the rest from the job where it is around it, sorted"
+BESIDE = "from the job where it is around it, sorted"
+ROOTED, DIAGNOSED = "job path replaced", "staging name and helper identity removed"
 LIMIT = 50  # differences ``compare`` lists
 VERDICTS = ("complete", "incomplete")  # of a job that was frozen
 
@@ -116,10 +117,10 @@ RUN_DEPENDENT = (
         (JOB,),
         (*_SESSION, "deny_roots"),
         UNBESIDE,
-        "a session's guard denies every directory beside its job: which stood there is layout",
+        "a session's guard denies what stood beside its job, or in its work directory: layout",
     ),
     Rule((JOB,), (*_SESSION, "allowed_roots"), BESIDE, "a server allows its work directory"),
-    Rule((JOB,), (*_SESSION, "audit_file"), BESIDE, "a server keeps its audit beside its jobs"),
+    Rule((JOB,), (*_SESSION, "audit_file"), BESIDE, "a server keeps its audit in that directory"),
     Rule(
         (JOB, FROZEN),
         ("provenance", "server", "deny_roots"),
@@ -157,21 +158,30 @@ RUN_DEPENDENT = (
     Rule((FROZEN,), ("job_record", "sha256"), MASKED, "of the job record, which holds times"),
     Rule((FROZEN,), ("list_digest",), MASKED, "of the list of logic file hashes"),
     Rule((FROZEN,), ("frozen_at",), MASKED, "when the job was frozen"),
-    # In any text of the JSON documents.
-    Rule(_PARSED, (), ROOTED, "the job directory's own path"),
-    Rule(_PARSED, (), STAGED, "the random name of the directory a library is checked in"),
-    Rule(_PARSED, (), UNNAMED, "the index and process id of a helper that an error names"),
+    # Diagnostics, and any text of the JSON documents.
+    Rule((LIBRARY,), ("error",), DIAGNOSED, "an error names a check's directory or a helper"),
+    Rule((LIBRARY,), ("validation", "detail"), DIAGNOSED, "the loader names the checked file"),
+    Rule((JOB,), (_ROWS, ANY, "error"), DIAGNOSED, "a library's error, as its row repeats it"),
+    Rule((JOB,), ("detail",), DIAGNOSED, "the libraries' errors, as the job repeats them"),
+    Rule((JOB,), ("always_on", "unmet", ANY, "failed"), DIAGNOSED, "a library's error again"),
+    Rule(_PARSED, (), ROOTED, "the job directory's own path, as whole path components"),
 )
 
-_FINAL = (MASKED, DROPPED, ORDINAL, LISTED, UNBESIDE, BESIDE, TAIL)  # nothing under these is walked
+_FINAL = (MASKED, DROPPED, ORDINAL, LISTED, UNBESIDE, BESIDE, TAIL, DIAGNOSED)  # not walked further
 _TEXT = tuple(rule for rule in RUN_DEPENDENT if not rule.path)
+(_LOGIC_UID,) = (rule for rule in RUN_DEPENDENT if LOGIC in rule.where)
 _GONE = object()
 _STAMP = re.compile(r"\s*\d+(?:\.\d+)?s ")  # "    12.3s " before a worker's progress message
+# A progress line of the build check: tqdm's "100%|####| 1/1 [00:00<00:00, 32.76it/s]", or
+# TensileLite's own "[####    ]  50%" and "[########] 100% (0.3 secs elapsed)".
 _BAR = re.compile(
     r".*\d+%\|.*\|\s*\d+/\d+\s\[[^\]]*\]\s*\Z"
-)  # "100%|####| 1/1 [00:00<00:00, 32.76it/s]"
-_STAGING = re.compile(r"\.staging-[a-z0-9_]{8}(?![\w-])")  # tempfile's name in a library directory
+    r"|\s*\[[^\]]*\]\s+\d+%(?: \([\d.]+ secs elapsed\))?\s*\Z"
+)
+# tempfile's name of the directory, inside a library's directory, that a library is checked in
+_STAGING = re.compile(re.escape(HERE) + r"(/[^/\s]+/\.staging-)[a-z0-9_]{8}(?![\w-])")
 _HELPER = re.compile(r"\bhelper \d+ \(pid \d+\)")
+_BEFORE, _AFTER = r"""(?<![^\s'"(=:\[{,])""", r"""(?![^/\s'"),;:\]}])"""  # around a whole path
 _PLAIN = re.compile(r"[A-Za-z_][\w-]*\Z")
 _HELPER_ROWS = ("helpers", "helpers_expected")  # with them: "helpers_failed", which names one
 
@@ -205,12 +215,6 @@ def _rule(kind, path):
     return None
 
 
-def _reaches(kind, path):
-    """Whether a rule of ``kind`` is at ``path`` or below it."""
-    rules = _RULES.get((kind, path[0]), ())
-    return any(len(rule.path) >= len(path) and _matches(path, rule.path) for rule in rules)
-
-
 def normalized():
     """``RUN_DEPENDENT`` as JSON rows: ``{"in", "path", "how", "reason"}``."""
 
@@ -230,15 +234,17 @@ def normalized():
 
 def uid_key(uid):
     """A SolutionUID as TensileLite reads it, so that two spellings of one UID are one: the
-    number, for an integer or for text its decoder accepts; else the text itself (also
-    wherever TensileLite cannot be imported)."""
+    number, for an integer and for text its decoder accepts; else the text itself, which
+    TensileLite would refuse and this module does not judge. ValueError without the decoder."""
     if type(uid) is int:
         return uid
     try:
         from tensilelite.SolutionIdGen import decode_solution_uid
-
+    except ImportError as error:
+        raise ValueError(f"TensileLite's SolutionUID decoder cannot be imported: {error}") from None
+    try:
         return decode_solution_uid(uid)
-    except (ImportError, TypeError, ValueError):
+    except (TypeError, ValueError):
         return uid
 
 
@@ -248,21 +254,22 @@ class _Job:
 
     def __init__(self, given, job, documents, hashes):
         recorded = job.get("out_dir")
-        if not isinstance(recorded, str) or not os.path.isabs(recorded):
+        if not isinstance(recorded, str) or not os.path.isabs(recorded) or len(recorded) < 2:
             raise ValueError(f"{given}: the job record does not say where the job was built")
-        # As recorded by the build, as given here and as resolved here: a job may be read
-        # through a symbolic link, or after it was moved. All three name this job.
-        roots = {recorded, os.path.abspath(given), os.path.realpath(given)}
-        longest = "|".join(map(re.escape, sorted(roots, key=len, reverse=True)))
-        # Whole path components only: neither a longer name nor a path that ends in the root.
-        self._roots = re.compile(rf"(?<![\w./-])(?:{longest})(?![\w.-])")
-        # Its neighbours are those of the build: never those of a link it is read through.
-        parent = os.path.dirname(recorded)
-        self.parent = parent if len(parent) > 1 else None
+        # The path the job record states and, if another, the one this directory resolves to:
+        # a job may have been moved, or be on a host that reaches it through a link.
+        self.recorded = recorded
+        self.roots = sorted({recorded, os.path.realpath(given)}, key=len, reverse=True)
+        names = "|".join(map(re.escape, self.roots))
+        self._roots = re.compile(f"{_BEFORE}(?:{names}){_AFTER}")
         self.documents, self.hashes = documents, hashes
         session = (job.get("library_free") or {}).get("session")
-        roots = session.get("deny_roots") if isinstance(session, dict) else None
-        self.lists_roots = isinstance(roots, list)
+        session = session if isinstance(session, dict) else {}
+        self.lists_roots = isinstance(session.get("deny_roots"), list)
+        # Directories whose entries are the job's neighbours: its parent, and a directory
+        # around it that the session allows (a server's work directory).
+        allowed = [root for root in session.get("allowed_roots") or [] if isinstance(root, str)]
+        self.around = {os.path.dirname(recorded), *filter(self._levels, allowed)}
         self.order = {}
         self.audits = set()  # the sealed audits a record of the job accounts for
         self.name = None  # the document being normalized
@@ -291,54 +298,68 @@ class _Job:
             raise ValueError(f"{self.name}: a text holds the placeholder {HERE!r}")
         return self._roots.sub(HERE, text) if "/" in text else text
 
-    def staged(self, text):
-        return _STAGING.sub(".staging-*", text) if ".staging-" in text else text
-
-    def unnamed(self, text):
-        return _HELPER.sub("a helper", text) if "helper " in text else text
-
     def text(self, value):
         for rule in _TEXT:
             value = _HOW[rule.how](self, value)
         return value
+
+    def diagnosed(self, text):
+        if not isinstance(text, str):
+            return text
+        return _HELPER.sub("a helper", _STAGING.sub(HERE + r"\1*", self.text(text)))
 
     def timeless(self, line):
         found = _STAMP.match(line) if isinstance(line, str) else None
         return line[found.end() :] if found else line
 
     def tail(self, lines):
-        """The last lines of the build check's own output, without its progress bar."""
+        """The last lines of the build check's own output, without its progress lines."""
         if not isinstance(lines, list):
             return lines
         own = [line for line in lines if not (isinstance(line, str) and _BAR.match(line))]
-        return [self.text(line) if isinstance(line, str) else line for line in own[-3:]]
+        return [self.diagnosed(line) for line in own[-3:]]
 
     # --- the session's guard -------------------------------------------------------------------
 
-    def _placed(self, path):
-        """A path of the session's guard: one at or under the job's parent, from the job."""
+    def _levels(self, path):
+        """How many directories above the job ``path`` is, if it is one of them; else 0."""
+        levels, above = 0, self.recorded
+        while len(above) > 1:
+            levels, above = levels + 1, os.path.dirname(above)
+            if above == path:
+                return levels
+        return 0
+
+    def _placed(self, path, file=False):
+        """A path of the session's guard, from the job if it is in the job or is a directory
+        around it (``file``: or is a file in one), at whatever depth; else as it is. Whole
+        path components only."""
         if not isinstance(path, str):
             return path
-        text = self.text(path)
-        parent = self.parent
-        if text == path and parent and (path == parent or path.startswith(parent + "/")):
-            return f"{HERE}/..{path[len(parent):]}"
-        return text
+        for root in self.roots:
+            if path == root or path.startswith(root + "/"):
+                return HERE + path[len(root) :]
+        if HERE in path:
+            raise ValueError(f"{self.name}: a path holds the placeholder {HERE!r}")
+        if self._levels(os.path.dirname(path) if file else path):  # however far above
+            return f"{HERE}/.." + (f"/{os.path.basename(path)}" if file else "")
+        return path
 
     def beside(self, value):
-        if isinstance(value, list):  # a set of roots, sorted by the build as it stood there
-            return sorted((self._placed(root) for root in value), key=str)
-        return self._placed(value)
+        if isinstance(value, list):  # a set of roots, which the build sorted as it stood there
+            return sorted({self._placed(root) for root in value}, key=str)
+        return self._placed(value, file=True)
 
     def unbeside(self, roots):
         if not isinstance(roots, list):
             return roots
-        kept = [
-            root
-            for root in roots
-            if not (isinstance(root, str) and self.parent and os.path.dirname(root) == self.parent)
-        ]
-        return self.beside(kept)
+        return self.beside(
+            [
+                root
+                for root in roots
+                if not (isinstance(root, str) and os.path.dirname(root) in self.around)
+            ]
+        )
 
     def listed(self, count):
         return RUN if self.lists_roots else count
@@ -346,12 +367,17 @@ class _Job:
     # --- audits --------------------------------------------------------------------------------
 
     def audited(self, record):
-        """Check that the audit a library record names is sealed, clean and its worker's."""
+        """The name of the audit a library record names, once it is checked: sealed, clean,
+        under the job's ``audit/`` and of the record's own worker."""
         audit = record.get("library_free_audit")
-        name = f"audit/{Path(str((audit or {}).get('file'))).name}"
+        audit = audit if isinstance(audit, dict) else {}
+        name = f"audit/{Path(str(audit.get('file'))).name}"
         sealed = self.documents.get(name)
         if (
-            not _clean(sealed)
+            audit.get("file") != f"{self.recorded}/{name}"
+            or audit.get("library_free") is not True
+            or audit.get("violations") != 0
+            or not _clean(sealed)
             or type(audit.get("pid")) is not int
             or sealed.get("pid") != audit["pid"]
             or name in self.audits
@@ -360,6 +386,7 @@ class _Job:
                 f"{self.name}: its library-free audit is not sealed, clean and its own"
             )
         self.audits.add(name)
+        return name
 
     def unhelped(self, audit):
         """A ``library_free_audit`` without its helper rows, once each is accounted for by a
@@ -387,14 +414,16 @@ class _Job:
         if row.get("exit") != 0:
             return f"exited with {row.get('exit')}"
         summary = row.get("audit")
-        if not isinstance(summary, dict) or Path(str(summary.get("file"))).name != Path(name).name:
+        if not isinstance(summary, dict) or summary.get("file") != f"{self.recorded}/{name}":
             return "recorded no audit of its own"
+        if summary.get("library_free") is not True or summary.get("violations") != 0:
+            return "reported an audit that is not clean"
         sealed = self.documents.get(name)
         if not _clean(sealed):
             return "has no sealed, clean audit"
         if type(row.get("pid")) is not int or sealed.get("pid") != row["pid"]:
             return "has the audit of another process"
-        if summary.get("sha256") not in (None, self.hashes[name]):
+        if summary.get("sha256") != self.hashes[name]:
             return "reported another audit than the sealed one"
         return None
 
@@ -423,22 +452,39 @@ class _Job:
 
     def lines(self, name, data, uids):
         """The text of a logic file, line by line, with the SolutionUID of each solution
-        (``uids``: as the freeze reads them, in file order) replaced by its ordinal."""
+        (``uids``: as the freeze reads them, in file order) replaced by its ordinal.
+
+        ValueError unless every solution is a mapping that holds its UID once, as one plain or
+        quoted scalar on one line right after its key: nothing else of the text is replaced,
+        and a UID that comes from an alias, a merge or a second key is no solution's own."""
         import yaml
 
         self.name = name
-        loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+        top, _, key = _LOGIC_UID.path
         try:
             text = data.decode("utf-8")
-            node = yaml.compose(text, Loader=loader)
-            spans = _uid_spans(node, yaml) if node is not None else []
-            if len(spans) != len(uids):
-                raise ValueError(f"{len(spans)} SolutionUIDs in the text of {len(uids)} solutions")
+            node = yaml.compose(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+            lists = [found for _, found in _pairs(node, top, yaml)]
+            if len(lists) != 1 or not isinstance(lists[0], yaml.SequenceNode):
+                raise ValueError(f"not one {top} list")
+            if len(lists[0].value) != len(uids):
+                raise ValueError(
+                    f"{len(lists[0].value)} solutions where the freeze reads {len(uids)}"
+                )
             pieces, last = [], 0
-            for (start, end), uid in zip(spans, uids):
-                held = yaml.load(text[start:end], Loader=loader)  # nosec B506 - a safe loader
-                if start < last or type(held) is not type(uid) or held != uid:
-                    raise ValueError(f"{text[start:end]!r} is not the SolutionUID {uid!r}")
+            for solution, uid in zip(lists[0].value, uids):
+                held = _pairs(solution, key, yaml)
+                if len(held) != 1 or not isinstance(held[0][1], yaml.ScalarNode):
+                    raise ValueError(f"a solution that does not hold one {key} of its own")
+                after, start = held[0][0].end_mark.index, held[0][1].start_mark.index
+                end = held[0][1].end_mark.index
+                spelled = (
+                    (str(uid), f"'{uid}'", f'"{uid}"') if isinstance(uid, str) else (str(uid),)
+                )
+                if not last <= after <= start or text[after:start].strip() != ":":
+                    raise ValueError(f"the {key} {uid!r} does not follow its key")
+                if text[start:end] not in spelled:
+                    raise ValueError(f"{text[start:end]!r} is not the {key} {uid!r} alone")
                 pieces += [text[last:start], self.ordinal(uid)]
                 last = end
         except (yaml.YAMLError, UnicodeDecodeError) as error:
@@ -458,29 +504,17 @@ _HOW = {
     BESIDE: _Job.beside,
     LISTED: _Job.listed,
     UNHELPED: _Job.unhelped,
+    DIAGNOSED: _Job.diagnosed,
     ROOTED: _Job.rooted,
-    STAGED: _Job.staged,
-    UNNAMED: _Job.unnamed,
 }
 
 
-def _uid_spans(node, yaml, path=()):
-    """``[(start, end)]``: where the text a composed YAML ``node`` is of holds each scalar
-    that ``RUN_DEPENDENT`` replaces in a logic file, in file order."""
-    if isinstance(node, yaml.ScalarNode):
-        replaced = path and getattr(_rule(LOGIC, path), "how", None) == ORDINAL
-        return [(node.start_mark.index, node.end_mark.index)] if replaced else []
-    if isinstance(node, yaml.SequenceNode):
-        items = enumerate(node.value)
-    else:
-        scalar = yaml.ScalarNode
-        items = ((key.value if isinstance(key, scalar) else None, item) for key, item in node.value)
-    return [
-        span
-        for key, item in items
-        if _reaches(LOGIC, (*path, key))
-        for span in _uid_spans(item, yaml, (*path, key))
-    ]
+def _pairs(node, name, yaml):
+    """``[(key node, value node)]`` of the key ``name`` in a composed YAML mapping."""
+    if not isinstance(node, yaml.MappingNode):
+        return []
+    scalar = yaml.ScalarNode
+    return [pair for pair in node.value if isinstance(pair[0], scalar) and pair[0].value == name]
 
 
 def _clean(audit):
@@ -540,9 +574,11 @@ def _is_logic(name):
 
 
 def _within(root, name):
-    """The file ``name`` of the job in ``root``; ValueError if the name leads out of it."""
+    """The file ``name`` of the job in ``root``; ValueError unless the name is the one way to
+    write a relative path to a file inside it that is no link."""
     parts = PurePosixPath(name).parts if isinstance(name, str) else ()
-    if not parts or ".." in parts or parts[0] == "/" or (root / name).resolve() != root / name:
+    plain = parts and "/".join(parts) == name and not {".", "..", "/"} & set(parts)
+    if not plain or (root / name).resolve() != root / name or not (root / name).is_file():
         raise ValueError(f"{name!r} is not a file of the job")
     return root / name
 
@@ -587,14 +623,13 @@ def _view(given):
     verdict = job.get("verdict")
     if (verdict or {}).get("status") not in VERDICTS or frozen.get("verdict") != verdict:
         raise ValueError(f"{given}: the job record does not hold the verdict the freeze sealed")
-    if not (root / SCOPE).is_file():
-        raise ValueError(f"{given} has no {SCOPE}")
-    scope = _json(SCOPE, (root / SCOPE).read_bytes())  # the one file here the freeze does not seal
+    # The one file of a view that the freeze does not seal: it must be the sealed scope.
+    scope = _json(SCOPE, _within(root, SCOPE).read_bytes())
     if not _equal(scope, job.get("scope")) or not _equal(scope, frozen.get("scope")):
         raise ValueError(f"{given}: {SCOPE} is not the scope the job and its freeze hold")
     forms = (job.get("coverage") or {}).get("variants") or {}
-    if (FORMS in files or forms.get("rows_file")) and (
-        forms.get("rows_file") != FORMS or forms.get("rows_sha256") != hashes.get(FORMS)
+    if (FORMS in files or forms.get("rows_file") or forms.get("rows_sha256")) and (
+        forms.get("rows_file") != FORMS or forms.get("rows_sha256") != hashes.get(FORMS, "")
     ):
         raise ValueError(f"{given}: {FORMS} is not the form rows the gate recorded")
     context = _Job(given, job, documents, hashes)
@@ -603,37 +638,50 @@ def _view(given):
     for name, record in sorted(records.items()):
         if by_library.setdefault(_library(record), name) != name:
             raise ValueError(f"{name}: a second record of {_named(_library(record))}")
-    rows = [*(job.get("libraries") or []), *(job.get("mx_libraries") or [])]
-    planned, wrote = [], set()
-    for row in rows:
-        key = _library(row, row=True)
-        if key not in by_library:
-            raise ValueError(f"{given}: no record, or two rows, of {_named(key)}")
-        planned.append(by_library.pop(key))
-        if row.get("logic_file"):
-            wrote.add(planned[-1])
+    planned, wrote = [], {group: set() for group in _ROWS}
+    for group in _ROWS:
+        for row in job.get(group) or []:
+            key = _library(row, row=True)
+            if key not in by_library:
+                raise ValueError(f"{given}: no record, or two rows, of {_named(key)}")
+            planned.append((by_library.pop(key), row))
+            if row.get("logic_file"):
+                wrote[group].add(planned[-1][0])
     if by_library:
         raise ValueError(f"{sorted(by_library.values())[0]}: a record of no row of the job")
-    # One freeze entry per published row, each with a logic file of its own.
-    entries = check["published"] + check["mx_published"]
+    # One freeze entry per published row, each with a logic file of its own; and the files
+    # the workers reported writing are exactly the sealed ones, with their sealed hashes.
+    entries = [*check["published"], *check["mx_published"]]
     published = {item["record"]: item for item in entries}
     if (
         len(published) != len(entries)
         or len({item["file"] for item in entries}) != len(entries)
-        or set(published) != wrote
+        or any({i["record"] for i in check[e]} != wrote[g] for e, g in zip(_PUBLISHED, _ROWS))
     ):
         raise ValueError(f"{given}: its published libraries are not its rows with a logic file")
+    written = {name: sha for name, sha in hashes.items() if name not in (JOB, FORMS)}
+    written.update({item["file"]: item["sha256"] for item in entries})
+    if job.get("written") != written:
+        raise ValueError(f"{given}: the files its workers wrote are not the files it seals")
     logic = {}
-    for name in planned:
+    for name, row in planned:
         record = records[name]
         context.name = name
-        context.audited(record)
+        audit = context.audited(record)
         kernels = record.get("kernels") or []
         listed = [k.get("solution_uid") if isinstance(k, dict) else None for k in kernels]
         item = published.get(name)
         if item is not None:
-            if _library(item, row=True) != _library(record):
-                raise ValueError(f"{name}: the freeze entry is of another library")
+            path = f"{context.recorded}/{item['file']}"
+            if (
+                _library(item, row=True) != _library(record)
+                or not record.get("logic_file") == row.get("logic_file") == path
+                or (record.get("validation") or {}).get("sha256") != item["sha256"]
+                or (item.get("record_sha256"), item.get("audit")) != (hashes[name], audit)
+                or item.get("audit_sha256") != hashes[audit]
+                or not len(listed) == record.get("kernel_count") == row.get("kernels") > 0
+            ):
+                raise ValueError(f"{name}: the freeze entry, the row and the record disagree")
             data = _within(root, item["file"]).read_bytes()
             if hashlib.sha256(data).hexdigest() != item["sha256"]:
                 raise ValueError(f"{item['file']}: not the file that was verified")
@@ -722,13 +770,11 @@ def _text(path):
 
 
 def _brief(value, length=160):
-    """A value as a difference shows it: whole if short, else its start, length and sha256, so
-    that two long values never read the same."""
-    if not isinstance(value, (str, dict, list)):
-        return value
+    """A value as a difference shows it: itself if short, else its start, length and sha256,
+    so that two long values never read the same."""
     text = value if isinstance(value, str) else _canonical(value)
     if len(text) <= length:
-        return text
+        return value
     sha = hashlib.sha256(text.encode()).hexdigest()[:12]
     return f"{text[:length]}... ({len(text)} characters, sha256 {sha})"
 
@@ -751,7 +797,7 @@ def _differences(a, b, path=()):
             if key in a and key in b:
                 yield from _differences(a[key], b[key], (*path, key))
             else:
-                yield (*path, key), a.get(key, ABSENT), b.get(key, ABSENT)
+                yield (*path, key), a.get(key, _GONE), b.get(key, _GONE)
     elif isinstance(a, list) and isinstance(b, list):
         for index in range(max(len(a), len(b))):
             if index < len(a) and index < len(b):
@@ -759,8 +805,8 @@ def _differences(a, b, path=()):
             else:
                 yield (
                     (*path, index),
-                    a[index] if index < len(a) else ABSENT,
-                    b[index] if index < len(b) else ABSENT,
+                    a[index] if index < len(a) else _GONE,
+                    b[index] if index < len(b) else _GONE,
                 )
     elif not _same(a, b):
         yield path, a, b
@@ -770,28 +816,31 @@ def compare(job_a, job_b, limit=LIMIT):
     """Whether two finished jobs are the same build: ``{"identical", "digests", "verdicts",
     "differences", "difference_count", "time_limited", "normalized"}``.
 
-    ``differences`` holds the first ``limit`` places the two views differ in, each with its
-    file, library if it is one's, key path (the line, in a logic file) and both values.
-    ``time_limited`` lists the libraries of either job whose minimum-cover solve stopped on
-    its time limit (``time_limited``): they are compared like everything else, and a
-    difference there has this cause. ``normalized`` is ``RUN_DEPENDENT``. ValueError if
-    either job cannot be viewed (``view``).
+    ``differences`` holds the first ``limit`` places the two views differ in: ``file``,
+    ``path`` (a key path; the line, in a logic file), ``library`` if the place is one's
+    (``library_b`` too, if it is another's in job B) and the values ``a`` and ``b``, of which
+    the job that does not have the place has none. ``time_limited`` lists the libraries of
+    either job whose minimum-cover solve stopped on its time limit (``time_limited``): they
+    are compared like everything else, and such a solve is a likely cause of a difference
+    there. ``normalized`` is ``RUN_DEPENDENT``. ValueError if either job cannot be viewed
+    (``view``).
     """
     views = [view(job_a), view(job_b)]
     digests = [digest(found) for found in views]
-    owners = {**_owners(views[1]), **_owners(views[0])}
+    owners = [_owners(found) for found in views]
     found, count = [], 0
     for path, a, b in _differences(*views):
         count += 1
         if len(found) < limit:
-            library = owners.get(path[:1]) or owners.get(path[:3])
+            mine, other = (each.get(path[:1]) or each.get(path[:3]) for each in owners)
             found.append(
                 {
                     "file": path[0],
-                    **({"library": library} if library else {}),
+                    **({"library": mine or other} if mine or other else {}),
+                    **({"library_b": other} if mine and other and mine != other else {}),
                     "path": _text(path),
-                    "a": _brief(a),
-                    "b": _brief(b),
+                    **({} if a is _GONE else {"a": _brief(a)}),
+                    **({} if b is _GONE else {"b": _brief(b)}),
                 }
             )
     if (count == 0) != (digests[0] == digests[1]):  # the walk and the digest always agree
@@ -812,8 +861,9 @@ def compare(job_a, job_b, limit=LIMIT):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.identity",
-        description="Compare two frozen zero-shot jobs (exit 0: the same build, 1: they "
-        "differ), or print the digest of one. Exit 2: a job cannot be viewed, or any error.",
+        description="Compare two frozen zero-shot jobs (exit 0 and 'identical: DIGEST': the "
+        "same build; exit 1 and 'different: ...': they differ), or print the digest of one. "
+        "Exit 2: a job cannot be viewed, or another error of this command.",
     )
     parser.add_argument("job_a", metavar="JOB_A", help="a frozen job directory")
     parser.add_argument("job_b", metavar="JOB_B", nargs="?", help="the job to compare it with")
@@ -839,28 +889,31 @@ def main(argv=None):
             text = _report(result)
         if args.json and not args.view:
             text = json.dumps(result, indent=1)
+        print(text)
+        for item in result["time_limited"] if not args.json else ():
+            where = f"job {item['job']}, " if "job" in item else ""
+            status = item["integer_status"]
+            print(
+                f"time-limited minimum cover ({where}{item['library']}): {status}", file=sys.stderr
+            )
+        sys.stdout.flush()
     except Exception as error:  # noqa: BLE001 - exit 1 must only ever mean that two jobs differ
         why = str(error) if isinstance(error, ValueError) else f"{type(error).__name__}: {error}"
         print(f"identity: {why}", file=sys.stderr)
         return 2
-    print(text)
-    for item in result["time_limited"] if not args.json else ():
-        where = f"job {item['job']}, " if "job" in item else ""
-        print(
-            f"time-limited minimum cover ({where}{item['library']}): {item['integer_status']}",
-            file=sys.stderr,
-        )
     return 0 if args.job_b is None or result["identical"] else 1
 
 
 def _report(result):
-    """The lines a comparison prints: the verdict with the digests, then each difference."""
+    """The lines a comparison prints: "identical" or "different" with the digests, then each
+    difference."""
     if result["identical"]:
         return f"identical: {result['digests'][0]}"
     lines = [f"different: {result['digests'][0]} {result['digests'][1]}"]
     for item in result["differences"]:
-        library = f" ({item['library']})" if "library" in item else ""
-        lines.append(f"  {item['file']}{library}: {item['path']}: {item['a']!r} | {item['b']!r}")
+        library = " and ".join(item[name] for name in ("library", "library_b") if name in item)
+        sides = " | ".join(repr(item[side]) if side in item else ABSENT for side in "ab")
+        lines.append(f"  {item['file']}{library and f' ({library})'}: {item['path']}: {sides}")
     more = result["difference_count"] - len(result["differences"])
     if more > 0:
         lines.append(f"  and {more} more")

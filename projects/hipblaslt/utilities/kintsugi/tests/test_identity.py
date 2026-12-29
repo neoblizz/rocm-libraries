@@ -15,6 +15,7 @@ import json
 import re
 import shutil
 import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -335,7 +336,7 @@ def test_a_changed_job_is_different_and_the_difference_names_library_and_path(
     last = len(json.loads((reference / SECOND).read_text())["timing"]["stages"]) - 1
     wanted = [(name, library, path.replace("[-1]", f"[{last}]")) for name, library, path in places]
     assert _places(result) == wanted and result["difference_count"] == len(wanted)
-    assert all(item["a"] != item["b"] for item in result["differences"])
+    assert all(item.get("a", item) != item.get("b", item) for item in result["differences"])
     assert identity.compare(changed, reference)["digests"] == result["digests"][::-1]
 
 
@@ -360,7 +361,9 @@ def test_a_logic_file_is_compared_as_text(built, tmp_path):
 
     result = identity.compare(reference, _edited(reference, tmp_path / "commented", commented))
     assert _places(result) == [(LOGIC, "b NT", "line 7"), (LOGIC, "b NT", "line 8")]
-    assert (result["differences"][0]["a"], result["differences"][0]["b"]) == ("", "# a note")
+    first, second = result["differences"]
+    assert (first["a"], first["b"]) == ("", "# a note")
+    assert second["b"] == "" and "a" not in second  # a line that one file does not have
 
 
 def test_solution_uids_are_found_in_block_style_and_without_quotes(built, tmp_path):
@@ -653,7 +656,8 @@ def test_hosts_sessions_and_neighbours_of_a_job_are_not_compared(built, tmp_path
     three = _edited(reference, tmp_path / "three" / "job", undenied)
     result = identity.compare(one, three)
     assert _places(result) == [(JOB, None, "library_free.session.deny_roots[0]")]
-    assert (result["differences"][0]["a"], result["differences"][0]["b"]) == (SHIPPED, "<absent>")
+    (item,) = result["differences"]
+    assert item["a"] == SHIPPED and "b" not in item
 
     # Read through a link, the job's neighbours are still those it was built beside: a root
     # the session denied beside the link stays compared.
@@ -673,39 +677,56 @@ def test_hosts_sessions_and_neighbours_of_a_job_are_not_compared(built, tmp_path
 def test_a_server_session_is_compared_from_where_its_job_stands(built, tmp_path):
     reference = built(1)
 
-    def served(earlier):
-        """The session of a server whose work directory held ``earlier`` jobs when it started:
-        it keeps its audit beside the job, may read its work directory and denies those jobs."""
+    def served(work, earlier, fixed=()):
+        """The session of a server with the work directory ``work`` around the job: it keeps
+        its audit there, may read it, and denies the entries it held when the server started
+        (``earlier``) and the roots ``fixed``; it names one denied root twice."""
 
         def edit(root, job):
-            work = root.parent
-            denied = [SHIPPED, str(work / "cache" / "old"), *(str(work / name) for name in earlier)]
+            denied = [SHIPPED, *(str(work(root) / name) for name in earlier), SHIPPED, *fixed]
             job["library_free"]["session"] = {
                 "status": "guarded",
                 "violations": 0,
                 "pid": 5 + len(earlier),
-                "audit_file": str(work / "library-free-audit.json"),
+                "audit_file": str(work(root) / "library-free-audit.json"),
                 "deny_roots": denied,
-                "allowed_roots": [str(work)],
+                "allowed_roots": [str(work(root))],
             }
             job["provenance"]["server"]["deny_roots"] = 1 + len(earlier)
 
         return edit
 
-    one = _edited(reference, tmp_path / "first" / "job", served(["library-1", "library-2"]))
-    two = _edited(reference, tmp_path / "second" / "work" / "job", served([]))
+    def parent(root):
+        return root.parent
+
+    def above(root):  # an output directory the request named, three levels into the work one
+        return root.parent.parent.parent
+
+    one = _edited(reference, tmp_path / "first" / "job", served(parent, ["old-1", "old-2"]))
+    two = _edited(reference, tmp_path / "second" / "runs" / "x" / "job", served(above, ["old"]))
     assert identity.compare(one, two)["identical"] is True
-    found = identity.view(one)[JOB]
-    assert found["library_free"]["session"] == {
-        "status": "guarded",
-        "violations": 0,
-        "pid": identity.RUN,
-        "audit_file": "<job>/../library-free-audit.json",
-        "deny_roots": [SHIPPED, "<job>/../cache/old"],
-        "allowed_roots": ["<job>/.."],
-    }
-    # The count of denied roots is masked only where the session lists the roots themselves.
-    assert found["provenance"]["server"]["deny_roots"] == identity.RUN
+    for job in (one, two):
+        found = identity.view(job)[JOB]
+        assert found["library_free"]["session"] == {
+            "status": "guarded",
+            "violations": 0,
+            "pid": identity.RUN,
+            "audit_file": "<job>/../library-free-audit.json",
+            "deny_roots": [SHIPPED],
+            "allowed_roots": ["<job>/.."],
+        }
+        # The count of denied roots is masked only where the session lists the roots.
+        assert found["provenance"]["server"]["deny_roots"] == identity.RUN
+
+    # A root deeper in the work directory is no neighbour: it is compared, as the path it is.
+    cache = str(tmp_path / "third" / "cache" / "old")
+    three = _edited(reference, tmp_path / "third" / "job", served(parent, [], [cache]))
+    roots = identity.view(three)[JOB]["library_free"]["session"]["deny_roots"]
+    assert roots == sorted([SHIPPED, cache])
+    result = identity.compare(one, three)
+    assert result["identical"] is False
+    paths = {item["path"].split("[")[0] for item in result["differences"]}
+    assert paths == {"library_free.session.deny_roots"}
 
     def counted(root, job):
         job["provenance"]["server"]["deny_roots"] = 3
@@ -720,6 +741,8 @@ def test_a_server_session_is_compared_from_where_its_job_stands(built, tmp_path)
 def test_text_is_normalized_only_where_it_names_the_job_a_staging_directory_or_a_helper(
     built, tmp_path
 ):
+    asked = "ask helper 2 (pid 5) about .staging-abcdefgh"
+
     def noted(redraws):
         """Texts with the job's path, a staging directory and a helper in them, and a build
         check whose progress bar was drawn ``redraws`` times after its first line."""
@@ -727,32 +750,54 @@ def test_text_is_normalized_only_where_it_names_the_job_a_staging_directory_or_a
         def edit(root, job):
             notes = [
                 f"wrote {root}/b/x.yaml, not {root}-2/x.yaml nor /mnt{root}/x.yaml nor {root}.old",
-                f"refused {root}/b/.staging-k3_9zq0a/x.yaml; kept .staging-longer_name/x.yaml",
-                "HelperError: helper 2 (pid 4321) failed: RuntimeError: stub; my helper 2 is fine",
+                f"nor {root}+data/x.yaml; in {root}/b/.staging-k3_9zq0a; helper 2 (pid 4321)",
             ]
+            error = (
+                f"HelperError: helper 2 (pid 4321) failed: {root}/b/.staging-k3_9zq0a/x.yaml "
+                "is not /elsewhere/b/.staging-k3_9zq0a/x.yaml nor .staging-longer_name/x.yaml"
+            )
             output = ["Total  4 solutions", "Keep   3 solutions", "Reject 1 solutions", ""]
             bars = ["  0%|          | 0/1 [00:00<?, ?it/s]"]
             bars += ["100%|##########| 1/1 [00:01<00:00,  3.11it/s]"] * redraws
             check = {"status": "rejected", "keep": 3, "reject": 1, "tail": [*output, *bars][-6:]}
-            _rewrite(root / SECOND, lambda record: record.update(notes=notes, build_check=check))
+            _rewrite(
+                root / SECOND,
+                lambda record: record.update(notes=notes, error=error, build_check=check),
+            )
+            job["effective_request"] = {"description": asked}
 
         return edit
 
     one = _edited(built(1), tmp_path / "one", noted(1))
     other = _edited(built(1), tmp_path / "elsewhere" / "deeper", noted(2))
     seen = identity.view(one)[SECOND]
+    # Any text: the job's own path, as whole path components. Nothing else.
     assert seen["notes"] == [
         f"wrote <job>/b/x.yaml, not {one}-2/x.yaml nor /mnt{one}/x.yaml nor {one}.old",
-        "refused <job>/b/.staging-*/x.yaml; kept .staging-longer_name/x.yaml",
-        "HelperError: a helper failed: RuntimeError: stub; my helper 2 is fine",
+        f"nor {one}+data/x.yaml; in <job>/b/.staging-k3_9zq0a; helper 2 (pid 4321)",
     ]
+    assert identity.view(one)[JOB]["effective_request"] == {"description": asked}
+    # An error: also the random name of a staging directory in the job, and a helper's identity.
+    assert seen["error"] == (
+        "HelperError: a helper failed: <job>/b/.staging-*/x.yaml "
+        "is not /elsewhere/b/.staging-k3_9zq0a/x.yaml nor .staging-longer_name/x.yaml"
+    )
     # A slower check redraws its progress bar once more and pushes a line of the check's own
     # output out of the six that are kept: the last three of those are in both.
     tails = [json.loads((job / SECOND).read_text())["build_check"]["tail"] for job in (one, other)]
     assert tails[0][0] == "Total  4 solutions" != tails[1][0] and tails[0][-1] == tails[1][-1]
     assert seen["build_check"]["tail"] == ["Keep   3 solutions", "Reject 1 solutions", ""]
     result = identity.compare(one, other)  # the paths that are not the job's still differ
-    assert _places(result) == [(SECOND, "b NT", "notes[0]")]
+    assert _places(result) == [(SECOND, "b NT", "notes[0]"), (SECOND, "b NT", "notes[1]")]
+
+    def fallback(root, job):  # TensileLite's own progress line, with the time it took
+        tail = ["Keep   4 solutions", "Reject 0 solutions", "", "[#####     ]  50%"]
+        tail += ["[##########] 100% (0.3 secs elapsed)"]
+        check = {"status": "accepted", "keep": 4, "reject": 0, "tail": tail}
+        _rewrite(root / SECOND, lambda record: record.update(build_check=check))
+
+    seen = identity.view(_edited(built(1), tmp_path / "fallback", fallback))[SECOND]
+    assert seen["build_check"]["tail"] == ["Keep   4 solutions", "Reject 0 solutions", ""]
 
     def placeholder(root, job):
         _rewrite(root / SECOND, lambda record: record.update(notes="see <job>/b/x.yaml"))
@@ -871,9 +916,16 @@ def test_a_job_whose_audits_or_records_do_not_account_for_it_is_refused(built, t
         audit = root / "audit" / f"{refused}_NN.helper-2.json"
         _rewrite(audit, lambda document: document.update(pid=document["pid"] + 1))
 
+    def unclean_summary(root, job):  # what the helper told its library, against its own audit
+        def change(record):
+            record["library_free_audit"]["helpers"][0]["audit"]["library_free"] = False
+
+        _rewrite(root / FAILED, change)
+
     for name, edit, why in (
         ("helper", unclean_helper, "helper 1 has no sealed, clean audit"),
         ("helper-pid", another_helper, "helper 2 has the audit of another process"),
+        ("helper-summary", unclean_summary, "helper 1 reported an audit that is not clean"),
     ):
         changed = _edited(built(3, pool=2), tmp_path / name, edit)
         with pytest.raises(ValueError, match=f"{FAILED}: {why}"):
@@ -921,44 +973,145 @@ def test_a_freeze_that_verifies_but_does_not_account_for_its_libraries_is_refuse
     def another_library(root, document):
         document["published"][0]["layout"] = "TT"
 
+    def another_hash(root, document):
+        document["published"][0]["record_sha256"] = "0" * 64
+
+    def another_audit(root, document):
+        document["published"][0]["audit"] = document["published"][1]["audit"]
+
     def another_verdict(root, document):
         document["verdict"] = {"status": "complete", "reasons": []}
 
+    def no_manifest(root, document):  # the files the workers reported writing
+        _rewrite(root / JOB, lambda record: record.update(written={}))
+
+    def another_count(root, document):
+        _rewrite(root / JOB, lambda record: record["libraries"][0].update(kernels=5))
+
+    def another_path(root, document):
+        _rewrite(root / JOB, lambda record: record["libraries"][0].update(logic_file="/x.yaml"))
+
+    disagree = f"{FIRST}: the freeze entry, the row and the record disagree"
     cases = (
         (one_record_twice, "its published libraries are not its rows with a logic file"),
         (no_uids, "b/record_TN.json: the freeze does not list its SolutionUIDs"),
-        (another_library, f"{FIRST}: the freeze entry is of another library"),
+        (another_library, disagree),
+        (another_hash, disagree),
+        (another_audit, disagree),
+        (another_count, disagree),
+        (another_path, disagree),
         (another_verdict, "does not hold the verdict the freeze sealed"),
+        (no_manifest, "the files its workers wrote are not the files it seals"),
     )
     for forge, why in cases:
         forged = _forged(job, tmp_path / forge.__name__, forge)
         with pytest.raises(ValueError, match=why):
             identity.view(forged)
 
+    def no_forms(root, document):  # the gate names form rows; the file is gone
+        (root / identity.FORMS).unlink()
+        del document["records"][identity.FORMS]
+
+    def no_hash(root, document):
+        _rewrite(root / JOB, lambda record: record["coverage"]["variants"].pop("rows_sha256"))
+
+    with_forms = _edited(job, tmp_path / "forms", _with_mx_and_forms)
+    for forge in (no_forms, no_hash):
+        forged = _forged(with_forms, tmp_path / forge.__name__, forge)
+        with pytest.raises(ValueError, match="is not the form rows the gate recorded"):
+            identity.view(forged)
+
+
+def test_a_logic_file_that_does_not_hold_each_uid_once_and_plainly_is_refused(built, tmp_path):
+    def laid_out(change):
+        """A job whose logic files are block mappings with unquoted ``0u`` UIDs, one of them
+        changed by ``change(text)`` so that PyYAML still reads the same UIDs from it."""
+
+        def edit(root, job):
+            number = 0
+            for path in sorted(root.glob("b/*.yaml")):
+                document = yaml.safe_load(path.read_text())
+                record = next(path.parent.glob(f"record_{path.stem[-2:]}.json"))
+                text = record.read_text()
+                for index, solution in enumerate(document["Solutions"]):
+                    number += 1
+                    text = text.replace(solution["SolutionUID"], f"0uK{number}")
+                    document["Solutions"][index] = {
+                        "SolutionUID": f"0uK{number}",
+                        "a": solution["a"],
+                    }
+                record.write_text(text)
+                dumped = yaml.safe_dump(document, default_flow_style=False, sort_keys=False)
+                if path.name.endswith("_NN.yaml"):
+                    assert "- SolutionUID: 0uK1\n  a: " in dumped
+                    original, dumped = dumped, change(dumped)
+                    assert dumped != original
+                    assert freeze._solutions_in(dumped.encode())[0] == "0uK1"
+                path.write_text(dumped)
+
+        return edit
+
+    first = "- SolutionUID: 0uK1\n"
+    cases = {
+        "block": lambda text: text.replace(first, "- SolutionUID: |- # a note\n    0uK1\n"),
+        "anchor": lambda text: text.replace(first, "- SolutionUID: &uid 0uK1\n"),
+        "tag": lambda text: text.replace(first, "- SolutionUID: !!str 0uK1\n"),
+        "alias": lambda text: text.replace(first, "- name: &uid 0uK1\n  SolutionUID: *uid\n"),
+        "twice": lambda text: text.replace(first, "- SolutionUID: 0uK99\n  SolutionUID: 0uK1\n"),
+        "merge": lambda text: text.replace(first, "- <<: {SolutionUID: 0uK1}\n"),
+        "padded": lambda text: text.replace(first, "- SolutionUID: '0uK1'  # the first\n"),
+    }
+    for name, change in cases.items():
+        changed = _edited(built(1), tmp_path / name, laid_out(change))
+        if name == "padded":  # a quoted UID and a comment after it are the UID alone
+            lines = identity.view(changed)[f"b/{harness.ARCH}_Stub_b_NN.yaml"]
+            assert lines[2] == "- SolutionUID: uid 0  # the first"
+            continue
+        with pytest.raises(ValueError, match=f"b/{harness.ARCH}_Stub_b_NN.yaml: "):
+            identity.view(changed)
+
+
+def test_solution_uids_need_the_decoder_and_follow_the_planned_order(built, tmp_path, monkeypatch):
+    def reordered(root, job):  # the plan lists the second library first
+        job["libraries"][0], job["libraries"][1] = job["libraries"][1], job["libraries"][0]
+
+    changed = _edited(built(1), tmp_path / "reordered", reordered)
+    found = identity.view(changed)
+    assert found[SECOND]["kernels"][0]["solution_uid"] == "uid 0"
+    assert found[FIRST]["kernels"][0]["solution_uid"] == "uid 4"
+    assert found[LOGIC][2].startswith("- {SolutionUID: uid 0, ")
+    assert identity.compare(built(1), changed)["identical"] is False
+    monkeypatch.setitem(sys.modules, "tensilelite.SolutionIdGen", None)  # it cannot be imported
+    with pytest.raises(ValueError, match="TensileLite's SolutionUID decoder cannot be imported"):
+        identity.view(built(1))
+
 
 # --- the table ---------------------------------------------------------------------------------
 
 
 def _everything(root, job):
-    """A job in which every rule of ``RUN_DEPENDENT`` has something to normalize."""
+    """A job in which every rule of ``RUN_DEPENDENT`` has something to normalize, at every
+    key a rule names."""
     _with_mx_and_forms(root, job)
     _scattered(root, job)
     session = job["library_free"]["session"]
     session["audit_file"] = str(root.parent / "library-free-audit.json")
     session["allowed_roots"] = [str(root), str(root.parent)]
-    job["timing"]["discovery"] = {
-        "matrix": {"wall_s": 1.5, "cpu_s": 1.25, "computed": True, "in_run": False, "rows": 3}
-    }
+    cost = {name: 1.5 for name in identity._MEASURED}
+    job["timing"]["discovery"] = {"matrix": dict(cost, computed=True, in_run=False, rows=3)}
+    failed = "HelperError: helper 1 (pid 99) died while computing"
+    for row in (job["libraries"][-1], job["mx_libraries"][0]):
+        row["error"] = failed
+    job["detail"] = f"{harness.REFUSE_ALL} TT: {failed}"
+    job["always_on"]["unmet"] = [{"type": harness.REFUSE_ALL, "layout": "TT", "failed": failed}]
 
     def check(record):
         output = ["Keep   4 solutions", "Reject 0 solutions", ""]
         bars = ["  0%|          | 0/1 [00:00<?, ?it/s]", "100%|####| 1/1 [00:00<00:00, 32it/s]"]
         record["build_check"] = {"status": "accepted", "keep": 4, "tail": [*output, *bars]}
         record["log"] = ["     2.5s b NN: 24 seeds", "   12.25s b NN: written"]
-        record["notes"] = [
-            f"checked in {root}/b/.staging-k3_9zq0a",
-            "HelperError: helper 1 (pid 99) died while computing",
-        ]
+        record["error"] = failed
+        record["validation"]["detail"] = f"checked in {root}/b/.staging-k3_9zq0a/x.yaml"
 
     _rewrite(root / FIRST, check)
 
@@ -985,11 +1138,7 @@ def _explaining(kind, path):
 
 def _texts(root):
     """What each rule for any text does, written here a second time."""
-    return {
-        identity.ROOTED: lambda text: text.replace(root, identity.HERE),
-        identity.STAGED: lambda text: re.sub(r"\.staging-\w{8}\b", ".staging-*", text),
-        identity.UNNAMED: lambda text: re.sub(r"helper \d+ \(pid \d+\)", "a helper", text),
-    }
+    return {identity.ROOTED: lambda text: text.replace(root, identity.HERE)}
 
 
 def _changes(raw, seen, kind, root, path=()):
@@ -1045,7 +1194,7 @@ def test_the_table_is_exactly_what_a_view_normalizes(built, tmp_path):
     assert len(records) == 8 and len(logic) == 4
     assert set(found) == {JOB, FROZEN, identity.SCOPE, identity.FORMS} | records | logic
     used, texts = set(), {rule.how: rule for rule in identity.RUN_DEPENDENT if not rule.path}
-    groups = set()  # the rows of the job and the entries of the freeze that a rule reached
+    reached = {}  # the keys a rule that names several was used at, by rule and position
     (ordinal,) = [rule for rule in identity.RUN_DEPENDENT if identity.LOGIC in rule.where]
     number = 0
     for name in sorted(found, key=lambda name: (name not in logic, name)):
@@ -1065,11 +1214,19 @@ def test_the_table_is_exactly_what_a_view_normalizes(built, tmp_path):
             assert rule is not None, f"{name}: {change} is normalized without a rule and a reason"
             assert kind in rule.where
             used.add(rule)
-            if isinstance(change, tuple) and isinstance(rule.path[0], tuple):
-                groups.add(change[0])
-    # Every rule normalized something here: a new one needs a job that shows what it is for.
+            for position, want in enumerate(rule.path if isinstance(change, tuple) else ()):
+                if isinstance(want, tuple):
+                    reached.setdefault((rule, position), set()).add(change[position])
+    # Every rule normalized something here, at every key it names: a new rule, or a new key
+    # of one, needs a job that shows what it is for.
     assert used == set(identity.RUN_DEPENDENT)
-    assert groups == {"libraries", "mx_libraries", "published", "mx_published"}
+    several = {
+        (rule, position): set(want)
+        for rule in identity.RUN_DEPENDENT
+        for position, want in enumerate(rule.path)
+        if isinstance(want, tuple)
+    }
+    assert reached == several
 
 
 def test_the_module_names_no_architecture_and_writes_nothing(built, tmp_path):
