@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import hashlib
+import itertools
 import json
 import multiprocessing
 import os
@@ -15,7 +17,9 @@ import re
 import sys
 import threading
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout  # not the builtin before 3.11
+from concurrent.futures import as_completed
 from pathlib import Path
 
 from ..jobs import Cancelled
@@ -69,6 +73,13 @@ UNASKED_FLOOR = (
 )
 UNREADABLE_FLOOR = "size domain: the certificate cannot be read ({})"
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
+# ``helpers``: instead of a count, the free CPU slots the budget lends each running library.
+SPARE = "spare"
+# The most helpers a library is lent: with its own process, twelve. A generation derives 48
+# candidates at once (``synthesize``'s offspring), four for each of twelve processes, and a
+# scoring request is cut into four blocks a process of at least 1,000 pairs (``score_helpers``),
+# which a generation's 48 kernels over a thousand sizes fill for twelve.
+SPARE_MOST = 11
 
 
 def slug(label):
@@ -131,15 +142,36 @@ def _guard(out_dir, deny, audit_path, stage=None, also=()):
 
 
 _CANCELLED = None  # in a library worker: the event its job sets when it is cancelled
+_UNLED = None  # in a library worker: why it leads no reported process group, if it should
 
 
-def _start_worker(cancelled, initializer=None, initargs=()):
+def _start_worker(cancelled, initializer=None, initargs=(), started=None):
     """Initializer of a library worker process: keep the job's cancellation event, then run
-    ``initializer``, if any."""
-    global _CANCELLED
+    ``initializer``, if any.
+
+    With ``started`` (a worker of ``library_pool``) the process first leads a process group
+    of its own, which its helpers and tools join, and reports it with ``started(group)``:
+    what a worker that dies leaves behind is watched through that group (``_Library``). If
+    it can do neither, the failure is kept for ``_worker``, which raises it before anything
+    of the library runs. It is not raised here: a worker that ended before it took its call
+    could leave that call unread in the executor's pipe.
+    """
+    global _CANCELLED, _UNLED
+    _UNLED = None
+    if started is not None and multiprocessing.parent_process() is not None:
+        try:
+            os.setpgid(0, 0)
+            started(os.getpid())
+        except Exception as error:  # no process groups here, not allowed, not reported
+            _UNLED = error
     _CANCELLED = cancelled
     if initializer is not None:
         initializer(*initargs)
+
+
+def _unreported(group):
+    """What a worker reports its group with when its parent has no file for the report."""
+    raise OSError("no file to report a library worker's process group in")
 
 
 @contextlib.contextmanager
@@ -190,11 +222,17 @@ def _worker(arch, label, layout, out_dir, deny, options):
 
     ``options["helpers"]`` is the number of helper processes that derive candidates and score
     beside this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
-    exits count in the library's ``library_free_audit``. ``options["stage"]`` (a library of
-    a share, ``shares.Share``) is the directory every file is written under instead of
-    ``out_dir``, with the names it has in the job; the record and ``written`` name the job's
+    exits count in the library's ``library_free_audit``. With ``SPARE`` the pool starts without
+    a helper and grows to the slots the budget lends this process (``budget.lent``); a library
+    lent none has the record and the audit of one without helpers. ``options["stage"]`` (a
+    library of a share, ``shares.Share``) is the directory every file is written under instead
+    of ``out_dir``, with the names it has in the job; the record and ``written`` name the job's
     paths either way.
     """
+    if _UNLED is not None:  # no helper and no tool of a worker that cannot be watched
+        raise RuntimeError(
+            f"the library's worker leads no process group: {type(_UNLED).__name__}: {_UNLED}"
+        )
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
     from . import axes, synth
 
@@ -217,8 +255,13 @@ def _worker(arch, label, layout, out_dir, deny, options):
     guard = _guard(out_dir, deny, audit_path, stage)
     options = dict(options)
     count, pool = options.pop("helpers", 0), None
-    if count:
+    if count == SPARE:
+        pool = helpers_module.HelperPool(
+            SPARE_MOST, guard=guard, cancelled=_stopped, allowed=budget_module.lent
+        )
+    elif count:
         pool = helpers_module.HelperPool(count, guard=guard, cancelled=_stopped)
+    if pool is not None:
         options["helpers"] = pool
 
     def progress(message):
@@ -237,7 +280,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 progress=progress,
                 **options,
             )
-        except Exception as error:  # one failed type must not stop the others
+        except (Exception, SystemExit) as error:  # one failed type must not stop the others
             text = f"{type(error).__name__}: {error}"
             if stage:  # before the cut: the text a build without a stage would keep
                 text = text.replace(str(root), str(out_dir))
@@ -258,7 +301,9 @@ def _worker(arch, label, layout, out_dir, deny, options):
         "pid": os.getpid(),
     }
     if pool is not None:
-        helpers_module.fold(record["library_free_audit"], pool.close())
+        report = pool.close()
+        if count != SPARE or report["expected"]:  # none tried: the audit of a library alone
+            helpers_module.fold(record["library_free_audit"], report)
     record["log"] = log
     if options.get("mx"):
         record.setdefault("mx", {"case": options["mx"]["case"]})
@@ -596,6 +641,220 @@ def _expected_cost(served):
     return lambda task: modelled.get(tuple(task[:2]), False)
 
 
+def helper_slots(helpers):
+    """The slots a library with ``helpers`` asks for: its own and one for each helper of a
+    count, one in ``SPARE`` mode. ValueError for anything else."""
+    if helpers == SPARE:
+        return 1
+    if type(helpers) is not int or helpers < 0:
+        raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
+    return helpers + 1
+
+
+GROUP_WAIT_S = 10.0  # how long closing a library waits for what its worker left to be gone
+WORKER_END_S = 5.0  # how long a worker its executor left behind is given to end, twice
+
+
+def _occupied(group):
+    """Whether process group ``group``, whose leader has exited and been waited for, is not
+    known to be empty. It is empty only if the kernel says that no such group exists. A
+    query that succeeds, is refused or fails otherwise confirms nothing: a process of the
+    group may run, hidden or stopped by someone else, or the number may be another group's
+    by now. Nothing is signalled."""
+    try:
+        os.killpg(group, 0)  # asks only whether one is
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass
+    return True
+
+
+class _Spawned:
+    """A spawn context that keeps the processes made with it: the handles with which the
+    owner of an executor ends the workers a failed close or submit leaves behind."""
+
+    def __init__(self, context):
+        self._context, self.processes = context, []
+
+    def __getattr__(self, name):
+        return getattr(self._context, name)
+
+    def Process(self, *arguments, **options):
+        process = self._context.Process(*arguments, **options)
+        self.processes.append(process)
+        return process
+
+
+class _Library:
+    """The executor of one library's worker, which reports the process group it leads as it
+    starts (``_start_worker``; ``group()`` reads the report, 0 before there is one).
+
+    The library's slots are free when its worker has exited and nothing is left in the
+    worker's group. The executor's close confirms the exit; if the close fails, or a submit
+    failed after the worker was spawned, the worker is ended and waited for through its own
+    handle (``workers``). Nothing is in the group of a worker that returned; the helpers of
+    one that died end with it (``helpers._end_with_owner``), and a tool one of them ran
+    ends by itself. ``left`` tells the budget what still is, and the slots stay charged
+    until it is gone. Nothing in the group is signalled: its number may be another's by
+    then. A worker that leads no group runs nothing of its library (``_worker`` raises).
+    """
+
+    def __init__(self, pool, group=None, workers=None):
+        # ``workers``: the list its spawn context fills as the executor starts processes.
+        self._pool, self._group = pool, group
+        self._workers = [] if workers is None else workers
+
+    def __enter__(self):
+        self._pool.__enter__()
+        return self
+
+    def submit(self, function, *arguments):
+        return self._pool.submit(function, *arguments)
+
+    def __exit__(self, *details):
+        return self._pool.__exit__(*details)
+
+    def left(self):
+        """Once the executor has closed, or failed to: end the workers it left behind
+        (RuntimeError if one does not end: nothing then confirms its exit). Then None if
+        the group each worker led is empty, waiting ``GROUP_WAIT_S`` for it, else a
+        function that says whether it is empty now. The group is the worker's own number,
+        known from its handle, so a report that cannot be read hides nothing."""
+        for process in self._workers:
+            if _alive(process):
+                process.terminate()
+        groups = set()
+        for process in self._workers:
+            if _alive(process):
+                process.join(WORKER_END_S)
+            if _alive(process):
+                process.kill()
+                process.join(WORKER_END_S)
+            if _alive(process):
+                raise RuntimeError(f"a library worker (pid {process.pid}) did not end")
+            if process.pid:  # the group it led, if it got that far: no report is needed
+                groups.add(process.pid)
+            budget_module.let_go(process)
+        del self._workers[:]  # the handles are let go: closed where that is safe
+        with contextlib.suppress(OSError, ValueError):
+            if self._group is not None and self._group() > 0:
+                groups.add(self._group())
+        if not groups or not hasattr(os, "killpg"):
+            return None
+        deadline = time.monotonic() + GROUP_WAIT_S
+        while any(map(_occupied, groups)):
+            if time.monotonic() >= deadline:
+                return lambda: not any(map(_occupied, groups))
+            time.sleep(0.05)
+        return None
+
+
+def _alive(process):
+    """Whether the worker ``process`` of this process runs; one never started does not."""
+    try:
+        return process.is_alive()
+    except ValueError:  # closed: it had ended
+        return False
+
+
+@contextlib.contextmanager
+def library_pool(budget, limit=None, cancelled=None, helpers=0):
+    """Run libraries on ``budget``, each in a worker process of its own.
+
+    Yields ``submit(arch, label, layout, out_dir, deny, options)``, which returns a future of
+    the library's record (``_worker``). A library starts when its slots are free; ``limit`` is
+    the most slots the block holds, helpers included (None or 0: the budget's). ``helpers``
+    is the helper processes of each library, whatever ``options`` say: a count or ``SPARE``
+    (a worker without helpers is given no such option).
+
+    A count starts that many with the library, which asks for a slot for each and its own
+    (``helper_slots``). The request is cut to what the budget and ``limit`` can ever grant,
+    so a count they cannot hold still runs, alone and on more CPUs than it holds slots. A
+    ``SPARE`` library starts on one slot, and once ``submit.lend()`` has said that nothing
+    more is to be submitted the budget lends the running ones the slots nothing waits for,
+    ``SPARE_MOST`` each at most, as helpers: it never runs more processes than it holds
+    slots. A lent slot comes back when its library ends: call ``submit.lend(False)`` before
+    submitting again.
+
+    Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
+    ``cancelled()``, read twice a second, has turned true. The thread that reads it sets the
+    workers' event and nothing else; ``submit.stopped()`` says whether it is set. The
+    libraries still queued when the block is left are cancelled by the thread that leaves
+    it, as always: their callbacks run on that thread and must not block on what it holds
+    or on another library of the pool. So a caller that waits for its futures inside the
+    block leaves it once ``submit.stopped()`` (``_completed`` waits that way, for
+    ``build_all``): until then a queued library stays queued, also after a cancellation. A
+    library's slots are free once its worker has exited and nothing is left of what it
+    started; until then they stay charged to the budget, which does not hold up the block
+    (``_Library``).
+    """
+    slots = helper_slots(helpers)
+    most = SPARE_MOST if helpers == SPARE else 0
+    context = multiprocessing.get_context("spawn")
+    stop = context.Event()
+    groups, cell = budget_module.cells(), itertools.count()  # the workers' start-up reports
+
+    def executor(lent=None):
+        mine, spawned = next(cell), _Spawned(context)
+        # A worker that cannot report its group fails at start.
+        started = _unreported if groups is None else functools.partial(groups.write, mine)
+        group = None if groups is None else functools.partial(groups.read, mine)
+        initargs = budget.pool_options(lent)["initargs"]
+        start = (stop, budget_module.start_worker, initargs, started)
+        return _Library(
+            ProcessPoolExecutor(
+                max_workers=1, mp_context=spawned, initializer=_start_worker, initargs=start
+            ),
+            group,
+            spawned.processes,
+        )
+
+    def submit(arch, label, layout, out_dir, deny, options):
+        # What a worker is given; the job's recorded options hold the search settings only.
+        # The helpers are the pool's to decide: a count among the options is not passed on.
+        mine = {name: value for name, value in options.items() if name != "helpers"}
+        if helpers:
+            mine["helpers"] = helpers
+        arguments = (arch, label, layout, str(out_dir), list(deny), mine)
+        return pool.submit(_worker, *arguments, slots=slots, most=most)
+
+    with budget.gate(executor, limit) as pool, _relay(cancelled, stop):
+        submit.lend, submit.stopped = pool.lend, stop.is_set
+        yield submit
+
+
+def _completed(futures, stopped, period=0.5):
+    """``futures`` as they complete, until ``stopped()`` is true: it is read after each
+    future and after ``period`` seconds without one. Then what has completed by now is still
+    given, and the rest is not waited for. So a build that is cancelled leaves its pool's
+    block, which cancels the libraries still queued, instead of waiting for libraries that
+    slots which may not come back keep in the line.
+
+    The futures come from ``as_completed``, which is told of a future's end before the
+    future's callbacks run, asked again after each ``period``. The order is the order they
+    complete in while it waits, and no particular order for those that completed between two
+    of its waits: the weaker order is accepted, as it always held for those that had
+    completed before a single ``as_completed`` began. A future its caller cancelled while it
+    waited for a slot is given after the next wait: it is done, though whoever waits for it
+    is told only when its turn for a slot comes."""
+    pending = set(futures)
+    while pending and not stopped():
+        try:
+            with contextlib.closing(as_completed(pending, timeout=period)) as completed:
+                for future in completed:
+                    pending.discard(future)
+                    yield future
+                    if stopped():
+                        break
+        except FutureTimeout:  # none completed in time: look again
+            pass
+        for future in [found for found in pending if found.cancelled()]:
+            pending.discard(future)
+            yield future
+    yield from [future for future in pending if future.done()]
+
+
 def build_all(
     arch,
     out_dir,
@@ -623,13 +882,16 @@ def build_all(
 
     A library starts when ``budget`` (a ``budget.Budget``, shared by the builds of one process;
     made from ``workers`` if omitted) has a free CPU slot, the longest first, in a worker
-    process of its own. ``workers`` is the most this build runs at once. Neither changes a
-    library's record.
+    process of its own. ``workers`` is the most slots this build holds at once, for its
+    libraries and their helpers (None or 0: the budget's). Neither changes a library's record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
-    derive candidates and score beside each library's worker (it then runs on ``helpers + 1``
-    processes); the libraries and their records do not depend on it. ``cancelled``: a callable
+    derive candidates and score beside each library's worker. A count gives every library
+    exactly that many, and the library holds a slot for each as far as the budget has them;
+    ``SPARE`` lends the running libraries the slots no library waits for, so that the build
+    never runs more processes than it holds slots (``library_pool``). The libraries and
+    their records do not depend on it. ``cancelled``: a callable
     read twice a second; once true, unstarted libraries are skipped, running ones stop with
     their helpers, and ``jobs.Cancelled`` is raised. ``options``: see
     ``search_configuration``. ``always_on``: see ``always_on.parse``; omitted, the build is
@@ -661,10 +923,12 @@ def build_all(
     stages = stages or stages_module.Stages()
     stages.lap("discovery")
     settings = always_on_module.parse(always_on)
-    if type(helpers) is not int or helpers < 0:
-        raise ValueError("helpers must be a non-negative integer")
+    if helpers != SPARE and (type(helpers) is not int or helpers < 0):
+        raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
     selection = coverage.form_selection(variants)  # ValueError before anything is written
     budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
+    # The operator's cap on the slots of this build's libraries, helpers included.
+    limit = budget_module.cap(workers)
     out_dir = Path(out_dir).resolve()
     if shares is None:
         out_dir.mkdir(parents=True, exist_ok=True)  # else the merge makes it, and it alone
@@ -741,22 +1005,21 @@ def build_all(
         form_tasks, served_by = coverage.plan_forms(probed, selection, in_scope)
         tasks += form_tasks
     count = len(tasks) + len(mx_tasks)
-    workers = budget.workers(count, workers)
+    workers = budget.workers(count, limit)
+    # What the gate grants a library, and so how many run at once on the build's slots.
+    capacity = min(limit or budget.cpus, budget.cpus)
+    held = min(helper_slots(helpers), capacity)
     progress(
         f"zero-shot: {len(served)} problem types, {count} libraries "
-        f"({len(mx_tasks)} of MX cases) "
-        f"on {workers} worker processes: " + ", ".join(v["type"] for v in served)
+        f"({len(mx_tasks)} of MX cases), {max(1, min(count, capacity // held))} at a time "
+        f"on {capacity} CPU slots"
+        + (", spare slots lent to them as helpers" if helpers == SPARE else "")
+        + (f", {helpers} helpers each" if helpers and helpers != SPARE else "")
+        + ": "
+        + ", ".join(v["type"] for v in served)
     )
     stages.lap("synthesis", workers=workers, libraries=count)
     records = []
-    context = multiprocessing.get_context("spawn")
-    stop = context.Event()
-    start = {
-        "initializer": _start_worker,
-        "initargs": (stop, budget_module.start_worker, budget.pool_options()["initargs"]),
-    }
-    # What each worker is given; the job's recorded options hold the search settings only.
-    dispatch = dict(options, helpers=helpers) if helpers else options
 
     def given_to(label, layout, given, common):
         """The MX plan of a library, if it has one, and what its worker is given."""
@@ -769,18 +1032,17 @@ def build_all(
         return plan, mine
 
     def run(batch, stage=None):
-        with budget.gate(
-            lambda: ProcessPoolExecutor(max_workers=1, mp_context=context, **start), workers
-        ) as pool, _relay(cancelled, stop):
+        with library_pool(budget, limit, cancelled, helpers) as submit:
             futures = {}
             ordered = budget_module.longest_first(batch, _expected_cost(served))
             for label, layout, *given in ordered:
-                plan, mine = given_to(label, layout, given, dispatch)
+                plan, mine = given_to(label, layout, given, options)
                 if stage:
                     mine = dict(mine, stage=stage)
-                future = pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), mine)
+                future = submit(arch, label, layout, out_dir, deny, mine)
                 futures[future] = (label, layout, plan)
-            for done, future in enumerate(as_completed(futures), 1):
+            submit.lend()  # the batch is in: what no library waits for goes to the running ones
+            for done, future in enumerate(_completed(futures, submit.stopped), 1):
                 label, layout, plan = futures[future]
                 try:
                     record = future.result()
@@ -953,7 +1215,7 @@ def build_all(
         "libraries": rows,
         "mx_libraries": mx_rows,
         "library_free": {
-            "worker_audits": len(audits),
+            "worker_audits": sum(1 for audit in audits if audit),  # those that exist
             "violations": sum(a.get("violations", 0) for a in audits),
             "all_library_free": audited,
             "audit_dir": str(out_dir / "audit"),
@@ -1020,6 +1282,16 @@ def _share(text):
         raise argparse.ArgumentTypeError(str(error)) from None
 
 
+def _helpers_argument(text):
+    """The value of ``--helpers``: a count or ``SPARE``."""
+    if text == SPARE:
+        return text
+    try:
+        return int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"a count or {SPARE}, not {text!r}") from None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.driver",
@@ -1039,16 +1311,23 @@ def main(argv=None):
     parser.add_argument(
         "--workers",
         type=int,
-        help="processes: for the libraries (default: a third of the CPUs) and, when given, "
-        "for probing the types too",
+        help="the most CPU slots the build holds at once, for its libraries and their helpers "
+        "together (default, and 0: every CPU the process may use, within KINTSUGI_CPU_BUDGET, "
+        "its Slurm allocation, its memory and its open-file limit) and, when given, the "
+        "processes for probing the types too",
     )
     parser.add_argument(
         "--helpers",
-        type=int,
-        default=0,
-        metavar="N",
-        help="helper processes per library that derive candidates and score beside its worker "
-        "(default 0); the libraries are the same for any N",
+        type=_helpers_argument,
+        default=SPARE,
+        metavar=f"N|{SPARE}",
+        help="helper processes per library that derive candidates and score beside its worker. "
+        f"{SPARE} (the default): the CPU slots no library waits for are lent to the running "
+        f"libraries, {SPARE_MOST} each at most, until each ends, and the build never runs more "
+        "workers and helpers than it has slots (a tool a worker waits for holds none). "
+        "N: exactly N per library, which is charged N + 1 slots or, if the build has fewer, "
+        "all it has: such a count still starts, on more CPUs than the build was given. "
+        "The libraries are the same either way",
     )
     parser.add_argument(
         "--share",
@@ -1091,6 +1370,7 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
     budget_module.limit_threads()  # this process and every worker and tool it starts
+    budget_module.raise_file_limit()  # before the budget is detected
     out = Path(args.out)
     if args.share and args.merge_shares is not None:
         parser.error("--share builds one share and --merge-shares merges them: give one")
@@ -1103,8 +1383,13 @@ def main(argv=None):
             parser.error(f"--out {out} exists: a job is made once, by the merge of its shares")
     elif out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")
-    if args.helpers < 0:
+    if args.helpers != SPARE and args.helpers < 0:
         parser.error("--helpers must not be negative")
+    try:  # a bad limit or setting is refused before the job directory is made
+        budget_module.cap(args.workers)
+        budget_module.settings(args.workers)
+    except ValueError as error:
+        parser.error(str(error))
     try:
         settings = always_on_module.from_cli(args.pin, args.attach)
     except always_on_module.AlwaysOnError as error:
