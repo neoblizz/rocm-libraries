@@ -536,8 +536,10 @@ class _Library:
     then. A worker without a report never ran anything of its library (it fails at start).
     """
 
-    def __init__(self, pool, group=None, workers=()):
-        self._pool, self._group, self._workers = pool, group, workers
+    def __init__(self, pool, group=None, workers=None):
+        # ``workers``: the list its spawn context fills as the executor starts processes.
+        self._pool, self._group = pool, group
+        self._workers = [] if workers is None else workers
 
     def __enter__(self):
         self._pool.__enter__()

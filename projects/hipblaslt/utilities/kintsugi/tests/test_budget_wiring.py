@@ -631,6 +631,7 @@ def test_a_worker_handle_is_let_go_once_the_worker_is_waited_for():
 
     worker = Worker()
     workers = [worker]
+    assert driver._Library(None).left() is None  # an executor that started no process
     assert driver._Library(None, None, workers).left() is None
     # Its descriptors go with it: closed where that cannot disturb another thread that
     # starts a process (Python 3.11 on), let go for the collector before that.
