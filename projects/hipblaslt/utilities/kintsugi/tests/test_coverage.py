@@ -406,7 +406,7 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
             return {"state": "succeeded", "result": saved}
 
     monkeypatch.setattr(server.jobs, "get", lambda _id: Job())
-    gated = server.handlers.call("kintsugi_type_coverage", {"job_id": "j"})
+    gated = server.handlers.call("kintsugi_problem_type_support", {"job_id": "j"})
     cli_out = tmp_path / "cli.json"
     code = coverage.main(
         ["--arch", "gfxX", "--job", str(out / "zero-shot-job.json"), "--output", str(cli_out)]
@@ -459,25 +459,25 @@ class _Job:
 
 
 def test_mcp_type_coverage_reports_and_refuses_unscoped_jobs(tmp_path, monkeypatch):
-    assert "kintsugi_type_coverage" in {tool["name"] for tool in TOOLS}
+    assert "kintsugi_problem_type_support" in {tool["name"] for tool in TOOLS}
     rows = [row("a", "served"), row("c", "excluded", "no instruction")]
     monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows})
     monkeypatch.setattr(coverage, "_MX", {"gfx1201": {}})
     server = Server(tmp_path, library_free=True)
-    report = server.handlers.call("kintsugi_type_coverage", {"arch": "gfx1201"})
+    report = server.handlers.call("kintsugi_problem_type_support", {"arch": "gfx1201"})
     assert report["kind"] == "probe"
     assert report["required"] == [["a", layout] for layout in coverage.LAYOUTS]
     unscoped = dict(_job(arch="gfx1201"), scope=None)
     jobs = {"old": _Job("succeeded", unscoped), "busy": _Job("running", None)}
     monkeypatch.setattr(server.jobs, "get", jobs.__getitem__)
     with pytest.raises(InvalidArguments, match="scope"):
-        server.handlers.call("kintsugi_type_coverage", {"job_id": "old"})
+        server.handlers.call("kintsugi_problem_type_support", {"job_id": "old"})
     with pytest.raises(InvalidArguments, match="arch, job_id"):
-        server.handlers.call("kintsugi_type_coverage", {})
+        server.handlers.call("kintsugi_problem_type_support", {})
     with pytest.raises(InvalidArguments, match="running"):
-        server.handlers.call("kintsugi_type_coverage", {"arch": "gfx1201", "job_id": "busy"})
+        server.handlers.call("kintsugi_problem_type_support", {"arch": "gfx1201", "job_id": "busy"})
     with pytest.raises(InvalidArguments, match="gfx1201"):
-        server.handlers.call("kintsugi_type_coverage", {"arch": "gfx942", "job_id": "old"})
+        server.handlers.call("kintsugi_problem_type_support", {"arch": "gfx942", "job_id": "old"})
 
 
 def _parse(server, **arguments):

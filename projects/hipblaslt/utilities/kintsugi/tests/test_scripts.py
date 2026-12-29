@@ -29,7 +29,7 @@ HIPBLASLT = UTILITIES.parent
 LAUNCHER = PACKAGE / "scripts" / "mcp-server.sh"
 CLIENT = PACKAGE / "scripts" / "mcp_client.py"
 MASKS = ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES")
-SERVER = ["-m", "kintsugi.mcp", "--library-free"]
+SERVER = ["-m", "kintsugi.mcp", "--no-existing-logic"]
 TRACE = ["-f", "-y", "-e", "trace=%file,%process,chdir,fchdir", "-o"]
 
 
@@ -1004,7 +1004,7 @@ def library_mode(tmp_path):
     What it reports must be what this run has of them (``conftest.absent``), so a server that
     loses library mode with both present fails here."""
     capabilities = json.loads((tmp_path / "out" / "capabilities.json").read_text())
-    assert capabilities["library_free"] is True
+    assert capabilities["no_existing_logic"] is True
     assert capabilities["modes"]["analytical"]["available"] is False
     library = capabilities["modes"]["library"]
     assert library["available"] is (not conftest.absent()), (conftest.absent(), library)

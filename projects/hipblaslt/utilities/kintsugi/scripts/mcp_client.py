@@ -474,7 +474,10 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
         name: mode.get("available") if isinstance(mode, dict) else None
         for name, mode in modes.items()
     }
-    print("capabilities: library_free", capabilities.document.get("library_free", False), available)
+    # ``library_free``: the field's former name, which an older server still reports.
+    document = capabilities.document
+    restricted = document.get("no_existing_logic", document.get("library_free", False))
+    print("capabilities: no_existing_logic", restricted, available)
     if available.get("library") is not True:
         print(f"{CAPABILITIES}: library mode is not available: {json.dumps(modes.get('library'))}")
         return 1

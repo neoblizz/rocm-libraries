@@ -261,7 +261,7 @@ def gates(server, job, tmp_path, variants=False):
     replayed = fakes.load(output)
     assert code == (0 if replayed["passes"] else 1)
     asked = {"job_id": job["job_id"], **({"variants": True} if variants else {})}
-    tool = server.handlers.call("kintsugi_type_coverage", asked)
+    tool = server.handlers.call("kintsugi_problem_type_support", asked)
     return {"build": result["coverage"], "cli": replayed, "tool": tool}
 
 
@@ -825,7 +825,7 @@ def test_a_restricted_job_without_a_library_it_requires_fails_the_replayed_gate(
     argv = ["--arch", ARCH, "--job", str(replayed), "--output", str(output)]
     assert coverage.main(argv) == 1
     monkeypatch.setattr(server.jobs.get(job["job_id"]), "result", record)
-    tool = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    tool = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     for gate in (fakes.load(output), tool):
         assert not gate["passes"] and gate["reasons"] == [f"uncovered: MX {name}"]
         assert gate["mx"]["required"] == [name] and gate["mx"]["covered"] == []
@@ -922,7 +922,7 @@ def test_a_record_with_a_malformed_mx_restriction_is_not_gated(
     assert shape in capsys.readouterr().err
     monkeypatch.setattr(server.jobs.get(job["job_id"]), "result", record)
     with pytest.raises(InvalidArguments) as refusal:
-        server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+        server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     assert shape in str(refusal.value)
 
 
@@ -1128,7 +1128,7 @@ def test_a_replayed_record_whose_mx_scope_is_not_its_cases_fails_the_gate(
     assert code == 1, "the replay gates the record and fails it: it neither passes nor stops"
     # The MCP tool gates the job of its session: here one that carries the edited record.
     monkeypatch.setattr(server.jobs.get(job["job_id"]), "result", record)
-    tool = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    tool = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     for gate in (fakes.load(output), tool):
         assert not gate["passes"]
         cited = [why for why in gate["reasons"] if why.startswith("MX scope: ")]
@@ -1174,7 +1174,7 @@ def test_a_record_whose_scope_and_request_disagree_on_the_mx_cases_is_not_gated(
     assert "effective request" in capsys.readouterr().err
     monkeypatch.setattr(server.jobs.get(job["job_id"]), "result", record)
     with pytest.raises(InvalidArguments, match="mx_cases"):
-        server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+        server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
 
 
 @needs_generator

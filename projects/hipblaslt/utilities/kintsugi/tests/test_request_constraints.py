@@ -193,7 +193,9 @@ def test_all_types_with_output_and_compute_is_a_subset(server, arguments):
     stated = result["scope"]["constraints"]
     assert stated["d_type"] == "B" and stated["compute_type"] == "S"
     assert stated["all_types"] is True
-    gate = server.handlers.call("kintsugi_type_coverage", {"job_id": next(iter(server.jobs.jobs))})
+    gate = server.handlers.call(
+        "kintsugi_problem_type_support", {"job_id": next(iter(server.jobs.jobs))}
+    )
     assert gate["scope"] == "subset"
 
 
@@ -224,7 +226,7 @@ def _example(name, rule):
         "time_budget_s": 600,
         "problems": ["2x3x4"],
         "hardware": {"clock_ghz": 1},
-        "always_on": {"in_process": {"StreamK": 3}, "post_selection": []},
+        "required_settings": {"kernel_parameters": {"StreamK": 3}, "epilogue": []},
         "batch": 32,
         "compute_type": "fp32",
         "variants": ["amax"],
@@ -269,8 +271,8 @@ def test_every_request_property_is_effective_or_gets_a_question(server, name):
             storage = FIELDS[row["type"]]
             key = {"a_type": "DataTypeA", "b_type": "DataTypeB"}[name]
             assert storage.get(key, storage["DataType"]) == expected
-    if name == "always_on":
-        assert result["options"]["always_on"] == value
+    if name == "required_settings":  # the driver's record of them, under the reply's names
+        assert tools.reported_settings(result["options"]["always_on"]) == value
     agrees(result)
 
 
@@ -614,16 +616,16 @@ def test_a_selector_the_description_assigns_is_never_dropped(server, words):
     assert name in always_on.IN_PROCESS
     result = job["result"]
     assert result["options"]["always_on"]["in_process"] == {name: 3}
-    assert result["effective_request"]["always_on"]["in_process"] == {name: 3}
+    assert result["effective_request"]["required_settings"]["kernel_parameters"] == {name: 3}
     assert result["scope"]["constraints"][name] == "3"
 
 
 def test_a_pin_in_the_description_must_agree_with_the_always_on_field(server):
-    pins = {"in_process": {"StreamK": 4}}
-    refused(server, "StreamK", description="fp16 StreamK=3", always_on=pins)
+    pins = {"kernel_parameters": {"StreamK": 4}}
+    refused(server, "StreamK", description="fp16 StreamK=3", required_settings=pins)
     refused(server, "StreamK", description="fp16 StreamK=7")
-    same = {"in_process": {"StreamK": 3}}
-    parsed, job = submit(server, description="fp16 StreamK=3", always_on=same)
+    same = {"kernel_parameters": {"StreamK": 3}}
+    parsed, job = submit(server, description="fp16 StreamK=3", required_settings=same)
     assert job["result"]["options"]["always_on"]["in_process"] == {"StreamK": 3}
 
 
@@ -740,7 +742,7 @@ def test_a_layout_is_built_for_a_type_that_serves_only_that_layout(server):
         ("d_type", {"description": "fp8 d_type=bf16 d_type=fp8"}),
         ("d_type", {"description": "fp16 d_type=unknown"}),
         ("hardware", {"description": "fp16 hardware=fast"}),
-        ("scale_ab", {"scale_ab": True, "always_on": {"post_selection": ["UseScaleAB"]}}),
+        ("scale_ab", {"scale_ab": True, "required_settings": {"epilogue": ["UseScaleAB"]}}),
         ("UseScaleAlphaVec", {"description": "fp16 with UseScaleAlphaVec=5"}),
         ("Batched", {"description": "fp16 Batched=false"}),
         ("mx_block_a", {"description": "fp16 with MX block 32e1"}),
@@ -1385,7 +1387,7 @@ def test_coverage_replays_the_jobs_required_forms_without_an_extra_option(
     monkeypatch.setattr(
         server.jobs.get(job["job_id"]), "describe", lambda: dict(job, result=recorded)
     )
-    checked = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    checked = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     assert checked["forms"]["requested"] == selection
 
 
@@ -1457,7 +1459,7 @@ def test_zero_shot_fields_are_not_arguments_of_the_shipped_library_tools(tmp_pat
             with pytest.raises(tools.InvalidArguments, match=f"{name} is not a known field"):
                 server.handlers.call(tool, arguments)
         for tool in ("kintsugi_parse_request", "kintsugi_build_library"):
-            with pytest.raises(tools.InvalidArguments, match=f"{name} applies to zero-shot"):
+            with pytest.raises(tools.InvalidArguments, match=f"{name} applies to a zero-shot"):
                 server.handlers.call(tool, arguments)
     assert not server.jobs.jobs
 
@@ -1605,7 +1607,7 @@ def test_the_gate_replayed_from_the_record_follows_its_mx_scope(server, monkeypa
     output = tmp_path / "gate.json"
     record = Path(result["out_dir"]) / "zero-shot-job.json"
     assert coverage.main(["--arch", ARCH, "--job", str(record), "--output", str(output)]) == 0
-    tool = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    tool = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     for gate in (fakes.load(output), tool):
         assert gate["passes"], gate["reasons"]
         assert gate["mx"]["required"] == gate["mx"]["covered"] == recorded["required"]
@@ -1628,7 +1630,7 @@ def test_the_gate_replayed_from_the_record_follows_its_mx_scope(server, monkeypa
     monkeypatch.setattr(
         server.jobs.get(job["job_id"]), "describe", lambda: dict(described, result=saved)
     )
-    tool = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    tool = server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
     assert not tool["passes"] and any(why.startswith("MX scope: ") for why in tool["reasons"])
     # A restriction in one of the two places only, either way, is a malformed job.
     clean = fakes.load(record)
@@ -1641,7 +1643,7 @@ def test_the_gate_replayed_from_the_record_follows_its_mx_scope(server, monkeypa
             server.jobs.get(job["job_id"]), "describe", lambda: dict(described, result=broken)
         )
         with pytest.raises(tools.InvalidArguments, match="effective request"):
-            server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+            server.handlers.call("kintsugi_problem_type_support", {"job_id": job["job_id"]})
 
 
 @needs_generator
