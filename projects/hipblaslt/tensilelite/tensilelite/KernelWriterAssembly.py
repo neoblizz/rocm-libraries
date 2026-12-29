@@ -7281,7 +7281,6 @@ class KernelWriterAssembly(KernelWriter):
         module.addComment1("compute globalReadInc for higher-level loop")
 
         with self.allocTmpSgpr(3, tag="graIncrements_tmpSgprInfo") as tmpSgprInfo:
-          tmpSgpr = tmpSgprInfo.idx
           # Summations always appear in both A and B, can compute number of iterations just once:
           if loopIdxPrev==self.states.unrollIdx:
             loopCounterName= self.loopCounterName(kernel, self.states.unrollIdx)
