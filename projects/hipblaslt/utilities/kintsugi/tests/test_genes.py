@@ -43,13 +43,15 @@ def test_every_catalog_parameter_has_exactly_one_role(genes):
         roles = genes.classify(arch)
         assert set(roles) == set(genes.parameters(arch))
         for name, role in roles.items():
-            assert role["role"] in ("gene", "pinned", "excluded"), name
-            if role["role"] == "gene":
-                assert role["genes"] and role["modes"], name
+            assert role["role"] in ("searched", "pinned", "excluded"), name
+            if role["role"] == "searched":
+                assert role["searched_as"] and role["modes"], name
             else:
                 assert len(role["reason"]) > 20, name
-    counts = {kind: sum(r["role"] == kind for r in roles.values()) for kind in ("gene", "pinned")}
-    assert counts["gene"] >= 25 and counts["pinned"] >= 150
+    counts = {
+        kind: sum(r["role"] == kind for r in roles.values()) for kind in ("searched", "pinned")
+    }
+    assert counts["searched"] >= 25 and counts["pinned"] >= 150
 
 
 def test_the_registry_is_the_same_for_every_architecture_but_its_lds_solver(genes):
@@ -99,7 +101,7 @@ def test_the_features_of_shipped_libraries_are_genes_and_the_split_is_pinned(gen
         "SourceSwap",
         "UseDualFMAC",
     ):
-        assert roles[name]["role"] == "gene", name
+        assert roles[name]["role"] == "searched", name
     split = roles["GlobalSplitU"]
     assert (
         split["role"] == "pinned" and split["value"] == -1 and "automatic split" in split["reason"]
@@ -1257,14 +1259,15 @@ def test_probe_keeps_what_the_generator_and_the_assembler_take(genes):
     }
     assert all(g["sk"] == 3 for g in featured if g.get("ldstr"))  # seeded with its companion
     record = space.record()
-    assert record["schema"] == genes.SCHEMA and record["genes"]["dtl"]["searched"] is False
+    assert record["schema"] == genes.SCHEMA and record["parameters"]["dtl"]["searched"] is False
     assert (
-        record["genes"]["dual"]["seeded_at"] is True and record["genes"]["wg"]["domain"] == "open"
+        record["parameters"]["dual"]["starting_values"] is True
+        and record["parameters"]["wg"]["domain"] == "open"
     )
-    assert record["genes"]["du"]["domain"] == {"values": 1023, "low": 2, "high": 1024}
+    assert record["parameters"]["du"]["domain"] == {"values": 1023, "low": 2, "high": 1024}
     # 32 parameters are genes' (TransposeLDS and LDSTrInst joined the first 30)
     roles = genes.classify()
-    assert sum(role["role"] == "gene" for role in roles.values()) == 32
+    assert sum(role["role"] == "searched" for role in roles.values()) == 32
     assert record["pinned"] + record["excluded"] + 32 == len(genes.parameters()) == len(roles)
 
 
@@ -1302,7 +1305,7 @@ def test_gfx1201_fp16_takes_stream_k_modes_direct_to_vgpr_and_source_swap(refere
     from kintsugi.advisor.zeroshot.scoring import runtime_fields
 
     search, record = _opened("gfx1201", "f16->f16/f32", references=references)
-    table = record["genes"]
+    table = record["parameters"]
     assert table["sk"]["domain"] == [0, 3, 4, 5] and table["swap"]["domain"] == [False, True]
     assert table["dtva"]["searched"] and table["dtvb"]["searched"]
     # refusals and silent drops are TensileLite's, recorded in its words
@@ -1376,8 +1379,8 @@ def test_gfx1201_fp32_vector_kernels_take_dual_issue_and_prefer_it(references):
 
     search, record = _opened("gfx1201", "f32->f32/f32", references=references)
     assert search.mode == "mac"
-    table = record["genes"]
-    assert table["dual"]["domain"] == [False, True] and table["dual"]["seeded_at"] is True
+    table = record["parameters"]
+    assert table["dual"]["domain"] == [False, True] and table["dual"]["starting_values"] is True
     assert table["sk"]["domain"] == [0, 3, 4, 5]
     base = dict(search.space.seeds()[0], tt0=4, tt1=4, wg0=16, wg1=16, du=16, grvw=4, vw=4)
     assert base["dual"] is True
@@ -1397,13 +1400,13 @@ def test_gfx1201_fp32_vector_kernels_take_dual_issue_and_prefer_it(references):
     (alone,) = search.add([dict(base, tt0=8, tt1=4, dual=False)])
     twin = search.preferred(alone)
     assert twin != alone and search.kernels[twin].state["UseDualFMAC"] is True
-    # the model cannot tell either pair apart on held-out sizes either
+    # the model cannot tell either pair apart on unseen sizes either
     for member, row in ((on_second, off_first), (twin, alone)):
-        pair = search._utility([search.kernels[member], search.kernels[row]], search.heldout[:40])
+        pair = search._utility([search.kernels[member], search.kernels[row]], search.unseen[:40])
         assert len(pair) == 3 and all(np.array_equal(part[0], part[1]) for part in pair)
     # the choice rests on the training sizes: no other sample can change the library
     assert "shapes" not in inspect.signature(search.preferred).parameters
-    search.heldout, search.final_test = search.final_test[:7], search.heldout[:9]
+    search.unseen, search.final_test = search.final_test[:7], search.unseen[:9]
     assert search.preferred(alone) == twin and search.settle([alone], [alone]) == ([twin], [twin])
     # usage counts what TensileLite derived apart from what was requested
     usage = search.space.usage([search.kernels[k] for k in (rows[2], twin)])["dual"]
@@ -1417,7 +1420,7 @@ def test_a_dual_issue_pin_is_never_dropped(references):
     search, record = _opened(
         "gfx1201", "f32->f32/f32", pins={"UseDualFMAC": 0}, references=references
     )
-    dual = record["genes"]["dual"]
+    dual = record["parameters"]["dual"]
     assert dual["pinned"] == 0 and dual["searched"] is True and dual["domain"] == [False, True]
     # the seeds ask for dual-issue, as without the pin; every request of the grid has it off
     seeds = search.space.seeds()
@@ -1430,7 +1433,7 @@ def test_a_dual_issue_pin_is_never_dropped(references):
     )
     assert not search.refusals.get("the generator dropped the pinned UseDualFMAC")
     on, record = _opened("gfx1201", "f32->f32/f32", pins={"UseDualFMAC": 1}, references=references)
-    assert record["genes"]["dual"]["pinned"] == 1 and record["genes"]["dual"]["searched"]
+    assert record["parameters"]["dual"]["pinned"] == 1 and record["parameters"]["dual"]["searched"]
     base = dict(on.space.seeds()[0], wg0=16, wg1=16, du=16)
     rows = on.add([dict(base, tt0=4, tt1=4, grvw=4, vw=4), dict(base, tt0=3, tt1=3, grvw=1, vw=1)])
     assert len(rows) == 1 and on.kernels[rows[0]].state["UseDualFMAC"] is True
@@ -1455,8 +1458,8 @@ def test_builds_with_and_without_dual_issue_hold_the_same_kernels(monkeypatch, g
         search.add(search.space.seeds())
         search.add(search.space.feature_seeds([c.genome_compact for c in search.kernels]))
         archive, _ = search.map_elites(3, 16)
-        frontier = search.frontier(archive)
-        rows = search.choose(frontier)["rows"]
+        shortlist = search.shortlist(archive)
+        rows = search.choose(shortlist)["rows"]
         strip = lambda genome: {k: v for k, v in genome.items() if k != "dual"}  # noqa: E731
         picked = [strip(search.kernels[row].genome_compact) for row in rows]
         return picked, {search.kernels[row].state["UseDualFMAC"] for row in rows}, search
@@ -1482,7 +1485,7 @@ def test_gfx950_fp16_takes_several_shapes_direct_to_lds_and_wide_wave_tiles(refe
     if not _has_profile("gfx950"):
         pytest.skip("the scorer has no gfx950 profile")
     search, record = _opened("gfx950", "f16->f16/f32", references=references)
-    table = record["genes"]
+    table = record["parameters"]
     assert len(table["mi"]["domain"]) >= 2 and table["mi"]["searched"]
     assert table["dtl"]["domain"] == [0, 1, 2, 3]
     wide = dict(search.space.seeds()[0], wt0=1, wt1=12, wg0=1, wg1=1, du=32)
@@ -1522,14 +1525,14 @@ def test_a_search_is_the_same_for_the_same_seed(monkeypatch, genes, references):
         search.add(search.space.seeds())
         search.add(search.space.feature_seeds([c.genome_compact for c in search.kernels]))
         archive, _ = search.map_elites(3, 16)
-        frontier = search.frontier(archive)
+        shortlist = search.shortlist(archive)
         kernels = [(c.genome_compact, c.digest) for c in search.kernels]
-        return record, kernels, frontier, search.choose(frontier)["rows"], search.blind()
+        return record, kernels, shortlist, search.choose(shortlist)["rows"], search.blind()
 
     first, again = run(11), run(11)
     assert first == again
-    record, kernels, frontier, rows, blind = first
-    assert set(rows) <= set(frontier) and blind["classes"] < blind["kernels"] == len(kernels)
+    record, kernels, shortlist, rows, blind = first
+    assert set(rows) <= set(shortlist) and blind["classes"] < blind["kernels"] == len(kernels)
     assert {genome.get("sk") for genome, _ in kernels} >= {0, 3, 4, 5}
 
 
