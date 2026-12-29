@@ -96,5 +96,5 @@ def test_real_libraries_are_built_by_two_hosts_and_published_into_one_job(tmp_pa
         stored = json.loads((job / driver.slug(LABEL) / f"record_{layout}.json").read_text())
         assert stored["logic_file"].startswith(str(job / driver.slug(LABEL)) + os.sep)
         audit = json.loads((job / "audit" / f"{driver.slug(LABEL)}_{layout}.json").read_text())
-        assert audit["library_free"] is True and str(job / "shards") in audit["denied_roots"]
+        assert audit["library_free"] is True and str(job) in audit["denied_roots"]
     assert not list((job / "shards" / "work").glob("*/tree"))  # every stage was published
