@@ -29,7 +29,8 @@ from kintsugi.advisor.zeroshot import coverage, driver, guard, provenance
 from . import parallel_harness as harness
 
 # JSON: {"notes": directory, "labels": [label], "hold": [library], "release": file,
-# "refuse": file, "pause": [directory, release], "watch": [directory]}
+# "refuse": file, "pause": [directory, release], "watch": [directory],
+# "forms": {"names": [form], "epilogue": bool}}
 STEER = "SHARE_CASES"
 MODULE = "kintsugi.tests.share_cases"
 ARCH = harness.ARCH
@@ -212,6 +213,18 @@ def install(patch, labels=LABELS):
     patch.delenv(coverage.CACHE_ENV, raising=False)
 
 
+def install_forms(patch, names, epilogue):
+    """The job fakes of ``test_forms`` for the command in this process: one type with the
+    forms ``names``; without ``epilogue`` its base libraries lack the default epilogue, so
+    the forms planned for them are built as libraries of their own once those are
+    accepted. The libraries are made in this process."""
+    from . import test_forms as forms
+
+    forms.install(patch, [forms.scoped(forms.F16, name) for name in names], epilogue=epilogue)
+    patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
+    patch.delenv(coverage.CACHE_ENV, raising=False)
+
+
 def main(argv=None):
     """``RESULT ARGUMENT...``: the driver's command with those arguments and the stub;
     ``{"exit": status}`` goes to the file RESULT. Steered by ``STEER``."""
@@ -221,7 +234,10 @@ def main(argv=None):
     result, arguments = argv[0], argv[1:]
     steer = mine.steering()
     with pytest.MonkeyPatch.context() as patch:
-        mine.install(patch, steer.get("labels", LABELS))
+        if steer.get("forms"):
+            mine.install_forms(patch, **steer["forms"])
+        else:
+            mine.install(patch, steer.get("labels", LABELS))
         mine._inject(patch, steer)
         try:
             status = driver.main(arguments)
@@ -436,13 +452,27 @@ def comparable(job):
     """The job ``job`` as it must agree with another build of the same request, by the
     rules of ``harness.comparable`` between builds of different worker counts: its record,
     every library record, every logic file, its freeze and the names of its files. Left
-    out: the ``shards`` section of the record, which only a merged job has, and the audit
-    of the command's own session, which holds its process (the record states its count)."""
+    out: the ``shards`` section of the record, which only a merged job has; the audit of
+    the command's own session, which holds its process and the directories beside the
+    job; and of what the record says of that session all but its status and its count."""
     found = harness.comparable(dict(record(job), out_dir=str(job)), across_workers=True)
     for name in ("result", "zero-shot-job.json"):
         found[name].pop("shards", None)
+        session = (found[name].get("library_free") or {}).get("session")
+        if isinstance(session, dict):
+            kept = {key: session.get(key) for key in ("status", "violations")}
+            found[name]["library_free"]["session"] = kept
     found.pop("library-free-audit.json", None)
     return found
+
+
+def built(attempt):
+    """The libraries an attempt of a share holds a record of, by the files it wrote: those
+    of the stub lie as ``<label>/record_<layout>.json``."""
+    return sorted(
+        f"{path.parent.name} {path.stem.split('_', 1)[1]}"
+        for path in attempt.rglob("record_*.json")
+    )
 
 
 if __name__ == "__main__":

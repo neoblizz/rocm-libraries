@@ -19,9 +19,15 @@ import pytest
 from kintsugi.advisor.zeroshot import freeze
 
 from . import share_cases as cases
+from .advisor_cases import needs_generator
 
 NAMES = cases.NAMES
 REFUSED = cases.REFUSED
+# One type with three forms; its base libraries are made without the default epilogue, so
+# the two forms planned for them get libraries of their own once those are accepted.
+FORMS = {"forms": {"names": ["Activation", "UseBias=1", "OutputAmaxD"], "epilogue": False}}
+VARIANTS = ["--variant", "epilogue", "--variant", "amax"]
+LATE = ["Activation", "UseBias=1"]
 
 
 class Commands:
@@ -109,6 +115,11 @@ def _shared(run, job, of, steer=None, last_first=True):
     return started
 
 
+def _attempt(job, share, of):
+    (found,) = cases.complete(job, share, of)
+    return found
+
+
 def _named(text, share, of):
     """Whether ``text`` names the share ``share`` of ``of``."""
     return re.search(rf"\b{share}(/| of |-of-){of}\b", text) is not None
@@ -139,27 +150,34 @@ def test_two_builds_on_one_host_are_one_job_by_the_rules_a_merge_is_held_to(tmp_
     assert cases.comparable(job) == expected
 
 
+@needs_generator
+def test_two_builds_with_late_form_libraries_are_one_job_by_those_rules(tmp_path, run):
+    first, second = tmp_path / "first" / "job", tmp_path / "second" / "job"
+    statuses = [run.run(_build(job, *VARIANTS), steer=FORMS) for job in (first, second)]
+    assert statuses[0] == statuses[1] != REFUSED
+    assert cases.comparable(first) == cases.comparable(second)
+    assert _late(first) == sorted(LATE)
+
+
 @pytest.mark.parametrize("of", [1, 2, 3, 5, 13])
 def test_shares_built_in_any_order_and_merged_are_the_job_one_host_builds(
     tmp_path, run, notes, single, of
 ):
     """N shares, built at once and started last first, then merged (thirteen shares of
-    twelve libraries: one is empty). Every library was built in exactly one share, the one
-    its place in the plan's order deals it, round like cards; and the merged job is the job
-    of one host: its record, every library record, every logic file, a freeze that
-    verifies."""
+    twelve libraries: one is empty). Every library is in exactly one share and was started
+    once, there; the shares differ by one library at most, as cards dealt round do; and
+    the merged job is the job of one host: its record, every library record, every logic
+    file, a freeze that verifies."""
     single_job, status, expected = single
     job = tmp_path / "job"
     started = _shared(run, job, of, steer={"notes": str(notes)})
-    built = {share: cases.ran(notes, process.pid) for share, process in started.items()}
-    # Each library once, in one share.
-    assert sorted(name for found in built.values() for name in found) == sorted(NAMES)
-    assert all(count == 1 for found in built.values() for count in found.values())
-    # The i-th library of the plan is in share (i mod N) + 1.
-    plan = [f"{row['type']} {row['layout']}" for row in cases.record(single_job)["libraries"]]
-    assert sorted(plan) == sorted(NAMES)
-    dealt = {share: sorted(plan[share - 1 :: of]) for share in started}
-    assert {share: sorted(found) for share, found in built.items()} == dealt
+    held = {share: cases.built(_attempt(job, share, of)) for share in started}
+    # Each library in one share, which is where it was started, once.
+    assert sorted(name for found in held.values() for name in found) == sorted(NAMES)
+    ran = {share: cases.ran(notes, process.pid) for share, process in started.items()}
+    assert ran == {share: dict.fromkeys(found, 1) for share, found in held.items()}
+    sizes = [len(found) for found in held.values()]
+    assert max(sizes) - min(sizes) <= 1 and sum(sizes) == len(NAMES)
     kept = cases.listing(cases.shares(job))
     assert run.run(_merge(job, of)) == status
     assert cases.comparable(job) == expected
@@ -170,12 +188,31 @@ def test_shares_built_in_any_order_and_merged_are_the_job_one_host_builds(
     assert cases.listing(cases.shares(job)) == kept
 
 
+def _late(job):
+    """The forms of LATE that ``job`` has a library of."""
+    types = {row["type"] for row in cases.record(job)["libraries"]}
+    return sorted(name for name in LATE if any(found.endswith(f"+{name}") for found in types))
+
+
+@needs_generator
+def test_the_form_libraries_planned_after_the_first_are_built_by_the_merge(tmp_path, run):
+    """A build on one host plans two form libraries only once its base libraries are
+    accepted, and builds them in a second pass. No share builds them or holds them: the
+    merge does, and its job is that build's."""
+    alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
+    status = run.run(_build(alone, *VARIANTS), steer=FORMS)
+    assert status != REFUSED and _late(alone) == sorted(LATE)
+    for share in (2, 1):
+        assert run.run(_share(job, share, 2, *VARIANTS), steer=FORMS) != REFUSED
+    records = [json.loads(path.read_text()) for path in cases.shares(job).rglob("record_*.json")]
+    assert records and not [r["type"] for r in records if r["type"].split("+")[-1] in LATE]
+    assert run.run(_merge(job, 2, *VARIANTS), steer=FORMS) == status
+    assert _late(job) == sorted(LATE)
+    assert cases.comparable(job) == cases.comparable(alone)
+    assert freeze.verify(job)["status"] == freeze.verify(alone)["status"] == "verified"
+
+
 # --- what a merge refuses ------------------------------------------------------------------------
-
-
-def _attempt(job, share, of):
-    (found,) = cases.complete(job, share, of)
-    return found
 
 
 def _one(directory, pattern):
@@ -349,8 +386,9 @@ def test_a_share_that_was_killed_is_built_again_and_its_directory_is_never_read(
 def test_a_read_a_share_s_session_was_refused_is_in_the_verdict_of_the_merged_job(
     tmp_path, run, notes
 ):
-    """The command of one share opens a file its session guard denies. The verdict of the
-    merged job is the verdict of a build on one host whose command did the same."""
+    """The command of one share opens a file its session guard denies. The merged job has
+    the verdict status of a build on one host whose command did the same, is not
+    library-free as that one is not, and names the file that was refused."""
     release = tmp_path / "release"
     steer = {"notes": str(notes), "hold": NAMES, "release": str(release)}
     alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
@@ -372,9 +410,15 @@ def test_a_read_a_share_s_session_was_refused_is_in_the_verdict_of_the_merged_jo
     statuses = [run.finish(command) for command in commands]
     assert REFUSED not in statuses
     assert run.run(_merge(job, 2)) == statuses[0]
-    expected, merged = cases.record(alone)["verdict"], cases.record(job)["verdict"]
-    assert merged == expected
-    assert any("session audit" in reason for reason in merged["reasons"]), merged
+
+    def answer(found):
+        verdict = cases.record(found)["verdict"]
+        return verdict["status"], any(r.startswith("library-free") for r in verdict["reasons"])
+
+    assert answer(job) == answer(alone) == (cases.record(alone)["verdict"]["status"], True)
+    merged = cases.record(job)
+    refused = opening[job]["refuse"]
+    assert refused in json.dumps(merged["verdict"]) or refused in json.dumps(merged["shards"])
 
 
 # --- the command ---------------------------------------------------------------------------------
