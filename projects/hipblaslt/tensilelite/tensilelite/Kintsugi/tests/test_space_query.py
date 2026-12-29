@@ -36,7 +36,15 @@ from ..space.schema import (
     witness_rows,
 )
 from ..structure import MI_FAMILY, Incumbent, Library, _differs, stored_solutions
-from .space_cases import ARCHITECTURES, FIXTURES, GRID, PACKAGE, SHIPPED_SAMPLES, shipped, space_cli
+from .space_cases import (
+    ARCHITECTURES,
+    FIXTURES,
+    GRID,
+    PACKAGE,
+    SHIPPED_SAMPLES,
+    shipped,
+    space_cli,
+)
 
 LDS = "Kernel Uses 148992 > 65536 bytes of LDS"
 
