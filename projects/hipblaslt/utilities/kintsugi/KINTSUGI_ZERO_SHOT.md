@@ -1236,7 +1236,9 @@ Case-sensitive lookups are required. The reader refuses detected aliases, includ
 name. Selective case folding can escape the probe, and the reader can return a digest on such a
 filesystem. In detail: the freeze's check finds the two names it writes out in a pattern (the form rows,
 the `audit` directory) by a lookup under one Python and among the listed spellings under another, so
-where one of them answers without being listed that check has no one answer for the tool to agree with.
+where one of them answers without being listed the result of that check can depend on the interpreter: an
+unsealed `Coverage-forms.json` is a record too many for one and of no concern to the other. It need not:
+a job whose `audit` directory is spelled `Audit` and holds no audits misses the same sealed audits for both.
 The tool therefore asks the job's directory for every fixed name that it or the freeze's check looks up
 there (the mark, the freeze record, the list, the job record, `scope.json`, the form rows and `audit`),
 as it is written, and for the mark and the freeze record in two other spellings each (a directory that

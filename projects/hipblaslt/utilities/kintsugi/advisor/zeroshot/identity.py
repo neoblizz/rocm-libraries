@@ -27,12 +27,12 @@ name lookups agree exactly with the names its directories list: case-sensitive, 
 aliases of another kind, such as those of a compatibility form. One whose directory is
 found to answer to a name that it does not list is refused: a fixed name of the job as it
 is written, or the mark or the freeze record in another spelling (``_ASKED``). For two of
-those names the freeze's own check has no one answer there. A directory that has aliases
-only for other names is not detected: an undetected alias can still yield a digest or an
-identical comparison. A job is viewed only if the freeze's rules hold and its rows,
-records, published files and audits account for each other: one record and one sealed clean
-audit per row, one per helper a record lists, no other audit, and the same SolutionUIDs in
-a library's record, logic file and freeze entry.
+those names the result of the freeze's own check can then depend on the interpreter. A
+directory that has aliases only for other names is not detected: an undetected alias can
+still yield a digest or an identical comparison. A job is viewed only if the freeze's
+rules hold and its rows, records, published files and audits account for each other: one
+record and one sealed clean audit per row, one per helper a record lists, no other audit,
+and the same SolutionUIDs in a library's record, logic file and freeze entry.
 The audits' contents, ``evaluation/``, ``withdrawn-audit/`` and ``shards/`` are not part of
 a view. A job is read against the build directory its record states, wherever it is read
 from. Nothing is written.
@@ -1045,16 +1045,18 @@ def _spelled_as_listed(tree, given):
     """ValueError if the pinned directory answers to a name that it does not list, as one
     with case-insensitive lookups does. The freeze's own check finds the names it writes
     out in a pattern (``audit``, the form rows) by a lookup under one interpreter and among
-    the listed spellings under another: where the two differ its answer is not one answer,
-    and this module gives none. The names asked are ``_ASKED``: in a directory that passes,
-    every fixed name of a job answers only if it is listed, so looking it up and finding it
-    in the listing are one question. Other names are not asked.
+    the listed spellings under another. Where one of them answers without being listed, the
+    result of that check can therefore depend on the interpreter (an unsealed
+    ``Coverage-forms.json`` is a record too many for one and of no concern to the other),
+    and this module gives no answer. The names asked are ``_ASKED``: in a directory that
+    passes, every fixed name of a job answers only if it is listed, so looking it up and
+    finding it in the listing are one question. Other names are not asked.
 
     The refusal says which name answered and what is required: lookups that agree exactly
     with the listed spellings. How the directory comes to answer is not known here. The
     case the requirement guards against follows as an example, in the words this refusal
     had when less was asked: a job that spells a pattern name another way in a directory
-    that ignores case, where the freeze's own check differs between interpreters."""
+    that ignores case, where the freeze's own check can differ between interpreters."""
     listed = tree.inventory()
     for name in _ASKED:
         if name in listed:
