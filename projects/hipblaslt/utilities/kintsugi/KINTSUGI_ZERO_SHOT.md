@@ -123,7 +123,7 @@ Seven separate decisions are easy to conflate:
 | Loader and build check | Loads a staged copy with TensileLite's loader (no sample sizes) and runs `tensilelite logic --check-all`. A failed build check rejects the file | `synth.synthesize` (`advisor.library.validate`, `oracle.logic_check`) |
 | Publication | Publishes when the loader status is `accepted` **or** `unchecked` (loader unavailable) after the build check. Only `accepted` gives a library row with outcome `built`; `unchecked` gives `written_not_loaded` | `synth.synthesize` (`advisor.library.publish`, the record's `outcome`) |
 | Selection check | Controls **stopping** and records reasons. A resource cutoff, no-progress or stalled stop still publishes the library | `select.certificate_verdict`, `select.final_verdict`, `synth.synthesize` (the record's `selection_check`) |
-| Worker audit | A missing or unclean file-read audit for any worker withdraws every library. The server audit and the external strace are reviewed separately | `driver.build_all` (`withdrawn-audit/`) |
+| Worker file-read audit | A missing or unclean file-read audit for any worker withdraws every library. The server audit and the external strace are reviewed separately | `driver.build_all` (`withdrawn-audit/`) |
 | Batch outcome | `built` needs every row `built` **and** a passing scoped problem-type coverage check. Otherwise `partial` if any file was written, else `failed` | `driver.build_all` (the result's `outcome`) |
 | MCP job state | **Changed since the checks moved into code:** the job runner recomputes `driver.final_verdict` (the verdict, plus a freeze that verifies under the digest the build issued) and sets `succeeded` only for `checks_passed`; otherwise `checks_failed` (libraries were written and a build check did not pass) or `failed`. The tool result's first text block is `CHECKS PASSED`, `CHECKS FAILED: reasons` or `FAILED: reasons` | `advisor/jobs.py`, `driver.verdict`, `driver.final_verdict`, `mcp/server.py` |
 | Acceptance check | **Changed since the checks moved into code:** `kintsugi_promotion_check` re-derives every check and reports each as pass, fail or unavailable; advisory, it changes nothing | `acceptance.py` |
@@ -477,7 +477,7 @@ of a type with a 4- or 6-bit input is built from its plan as well. `mx.plan(arch
 gives the plan of any case whose kernel assembled, for building a library the scoring stage has not
 accepted.
 
-*Gate.* `mx.artifact_problem` names the case as a form label (`mx.form_label`: the type with the
+*Artifact check.* `mx.artifact_problem` names the case as a form label (`mx.form_label`: the type with the
 case's `MXBlockA/B`, `DataTypeMXSA/B` and `SwizzleTensorA/B`) and runs the header check of every
 library under it: TensileLite must read the header as that problem type in every key. It then checks
 that every solution's `MXScaleFormat` (resolved over `DefaultSolution`) is one the case's scale modes
@@ -615,7 +615,7 @@ argument names no type or case.
     excludes;
   - a recorded `scope.mx_cases` that does not fit the matrix it was checked with (`mx.scope_cases`): an id
     that is no MX case of the scope, an id in both lists, or a supported case in neither;
-  - an accepted library of an MX case the scope excludes;
+  - a built library of an MX case the scope excludes;
   - an uncovered required pair or required MX case;
   - a requested label that is not supported;
   - an empty `required`.
@@ -658,7 +658,7 @@ solutions, check file digests or look at throughput loss.
 - the rows hold a verdict, with a reason, for every expected form (`axes.forms` of each supported
   layout): `variants.missing` and `variants.unreasoned` list what they lack;
 - no form is `unresolved` (`variants.unresolved`); and
-- every `scoped` form has an accepted library, of its type and layout, that admits it under its keys'
+- every `scoped` form has a built library, of its type and layout, that admits it under its keys'
   match rules (`axes.admits`). The default epilogue serves the `UseBias=1`, `Activation` and
   `UseScaleAlphaVec=1` forms; attached scaling serves the scaled ones. A request with a bias is
   admitted only by a library whose `BiasDataTypeList` holds the request's bias types.
@@ -688,13 +688,13 @@ as a base type.
 - **Plan** (`coverage.plan_forms`). The forms are probed first. Each selected form with a kernel gets
   a library unless the type's own library with the default epilogue, or a form already planned, admits
   it: a library scaled in A/B and C/D also serves each alone. Synthesis can drop the default epilogue,
-  so the job plans **again after synthesis**, against the headers of its accepted libraries, and
+  so the job plans **again after synthesis**, against the headers of its built libraries, and
   builds what none of them admits. `coverage.forms.served_by` records the forms left to another
   library.
 - **Workers.** The job hands each form's worker the fields and the kernel parameters the probe
   assembled with (`coverage.task_form`, `axes.adopt`), so a worker resolves no label and needs no
   registered owner.
-- **Gate.** Every selected form with a kernel, of a type in scope, needs an accepted library that
+- **Coverage check.** Every selected form with a kernel, of a type in scope, needs a built library that
   admits it (`forms.required`, `covered`, `uncovered`); a name no type in scope supports fails the job
   (`requested form not supported …`). A selected form without a probe verdict, or with a verdict
   without a reason, fails it too (`forms.missing`, `forms.unreasoned`); an unresolved one is counted
@@ -2830,7 +2830,7 @@ the enforced sequence: build (checked, verdict, auto freeze) → `kintsugi_freez
 `kintsugi_challenge_sizes` → `kintsugi_evaluation_plan` (the default methodology or stated changes to
 it, never an invented flag; keep its `plan_sha256`) → GPU run outside the
 server → `kintsugi_record_evaluation` → `kintsugi_promotion_check`, and ask for the verdict line verbatim
-and for a failed or unavailable check to be reported as blocking. They describe
+and for a failed or unavailable check to be reported as not passed. They describe
 `always_on` with an example call and explain how a required scaled variant (`scale_ab`, a form with
 a library of its own) differs from attaching `UseScaleAB`/`UseScaleCD` support. Forecasts are
 reported as forecasts, with their backend named.

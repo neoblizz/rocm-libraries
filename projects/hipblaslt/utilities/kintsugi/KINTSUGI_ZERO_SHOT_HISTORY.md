@@ -107,7 +107,7 @@ also predates the job's coverage check and did not call `kintsugi_type_coverage`
 | M1 | Guard cannot enforce every isolation claim (including bypass by realpath or byte paths) | Partly fixed: realpath and byte paths, built-library names denied everywhere, earlier jobs denied, withdrawal on a failed file-read audit. Not done: a namespace sandbox, `dir_fd`-relative opens, per-process cwd in the trace audit |
 | M2 | fp32/fp64 (non-MI) binding returned unsupported scores | Fixed / disclosed: MI utility requires `mi_known`; MAC stays roofline-scored and exploratory |
 | M3 | Verification split reused; tiny-dimension coupling | Mostly fixed: disjoint splits, M = 1 sampled. Residual: unseen still decides stopping ([design §3.4][d-3.4]) |
-| M4 | Hole loop dropped focused elites, double counted, stopped at a limit | Fixed: joint dedupe, elites merged, two-flat-rounds stop, "resource cutoff" label |
+| M4 | Round loop dropped focused elites, double counted, stopped at a limit | Fixed: joint dedupe, elites merged, two-flat-rounds stop, "resource cutoff" label |
 | M5 | fp32 TT band search described wrongly; 24-band bound | Disclosed: fp32 TT **did** use 2 bands ([design §3.7][d-3.7]); the 24-band local cap remains |
 | M6 | Changed comparison set hid an int8 regression | Fixed: joined comparisons only |
 | M7 | Prescribed scorer could not run the feature | Fixed: `RANK_PARITY` and `rank_order` required. (The capability field meant to report this is not exposed; [design §8.2][d-8.2]) |
@@ -232,8 +232,8 @@ the latest `develop`; recomputed from the per-size records):
 | **Primary** (both sides pass strict verify) | 1,268 | 829 | **1.111353** |
 | Primary without fp64 | 1,124 | 742 | **0.998589** |
 | Primary with spread ≤ 0.05 on each side (sensitivity) | 1,208 | 813 | 1.118242 |
-| Sealed subset (primary) | 710 of 720 | 710 | 1.183687 |
-| Hole subset | 144 of 144 | 66 | 1.046792 |
+| Fresh evaluation sizes (primary) | 710 of 720 | 710 | 1.183687 |
+| Known failing sizes | 144 of 144 | 66 | 1.046792 |
 | 12-25 continuity subset | 409 of 432 | 48 | 1.019727 |
 | MI types only | 980 | — | 1.066863 |
 | FP32 / FP16 / BF16 only | 432 | — | 0.929910 |
