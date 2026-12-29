@@ -790,10 +790,13 @@ process, so a library runs on N + 1 processes. The default, 0, does everything i
   `Solution`, which no counter counts, and returns `Oracle.assembles`'s verdict. Batches are derived in
   another order than one request at a time, so `Oracle.in_order` then puts the certificates the probe
   cached in the order of the requests made one at a time: the floor of the size domain reads the
-  kernels an oracle derived in the order of its cache. `Synthesis.add` has the kernels of a batch that
-  carry a fragile value assembled as one batch too. `tests/test_probe_batches.py` compares the batched
-  probe with the one-at-a-time probe on a stub generator that takes it through every outcome, and the
-  gene space and a library with and without helpers on TensileLite's.
+  kernels an oracle derived in the order of its cache. A batch that fails in the library's process is
+  no answer: the probe is asked again one request at a time by that process alone, from the oracle and
+  the space as they were, so it fails with the error, and after the derivations, of a library without
+  helpers. `Synthesis.add` has the kernels of a batch that carry a fragile value assembled as one batch
+  too. `tests/test_probe_batches.py` compares the batched probe with the one-at-a-time probe on a stub
+  generator that takes it through every outcome and fails it, and the gene space and a library with
+  and without helpers on TensileLite's.
 - The helpers also score (`score_helpers.py`). `Synthesis._utility` cuts a request of at least 4,000
   (kernel, size) pairs and 32 sizes into blocks of whole kernels. The helpers and the library's process
   score the blocks with `Synthesis._score`, and the rows (latency, admitted, utility and the launchable

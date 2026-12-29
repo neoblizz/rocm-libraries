@@ -83,7 +83,12 @@ def refusal(state):
 class ProbeOracle(helper_cases.StubOracle):
     """An oracle of the stub generator above, with its assembler. A derivation sleeps a
     moment that depends on the genome, so that work spread over processes finishes out of
-    order. ``assembled`` lists what this process assembled."""
+    order. ``assembled`` lists what this process assembled.
+
+    A genome that carries ``trap`` fails, in whichever process meets it: ``"assemble"`` when
+    its kernel with ``tlds`` 0 is assembled (the tool, without a diagnostic), ``"derive"``
+    when it is derived with ``ldstr`` beside ``sk``, and ``"helper"`` when a helper derives
+    it at all."""
 
     def __init__(self, *arguments, **options):
         super().__init__(*arguments, **options)
@@ -93,6 +98,10 @@ class ProbeOracle(helper_cases.StubOracle):
         self.derived += 1
         text = json.dumps(genome, sort_keys=True)
         time.sleep(0.0005 * (len(text) % 4))
+        if genome.get("trap") == "derive" and genome.get("ldstr") and genome.get("sk"):
+            raise RuntimeError("the stub generator failed on a trapped genome")
+        if genome.get("trap") == "helper" and helper_cases.in_helper():
+            raise RuntimeError("the stub generator failed in a helper")
         reasons, state = verdict(genome)
         if reasons:
             return oracle_module.Certificate(genome, False, reasons)
@@ -104,6 +113,8 @@ class ProbeOracle(helper_cases.StubOracle):
         if certificate.solution is None:  # as the real assembler refuses one a helper derived
             raise ValueError("this certificate has no Solution to assemble")
         self.assembled.append(oracle_module.genome_key(certificate.genome))
+        if certificate.genome.get("trap") == "assemble" and certificate.state["TransposeLDS"] == 0:
+            raise oracle_module.ToolError("the assembler failed without a diagnostic: trapped")
         return refusal(certificate.state)
 
 

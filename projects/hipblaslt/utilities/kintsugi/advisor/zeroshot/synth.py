@@ -48,10 +48,12 @@ import numpy as np
 
 from .. import library as advisor_library
 from .. import models
+from ..jobs import Cancelled
 from . import always_on as always_on_module
 from . import axes, coverage
 from . import floor as floor_module
 from . import genes as gene_module
+from . import helpers as helpers_module
 from . import launch as launch_module
 from . import oracle as oracle_module
 from . import score_helpers
@@ -481,16 +483,40 @@ class Synthesis:
         spread = seeds[:: max(1, len(seeds) // (6 * references))]
         legal = [g for g, c in zip(spread, self._derive(spread)) if c.legal]
         picks = legal[:: max(1, len(legal) // references)][:references]
-        self.space.probe(picks, *self._probing(), wider=legal)
+        self._probe_space(picks, legal)
         return self.space.record()
 
+    def _probe_space(self, references, wider):
+        """``Space.probe`` of this search's space: asked one request at a time or, with
+        helpers, answered in batches (``_probing``).
+
+        A batch that fails in this process is no answer. The probe is then asked again one
+        request at a time by this process alone, with the oracle and the space as they were
+        before it: it fails with the error, and after the derivations, of a library without
+        helpers. An error that way of asking does not meet stands as it was raised. A failure
+        of the helpers themselves and the end of the job are not asked again.
+        """
+        if self.helpers is None:
+            self.space.probe(references, self._derive, self._assembles, wider=wider)
+            return
+        oracle, space = self.oracle, self.space
+        start, counters = len(oracle.cache), (oracle.derived, oracle.codegens)
+        census, companions = dict(space.census), dict(space.companions)
+        try:
+            space.probe(references, *self._probing(), wider=wider)
+        except (helpers_module.HelperError, Cancelled):
+            raise
+        except Exception:
+            oracle.alone(start, counters)
+            space.census, space.companions = census, companions
+            space.probe(references, self._derive, self._assembles, wider=wider)
+            raise
+
     def _probing(self):
-        """``(derive, assembles)`` as ``Space.probe`` takes them. With helpers they carry what
-        lets the probe ask in batches: ``assembles.many`` has kernels assembled side by side,
+        """``(derive, assembles)`` for a ``Space.probe`` answered in batches. They carry what
+        lets the probe ask that way: ``assembles.many`` has kernels assembled side by side,
         and ``derive.settle`` puts what the batches derived in the order a probe that asks one
         request at a time caches it (``Oracle.in_order``)."""
-        if self.helpers is None:
-            return self._derive, self._assembles
         start = len(self.oracle.cache)
         instruction = self.instruction if self.mode == "mi" else None
 

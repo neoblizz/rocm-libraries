@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 import pytest
+from kintsugi.advisor import jobs
 from kintsugi.advisor.zeroshot import coverage, freeze, guard, helpers
 from kintsugi.advisor.zeroshot import oracle as oracle_module
 
@@ -229,7 +230,7 @@ def test_a_batched_probe_leaves_what_the_serial_probe_leaves(mode, cached, count
             search._derive(wider)
         derive, assembles = search._probing()
         assert derive.settle and assembles.many
-        search.space.probe(references, derive, assembles, wider=wider)
+        search._probe_space(references, wider)
         found = outcome(search.space, search.oracle)
     finally:
         report = pool.close() if pool else None
@@ -274,11 +275,80 @@ def test_repeated_and_equal_values_are_asked_as_the_serial_probe_asks_them(count
     try:
         search = search_of("mac", pool, batched=True)
         search.space.domains.update(ODD)
-        search.space.probe(references, *search._probing(), wider=wider)
+        search._probe_space(references, wider)
         same(outcome(search.space, search.oracle), expected)
     finally:
         if pool is not None:
             pool.close()
+
+
+def trapped(references, wider, at, how):
+    """The pools of a probe with the reference ``at`` trapped (``probe_cases.ProbeOracle``)."""
+    marked = dict(references[at], trap=how)
+    return [
+        [marked if genome == references[at] else genome for genome in pool]
+        for pool in (references, wider)
+    ]
+
+
+def rewinds(monkeypatch):
+    """The ``derived`` counter of an oracle at each ``Oracle.alone`` from here on."""
+    seen = []
+    plain = cases.ProbeOracle.alone
+
+    def record(self, start, counters):
+        seen.append(self.derived)
+        return plain(self, start, counters)
+
+    monkeypatch.setattr(cases.ProbeOracle, "alone", record)
+    return seen
+
+
+# The assembler fails on the last kernel of the first pass, which the library's own process
+# assembles whatever the helpers do; the generator fails on a request of the third pass.
+@pytest.mark.parametrize(
+    "how, at, count", [("assemble", -1, 0), ("assemble", -1, 2), ("derive", 0, 0)]
+)
+def test_a_probe_that_fails_in_batches_fails_as_the_serial_probe_fails(how, at, count, monkeypatch):
+    """A batch has derived more than the serial probe derives before the failure. The probe
+    is asked again one request at a time by the library's process alone, from where it began:
+    the same error, counters and cache as without helpers."""
+    space, oracle = space_of("mac"), cases.oracle()
+    references, wider = trapped(*pools(space), at, how)
+    error = oracle_module.ToolError if how == "assemble" else RuntimeError
+    with pytest.raises(error, match="trapped") as serial:
+        cases.serial_probe(space, references, oracle.derive_many, oracle.assembles, wider)
+    expected = (str(serial.value), oracle.derived, oracle.codegens, list(oracle.cache))
+    assert expected[1] > 100
+    rewound = rewinds(monkeypatch)
+    pool = helpers.HelperPool(count) if count else None
+    try:
+        search = search_of("mac", pool, batched=True)
+        with pytest.raises(error, match="trapped") as batched:
+            search._probe_space(references, wider)
+    finally:
+        if pool is not None:
+            pool.close()
+    oracle = search.oracle
+    assert (str(batched.value), oracle.derived, oracle.codegens, list(oracle.cache)) == expected
+    assert len(rewound) == 1 and rewound[0] > expected[1]  # what the batches had derived
+
+
+def test_a_failure_of_the_helpers_or_the_end_of_the_job_is_not_asked_again(monkeypatch):
+    references, wider = trapped(*pools(space_of("mac")), 0, "helper")
+    rewound = rewinds(monkeypatch)
+    # the first genome of a batch goes to a helper, and only a helper fails on this one
+    with helpers.HelperPool(2) as pool:
+        search = search_of("mac", pool)
+        with pytest.raises(helpers.HelperError, match="failed: RuntimeError: the stub generator"):
+            search._probe_space(references, wider)
+        assert search.oracle._helpers is pool
+    with helpers.HelperPool(2, cancelled=lambda: True) as pool:
+        search = search_of("mac", pool)
+        with pytest.raises(jobs.Cancelled):
+            search._probe_space(*pools(search.space))
+        assert search.oracle._helpers is pool and not search.oracle.cache
+    assert not rewound
 
 
 def test_a_probe_without_an_assembler_is_batched_the_same(monkeypatch):
@@ -357,7 +427,7 @@ def added(search):
     kernels, the refusals in their order, counters and cache."""
     references, wider = pools(search.space)
     search._derive(wider)
-    search.space.probe(references, *search._probing(), wider=wider)
+    search._probe_space(references, wider)
     assert search.space.fragile
     base = wider[::5]
     batch = [dict(genome, swap=True) for genome in base]

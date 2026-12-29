@@ -385,6 +385,15 @@ class Oracle:
                 late.remove(key)
                 self.cache[key] = self.cache.pop(key)
 
+    def alone(self, start, counters):
+        """Go back to the first ``start`` certificates and to ``counters`` (``derived``,
+        ``codegens``), and derive without helpers from here on: where a request that failed
+        while it was answered in batches is asked again from, by this process alone."""
+        for key in list(itertools.islice(self.cache, start, None)):
+            del self.cache[key]
+        self.derived, self.codegens = counters
+        self._helpers = None
+
     def instruction(self, shape, mx_block=0):
         """``(mnemonic, refusal)`` of the matrix instruction ``shape`` emits for these types
         (the scaled one of an MX block of ``mx_block`` elements).
