@@ -919,8 +919,8 @@ the matrix instruction converts to. Each gets exactly one role, and a parameter 
 
 | Role | Count | Meaning |
 |---|---:|---|
-| gene | 32 | Set by one of the genes below |
-| pinned | 174 | One value, with the reason: the registry's automatic value (29), a family kept at the generator's default (loop layout, cache modifiers, store path, dispatch mapping, Stream-K refinements, predicates), features of other request classes (MX, sparse, all-to-all), gfx1250-only features with no Origami profile (tensor data mover, GL2 prefetch), `GlobalSplitU = -1` and `ScheduleIterAlg` |
+| gene | 34 | Set by one of the genes below |
+| pinned | 172 | One value, with the reason: the registry's automatic value (29), a family kept at the generator's default (loop layout, cache modifiers, store path, dispatch mapping, Stream-K refinements, predicates), features of other request classes (MX, sparse, all-to-all), gfx1250-only features with no Origami profile (tensor data mover, GL2 prefetch), `GlobalSplitU = -1` and `ScheduleIterAlg` |
 | excluded | 17 | Not a kernel choice: the target (`ISA`), a hand-written kernel name, debugging switches, the validation bypass, the band predicates the selection writes, and keys the generator writes from `MatrixInstruction` |
 
 `python3 -m kintsugi.advisor.zeroshot.genes [--arch A --type L [--audit]]` prints the roles, the genes a
@@ -950,6 +950,7 @@ target takes and the pin audit (below).
 | `tlds` | both | `TransposeLDS` | −1 (automatic), 0, 1, 2 | any other |
 | `ldstr` | both | `LDSTrInst` | off, on | any other |
 | `dual` | both | `UseDualFMAC` | off, on | any other |
+| `far` | both | `BufferLoad`, `AssertSizeGreaterThan`, `AssertSizeLessThan` | 0 (buffer loads, the generator's default), or k: a flat-load kernel for K, offered where K leads the stored shape of A or B in the layout | any other |
 
 - `MatrixInstruction = [shape…, 1, wt0, wt1, wg0, wg1]`. A genome without `mi` uses the shape
   `choose_mode` found.
@@ -957,6 +958,11 @@ target takes and the pin audit (below).
   grid, dynamic work queue, hybrid) and omit the split. Vector kernels also set `ScheduleIterAlg = 1`: the
   generator refuses its default there.
 - `gate > 0` adds `AssertSizeGreaterThan = {0: gate·MT0 − 1, 1: gate·MT1 − 1}`, where MT = TT·WG.
+- `far` = k asks for a flat-load kernel: it sets `BufferLoad` off. `Synthesis.add` then adds
+  `AssertSizeGreaterThan` on K (index 3) at the limit the library records in `sizes.far`, beside
+  a vector kernel's own gate, and `AssertSizeLessThan` on the leading size of an operand a free
+  size leads, and turns `SupportUserGSU` off; a request for a Stream-K mode beside it is not
+  derived (see "Why flat-load kernels carry a predicate" and "Why only K").
 - **`GlobalSplitU` is pinned to −1.** The runtime sizes the split to each request's grid and the
   device's compute units; a stored split is one value for every size a kernel serves. Origami's runtime
   ranking does not read a stored split. The vector roofline does, and prefers a fixed split above 32 at
@@ -978,12 +984,17 @@ adds no rule of its own and does not load candidates a second time.
   profile is recorded as `unranked` and not searched: its kernels would have no score. Ranking such
   shapes is the scorer's decision.
 - requests each value of each feature gene (`sk`, `lsu`, `dtl`, `dtva`, `dtvb`, `swap`, `subtile`,
-  `tlds`, `ldstr`, `dual`) on eight legal seed kernels spread over the seed grid. A value is searched
-  when a kernel carries it and the assembler accepts such a kernel.
+  `tlds`, `ldstr`, `dual`, `far`) on eight legal seed kernels spread over the seed grid. A value is
+  searched when a kernel carries it and the assembler accepts such a kernel.
+- requests a value refused alone beside the companions its gene names (`Gene.beside`), which then go
+  with every later request of it. `far` names a read-ahead of 1: the generator refuses flat loads
+  beside a read-ahead of 2 or more, and the matrix-instruction seeds read two ahead. The census keeps
+  both answers: `reason` beside the companions, `alone` without them.
 - requests a value no reference takes again on every legal seed of the spread (a feature can need a deep
   loop or a wide tile), then beside the first value each other feature takes, on each other instruction
   shape, and on both together. A value taken that way is kept and seeded with those companions: on
   gfx950 fp16 TN the subtile implementation is taken beside Stream-K on the 16×16×32 instruction.
+  No value is requested beside `far`: a kernel confined to sizes of its own is no companion.
 - records a value as not taken only then, with TensileLite's reason: refused, silently dropped, the
   default's own kernel, or generated but refused by the assembler.
 - marks a value `fragile` when the assembler takes some of its kernels and refuses others (TensileLite
@@ -1069,7 +1080,13 @@ vw = grvw, pgr 1. Gates apply only when min(tt) ≥ 8.
 
 **Feature seeds.** Each searched feature value is then set on 32 legal seeds, spread evenly over them
 (224 genomes for gfx1201 fp16, 160 of them legal). A feature with a preferred value (`dual`) is carried
-by every seed instead, and its other value is seeded.
+by every seed instead, and its other value is seeded. Where a library takes flat loads, each size of
+`far` is also set on up to 32 legal seeds with the narrowest read (a request past an offset can have a
+leading size of 1) and on the kernel its limits are taken from, with its wide and its narrowest read;
+every such seed reads one ahead. That kernel and its narrowest-read form are seeds with buffer loads
+too where no seed kernel addresses the operands up to the limits (`Synthesis.reached`): the limits
+leave every size up to them to a buffer-load kernel, so the search must hold one. Where a seed
+kernel reaches them, the search is given no buffer-load kernel it did not have.
 
 **Why a read-width gene exists.** The runtime predicate `LeadingFree0/1SizesGreaterOrEqual(GRVW)`
 refuses a leading free size below the global read width, and the generator picks the widest. Without
@@ -1081,6 +1098,141 @@ large tile **ties** with the wide one, and run 4 dispatched narrow copies at lar
 2048×2048×128 at 0.25× of shipped). A narrow kernel now carries
 `AssertAnySizeLessThan = {leading idx: 16 // max(bytes_a, bytes_b)}`, which confines it to sizes too
 small for 16-byte reads.
+
+**Why a flat-load gene exists.** A kernel with buffer loads addresses A and B through 32-bit offsets
+and carries `BufferLoadOffsetLimitCheck`: `(stride × min(DepthU or MacroTile, size) + shift) × bytes <
+2³²` for each operand. A request past it has no buffer-load kernel, and the hipBLASLt API accepts it.
+TensileLite derives a kernel without buffer loads (flat addressing) only for a problem type without a
+bias and a data type of 4 bytes or more, and not beside a read-ahead of 2 or more, `DirectToVgpr`,
+sparse or grouped GEMM or the tensor data mover. So `BufferLoad` is no pin but the gene `far`, probed
+per library like every feature (table below). It is searched where TensileLite derives a kernel
+without buffer loads for the problem type the library is published with
+(`Synthesis.derives_without`, the probe the size domain's floor rests on, §3.4) and K leads an
+operand past a buffer-load offset. A library without a floor takes no far kernels, because their
+limits come from a floor kernel.
+
+**Why only K.** A kernel without buffer loads keeps its read addresses in 64 bits, and
+TensileLite's kernel writer computes the step it adds per loop iteration in 32 bits:
+`stride × (split ×) DepthU × bytes` in `SMulI32`, with the upper half stored as 0
+(`KernelWriterAssembly.py` `graIncrements`, `Components/GSU.py` `graIncrements` of both split
+components, each under the generator's own "TODO - this should be mul-H??"; `KernelWriter.py` sets
+`globalReadIncsUseVgpr` exactly when `BufferLoad` is off). The stride is that of the summation
+index in the operand: 1 where K leads the operand (a transposed A, a plain B) and the leading
+dimension where a free size leads it (a plain A, a transposed B). `BufferLoadOffsetLimitCheck`
+bounds this product for a buffer-load kernel; a flat-load kernel gets no predicate for it. A
+flat-load kernel for M or N would serve exactly the requests whose leading dimension makes the
+step wrap, and read the wrong columns from its second loop iteration on. So:
+
+- The gene offers one size, K (`genes.FAR_SIZES`), where K leads A or B. NT, where M leads A and
+  N leads B, is offered no flat-load kernel and asks the generator nothing about them. This is a
+  restriction Kintsugi makes because of that defect. TensileLite derives the kernels and its
+  predicates admit the sizes, so the floor keeps the sizes past the offset of an operand a free
+  size leads in the domain, and the certificate shows them uncovered, as before this gene.
+- A flat-load kernel for K still steps its other operand that way where a free size leads it
+  (A in NN, B in TT). It asserts `AssertSizeLessThan` on that size at the least value at which a
+  buffer-load kernel of its own depth stops addressing the operand (`Synthesis.far_steps`: the
+  same predicate, asked with the widest read as the pointer shift), so it never serves a request
+  whose step would wrap. A kernel the generator derives deeper than asked is refused
+  (`Synthesis.loose_steps`). The split the runtime chooses multiplies the step too; it is at
+  most the device's compute units over the work groups of the request (`AutoGSU.hpp`), so with
+  a split the leading size is within that many tiles, and a kernel whose tile times the compute
+  units times its depth would not fit is refused as well. Inside a library's domain the bound
+  takes no size away: with K past the offset, an operand that large exceeds the memory budget.
+- A split the caller sets (`GemmTuning`) multiplies that step too, and the host takes it
+  wherever the kernel's `SupportUserGSU` is true. A flat-load kernel is asked with the switch
+  off, the generator's own for a kernel that takes no split from the caller; the host then
+  answers such a call "This solution does not support custom gsu."
+- A flat-load kernel is in no persistent loop. TensileLite's flat loads take their step from
+  the split's register, which a persistent kernel does not have (`KernelWriter.py` defines
+  `GSU` only for a kernel with a split, and `Solution.py` sets a persistent kernel's split to
+  0), and a Stream-K kernel starts each worker at a 32-bit product (`Components/StreamK.py`
+  `graAddressesCommon`). A request for both is not derived, a kernel derived as both is
+  refused (`synth.NO_FLAT_LOOP`), and `narrow_forms` asks no Stream-K form of a flat-load
+  kernel.
+- **Not bounded.** A flat-load kernel masks the reads of its tail loop by
+  `size[batch] × stride[batch]` (`KernelWriterAssembly.py`, "flat addressing - max read
+  address"). The batch stride is a 32-bit kernel argument, and the host lets it exceed 32 bits
+  for one batch (`problemFitsKernelArgs`). A request with an operand of 2³² elements or more
+  (fp64 32 GiB, fp32 16 GiB) whose K is no multiple of the kernel's depth would lose its last
+  columns. TensileLite's predicate for it is `AssertTensorBytesLessThan`; Kintsugi does not
+  set it. The hazard is open.
+- All of this was read from TensileLite's source and not run: Kintsugi tests no kernel. The
+  generator's own refusal for 2-byte types reads "flat addressing not validated", and reading
+  cannot show the list of such computations complete.
+
+`BufferStore` stays pinned: the generator refuses a kernel without buffer stores ("GlobalSplitU
+requires BufferStore (flat store workspace addressing not supported)", with the automatic split and
+with a split of 1), so `BufferStoreOffsetLimitCheck` bounds every kernel, flat loads or not.
+
+| Library (probe on a CPU node) | `far` | TensileLite's words beside a read-ahead of 1, or why the gene is withdrawn |
+|---|---|---|
+| gfx950 fp64 NN, TN and TT (built without the epilogue, which the kernel writer refuses for fp64) | k | taken |
+| gfx950 fp64 NT, gfx1201 fp64 NT | not offered | "no operand of this layout is led by the summation size": nothing is asked |
+| gfx950 fp32 NN, searched without the epilogue (an always-on attachment, §6.1), publishing nothing, `Activation` or `UseScaleAlphaVec` | k | taken |
+| the same, publishing `UseBias` or "shipped" | withdrawn | "published as Cijk_Ailk_Bljk_S_B_Bias_UserArgs: BufferLoad=0 does not support UseBias due to no suppress no load." (TensileLite's words to the floor of the published type; the search's own type, which would take them, is not asked) |
+| gfx1250 fp32 TN without the epilogue, gfx1250 fp64 NN (vector kernels) | k | taken; a vector seed reads one ahead and takes it alone |
+| a vector library without a floor (TensileLite derives matrix-instruction kernels for the type that the search cannot use, §3.4) | withdrawn | "the size domain has no floor to take TensileLite's answer from" |
+| every build with the default epilogue: gfx950 fp32 and fp16 NN, gfx1201 fp16 NN, gfx1201 fp32 NN and NT, gfx1250 fp32 TN, gfx950 fp8×fp4 NN (MX) | not taken | "BufferLoad=0 does not support UseBias due to no suppress no load." |
+| gfx950 fp16 NN without the epilogue | not taken | "BufferLoad=0 does not support sub-dword data types (flat addressing not validated)" |
+
+Alone, on a matrix-instruction seed (which reads two ahead), the generator answers "BufferLoad=0 does
+not support PrefetchGlobalRead>=2" in every one of these libraries; the census keeps it as `alone`.
+A library that is offered no flat-load kernel, does not take the gene, or has it withdrawn, is
+searched as before the gene existed: the same seeds, kernels, selection, bands and certificate
+(compared on eight reduced libraries, a vector library with bands among them). Where no operand is
+led by K nothing is asked and nothing differs; elsewhere only the generator's derivation count
+grows, by the 16 to 194 requests of the probe.
+
+**Why flat-load kernels carry a predicate.** A flat-load kernel is for the requests no buffer-load
+kernel addresses. Origami reads `BufferLoad` only as its last tie-break and a flat-load kernel reads
+one ahead where the seeds read two, so without a predicate the two kinds would be ranked against each
+other at every size. `Synthesis.add` therefore gives a flat-load kernel `AssertSizeGreaterThan` on the
+size it is for (`synth.confined`):
+
+- The size is K, where it leads an operand's stored shape, the stride its offset grows with
+  (`synth.leading_sizes`, from `models.stored_shape`): a transposed A and a plain B. Where K leads
+  both (TN) the limit is the lower of the two.
+- The limit (`synth.far_sizes`) is the largest value of that size at which one buffer-load kernel
+  still addresses the operands the size leads, whatever the other sizes are. It is found by
+  bisecting `models.offset_limit`, the one implementation of the runtime's predicate; no formula is
+  copied.
+- That kernel is one kernel a library can hold (`Synthesis.far_kernel`), not the least of each
+  field: a floor kernel (§3.4) holds the least depth and tile of its family, which need not be one
+  kernel's. Of the floor's smallest tiles (of the families the search holds), those with the
+  least `MacroTile1` are each asked at every registry depth from the family's shallowest up, and
+  the first that the generator derives and its library loader takes is kept (`Synthesis.loads`:
+  gfx1250 fp32 derives a 16×16 kernel at `DepthU` 4 that the loader invalidates, "gfx1250 requires
+  lrvwA == 4 for datatype S, actual value: 2"); of several, the one with the largest limits. A
+  request at or below every limit is then addressed by that kernel, and the store offset depends
+  on `MacroTile1` alone, so it stores whatever the size domain holds. The flat-load family is
+  seeded on it and on its narrowest-read form: what the smallest tile stores, a flat-load kernel
+  stores.
+- The gene is settled once the floor and the gene space are both known (`Synthesis.settle_far`,
+  in `make_sizes`): it keeps the size where it has a limit, and is withdrawn, with the reason,
+  where the library holds no flat-load kernel (a published type that refuses them, a library
+  without a floor, no size past an offset). A library whose probe took no flat loads has no
+  record and draws no far stratum.
+- No flat kernel of the search's type is asked for unless the published type derives one. The
+  floor (§3.4) counts every kernel either type derived, so a flat kernel of a search without a
+  bias would turn the buffer loads of the floor off for a library published with one, and keep
+  sizes in its domain that it can serve with no kernel. Where patterns are planned for the
+  published library (`Synthesis.planned`), the gene is therefore left out of the open space's
+  probe (`synth.FAR_PENDING`) and asked after the floor: the published type refusing a flat
+  kernel withdraws it and the search's type is asked nothing, the published type deriving one
+  has the search's type probed then as it is probed elsewhere (`Space.probe_one`). Where no
+  pattern is planned, the two types are one and the probe stays in the open space.
+- The record keeps what the predicates rest on (`sizes.far`, and `predicate` in the gene's row):
+  the kernel with its genome, tile, depth and reads, the limit per size (`above`), per size the
+  operand's other size and the least value of it that puts the operand past the offset (`beside`),
+  and the output sizes a global read bounds (`leading`).
+- The predicate is one size, and the runtime's is a product. Above the limit with the other size
+  below the kernel's depth or tile, a buffer-load kernel can still address the operand, and both
+  kinds are admitted: Origami's order decides there, and it ranks a buffer-load kernel first among
+  equals. TensileLite has no predicate that states the product.
+- A narrow-read kernel keeps `AssertAnySizeLessThan` beside it, and a vector kernel's own gate is
+  joined with it.
+- A library published with a pattern TensileLite refuses beside flat loads (a bias) is searched
+  without the gene (§6.1).
 
 **Why gates exist.** Origami's feasibility check rejects non-MI configs (apart from possible dot2 scores
 at M < 3), and the runtime then launches the admitted kernel of highest tile intensity (§3.5). Run 4's fp32 library therefore ran one 128×64 kernel everywhere. A gate
@@ -1349,10 +1501,35 @@ reaches sizes that the least positive size beside a raised M or N would cut off.
 | `large_<axes>` (15) | One stratum for every non-empty set of large axes (M or N above 32,768, K above 65,536, batch above one), from `large_m` to `large_m_n_k_batch`. The named axes range up to their limits. The others stay at most 128, with batch one |
 | `batch_saturation` | Batch from `N_CU − 1` to `N_CU + 1` with M, N up to 128 and variable K |
 | `epilogue_only` | K = 0 with M, N up to 32,768 and batch up to the compute-unit count |
+| `far_k` | Only for a library that holds flat-load kernels: K above its buffer-load limit (see "Far strata" below) |
 
 `shapes.LARGE` derives the 15 mixes from the axis list, and a test enumerates the same sets
 independently, so a mix cannot go missing unnoticed. Local refinement of a hole may step K down
 to zero.
+
+**Far strata.** A library that holds flat-load kernels (§3.3) records in `sizes.far` the kernel
+their limits are taken from and the limits (`Synthesis.far_record`, `shapes.with_far`). Its
+training set then has one more stratum per far size, `far_k`, of up to 32 draws:
+
+- the far size from one above its limit up to what the domain holds, the operand's other size
+  from the least value that puts the operand past the offset (where K leads both operands, one
+  of them in turn: the size is far where either is past its offset), the remaining sizes up to
+  128 and batch one;
+- every other output size a global read bounds at the tiny values (1, 2, 3, ... 33) in turn: a
+  request past an offset with a leading size of 1 needs a kernel that is both flat and narrow;
+- a fifth of the stratum (6 of 32) at the limit itself, the last request the buffer-load kernel
+  serves, so the selection has to keep a buffer-load kernel that reaches the limit. These are
+  drawn apart from the sizes past the limit, which keep their own count however many of their
+  proposals the memory budget refuses.
+
+They exist because a kernel enters the frontier as the champion of a training size. The far
+region is a sliver of the log-uniform domain (the operand alone is 4 GiB there), so the Sobol
+sample and the `large_<axes>` strata put a handful of sizes in it or none, and a reduced search
+without hole rounds then leaves held-out sizes there without a kernel. The strata are training
+sizes only: the held-out, validation and final-test samples are drawn as before. A stratum the
+domain cannot hold (the memory budget below the operand, a limit above the index range) is
+listed in `sizes.excluded_strata` with its reason. A domain without the record draws none and
+samples as it did, and so does the challenge set, which does not ask for them.
 
 **Splits.** Sizes are deduplicated by (M, N, K, batch) after rounding. The counts below precede
 deduplication and exclusion.
@@ -1886,6 +2063,12 @@ against 1–12 in the 12-25 baseline.
   - Bands are used only if that mean beats the fallback order's by **strictly** more than `flat`. Both
     interval endpoints of a band are inclusive.
   - The 24-band limit is a local cap of this route; there is still no global kernel-count cap.
+  - A band admits one kernel at each intensity, and a flat-load kernel (§3.3) serves only the requests
+    past an offset, whatever their intensity. So the bands are of the buffer-load kernels alone, and
+    the flat-load kernels the fallback greedy chose stay in the set without a band: the runtime reaches
+    one where the band's kernel is not admitted. With such kernels the validation and training
+    efficiencies of a partition come from the dispatch replay (`picks`), not from the band table. A
+    library without flat-load kernels is banded as before.
   - **Outcome:** used in some libraries. Run 6 fp32 TT used **2 bands** (edge AI 15.8749): validation
     efficiency 0.806303 → 0.819870 and validation worst regret 0.767837 → 0.724548. Run 7 fp32 NT used
     15 bands. Run 8 used none.
@@ -2618,10 +2801,20 @@ and `UseScaleCD`; `"shipped"` means all of them.
   and re-derives every selected kernel. It tries all of them first, then adds them one at a time, keeping
   each that TensileLite accepts. A pattern is refused if any kernel becomes illegal or any tile field
   moves (`TILE_FIELDS`: tile, DepthU, instruction, wave and work groups, split, Stream-K, vector widths,
-  prefetch, LDS buffering).
+  prefetch, LDS buffering, buffer loads).
 - **Refusals** are recorded per library (`always_on.refused`, with reasons) and per job
   (`always_on.unmet`); nothing is forced. If nothing attaches, the library is written without an
   epilogue.
+- **Flat loads.** One kernel that cannot be re-derived with a pattern costs the whole library that
+  pattern, and TensileLite refuses a bias beside flat loads. So the gene `far` (§3.3) is searched
+  only where TensileLite derives a kernel without buffer loads for the problem type the library
+  is published with: the search's type plus every pattern the evidence turns on, asked before
+  the search (`Synthesis.published_oracle`, `derives_without`). Otherwise the gene is withdrawn
+  with "published as" that type and TensileLite's words, and the search's own type is asked
+  nothing of flat loads: a flat kernel of it would lower the floor of the published type. Where TensileLite
+  refuses the planned type as a whole, the patterns would be attached one by one and nothing
+  says which of them a flat-load kernel would cost, so the gene is withdrawn there too
+  (`Synthesis.piecemeal`). A library published with a bias holds no flat-load kernel.
 - The file name and header follow the attached ProblemType. Kernel records use the re-derived
   certificates, keeping the searched one as `search_certificate_sha256`; `epilogue` reflects the
   attachment.
@@ -3230,6 +3423,11 @@ synchronously, which takes minutes on gfx1201.
     `mode_shapes`, `alternatives`,
     `floor_least`, `derives_without`, `floor_published`, `floor_breaches`, `starting_seeds`,
     `narrow_forms`; in `shapes.py` `floored`, `least_sizes`, `no_kernel_reason`;
+  - flat loads: in `genes.py` the gene `far` (`Gene.beside`, `Gene.confined`, `Space.withdraw`);
+    in `synth.py` `far_sizes`, `leading_sizes`, `leading_free`, `far_kernel`, `loads`,
+    `far_record`, `settle_far`, `planned`, `piecemeal`, `far_steps`, `confined`, `stray_loads`,
+    `loose_steps`, `reached`; in `genes.py` `Space.probe_one`; in `shapes.py` `with_far` and the
+    far strata of `boundary_strata`;
   - `identity.py`: `RUN_DEPENDENT`, `view`, `digest`, `compare`, `guard_policy`, `time_limited`, CLI `main`;
   - `select.py`, `scoring.py`, `shapes.py`, `guard.py`.
 - `advisor/models.py`: `Roofline`, `ideal_us`, the hardware tables.

@@ -45,6 +45,10 @@ NO_KERNEL = "no kernel: "
 # Before such a reason where the library's certificate found the floor not to hold: the
 # size may have a kernel. The job's gate, the challenge and the evaluation word it alike.
 UNVERIFIED = "unverified: "
+FAR = "far"
+# The far strata: the Halton streams of the first (each takes two: past its limit, at it),
+# and the share of a stratum that sits at the limit itself, one size in ``FAR_EDGE``.
+FAR_OFFSET, FAR_EDGE = 200, 5
 # The operand whose global read bounds each output size, when its leading size is free.
 READS = {"m": "GlobalReadVectorWidthA", "n": "GlobalReadVectorWidthB"}
 STRATA = (
@@ -275,6 +279,23 @@ def unfloored(domain):
     return result
 
 
+def with_far(domain, far):
+    """``domain`` with the far record of a library that holds flat-load kernels
+    (``Synthesis.far_record``): per size that leads an operand, the limit above which no
+    buffer-load kernel addresses it, and the kernel the limits are taken from.
+
+    The record leaves no size out. It says where ``boundary_strata`` draws the far strata: a
+    kernel enters the frontier as the champion of a training size, so without hole rounds a
+    far region that holds no training size keeps its kernels out. No record, or one without
+    a limit, leaves the domain as it is: no key, the same samples.
+    """
+    if not far or not far.get("above"):
+        return domain
+    result = copy.deepcopy(domain)
+    result[FAR] = copy.deepcopy(far)
+    return result
+
+
 def _corner(domain):
     """The least size on every axis."""
     return {axis: domain["box"][axis][0] for axis in AXES}
@@ -379,8 +400,12 @@ def _prime(high, rng, low=2):
             return value
 
 
-def boundary_strata(seed, per_stratum, domain, *, excluded=None):
-    """Scrambled Halton strata. Report any infeasible strata at their lower bounds."""
+def boundary_strata(seed, per_stratum, domain, *, excluded=None, far=False):
+    """Scrambled Halton strata. Report any infeasible strata at their lower bounds.
+
+    ``far`` adds the far strata of a domain that records them (``with_far``). They are
+    training sizes of a search (``synth.split_sizes``); another sample draws none.
+    """
     from scipy.stats import qmc
 
     if not per_stratum:
@@ -532,6 +557,59 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None):
         )
     elif excluded is not None:
         excluded[EPILOGUE_ONLY] = "the recorded domain has no K = 0"
+
+    # One stratum per far size of a library with flat-load kernels: that size above its limit
+    # and up to what the domain holds, an operand it leads past the offset, the other sizes
+    # small and the free leading sizes at the tiny values, where a kernel must be both flat
+    # and narrow. One size in ``FAR_EDGE`` sits at the limit: the last request the smallest
+    # buffer-load kernel serves, so the selection keeps the kernel the limits are taken from.
+    far = (domain.get(FAR) or {}) if far else {}
+    for index, (axis, limit) in enumerate((far.get("above") or {}).items()):
+        # A size that leads both operands is far where either is past its offset: one
+        # operand's other size starts at its least value, in turn, never both at once.
+        others = list(far["beside"][axis].items())
+        single = dict(others) if len(others) == 1 else {}
+        low = {**dict.fromkeys(AXES, 1), axis: limit + 1, **single}
+        reach = {name: max(small[name], least) for name, least in others}
+        high = {**small, **reach, axis: box[axis][1]}
+        leads = [name for name in far["leading"] if name != axis]
+
+        def placing(leads=leads, others=others):
+            turn = itertools.count()
+
+            def place(shape):
+                at = next(turn)
+                shape.update(dict.fromkeys(leads, tiny[at % len(tiny)]))
+                other, least = others[at % len(others)]
+                shape[other] = max(shape[other], least)
+
+            return place
+
+        # The sizes at the limit are drawn apart from those past it, each with its own
+        # count: a tight budget refuses far more of the proposals past the limit.
+        name, edge = f"{FAR}_{axis}", per_stratum // FAR_EDGE
+        beyond = draw(
+            name,
+            FAR_OFFSET + 2 * index,
+            [low[size] for size in AXES],
+            [high[size] for size in AXES],
+            placing(),
+            count=per_stratum - edge,
+        )
+        if beyond and edge:
+            low[axis] = high[axis] = limit
+            at_limit = draw(
+                name,
+                FAR_OFFSET + 2 * index + 1,
+                [low[size] for size in AXES],
+                [high[size] for size in AXES],
+                placing(),
+                count=edge,
+            )
+            if not at_limit and excluded is not None and name in excluded:
+                excluded[f"{name} = {limit}"] = excluded.pop(name)
+            beyond += at_limit
+        out += beyond
     return dedupe(out)
 
 

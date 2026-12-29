@@ -72,6 +72,25 @@ FINAL_TEST_SEED = 1000003
 READ_WIDTHS = ("GlobalReadVectorWidthA", "GlobalReadVectorWidthB")
 NARROW_FORMS = 8  # narrow-read kernels each Stream-K mode is seeded on
 MODE_PROBE = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
+# TensileLite's index of each size in a size predicate: the free indices, the batch, the sum.
+SIZE_INDEX = {"m": 0, "n": 1, "batch": 2, "k": 3}
+FREE_SIZES = ("m", "n")
+NO_FAR_SIZE = "no operand of this layout is led by the summation size"
+# Flat loads of a library published as another type than it is searched as: a flat kernel
+# of the search's type would count for the floor of the published one (``known_kernels``)
+# and bring it down, so the search's type is asked only once that floor has answered.
+FAR_PENDING = "asked once the floor of the published problem type is known"
+# What a flat-load kernel never has. TensileLite's flat loads read the split from a register
+# a persistent kernel lacks, and a Stream-K start offset is a 32-bit product; a split the
+# caller sets multiplies the 32-bit step of the reads.
+NO_FLAT_LOOP = "flat loads: not in a persistent loop (its reads step by a register it lacks)"
+NO_FLAT_SPLIT = "flat loads: the kernel would take a caller's split, which multiplies its step"
+# The extents of a kernel that its buffer-load offsets grow with (models.offset_limit): its
+# depth and tile, and the read widths that can shift a pointer.
+TILE_EXTENTS = ("DepthU", "MacroTile0", "MacroTile1")
+LOAD_EXTENTS = (*TILE_EXTENTS, *READ_WIDTHS)
+# A size multiple a kernel asserts frees a leading size of the pointer shift of its read.
+LOAD_MULTIPLES = ("AssertFree0ElementMultiple", "AssertFree1ElementMultiple")
 
 
 def split_sizes(seed, domain, excluded=None):
@@ -85,7 +104,7 @@ def split_sizes(seed, domain, excluded=None):
     """
     train = shape_module.dedupe(
         shape_module.sobol(512, seed, domain)
-        + shape_module.boundary_strata(seed, 32, domain, excluded=excluded)
+        + shape_module.boundary_strata(seed, 32, domain, excluded=excluded, far=True)
     )
     splits = {"train": train}
     for name, count, offset in (
@@ -202,6 +221,77 @@ def seed_genomes(mode):
     return gene_module.base_space(mode).seeds()
 
 
+def leading_sizes(problem_type):
+    """``{operand: size}``: the size (m, n or k) that leads the stored shape of A and of B,
+    which is the stride its buffer-load offset grows with."""
+    shape = models.stored_shape(
+        *shape_module.AXES[:3],
+        bool(problem_type.get("TransposeA")),
+        bool(problem_type.get("TransposeB")),
+    )
+    return {operand: shape[operand][0] for operand in "ab"}
+
+
+def leading_free(problem_type, types):
+    """The output sizes a global read bounds: the leading sizes of A and of B that are free
+    (``models.runtime_predicates`` says where a read is asserted)."""
+    unit = dict.fromkeys(shape_module.AXES, 1)
+    return [
+        axis
+        for axis, name in shape_module.READS.items()
+        if models.runtime_predicates({name: 2}, unit, problem_type, types)
+    ]
+
+
+def far_sizes(kernel, problem_type, types, sizes=gene_module.FAR_SIZES):
+    """Where a buffer-load kernel stops addressing an operand, per size of ``sizes`` that
+    leads A or B: ``{"above": {size: limit}, "beside": {size: {other size: least}}}``.
+
+    ``kernel`` holds the extents of a buffer-load kernel, named as a stored solution names
+    them (``LOAD_EXTENTS``, ``LOAD_MULTIPLES``). ``limit`` is the largest value of the size at
+    which that kernel still addresses the operands the size leads, whatever the other sizes
+    are (``models.offset_limit``, the runtime's BufferLoadOffsetLimitCheck). A flat-load
+    kernel asserts its size above the limit (AssertSizeGreaterThan), so at or below it the
+    request is left to the buffer-load kernels. ``beside``: for each operand at that limit,
+    its other size and the least value of it that puts the operand past the offset one
+    above the limit. A size no request of the index range takes past the offsets has no
+    limit. ``sizes`` are the far sizes of the gene, or the free sizes for the step of a
+    flat-load kernel's other operand (``Synthesis.far_steps``).
+    """
+    kernel, top = dict(kernel, BufferLoad=True), int(shape_module.INDEX_MAX)
+    names = shape_module.AXES[:3]
+    trans_a, trans_b = bool(problem_type.get("TransposeA")), bool(problem_type.get("TransposeB"))
+    shape = models.stored_shape(*names, trans_a, trans_b)
+
+    def addressed(operand, **held):
+        # The other sizes at their largest; a leading dimension of 1 takes the other operand
+        # out of the predicate.
+        apart = "b" if operand == "a" else "a"
+        problem = {**dict.fromkeys(names, top), **held, f"ld{apart}": 1}
+        found = models.offset_limit(kernel, problem, problem_type, types)
+        return found != f"BufferLoadOffsetLimitCheck {operand.upper()}"
+
+    def last(low, high, holds):
+        """The largest value from ``low`` (where ``holds``) below ``high`` (where not)."""
+        while high - low > 1:
+            middle = (low + high) // 2
+            low, high = (middle, high) if holds(middle) else (low, middle)
+        return low
+
+    above, beside = {}, {}
+    for operand in "ab":
+        size, other = shape[operand]
+        if size not in sizes or addressed(operand, **{size: top}):
+            continue
+        limit = last(0, top, lambda value: addressed(operand, **{size: value}))
+        least = 1 + last(0, top, lambda v: addressed(operand, **{size: limit + 1, other: v}))
+        if limit < above.get(size, top):
+            above[size], beside[size] = limit, {}
+        if limit == above[size]:
+            beside[size][other] = least
+    return {"above": above, "beside": beside}
+
+
 def __getattr__(name):
     if name == "GENES":  # the gene tables of the base registry, by family
         return gene_module.tables()
@@ -250,6 +340,11 @@ class Synthesis:
     post_selection = ()  # the epilogue patterns attached to the kernels after selection
     _floor = False  # floor.derive of this library, or None; False until it is asked
     _floor_oracle = None  # the oracle the floor was asked of: the published type's
+    # What the library's flat-load kernels rest on (``far_record``), or None; False until it
+    # is asked. ``_no_far``: why it holds none.
+    _far = False
+    _no_far = None
+    _probe_pools = ()  # the genomes open_space probed the features on, and the wider ones
 
     def __init__(
         self,
@@ -477,10 +572,20 @@ class Synthesis:
             if key in gene_module.frozen(self.pins):  # the pin is the whole domain
                 self.space.domains[key] = (value,)
                 self.space.inactive[key] = "pinned"
+        # Flat loads are for the far sizes that lead an operand of this layout.
+        leads = set(leading_sizes(self.logic_type).values())
+        self.space.domains["far"] = tuple(
+            value for value in self.space.domains["far"] if not value or value in leads
+        )
+        if len(self.space.domains["far"]) < 2:
+            self.space.inactive["far"] = NO_FAR_SIZE
+        elif self.planned():
+            self.space.inactive["far"] = FAR_PENDING  # asked in ``settle_far``
         seeds = self.space.seeds()
         spread = seeds[:: max(1, len(seeds) // (6 * references))]
         legal = [g for g, c in zip(spread, self._derive(spread)) if c.legal]
         picks = legal[:: max(1, len(legal) // references)][:references]
+        self._probe_pools = (picks, legal)
         self.space.probe(picks, self._derive, self.oracle.assembles, wider=legal)
         return self.space.record()
 
@@ -559,10 +664,46 @@ class Synthesis:
         return [swap[row] for row in rows], [swap.get(row, row) for row in frontier]
 
     def feature_seeds(self):
-        """Each feature value the target takes, on legal kernels found so far."""
+        """Each feature value the target takes, on legal kernels found so far.
+
+        Flat loads also on the kernel their limits are taken from and on its narrowest-read
+        form: a flat-load kernel of each size then stores whatever the library's smallest
+        tile stores. Those two are seeds as they are, with buffer loads, where no kernel
+        derived so far addresses the operands up to the limits (``reached``): the limits
+        leave every size up to them to a buffer-load kernel, so the search must hold one.
+        Where a seed kernel reaches them, the search is given no kernel it did not have.
+        """
         if self.space is None:
             return []
-        return self.space.feature_seeds([c.genome_compact for c in self.kernels])
+        seeds = self.space.feature_seeds([c.genome_compact for c in self.kernels])
+        item = self.space.genes["far"]
+        sizes = self.space.feature_values(item)
+        parents = self.floor_parents() if sizes else []
+        held = bool(parents) and self.reached()
+        for parent in parents:
+            forms = [
+                self.space.beside(parent, item, size, self.space.companions.get(("far", size), ()))
+                for size in sizes
+            ]
+            own = [] if held else [parent]
+            seeds += [seed for seed in (*own, *forms) if seed not in seeds]
+        return seeds
+
+    def reached(self):
+        """Whether a buffer-load kernel derived so far addresses the operands up to every
+        far limit, as the kernel the limits are taken from does."""
+        gates, top, seen = self.far_gates(), int(shape_module.INDEX_MAX), set()
+        names = (*LOAD_EXTENTS, *LOAD_MULTIPLES)
+        for certificate in self.kernels:
+            state = certificate.state
+            extents = tuple(state.get(name, 1) for name in names)
+            if state.get("BufferLoad") is not True or extents in seen:
+                continue
+            seen.add(extents)
+            limits = far_sizes(dict(zip(names, extents)), self.logic_type, self.types)["above"]
+            if all(limits.get(size, top) >= limit for size, limit in gates.items()):
+                return True
+        return False
 
     def _assembles(self, certificate, oracle=None):
         """``oracle.assembles`` of a certificate (of this search's oracle without one). One
@@ -844,6 +985,8 @@ class Synthesis:
         self.excluded_strata = {}
         # The sizes no kernel of the library serves leave its domain before any is drawn.
         self.domain = shape_module.floored(self.domain, self.kernel_floor())
+        # Where the library holds flat-load kernels, the far sizes get strata of their own.
+        self.domain = shape_module.with_far(self.domain, self.settle_far())
         splits = split_sizes(self.seed, self.domain, self.excluded_strata)
         self.train = self._annotate(splits["train"])
         self.heldout = self._annotate(splits["heldout"])
@@ -992,6 +1135,272 @@ class Synthesis:
             seeds = self.space.seeded(seeds)
         return self.placed(seeds)
 
+    def far_kernel(self):
+        """The buffer-load kernel the far limits are taken from, as TensileLite derives it:
+        its genome, tile, depth, reads and size multiples; None without one.
+
+        A floor kernel (``floor.derive``) holds the least values of its family, which need
+        not be one kernel's. The limits are those of one kernel a library can hold: of the
+        smallest tiles of the floor with the least MacroTile1, each at the shallowest depth
+        the generator derives it with and its library loader takes (``loads``), the one with
+        the largest limits. The store offset grows with MacroTile1 alone, so that kernel
+        stores whatever the size domain holds, and at or below its limits it addresses both
+        operands: it serves every such request.
+        """
+        floor = self.kernel_floor() or {}
+        # Of the families the search holds, and as a genome asks for them: a tile derived
+        # only beside a read width set by hand is no kernel of a search.
+        steps = [
+            (family, step)
+            for family in floor.get("evidence", {}).get("families", ())
+            if "unsearched" not in family
+            for step in family.get("tiles", {}).get("steps") or ()
+            if not step.get("with")
+        ]
+        if not steps:
+            return None
+        tile = min(step["MacroTile1"] for _, step in steps)
+        depths = sorted(
+            value
+            for value in gene_module.registry("DepthU", self.arch)
+            if type(value) is int and value > 0
+        )
+        instruction = self.instruction if self.mode == "mi" else None
+        found = []
+        for family, step in steps:
+            least = family["DepthU"]["derived"] or 0
+            for depth in depths if step["MacroTile1"] == tile else ():
+                if not least <= depth <= step["genome"]["du"]:
+                    continue
+                genome = dict(step["genome"], du=depth)
+                derived = self.oracle.derive(self.params([genome], instruction)[0])
+                state = derived.state
+                if state is not None and state["MacroTile1"] == tile and self.loads(derived):
+                    kernel = {"genome": genome}
+                    kernel.update({name: state[name] for name in LOAD_EXTENTS})
+                    kernel.update({name: state.get(name, 1) for name in LOAD_MULTIPLES})
+                    found.append(kernel)
+                    break
+        sizes, top = set(leading_sizes(self.logic_type).values()), int(shape_module.INDEX_MAX)
+
+        def reach(kernel):
+            limits = far_sizes(kernel, self.logic_type, self.types)["above"]
+            return sorted(limits.get(size, top) for size in sizes)
+
+        return max(found, key=reach, default=None)
+
+    def loads(self, certificate):
+        """Whether TensileLite's library loader takes a kernel its generator derived, alone
+        in a library of this type. It invalidates some, and a library cannot hold those."""
+        with tempfile.TemporaryDirectory(prefix="far-") as staging:
+            target, data, _, _ = self.write([0], staging, certificates=[certificate])
+            staged = Path(staging) / target.name
+            staged.write_bytes(data)
+            return advisor_library.validate(staged, None, None)["status"] != "refused"
+
+    def far_record(self):
+        """What the library's flat-load kernels rest on, JSON-ready, or None where it holds
+        none (``_no_far`` then says why). Asked with the floor: once the mode is chosen and
+        the seeds the floor asks are known.
+
+        TensileLite must derive a kernel without buffer loads for the problem type the
+        library is published with (``derives_without``, the probe the size domain rests on),
+        and some size must lead an operand past the offsets of ``far_kernel``. The record is
+        that kernel, ``far_sizes`` of it and the sizes a global read bounds (``leading``):
+        the predicates of the flat-load kernels and the far strata of the training sizes.
+        """
+        if self.mode is None:
+            return None
+        if self._far is False:
+            self._far = None
+            floor = self.kernel_floor()
+            asked = (floor or {}).get("evidence", {}).get("BufferLoad", {})
+            kernel = None
+            if not set(gene_module.FAR_SIZES) & set(leading_sizes(self.logic_type).values()):
+                self._no_far = NO_FAR_SIZE
+            elif floor is None:
+                self._no_far = "the size domain has no floor to take TensileLite's answer from"
+            elif not self.derives_without("BufferLoad"):
+                refused = next(iter(asked.get("refused") or {}), floor_module.KEPT_ON)
+                self._no_far = f"published as {asked.get('asked_of')}: {refused}"
+            elif self.piecemeal():
+                self._no_far = (
+                    "TensileLite refuses the planned problem type as a whole, so its patterns "
+                    "are attached one by one: nothing says which a flat-load kernel would cost"
+                )
+            else:
+                kernel = self.far_kernel()
+                self._no_far = "no buffer-load kernel to take the offsets from"
+            sizes = far_sizes(kernel, self.logic_type, self.types) if kernel else {}
+            if sizes.get("above"):
+                leading = leading_free(self.logic_type, self.types)
+                self._far, self._no_far = {"kernel": kernel, **sizes, "leading": leading}, None
+            elif kernel:
+                self._no_far = "no size of the index range is past a buffer-load offset"
+        return self._far
+
+    def planned(self):
+        """Whether patterns are planned for the published library that its search does not
+        carry: it is then published as another problem type than it is searched as."""
+        if not self.post_selection:
+            return False
+        key = always_on_module.type_key(self.oracle.problem.state)
+        return bool(always_on_module.plan(self.arch, key, self.post_selection)["fields"])
+
+    def piecemeal(self):
+        """Whether the patterns of the job would be attached one by one: some are planned,
+        and TensileLite refuses the problem type that carries them all."""
+        return self.planned() and self.published_oracle() is self.oracle
+
+    def far_gates(self):
+        """``{size: limit}`` of the flat-load kernels' size predicates (``far_record``)."""
+        return (self.far_record() or {}).get("above", {})
+
+    def settle_far(self):
+        """``far_record`` of a library whose gene space is open, with the gene settled by it:
+        flat loads are searched exactly where the size domain counts on them.
+
+        The gene keeps the sizes that have a limit, and is withdrawn where the library holds
+        no flat-load kernel. A library whose probe took no flat loads holds none either: it
+        has no far record. None before the space is open: sizes made first (a tool, a test)
+        get no far stratum, and their floor, asked before the seeds, names no tile to take
+        limits from, so nothing is settled there.
+
+        Where the gene waited for the floor (``FAR_PENDING``), the search's type is asked
+        now, as ``open_space`` asks it, and only if the published type derives a flat kernel:
+        a library whose published type refuses one has asked nothing of flat loads.
+        """
+        if self.space is None:
+            return None
+        record = self.far_record()
+        if self.space.inactive.get("far") == FAR_PENDING:
+            del self.space.inactive["far"]
+            if record:
+                picks, legal = self._probe_pools
+                # ``_assembles``: by now a helper may have derived the kernel to assemble.
+                self.space.probe_one("far", picks, self._derive, self._assembles, legal)
+        taken = self.space.domains["far"][1:]
+        limits = (record or {}).get("above", {})
+        if taken and not any(size in limits for size in taken):
+            self.space.withdraw("far", self._no_far or "no size it is for has a limit")
+        elif taken:
+            self.space.domains["far"] = (0, *(size for size in taken if size in limits))
+        elif record:
+            self._far, self._no_far = None, self.space.inactive.get("far")
+        return self._far
+
+    def floor_parents(self):
+        """The genomes of the kernel the far limits are taken from and of its form with the
+        narrowest global read."""
+        record = self.far_record()
+        if not record:
+            return []
+        genome = record["kernel"]["genome"]
+        narrow = dict(genome, grvw=min(v for v in self.space.domains["grvw"] if v > 0))
+        return [genome] if narrow == genome else [genome, narrow]
+
+    def far_steps(self, depth):
+        """``{size index: bound}`` for a flat-load request of ``depth``: each operand a free
+        size leads, with the least value of that size at which a buffer-load kernel of that
+        depth stops addressing it.
+
+        TensileLite steps an operand without buffer loads by stride * DepthU * bytes per loop
+        iteration in 32 bits. BufferLoadOffsetLimitCheck bounds that product for a buffer-load
+        kernel; a flat-load kernel gets no predicate for it. So it asserts the bound itself
+        (AssertSizeLessThan), taken from the same predicate with the widest read as the
+        pointer shift: it never serves a request whose step would wrap.
+        """
+        wide = {
+            name: max(v for v in gene_module.registry(name, self.arch) if type(v) is int)
+            for name in READ_WIDTHS
+        }
+        kernel = {"DepthU": depth, **dict.fromkeys(TILE_EXTENTS[1:], 1), **wide}
+        kernel.update(dict.fromkeys(LOAD_MULTIPLES, 1))
+        limits = far_sizes(kernel, self.logic_type, self.types, FREE_SIZES)["above"]
+        return {SIZE_INDEX[size]: limit + 1 for size, limit in limits.items()}
+
+    def confined(self, genomes, params):
+        """``(genomes, params)`` with the size predicates of each flat-load request set.
+
+        A flat-load kernel is for requests past the offsets of the library's smallest
+        buffer-load kernel: it asserts the size it is for above ``far_gates``
+        (AssertSizeGreaterThan, joined with a vector kernel's own gate), and its other
+        operand's leading size below ``far_steps`` (AssertSizeLessThan). It takes no split
+        from the caller (SupportUserGSU, the generator's own switch), which would multiply
+        the step ``far_steps`` bounds. A request for a size without a limit, or for a
+        Stream-K mode (``NO_FLAT_LOOP``), is not derived; it is counted as refused.
+        """
+        if not any(genome.get("far") for genome in genomes):
+            return genomes, params
+        gates, kept = self.far_gates(), []
+        for genome, item in zip(genomes, params):
+            size, why = genome.get("far"), None
+            if size and size not in gates:
+                why = f"flat loads: no buffer-load offset to be past on {size}"
+            elif size and gene_module.stream_k(genome):
+                why = NO_FLAT_LOOP
+            if why:
+                self.refused += 1
+                self.refusals[why] = self.refusals.get(why, 0) + 1
+                continue
+            if size:
+                index, limit = SIZE_INDEX[size], gates[size]
+                above = dict(item.get("AssertSizeGreaterThan") or {})
+                above[index] = max(limit, above.get(index, limit))
+                item["AssertSizeGreaterThan"] = above
+                steps = self.far_steps(item["DepthU"])
+                if steps:
+                    item["AssertSizeLessThan"] = steps
+                item["InternalSupportParams"] = {"SupportUserGSU": False}
+            kept.append((genome, item))
+        return [genome for genome, _ in kept], [item for _, item in kept]
+
+    def loose_steps(self, genome, state):
+        """Why a derived flat-load kernel could start or step its reads past 32 bits, or
+        None.
+
+        It is in no persistent loop and takes no split from the caller (``confined`` asked
+        for neither; the derived kernel says what it got). ``far_steps`` set the bound for
+        the depth and the widest read the request could get; the kernel's own depth and
+        reads must ask for no less. The step is also multiplied by the split the runtime
+        chooses, at most the device's compute units over the work groups of the request
+        (AutoGSU.hpp): with more than one split the leading size is at most that many
+        tiles, so a tile times the compute units must fit as well.
+        """
+        if not genome.get("far"):
+            return None
+        if not launch_module.carries(state):  # TensileLite's own test of a persistent kernel
+            return NO_FLAT_LOOP
+        if (state.get("InternalSupportParams") or {}).get("SupportUserGSU") is not False:
+            return NO_FLAT_SPLIT
+        names = (*LOAD_EXTENTS, *LOAD_MULTIPLES)
+        kernel = {name: state.get(name, 1) for name in names}
+        limits = far_sizes(kernel, self.logic_type, self.types, FREE_SIZES)["above"]
+        held = models._sizes(state.get("AssertSizeLessThan"))
+        if any(held.get(SIZE_INDEX[size], limit + 2) > limit + 1 for size, limit in limits.items()):
+            return (
+                "flat loads: the generator derives a loop whose step the predicate does not bound"
+            )
+        units = self.domain["compute_units"]
+        for size, operand in zip(FREE_SIZES, (self.types.a, self.types.b)):
+            split = state[f"MacroTile{SIZE_INDEX[size]}"] * units * state["DepthU"]
+            if size in limits and split * models.TYPE_BYTES[operand] >= models.BUFFER_LOAD_LIMIT:
+                return "flat loads: the runtime's split could wrap the step of an operand"
+        return None
+
+    @staticmethod
+    def stray_loads(genome, state):
+        """Why the loads of a derived ``state`` are not what ``genome`` asked for, or None. A
+        flat-load kernel exists only as asked, with the size predicate ``confined`` gave its
+        request: one the generator derives with buffer loads serves nothing, and one nobody
+        asked for carries no predicate."""
+        flat, asked = state.get("BufferLoad") is False, bool(genome.get("far"))
+        if flat == asked:
+            return None
+        if asked:
+            return "flat loads: the generator derives the kernel with buffer loads"
+        return "flat loads: the generator derives them for a kernel that did not ask"
+
     def narrow_forms(self):
         """Every Stream-K mode the target takes on a spread of at most ``NARROW_FORMS`` of
         the narrowest-read kernels derived so far: the mode set on the kernel as it is, and
@@ -1006,7 +1415,12 @@ class Synthesis:
         """
         if self.mode != "mi" or self.space is None or "sk" in self.space.inactive:
             return []
-        narrow = [c.genome_compact for c in self.kernels if c.genome_compact.get("grvw")]
+        # A flat-load kernel takes no Stream-K mode (``confined``), so none is asked of it.
+        narrow = [
+            c.genome_compact
+            for c in self.kernels
+            if c.genome_compact.get("grvw") and not c.genome_compact.get("far")
+        ]
         least = min((genome["grvw"] for genome in narrow), default=None)
         narrow = [genome for genome in narrow if genome["grvw"] == least]
         picks = narrow[:: max(1, len(narrow) // NARROW_FORMS)][:NARROW_FORMS]
@@ -1049,7 +1463,7 @@ class Synthesis:
 
     def add(self, genomes):
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
-        genomes, params = self.requests(genomes)
+        genomes, params = self.confined(*self.requests(genomes))
         certificates = self.oracle.derive_many(params)
         new, rows = [], []
         for genome, certificate in zip(genomes, certificates):
@@ -1060,6 +1474,14 @@ class Synthesis:
             if unassembled:
                 self.refused += 1
                 self.refusals[unassembled[:90]] = self.refusals.get(unassembled[:90], 0) + 1
+                continue
+            stray = certificate.legal and (
+                self.stray_loads(genome, certificate.state)
+                or self.loose_steps(genome, certificate.state)
+            )
+            if stray:
+                self.refused += 1
+                self.refusals[stray] = self.refusals.get(stray, 0) + 1
                 continue
             if certificate.legal and self.pins:
                 # A pin is never dropped: a kernel the generator derives without it is no candidate.
@@ -1260,9 +1682,13 @@ class Synthesis:
                     per_band_count=banded["trace"],
                 )
             if banded is not None and banded["chosen"] is not None:
-                chosen, f = banded["local"], banded["f"]
-                self.bands = {frontier[i]: band for i, band in zip(chosen, banded["bands"])}
+                chosen, f = banded["local"] + banded["beyond"], banded["f"]
+                self.bands = {
+                    frontier[i]: band for i, band in zip(banded["local"], banded["bands"])
+                }
                 entry["used"] = True
+                if banded["beyond"]:  # far kernels, admitted by their own size predicate
+                    entry["outside_the_bands"] = len(banded["beyond"])
             else:
                 entry["used"] = False
                 entry["why_not"] = (
@@ -1337,13 +1763,25 @@ class Synthesis:
         partition (over ``cut_points`` quantile cut candidates) and kernels that maximize the
         summed efficiency; the band count is the smallest whose mean is within ``flat`` of the
         best over all counts. Kernels are distinct across bands (one solution each).
+
+        A band admits one kernel at each intensity, and a far kernel serves only the requests
+        past an offset, whatever their intensity. So the bands are of the buffer-load kernels,
+        and the far kernels the fallback selection chose stay beside them, outside any band
+        (``beyond``): the runtime reaches one where the band's kernel is not admitted.
         """
         columns = np.where(servable)[0]
         if len(columns) == 0 or len(frontier) == 0:
             return None
+        far = [self.kernels[k].state.get("BufferLoad") is False for k in frontier]
+        near = [i for i in range(len(frontier)) if not far[i]]
+        beyond = [i for i in self._fallback_local if far[i]]
+        if not near:
+            return None
         ai = self.intensity([self.train[x] for x in columns])
         order = np.argsort(ai, kind="stable")
         values, Es = ai[order], E[:, columns[order]]
+        if len(near) < len(frontier):
+            Es = Es[near]
         n = len(values)
         prefix = np.concatenate([np.zeros((Es.shape[0], 1)), np.cumsum(Es, axis=1)], axis=1)
         distinct = [i for i in range(1, n) if values[i] > values[i - 1] * (1 + 1e-9)]
@@ -1410,7 +1848,7 @@ class Synthesis:
                     else float(math.sqrt(values[hi - 1] * values[hi]))
                 )
                 bands.append((low, high))
-            return [kernel for _, _, kernel in merged], bands
+            return [near[kernel] for _, _, kernel in merged], bands
 
         def routed(local, bands, ai, E_any):
             f = np.zeros(E_any.shape[1])
@@ -1418,6 +1856,19 @@ class Synthesis:
                 inside = (ai >= low if low > 0 else True) & (ai <= high if high > 0 else True)
                 f = np.where(inside, E_any[kernel], f)
             return f
+
+        def dispatched(local, bands, shapes, ai, admitted, E_any):
+            """``routed`` with the far kernels beside the bands: the efficiency of the kernel
+            the runtime's own order launches, each band kernel admitted inside its band."""
+            allowed = admitted.copy()
+            for (low, high), kernel in zip(bands, local):
+                allowed[kernel] &= (ai >= low if low > 0 else True) & (
+                    ai <= high if high > 0 else True
+                )
+            picks = self.scorer.picks(
+                self.stored(frontier), shape_module.to_problems(shapes), allowed, local + beyond
+            )
+            return np.array([E_any[p, x] if p >= 0 else 0.0 for x, p in enumerate(picks)])
 
         # The band count is chosen on a validation sample of its own (never the held-out one):
         # the smallest count whose validation mean is within ``flat`` of the best count's, among
@@ -1430,7 +1881,11 @@ class Synthesis:
             if not np.isfinite(totals[count - 1]):
                 continue
             local, bands = partition(count)
-            f_val = routed(local, bands, ai_val, E_val)[ok_val]
+            if beyond:
+                admitted = self._validation_cache[1][3]
+                f_val = dispatched(local, bands, self.validation, ai_val, admitted, E_val)[ok_val]
+            else:
+                f_val = routed(local, bands, ai_val, E_val)[ok_val]
             candidates.append(
                 {
                     "bands": len(local),
@@ -1456,10 +1911,15 @@ class Synthesis:
         if chosen["validation_mean"] <= fallback_val["mean"] + self.targets["flat"]:
             return {"trace": trace, "fallback_validation": fallback_val, "chosen": None}
         local, bands = chosen["partition"]
-        f = routed(local, bands, self.intensity(self.train), E) * servable
+        if beyond:
+            adm = self.adm[frontier]
+            f = dispatched(local, bands, self.train, self.intensity(self.train), adm, E) * servable
+        else:
+            f = routed(local, bands, self.intensity(self.train), E) * servable
         return {
             "local": local,
             "bands": bands,
+            "beyond": beyond,
             "f": f,
             "mean": float(np.mean(f[servable])),
             "chosen": {key: chosen[key] for key in chosen if key != "partition"},
@@ -1652,14 +2112,19 @@ class Synthesis:
         oracle = oracle or self.oracle
         certificates = certificates or [self.kernels[k] for k in rows]
         if self.bands:
+            # A kernel outside the bands (a far kernel) keeps its own predicates alone.
             certificates = [
-                dataclasses.replace(
-                    certificate,
-                    state={
-                        **certificate.state,
-                        "AssertAIGreaterThanEqual": self.bands[k][0],
-                        "AssertAILessThanEqual": self.bands[k][1],
-                    },
+                (
+                    dataclasses.replace(
+                        certificate,
+                        state={
+                            **certificate.state,
+                            "AssertAIGreaterThanEqual": self.bands[k][0],
+                            "AssertAILessThanEqual": self.bands[k][1],
+                        },
+                    )
+                    if k in self.bands
+                    else certificate
                 )
                 for k, certificate in zip(rows, certificates)
             ]
@@ -1860,6 +2325,8 @@ def _synthesize(
         synth.helpers = helpers
     synth.seeds = seeds = synth.starting_seeds()
     synth.make_sizes()
+    if synth.space is not None:  # the sizes settle where flat loads are searched
+        genes = synth.space.record()
     record["sizes"] = {
         **synth.domain,
         "axes": list(shape_module.AXES),
@@ -2204,6 +2671,8 @@ def _synthesize(
             "selected": synth.space.usage(written),
         }
         record["genes"]["blind"] = synth.blind()
+        if synth.far_record():  # the kernel the flat-load predicates are taken from; the limits
+            record["genes"]["genes"]["far"]["predicate"] = synth.far_record()
     record["origami_calls"] = synth.scorer.calls
     record["selection_undecided"] = dict(synth.scorer.undecided)
     record["generator_derivations"] = synth.oracle.derived
