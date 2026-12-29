@@ -284,13 +284,15 @@ def test_a_helper_that_does_not_stop_is_killed_once_its_time_is_up(tmp_path, mon
     waits ``STOP_SECONDS`` for it (shortened here), terminates it, waits the five seconds a
     terminated helper gets, and kills it: the test takes about six seconds."""
     marker = tmp_path / "in-the-call"
-    pool = helpers.HelperPool(1, cancelled=marker.exists)  # cancelled once the call has begun
-    pool.install("stay", cases.staying, str(marker))
-    with pytest.raises(jobs.Cancelled, match="the job was cancelled"):
-        pool.map("stay", [1])
     with monkeypatch.context() as patch:
         patch.setattr(helpers, "STOP_SECONDS", 0.5)
-        report = pool.close()  # about 6 s: the shortened wait, then the 5 s after terminate()
+        # Leaving the pool closes it, also when a line inside fails: about 6 s, the shortened
+        # wait, then the 5 s after terminate(). The call is cancelled once it has begun.
+        with helpers.HelperPool(1, cancelled=marker.exists) as pool:
+            pool.install("stay", cases.staying, str(marker))
+            with pytest.raises(jobs.Cancelled, match="the job was cancelled"):
+                pool.map("stay", [1])
+    report = pool.report()
     (row,) = report["helpers"]
     assert row["pid"] == int(marker.read_text()) and row["exit"] == -signal.SIGKILL
     assert not report["clean"] and report["failed"] is None and not _alive(row["pid"])
