@@ -356,6 +356,10 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
     # loads (the default epilogue has a bias) or stores (the split needs them).
     domain = record["certificate"]["domain"]
     floor = domain["floor"]
+    # Of the library's own storage types and layout, stated here: the floor rebuilds the
+    # expected domain below, so what it says of them is not taken from the record.
+    assert floor["types"] == {"a": "H", "b": "H", "d": "H", "compute": "S"}
+    assert floor["problem_type"] == {"TransposeA": False, "TransposeB": False}
     assert floor["kernels"] == [
         {
             "GlobalReadVectorWidthA": 1,
@@ -379,6 +383,10 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
         }
     ]
     assert domain == shapes.domain("gfx1201", "f16->f16/f32", floor=floor)
+    # A read of one element raises no least size: but for its floor the domain is the one
+    # a request can query, ceilings and all.
+    assert shapes.unfloored(domain) == shapes.domain("gfx1201", "f16->f16/f32")
+    assert {**shapes.unfloored(domain), "floor": floor} == domain
     assert record["certificate"]["floor_breaches"] == []
     # The scorer reports no device memory: the budget is the setting the test session records.
     assert sizes["memory"]["source"] == shapes.MEMORY_SETTING
