@@ -623,6 +623,38 @@ def test_a_filesystem_that_answers_late_costs_no_attempt(tmp_path, monkeypatch, 
     assert all(_outcomes(entries) == ["published"] for entries in _attempts(result).values())
 
 
+def test_a_claim_or_an_offer_the_filesystem_failed_on_is_written_again(
+    tmp_path, monkeypatch, plain
+):
+    """With one host nobody else takes what it could not claim, and no host takes a retry
+    whose offer is not there."""
+    cases.install(monkeypatch, LABELS)
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    cases.steer(monkeypatch, runs=str(runs), die_once=["a TN"])
+    publish = shards._publish
+    failed, most = {"claims": [], "offers": []}, {"claims": 4, "offers": 1}
+
+    def failing(path, document):
+        kind, name = os.path.basename(os.path.dirname(path)), str(path)
+        if kind in failed and name not in failed[kind] and len(failed[kind]) < most[kind]:
+            failed[kind].append(name)
+            if kind == "claims" and len(failed[kind]) % 2 == 0:
+                publish(path, document)  # the file was made, and the answer was lost
+            raise OSError(errno.EIO, "the server does not answer", name)
+        return publish(path, document)
+
+    monkeypatch.setattr(shards, "_publish", failing)
+    result = cases.build(tmp_path / "shards" / "job")
+    assert {kind: len(names) for kind, names in failed.items()} == most
+    assert cases.comparable(result) == plain
+    attempts = _attempts(result)
+    assert _outcomes(attempts.pop(("a", "TN"))) == ["dead", "published"]
+    assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
+    # Every library ran once and the one that died twice: no claim was lost or taken twice.
+    assert cases.ran(runs) == {name.replace(" ", "-"): 1 + (name == "a TN") for name in NAMES}
+
+
 def test_a_file_is_placed_by_a_move_where_links_stay_in_one_directory(tmp_path, monkeypatch):
     (tmp_path / "stage").mkdir()
     (tmp_path / "job").mkdir()

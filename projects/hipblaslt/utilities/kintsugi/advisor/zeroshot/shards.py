@@ -465,7 +465,8 @@ class Host:
         self._plan = self._digest = None
         self._lock = threading.Lock()
         self._live = {}  # (task, attempt) -> the future of its library
-        self._nonces = {}  # every attempt this host ever claimed -> the nonce of its claim
+        self._nonces = {}  # every attempt this host ever went for -> the nonce of its claim
+        self._unsure = set()  # those whose claim the filesystem gave no answer for
         self._tasks = {}  # task -> the sha256 of its file, from the complete batches
         self._batches = 0  # complete batches read so far
         self._stop = threading.Event()  # the running libraries must stop
@@ -773,22 +774,27 @@ class Host:
             if key:
                 offered[key[0]] = max(key[1], offered.get(key[0], 1))
         claimed = {_key(name) for name in _names(self.files.claims, self.token)}
+        latest = [(task, offered.get(task, 1)) for task in sorted(self._tasks)]
         return [
-            (task, offered.get(task, 1))
-            for task in sorted(self._tasks)
-            if (task, offered.get(task, 1)) not in claimed
-            and (task, offered.get(task, 1)) not in self._nonces
+            key
+            for key in latest
+            if key in self._unsure or (key not in claimed and key not in self._nonces)
         ]
 
     def _claim(self, task, attempt):
-        """Whether this host took the attempt: tried once in its life, with a nonce of that
-        claim, and only for an attempt that is open (its offer exists, it has no claim that
-        this host can see and no outcome)."""
+        """Whether this host took the attempt: gone for once in its life, with one nonce,
+        and only while the attempt is open (its offer exists, it has no claim that this host
+        can see and no outcome). A claim the filesystem gave no answer for (OSError) is
+        published again, the same bytes: the file is this host's or it is not."""
         key = (task, attempt)
-        if key in self._nonces:
+        unsure = key in self._unsure
+        if key in self._nonces and not unsure:
             return False
         # One look instead of a claim written in vain, where every host wants the same task.
-        if self.files.claim(task, attempt).exists() or self.files.outcome(task, attempt).exists():
+        if not unsure and self.files.claim(task, attempt).exists():
+            return False
+        if self.files.outcome(task, attempt).exists():
+            self._unsure.discard(key)
             return False
         if attempt > 1:
             try:
@@ -801,7 +807,7 @@ class Host:
                 attempt,
             ):
                 return False
-        nonce = os.urandom(16).hex()
+        nonce = self._nonces.get(key) or os.urandom(16).hex()
         document = {
             "schema": SCHEMA,
             "plan": self._digest,
@@ -810,11 +816,11 @@ class Host:
             "host": self.token,
             "nonce": nonce,
         }
-        self._nonces[key] = None  # never tried again, whatever the filesystem answers
-        if not _publish(self.files.claim(task, attempt), document):
-            return False
-        self._nonces[key] = nonce
-        return True
+        self._nonces[key] = nonce  # never another one, whatever the filesystem answers
+        self._unsure.add(key)
+        won = _publish(self.files.claim(task, attempt), document)
+        self._unsure.discard(key)
+        return won
 
     def _arguments(self, task):
         """The arguments of ``driver._worker`` for ``task``, as its coordinator wrote them."""
@@ -1036,6 +1042,7 @@ class _Task:
         # Of the current attempt: its claim once read, when that was, the heartbeat count
         # at which its host was first seen not to list it, since when reading it fails.
         self.claim = self.seen = self.unlisted = self.troubled = None
+        self.offer = None  # the offer of the current attempt while it is not published
 
     def row(self):
         return {
@@ -1581,6 +1588,8 @@ class Coordinator:
             _poke(self.files.claims, "coordinator")  # the claims are opened by their names
         beats = {}
         for task in tasks:
+            if task.offer is not None:
+                self._offer(task)  # the filesystem failed when it was first written
             name = f"{task.number}.{task.attempt}"
             # A listing can lag: at each lease check the outcome is opened by its name.
             if name in outcomes or leases:
@@ -1690,24 +1699,28 @@ class Coordinator:
         if sum(not found.get("uncounted") for found in task.attempts) < self.plan["attempts"]:
             task.attempt = attempt + 1
             task.claim = task.seen = task.unlisted = task.troubled = None
-            _publish(
-                self.files.offer(task.number, task.attempt),
-                {
-                    "schema": SCHEMA,
-                    "plan": self.digest,
-                    "task": task.number,
-                    "attempt": task.attempt,
-                    "coordinator": self.token,
-                    "after": entry,
-                },
-            )
+            task.offer = {
+                "schema": SCHEMA,
+                "plan": self.digest,
+                "task": task.number,
+                "attempt": task.attempt,
+                "coordinator": self.token,
+                "after": entry,
+            }
             self._say(f"{name} {entry['outcome']}: {entry['reason']}; offered again")
+            self._offer(task)
             return
         self._say(f"{name} {entry['outcome']}: {entry['reason']}; no attempt is left")
         task.pending = False
         task.future.set_exception(
             _raised(fault.get("type"), fault.get("message") or entry["reason"])
         )
+
+    def _offer(self, task):
+        """Publish the offer of the current attempt of ``task``. An OSError leaves it to the
+        next step: no host takes an attempt without its offer."""
+        _publish(self.files.offer(task.number, task.attempt), task.offer)
+        task.offer = None
 
     def _lasting(self, task):
         """Whether reading the current attempt of ``task`` has failed for the whole lease."""
