@@ -13,6 +13,7 @@ import gzip
 import json
 import os
 import re
+import shutil
 import threading
 from pathlib import Path
 
@@ -76,6 +77,16 @@ def refusal(server, name, **arguments):
     return refused.value
 
 
+def joined(function):
+    """``[function()]`` from a thread that is joined: a read that waits for the writer of a
+    pipe never returns, and a test must end either way."""
+    found = []
+    thread = threading.Thread(target=lambda: found.append(function()), daemon=True)
+    thread.start()
+    thread.join(120)
+    return found
+
+
 # --- the tool surface ------------------------------------------------------------------------
 
 
@@ -110,7 +121,9 @@ def test_a_tool_refuses_an_unknown_property_and_a_missing_required_one(name):
 
 
 @pytest.mark.parametrize("name", [IDENTITY, REVIEW])
-def test_a_job_tool_serves_only_a_frozen_zero_shot_job_of_the_session(tmp_path, monkeypatch, name):
+def test_a_job_tool_serves_only_a_frozen_zero_shot_job_of_the_session(
+    tmp_path, monkeypatch, capsys, name
+):
     arguments = {"job_id": "j", "trace": str(tmp_path / "trace.txt")}
     arguments = {k: v for k, v in arguments.items() if k in TOOL_SCHEMAS[name]["properties"]}
     server = fakes.server(tmp_path)
@@ -127,8 +140,12 @@ def test_a_job_tool_serves_only_a_frozen_zero_shot_job_of_the_session(tmp_path, 
     fakes.install(monkeypatch, overrides=unbuilt)
     failed = build(server)
     assert failed["state"] == "failed"
-    with pytest.raises(InvalidArguments, match=f"job {failed['job_id']} was not frozen"):
-        server.handlers.call(name, dict(arguments, job_id=failed["job_id"]))
+    refused = refusal(server, name, **dict(arguments, job_id=failed["job_id"]))
+    if name == REVIEW:
+        assert str(refused) == f"job {failed['job_id']} was not frozen"
+    else:  # in the words of the identity command, which reads the job before anything else
+        assert identity.main([failed["result"]["out_dir"]]) == 2
+        assert capsys.readouterr().err == f"identity: {refused}\n"
     if name == IDENTITY:  # the job it is compared with is held to the same
         fakes.install(monkeypatch)
         frozen = build(server)
@@ -205,13 +222,55 @@ def test_identity_refuses_through_the_tool_what_the_command_refuses(tmp_path, mo
     assert str(compared.value) == str(refused.value)
     (out / "scope.json").write_text(scope)
     assert call(server, IDENTITY, **known)["digest"] == digest
-    # A job whose freeze no longer verifies: neither answers.
+    # A job whose freeze no longer verifies: refused in the command's words too.
     logic = next(out.glob("*/*.yaml"))
     _writable(logic)
-    logic.write_text(logic.read_text() + "# edited\n")
-    with pytest.raises(InvalidArguments, match="the job's freeze is mismatch"):
-        call(server, IDENTITY, **known)
+    kept = logic.read_text()
+    logic.write_text(kept + "# edited\n")
+    refused = refusal(server, IDENTITY, **known)
     assert identity.main([str(out)]) == 2
+    assert capsys.readouterr().err == f"identity: {refused}\n"
+    logic.write_text(kept)
+    assert call(server, IDENTITY, **known)["digest"] == digest
+
+
+def test_identity_never_waits_for_the_writer_of_a_pipe_in_a_job(tmp_path, monkeypatch, capsys):
+    """The command reads a job through descriptors that do not wait; the freeze check of the
+    other job tools reads by path. The tool lets the command read first."""
+    from kintsugi.advisor.zeroshot import freeze
+
+    server, job, out = _frozen_job(tmp_path, monkeypatch)
+    (out / freeze.LIST).unlink()
+    os.mkfifo(out / freeze.LIST)
+    (refused,) = joined(lambda: refusal(server, IDENTITY, job_id=job["job_id"]))
+    assert "is not a regular file" in str(refused)
+    assert joined(lambda: identity.main([str(out)])) == [2]
+    assert capsys.readouterr().err == f"identity: {refused}\n"
+    again = build(server)
+    (compared,) = joined(
+        lambda: refusal(server, IDENTITY, job_id=again["job_id"], other_job_id=job["job_id"])
+    )
+    assert "is not a regular file" in str(compared)
+
+
+def test_identity_is_reported_only_of_the_freeze_the_build_issued(tmp_path, monkeypatch):
+    server, first, out = _frozen_job(tmp_path, monkeypatch)
+    fakes.install(monkeypatch, labels=("a", "b"))
+    wider = build(server)
+    digest = call(server, IDENTITY, job_id=wider["job_id"])["digest"]
+    # The other job's files, put where this job's were: a job the command views, with the
+    # other job's digest, and not the freeze this job's build issued.
+    for path in sorted(out.rglob("*"), reverse=True):
+        _writable(path)
+    shutil.rmtree(out)
+    shutil.copytree(wider["result"]["out_dir"], out)
+    assert identity.digest(identity.view(out)) == digest
+    words = f"the directory of job {first['job_id']} holds another freeze"
+    with pytest.raises(InvalidArguments, match=words):
+        call(server, IDENTITY, job_id=first["job_id"])
+    for ids in ((first, wider), (wider, first)):
+        with pytest.raises(InvalidArguments, match=words):
+            call(server, IDENTITY, job_id=ids[0]["job_id"], other_job_id=ids[1]["job_id"])
 
 
 # --- kintsugi_strace_review ------------------------------------------------------------------
@@ -245,6 +304,19 @@ def test_the_trace_review_writes_the_record_the_command_writes(tmp_path, monkeyp
     assert plain["status"] == "clean" and call(server, REVIEW, trace=str(packed), **known) == plain
     served = server.call_tool({"name": REVIEW, "arguments": dict(known, trace=str(packed))})
     assert served["isError"] is False and served["structuredContent"] == as_json(plain)
+    # The name it is given says whether a trace is gzip, also when the name is a link to a
+    # file without the suffix: the tool reads what the command reads.
+    bare = tmp_path / "packed-trace"
+    packed.rename(bare)
+    alias = tmp_path / "alias.gz"
+    alias.symlink_to(bare)
+    assert call(server, REVIEW, trace=str(alias), **known) == plain
+    assert attest.main([str(alias), "--job", str(out)]) == 0
+    assert dict(fakes.load(out / attest.OUTPUT), **known) == as_json(plain)
+    # Without the suffix the same bytes are no trace, for the tool as for the command.
+    refused = refusal(server, REVIEW, trace=str(bare), **known)
+    assert attest.main([str(bare), "--job", str(out)]) == 2
+    assert capsys.readouterr().err.splitlines()[-1] == f"attest: {refused}"
 
 
 @pytest.mark.parametrize(
@@ -291,10 +363,46 @@ def test_the_trace_review_refuses_an_untraced_job_and_a_trace_it_cannot_read(
     pipe = tmp_path / "pipe"
     os.mkfifo(pipe)
     for trace in (pipe, tmp_path):
-        with pytest.raises(InvalidArguments, match="trace is not a regular file"):
-            call(server, REVIEW, job_id=job["job_id"], trace=str(trace))
-    assert attest.main([str(tmp_path), "--job", str(out)]) == 2  # a directory: refused there too
+        (refused,) = joined(lambda: refusal(server, REVIEW, job_id=job["job_id"], trace=str(trace)))
+        assert str(refused) == "trace is not a regular file"
+    # A link that leads back to itself: refused by both, whatever raises it in either.
+    loop = tmp_path / "loop"
+    loop.symlink_to(loop)
+    refusal(server, REVIEW, job_id=job["job_id"], trace=str(loop))
+    for trace in (tmp_path, loop):
+        assert attest.main([str(trace), "--job", str(out)]) == 2
     assert not (out / attest.OUTPUT).exists() and not (out / attest.TRACE).exists()
+
+
+def test_a_review_writes_nothing_before_the_checks_of_the_command(tmp_path, monkeypatch, capsys):
+    server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
+    known = dict(job_id=job["job_id"], trace=_trace(out, WORKERS))
+    # A file where the audit's directory would be: the command's refusal, as the tool's.
+    (out / "evaluation").write_text("taken")
+    refused = refusal(server, REVIEW, **known)
+    assert attest.main([known["trace"], "--job", str(out)]) == 2
+    assert capsys.readouterr().err == f"attest: {refused}\n"
+    assert (out / "evaluation").read_text() == "taken"
+    # A link to a directory outside the server's roots: nothing is written through it, not
+    # even a lock file, before the command refuses the link.
+    (out / "evaluation").unlink()
+    outside = tmp_path.parent / f"{tmp_path.name}-outside"
+    outside.mkdir()
+    (out / "evaluation").symlink_to(outside)
+    refused = refusal(server, REVIEW, **known)
+    assert "is a link" in str(refused) and not list(outside.iterdir())
+    assert attest.main([known["trace"], "--job", str(out)]) == 2
+    assert capsys.readouterr().err == f"attest: {refused}\n" and not list(outside.iterdir())
+
+
+def test_a_review_does_not_wait_between_its_checks_and_its_read(tmp_path, monkeypatch):
+    """The trace that was checked is read at once: the review takes no lock of its own after
+    the checks, so no other call can hold it back while the file is exchanged."""
+    server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
+    trace = _trace(out, WORKERS)
+    with records.locked(out):  # as a call that plans or records holds it
+        found = joined(lambda: call(server, REVIEW, job_id=job["job_id"], trace=trace))
+    assert [record["status"] for record in found] == ["clean"]
 
 
 def test_the_trace_is_read_only_inside_the_servers_roots(tmp_path, monkeypatch, session_guard):
@@ -306,6 +414,7 @@ def test_the_trace_is_read_only_inside_the_servers_roots(tmp_path, monkeypatch, 
     link = tmp_path / "linked-trace.txt"
     link.symlink_to(outside)
     rule = "trace must be inside the work directory or an evaluation root"
+    opened = dict(session_guard.accessed)  # every path the session opened so far, with a count
     for path in (outside, link, Path("/proc/self/environ"), Path("../outside.txt")):
         with pytest.raises(InvalidArguments, match=rule):
             call(server, REVIEW, trace=str(path), **known)
@@ -313,7 +422,11 @@ def test_the_trace_is_read_only_inside_the_servers_roots(tmp_path, monkeypatch, 
     with pytest.raises(InvalidArguments, match="trace is denied to this library-free") as refused:
         call(server, REVIEW, trace=str(denied), **known)
     assert "python -m kintsugi.advisor.zeroshot.attest" in str(refused.value)
-    # Refused without touching the file, and nothing was written for the job.
+    # Refused without opening the file: the session opened none of them, and the one this
+    # test wrote no more often than before. Nothing was written for the job.
+    names = (outside, link, "/proc/self/environ", os.path.abspath("../outside.txt"), denied)
+    assert all(session_guard.accessed.get(str(name)) == opened.get(str(name)) for name in names)
+    assert opened.get(str(outside)) == 1 and str(denied) not in session_guard.accessed
     assert session_guard.violations == [] and not (out / attest.OUTPUT).exists()
     # The other inputs are still sent to their own command line.
     with pytest.raises(InvalidArguments, match="dataset is denied to this") as dataset:
@@ -364,22 +477,6 @@ def test_a_session_reaches_an_eligible_promotion_through_the_tools_alone(tmp_pat
     assert review["status"] == "clean"
     promotion = call(server, "kintsugi_promotion_check", **known)
     assert promotion["eligible"] and promotion["blocking"] == []
-
-
-def test_a_trace_review_waits_for_the_evaluation_lock_of_its_job(tmp_path, monkeypatch):
-    server, job, out = _traced_job(tmp_path, monkeypatch, pids=WORKERS)
-    trace, done = _trace(out, WORKERS), {}
-
-    def review():
-        done["record"] = call(server, REVIEW, job_id=job["job_id"], trace=trace)
-
-    thread = threading.Thread(target=review)
-    with records.locked(out):  # as a call that plans or records holds it
-        thread.start()
-        thread.join(1.0)
-        assert thread.is_alive() and not (out / attest.OUTPUT).exists()
-    thread.join(60)
-    assert not thread.is_alive() and done["record"]["status"] == "clean"
 
 
 # --- kintsugi_mx_support ---------------------------------------------------------------------
@@ -433,6 +530,9 @@ def test_the_mx_report_is_the_one_the_command_writes(mx_probes, tmp_path):
         assert found["served"] == [mx.case_id(served)]
         assert found["axes"] == mx.axes() and found["labels"] == (1 if types else len(mx.labels()))
     assert [item["case"] for item in found["gaps"]] == [mx.case_id(gap)]
+    # No type named is every type, as the command without a type: an empty list too.
+    assert call(server, MX, arch=ARCH, types=[]) == call(server, MX, arch=ARCH)
+    assert call(server, MX, arch=ARCH)["labels"] == len(mx.labels())
     reply = server.call_tool({"name": MX, "arguments": {"arch": ARCH, "types": [F8]}})
     assert reply["isError"] is False
     assert reply["structuredContent"] == json.loads(written.read_text())
@@ -482,6 +582,15 @@ def test_the_mx_tool_refuses_an_architecture_without_a_toolchain(tmp_path, monke
         assert mx.main(["--arch", ARCH, *options]) == 2
         said = capsys.readouterr()
         assert said.err == f"mx: {refused}\n" and not said.out
+    # Without the generator's modules the tool refuses too, and says what is missing.
+
+    def no_generator(arch):
+        raise ModuleNotFoundError("No module named 'rocisa'")
+
+    monkeypatch.setattr(coverage, "preflight", no_generator)
+    for asked in ({}, {"case": "any text"}, {"types": ["any type"]}):
+        refused = refusal(server, MX, arch=ARCH, **asked)
+        assert str(refused) == "TensileLite's generator is not importable: No module named 'rocisa'"
     # A name that is no architecture is refused by the schema, before anything runs.
     with pytest.raises(InvalidArguments, match="arguments.arch does not match"):
         server.handlers.call(MX, {"arch": "../gfx1201"})

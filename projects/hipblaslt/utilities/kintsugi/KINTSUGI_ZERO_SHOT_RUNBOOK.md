@@ -203,10 +203,11 @@ Then:
   audit `library-free-audit.json` closes with the session, and each job records its violation count.
   That audit and that count include the processes a discovery probed in.
 - In the build's session, `kintsugi_strace_review` makes the same review of the trace as far as it
-  is written then (a trace file under an evaluation root of the server): the review needs the
-  job's server, its job record and its workers to their exit, all of which the trace holds once
-  the job is frozen. It lets the promotion check's `attestation` gate pass in that session. The
-  review above, after the server has exited, covers the whole trace and replaces that record.
+  is written then (a trace file under an evaluation root of the server). The review needs the
+  job's server, its job record and its workers to their exit: it is refused until the trace
+  holds them, and a line that is cut off makes it `inconclusive`. A clean review lets the
+  promotion check's `attestation` gate pass in that session. The review above, after the server
+  has exited, covers the whole trace and replaces that record.
 - A failed gate is frozen with its incomplete verdict, or the job is rebuilt.
 
 ---

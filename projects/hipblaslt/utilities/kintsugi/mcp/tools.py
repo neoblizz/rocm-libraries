@@ -101,9 +101,9 @@ kintsugi_type_coverage with the job_id gives the covered, uncovered and excluded
 Beside the sequence, for a job of this session whose freeze verifies: kintsugi_strace_review
 reviews the strace log of a traced server against the job and writes the external audit that
 the attestation gate of kintsugi_promotion_check needs (without it that gate is unavailable,
-which blocks); kintsugi_job_identity gives the digest that two builds of one request share, or
-compares two jobs. kintsugi_mx_support gives the verdict of every stage for the MX cases of an
-architecture, or for one case.
+which blocks); kintsugi_job_identity gives the digest by which two jobs are the same build or
+not, or compares two jobs. kintsugi_mx_support gives the verdict of every stage for the MX
+cases of an architecture, or for one case.
 
 Workflow: call kintsugi_capabilities first, then kintsugi_parse_request on the person's words.
 If it returns questions, ask them; never invent an architecture, data type or mode. Long work runs
@@ -455,7 +455,8 @@ TOOLS = [
                     "maxItems": 256,
                     "items": {"type": "string", "minLength": 1, "maxLength": 64},
                     "description": "Data type labels as kintsugi_type_coverage lists them, "
-                    "such as f8->bf16/f32 (default: every type with an MX case)",
+                    "such as f8->bf16/f32 (default, also for an empty list: every type with an "
+                    "MX case)",
                 },
                 "case": {
                     "type": "string",
@@ -491,8 +492,9 @@ TOOLS = [
         "canonical view (the job record, every library record, the scope, the gate's form "
         "rows, the freeze record and every published logic file, each SolutionUID replaced by "
         "its order of first appearance and only the run-dependent entries normalized). Two "
-        "builds of one request have the same digest whatever their worker, helper, CPU and "
-        "host counts were: keep it to compare with a build of another session. With "
+        "jobs are the same build exactly when their digests are equal, whatever their worker, "
+        "helper, CPU and host counts were: keep it to compare with a build of another "
+        "session. With "
         "other_job_id: whether the two jobs are identical, both digests and verdicts, the "
         "places that differ, and the two sessions' guard policies, which are compared apart "
         "and are no part of the result. Either answer lists the libraries whose minimum-cover "
@@ -1807,19 +1809,22 @@ class Handlers:
             coverage.preflight(arch)
             if "case" in arguments:
                 return mx.verdict(arch, mx.parse_id(arguments["case"]))
-            found = mx.section(arch, mx.matrix(arch, only=arguments.get("types")))
+            # No type named is every type, as the command without a type.
+            found = mx.section(arch, mx.matrix(arch, only=arguments.get("types") or None))
+            return dict(found, axes=mx.axes())
+        except ImportError as error:
+            raise InvalidArguments(f"TensileLite's generator is not importable: {error}") from None
         except (coverage.CoverageError, ValueError) as error:
             raise InvalidArguments(str(error)) from None
-        return dict(found, axes=mx.axes())
 
     def job_identity(self, arguments, listener=None):
         from ..advisor.zeroshot import identity
 
         ids = {name: arguments[name] for name in ("job_id", "other_job_id") if name in arguments}
-        # The directory of each job must still hold the freeze its build issued: the digest
-        # of another job's files is never reported under this job's ID.
-        jobs = [self._frozen_job(job_id)[0]["out_dir"] for job_id in ids.values()]
+        jobs = [self._zero_shot_job(job_id)["out_dir"] for job_id in ids.values()]
         try:
+            # First, and by itself: identity reads a job through descriptors it pins and never
+            # waits for the writer of a pipe, which a check of the freeze by path would.
             if len(jobs) == 1:
                 view = identity.view(jobs[0])
                 found = {
@@ -1830,30 +1835,36 @@ class Handlers:
                 found = identity.compare(*jobs, arguments.get("limit", identity.LIMIT))
         except ValueError as error:
             raise InvalidArguments(str(error)) from None
+        # Each directory must still hold the freeze its build issued: the digest of another
+        # job's files is never reported under this job's ID.
+        for job_id in ids.values():
+            self._frozen_job(job_id)
         return dict(found, **ids)
 
     def strace_review(self, arguments, listener=None):
         import zlib
 
-        from ..advisor.zeroshot import attest, records
+        from ..advisor.zeroshot import attest
 
         result, issued = self._frozen_job(arguments["job_id"])
-        trace = self._evaluation_input(
-            "trace",
-            arguments["trace"],
-            "review it with python -m kintsugi.advisor.zeroshot.attest once the server has "
-            "exited, or start the server with the trace under an --evaluation-root that is "
-            "not denied to it",
-        )
-        if trace.exists() and not trace.is_file():  # before it is opened: a pipe would block
-            raise InvalidArguments("trace is not a regular file")
-        # Under the evaluation lock: a promotion check never reads a record whose kept trace
-        # is being replaced.
-        with records.locked(result["out_dir"]):
-            try:
-                document = attest.attest(trace, result["out_dir"])
-            except (attest.AttestError, OSError, ValueError, EOFError, zlib.error) as error:
-                raise InvalidArguments(str(error)) from None
+        try:
+            # Made absolute once: what is checked is what is read, wherever a job has moved
+            # the working directory since.
+            given = os.path.abspath(os.path.expanduser(arguments["trace"]))
+            resolved = self._evaluation_input(
+                "trace",
+                given,
+                "review it with python -m kintsugi.advisor.zeroshot.attest once the server has "
+                "exited, or start the server with the trace under an --evaluation-root that is "
+                "not denied to it",
+            )
+            if resolved.exists() and not resolved.is_file():  # never opened: a pipe would block
+                raise InvalidArguments("trace is not a regular file")
+            # By the name it was given, as the command reads it: its suffix says whether the
+            # file is gzip. Nothing is written and no lock is taken before attest's own checks.
+            document = attest.attest(given, result["out_dir"])
+        except (OSError, RuntimeError, ValueError, EOFError, zlib.error) as error:
+            raise InvalidArguments(str(error)) from None
         self._same_freeze(arguments["job_id"], issued, document["freeze_digest"])
         return dict(document, job_id=arguments["job_id"])
 
