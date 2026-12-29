@@ -8,6 +8,8 @@ import json
 import os
 import random
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -101,6 +103,10 @@ def test_cli_flags_parse_to_the_same_settings():
         from kintsugi.advisor.zeroshot import driver
 
         driver.main(["--arch", "gfx1201", "--out", "x", "--pin", "StreamK=1"])
+    with pytest.raises(
+        always_on.AlwaysOnError, match="--pin 'StreamK=three': the value is not JSON"
+    ):
+        always_on.from_cli(["StreamK=three"], [])
 
 
 def test_the_driver_cli_refuses_a_populated_job_directory(tmp_path):
@@ -259,6 +265,55 @@ def test_attach_keeps_what_tensilelite_accepts_and_reports_the_rest():
     assert derived[0].state["MacroTile0"] == 64
 
 
+class _MovesATile(_FakeOracle):
+    """The generator of ``_FakeOracle``, with a smaller tile wherever UseScaleAB is attached."""
+
+    def derive_many(self, genomes):
+        tile = 32 if self.requested_type.get("UseScaleAB") else 64
+        return [
+            SimpleNamespace(legal=True, reasons=[], genome=g, state={"MacroTile0": tile, **g})
+            for g in genomes
+        ]
+
+
+class _RefusesEveryAttachment(_FakeOracle):
+    """A generator that takes the bare type and refuses it with anything attached."""
+
+    def __init__(self, arch, ptype):
+        from kintsugi.advisor.zeroshot.oracle import ProblemRefused
+
+        if set(ptype) - {"DataType"}:
+            raise ProblemRefused("TensileLite refused the problem type: nothing attaches here")
+        super().__init__(arch, ptype)
+
+
+@needs_tensilelite
+def test_attach_says_why_it_leaves_a_pattern_out():
+    names = list(always_on.PATTERNS)
+    kernel = {"SolutionNameMin": "Cijk_F8B8S_MT64", "MacroTile0": 64, "DepthU": 64}
+    selected = [SimpleNamespace(genome={"DepthU": 64}, state=kernel)]
+    # An attachment may not move a selected kernel's tile: the pattern that would is left out.
+    base = _MovesATile("gfx1201", {"DataType": "F8"})
+    oracle, derived, report = always_on.attach("gfx1201", base, selected, names, table=SHIPPED)
+    assert report["attached"] == ["Activation", "UseBias", "BiasDataTypeList", "UseScaleAlphaVec"]
+    assert report["refused"] == {
+        "UseScaleAB": "TensileLite: Cijk_F8B8S_MT64 would change ['MacroTile0']",
+        "UseScaleCD": "TensileLite: TensileLite refused the problem type: no ScaleCD here",
+    }
+    assert "UseScaleAB" not in oracle.requested_type and derived[0].state["MacroTile0"] == 64
+    # Nothing attaches: no oracle and no kernels come back, and every pattern has its reason;
+    # the bias types are not even tried once the bias they need is refused.
+    base = _RefusesEveryAttachment("gfx1201", {"DataType": "F8"})
+    oracle, derived, report = always_on.attach("gfx1201", base, selected, names, table=SHIPPED)
+    assert (oracle, derived, report["attached"], report["fields"]) == (None, None, [], {})
+    refusal = "TensileLite: TensileLite refused the problem type: nothing attaches here"
+    assert report["refused"] == {
+        name: "needs UseBias, which is refused" if name == "BiasDataTypeList" else refusal
+        for name in names
+    }
+    assert report["trials"] == 6 and report["derivations"] == 0
+
+
 # --- TensileLite on the CPU ------------------------------------------------------------------
 
 
@@ -412,6 +467,47 @@ def test_the_shipped_table_matches_the_logic_tree():
     assert {k: v for k, v in current.items() if k != "logic_root"} == {
         k: v for k, v in SHIPPED.items() if k != "logic_root"
     }, "regenerate with: python3 -m kintsugi.advisor.zeroshot.always_on <Logic/asm_full>"
+
+
+@needs_tensilelite
+def test_the_table_writer_counts_the_headers_it_can_read_and_writes_a_row_per_line(
+    tmp_path, capsys
+):
+    root, key = tmp_path / "asm_full", always_on.type_key({"DataType": 0})
+    (root / "gfxT" / "Origami").mkdir(parents=True)
+    (root / "gfxT" / "Origami" / "read.yaml").write_text(
+        "ArchitectureName: gfxT\nProblemType:\n  DataType: 0\n  UseBias: 1\nSolutions: []\n"
+    )
+    # Not a header: a torn file, one without a ProblemType, and one that is not logic at all.
+    (root / "gfxT" / "torn.yaml").write_text("ArchitectureName: gfxT\nProblemType: [\n")
+    (root / "gfxT" / "bare.yaml").write_text("ArchitectureName: gfxT\nSolutions: []\n")
+    (root / "gfxT" / "notes.txt").write_text("ProblemType: {DataType: 0}\n")
+    table = always_on.survey(root)
+    assert table["files"] == 1 and list(table["arch"]) == list(table["origami"]) == ["gfxT"]
+    row = table["any"][key]
+    assert row == table["arch"]["gfxT"][key] == table["origami"]["gfxT"][key]
+    assert row["files"] == 1 and row["header"]["UseBias"] == 1
+    assert list(row["header"]) == sorted(always_on.HEADER_FIELDS)
+    # The command writes that table, one (architecture, type key) row per line.
+    written = tmp_path / "table.json"
+    assert always_on.main([str(root), "--output", str(written)]) == 0
+    assert capsys.readouterr().out == f"1 headers, 1 type keys -> {written}\n"
+    assert json.loads(written.read_text()) == table
+    line = f"{json.dumps(key)}: {json.dumps(row, sort_keys=True)}"
+    held = [text.strip().rstrip(",") for text in written.read_text().splitlines() if key in text]
+    assert held == [line] * 3  # under "any", under the architecture, under its Origami logic
+    # And as a module, which is how the shipped table is regenerated.
+    again = tmp_path / "again.json"
+    done = subprocess.run(  # nosec B603: this interpreter, the module under test
+        [sys.executable, "-m", "kintsugi.advisor.zeroshot.always_on", str(root)]
+        + ["--output", str(again)],
+        capture_output=True,
+        text=True,
+        timeout=300,
+        env=dict(os.environ, PYTHONPATH=os.pathsep.join(path for path in sys.path if path)),
+    )
+    assert (done.returncode, done.stdout) == (0, f"1 headers, 1 type keys -> {again}\n"), done
+    assert again.read_text() == written.read_text()
 
 
 # --- MCP -------------------------------------------------------------------------------------
@@ -681,7 +777,7 @@ def test_a_worker_beside_the_package_may_read_only_its_pattern_table(tmp_path):
     assert guard.reason(str(tmp_path / "kintsugi/README.md"))
 
 
-def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch):
+def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys):
     from concurrent.futures import Future
 
     from kintsugi.advisor import jobs
@@ -738,6 +834,17 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch):
     runner = jobs.Jobs(tmp_path / "jobs")
     job = runner.start("library", lambda _job: result, wait=30)
     assert job.describe()["error"]["message"].startswith(f"{label} NN: {reason}")
+    # The command line names each failed library with that reason and its leading refusal.
+    from kintsugi.advisor.zeroshot import provenance
+
+    with monkeypatch.context() as patch:  # the session's facts, without reading the checkout
+        patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
+        command = ["--arch", "gfxX", "--out", str(tmp_path / "cli"), "--pin", "StreamK=3"]
+        assert driver.main(command) == 1
+    said = capsys.readouterr().err
+    for layout in coverage.LAYOUTS:
+        lines = f"  {label} {layout}: {reason}\n    leading refusal (1680x): Stream-K refused"
+        assert lines + " for this type\n" in said
 
 
 @needs_generator
