@@ -323,7 +323,7 @@ def test_a_merge_refuses_a_share_of_another_request(tmp_path, run, what):
 
 OTHER_HOST = {
     "another-package": {"package": "0" * 64},
-    "another-setting": {"settings": {"KINTSUGI_SOMETHING": "0" * 64}},
+    "another-setting": {"settings": {"KINTSUGI_SCORER": "0" * 64}},
     "another-processor": {"cpu": "another processor"},
 }
 
@@ -723,15 +723,26 @@ def test_two_library_audits_exchanged_in_a_share_are_not_merged(tmp_path, run):
     job = tmp_path / "job"
     _shared(run, job, 2)
     attempt = _attempt(job, 1, 2)
-    first, second = sorted((attempt / cases.TREE / "audit").glob("*.json"))[:2]
+    first, second = sorted((attempt / cases.TREE).rglob("audit/*.json"))[:2]
     one, two = first.read_bytes(), second.read_bytes()
     first.write_bytes(two)
     second.write_bytes(one)
     was, now = hashlib.sha256(one).hexdigest(), hashlib.sha256(two).hexdigest()
+
+    def exchanged(text):
+        return text.replace(was, "<>").replace(now, was).replace("<>", now)
+
     text = (attempt / cases.OUTCOME).read_text()
     assert was != now and was in text and now in text
-    text = text.replace(was, "<>").replace(now, was).replace("<>", now)
-    (attempt / cases.OUTCOME).write_text(text)
+    document = json.loads(exchanged(text))
+    # Where the records are files of the attempt, what they say of the audits follows.
+    for kept in sorted(attempt.glob("records/*.json")):
+        said = kept.read_text()
+        if exchanged(said) != said:
+            kept.write_text(exchanged(said))
+            name = kept.relative_to(attempt).as_posix()
+            document["files"][name]["sha256"] = hashlib.sha256(kept.read_bytes()).hexdigest()
+    (attempt / cases.OUTCOME).write_text(json.dumps(document))
     _refused(run, job, 2, names=[1])
 
 
@@ -1017,23 +1028,45 @@ def test_a_dataset_is_not_shown_kept_from_a_job_a_share_of_which_ran_unguarded(
     assert found["isolation"] == "unproven", found
 
 
+def _record(attempt, document, entry):
+    """``(record, store)`` of the library ``entry`` of the outcome ``document``: the record
+    is in the outcome itself, or it is a file of the attempt that the outcome names and
+    lists. ``store()`` puts the record, changed, back where it was."""
+    held = entry["record"]
+    if isinstance(held, dict):
+        return held, lambda: None
+    record = json.loads((attempt / held).read_text())
+
+    def store():
+        data = json.dumps(record).encode()
+        (attempt / held).write_bytes(data)
+        document["files"][held]["sha256"] = hashlib.sha256(data).hexdigest()
+
+    return record, store
+
+
 def _forged(attempt, logic):
-    """Make one library's record in the outcome of ``attempt`` the short record of a
-    library whose worker died, which yet states an accepted library with the logic file
-    ``logic``. The library's own files stay where they are, as files the share does not
-    publish: every file is still the bytes the outcome lists."""
+    """Make the record of one library of ``attempt`` the short record of a library whose
+    worker died, which yet states an accepted library with the logic file ``logic``. The
+    library's own files stay where they are, as files the share does not publish: every
+    file is still the bytes the outcome lists."""
 
     def change(document):
-        record = next(
-            entry["record"] for entry in document["libraries"] if entry["record"].get("logic_file")
-        )
+        found = (_record(attempt, document, entry) for entry in document["libraries"])
+        record, store = next(pair for pair in found if pair[0].get("logic_file"))
         for name in record.pop("written"):
-            document["files"][f"{cases.TREE}/{name}"]["published"] = False
+            listed = [
+                key
+                for key in document["files"]
+                if key.startswith(f"{cases.TREE}/") and key.endswith(f"/{name}")
+            ]
+            document["files"][listed[0]]["published"] = False
         record.update(
             error="worker: BrokenProcessPool: its process ended",
             outcome="accepted",
             logic_file=str(logic),
         )
+        store()
 
     _edited(attempt, change)
 
@@ -1093,16 +1126,20 @@ def test_a_merge_refuses_an_attempt_without_a_file_that_it_reaches_through_a_lin
     merged."""
     job = tmp_path / "job"
     scope = ["--type", "a"]
-    started = [run.start(_share(job, share, 5, *scope)) for share in (4, 3, 2, 1)]
+    denied = str(tmp_path_factory.mktemp("denied"))  # what every build of the job denies
+    denying = {"KINTSUGI_LOGIC_ROOT": denied}
+    started = [
+        run.start(_share(job, share, 5, *scope), environment=denying) for share in (4, 3, 2, 1)
+    ]
     for process in started:
         assert run.finish(process) != REFUSED, cases.said(process.log)
-    run.built(_call(job=job, share=[5, 5], types=["a"]))
+    run.built(_call(job=job, share=[5, 5], types=["a"], deny=[denied]))
     attempt = _attempt(job, 5, 5)
     assert cases.outcome(attempt)["files"] == {} and cases.outcome(attempt)["session"] is None
     aside = tmp_path_factory.mktemp("aside")
     attempt.rename(aside / attempt.name)
     attempt.symlink_to(aside / attempt.name, target_is_directory=True)
-    merge = run.start(_merge(job, 5, *scope))
+    merge = run.start(_merge(job, 5, *scope), environment=denying)
     assert run.finish(merge) == REFUSED, cases.said(merge.log)
     assert not job.exists()
 
@@ -1216,9 +1253,10 @@ def test_a_pipe_in_an_attempt_that_was_never_finished_holds_no_command_up(tmp_pa
 
 def test_a_place_to_keep_the_probes_beside_the_job_changes_no_verdict(tmp_path, run):
     """Every command is given a directory beside the job to keep what it probed, which is
-    not there at first. A build on one host makes it. Shares built one after the other,
-    and their merge, find it made by the first: the merged job is the job of that one
-    host all the same, with its verdict."""
+    not there at first. A build on one host makes it. A share takes no such place, is
+    refused and has made nothing; or shares built one after the other, and their merge,
+    find it made by the first, and the merged job is the job of that one host all the
+    same, with its verdict."""
     steer = {"cache": True}
     alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
 
@@ -1231,8 +1269,11 @@ def test_a_place_to_keep_the_probes_beside_the_job_changes_no_verdict(tmp_path, 
 
     status = run.built(_build(alone), steer=steer, environment=kept(alone))
     assert cases.listing(alone.parent / "probed") != {}
-    for share in (1, 2):
-        run.built(_share(job, share, 2), steer=steer, environment=kept(job))
+    first = run.start(_share(job, 1, 2), steer=steer, environment=kept(job))
+    if run.finish(first) == REFUSED:
+        assert not job.parent.exists() or list(job.parent.iterdir()) == []
+        return
+    run.built(_share(job, 2, 2), steer=steer, environment=kept(job))
     merge = run.start(_merge(job, 2), steer=steer, environment=kept(job))
     assert run.finish(merge) == status, cases.said(merge.log)
     assert answer(job) == answer(alone)
